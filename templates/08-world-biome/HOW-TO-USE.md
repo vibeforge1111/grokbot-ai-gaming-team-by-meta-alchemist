@@ -17,7 +17,7 @@ Grade seeded world generation, traversal, and encounter placement for any engine
 - **You provide:** Your game profile, two or more seeded exports, a nav or traversal report, and an encounter-density report from tools you already have.
 - **You get:** A local evidence pack, a 100-point grade, a layout brief, and local ticket drafts. Nothing is filed until you file it.
 - **Takes from:** The owner's game profile, plus an optional layout brief from Environment Design (11) when that bot has already run.
-- **Hands to:** Prop and Rig (03) and Server Fairness (15), which read the layout brief; other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See [Works with other templates](#works-with-other-templates).
+- **Hands to:** Prop and Rig (03) and Server Fairness (15), which read the layout brief; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See [Works with other templates](#works-with-other-templates).
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -73,15 +73,15 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds (`knownSeedsMin`, `heldOutSeedsMin`, `minDistinctLayouts`, `requiredBiomes`, `coverGapsMax`, `unwalkableTrapsMax`, `streamBudgetMsMax`, `densityLow`, `densityHigh`, `unfairSpawnsMax`, `solidOverlapMax`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
-   | `seed.json` | `knownRun`, `heldOutRun`, `repeatedCount`, `distinctLayouts`, `mismatches` (counts) | `seed:1`, `seed:2` |
+   | `profile.json` | Your thresholds (`knownSeedsMin`, `heldOutSeedsMin`, `minDistinctLayouts`, `maxLayoutSimilarity`, `requiredBiomes`, `biomeGapsMax`, `coverGapsMax`, `unwalkableTrapsMax`, `streamBudgetMsMax`, `densityLow`, `densityHigh`, `unfairSpawnsMax`, `solidOverlapMax`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
+   | `seed.json` | `knownRun`, `heldOutRun`, `repeatedCount`, `distinctLayouts`, `pairSimilarities` (pairwise layout similarity scores from 0 to 1), `mismatches` (counts) | `seed:1`, `seed:2` |
    | `layout.json` | `biomesFound` (list of ids), `biomeGaps`, `coverGaps` (counts) | `layout:1`, `layout:2` |
-   | `traversal.json` | `unreachableRequired`, `unwalkableTraps` (counts), `streamMs` (list of 20+ main-thread chunk streaming hitch times in ms for level 4; fewer than 3 read U) | `traversal:1`, `traversal:2` |
-   | `encounters.json` | `densityByRegion` (list of per-region densities in your unit), `unfairSpawns` (count) | `encounters:1`, `encounters:2` |
+   | `traversal.json` | `"artifact"` naming a trace file in `traces/`, `unreachableRequired`, `unwalkableTraps` (counts), `streamMs` (list of 20+ main-thread chunk streaming hitch times in ms for level 4; fewer than 3 read U) | `traversal:1`, `traversal:2` |
+   | `encounters.json` | `"artifact"` naming a trace file in `traces/`, `densityByRegion` (list of per-region densities in your unit), `unfairSpawns` (count) | `encounters:1`, `encounters:2` |
    | `safety.json` | `piiLeaks` (count; > 0 blocks release) | `safety:1` |
-   | `bounds.json` | `outOfBoundsSpawns` (count; > 0 blocks release), `solidOverlapSpawns` (count) | `safety:2` |
+   | `bounds.json` | `"artifact"` naming a trace file in `traces/`, `outOfBoundsSpawns` (count; > 0 blocks release), `solidOverlapSpawns` (count) | `safety:2` |
 
-   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U (or N/A when excluded by an approved `rubricProfile`). The receipt needs at least one capture or trace file. Here `traversal.json`, `encounters.json` and `bounds.json` are traces.
+   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Because a group JSON file holds written-down numbers (static evidence), `traversal.json`, `encounters.json` and `bounds.json` must each name a trace file stored under `traces/` in their `"artifact"` field (see `fixtures/example-intake/traces/`). Leave out a file you have no evidence for. Its lines read U (or N/A when excluded by an approved `rubricProfile`). The producer receipt needs at least one capture or trace file.
 4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
 5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
 
@@ -132,7 +132,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

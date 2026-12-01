@@ -6,9 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- Pairwise layout similarity check (`max(seed.pairSimilarities) <= profile.maxLayoutSimilarity`) on `seed:2` with `[0, 1]` range guards and negative fixture cases, so near-duplicate worlds are caught even when their full hashes differ.
+- Owner threshold `profile.biomeGapsMax` on `layout:1`, plus onboarding questions defining biome gaps and cover or sightline gaps.
+
+### Changed
+
+- Rubric `gbf-08-world-biome` updated to `0.4.0`.
+- Split stacked onboarding questions in `world-biome-getting-started` so every item asks one question at a time.
+- Updated `traversal-and-cover-audit` to read only incoming `layout-brief` files produced by `gbf-11-environment-design`, avoiding self-reads of `gbf-08-world-biome` outputs.
+- Updated `streamBudgetMsMax` in `fixtures/good-pack.json` and `fixtures/example-intake/profile.json` from 50 ms to 33 ms to match the 30 fps streaming guidance.
+- Aligned the weekly routine prompt in `PROMPTS.md` verbatim with `routines.json`.
+
 ### Fixed
 
-- The example intake names a labelled synthetic capture or trace file for each group whose lines need one. A group file holds written-down numbers, so the kit now treats it as static evidence only.
+- The example intake names a labelled synthetic trace file under `traces/` for each group whose lines need trace evidence, and `HOW-TO-USE.md` and the evidence skills now document `"artifact"` on trace groups.
+- Updated `fixtures/example-layout-brief.json` producer version to `0.5.0`, removed the stale evidence-pack handoff wording from `HOW-TO-USE.md` and the pipeline guide, and added a plain-English explanation of range guards in `world-biome-lens-engine`.
 
 ## [0.4.0] - 2026-12-02
 

@@ -15,7 +15,7 @@ Use this skill to fill `seed.json` from owner-supplied exports. It works with an
 
 ## You need
 
-- `knownSeedsMin`, `heldOutSeedsMin` and `minDistinctLayouts` in `profile.json`. Stop and ask the owner if any of these is missing.
+- `knownSeedsMin`, `heldOutSeedsMin`, `minDistinctLayouts` and `maxLayoutSimilarity` in `profile.json`, plus the owner's chosen layout similarity metric (for example Jaccard similarity over region graphs or biome/tile histograms). Stop and ask the owner if any of these is missing.
 - World exports for each known seed and held-out seed, from the build being graded.
 
 ## Steps (`seed.json`, static)
@@ -23,12 +23,13 @@ Use this skill to fill `seed.json` from owner-supplied exports. It works with an
 1. Record `knownRun`: how many known seeds were exported on this build.
 2. Record `heldOutRun`: how many held-out seeds (never tuned against) were exported on this build.
 3. Re-generate every known seed a second time on the same build and the same platform. Hash each chunk (or each tile set) of both exports for every repeated seed and sum the chunks whose hashes differ across all repeated seeds. Record the total chunk mismatches as `mismatches` (it must be 0) and how many known seeds were repeated as `repeatedCount` (cannot exceed `knownRun`). Repeating at least one known seed with zero mismatches passes at level 3; repeating at least `knownSeedsMin` known seeds with zero mismatches earns level 4.
-4. Hash the full layout of every distinct exported seed (`knownRun + heldOutRun`) and count how many unique layout hashes appear. Record that count as `distinctLayouts` (cannot exceed `measuredCases`). Comparing against `minDistinctLayouts` catches generators where different seeds produce the same world.
-5. Record `measuredCases`: total seeds exported (`knownRun + heldOutRun`).
-6. If the owner targets multiple platforms (for example desktop and console), note whether determinism was checked on one platform only or compared across platforms.
+4. Hash the full layout of every distinct exported seed (`knownRun + heldOutRun`) and count how many unique layout hashes appear. Record that count as `distinctLayouts` (cannot exceed `measuredCases`). Comparing against `minDistinctLayouts` catches generators where different seeds produce byte-identical worlds.
+5. Compute a pairwise layout similarity score in `[0, 1]` for every pair of distinct exported seeds using the owner's chosen similarity metric (for example Jaccard similarity over region adjacency graphs or biome/tile histograms), and record the list as `pairSimilarities`. The lens checks `max(pairSimilarities) <= maxLayoutSimilarity` to catch near-duplicate collapse where two seeds differ by only a few tiles.
+6. Record `measuredCases`: total seeds exported (`knownRun + heldOutRun`).
+7. If the owner targets multiple platforms (for example desktop and console), note whether determinism was checked on one platform only or compared across platforms.
 
 ```json
-{ "knownRun": 3, "heldOutRun": 1, "repeatedCount": 3, "distinctLayouts": 4, "mismatches": 0, "measuredCases": 4 }
+{ "knownRun": 3, "heldOutRun": 1, "repeatedCount": 3, "distinctLayouts": 4, "pairSimilarities": [0.18, 0.24, 0.31, 0.22, 0.27, 0.19], "mismatches": 0, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.

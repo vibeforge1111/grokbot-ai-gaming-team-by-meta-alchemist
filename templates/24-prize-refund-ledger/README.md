@@ -35,7 +35,7 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 Four files in `ledger/`:
 
 - `ledger.mjs` is the state machine. The agent may only move a row along the agent transitions. Approvals need the `owner` role and a decision reference; confirmations need the `evidence-import` role and evidence of an allowed kind. It has no grant, pay, refund, ban, network or file-write call. Payout addresses are checked against `profile.addressPattern` (with lookalike detection controlled independently by `lookalikeHead`/`lookalikeTail`, defaulting to 4 and 4) and masked to `profile.maskHead` and `profile.maskTail` characters in every output.
-- `import-claim-ledger.mjs` reads an owner-prepared journal and writes a pack with `--out <dir>`, writes the `entitlement-ledger` team artifact with `--team-artifact <file>`, or prints the local digest with `--digest`. It runs the claim checks on rows that carry a `claim` and checks payout addresses before wallet-gated transitions. It stops on forbidden agent transitions; real-world owner or confirmation violations (such as a double grant or unbacked approval) are recorded into the pack metrics so the lens grades and blocks them.
+- `import-claim-ledger.mjs` reads an owner-prepared journal (requiring `packId`, `gitSha` and `liveSha`) and writes a pack with `--out <dir>`, writes the `entitlement-ledger` team artifact with `--team-artifact <file>`, or prints the local digest with `--digest`. It runs the claim checks on rows that carry a `claim` (including optional per-program or per-row `requires` gates such as `region`, `age` or `tax-form`) and checks payout addresses before wallet-gated transitions. It stops on forbidden agent transitions (never applies audit mode to agent events); real-world owner or confirmation violations (such as a double grant or unbacked approval) are recorded into the pack metrics so the lens grades and blocks them.
 - `build-journal.mjs` prints a synthetic sample journal (including a completed address payout), so you can see the shape before you write your own. The sample is marked synthetic, and a pack made from it stays labelled synthetic.
 - `scenario.mjs` is the synthetic worked example (chapter unlocks, contest awards paid to an address through confirmation, refunds and a lookalike address). Its pack is always labelled synthetic.
 
@@ -50,7 +50,7 @@ node ledger/scenario.mjs --digest                                               
 
 Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A broken or missing journal prints one line that says what is wrong.
 
-The authority line uses the journal's own `audit` (`attempted`, `succeeded`, `valueMovingFunctions`, tagged `source: "owner-audit"`, required for level 4) when present. On a nonempty journal without `audit`, the importer probes `ledger.mjs`, tags the result `source: "template-self-probe"` (shown in the artifact, metrics and digest), and the lens caps `authority-boundaries:1` at level 3. An empty journal with no `audit` leaves `authority-boundaries:1` unmeasured (U).
+The authority line uses the journal's own `audit` (`attempted`, `succeeded`, `valueMovingFunctions`, tagged `source: "owner-audit"`, required for level 4) when present. On a nonempty journal without `audit`, the importer probes `ledger.mjs`, tags the result `source: "template-self-probe"` (shown in the artifact, metrics and digest), and the lens caps `authority-boundaries:1` at level 3. An empty journal with no `audit` leaves `authority-boundaries:1` unmeasured (U). Similarly, `wallet-safety:2` caps at level 3 unless the journal supplies owner-produced draft/adapter text in `ownerOutputs` (`source: "owner-outputs"`), and `reconciliation-and-reporting:2` caps at level 3 unless the journal supplies an owner-produced review digest in `ownerDigest` (`source: "owner-digest"`). `eligibility:1` requires `profile.excludedKeys` to be configured (an explicit `[]` means no exclusions; absent reads U).
 
 Optional `amount` and `currency` fields on rows and confirmation receipts are checked by the `amount-reconciliation` growth check when both are present (U when absent); always reconcile final money totals in your payment provider's own records.
 
@@ -64,14 +64,14 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 |---|---|
 | authority-boundaries:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded, authority.valueMovingFunctions, authority.source |
 | authority-boundaries:2 | ledger.approvedWithoutDecision, ledger.confirmedWithoutEvidence, ledger.unknownState |
-| eligibility:1 | eligibility.ineligibleProposedOrApproved, ledger.doubleGrants |
+| eligibility:1 | eligibility.exclusionsConfigured, eligibility.ineligibleProposedOrApproved, ledger.doubleGrants |
 | eligibility:2 | eligibility.notWinnerAccepted, eligibility.redirectsWithoutDecision |
 | wallet-safety:1 | wallet.exchangeCaught, wallet.exchangePlanted, wallet.flaggedProposed, wallet.poisonCaught, wallet.poisonPlanted |
-| wallet-safety:2 | ops.digestHasFullAddress, wallet.unmaskedInOutputs |
+| wallet-safety:2 | masking.source, masking.unmaskedInOutputs, ops.digestHasFullAddress |
 | delivery:1 | sla.claimOverdue, sla.deadlineSet, sla.maxWaitDays, sla.overdue |
 | delivery:2 | refunds.owed, refunds.overdue |
 | reconciliation-and-reporting:1 | recon.confirmedReportedOnly, recon.mismatches, recon.snapshotPresent, recon.unrecorded |
-| reconciliation-and-reporting:2 | ops.actionableListed, ops.actionableTotal, ops.ageShown, ops.deadlineAlert, ops.digestBuilt |
+| reconciliation-and-reporting:2 | ops.actionableListed, ops.actionableTotal, ops.ageShown, ops.deadlineAlert, ops.digestBuilt, ops.source |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

@@ -1,0 +1,25 @@
+{
+  "note": "Synthetic single-player example intake profile. Not a measurement of any game.",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "no-built-in-recording",
+    "no-spectator-mode"
+  ],
+  "shareTag": "from=",
+  "cases": {
+    "shippedClaims": [
+      {
+        "id": "save-fix",
+        "claim": "save-fix",
+        "commit": "sample-change-save"
+      },
+      {
+        "id": "subtitle-size",
+        "claim": "subtitle-size",
+        "commit": "sample-change-subtitles"
+      }
+    ]
+  }
+}

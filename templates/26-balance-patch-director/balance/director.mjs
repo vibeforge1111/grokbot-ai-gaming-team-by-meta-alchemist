@@ -1,10 +1,11 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Compare owner-supplied numeric parameters under an optional local proportional-response model.
+// Compare owner-supplied numeric parameters under an optional local proportional or inverse response model.
 // The option step comes from profile.stepPct and never exceeds profile.maxStepPct; neither is fixed in this file.
-// A parameter may carry "step" (for example 1 for a whole number of turns) and "model" ("proportional" default, or
-// "none" for non-proportional outcomes such as win rate, where the director holds instead of projecting).
-// Observations may carry "kind": "rate" (for 0..1 proportions, using a 95% Wilson interval) or "sd" (standard deviation,
-// using a 95% mean confidence interval). Otherwise no interval is invented.
+// A parameter may carry "step" (for example 1 for a whole number of turns) and "model" ("proportional" default,
+// "inverse" for cooldowns/costs where raising the parameter lowers the rate, or "none" for non-proportional outcomes
+// such as win rate, where the director holds instead of projecting).
+// Observations may carry "outcome", "outcomeUnit", "kind": "rate" (for 0..1 proportions, using a 95% Wilson interval)
+// or "sd" (standard deviation, using a 95% mean confidence interval). Otherwise no interval is invented.
 export function resolve(label, parameters) {
   return parameters.filter(p => [p.id, ...p.aliases].includes(label));
 }
@@ -48,7 +49,7 @@ export function propose(input) {
     const candidates = resolve(label, parameters);
     const parameter = candidates.length === 1 ? candidates[0] : null;
     const row = parameter && observations.find(r => r.id === parameter.id);
-    const model = parameter?.model === "none" ? "none" : "proportional";
+    const model = parameter?.model === "none" ? "none" : parameter?.model === "inverse" ? "inverse" : "proportional";
     const measured = Boolean(fresh(row, profile));
     const ci = measured ? computeInterval(row) : null;
     const targetInInterval = Boolean(ci && row.target >= ci.lo && row.target <= ci.hi);
@@ -64,14 +65,16 @@ export function propose(input) {
           to = Math.round(to * 1e9) / 1e9;
           if (!(to > 0) || 100 * Math.abs(to / parameter.value - 1) > profile.maxStepPct + 1e-9) continue;
         }
-        const rawPred = measured && model === "proportional" ? row.observed * (to / parameter.value) : null;
+        const rawPred = !measured || model === "none" ? null
+          : model === "inverse" ? row.observed * (parameter.value / to)
+          : row.observed * (to / parameter.value);
         options.push(Object.freeze({from:parameter.value, to, rollback:parameter.value, unit:parameter.unit,
           prediction: rawPred === null ? null : Number(rawPred.toFixed(4))}));
       }
     }
     let choice = 0;
     let heldInNoise = false;
-    if (measured && model === "proportional" && !selected.has(parameter.id) && selected.size < profile.maxLevers) {
+    if (measured && model !== "none" && !selected.has(parameter.id) && selected.size < profile.maxLevers) {
       if (targetInInterval) {
         heldInNoise = true;
       } else {
@@ -82,13 +85,16 @@ export function propose(input) {
       }
     }
     const followUp = !parameter ? "Ask the owner to identify the parameter."
-      : model === "none" ? "No proportional model configured; hold and collect segment evidence before tuning."
+      : model === "none" ? "No response model configured; hold and collect segment evidence before tuning."
       : heldInNoise ? "Target lies inside the 95% confidence interval; hold and collect more observations before changing."
+      : row?.outcome ? `Measure ${row.outcome}${row.outcomeUnit ? ` (${row.outcomeUnit})` : ""} on the next build.`
       : "Measure the same outcome and unit on the next build.";
     const displayName = parameter && label === parameter.id && parameter.aliases[0] ? parameter.aliases[0] : label;
     const step = Number.isFinite(parameter?.step) && parameter.step > 0 ? parameter.step : null;
     return Object.freeze({label, displayName, status:"LOCAL_DRAFT", ids:Object.freeze(candidates.map(p => p.id)),
-      model, measured, targetInInterval, heldInNoise, interval: ci ? ci.label : null, step, choice, options:Object.freeze(options), followUp});
+      model, measured, targetInInterval, heldInNoise, interval: ci ? ci.label : null, step,
+      outcome: row?.outcome || null, outcomeUnit: row?.outcomeUnit || null, observed: row?.observed ?? null, target: row?.target ?? null,
+      choice, options:Object.freeze(options), followUp});
   }));
 }
 
@@ -116,6 +122,7 @@ export function render(items, notes = false) {
       if (item.choice) lines.push(`Proposed change from ${fmt(option.from, item.step)} to ${fmt(option.to, item.step)} ${option.unit}.`);
       else if (item.heldInNoise) lines.push("Hold the current value (target lies inside the 95% confidence interval).");
       else lines.push("Hold the current value.");
+      if (item.outcome) lines.push(`Outcome: ${item.outcome}${item.outcomeUnit ? ` (${item.outcomeUnit})` : ""}, observed ${fmt(item.observed)} vs target ${fmt(item.target)} (${item.model} model).`);
       if (item.interval) lines.push(`Sample interval: ${item.interval}.`);
       for (const o of item.options) lines.push(`- ${fmt(o.to, item.step)} ${o.unit}, modeled outcome ${o.prediction === null ? (item.model === "none" ? "no model" : "unmeasured") : fmt(o.prediction)}, rollback ${fmt(o.rollback, item.step)}.`);
     }

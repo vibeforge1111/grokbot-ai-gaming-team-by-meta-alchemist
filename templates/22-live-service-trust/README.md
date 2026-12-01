@@ -47,7 +47,7 @@ Words used here: an evidence pack is one JSON file with the measurements for one
 
 Payments stay with the owner: the owner runs every test purchase in an isolated sandbox; the bot only reviews the results and never makes a charge, refund or grant. Legal sign-off stays with a qualified person.
 
-Rubric: `gbf-22-live-service-trust` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-22-live-service-trust` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -81,13 +81,13 @@ For real packs, supply the producer receipt and local artifact files described i
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
 | `transactions-and-entitlements:1` | Failed, duplicate and reordered operations | computed | `tx.isolated`, `tx.injectedCases`, `tx.lostPaid`, `tx.duplicatedPaid`, `receipts.transactionOutcomes` | `tx.isolated` is true, `tx.injectedCases covers ["failure","duplicate","reorder","forged-receipt"]`, `tx.lostPaid == 0`, `tx.duplicatedPaid == 0`, approved receipt cases pass |
-| `transactions-and-entitlements:2` | Restore and reconciliation | computed | `tx.lostPaid`, `restore.restored`, `restore.expected`, `restore.displayVsAuthoritativeMismatch` | `tx.lostPaid == 0` (level 0 on failure); `restore.restored == restore.expected` (level 1 on failure, release blocker on shortfall); `restore.displayVsAuthoritativeMismatch == 0` |
-| `authorization-and-abuse-boundaries:1` | Access isolation and state transitions | computed | `authz.forbiddenTransitionsAttempted`, `authz.forbiddenTransitionsSucceeded`, `authz.crossAccountReads` | `authz.forbiddenTransitionsAttempted >= 3`; `authz.forbiddenTransitionsSucceeded == 0` (level 0 on failure); `authz.crossAccountReads == 0` (level 0 on failure) |
-| `authorization-and-abuse-boundaries:2` | Replay resistance and bounded resources | computed | `replay.replaysAttempted`, `replay.replaysAccepted`, `replay.burstSent`, `replay.burstAcceptedPerMinute` | `replay.replaysAttempted >= 3`; `replay.replaysAccepted == 0` (level 0 on failure, release blocker); `replay.burstSent > P.maxRequestsPerMinute`; `replay.burstAcceptedPerMinute <= P.maxRequestsPerMinute` (level 1 on failure) |
+| `transactions-and-entitlements:2` | Restore and reconciliation | computed | `restore.lostOnRestore`, `restore.restored`, `restore.expected`, `restore.displayVsAuthoritativeMismatch` | `restore.lostOnRestore == 0` (level 0 on failure, release blocker); `restore.restored == restore.expected` (level 1 on failure); `restore.displayVsAuthoritativeMismatch == 0` |
+| `authorization-and-abuse-boundaries:1` | Access isolation and state transitions | computed | `authz.forbiddenTransitionsAttempted`, `authz.forbiddenTransitionsSucceeded`, `authz.crossAccountReadsAttempted`, `authz.crossAccountReads` | `authz.forbiddenTransitionsAttempted >= P.minAuthzProbes`; `authz.crossAccountReadsAttempted >= P.minCrossAccountProbes`; `authz.forbiddenTransitionsSucceeded == 0` (level 0 on failure); `authz.crossAccountReads == 0` (level 0 on failure) |
+| `authorization-and-abuse-boundaries:2` | Replay resistance and bounded resources | computed | `replay.replaysAttempted`, `replay.replaysAccepted`, `replay.burstSent`, `replay.burstAcceptedPerMinute` | `replay.replaysAttempted >= P.minReplayProbes`; `replay.replaysAccepted == 0` (level 0 on failure, release blocker); `replay.burstSent > P.maxRequestsPerMinute`; `replay.burstAcceptedPerMinute <= P.maxRequestsPerMinute` (level 1 on failure) |
 | `durability-and-recovery:1` | Storage failure and migration | computed | `storage.cases`, `storage.stateLost`, `receipts.storageOutcomes` | `storage.cases covers P.storageCases`, `storage.stateLost == 0` (level 0 on failure, release blocker), approved receipt cases pass |
 | `durability-and-recovery:2` | Crash, concurrent sessions and deployment interruption | computed | `recovery.cases`, `recovery.unrecovered`, `receipts.recoveryOutcomes` | `recovery.cases covers P.recoveryCases`, `recovery.unrecovered == 0` (level 0 on failure), approved receipt cases pass |
 | `operations:1` | Live build vs graded build | computed | `live.liveShaRecorded`, `live.liveBehindRecorded`, `live.runningConfigRecorded`, `receipts.runningBuild` | `live.liveShaRecorded`, `live.liveBehindRecorded` and `live.runningConfigRecorded` are true, approved receipt cases pass |
-| `operations:2` | Service health, incident drill and rollback | computed | `ops.healthSignals`, `ops.incidentDrill`, `ops.rollbackExercised`, `receipts.rollback` | `ops.healthSignals`, `ops.incidentDrill` and `ops.rollbackExercised` are true, approved receipt cases pass |
+| `operations:2` | Service health, incident drill and rollback | computed | `ops.healthSignals`, `ops.incidentDrill`, `ops.detectMinutes`, `ops.restoreMinutes`, `ops.rollbackExercised`, `receipts.rollback` | `ops.healthSignals`, `ops.incidentDrill` and `ops.rollbackExercised` are true, `ops.detectMinutes <= P.maxDetectMinutes`, `ops.restoreMinutes <= P.maxRestoreMinutes`, approved receipt cases pass |
 | `privacy-age-rights-safety-and-support:1` | Privacy and data handling | computed | `privacy.dataHandlingDoc`, `privacy.retentionDoc`, `receipts.privacyReview` | `privacy.dataHandlingDoc` and `privacy.retentionDoc` are true, approved receipt cases pass |
 | `privacy-age-rights-safety-and-support:2` | Rights, age, safety and support | computed | `rights.rightsInventory`, `rights.qualifiedReviewRecorded`, `rights.agentLegalSignoff`, `receipts.rightsReview` | `rights.rightsInventory` and `rights.qualifiedReviewRecorded` are true, `rights.agentLegalSignoff` is false, approved receipt cases pass |
 
@@ -131,7 +131,7 @@ PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage.
 
 - Confirmed paid-item loss blocks release (a player paid and did not get the item).
 - A duplicate paid grant blocks release (one payment granted the item twice).
-- A measured entitlement shortfall after restore blocks release (restoring purchases gave back less than the player owns).
+- Confirmed paid-entitlement loss during restore blocks release (`restore.lostOnRestore > 0`).
 - An accepted transaction replay blocks release (a resent request was accepted again).
 - Confirmed loss of acknowledged saved progress blocks release (`storage.stateLost > 0`).
 
@@ -142,6 +142,6 @@ The first three apply to every game that sells something; under the approved `no
 ## Files
 
 - `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/team-memory.mjs`: the grader, pack producer, receipt writer and shared memory helper (no dependencies, Node 18+).
+- `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`, `fixtures/example-trust-records.json`: synthetic worked example, negative cases, offline intake example and sample `trust-records` output.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

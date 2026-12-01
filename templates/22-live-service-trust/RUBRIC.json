@@ -1,7 +1,7 @@
 {
   "id": "gbf-22-live-service-trust",
-  "version": "1.4.0",
-  "migration": "1.3.0 to 1.4.0: added forged-receipt server-side receipt validation to transactions-and-entitlements:1 injectedCases; added stateLost count field with blockOn to storageOutcomes receipts so receipt-proven save loss triggers BLOCKED; added tier u range guards across all count and rate fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.",
+  "version": "1.5.0",
+  "migration": "1.4.0 to 1.5.0: moved probe minimums to profile keys (minAuthzProbes, minCrossAccountProbes, minReplayProbes) and added crossAccountReadsAttempted; replaced tx.lostPaid on transactions-and-entitlements:2 with restore.lostOnRestore and switched entitlement-restore blocker to restore.lostOnRestore <= 0 so negative restore counts read U instead of falsely blocking; added incident-drill timing checks (ops.detectMinutes <= maxDetectMinutes, ops.restoreMinutes <= maxRestoreMinutes) on operations:2; added plain blockReason to transactionOutcomes and storageOutcomes receipts.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -98,7 +98,8 @@
           "blockOn": [
             "lostPaid",
             "duplicatedPaid"
-          ]
+          ],
+          "blockReason": "Confirmed lost or duplicated paid entitlement in an isolated transaction receipt."
         }
       ]
     },
@@ -110,8 +111,8 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Paid items were lost during transaction or restore flows (tx.lostPaid > 0; release blocker).",
-        "1": "Restored entitlements disagree with expected entitlements (release blocker on shortfall).",
+        "0": "Paid items were lost during restore (restore.lostOnRestore > 0; release blocker).",
+        "1": "Restored entitlements disagree with expected entitlements (restore.restored != restore.expected).",
         "2": "Authoritative restore matches, but displayed balance disagrees with authoritative state.",
         "3": "Reserved by the lens: clean restore and zero display mismatch score level 4 directly.",
         "4": "Restored access and displayed vs authoritative outcomes reconcile.",
@@ -134,9 +135,9 @@
       "anchors": {
         "0": "An unauthorized state transition or cross-account read succeeded.",
         "1": "Not emitted by the lens; unauthorized transitions and cross-account reads drop directly to level 0.",
-        "2": "Fewer than 3 forbidden transitions were attempted, too few to establish isolation.",
-        "3": "Reserved by the lens: at least 3 probes with zero unauthorized transitions or cross-account reads score level 4 directly.",
-        "4": "At least 3 forbidden transitions were tested and only permitted state transitions and account reads succeeded.",
+        "2": "Fewer than P.minAuthzProbes forbidden transitions or fewer than P.minCrossAccountProbes cross-account reads were attempted, too few to establish isolation.",
+        "3": "Reserved by the lens: meeting both probe minimums with zero unauthorized transitions or cross-account reads scores level 4 directly.",
+        "4": "At least P.minAuthzProbes forbidden transitions and P.minCrossAccountProbes cross-account reads were tested, and only permitted state transitions and account reads succeeded.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -156,9 +157,9 @@
       "anchors": {
         "0": "A resent request replay was accepted (release blocker).",
         "1": "Burst traffic accepted more requests per minute than P.maxRequestsPerMinute.",
-        "2": "Fewer than 3 replay probes ran, or the load burst did not exceed P.maxRequestsPerMinute to prove throttling.",
+        "2": "Fewer than P.minReplayProbes replay probes ran, or the load burst did not exceed P.maxRequestsPerMinute to prove throttling.",
         "3": "Reserved by the lens: passing replay rejection and burst throttling scores level 4 directly.",
-        "4": "Replays are rejected across at least 3 probes, and a burst above P.maxRequestsPerMinute is throttled to at most the limit.",
+        "4": "Replays are rejected across at least P.minReplayProbes probes, and a burst above P.maxRequestsPerMinute is throttled to at most the limit.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -228,6 +229,7 @@
           "blockOn": [
             "stateLost"
           ],
+          "blockReason": "Confirmed loss of acknowledged saved progress in a storage recovery receipt.",
           "axes": {
             "scenario": "profile.storageCases"
           }
@@ -347,9 +349,9 @@
       "anchors": {
         "0": "The completed rollback restores the wrong target.",
         "1": "Rollback was not exercised or the rollback drill was not run in an isolated test deployment.",
-        "2": "Service health signals or an incident drill record is missing.",
-        "3": "Reserved by the lens: recorded health signals, incident drill and verified isolated rollback score level 4 directly.",
-        "4": "Health signals, an incident drill and an exercised rollback are recorded. All approved `rollback` cases pass on the reviewed build.",
+        "2": "Service health signals or an incident drill record is missing, or drill time to detect or restore exceeded the owner target (maxDetectMinutes, maxRestoreMinutes).",
+        "3": "Reserved by the lens: recorded health signals, on-target incident drill and verified isolated rollback score level 4 directly.",
+        "4": "Health signals, an incident drill within owner detection and recovery targets, and an exercised rollback are recorded. All approved `rollback` cases pass on the reviewed build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -484,7 +486,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Transaction and recovery fixtures, service records and the project's rights and privacy documentation.",
-  "hash": "sha256:f2a31b592794257578801db7e4f6a6f522c1e404e9dc78026754535af0a39a59",
+  "hash": "sha256:480439e3f11b2ca0c6e3beed5f1e7ff9ad8815774ca28299d414aa27f3c28099",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "tx": [
@@ -494,7 +496,8 @@
       "expected"
     ],
     "authz": [
-      "forbiddenTransitionsAttempted"
+      "forbiddenTransitionsAttempted",
+      "crossAccountReadsAttempted"
     ],
     "replay": [
       "replaysAttempted"
@@ -542,13 +545,13 @@
       "id": "entitlement-restore",
       "line": "transactions-and-entitlements:2",
       "condition": [
-        "restore.restored",
-        ">=",
-        "restore.expected"
+        "restore.lostOnRestore",
+        "<=",
+        0
       ],
-      "reason": "A measured entitlement shortfall after restore blocks release.",
+      "reason": "Confirmed paid-entitlement loss during restore blocks release.",
       "fixture": {
-        "metrics.restore.restored": 0
+        "metrics.restore.lostOnRestore": 1
       },
       "evidence": "trace"
     },

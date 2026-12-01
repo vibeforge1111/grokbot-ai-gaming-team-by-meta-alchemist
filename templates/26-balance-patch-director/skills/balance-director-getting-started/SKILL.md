@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -23,8 +23,8 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 - **Profile (`pack.profile`):** the owner's settings and thresholds. They live in the pack, never in the engine.
 - **gitSha, liveSha and packId:** the source revision, the build players actually run, and the pack's own id. A pack without all three is INVALID.
 - **U (UNMEASURED) and NOT_RUN:** U means no evidence yet and earns 0 points without counting as a defect. NOT_RUN means a step was planned but did not run.
-- **Parameter:** one numeric value in the game's data, with an id, a unit, the names people use for it (aliases), optional `step`, and `model` (`"proportional"` or `"none"`).
-- **Reference export:** a second, independent read of the same values, so a parsing mistake shows as a mismatch.
+- **Parameter:** one numeric value in the game's data, with an id, a unit, the names people use for it (aliases), optional `step`, and `model` (`"proportional"`, `"inverse"`, or `"none"`).
+- **Reference export:** a second, independent read of the same values from the same commit (`referenceGitSha`), so a parsing mistake or stale export shows up right away.
 - **Option step:** how far the decrease and increase options move a parameter, set by `stepPct` and capped by `maxStepPct`.
 
 ## 1. Onboard one question at a time
@@ -34,15 +34,19 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 1. "Which game are we working on? Its name, genre and platforms are enough."
 2. "Which build should I look at first (source commit `gitSha` and running build id `liveSha`)?" If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` in `input.json`; post-release outcome checks (`evidence:1`) stay U until a shipped build has been measured.
 3. "Where do the parameter values come from in that build?"
-4. "Is there a separate reference export of the same values? Where is it?"
-5. "Which parameters are in scope? For each one I need its id, its unit and the names people use for it."
-6. "Which of those must stay whole numbers, such as a number of turns?" Store a `step` on each.
-7. "Which outcome does each parameter influence, what is the target for it, and is it a rate (`\"kind\": \"rate\"`, 0 to 1) or a continuous metric with a standard deviation (`sd`)?" Rates get a 95% Wilson interval and continuous metrics with `sd` get a 95% mean CI; if the target lies inside that interval, the director holds instead of tuning noise.
-8. "Does the outcome move in proportion to the parameter? For non-proportional outcomes such as win rate, set `\"model\": \"none\"` so the director holds instead of projecting (intentional holds still satisfy `proposals:2`)."
-9. "Do you have the value actually shipped and the measured outcome from the build after the last change (`outcomes`: `{ id, shipped, observed }`)? They let me check the last predictions."
-10. "Can your pipeline record a SHA hash of the game data export before and after the run (`audit.defsBeforeSha`, `audit.defsAfterSha`) plus an owner authority audit?" Without them, `authority:1` and `authority:2` cap at level 3.
-11. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
-12. "Where should I save those drafts?"
+4. "Do you have a separate reference export of the same values?"
+5. "Where is that reference export, and which source commit (`referenceGitSha`) produced it?" `referenceGitSha` must match `gitSha` for `data-fidelity:1` to pass.
+6. "Which parameters are in scope? For each one I need its id, its unit and the names people use for it."
+7. "Which of those must stay whole numbers, such as a number of turns?" Store a `step` on each.
+8. "For each parameter, which player outcome and unit does it influence (`outcome`, `outcomeUnit`)?"
+9. "What is the target value for each of those outcomes?"
+10. "Is each outcome a 0 to 1 rate (`\"kind\": \"rate\"`) or a continuous metric with a standard deviation (`sd`)?" Rates get a 95% Wilson interval and continuous metrics with `sd` get a 95% mean CI; if the target lies inside that interval, the director holds instead of tuning noise.
+11. "Does each outcome rise in proportion to the parameter (`\"proportional\"`), fall inversely as the parameter rises (`\"inverse\"`, such as cooldown or cost vs usage rate), or need `\"model\": \"none\"` so the director holds instead of projecting (intentional holds still satisfy `proposals:2`)?"
+12. "Do you have the value actually shipped and the measured outcome from the build after the last change (`outcomes`: `{ id, shipped, observed }`)? They let me check the last predictions."
+13. "Once you review a proposal, will you supply confirmed `picks` (`[{ parameter, to, rollback, followUp }]`) so the pack grades your confirmed changes?" Without `picks`, `data-fidelity:2`, `proposals:1`, `proposals:2` and `patch-notes:2` cap at level 3.
+14. "Can your pipeline record a SHA hash of the game data export before and after the run (`audit.defsBeforeSha`, `audit.defsAfterSha`) plus an owner authority audit?" Without them, `authority:1` and `authority:2` cap at level 3.
+15. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+16. "Where should I save those drafts?"
 
 The observation floor, freshness limit, option step and change caps are thresholds. Ask for them one at a time in the next step, presenting each worked-example number as a suggested starting value the owner confirms (never a default).
 
@@ -67,6 +71,7 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 ```sh
 node tests/run-all.mjs                                                   # contract, fixtures, empty sample and safety tests
 node engine/lens.mjs fixtures/good-pack.json                             # worked example, synthetic, not a measurement
+mkdir -p drafts && node balance/run.mjs input.json --notes > drafts/patch-notes.md  # seed patch notes draft
 node balance/run.mjs input.json --out pack-dir                           # write the pack with receipt
 node balance/run.mjs input.json --notes-file drafts/patch-notes.md --out pack-dir  # grade your edited patch notes
 node balance/run.mjs input.json --team-artifact .grokbot-team/artifacts/balance-patch-draft/draft.json
@@ -94,10 +99,12 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 
 ## Blockers and limits to tell the owner about
 
+- `data-fidelity:1` requires `referenceGitSha` matching `gitSha` so the separate reference export is verified against the same source commit (missing `referenceGitSha` reads U; a mismatch drops to level 2).
 - The prediction check needs `outcomes` (`[{ id, shipped, observed }]`) from the next build and `maxPredictionErrorPct` in the profile. Without them, `evidence:1` reads U. Rows without `shipped` are skipped so an unshipped recommendation is never scored.
+- `data-fidelity:2`, `proposals:1`, `proposals:2` and `patch-notes:2` reach level 4 only when grading confirmed owner `picks` (`map.source: "owner-picks"`, `proposals.source: "owner-picks"`); tool-generated runs without `picks` cap at level 3 and emit `"status": "proposed"` in `balance-patch-draft`.
 - The authority checks (`authority:1` and `authority:2`) use `audit` (`forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`, `defsBeforeSha`, `defsAfterSha`) when supplied (`source: "owner-audit"`, `defsCheckSource: "owner-export-hash"`, required for level 4). Without them on a non-empty run, the tool falls back to probing `balance/director.mjs` and comparing its in-memory parameters array, capping `authority:1` and `authority:2` at level 3. An empty run with no `audit` leaves both lines U.
 - `patch-notes:1` reaches level 4 only when grading an owner-edited draft (`--notes-file` or `notesDraft`); grading the unedited tool output caps at level 3. Dates, prices and dashes are allowed in game patch notes unless the owner opts in with `profile.notesForbidDatesOrPrices: true` or `profile.notesForbidDashes: true`.
-- The proportional model is a first-order approximation; set `"model": "none"` on non-proportional metrics such as win rates (intentional holds satisfy `proposals:2`), and supply `"kind": "rate"` or `"sd"` on observations so the director holds when the target lies inside the 95% confidence interval (`patch-notes:2`).
+- Set `"model": "proportional"` when the outcome scales with the parameter, `"model": "inverse"` when it moves in the opposite direction (such as cooldown or cost vs usage rate), or `"model": "none"` on non-proportional metrics such as win rates (intentional holds satisfy `proposals:2`). Supply `"kind": "rate"` or `"sd"` on observations so the director holds when the target lies inside the 95% confidence interval (`patch-notes:2`).
 - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -130,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

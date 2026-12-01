@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-26-balance-patch-director",
-    "version": "1.3.0",
-    "hash": "sha256:babfbe9059fbb43767199dc56aa6453f858955a7be116a358fcf6a3b32ada75e",
+    "version": "1.4.0",
+    "hash": "sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3",
     "sampleFields": {
       "defs": [
         "parsedParameters"
@@ -169,7 +169,7 @@ export const LENS = {
           "zero"
         ],
         [
-          "defs.sourceShaSet",
+          "defs.referenceShaMatches",
           "true",
           null,
           "d"
@@ -183,7 +183,7 @@ export const LENS = {
           "metrics.defs.parsedParameters": 1
         },
         {
-          "metrics.defs.sourceShaSet": false
+          "metrics.defs.referenceShaMatches": false
         }
       ],
       "cases": [
@@ -206,7 +206,7 @@ export const LENS = {
     "data-fidelity:2": {
       "kind": "computed",
       "areas": [],
-      "why": "ambiguous names flagged",
+      "why": "ambiguous names flagged and zero guesses acted on; level 4 requires owner-picks",
       "conds": [
         [
           "map.ambiguousFlagged",
@@ -237,6 +237,12 @@ export const LENS = {
           "==",
           "map.ambiguous",
           "d"
+        ],
+        [
+          "map.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -248,6 +254,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "map#tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.map.source": "tool-generated"
+          }
+        },
         {
           "id": "map#neg-flagged",
           "expect": "U",
@@ -419,7 +432,7 @@ export const LENS = {
     "proposals:1": {
       "kind": "computed",
       "areas": [],
-      "why": "steps and levers within caps with rollback",
+      "why": "steps and levers within caps with rollback; level 4 requires owner-picks",
       "conds": [
         [
           "proposals.maxStepPct",
@@ -486,6 +499,12 @@ export const LENS = {
           "==",
           "proposals.items",
           "zero"
+        ],
+        [
+          "proposals.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -501,6 +520,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "proposals#p1-tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.proposals.source": "tool-generated"
+          }
+        },
         {
           "id": "proposals#neg-step",
           "expect": "U",
@@ -562,7 +588,7 @@ export const LENS = {
     "proposals:2": {
       "kind": "computed",
       "areas": [],
-      "why": "alternatives, predictions (or intentional holds for model: none / thin evidence) and follow-up present",
+      "why": "alternatives, predictions (or intentional holds for model: none / thin evidence) and follow-up present; level 4 requires owner-picks",
       "conds": [
         [
           "proposals.withAlternatives",
@@ -617,6 +643,12 @@ export const LENS = {
           "==",
           "proposals.items",
           "d"
+        ],
+        [
+          "proposals.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -631,6 +663,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "proposals#p2-tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.proposals.source": "tool-generated"
+          }
+        },
         {
           "id": "proposals#neg-alternatives",
           "expect": "U",
@@ -926,7 +965,7 @@ export const LENS = {
     "patch-notes:2": {
       "kind": "computed",
       "areas": [],
-      "why": "recommendations hold on stale, undersized or inside-noise observations",
+      "why": "recommendations hold on stale, undersized or inside-noise observations; level 4 requires owner-picks",
       "conds": [
         [
           "proposals.changesOnStaleEvidence",
@@ -951,6 +990,12 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "proposals.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -962,6 +1007,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "proposals#pn2-tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.proposals.source": "tool-generated"
+          }
+        },
         {
           "id": "proposals#neg-stale",
           "expect": "U",

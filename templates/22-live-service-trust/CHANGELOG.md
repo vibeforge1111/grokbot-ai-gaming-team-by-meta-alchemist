@@ -6,9 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
+### Added
+
+- Profile thresholds `minAuthzProbes`, `minCrossAccountProbes` and `minReplayProbes` plus `authz.crossAccountReadsAttempted` (replacing hard-coded minimums of 3 and ensuring cross-account read isolation is actively probed).
+- Restore-specific loss count `restore.lostOnRestore` on `transactions-and-entitlements:2` so a single `tx.lostPaid` failure on line 1 is no longer scored twice across both transaction lines.
+- Incident-drill timing checks `ops.detectMinutes <= P.maxDetectMinutes` and `ops.restoreMinutes <= P.maxRestoreMinutes` on `operations:2` with range guards and negative fixtures.
+- Plain `blockReason` strings on `transactionOutcomes` and `storageOutcomes` receipt rules so BLOCKED records state why release is blocked rather than the test method.
+- A "What it feeds in the pack" section in `live-ops-incident-drill-and-build-identity` naming all `live`, `ops`, `runningBuild` and `rollback` fields.
+- Onboarding questions in `live-service-trust-getting-started` for `profile.cases` receipt inventories, probe minimums and incident-drill time targets.
+
+### Changed
+
+- Rubric `gbf-22-live-service-trust` updated to `1.5.0`.
+- Switched `entitlement-restore` release blocker to `restore.lostOnRestore <= 0` so negative restore counts read U via the line range guard instead of falsely triggering BLOCKED.
+
 ### Fixed
 
-- The example intake names a labelled synthetic capture or trace file for each group whose lines need one. A group file holds written-down numbers, so the kit now treats it as static evidence only.
+- The example intake names a labelled synthetic trace, config or static evidence file for each group whose lines need one.
+- Updated `fixtures/example-trust-records.json` producer version to `2.2.0` and completed the `README.md` Files list (`build-pack.mjs`, `write-pack.mjs`, `team-memory.mjs`, `example-intake/`, `example-trust-records.json`).
 
 ## [2.1.0] - 2026-12-02
 

@@ -7,6 +7,11 @@
  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "maxRequestsPerMinute": 120,
+  "minAuthzProbes": 3,
+  "minCrossAccountProbes": 3,
+  "minReplayProbes": 3,
+  "maxDetectMinutes": 15,
+  "maxRestoreMinutes": 60,
   "storageCases": [
    "storage-failure",
    "corrupted",
@@ -369,12 +374,14 @@
    "artifact": "art-restore",
    "restored": 6,
    "expected": 6,
+   "lostOnRestore": 0,
    "displayVsAuthoritativeMismatch": 0
   },
   "authz": {
    "artifact": "art-authz",
    "forbiddenTransitionsAttempted": 14,
    "forbiddenTransitionsSucceeded": 0,
+   "crossAccountReadsAttempted": 6,
    "crossAccountReads": 0
   },
   "replay": {
@@ -414,6 +421,8 @@
    "artifact": "art-ops",
    "healthSignals": true,
    "incidentDrill": true,
+   "detectMinutes": 4,
+   "restoreMinutes": 18,
    "rollbackExercised": true,
    "measuredCases": 1
   },

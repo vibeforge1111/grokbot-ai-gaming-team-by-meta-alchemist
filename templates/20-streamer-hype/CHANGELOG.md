@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
+### Added
+
+- Labelled synthetic single-player intake folder `fixtures/example-intake/` (`no-built-in-recording`, `no-spectator-mode`) demonstrating `profile.json`, `case-receipts.json`, per-claim captures and `build-pack.mjs`.
+- `spectatorLinks.failedToOpen` count on `spectator-comprehension:1` and `spectator-feed` release blocker (`failedToOpen <= 0`) so negative `openedIntendedView` values read U via the range guard instead of falsely triggering BLOCKED.
+- Plain `blockReason` on `partnerFeeds` receipt rule.
+- Onboarding questions in `streamer-hype-getting-started` for brand and age safety rules, approved audience-participation viewer actions, and `profile.cases` receipt inventories.
+
+### Changed
+
+- Rubric `gbf-20-streamer-hype-director` updated to `1.7.0`.
+- Removed the duplicate `spectator-links` growth check (already scored in `spectator-comprehension:1`) so `no-spectator-mode` no longer leaves an unmeasured growth check, and updated `stream-delay` and `spectator-feed` release blockers to reference `spectator-comprehension:1`.
+- Refined `player-safety:1` (`fairness.creatorFeatureOutcomeEffects`) to count unintended gameplay result changes outside owner-approved audience-participation actions so interactive viewer games can pass when viewer actions stay inside their declared allow-list.
+- Updated `fixtures/good-pack.json` so each `shippedClaims` receipt cites its own distinct build capture (`claim-capture-replay`, `claim-capture-overlay`, `claim-capture-audio-mix`, `claim-capture-save-fix`).
+
+### Fixed
+
+- Fixed `streamer-hype-getting-started` reporting instructions so U lines are never manually labelled "does not apply" outside an owner-approved rubric profile.
+- Aligned summary handoffs in `HOW-TO-USE.md`, `template.json` and the pipeline guide with the generated team table, and added `build-pack.mjs`, `write-pack.mjs`, `team-memory.mjs` and `fixtures/example-intake/` to the `README.md` Files list.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

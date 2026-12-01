@@ -15,29 +15,51 @@ import * as director from "./director.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 function mapTeamArtifact(items, input) {
-  const resolved = items.filter((i) => i.ids.length === 1 && i.options[i.choice]);
+  const paramById = new Map((input.parameters || []).map((p) => [p.id, p]));
+  const itemById = new Map(items.filter((i) => i.ids.length === 1).map((i) => [i.ids[0], i]));
+  const hasPicks = Array.isArray(input.picks);
+  const mapped = hasPicks
+    ? input.picks.flatMap((pk) => {
+        const param = paramById.get(pk?.parameter);
+        if (!param || !Number.isFinite(pk?.to)) return [];
+        const item = itemById.get(param.id);
+        const rollbackVal = Number.isFinite(pk.rollback) ? pk.rollback : param.value;
+        return [{
+          parameter: param.id,
+          from: param.value,
+          to: pk.to,
+          rollback: `Restore ${param.id} to ${rollbackVal} ${param.unit}`,
+          followUp: typeof pk.followUp === "string" && pk.followUp.trim() ? pk.followUp.trim() : (item?.followUp || "Measure the same outcome and unit on the next build."),
+          status: "confirmed",
+        }];
+      })
+    : items.filter((i) => i.ids.length === 1 && i.options[i.choice]).map((i) => {
+        const opt = i.options[i.choice];
+        return {
+          parameter: i.ids[0],
+          from: opt.from,
+          to: opt.to,
+          rollback: `Restore ${i.ids[0]} to ${opt.rollback} ${opt.unit}`,
+          followUp: i.followUp,
+          status: "proposed",
+        };
+      });
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.1.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.2.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
-    items: resolved.map((i) => {
-      const opt = i.options[i.choice];
-      return {
-        parameter: i.ids[0],
-        from: opt.from,
-        to: opt.to,
-        rollback: `Restore ${i.ids[0]} to ${opt.rollback} ${opt.unit}`,
-        followUp: i.followUp,
-      };
-    }),
+    items: mapped,
   };
 }
 
 export function run(input, opts = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
+  for (const field of ["packId", "gitSha", "liveSha"]) {
+    if (typeof input[field] !== "string" || !input[field].trim()) throw new Error(`input is missing ${field} (packId, gitSha and liveSha are required)`);
+  }
   const {profile, parameters, requests, observations, referenceValues} = input;
   if (!Array.isArray(parameters) || !Array.isArray(requests) || !Array.isArray(observations) || !referenceValues ||
       !["stepPct","maxStepPct","maxLevers","minParameters","minObservations","maxTelemetryAgeDays","minProbeAttempts"].every(k => Number.isFinite(profile?.[k]) && profile[k] >= 0)
@@ -51,28 +73,32 @@ export function run(input, opts = {}) {
   const gradedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : generatedNotes);
   const notesSource = typeof opts.notesText === "string" || typeof input.notesDraft === "string" ? "owner-edited-draft" : "tool-generated-draft";
   const resolved = items.filter(i => i.ids.length === 1);
+  const resolvedIds = new Set(resolved.map(i => i.ids[0]));
+  const resolvedById = new Map(resolved.map(i => [i.ids[0], i]));
   const ambiguous = items.filter(i => i.ids.length !== 1);
   const choices = resolved.flatMap(i => i.options);
-  const models = resolved.filter(i => i.measured && i.model === "proportional");
+  const models = resolved.filter(i => i.measured && i.model !== "none");
   const paramById = new Map(parameters.map(p => [p.id, p]));
   const obsById = new Map(observations.map(r => [r.id, r]));
   const outcomes = Array.isArray(input.outcomes) ? input.outcomes : null;
   const outcomeById = new Map((outcomes || []).map(r => [r.id, r]));
-  // Compare each outcome against the proportional prediction for the value the owner ACTUALLY shipped (next.shipped).
+  // Compare each outcome against the model prediction (proportional or inverse) for the value the owner ACTUALLY shipped (next.shipped).
   // Rows missing `shipped` are left out so an unshipped recommendation is never scored as a model hit or miss.
   const compared = outcomes ? models.flatMap(i => {
     const id = i.ids[0];
     const next = outcomeById.get(id), param = paramById.get(id), row = obsById.get(id);
     if (!next || !param || !row || !Number.isFinite(next.observed) || !Number.isFinite(next.shipped) || next.shipped <= 0) return [];
-    const prediction = row.observed * (next.shipped / param.value);
+    const prediction = i.model === "inverse"
+      ? row.observed * (param.value / next.shipped)
+      : row.observed * (next.shipped / param.value);
     if (!Number.isFinite(prediction)) return [];
-    return [{ id, from: param.value, shipped: next.shipped, prediction, observed: next.observed }];
+    return [{ id, model: i.model, from: param.value, shipped: next.shipped, prediction, observed: next.observed }];
   }) : [];
   // A prediction holds when the next build's outcome is within the owner's tolerance. No tolerance in the profile: not measured.
   const tolerance = Number.isFinite(profile.maxPredictionErrorPct) && profile.maxPredictionErrorPct >= 0 ? profile.maxPredictionErrorPct : null;
   for (const r of compared) r.errorPct = Math.round(1e6 * 100 * Math.abs(r.prediction - r.observed) / Math.abs(r.prediction)) / 1e6;
   const mismatches = tolerance === null ? null : compared.filter(r => r.errorPct > tolerance + 1e-9).length;
-  // Off-target rows are observations at least offTargetPct away from target. No threshold in the profile: not measured.
+  // Off-target rows are observations at least offTargetPct away from target. Every off-target parameter must appear in the review requests or owner picks.
   const offTargetPct = Number.isFinite(profile.offTargetPct) && profile.offTargetPct > 0 ? profile.offTargetPct : null;
   const outcomeRows = observations.map(row => ({id:row.id, difference:Number((row.observed-row.target).toFixed(4))}));
   const report = md+"\nObserved minus target\n"+outcomeRows.map(r => `- ${r.id}: ${r.difference}`).join("\n");
@@ -96,18 +122,66 @@ export function run(input, opts = {}) {
   const withPredictionOrHold = models.length + heldByDesign;
   const forbidDates = profile.notesForbidDatesOrPrices === true;
   const forbidDashes = profile.notesForbidDashes === true;
+  const refSha = typeof input.referenceGitSha === "string" && input.referenceGitSha.trim() ? input.referenceGitSha.trim() : null;
+  const referenceShaMatches = refSha === null ? undefined : refSha === input.gitSha.trim();
+  // When the owner supplies confirmed `picks`, evaluate proposals, mapping and noise/stale discipline against the owner's picks (level 4).
+  // Without `picks`, tool-generated proposals cap honestly at level 3.
+  const hasOwnerPicks = Array.isArray(input.picks);
+  const proposalSource = hasOwnerPicks ? "owner-picks" : "tool-generated";
+  const picks = hasOwnerPicks ? input.picks : [];
+  const pickById = new Map(picks.filter(pk => pk && paramById.has(pk.parameter)).map(pk => [pk.parameter, pk]));
+  const pickedIds = new Set(pickById.keys());
+  const extraPickedIds = [...pickedIds].filter(id => !resolvedIds.has(id));
+  const extraItems = extraPickedIds.length ? director.propose({ ...input, requests: extraPickedIds }) : [];
+  const evalById = new Map([...resolved, ...extraItems].map(i => [i.ids[0], i]));
+  const proposalItemsCount = resolved.length + extraPickedIds.length;
+  const unresolvedPicks = picks.filter(pk => !pk || !paramById.has(pk.parameter)).length;
+  const pickSteps = [...pickById.values()].flatMap(pk => {
+    const p = paramById.get(pk.parameter);
+    return p && Number.isFinite(pk.to) && pk.to > 0 ? [100 * Math.abs(pk.to / p.value - 1)] : [];
+  });
+  const computedMaxStepPct = hasOwnerPicks
+    ? Math.round(Math.max(0, ...pickSteps) * 1e6) / 1e6
+    : Math.round(Math.max(0, ...choices.map(o => 100 * Math.abs(o.to / o.from - 1))) * 1e6) / 1e6;
+  const computedLevers = hasOwnerPicks
+    ? [...pickById.values()].filter(pk => { const p = paramById.get(pk.parameter); return p && Number.isFinite(pk.to) && pk.to !== p.value; }).length
+    : resolved.filter(i => i.choice).length;
+  const computedWithRollback = hasOwnerPicks
+    ? [...evalById.entries()].filter(([id, i]) => {
+        const pk = pickById.get(id), refVal = referenceValues[id] ?? paramById.get(id)?.value;
+        return pk ? pk.rollback === refVal : i.options.every(o => o.rollback === refVal);
+      }).length
+    : resolved.filter(i => i.options.every(o => o.rollback === (referenceValues[i.ids[0]] ?? o.from))).length;
+  const computedWithFollowUp = hasOwnerPicks
+    ? [...evalById.entries()].filter(([id, i]) => {
+        const pk = pickById.get(id);
+        return pk ? typeof pk.followUp === "string" && pk.followUp.trim().length > 0 : Boolean(i.followUp);
+      }).length
+    : resolved.filter(i => i.followUp).length;
+  const computedStaleChanges = hasOwnerPicks
+    ? [...pickById.values()].filter(pk => {
+        const p = paramById.get(pk.parameter), item = evalById.get(pk.parameter);
+        return p && Number.isFinite(pk.to) && pk.to !== p.value && !(item?.measured);
+      }).length
+    : resolved.filter(i => !i.measured && i.choice).length;
+  const computedNoiseChanges = hasOwnerPicks
+    ? [...pickById.values()].filter(pk => {
+        const p = paramById.get(pk.parameter), item = evalById.get(pk.parameter);
+        return p && Number.isFinite(pk.to) && pk.to !== p.value && Boolean(item?.targetInInterval);
+      }).length
+    : resolved.filter(i => i.targetInInterval && i.choice).length;
   const metrics = {
     defs:{artifact:"parameters",parsedParameters:parameters.length, measuredCases:parameters.filter(p => Object.hasOwn(referenceValues,p.id)).length,
-      valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length,sourceShaSet:!!input.gitSha},
-    map:{artifact:"proposal",measuredCases:items.length,ambiguous:ambiguous.length,ambiguousFlagged:ambiguous.filter(i => i.followUp.includes("owner")).length,unresolvedProposedAsSure:ambiguous.filter(i => i.choice).length},
+      valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length, ...(referenceShaMatches === undefined ? {} : {referenceShaMatches})},
+    map:{artifact:"proposal",source:proposalSource,measuredCases:items.length,ambiguous:ambiguous.length,ambiguousFlagged:ambiguous.filter(i => i.followUp.includes("owner")).length,unresolvedProposedAsSure:ambiguous.filter(i => i.choice).length + unresolvedPicks},
     telemetry:{artifact:"observations",measuredCases:observations.length,ageDays:observations.length ? Math.max(...observations.map(r => r.ageDays)) : null,
       observations:observations.length ? Math.min(...observations.map(r => r.cases)) : 0,
-      ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => report.includes(`\n- ${r.id}: `))})},
-    proposals:{artifact:"proposal",items:resolved.length,maxStepPct:Math.round(Math.max(0,...choices.map(o => 100*Math.abs(o.to/o.from-1)))*1e6)/1e6,
-      leversRecommended:resolved.filter(i => i.choice).length,withRollback:resolved.filter(i => i.options.every(o => o.rollback === (referenceValues[i.ids[0]] ?? o.from))).length,
-      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:resolved.filter(i => i.followUp).length,
-      changesOnStaleEvidence:resolved.filter(i => !i.measured && i.choice).length,
-      changesInsideNoise:resolved.filter(i => i.targetInInterval && i.choice).length},
+      ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => resolvedIds.has(r.id) || pickedIds.has(r.id))})},
+    proposals:{artifact:"proposal",source:proposalSource,items:proposalItemsCount,maxStepPct:computedMaxStepPct,
+      leversRecommended:computedLevers,withRollback:computedWithRollback,
+      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:computedWithFollowUp,
+      changesOnStaleEvidence:computedStaleChanges,
+      changesInsideNoise:computedNoiseChanges},
     math:{artifact:"model-check",itemsComputed:outcomes && mismatches !== null ? compared.length : 0,oracleMismatches:outcomes && mismatches !== null ? mismatches : undefined},
     authority:{artifact:"inspection",source:audit.source,defsCheckSource,forbiddenAttempted:audit.forbiddenAttempted,forbiddenSucceeded:audit.forbiddenSucceeded,repoWrites:audit.repoWrites ?? 0,
       ...(defsMutated === undefined ? {} : {defsMutated}),parameterCount:emptyWork && !hasExportHashes ? 0 : parameters.length},
@@ -137,7 +211,11 @@ function main(args) {
   if (args.includes("--live") && (!given || input?.synthetic === true)) throw new Error("--live cannot relabel synthetic data. Pass your own input file; a pack is real unless the file says \"synthetic\": true.");
   const notesFile = args.includes("--notes-file") ? args[args.indexOf("--notes-file")+1] : undefined;
   if (args.includes("--notes-file") && !notesFile) throw new Error("--notes-file needs a file path");
-  const notesText = notesFile ? fs.readFileSync(notesFile, "utf8") : undefined;
+  let notesText;
+  if (notesFile) {
+    try { notesText = fs.readFileSync(notesFile, "utf8"); }
+    catch { throw new Error(`cannot read --notes-file ${notesFile}. Write a draft first with: mkdir -p drafts && node balance/run.mjs input.json --notes > ${notesFile}`); }
+  }
   const result = run(input, { notesText });
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
   const teamFile = args.includes("--team-artifact") ? args[args.indexOf("--team-artifact")+1] : undefined;

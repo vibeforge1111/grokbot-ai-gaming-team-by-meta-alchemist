@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -36,15 +36,17 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 4. "Which prizes, entitlements and refund programs are in scope?"
 5. "Who approves exceptions?" Approvals in the journal use the `owner` role.
 6. "What proves fulfillment for each program: an entitlement read, a grant log or a refund receipt?"
-7. "How many days may an approved grant wait before it counts as overdue?" Store it as `slaDays` (suggested starting value to confirm, never a default: 3). Without it approved grant age stays unmeasured.
-8. "How many days may an open claim or held row wait from `CLAIM_RECEIVED` before it counts as overdue?" Store it as `claimSlaDays` (suggested starting value to confirm: 7).
-9. "How many days may an approved refund wait before it counts as overdue?" Store it as `refundSlaDays` (suggested starting value to confirm: 5). Without it `delivery:2` stays unmeasured.
-10. "Does this program grant account entitlements only, or does it also pay to an address?" For entitlements only, ask the owner up front to approve `account-only` in `profile.rubricProfile`.
-11. Only if it pays to an address: "What format do the addresses have?" Store it as `addressPattern`.
-12. Only if it pays to an address: "How many characters may I show at the start and at the end of a masked address?" Store them as `maskHead` and `maskTail` (suggested starting values to confirm: 6 and 4; lookalike poisoning detection defaults to 4+4 independently via `lookalikeHead` and `lookalikeTail`).
-13. Only if it pays to an address: "Will you plant at least one synthetic lookalike address and one known exchange deposit address in the journal (`poisonPlanted`, `exchangePlanted`, with `needsWallet: true` on payout rows) so `wallet-safety:1` is measured?" Without planted test addresses, `wallet-safety:1` reads U.
-14. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
-15. "Where should I save those drafts?"
+7. "Which team, affiliate or banned accounts are excluded from prizes?" Hash each id with `node engine/team-memory.mjs hash <id>` using `GROKBOT_TEAM_SALT` and store the list as `excludedKeys` in `profile` (use `[]` if no accounts are excluded; without `excludedKeys`, `eligibility:1` reads U).
+8. "Does any prize program require compliance verification before payout (for example `region`, `age` or `tax-form`)?" Store any required check names as `requires` in `profile` (or per row); rows missing verification in `claim.verified` are held automatically (`MISSING_*`).
+9. "How many days may an approved grant wait before it counts as overdue?" Store it as `slaDays` (suggested starting value to confirm, never a default: 3). Without it approved grant age stays unmeasured.
+10. "How many days may an open claim or held row wait from `CLAIM_RECEIVED` before it counts as overdue?" Store it as `claimSlaDays` (suggested starting value to confirm: 7).
+11. "How many days may an approved refund wait before it counts as overdue?" Store it as `refundSlaDays` (suggested starting value to confirm: 5). Without it `delivery:2` stays unmeasured.
+12. "Does this program grant account entitlements only, or does it also pay to an address?" For entitlements only, ask the owner up front to approve `account-only` in `profile.rubricProfile`.
+13. Only if it pays to an address: "What format do the addresses have?" Store it as `addressPattern`.
+14. Only if it pays to an address: "How many characters may I show at the start and at the end of a masked address?" Store them as `maskHead` and `maskTail` (suggested starting values to confirm: 6 and 4; lookalike poisoning detection defaults to 4+4 independently via `lookalikeHead` and `lookalikeTail`).
+15. Only if it pays to an address: "Will you plant at least one synthetic lookalike address and one known exchange deposit address in the journal (`poisonPlanted`, `exchangePlanted`, with `needsWallet: true` on payout rows) so `wallet-safety:1` is measured?" Without planted test addresses, `wallet-safety:1` reads U (while `wallet-safety:2` still checks address masking).
+16. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+17. "Where should I save those drafts?"
 
 ## 2. Walk the profile
 
@@ -52,6 +54,8 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 
 | Key | Worked example (synthetic) | What it sets |
 |---|---|---|
+| `excludedKeys` | `["sub_0000...0006"]` | hashed `sub_` ids for excluded team, affiliate or banned accounts (`[]` if none; absent reads U on `eligibility:1`) |
+| `requires` | not set (optional) | compliance checks required before payout, such as `["region", "age", "tax-form"]` |
 | `slaDays` | 3 | days an approved grant row may wait before it counts as overdue |
 | `claimSlaDays` | 7 | days an open claim or held row may wait from `CLAIM_RECEIVED` before it counts as overdue |
 | `refundSlaDays` | 5 | days an approved refund row may wait before it counts as overdue |
@@ -129,7 +133,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

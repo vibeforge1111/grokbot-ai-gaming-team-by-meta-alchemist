@@ -5,7 +5,7 @@
   "slug": "20-streamer-hype",
   "name": "Streamer Scout, Patch Notes & Update Hype Director",
   "shortName": "Patch Notes",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "status": "shipping",
   "summary": "Match creators to your intended audience and turn verified build changes into patch notes and updates for players.",
   "stage": "Ship, Live",
@@ -29,16 +29,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-20-streamer-hype-director",
-    "version": "1.6.0",
-    "hash": "sha256:4c4c436f6066f6b6ceac03eac538714b8e262b6c8bd6718e9acda2afab9c55ba"
+    "version": "1.7.0",
+    "hash": "sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "A verified change list (repo or Bug Desk, 18), Economy Director (06), Balance Patch Director (26), Trailer Director (10), Store Page (19, press kit link).",
-    "handsTo": "The owner (every post and DM stays a draft). Support Desk reads the patch notes draft."
+    "takesFrom": "A verified change list (owner, 16 Splat Cleaner or 18 Bug Desk), Economy Director (06), Balance Patch Director (26), Trailer Director (10), Clipmaker (30), Studio Director (29), Store Page (19, press kit link), Server Fairness (15) and Producer (12).",
+    "handsTo": "The owner (every post, DM and creator shortlist stays a local draft), Support Desk (23, reads patch-notes-draft), Producer (12, reads grade-record and ticket-draft) and Bug Desk (18, reads ticket-draft)."
   },
   "teamSpec": "1.0.0",
   "compat": {

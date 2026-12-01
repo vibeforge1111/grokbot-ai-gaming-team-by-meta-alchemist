@@ -1,13 +1,11 @@
-# Prize, Refund and Entitlement Ledger: rubric gbf-24-prize-refund-ledger v1.4.0
+# Prize, Refund and Entitlement Ledger: rubric gbf-24-prize-refund-ledger v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 1.4.0: capped authority-boundaries:1 at level 3 when authority.source is template-self-probe (level 4 requires owner-audit); added open-claim aging (sla.claimOverdue from profile.claimSlaDays) on delivery:1; scored reconciliation-and-reporting:2 on digest content (every HELD/PROPOSED/flagged row listed and wait age shown); added samplePolicy heading for Evidence populations; added tier u range guards across all count, wait and threshold fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.4.0 to 1.5.0: required eligibility.exclusionsConfigured (from profile.excludedKeys) on eligibility:1 so unconfigured exclusions read U; moved unmaskedInOutputs into its own masking group (population outputsScanned, evidence static) so wallet-safety:2 and unmasked-address-leaked stay measurable without planted canaries; capped wallet-safety:2 and reconciliation-and-reporting:2 at level 3 unless owner-produced outputs (masking.source == owner-outputs) or owner-produced digest (ops.source == owner-digest) are scanned.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:4a361f9f2798005c941704204cfd6e61e80042552b5818b4b71806ac23ecfd10`.
+- Game profile: owner-configured. Hash: `sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.
 
@@ -23,6 +21,7 @@ Each computed metric group needs a nonempty population. Use the listed positive 
 - `authority`: `forbiddenAttempted`.
 - `eligibility`: `measuredCases`.
 - `wallet`: `poisonPlanted`, `exchangePlanted`.
+- `masking`: `outputsScanned`.
 - `sla`: `measuredCases`.
 - `recon`: `measuredCases`.
 - `ops`: `measuredCases`.
@@ -100,11 +99,11 @@ Each computed metric group needs a nonempty population. Use the listed positive 
 
 ### wallet-safety:2 Wallets never shown
 
-- **0**: A full payout address appeared in the digest or any written pack artifact (release blocker).
+- **0**: A full payout address appeared in the digest, owner output or any written pack artifact (release blocker).
 - **1**: Not emitted by the lens; any unmasked address drops to level 0 and blocks release.
 - **2**: Not emitted by the lens; use the account-only profile when no payout address is ever collected.
-- **3**: Reserved by the lens: zero unmasked addresses across digest and artifacts score level 4 directly.
-- **4**: No output (digest, rows, rejections, pack artifacts) holds a full address; addresses are masked to the head and tail lengths set in the profile.
+- **3**: Bundled importer outputs held zero unmasked addresses, but no owner-produced draft or adapter outputs were supplied to scan (pass; owner-outputs earns level 4).
+- **4**: Owner-produced outputs and pack artifacts hold zero full payout addresses; addresses are masked to the head and tail lengths set in the profile.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### delivery:1 Approved prizes delivered on time
@@ -139,6 +138,6 @@ Each computed metric group needs a nonempty population. Use the listed positive 
 - **0**: No owner review digest was built (ops.digestBuilt is false).
 - **1**: One or more HELD, PROPOSED or flagged rows are missing from the digest (ops.actionableListed < ops.actionableTotal).
 - **2**: Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set.
-- **3**: Reserved by the lens: a built masked digest listing every actionable row with wait age and deadline alert scores level 4 directly.
-- **4**: A masked daily digest lists every HELD, PROPOSED and flagged row with its wait age, authority check source and delivery window.
+- **3**: Bundled digest listed every actionable row with wait age and deadline alert, but no owner-produced digest was supplied (pass; owner-digest earns level 4).
+- **4**: An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

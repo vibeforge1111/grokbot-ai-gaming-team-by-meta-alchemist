@@ -42,7 +42,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
 { const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
   const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
   const level = (record, id) => record.lines.find(l => l.id === id).level;
-  const real = structuredClone(original); delete real.synthetic; delete real.audit; delete real.notesDraft; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
+  const real = structuredClone(original); delete real.synthetic; delete real.audit; delete real.notesDraft; delete real.picks; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc"; real.referenceGitSha = "0123abc";
   real.profile.minProbeAttempts = 99;
   const noAudit = run(real).pack;
   assert.equal(noAudit.synthetic, false);
@@ -116,28 +116,39 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout);
   assert.equal(record.synthetic, false);
   assert.notEqual(record.verdict, "INVALID", record.reason); // the documented route gives a pack the engine accepts
-  // Without an owner audit or --notes-file, self-probe / in-memory-fallback / tool-generated-draft cap honestly at level 3.
+  // Without an owner audit, owner picks or --notes-file, tool fallbacks cap honestly at level 3.
+  assert.equal(level(record, "data-fidelity:1"), 4);
+  assert.equal(level(record, "data-fidelity:2"), 3);
+  assert.equal(level(record, "proposals:1"), 3);
+  assert.equal(level(record, "proposals:2"), 3);
   assert.equal(level(record, "authority:1"), 3);
   assert.equal(level(record, "authority:2"), 3);
   assert.equal(level(record, "patch-notes:1"), 3);
+  assert.equal(level(record, "patch-notes:2"), 3);
   assert.equal(level(record, "evidence:1"), 4);
-  // With an owner audit, export hashes and --notes-file, all three reach level 4.
+  // With an owner audit, export hashes, owner picks and --notes-file, all ten lines reach level 4.
   const fullOwner = structuredClone(real);
   fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-1", defsAfterSha: "sha-1" };
+  fullOwner.picks = structuredClone(original.picks);
   fs.writeFileSync(path.join(tmp, "owner.json"), JSON.stringify(fullOwner));
   fs.writeFileSync(path.join(tmp, "clean-notes.md"), "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns. Season ends " + ["2026", "12", "15"].join("-") + ".\n");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "owner-pack")]).status, 0);
   const ownerRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "owner-pack", "pack.json")]).stdout);
+  assert.equal(level(ownerRecord, "data-fidelity:2"), 4);
+  assert.equal(level(ownerRecord, "proposals:1"), 4);
+  assert.equal(level(ownerRecord, "proposals:2"), 4);
   assert.equal(level(ownerRecord, "authority:1"), 4);
   assert.equal(level(ownerRecord, "authority:2"), 4);
+  assert.equal(level(ownerRecord, "patch-notes:2"), 4);
   // Dates in owner notes pass by default (opt-in via notesForbidDatesOrPrices).
   assert.equal(level(ownerRecord, "patch-notes:1"), 4);
   const strictDates = structuredClone(fullOwner); strictDates.profile.notesForbidDatesOrPrices = true;
   fs.writeFileSync(path.join(tmp, "strict.json"), JSON.stringify(strictDates));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "strict.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "strict-pack")]).status, 0);
   assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "strict-pack", "pack.json")]).stdout), "patch-notes:1"), 2);
-  // model: "none" holds intentionally and STILL passes proposals:2 at level 4 in lens.mjs.
+  // model: "none" holds intentionally and STILL passes proposals:2 at level 4 with owner picks (level 3 without).
   const noneInput = structuredClone(real); noneInput.parameters[0].model = "none";
+  noneInput.picks = [{ parameter: "hint-delay", to: 44, rollback: 40, followUp: "Measure average hint wait time on the next build." }];
   fs.writeFileSync(path.join(tmp, "none.json"), JSON.stringify(noneInput));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "none.json"), "--out", path.join(tmp, "none-pack")]).status, 0);
   const noneRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "none-pack", "pack.json")]).stdout);
@@ -183,14 +194,81 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(mutatedRecord.verdict, "BLOCKED");
   assert.equal(mutatedRecord.grade, 0);
   assert.ok(mutatedRecord.blocking.some(b => b.id === "defs-mutated"));
-  // --team-artifact writes a balance-patch-draft team artifact JSON.
+  // --team-artifact writes a balance-patch-draft team artifact JSON ("proposed" without picks, "confirmed" with picks).
   const artifactOut = path.join(tmp, "balance-patch-draft.json");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--team-artifact", artifactOut]).status, 0);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.1.0");
-  assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp));
+  assert.equal(artifact.producer.version, "2.2.0");
+  assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp && it.status === "proposed"));
+  const confirmedOut = path.join(tmp, "balance-patch-confirmed.json");
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--team-artifact", confirmedOut]).status, 0);
+  const confirmedArtifact = JSON.parse(fs.readFileSync(confirmedOut, "utf8"));
+  assert.ok(confirmedArtifact.items.length === 2 && confirmedArtifact.items.every(it => it.status === "confirmed"));
+  // Missing packId / gitSha / liveSha and missing --notes-file fail cleanly in one line (no stack trace).
+  for (const field of ["packId", "gitSha", "liveSha"]) {
+    const badId = structuredClone(real); delete badId[field];
+    assert.throws(() => run(badId), new RegExp(field));
+  }
+  const missingNotesRes = node(["balance/run.mjs", path.join(tmp, "input.json"), "--notes-file", path.join(tmp, "missing-draft.md"), "--out", path.join(tmp, "no-notes")]);
+  assert.equal(missingNotesRes.status, 1);
+  assert.match(missingNotesRes.stderr, /^run: cannot read --notes-file/);
+  assert.doesNotMatch(missingNotesRes.stderr, /\n\s+at /);
+  // referenceGitSha mismatch drops data-fidelity:1 to level 2; missing referenceGitSha reads U.
+  const wrongRef = structuredClone(real); wrongRef.referenceGitSha = "old-sha";
+  fs.writeFileSync(path.join(tmp, "wrong-ref.json"), JSON.stringify(wrongRef));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "wrong-ref.json"), "--out", path.join(tmp, "wrong-ref-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "wrong-ref-pack", "pack.json")]).stdout), "data-fidelity:1"), 2);
+  const noRefSha = structuredClone(real); delete noRefSha.referenceGitSha;
+  fs.writeFileSync(path.join(tmp, "no-ref.json"), JSON.stringify(noRefSha));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "no-ref.json"), "--out", path.join(tmp, "no-ref-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "no-ref-pack", "pack.json")]).stdout), "data-fidelity:1"), "U");
+  // Inverse model ("inverse"): raising cooldown lowers usage rate (observed * from / to), in both propose and outcomes check.
+  const invInput = structuredClone(real);
+  invInput.parameters = [
+    { id: "dash-cd", value: 10, unit: "seconds", aliases: ["dash cooldown"], model: "inverse" },
+    { id: "hint-delay", value: 40, unit: "seconds", aliases: ["hint wait"], model: "proportional" },
+  ];
+  invInput.referenceValues = { "dash-cd": 10, "hint-delay": 40 };
+  invInput.requests = ["dash cooldown", "hint wait"];
+  invInput.observations = [
+    { id: "dash-cd", cases: 120, ageDays: 1, observed: 0.6, target: 0.5, kind: "rate", outcome: "dash usage rate", outcomeUnit: "ratio" },
+    { id: "hint-delay", cases: 40, ageDays: 1, observed: 30, target: 38, outcome: "average hint wait", outcomeUnit: "seconds" },
+  ];
+  invInput.outcomes = [
+    { id: "dash-cd", shipped: 11, observed: 0.55 }, // inverse prediction: 0.6 * (10 / 11) = 0.5455 -> 0.8% error
+    { id: "hint-delay", shipped: 44, observed: 33 },
+  ];
+  const invRes = run(invInput);
+  assert.equal(invRes.items[0].model, "inverse");
+  assert.equal(invRes.items[0].options[invRes.items[0].choice].to, 11); // raising cooldown reduces usage toward 0.5
+  assert.equal(invRes.pack.metrics.math.oracleMismatches, 0);
+  assert.match(invRes.md, /Outcome: dash usage rate \(ratio\), observed 0\.6 vs target 0\.5 \(inverse model\)\./);
+  // Off-target observation missing from requests and picks fails evidence:2 (offTargetListed: false -> level 2).
+  const unlistedOff = structuredClone(real);
+  unlistedOff.requests = ["round length"]; // hint-delay is 21% off target (30 vs 38) and not requested or picked
+  fs.writeFileSync(path.join(tmp, "unlisted.json"), JSON.stringify(unlistedOff));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "unlisted.json"), "--out", path.join(tmp, "unlisted-pack")]).status, 0);
+  const unlistedRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "unlisted-pack", "pack.json")]).stdout);
+  assert.equal(level(unlistedRecord, "evidence:2"), 2);
+  // Bad owner picks fail their respective lines (unknown id, over step cap, over lever cap, missing rollback, stale/noise change).
+  const badPicks = structuredClone(fullOwner);
+  badPicks.picks = [{ parameter: "unknown-param", to: 5, rollback: 8, followUp: "Check next build." }];
+  assert.equal(run(badPicks).pack.metrics.map.unresolvedProposedAsSure, 1);
+  const hugeStep = structuredClone(fullOwner);
+  hugeStep.picks = [{ parameter: "turn-budget", to: 4, rollback: 8, followUp: "Check next build." }];
+  assert.equal(run(hugeStep).pack.metrics.proposals.maxStepPct, 50);
+  const badRollback = structuredClone(fullOwner);
+  badRollback.picks = [{ parameter: "turn-budget", to: 7, rollback: 99, followUp: "Check next build." }];
+  assert.equal(run(badRollback).pack.metrics.proposals.withRollback, 1);
+  const noisePick = structuredClone(noiseInput);
+  noisePick.picks = [{ parameter: "smg-dmg", to: 12, rollback: 11, followUp: "Check win rate." }];
+  assert.equal(run(noisePick).pack.metrics.proposals.changesInsideNoise, 1);
+  const stalePick = structuredClone(fullOwner);
+  stalePick.observations[0].ageDays = 30;
+  stalePick.picks = [{ parameter: "turn-budget", to: 7, rollback: 8, followUp: "Check turns." }];
+  assert.equal(run(stalePick).pack.metrics.proposals.changesOnStaleEvidence, 1);
   const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic
   for (const d of ["balance", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });

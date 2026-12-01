@@ -1,0 +1,22 @@
+{
+  "shippedClaims": [
+    {
+      "id": "save-fix",
+      "liveSha": "example-live-sha",
+      "artifact": "claim-note-save-fix",
+      "claim": "save-fix",
+      "commit": "sample-change-save",
+      "switchEnabled": true,
+      "buildReceipt": "claim-capture-save-fix"
+    },
+    {
+      "id": "subtitle-size",
+      "liveSha": "example-live-sha",
+      "artifact": "claim-note-subtitle-size",
+      "claim": "subtitle-size",
+      "commit": "sample-change-subtitles",
+      "switchEnabled": true,
+      "buildReceipt": "claim-capture-subtitle-size"
+    }
+  ]
+}

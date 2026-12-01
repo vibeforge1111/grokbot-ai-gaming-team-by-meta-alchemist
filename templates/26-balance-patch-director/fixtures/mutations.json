@@ -33,7 +33,7 @@
       "expect": "fail",
       "areas": [],
       "set": {
-        "metrics.defs.sourceShaSet": false
+        "metrics.defs.referenceShaMatches": false
       }
     },
     {
@@ -439,6 +439,14 @@
       "line": "data-fidelity:1"
     },
     {
+      "id": "map#tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.map.source": "tool-generated"
+      },
+      "line": "data-fidelity:2"
+    },
+    {
       "id": "map#neg-flagged",
       "expect": "U",
       "set": {
@@ -511,6 +519,14 @@
       "line": "evidence:2"
     },
     {
+      "id": "proposals#p1-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "proposals:1"
+    },
+    {
       "id": "proposals#neg-step",
       "expect": "U",
       "set": {
@@ -573,6 +589,14 @@
         "metrics.proposals.withRollback": 5
       },
       "line": "proposals:1"
+    },
+    {
+      "id": "proposals#p2-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "proposals:2"
     },
     {
       "id": "proposals#neg-alternatives",
@@ -709,6 +733,14 @@
         "metrics.notes.dashes": -1
       },
       "line": "patch-notes:1"
+    },
+    {
+      "id": "proposals#pn2-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "patch-notes:2"
     },
     {
       "id": "proposals#neg-stale",

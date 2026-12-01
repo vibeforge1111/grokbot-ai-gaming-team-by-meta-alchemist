@@ -1,13 +1,11 @@
-# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.3.0
+# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.3.0: added distinctLayouts seed variety check on seed:2, removed the hard-coded zero-encounter failure on encounters:1 so profile.densityLow controls peaceful regions, moved traversal:2 fewer-than-3-samples from a level-2 defect to a range guard (U), defined streamMs as main-thread hitch spikes, and added range guards (tier u) on counts, bounds and timings across all lines. Grades from 0.2.0 and 0.3.0 are not comparable.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+0.4.0: added pairwise layout similarity check (seed.pairSimilarities <= profile.maxLayoutSimilarity) on seed:2 to catch near-duplicate worlds, and replaced the hard-coded biomeGaps == 0 check on layout:1 with owner threshold profile.biomeGapsMax. Grades from 0.3.0 and 0.4.0 are not comparable.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:500d05bf311e775af3941cccc76193f31a0d65941a5604e8221021c0ddba2d92`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. A measured release blocker sets the grade to 0 and verdict to BLOCKED.
 
@@ -31,7 +29,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 |---|---|---|---|---|---|---|
 | Seed | seed:1 | Known and held-out seeds were exported on this build | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line seed:1 |
 | Seed | seed:2 | Repeated known seeds reproduce the same world and different seeds stay distinct | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line seed:2 |
-| Layout | layout:1 | Required biomes or regions appear with no agreed gaps | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:1 |
+| Layout | layout:1 | Required biomes or regions appear and biome gaps stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:1 |
 | Layout | layout:2 | Cover or sightline gaps stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:2 |
 | Traversal | traversal:1 | Required points are reachable and unwalkable traps stay within the owner limit | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line traversal:1 |
 | Traversal | traversal:2 | Chunk streaming stays inside the owner budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line traversal:2 |
@@ -55,18 +53,18 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: Re-running a known seed produced one or more chunk or tile mismatches.
 - **1**: No known seed was repeated to test determinism (repeatedCount is 0).
-- **2**: Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts.
-- **3**: At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts, but fewer than knownSeedsMin were repeated (pass).
-- **4**: At least knownSeedsMin known seeds were repeated with zero mismatches and distinct seeds met minDistinctLayouts.
+- **2**: Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.
+- **3**: At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity, but fewer than knownSeedsMin were repeated (pass).
+- **4**: At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### layout:1 Required biomes or regions appear with no agreed gaps
+### layout:1 Required biomes or regions appear and biome gaps stay within the owner limit
 
 - **0**: One or more biomes or regions listed in profile.requiredBiomes did not appear.
 - **1**: Not emitted by the lens; a missing required biome drops directly to level 0.
-- **2**: Every required biome appeared, but one or more agreed coverage or transition gaps remain (biomeGaps > 0).
-- **3**: Reserved by the lens: zero missing required biomes and zero biomeGaps score level 4 directly.
-- **4**: Every required biome appears and biomeGaps is zero.
+- **2**: Every required biome appeared, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).
+- **3**: Reserved by the lens: zero missing required biomes and biomeGaps at or below biomeGapsMax score level 4 directly.
+- **4**: Every required biome appears and biomeGaps stays at or below biomeGapsMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### layout:2 Cover or sightline gaps stay within the owner limit

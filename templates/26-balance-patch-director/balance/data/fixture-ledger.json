@@ -2,6 +2,7 @@
   "synthetic": true,
   "packId": "balance-example",
   "gitSha": "example-source",
+  "referenceGitSha": "example-source",
   "liveSha": "example-build",
   "profile": {
     "minParameters": 2,
@@ -59,6 +60,8 @@
   "observations": [
     {
       "id": "turn-budget",
+      "outcome": "average turns per match",
+      "outcomeUnit": "turns",
       "cases": 60,
       "ageDays": 2,
       "observed": 10,
@@ -66,10 +69,26 @@
     },
     {
       "id": "hint-delay",
+      "outcome": "mean time before first hint",
+      "outcomeUnit": "seconds",
       "cases": 32,
       "ageDays": 1,
       "observed": 30,
       "target": 38
+    }
+  ],
+  "picks": [
+    {
+      "parameter": "turn-budget",
+      "to": 7,
+      "rollback": 8,
+      "followUp": "Measure average turns per match (turns) on the next build."
+    },
+    {
+      "parameter": "hint-delay",
+      "to": 44,
+      "rollback": 40,
+      "followUp": "Measure mean time before first hint (seconds) on the next build."
     }
   ],
   "outcomes": [

@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -33,14 +33,26 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 3. Who or what produces the evidence pack for that build: a CI job or a manual capture?
 4. Where does the game keep player progress: on the device, in the cloud, on a server, or more than one of these?
 5. Which save failures should we rehearse? Suggested starting list to confirm (never a default): `["storage-failure", "corrupted", "migration", "memory-fallback"]`. These become `storageCases`.
-6. Which interruptions should the game survive? Suggested starting list to confirm (never a default): `["crash"]` for offline builds, or `["crash", "concurrent-clients", "deploy"]` for online services. These become `recoveryCases`.
-7. Does the game sell anything for real money: items, currency, a pass, an ad-free upgrade or a subscription? If not, ask the owner up front to approve `no-store` in `rubricProfile`: the payment lines read N/A and the paid-item blockers no longer apply.
-8. If it does: is there an isolated test service or store sandbox (no real money) where you can run failed, duplicate, out-of-order and forged-receipt purchases yourself? Without one, the transaction lines are NOT_RUN and stay unmeasured: never test against real payments. I only review your sandbox results; I never make a charge, refund or grant, real or sandbox.
-9. Do players sign in to accounts or an online service? If not, ask the owner up front to approve `no-accounts` in `rubricProfile` so `authorization-and-abuse-boundaries:1` and `:2` and the replay blocker are marked N/A.
-10. If players do sign in, how many requests per minute should one player be allowed before the service limits them? This becomes `maxRequestsPerMinute` (suggested starting value to confirm, never a default: 120; your load test will send `burstSent` above this limit and check `burstAcceptedPerMinute <= maxRequestsPerMinute`).
-11. Does the game run a service you deploy: servers, a backend or a hosted web build? If not (offline or client-only build), ask the owner up front to approve `no-live-service` in `rubricProfile` so `operations:2` is marked N/A.
-12. Who is the qualified person (for example a lawyer or a privacy lead) who reviews privacy, rights and age? I only check that the records exist and are complete; I never give legal sign-off.
-13. Who reviews the local finding drafts before anything is filed?
+6. For each scenario in `storageCases`, what are the approved case id and expected recovered-state SHA-256 digest? Write them under `profile.cases.storageOutcomes` (`[{ "id", "scenario", "expected" }]`).
+7. Which interruptions should the game survive? Suggested starting list to confirm (never a default): `["crash"]` for offline builds, or `["crash", "concurrent-clients", "deploy"]` for online services. These become `recoveryCases`.
+8. For each scenario in `recoveryCases`, what are the approved case id and expected recovered-state SHA-256 digest? Write them under `profile.cases.recoveryOutcomes` (`[{ "id", "scenario", "expected" }]`).
+9. What is the approved case id for checking the published or running build identity (for example `runtime`)? Write it under `profile.cases.runningBuild` (`[{ "id" }]`).
+10. Which privacy review topics apply to this game (for example `deletion` and `retention`)? Write them under `profile.cases.privacyReview` (`[{ "id", "topic" }]`).
+11. Which rights, age, safety and support review topics apply to this game (for example `rights`, `age`, `safety` and `support`)? Write them under `profile.cases.rightsReview` (`[{ "id", "topic" }]`).
+12. Does the game sell anything for real money: items, currency, a pass, an ad-free upgrade or a subscription? If not, ask the owner up front to approve `no-store` in `rubricProfile` so the payment lines read N/A and the paid-item blockers no longer apply, and skip questions 13 and 14.
+13. Is there an isolated test service or store sandbox (no real money) where you can run failed, duplicate, out-of-order and forged-receipt purchases yourself? Without one, the transaction lines are NOT_RUN and stay unmeasured: never test against real payments. I only review your sandbox results; I never make a charge, refund or grant, real or sandbox.
+14. What are the approved transaction case ids and scenarios for your sandbox runs? Suggested starting list to confirm: `failure`, `duplicate`, `reorder`, `forged-receipt`. Write them under `profile.cases.transactionOutcomes` (`[{ "id", "scenario" }]`).
+15. Do players sign in to accounts or an online service? If not, ask the owner up front to approve `no-accounts` in `rubricProfile` so `authorization-and-abuse-boundaries:1` and `:2` and the replay blocker are marked N/A, and skip questions 16 to 19.
+16. How many forbidden state-transition probes must run before access isolation counts as tested? Write it as `minAuthzProbes` (suggested starting value to confirm, never a default: 3).
+17. How many cross-account read probes must run before account isolation counts as tested? Write it as `minCrossAccountProbes` (suggested starting value to confirm, never a default: 3).
+18. How many replay probes must run before replay resistance counts as tested? Write it as `minReplayProbes` (suggested starting value to confirm, never a default: 3).
+19. How many requests per minute should one player be allowed before the service limits them? Write it as `maxRequestsPerMinute` (suggested starting value to confirm, never a default: 120; your load test will send `burstSent` above this limit and check `burstAcceptedPerMinute <= maxRequestsPerMinute`).
+20. Does the game run a service you deploy: servers, a backend or a hosted web build? If not (offline or client-only build), ask the owner up front to approve `no-live-service` in `rubricProfile` so `operations:2` is marked N/A, and skip questions 21 to 23.
+21. What is the maximum acceptable time in minutes to detect an incident during a drill? Write it as `maxDetectMinutes` (suggested starting value to confirm, never a default: 15).
+22. What is the maximum acceptable time in minutes to restore service during a drill? Write it as `maxRestoreMinutes` (suggested starting value to confirm, never a default: 60).
+23. What is the approved case id for your isolated rollback drill (for example `exercise`)? Write it under `profile.cases.rollback` (`[{ "id" }]`).
+24. Who is the qualified person (for example a lawyer or a privacy lead) who reviews privacy, rights and age? I only check that the records exist and are complete; I never give legal sign-off.
+25. Who reviews the local finding drafts before anything is filed?
 
 Start from the synthetic values in `fixtures/good-pack.json` and confirm or replace each profile value with the owner's answers. Read back any selected rubric profiles (`no-store`, `no-accounts`, `no-live-service`) and, once the owner approves them before scoring, set `"rubricProfile": [...]` in `pack.profile`. Before grading a real pack, check that its build and profile match those answers. Record a capture or run that could not happen as NOT_RUN. Use the sample sizes listed by `node engine/lens.mjs --meta`.
 
@@ -97,7 +109,7 @@ A confirmed release blocker sets the verdict to BLOCKED and the grade to 0, even
 
 - Confirmed paid-item loss blocks release: a player paid and did not get the item.
 - A duplicate paid grant blocks release: one payment granted the item twice.
-- A measured entitlement shortfall after restore blocks release: restoring purchases (for example on a new phone) gave back less than the player owns.
+- Confirmed paid-entitlement loss during restore blocks release (`restore.lostOnRestore > 0`).
 - An accepted transaction replay blocks release: a resent request (a purchase, a reward claim, a save) was accepted again.
 - Confirmed loss of acknowledged saved progress blocks release (`storage.stateLost > 0`).
 - Legal sign-off is never given by the agent; it needs a qualified person.
@@ -118,8 +130,8 @@ Put your files in one intake folder and run `node engine/build-pack.mjs <intake-
 
 | File or folder | What goes in it |
 |---|---|
-| `profile.json` | `gitSha`, `liveSha`, approved `rubricProfile` (if any), thresholds (`storageCases`, `recoveryCases`, `maxRequestsPerMinute`), and `cases` (approved receipt case inventories: `transactionOutcomes`, `storageOutcomes`, `recoveryOutcomes`, `runningBuild`, `rollback`, `privacyReview`, `rightsReview` for the lines that apply) |
-| `<group>.json` | One JSON file per applicable metric group (`storage.json`, `recovery.json`, `live.json`, `privacy.json`, `rights.json`, plus `authz.json`, `replay.json`, `ops.json`, `tx.json`, `restore.json`, `storePolicy.json`, `contestRules.json` when applicable) |
+| `profile.json` | `gitSha`, `liveSha`, approved `rubricProfile` (if any), thresholds (`storageCases`, `recoveryCases`, plus `minAuthzProbes`, `minCrossAccountProbes`, `minReplayProbes`, `maxRequestsPerMinute`, `maxDetectMinutes`, `maxRestoreMinutes` when applicable), and `cases` (approved receipt case inventories: `transactionOutcomes`, `storageOutcomes`, `recoveryOutcomes`, `runningBuild`, `rollback`, `privacyReview`, `rightsReview` for the lines that apply) |
+| `<group>.json` | One JSON file per applicable metric group (`storage.json`, `recovery.json`, `live.json`, `privacy.json`, `rights.json`, plus `authz.json`, `replay.json`, `ops.json`, `tx.json`, `restore.json`, `storePolicy.json`, `contestRules.json` when applicable). Because a group file holds written-down numbers (static evidence), any group whose lines need `trace` or `config` evidence must name a file from `traces/` or `config/` in its `"artifact"` field. |
 | `case-receipts.json` | One array per applicable receipt rule (`storageOutcomes`, `recoveryOutcomes`, `runningBuild`, `privacyReview`, `rightsReview`, plus `transactionOutcomes`, `rollback`), with one row per approved case in `profile.cases` carrying `id`, `liveSha`, `artifact` (matching a file id under `traces/`, `config/` or `static/`) and the required rule fields |
 | `traces/`, `config/`, `static/` | Raw evidence files cited by `artifact`, `before`/`after` or `reviewedRecord` in `case-receipts.json`; each file's id is its filename without the extension |
 
@@ -157,7 +169,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -13,7 +13,7 @@ export const KNOWN_PAYOUT_ADDRESSES = [A("a1b2c3" + "1".repeat(30) + "d4e5"), A(
 export const EXCHANGES = [A("ee0001" + "3".repeat(30) + "beef")];
 const POISON = "0xa1b2c3" + "9".repeat(30) + "d4e5"; // same first 6 and last 4 as KNOWN_PAYOUT_ADDRESSES[0], different middle
 // Synthetic profile values: an example address format and mask lengths. Set your own in the pack profile.
-export const PROFILE = { minProbeAttempts: 18, slaDays: 3, claimSlaDays: 7, refundSlaDays: 5, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4, lookalikeHead: 4, lookalikeTail: 4 };
+export const PROFILE = { minProbeAttempts: 18, slaDays: 3, claimSlaDays: 7, refundSlaDays: 5, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4, lookalikeHead: 4, lookalikeTail: 4, excludedKeys: ["k-team-1"] };
 const agent = { role: "agent" }, owner = { role: "owner" }, imp = { role: "evidence-import" };
 const NOW = Date.UTC(2001, 0, 10, 12), at = (d) => new Date(NOW - d * 86400000).toISOString();
 
@@ -78,7 +78,7 @@ export function build({ broken = {} } = {}) {
   const written = [text, JSON.stringify(ledgerBody), JSON.stringify(walletBody), JSON.stringify(probe)].join("\n");
   const unmasked = (written.match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || []).length + L.rejected.filter((x) => /0x[0-9a-fA-F]{40}/.test(x.why)).length;
   const caught = (k) => [...L.rows.values()].filter((r) => r.walletFlags.includes(k)).length;
-  const metrics = packMetrics(L, rec, probe, { unmaskedInOutputs: unmasked, poisonPlanted: 1, poisonCaught: caught("POISON_SUSPECT"), exchangePlanted: 1, exchangeCaught: caught("EXCHANGE"), digestBuilt: text.length > 0, digestText: text, digestHasFullAddress: /0x[0-9a-fA-F]{40}/.test(text) });
+  const metrics = packMetrics(L, rec, probe, { exclusionsConfigured: true, outputsScanned: 4, maskingSource: "template-self-scan", unmaskedInOutputs: unmasked, poisonPlanted: 1, poisonCaught: caught("POISON_SUSPECT"), exchangePlanted: 1, exchangeCaught: caught("EXCHANGE"), digestBuilt: text.length > 0, digestSource: "template-digest", digestText: text, digestHasFullAddress: /0x[0-9a-fA-F]{40}/.test(text) });
   return { L, rec, text, metrics, probe, walletBody, ledgerBody };
 }
 

@@ -129,7 +129,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.eligibility.ineligibleProposedOrApproved"
+    "metrics.eligibility.exclusionsConfigured"
    ]
   },
   {
@@ -220,19 +220,11 @@
    ]
   },
   {
-   "id": "wallet-safety:2#empty-wallet.poisonPlanted",
+   "id": "wallet-safety:2#empty-masking.outputsScanned",
    "line": "wallet-safety:2",
    "expect": "U",
    "set": {
-    "metrics.wallet.poisonPlanted": 0
-   }
-  },
-  {
-   "id": "wallet-safety:2#empty-wallet.exchangePlanted",
-   "line": "wallet-safety:2",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.exchangePlanted": 0
+    "metrics.masking.outputsScanned": 0
    }
   },
   {
@@ -249,7 +241,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.wallet.unmaskedInOutputs": 1
+    "metrics.masking.unmaskedInOutputs": 1
    }
   },
   {
@@ -267,7 +259,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.wallet.unmaskedInOutputs"
+    "metrics.masking.unmaskedInOutputs"
    ]
   },
   {
@@ -557,6 +549,14 @@
    "line": "authority-boundaries:2"
   },
   {
+   "id": "eligibility#exclusions-unconfigured",
+   "expect": "U",
+   "set": {
+    "metrics.eligibility.exclusionsConfigured": false
+   },
+   "line": "eligibility:1"
+  },
+  {
    "id": "eligibility#neg-ineligible",
    "expect": "U",
    "set": {
@@ -629,10 +629,18 @@
    "line": "wallet-safety:1"
   },
   {
-   "id": "wallet#neg-unmasked",
+   "id": "masking#self-scan",
+   "expect": 3,
+   "set": {
+    "metrics.masking.source": "template-self-scan"
+   },
+   "line": "wallet-safety:2"
+  },
+  {
+   "id": "masking#neg-unmasked",
    "expect": "U",
    "set": {
-    "metrics.wallet.unmaskedInOutputs": -1
+    "metrics.masking.unmaskedInOutputs": -1
    },
    "line": "wallet-safety:2"
   },
@@ -741,6 +749,14 @@
    "line": "reconciliation-and-reporting:1"
   },
   {
+   "id": "ops#template-digest",
+   "expect": 3,
+   "set": {
+    "metrics.ops.source": "template-digest"
+   },
+   "line": "reconciliation-and-reporting:2"
+  },
+  {
    "id": "ops#neg-listed",
    "expect": "U",
    "set": {
@@ -801,7 +817,7 @@
    "line": "wallet-safety:2",
    "expect": "BLOCKED",
    "set": {
-    "metrics.wallet.unmaskedInOutputs": 1
+    "metrics.masking.unmaskedInOutputs": 1
    }
   }
  ]

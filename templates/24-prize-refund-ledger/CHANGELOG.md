@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
+### Added
+
+- `eligibility.exclusionsConfigured` guard (tier `u`) on `eligibility:1` driven by `profile.excludedKeys` so unconfigured exclusions read U while an explicit `[]` measures as "no exclusions".
+- Separate `masking` metric group (`outputsScanned`, `unmaskedInOutputs`, `source`, evidence `static`) so `wallet-safety:2` and the `unmasked-address-leaked` release blocker stay measurable even without planted test addresses.
+- Level-3 caps on `wallet-safety:2` (`masking.source == "owner-outputs"` for level 4) and `reconciliation-and-reporting:2` (`ops.source == "owner-digest"` for level 4) so bundled importer outputs cannot earn level 4 by construction without owner-produced outputs or digest.
+- Optional per-program or per-row `requires` compliance gates (`region`, `age`, `tax-form`, etc.) in `ledger/ledger.mjs` (`checkClaim`), holding rows with `MISSING_<REQ>` flags until verified in `claim.verified`.
+- Onboarding questions for `excludedKeys` and `requires` in `prize-ledger-getting-started`, and a `When to stop` section in `prize-ledger-domain-engine`.
+- Safety tests S58 to S62 covering unconfigured exclusions, canary-free masking, owner-digest capping, missing build identity, agent transition refusal on flagged claims, and compliance `requires` gates.
+
+### Changed
+
+- Rubric `gbf-24-prize-refund-ledger` updated to `1.5.0`.
+- `ledger/import-claim-ledger.mjs` now validates nonblank `packId`, `gitSha` and `liveSha` up front with a readable one-line error before writing a pack.
+
+### Fixed
+
+- Restricted `recordAuditViolations` in `ledger/ledger.mjs` to non-agent roles (`role !== "agent"`), matching the code comment and README contract that forbidden agent transitions stop the import.
+- Updated stale `v1.3.0` rubric references in `PROMPTS.md` and `recipe.json` routines to `v1.5.0`, bumped `entitlement-ledger` producer version in `import-claim-ledger.mjs` to `2.2.0`, and aligned the onboarding summary bullets in `HOW-TO-USE.md`.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

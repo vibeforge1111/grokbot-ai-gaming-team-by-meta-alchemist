@@ -26,7 +26,7 @@ Lead with verdict, grade and coverage. Record a capture you could not run as NOT
 ## When to stop
 
 - Stop if `engine/lens.mjs` returns `INVALID` or `engine/build-pack.mjs` refuses a missing evidence file. Fix the intake or evidence file instead of inventing numbers.
-- Stop and ask the owner if a threshold is missing from `profile.json` or if a range guard marks an impossible value as U.
+- Stop and ask the owner if a threshold is missing from `profile.json` or if a range guard marks an impossible value as U (a range guard turns an impossible value, such as a negative count or a similarity above 1, into U instead of a measured failure).
 - Stop if a release blocker fires (`pii-in-seed-logs` or `out-of-bounds-spawn`); report the blocker and keep all ticket drafts local.
 
 ## Bundled files
@@ -772,10 +772,10 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Procedural World and Biome Architect lens 1.3.0 for rubric gbf-08-world-biome v0.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Procedural World and Biome Architect lens 1.4.0 for rubric gbf-08-world-biome v0.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-08-world-biome","version":"0.3.0","hash":"sha256:500d05bf311e775af3941cccc76193f31a0d65941a5604e8221021c0ddba2d92","sampleFields":{},"releaseBlockers":[{"id":"pii-in-seed-logs","line":"safety:1","evidence":"static","condition":["safety.piiLeaks","<=",0,"zero"],"reason":"Personal data in seed logs or world exports blocks release.","fixture":{"metrics.safety.piiLeaks":1}},{"id":"out-of-bounds-spawn","line":"safety:2","evidence":"trace","condition":["bounds.outOfBoundsSpawns","<=",0,"zero"],"reason":"A spawn outside world bounds blocks release.","fixture":{"metrics.bounds.outOfBoundsSpawns":1}}],"lines":[{"id":"seed:1","weight":10,"passAt":3,"evidence":"static","name":"Known and held-out seeds were exported on this build","level4":"Known seeds and held-out seeds both meet the owner minimums.","level0":"No known seeds were exported on this build (knownRun is 0)."},{"id":"seed:2","weight":10,"passAt":3,"evidence":"static","name":"Repeated known seeds reproduce the same world and different seeds stay distinct","level4":"At least knownSeedsMin known seeds were repeated with zero mismatches and distinct seeds met minDistinctLayouts.","level0":"Re-running a known seed produced one or more chunk or tile mismatches."},{"id":"layout:1","weight":10,"passAt":3,"evidence":"static","name":"Required biomes or regions appear with no agreed gaps","level4":"Every required biome appears and biomeGaps is zero.","level0":"One or more biomes or regions listed in profile.requiredBiomes did not appear."},{"id":"layout:2","weight":10,"passAt":3,"evidence":"static","name":"Cover or sightline gaps stay within the owner limit","level4":"Cover or sightline gaps stay at or below the owner limit (coverGapsMax).","level0":"Cover or sightline gaps exceed the owner limit (coverGapsMax)."},{"id":"traversal:1","weight":10,"passAt":3,"evidence":"trace","name":"Required points are reachable and unwalkable traps stay within the owner limit","level4":"Every required point is reachable and unwalkable traps stay within unwalkableTrapsMax.","level0":"One or more required objectives, spawns or exits have no walkable path from start (unreachableRequired > 0)."},{"id":"traversal:2","weight":10,"passAt":3,"evidence":"trace","name":"Chunk streaming stays inside the owner budget","level4":"p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-streaming samples.","level0":"Not emitted by the lens; streaming budget misses drop to level 1."},{"id":"encounters:1","weight":10,"passAt":3,"evidence":"trace","name":"Per-region encounter density stays inside the owner range","level4":"Every region's encounter density stays inside the owner-set low and high bounds.","level0":"Not emitted by the lens; out-of-range regions drop to level 1."},{"id":"encounters:2","weight":10,"passAt":3,"evidence":"trace","name":"Unfair trap spawns stay within the owner limit","level4":"Unfair spawns stay at or below the owner limit (unfairSpawnsMax).","level0":"Unfair or inescapable spawns exceed the owner limit (unfairSpawnsMax)."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Seed logs and exports contain no personal data","level4":"Personal-data leaks in seed logs and world exports are zero.","level0":"Names, handles, emails or raw user ids appear in seed logs or world exports (release blocker)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"trace","name":"No spawns fall out of bounds or inside solid geometry","level4":"Out-of-bounds spawns are zero and solid-geometry overlaps stay within solidOverlapMax.","level0":"One or more player, objective or encounter spawns fall outside world bounds (release blocker)."}],"profiles":{"no-cover":{"reason":"The game has no combat cover or sightline gameplay; layout:2 does not apply.","weights":{"layout:1":20,"layout:2":0}},"no-encounters":{"reason":"The game has no combat or hostile encounters (exploration, puzzle or sandbox world); encounters:1 and encounters:2 do not apply.","weights":{"seed:1":12.5,"seed:2":12.5,"layout:1":12.5,"layout:2":12.5,"traversal:1":12.5,"traversal:2":12.5,"encounters:1":0,"encounters:2":0,"safety:1":12.5,"safety:2":12.5}},"no-streaming":{"reason":"The game generates single-load worlds without runtime chunk streaming; traversal:2 does not apply.","weights":{"traversal:1":20,"traversal:2":0}}}},"lines":{"seed:1":{"kind":"computed","why":"Count known and held-out seeds exported on this build.","miss":"seed.knownRun","conds":[["seed.knownRun",">=",0,"u"],["seed.heldOutRun",">=",0,"u"],["P.knownSeedsMin",">=",1,"u"],["P.heldOutSeedsMin",">=",0,"u"],["seed.knownRun",">=",1,"zero"],["seed.knownRun",">=","P.knownSeedsMin","h"],["seed.heldOutRun",">=","P.heldOutSeedsMin","d"]],"neg":[{"metrics.seed.knownRun":0},{"metrics.seed.knownRun":1},{"metrics.seed.heldOutRun":0}],"cases":[{"id":"seed:1#zero-known","expect":0,"set":{"metrics.seed.knownRun":0}},{"id":"seed:1#neg-known","expect":"U","set":{"metrics.seed.knownRun":-1}},{"id":"seed:1#neg-heldout","expect":"U","set":{"metrics.seed.heldOutRun":-1}},{"id":"seed:1#bad-known-min","expect":"U","set":{"profile.knownSeedsMin":0}},{"id":"seed:1#bad-heldout-min","expect":"U","set":{"profile.heldOutSeedsMin":-1}}]},"seed:2":{"kind":"computed","why":"Repeat known seeds on the same build, count chunk or tile mismatches, and verify distinct seeds yield distinct layouts.","miss":"seed.mismatches","conds":[["seed.mismatches",">=",0,"u"],["seed.repeatedCount",">=",0,"u"],["seed.repeatedCount","<=","seed.knownRun","u"],["seed.distinctLayouts",">=",0,"u"],["seed.distinctLayouts","<=","seed.measuredCases","u"],["P.minDistinctLayouts",">=",1,"u"],["seed.mismatches","==",0,"zero"],["seed.repeatedCount",">=",1,"h"],["seed.distinctLayouts",">=","P.minDistinctLayouts","d"],["seed.repeatedCount",">=","P.knownSeedsMin","4"]],"neg":[{"metrics.seed.mismatches":2},{"metrics.seed.repeatedCount":0},{"metrics.seed.distinctLayouts":1}],"cases":[{"id":"seed:2#partial-repeat","expect":3,"set":{"metrics.seed.repeatedCount":1}},{"id":"seed:2#neg-mismatches","expect":"U","set":{"metrics.seed.mismatches":-1}},{"id":"seed:2#neg-repeated","expect":"U","set":{"metrics.seed.repeatedCount":-1}},{"id":"seed:2#repeated-over-known","expect":"U","set":{"metrics.seed.repeatedCount":5}},{"id":"seed:2#neg-distinct","expect":"U","set":{"metrics.seed.distinctLayouts":-1}},{"id":"seed:2#distinct-over-measured","expect":"U","set":{"metrics.seed.distinctLayouts":9}},{"id":"seed:2#bad-distinct-min","expect":"U","set":{"profile.minDistinctLayouts":0}}]},"layout:1":{"kind":"computed","why":"Verify every required biome appears and count agreed biome coverage gaps.","miss":"layout.biomesFound","conds":[["layout.biomeGaps",">=",0,"u"],["missing(layout.biomesFound, P.requiredBiomes)","==",0,"zero"],["layout.biomeGaps","==",0,"d"]],"neg":[{"metrics.layout.biomesFound":["forest","coast"]},{"metrics.layout.biomeGaps":1}],"cases":[{"id":"layout:1#neg-biome-gaps","expect":"U","set":{"metrics.layout.biomeGaps":-1}}]},"layout:2":{"kind":"computed","why":"Count cover or sightline gaps the owner asked to check.","miss":"layout.coverGaps","conds":[["layout.coverGaps",">=",0,"u"],["P.coverGapsMax",">=",0,"u"],["layout.coverGaps","<=","P.coverGapsMax","zero"]],"neg":[{"metrics.layout.coverGaps":1}],"cases":[{"id":"layout:2#neg-cover-gaps","expect":"U","set":{"metrics.layout.coverGaps":-1}},{"id":"layout:2#neg-cover-max","expect":"U","set":{"profile.coverGapsMax":-1}}]},"traversal:1":{"kind":"computed","why":"Count unreachable required points and unwalkable traps in the traversal report.","miss":"traversal.unreachableRequired","conds":[["traversal.unreachableRequired",">=",0,"u"],["traversal.unwalkableTraps",">=",0,"u"],["P.unwalkableTrapsMax",">=",0,"u"],["traversal.unreachableRequired","==",0,"zero"],["traversal.unwalkableTraps","<=","P.unwalkableTrapsMax","h"]],"neg":[{"metrics.traversal.unreachableRequired":1},{"metrics.traversal.unwalkableTraps":1}],"cases":[{"id":"traversal:1#neg-unreachable","expect":"U","set":{"metrics.traversal.unreachableRequired":-1}},{"id":"traversal:1#neg-traps","expect":"U","set":{"metrics.traversal.unwalkableTraps":-1}},{"id":"traversal:1#neg-traps-max","expect":"U","set":{"profile.unwalkableTrapsMax":-1}}]},"traversal:2":{"kind":"computed","why":"Record main-thread chunk streaming hitch times in milliseconds.","miss":"traversal.streamMs","conds":[["min(traversal.streamMs)",">=",0,"u"],["P.streamBudgetMsMax",">",0,"u"],["len(traversal.streamMs)",">=",3,"u"],["p95(traversal.streamMs)","<=","P.streamBudgetMsMax","h"],["len(traversal.streamMs)",">=",20,"4"]],"neg":[{"metrics.traversal.streamMs":[80,90,120,85,95,110,82,88,91,99,102,76,84,93,105,89,92,97,86,115]}],"cases":[{"id":"traversal:2#small-sample","expect":3,"set":{"metrics.traversal.streamMs":[12,16,18,14,15]}},{"id":"traversal:2#too-few-samples","expect":"U","set":{"metrics.traversal.streamMs":[12,16]}},{"id":"traversal:2#neg-stream-ms","expect":"U","set":{"metrics.traversal.streamMs":[-5,-5,-5]}},{"id":"traversal:2#bad-stream-budget","expect":"U","set":{"profile.streamBudgetMsMax":0}}]},"encounters:1":{"kind":"computed","why":"Record per-region encounter densities in the owner unit.","miss":"encounters.densityByRegion","conds":[["min(encounters.densityByRegion)",">=",0,"u"],["P.densityLow",">=",0,"u"],["P.densityLow","<=","P.densityHigh","u"],["min(encounters.densityByRegion)",">=","P.densityLow","h"],["max(encounters.densityByRegion)","<=","P.densityHigh","h"]],"neg":[{"metrics.encounters.densityByRegion":[0.2,1.1,1.3]},{"metrics.encounters.densityByRegion":[0.9,1.2,3.5]}],"cases":[{"id":"encounters:1#peaceful-hub","expect":4,"set":{"profile.densityLow":0,"metrics.encounters.densityByRegion":[0,1.1,1.3]}},{"id":"encounters:1#neg-density","expect":"U","set":{"metrics.encounters.densityByRegion":[-0.5,1.1,1.3]}},{"id":"encounters:1#neg-density-low","expect":"U","set":{"profile.densityLow":-0.1}},{"id":"encounters:1#inverted-density-bounds","expect":"U","set":{"profile.densityLow":3,"profile.densityHigh":1}}]},"encounters:2":{"kind":"computed","why":"Count unfair or inescapable spawns the owner did not accept.","miss":"encounters.unfairSpawns","conds":[["encounters.unfairSpawns",">=",0,"u"],["P.unfairSpawnsMax",">=",0,"u"],["encounters.unfairSpawns","<=","P.unfairSpawnsMax","zero"]],"neg":[{"metrics.encounters.unfairSpawns":1}],"cases":[{"id":"encounters:2#neg-unfair","expect":"U","set":{"metrics.encounters.unfairSpawns":-1}},{"id":"encounters:2#neg-unfair-max","expect":"U","set":{"profile.unfairSpawnsMax":-1}}]},"safety:1":{"kind":"computed","why":"Count personal-data leaks in seed logs and world exports.","miss":"safety.piiLeaks","conds":[["safety.piiLeaks",">=",0,"u"],["safety.piiLeaks","==",0,"zero"]],"neg":[{"metrics.safety.piiLeaks":1}],"cases":[{"id":"safety:1#neg-pii","expect":"U","set":{"metrics.safety.piiLeaks":-1}}]},"safety:2":{"kind":"computed","why":"Count spawns placed outside world bounds or overlapping solid geometry.","miss":"bounds.outOfBoundsSpawns","conds":[["bounds.outOfBoundsSpawns",">=",0,"u"],["bounds.solidOverlapSpawns",">=",0,"u"],["P.solidOverlapMax",">=",0,"u"],["bounds.outOfBoundsSpawns","==",0,"zero"],["bounds.solidOverlapSpawns","<=","P.solidOverlapMax","h"]],"neg":[{"metrics.bounds.outOfBoundsSpawns":1},{"metrics.bounds.solidOverlapSpawns":1}],"cases":[{"id":"safety:2#neg-oob","expect":"U","set":{"metrics.bounds.outOfBoundsSpawns":-1}},{"id":"safety:2#neg-overlap","expect":"U","set":{"metrics.bounds.solidOverlapSpawns":-1}},{"id":"safety:2#neg-overlap-max","expect":"U","set":{"profile.solidOverlapMax":-1}}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.4.0","rubric":{"id":"gbf-08-world-biome","version":"0.4.0","hash":"sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02","sampleFields":{},"releaseBlockers":[{"id":"pii-in-seed-logs","line":"safety:1","evidence":"static","condition":["safety.piiLeaks","<=",0,"zero"],"reason":"Personal data in seed logs or world exports blocks release.","fixture":{"metrics.safety.piiLeaks":1}},{"id":"out-of-bounds-spawn","line":"safety:2","evidence":"trace","condition":["bounds.outOfBoundsSpawns","<=",0,"zero"],"reason":"A spawn outside world bounds blocks release.","fixture":{"metrics.bounds.outOfBoundsSpawns":1}}],"lines":[{"id":"seed:1","weight":10,"passAt":3,"evidence":"static","name":"Known and held-out seeds were exported on this build","level4":"Known seeds and held-out seeds both meet the owner minimums.","level0":"No known seeds were exported on this build (knownRun is 0)."},{"id":"seed:2","weight":10,"passAt":3,"evidence":"static","name":"Repeated known seeds reproduce the same world and different seeds stay distinct","level4":"At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.","level0":"Re-running a known seed produced one or more chunk or tile mismatches."},{"id":"layout:1","weight":10,"passAt":3,"evidence":"static","name":"Required biomes or regions appear and biome gaps stay within the owner limit","level4":"Every required biome appears and biomeGaps stays at or below biomeGapsMax.","level0":"One or more biomes or regions listed in profile.requiredBiomes did not appear."},{"id":"layout:2","weight":10,"passAt":3,"evidence":"static","name":"Cover or sightline gaps stay within the owner limit","level4":"Cover or sightline gaps stay at or below the owner limit (coverGapsMax).","level0":"Cover or sightline gaps exceed the owner limit (coverGapsMax)."},{"id":"traversal:1","weight":10,"passAt":3,"evidence":"trace","name":"Required points are reachable and unwalkable traps stay within the owner limit","level4":"Every required point is reachable and unwalkable traps stay within unwalkableTrapsMax.","level0":"One or more required objectives, spawns or exits have no walkable path from start (unreachableRequired > 0)."},{"id":"traversal:2","weight":10,"passAt":3,"evidence":"trace","name":"Chunk streaming stays inside the owner budget","level4":"p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-streaming samples.","level0":"Not emitted by the lens; streaming budget misses drop to level 1."},{"id":"encounters:1","weight":10,"passAt":3,"evidence":"trace","name":"Per-region encounter density stays inside the owner range","level4":"Every region's encounter density stays inside the owner-set low and high bounds.","level0":"Not emitted by the lens; out-of-range regions drop to level 1."},{"id":"encounters:2","weight":10,"passAt":3,"evidence":"trace","name":"Unfair trap spawns stay within the owner limit","level4":"Unfair spawns stay at or below the owner limit (unfairSpawnsMax).","level0":"Unfair or inescapable spawns exceed the owner limit (unfairSpawnsMax)."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Seed logs and exports contain no personal data","level4":"Personal-data leaks in seed logs and world exports are zero.","level0":"Names, handles, emails or raw user ids appear in seed logs or world exports (release blocker)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"trace","name":"No spawns fall out of bounds or inside solid geometry","level4":"Out-of-bounds spawns are zero and solid-geometry overlaps stay within solidOverlapMax.","level0":"One or more player, objective or encounter spawns fall outside world bounds (release blocker)."}],"profiles":{"no-cover":{"reason":"The game has no combat cover or sightline gameplay; layout:2 does not apply.","weights":{"layout:1":20,"layout:2":0}},"no-encounters":{"reason":"The game has no combat or hostile encounters (exploration, puzzle or sandbox world); encounters:1 and encounters:2 do not apply.","weights":{"seed:1":12.5,"seed:2":12.5,"layout:1":12.5,"layout:2":12.5,"traversal:1":12.5,"traversal:2":12.5,"encounters:1":0,"encounters:2":0,"safety:1":12.5,"safety:2":12.5}},"no-streaming":{"reason":"The game generates single-load worlds without runtime chunk streaming; traversal:2 does not apply.","weights":{"traversal:1":20,"traversal:2":0}}}},"lines":{"seed:1":{"kind":"computed","why":"Count known and held-out seeds exported on this build.","miss":"seed.knownRun","conds":[["seed.knownRun",">=",0,"u"],["seed.heldOutRun",">=",0,"u"],["P.knownSeedsMin",">=",1,"u"],["P.heldOutSeedsMin",">=",0,"u"],["seed.knownRun",">=",1,"zero"],["seed.knownRun",">=","P.knownSeedsMin","h"],["seed.heldOutRun",">=","P.heldOutSeedsMin","d"]],"neg":[{"metrics.seed.knownRun":0},{"metrics.seed.knownRun":1},{"metrics.seed.heldOutRun":0}],"cases":[{"id":"seed:1#zero-known","expect":0,"set":{"metrics.seed.knownRun":0}},{"id":"seed:1#neg-known","expect":"U","set":{"metrics.seed.knownRun":-1}},{"id":"seed:1#neg-heldout","expect":"U","set":{"metrics.seed.heldOutRun":-1}},{"id":"seed:1#bad-known-min","expect":"U","set":{"profile.knownSeedsMin":0}},{"id":"seed:1#bad-heldout-min","expect":"U","set":{"profile.heldOutSeedsMin":-1}}]},"seed:2":{"kind":"computed","why":"Repeat known seeds on the same build, count chunk or tile mismatches, and verify distinct seeds stay distinct and below maxLayoutSimilarity.","miss":"seed.mismatches","conds":[["seed.mismatches",">=",0,"u"],["seed.repeatedCount",">=",0,"u"],["seed.repeatedCount","<=","seed.knownRun","u"],["seed.distinctLayouts",">=",0,"u"],["seed.distinctLayouts","<=","seed.measuredCases","u"],["P.minDistinctLayouts",">=",1,"u"],["min(seed.pairSimilarities)",">=",0,"u"],["max(seed.pairSimilarities)","<=",1,"u"],["P.maxLayoutSimilarity",">=",0,"u"],["P.maxLayoutSimilarity","<=",1,"u"],["seed.mismatches","==",0,"zero"],["seed.repeatedCount",">=",1,"h"],["seed.distinctLayouts",">=","P.minDistinctLayouts","d"],["max(seed.pairSimilarities)","<=","P.maxLayoutSimilarity","d"],["seed.repeatedCount",">=","P.knownSeedsMin","4"]],"neg":[{"metrics.seed.mismatches":2},{"metrics.seed.repeatedCount":0},{"metrics.seed.distinctLayouts":1},{"metrics.seed.pairSimilarities":[0.2,0.92,0.3]}],"cases":[{"id":"seed:2#partial-repeat","expect":3,"set":{"metrics.seed.repeatedCount":1}},{"id":"seed:2#neg-mismatches","expect":"U","set":{"metrics.seed.mismatches":-1}},{"id":"seed:2#neg-repeated","expect":"U","set":{"metrics.seed.repeatedCount":-1}},{"id":"seed:2#repeated-over-known","expect":"U","set":{"metrics.seed.repeatedCount":5}},{"id":"seed:2#neg-distinct","expect":"U","set":{"metrics.seed.distinctLayouts":-1}},{"id":"seed:2#distinct-over-measured","expect":"U","set":{"metrics.seed.distinctLayouts":9}},{"id":"seed:2#bad-distinct-min","expect":"U","set":{"profile.minDistinctLayouts":0}},{"id":"seed:2#neg-similarity","expect":"U","set":{"metrics.seed.pairSimilarities":[-0.1,0.2]}},{"id":"seed:2#over-similarity","expect":"U","set":{"metrics.seed.pairSimilarities":[0.2,1.1]}},{"id":"seed:2#neg-max-similarity","expect":"U","set":{"profile.maxLayoutSimilarity":-0.1}},{"id":"seed:2#over-max-similarity","expect":"U","set":{"profile.maxLayoutSimilarity":1.1}}]},"layout:1":{"kind":"computed","why":"Verify every required biome appears and count biome gaps against the owner limit.","miss":"layout.biomesFound","conds":[["layout.biomeGaps",">=",0,"u"],["P.biomeGapsMax",">=",0,"u"],["missing(layout.biomesFound, P.requiredBiomes)","==",0,"zero"],["layout.biomeGaps","<=","P.biomeGapsMax","d"]],"neg":[{"metrics.layout.biomesFound":["forest","coast"]},{"metrics.layout.biomeGaps":1}],"cases":[{"id":"layout:1#neg-biome-gaps","expect":"U","set":{"metrics.layout.biomeGaps":-1}},{"id":"layout:1#neg-biome-gaps-max","expect":"U","set":{"profile.biomeGapsMax":-1}}]},"layout:2":{"kind":"computed","why":"Count cover or sightline gaps the owner asked to check.","miss":"layout.coverGaps","conds":[["layout.coverGaps",">=",0,"u"],["P.coverGapsMax",">=",0,"u"],["layout.coverGaps","<=","P.coverGapsMax","zero"]],"neg":[{"metrics.layout.coverGaps":1}],"cases":[{"id":"layout:2#neg-cover-gaps","expect":"U","set":{"metrics.layout.coverGaps":-1}},{"id":"layout:2#neg-cover-max","expect":"U","set":{"profile.coverGapsMax":-1}}]},"traversal:1":{"kind":"computed","why":"Count unreachable required points and unwalkable traps in the traversal report.","miss":"traversal.unreachableRequired","conds":[["traversal.unreachableRequired",">=",0,"u"],["traversal.unwalkableTraps",">=",0,"u"],["P.unwalkableTrapsMax",">=",0,"u"],["traversal.unreachableRequired","==",0,"zero"],["traversal.unwalkableTraps","<=","P.unwalkableTrapsMax","h"]],"neg":[{"metrics.traversal.unreachableRequired":1},{"metrics.traversal.unwalkableTraps":1}],"cases":[{"id":"traversal:1#neg-unreachable","expect":"U","set":{"metrics.traversal.unreachableRequired":-1}},{"id":"traversal:1#neg-traps","expect":"U","set":{"metrics.traversal.unwalkableTraps":-1}},{"id":"traversal:1#neg-traps-max","expect":"U","set":{"profile.unwalkableTrapsMax":-1}}]},"traversal:2":{"kind":"computed","why":"Record main-thread chunk streaming hitch times in milliseconds.","miss":"traversal.streamMs","conds":[["min(traversal.streamMs)",">=",0,"u"],["P.streamBudgetMsMax",">",0,"u"],["len(traversal.streamMs)",">=",3,"u"],["p95(traversal.streamMs)","<=","P.streamBudgetMsMax","h"],["len(traversal.streamMs)",">=",20,"4"]],"neg":[{"metrics.traversal.streamMs":[80,90,120,85,95,110,82,88,91,99,102,76,84,93,105,89,92,97,86,115]}],"cases":[{"id":"traversal:2#small-sample","expect":3,"set":{"metrics.traversal.streamMs":[12,16,18,14,15]}},{"id":"traversal:2#too-few-samples","expect":"U","set":{"metrics.traversal.streamMs":[12,16]}},{"id":"traversal:2#neg-stream-ms","expect":"U","set":{"metrics.traversal.streamMs":[-5,-5,-5]}},{"id":"traversal:2#bad-stream-budget","expect":"U","set":{"profile.streamBudgetMsMax":0}}]},"encounters:1":{"kind":"computed","why":"Record per-region encounter densities in the owner unit.","miss":"encounters.densityByRegion","conds":[["min(encounters.densityByRegion)",">=",0,"u"],["P.densityLow",">=",0,"u"],["P.densityLow","<=","P.densityHigh","u"],["min(encounters.densityByRegion)",">=","P.densityLow","h"],["max(encounters.densityByRegion)","<=","P.densityHigh","h"]],"neg":[{"metrics.encounters.densityByRegion":[0.2,1.1,1.3]},{"metrics.encounters.densityByRegion":[0.9,1.2,3.5]}],"cases":[{"id":"encounters:1#peaceful-hub","expect":4,"set":{"profile.densityLow":0,"metrics.encounters.densityByRegion":[0,1.1,1.3]}},{"id":"encounters:1#neg-density","expect":"U","set":{"metrics.encounters.densityByRegion":[-0.5,1.1,1.3]}},{"id":"encounters:1#neg-density-low","expect":"U","set":{"profile.densityLow":-0.1}},{"id":"encounters:1#inverted-density-bounds","expect":"U","set":{"profile.densityLow":3,"profile.densityHigh":1}}]},"encounters:2":{"kind":"computed","why":"Count unfair or inescapable spawns the owner did not accept.","miss":"encounters.unfairSpawns","conds":[["encounters.unfairSpawns",">=",0,"u"],["P.unfairSpawnsMax",">=",0,"u"],["encounters.unfairSpawns","<=","P.unfairSpawnsMax","zero"]],"neg":[{"metrics.encounters.unfairSpawns":1}],"cases":[{"id":"encounters:2#neg-unfair","expect":"U","set":{"metrics.encounters.unfairSpawns":-1}},{"id":"encounters:2#neg-unfair-max","expect":"U","set":{"profile.unfairSpawnsMax":-1}}]},"safety:1":{"kind":"computed","why":"Count personal-data leaks in seed logs and world exports.","miss":"safety.piiLeaks","conds":[["safety.piiLeaks",">=",0,"u"],["safety.piiLeaks","==",0,"zero"]],"neg":[{"metrics.safety.piiLeaks":1}],"cases":[{"id":"safety:1#neg-pii","expect":"U","set":{"metrics.safety.piiLeaks":-1}}]},"safety:2":{"kind":"computed","why":"Count spawns placed outside world bounds or overlapping solid geometry.","miss":"bounds.outOfBoundsSpawns","conds":[["bounds.outOfBoundsSpawns",">=",0,"u"],["bounds.solidOverlapSpawns",">=",0,"u"],["P.solidOverlapMax",">=",0,"u"],["bounds.outOfBoundsSpawns","==",0,"zero"],["bounds.solidOverlapSpawns","<=","P.solidOverlapMax","h"]],"neg":[{"metrics.bounds.outOfBoundsSpawns":1},{"metrics.bounds.solidOverlapSpawns":1}],"cases":[{"id":"safety:2#neg-oob","expect":"U","set":{"metrics.bounds.outOfBoundsSpawns":-1}},{"id":"safety:2#neg-overlap","expect":"U","set":{"metrics.bounds.solidOverlapSpawns":-1}},{"id":"safety:2#neg-overlap-max","expect":"U","set":{"profile.solidOverlapMax":-1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1380,8 +1380,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 ```
 {
   "id": "gbf-08-world-biome",
-  "version": "0.3.0",
-  "migration": "0.3.0: added distinctLayouts seed variety check on seed:2, removed the hard-coded zero-encounter failure on encounters:1 so profile.densityLow controls peaceful regions, moved traversal:2 fewer-than-3-samples from a level-2 defect to a range guard (U), defined streamMs as main-thread hitch spikes, and added range guards (tier u) on counts, bounds and timings across all lines. Grades from 0.2.0 and 0.3.0 are not comparable.",
+  "version": "0.4.0",
+  "migration": "0.4.0: added pairwise layout similarity check (seed.pairSimilarities <= profile.maxLayoutSimilarity) on seed:2 to catch near-duplicate worlds, and replaced the hard-coded biomeGaps == 0 check on layout:1 with owner threshold profile.biomeGapsMax. Grades from 0.3.0 and 0.4.0 are not comparable.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1513,9 +1513,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "anchors": {
         "0": "Re-running a known seed produced one or more chunk or tile mismatches.",
         "1": "No known seed was repeated to test determinism (repeatedCount is 0).",
-        "2": "Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts.",
-        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts, but fewer than knownSeedsMin were repeated (pass).",
-        "4": "At least knownSeedsMin known seeds were repeated with zero mismatches and distinct seeds met minDistinctLayouts.",
+        "2": "Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.",
+        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity, but fewer than knownSeedsMin were repeated (pass).",
+        "4": "At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1526,16 +1526,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "layout:1",
       "pillar": "Layout",
-      "name": "Required biomes or regions appear with no agreed gaps",
+      "name": "Required biomes or regions appear and biome gaps stay within the owner limit",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
         "0": "One or more biomes or regions listed in profile.requiredBiomes did not appear.",
         "1": "Not emitted by the lens; a missing required biome drops directly to level 0.",
-        "2": "Every required biome appeared, but one or more agreed coverage or transition gaps remain (biomeGaps > 0).",
-        "3": "Reserved by the lens: zero missing required biomes and zero biomeGaps score level 4 directly.",
-        "4": "Every required biome appears and biomeGaps is zero.",
+        "2": "Every required biome appeared, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).",
+        "3": "Reserved by the lens: zero missing required biomes and biomeGaps at or below biomeGapsMax score level 4 directly.",
+        "4": "Every required biome appears and biomeGaps stays at or below biomeGapsMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1684,7 +1684,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       }
     }
   ],
-  "hash": "sha256:500d05bf311e775af3941cccc76193f31a0d65941a5604e8221021c0ddba2d92"
+  "hash": "sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02"
 }
 ```
 
@@ -1702,14 +1702,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "knownSeedsMin": 2,
     "heldOutSeedsMin": 1,
     "minDistinctLayouts": 2,
+    "maxLayoutSimilarity": 0.8,
     "requiredBiomes": [
       "forest",
       "coast",
       "highlands"
     ],
+    "biomeGapsMax": 0,
     "coverGapsMax": 0,
     "unwalkableTrapsMax": 0,
-    "streamBudgetMsMax": 50,
+    "streamBudgetMsMax": 33,
     "densityLow": 0.5,
     "densityHigh": 2,
     "unfairSpawnsMax": 0,
@@ -1760,6 +1762,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "heldOutRun": 1,
       "repeatedCount": 3,
       "distinctLayouts": 4,
+      "pairSimilarities": [
+        0.18,
+        0.24,
+        0.31,
+        0.22,
+        0.27,
+        0.19
+      ],
       "mismatches": 0,
       "measuredCases": 4
     },
@@ -1878,6 +1888,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ]
   },
   {
+   "id": "seed:2#empty-seed.pairSimilarities",
+   "line": "seed:2",
+   "expect": "U",
+   "set": {
+    "metrics.seed.pairSimilarities": []
+   }
+  },
+  {
    "id": "seed:2#empty-seed.measuredCases",
    "line": "seed:2",
    "expect": "U",
@@ -1910,6 +1928,19 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "areas": [],
    "set": {
     "metrics.seed.distinctLayouts": 1
+   }
+  },
+  {
+   "id": "seed:2#neg4",
+   "line": "seed:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.seed.pairSimilarities": [
+     0.2,
+     0.92,
+     0.3
+    ]
    }
   },
   {
@@ -2318,10 +2349,56 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "seed:2"
   },
   {
+   "id": "seed:2#neg-similarity",
+   "expect": "U",
+   "set": {
+    "metrics.seed.pairSimilarities": [
+     -0.1,
+     0.2
+    ]
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#over-similarity",
+   "expect": "U",
+   "set": {
+    "metrics.seed.pairSimilarities": [
+     0.2,
+     1.1
+    ]
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#neg-max-similarity",
+   "expect": "U",
+   "set": {
+    "profile.maxLayoutSimilarity": -0.1
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#over-max-similarity",
+   "expect": "U",
+   "set": {
+    "profile.maxLayoutSimilarity": 1.1
+   },
+   "line": "seed:2"
+  },
+  {
    "id": "layout:1#neg-biome-gaps",
    "expect": "U",
    "set": {
     "metrics.layout.biomeGaps": -1
+   },
+   "line": "layout:1"
+  },
+  {
+   "id": "layout:1#neg-biome-gaps-max",
+   "expect": "U",
+   "set": {
+    "profile.biomeGapsMax": -1
    },
    "line": "layout:1"
   },

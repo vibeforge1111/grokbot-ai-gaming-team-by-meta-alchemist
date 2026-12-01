@@ -6,14 +6,16 @@
   "knownSeedsMin": 2,
   "heldOutSeedsMin": 1,
   "minDistinctLayouts": 2,
+  "maxLayoutSimilarity": 0.8,
   "requiredBiomes": [
     "forest",
     "coast",
     "highlands"
   ],
+  "biomeGapsMax": 0,
   "coverGapsMax": 0,
   "unwalkableTrapsMax": 0,
-  "streamBudgetMsMax": 50,
+  "streamBudgetMsMax": 33,
   "densityLow": 0.5,
   "densityHigh": 2,
   "unfairSpawnsMax": 0,

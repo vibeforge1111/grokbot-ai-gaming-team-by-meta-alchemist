@@ -22,12 +22,13 @@ Use this skill to fill `encounters.json`, `safety.json` and `bounds.json`.
 
 Skip this file when the owner approved the `no-encounters` rubric profile.
 
-1. Compute encounter density separately for each generated combat region (or biome) in the owner's unit, and record the list as `densityByRegion`. One global average can hide an empty combat region; the lens tests both `min(densityByRegion) >= densityLow` and `max(densityByRegion) <= densityHigh` (with `densityLow <= densityHigh`). Peaceful hubs, towns or safe zones that intentionally have zero encounters should either be left out of `densityByRegion` (noted in your report) or allowed by setting `densityLow` to 0 in `profile.json`.
-2. Record `unfairSpawns`: how many clearly unfair or inescapable spawns were found (for example an enemy or hazard spawning on top of the player or blocking the only exit).
-3. Record `measuredCases`: how many generated worlds or regions the numbers come from.
+1. Save the raw encounter trace export under `traces/` in the intake folder (for example `traces/encounters-trace.json`) and cite its id in `"artifact"` inside `encounters.json`, so `encounters:1` and `encounters:2` receive trace evidence instead of reading U.
+2. Compute encounter density separately for each generated combat region (or biome) in the owner's unit, and record the list as `densityByRegion`. One global average can hide an empty combat region; the lens tests both `min(densityByRegion) >= densityLow` and `max(densityByRegion) <= densityHigh` (with `densityLow <= densityHigh`). Peaceful hubs, towns or safe zones that intentionally have zero encounters should either be left out of `densityByRegion` (noted in your report) or allowed by setting `densityLow` to 0 in `profile.json`.
+3. Record `unfairSpawns`: how many clearly unfair or inescapable spawns were found (for example an enemy or hazard spawning on top of the player or blocking the only exit).
+4. Record `measuredCases`: how many generated worlds or regions the numbers come from.
 
 ```json
-{ "densityByRegion": [0.9, 1.2, 1.4], "unfairSpawns": 0, "measuredCases": 3 }
+{ "artifact": "encounters-trace", "densityByRegion": [0.9, 1.2, 1.4], "unfairSpawns": 0, "measuredCases": 3 }
 ```
 
 The values above are a synthetic example.
@@ -45,12 +46,13 @@ The values above are a synthetic example.
 
 ## Step 3. Spawn bounds and geometry overlaps (`bounds.json`, trace)
 
-1. From the owner's world export or spawn-placement check, count every player, objective, portal or encounter spawn placed outside world bounds or below the kill plane. Record as `outOfBoundsSpawns` (must be 0; any count > 0 is a release blocker).
-2. Count every spawn intersecting solid geometry or terrain colliders. Record as `solidOverlapSpawns` (checked against `solidOverlapMax`).
-3. Record `measuredCases` as the number of generated worlds checked.
+1. Save the raw spawn-bounds trace export under `traces/` in the intake folder (for example `traces/bounds-trace.json`) and cite its id in `"artifact"` inside `bounds.json`, so `safety:2` receives trace evidence instead of reading U.
+2. From the owner's world export or spawn-placement check, count every player, objective, portal or encounter spawn placed outside world bounds or below the kill plane. Record as `outOfBoundsSpawns` (must be 0; any count > 0 is a release blocker).
+3. Count every spawn intersecting solid geometry or terrain colliders. Record as `solidOverlapSpawns` (checked against `solidOverlapMax`).
+4. Record `measuredCases` as the number of generated worlds checked.
 
 ```json
-{ "outOfBoundsSpawns": 0, "solidOverlapSpawns": 0, "measuredCases": 4 }
+{ "artifact": "bounds-trace", "outOfBoundsSpawns": 0, "solidOverlapSpawns": 0, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.

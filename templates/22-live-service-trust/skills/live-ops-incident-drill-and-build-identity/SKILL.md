@@ -4,7 +4,7 @@ description: "Record which build is really published or running and compare it w
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -27,12 +27,17 @@ Record the running or published build identifier, the source revision it came fr
 1. Select health signals that represent the player journey. A puzzle game's cloud save service might track save success and restore time. A multiplayer service might also track session starts, queue delay and reconnect outcomes.
 2. Review a rehearsal run by the owner in an isolated test deployment. Production evidence is read-only.
 3. Keep any incident message, paging or rollback instructions as a local draft for the human.
-4. Record when the issue was detected, which signals changed, how recovery was verified and which build was restored. Include what happened to work in progress, such as a save or an active session.
+4. Record when the issue was detected (`ops.detectMinutes`, compared against `profile.maxDetectMinutes`), which signals changed, how long recovery took (`ops.restoreMinutes`, compared against `profile.maxRestoreMinutes`), how recovery was verified and which build was restored. Include what happened to work in progress, such as a save or an active session.
 5. Label recovery paths that were never exercised as unmeasured.
 
 Feeds `operations:2`, with one row per approved case in `receipts.rollback`. A game with no running service approves the `no-live-service` rubric profile before scoring so `operations:2` reads N/A and `operations:1` carries the pillar's 20 points.
 
 Keep the drill log and acceptance criteria beside the grade so an independent reviewer can verify the outcome.
+
+## What it feeds in the pack
+
+- `live` (`live.json`, citing a config file under `config/` in `"artifact"`): `liveShaRecorded` (bool), `liveBehindRecorded` (bool), `runningConfigRecorded` (bool) and `measuredCases` (positive integer). For each approved case in `profile.cases.runningBuild`, one row in `receipts.runningBuild` carrying `id`, `liveSha`, `artifact` (config file id), `source` (must match `pack.gitSha`), `running` (must match `pack.liveSha`) and `configuration` (SHA-256 hex digest of running config). Feeds `operations:1`.
+- `ops` (`ops.json`, running services only, citing a trace file under `traces/` in `"artifact"`): `healthSignals` (bool), `incidentDrill` (bool), `detectMinutes` (non-negative minutes, checked against `profile.maxDetectMinutes`), `restoreMinutes` (non-negative minutes, checked against `profile.maxRestoreMinutes`), `rollbackExercised` (bool) and `measuredCases` (positive integer). For each approved case in `profile.cases.rollback`, one row in `receipts.rollback` carrying `id`, `liveSha`, `artifact` (trace file id), `target` (intended rollback build), `restored` (must match `target`), `isolated` (must be true) and `ownerRole` (role that ran the drill). Feeds `operations:2`.
 
 ## Output
 

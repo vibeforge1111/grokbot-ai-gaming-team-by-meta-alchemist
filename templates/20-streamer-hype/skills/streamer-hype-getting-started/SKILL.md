@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the capture frame-time overhead budget (`maxCaptureOverheadMs`) in your game profile; if target devices need separate budgets, grade one pack per device.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -37,7 +37,10 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 13. Only if your game has a spectator or streaming mode: what may a spectator see? This sets the information policy.
 14. Only if your game has a spectator or streaming mode: how long must a feed lag behind live play? This sets `minStreamDelayMs`. The delay has to be long enough that what a viewer sees is no longer useful to a player in the same match. That is usually tens of seconds to a few minutes, not a fraction of a second. Suggested starting value to confirm (never a default): 120000 ms (two minutes).
 15. Which creators or communities already play games like yours? These are starting points for the shortlist.
-16. Who reviews the local drafts: patch notes, outreach messages and findings?
+16. What are your brand and age rules for creator outreach safety checks (topics, language or age-rating limits a shortlisted creator must meet)? Keep these rules in your notes for `creator-shortlist-scout`.
+17. Does your game include intentional audience-participation features (such as viewer votes or chat-spawned events)? If yes, list the owner-approved viewer actions so `player-safety:1` counts only unintended outcome changes; if no, note that viewer and creator features must stay strictly read-only.
+18. What are your approved case inventories for `profile.cases` (`shippedClaims` per patch-note line, plus `capturePairs` if built-in recording applies and `partnerFeeds` if spectator mode applies)? See `fixtures/example-intake/profile.json` for a labelled synthetic layout.
+19. Who reviews the local drafts: patch notes, outreach messages and findings?
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-built-in-recording", "no-spectator-mode"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
 
@@ -46,7 +49,7 @@ Before grading a real pack, match its build and profile to what the owner approv
 ## 2. What you provide
 
 - An evidence pack (JSON) with `status: "VALID"`, a `liveSha`, a `gitSha` and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
-- Metric groups this engine reads: `recording` (capture), `captureCost` (trace), `spectatorPolicy` (capture), `spectatorRead` (capture), `streamerMode` (capture), `links` (trace), `notes` (static), `claims` (static), `fairness` (trace), `creatorLog` (static), and `spectatorLinks` (capture, growth check).
+- Metric groups this engine reads: `recording` (capture), `captureCost` (trace), `spectatorPolicy` (capture), `spectatorRead` (capture), `spectatorLinks` (capture), `streamerMode` (capture), `links` (trace), `notes` (static), `claims` (static), `fairness` (trace), and `creatorLog` (static). Because a group JSON file holds static numbers, any group whose lines need `capture` or `trace` evidence must name a file from `captures/` or `traces/` in its `"artifact"` field (see `fixtures/example-intake/`).
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
 - Receipts: one result row per test case agreed in `profile.cases`, with the measured values. For example, one `shippedClaims` row per patch note line with its commit and whether its feature switch is on in the shipped build.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. A feature your game does not have (for example built-in recording or a spectator mode) also stays out of the pack; when an approved profile covers it, its lines read N/A instead of U.
@@ -66,7 +69,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 ## 4. Report in plain English
 
 - Lead with the verdict, grade and coverage in one sentence. Say how much of the rubric was measured.
-- Name the rubric profiles used next to the grade. List U lines as "not measured yet" with the capture that would measure them, or "does not apply" when the game lacks the feature. Never call U or N/A lines defects.
+- Name the approved rubric profiles used next to the grade. List U lines as "not measured yet" with the capture that would measure them. Never label a U line "does not apply" on your own: a line reads N/A ("does not apply") only through an owner-approved rubric profile (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`). Never call U or N/A lines defects.
 - One local ticket draft per measured finding, with the pack id and artifact ids. Label any synthetic pack as synthetic.
 - Rubric lines: capture-reliability:1, capture-reliability:2, spectator-comprehension:1, spectator-comprehension:2, creator-controls:1, creator-controls:2, truthful-claims:1, truthful-claims:2, player-safety:1, player-safety:2.
 
@@ -121,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

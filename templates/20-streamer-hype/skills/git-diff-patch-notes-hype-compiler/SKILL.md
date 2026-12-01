@@ -4,7 +4,7 @@ description: "Use when writing patch notes from commits: every line maps to a co
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `maxCaptureOverheadMs` in your game profile; if target devices need separate budgets, grade one pack per device.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,7 +20,7 @@ Turn the changes between two releases into player-facing notes where every line 
    - `balance-patch-draft` (from Balance Patch Director, 26): for each item confirmed in the shipped commit range, map its `parameter`, `from`, `to` and player-facing reason to one balance patch note line and its `shippedClaims` row. Leave out proposed items that did not ship in this range.
    - `economy-change-list` (from Economy Director, 06): map each shipped economy adjustment to a plain-language note line with its commit ref.
    - `clip-list` and `media-export-manifest` (from Trailer, 10, Clipmaker, 30, or Studio, 29) and `work-plan` (from Producer, 12): attach verified update clips or milestone scope notes when present. If an optional artifact is missing, continue and note `ASSUMPTION: no <artifact> available`.
-3. Write one player-facing line per change that matters; each line names its commit (`notes.lines`, `notes.mappedToCommits`). Record one `receipts.shippedClaims` row per line with the claim, the commit, whether its feature switch is on in the shipped build, and a capture from that build (`buildReceipt`).
+3. Write one player-facing line per change that matters; each line names its commit (`notes.lines`, `notes.mappedToCommits`). Record one `receipts.shippedClaims` row per line with the claim, the commit, whether its feature switch is on in the shipped build, and a distinct capture from that build showing that specific claim's switch state (`buildReceipt`).
 4. Claims check: for each claim (numbers, new features, fixes, technical promises such as crash recovery or faster loading), confirm the code matches (`claims.claims`, `claims.matchingCode`).
 5. Group by what players notice first: fixes to bugs they reported, then balance or tuning, then new content.
 6. Never claim a fix that has not been verified on the live build. A feature behind a switch that is off stays out of the notes.
