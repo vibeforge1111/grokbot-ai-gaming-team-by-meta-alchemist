@@ -1,80 +1,84 @@
 # Grok Bot AI Gaming Team by Meta Alchemist
 
-Created by [@meta_alchemist](https://x.com/meta_alchemist). MIT licensed.
+A team of 30 AI game-dev bots. Each one checks one part of your game, grades it out of 100 from evidence you captured, and drafts the fixes for you to approve.
 
-A pack of AI game-dev helpers. Each one looks at one part of your game, grades what you captured, and drafts fixes for you to approve. You stay in charge. Nothing is posted, filed, or sent until you do it.
+**30 templates: 23 shipping, 7 previews.** They are plain files, so they work in Grok Bot, Claude, ChatGPT, Codex, Cursor, Gemini, or any other AI chat. For solo developers and small teams, any genre, any engine. [MIT licensed](LICENSE). Created by [@meta_alchemist](https://x.com/meta_alchemist).
 
-It is for solo developers and small teams, in any genre, on any engine. A platformer, a mobile puzzle, a farming sim, a story game, a racing game, or an online arena all fit.
+## Quick start
 
-## What this helps with
+1. Get the files. If you do not use git, press the green **Code** button on GitHub, choose **Download ZIP**, and open the unzipped folder.
 
-- Grade a playable build with a 100-point rubric, using captures you already have. Missing evidence scores zero, never a guess.
-- Start with five helpers: Game Feel, Game Loop, HUD, Bug Desk, and Producer. Add more only when you need them.
-- Get local drafts of fixes, tickets, and plans. You decide what to file or ship.
-- Keep several helpers in sync through files in your game project, so you do not retype the same notes.
+   ```bash
+   git clone https://github.com/vibeforge1111/grokbot-ai-gaming-team-by-meta-alchemist.git
+   cd grokbot-ai-gaming-team-by-meta-alchemist
+   ```
 
-## Works with any AI, not just Grok Bot
+2. See what a grade looks like. This step is optional. It needs [Node](https://nodejs.org) 18 or newer and nothing else to install.
 
-The templates are plain files: skill instructions, memory facts, prompts, and a rubric. There is no exclusive Grok Bot plug-in you have to wait for. Paste or upload the files, then use the first prompt in that template's README.
+   ```bash
+   node templates/01-game-feel/engine/lens.mjs templates/01-game-feel/fixtures/good-pack.json
+   ```
 
-| Tool | How to start |
-|---|---|
-| Grok Bot | Paste each `SKILL.md` into a chat and say "Save this as a skill." Then paste the first prompt. Share links are coming soon. |
-| Claude (Projects or Claude Code) | In a Project, upload the `SKILL.md` files (and `MEMORY.md` if you want). In Claude Code, put each skill at `.claude/skills/<name>/SKILL.md`, or point `CLAUDE.md` at the folder. Then paste the first prompt. |
-| ChatGPT (Custom GPT or a Project) | Paste or upload the `SKILL.md` files as the GPT or Project instructions. Then start a chat with the first prompt. |
-| Codex | Point `AGENTS.md`, or the skills folder your Codex setup reads, at the `SKILL.md` files. Copy `engine/` and `fixtures/` into your repo if you want the local grader. Then paste the first prompt. |
-| Cursor | Put each skill at `.cursor/skills/<name>/SKILL.md`, or mention the folder in `AGENTS.md` or project rules. Then paste the first prompt. |
-| Gemini (Gems or Gemini CLI) | For a Gem, paste the skills and the first prompt as the Gem instructions. For Gemini CLI, point `GEMINI.md` at the files, or paste them as context. |
+   Near the end of the output you should see `"grade": 100` and `"verdict": "PASS"`. The sample is synthetic. It is not your game.
 
-The same paste steps work in any other chat that accepts a long file. More detail is in [INSTALL.md](INSTALL.md) and [guides/pairing-other-llms.md](guides/pairing-other-llms.md).
+3. Start your first bot, Game Feel. Open an AI coding tool in this folder (Claude Code, Cursor, Codex, or Gemini CLI) and paste this:
 
-## What else is in the repo
+   ```
+   Set up the Game Feel bot from this folder. Read every SKILL.md under templates/01-game-feel/skills (game-vibes-lens-engine first, then game-vibes-getting-started, then the rest) and the facts in templates/01-game-feel/MEMORY.md. Then run the game-vibes-getting-started skill and ask me one question at a time about my game. Do not post, file, email or send anything.
+   ```
 
-- 100-point grading rubrics and a small local grader (`engine/lens.mjs`) you can run with Node 18 or newer. See [READINESS.md](READINESS.md) for what is shipping and what is still preview.
-- A [team map](docs/TEAM-MAP.md) of how helpers hand files to each other, plus shared memory under `.grokbot-team/` in your game project.
-- Engine tests, a kit validator (`npm run check`), versioning rules, and a synthetic worked example in [examples/pixel-pantry/](examples/pixel-pantry/).
-- An MIT license. Please keep the [@meta_alchemist](https://x.com/meta_alchemist) credit if you fork a template or a skill.
+   The bot answers with its first question about your game. In a chat app that cannot read a folder (Grok Bot, ChatGPT, Claude, or Gemini on the web), paste the skill files yourself. The exact steps are in [Get started with your AI gaming team](GETTING-STARTED.md#1-game-feel).
 
-## Five minute quickstart
+Stuck? Read the [FAQ](FAQ.md). When Game Feel is grading, add the next four starter bots with [GETTING-STARTED.md](GETTING-STARTED.md), or paste the block under [Set up the whole starter team](#set-up-the-whole-starter-team).
 
-You do not need every bot in the kit. Start with five, in this order: **Game Feel**, **Game Loop**, **HUD**, **Bug Desk**, **Producer**. The reasons, the paste steps, and a first prompt for each one are in [Get started with your AI gaming team](GETTING-STARTED.md).
+## What each bot does
 
-1. Download or clone this repo.
-2. If you have Node 18 or newer, grade the sample. It is synthetic, not your game. From this folder:
+You do not need all 30. Start with the five starter bots, in this order.
 
-```bash
-node templates/01-game-feel/engine/lens.mjs templates/01-game-feel/fixtures/good-pack.json
-```
+| Order | Bot | What it does |
+|---|---|---|
+| 1 | [Game Feel](templates/01-game-feel/) | Checks how fast and how clearly the game answers each press, tap or key. |
+| 2 | [Game Loop](templates/05-game-loop-alchemist/) | Checks why a player takes another turn, and whether they are free to stop. |
+| 3 | [HUD](templates/09-hud-designer/) | Checks that players can read the screen and work the controls on each device. |
+| 4 | [Bug Desk](templates/18-bug-desk-triage/) | Turns playtest notes into bug drafts with steps to reproduce, and groups duplicates. |
+| 5 | [Producer](templates/12-parallel-game-producer/) | Plans the work against the time you really have, and helps with go or hold calls. |
 
-You should see `"verdict": "PASS"` and `"grade": 100`.
+The other 18 shipping bots. Add one when your game needs it.
 
-3. Add Game Feel next, from `templates/01-game-feel`. Share links are coming soon, so paste each skill file into your AI chat (in Grok Bot, say "Save this as a skill."). The guide has the exact words. This is the first prompt: `Run the game-vibes-getting-started skill.`
+- [Prop and Rig](templates/03-prop-rig/) (03) checks 3D props, characters and rigs against your art and performance targets.
+- [Economy](templates/06-economy-director/) (06) models where rewards and currencies come from and where they go, before you change them.
+- [Trailer](templates/10-trailer-director/) (10) picks the moments from recorded gameplay for a trailer or devlog, and checks the cut.
+- [Environment](templates/11-environment-design/) (11) reviews levels for landmarks, sightlines and routes players can follow.
+- [Audio](templates/13-audio-director/) (13) reviews sound effects, music changes and mix levels.
+- [NPC and Lore](templates/14-living-npc-lore/) (14) sets what a character may remember and reveal, and checks it against transcripts.
+- [Server Fairness](templates/15-mcp-anticheat/) (15) checks that the server enforces the rules, before ranked play or events.
+- [Sprites](templates/17-sprite-hitbox-packer/) (17) packs 2D art into atlases and checks silhouettes, hitboxes and memory use.
+- [Store Page](templates/19-presskit-director/) (19) prepares store copy, screenshots and a press kit that show what players really do.
+- [Patch Notes](templates/20-streamer-hype/) (20) turns verified build changes into patch notes, and matches creators to your audience.
+- [Access](templates/21-access-input-localization/) (21) checks the game across inputs, languages and accessibility settings.
+- [Live Service](templates/22-live-service-trust/) (22) reviews saves, purchases and recovery when a service fails.
+- [Support Desk](templates/23-support-moderation-desk/) (23) drafts support replies and moderation reviews from redacted local intake.
+- [Ledger](templates/24-prize-refund-ledger/) (24) reconciles claim, refund and entitlement records against the owner's decisions.
+- [Matchmaking](templates/25-matchmaking-lobby-fill/) (25) measures queue fill, wait times and how many seats bots take.
+- [Balance Patch](templates/26-balance-patch-director/) (26) compares balance numbers with what happened in play, and drafts small reversible changes.
+- [Retention](templates/27-retention-cohort-analytics/) (27) measures who comes back, by cohort, without exposing any player.
+- [App Store](templates/28-mobile-store-submission/) (28) drafts a readiness checklist before a person submits a mobile build.
 
-Or paste this into Grok Bot, or into any other AI, to start the whole starter team:
+The 7 previews. They work and their tests pass, but they are not held to the release standard yet. Try an idea with them. Do not use their grade as a release gate.
 
-```
-I have the Grok Bot AI Gaming Team repo on my computer. Help me set up my AI gaming team.
+- [Playtest](templates/02-playtest-performance/) (02) grades playtest journeys and frame time.
+- [Netcode](templates/04-netcode-swarm/) (04) grades prediction, server authority, desync and load from a swarm of bots.
+- [Shader](templates/07-shader-alchemist/) (07) grades shader compile, parity across backends and GPU budget.
+- [World and Biome](templates/08-world-biome/) (08) grades seeded world generation, traversal and encounter placement.
+- [Splat Cleaner](templates/16-gaussian-splat-cleaner/) (16) grades the cleanup of Gaussian splat captures (3D scans of real places).
+- [Studio](templates/29-studio-director/) (29) plans a cinematic or a stills shoot, and checks continuity and coverage.
+- [Clipmaker](templates/30-game-clipmaker/) (30) finds peak moments in gameplay recordings and drafts a clip list.
 
-Start with five templates, in this order: Game Feel (templates/01-game-feel), Game Loop (templates/05-game-loop-alchemist), HUD (templates/09-hud-designer), Bug Desk (templates/18-bug-desk-triage), and Producer (templates/12-parallel-game-producer). Ask me one question at a time about my game.
+Each bot also has a longer official name inside its folder. Game Feel is "Game Vibes Director". Use the short name when you talk about it. The [catalog](TEMPLATES.md) lists both names, when to use each bot, and the links. Honest status for every bot is in [READINESS.md](READINESS.md).
 
-For each template, load every SKILL.md in its skills/ folder (the skill whose name ends in -lens-engine first, then the one that ends in -getting-started, then the rest) and the facts in MEMORY.md. Then run the getting-started skill named in that template's README. Use the first prompt in the README after the skills are loaded.
+## How the starter five hand work to each other
 
-Do not post, file, email, or send anything until I say so.
-```
-
-Stuck? Read the [FAQ](FAQ.md). The full list of bots is the [catalog](TEMPLATES.md).
-
-## The five bots to start with
-
-| Order | Bot | Add it when | Folder |
-|---|---|---|---|
-| 1 | Game Feel | The game responds to a button, a key, or a tap | [01 Game Feel](templates/01-game-feel/) |
-| 2 | Game Loop | The open question is why a player takes another turn | [05 Game Loop](templates/05-game-loop-alchemist/) |
-| 3 | HUD | Players have to read the screen | [09 HUD](templates/09-hud-designer/) |
-| 4 | Bug Desk | You have notes, or something broke | [18 Bug Desk](templates/18-bug-desk-triage/) |
-| 5 | Producer | The task list is bigger than the week | [12 Producer](templates/12-parallel-game-producer/) |
-
-Add them in that order. Game Feel writes notes that Game Loop and the later bots can read. Game Loop writes a loop report. Every bot can write a local ticket draft. Producer reads grades and drafts when you want a plan.
+Add them in order. Game Feel writes notes that Game Loop and the later bots can read. Game Loop writes a loop report. Every bot can write a local ticket draft. Producer reads grades and drafts when you want a plan.
 
 ```mermaid
 flowchart LR
@@ -92,7 +96,19 @@ flowchart LR
 
 That is the starter path, not every file they exchange. The full map is in [docs/TEAM-MAP.md](docs/TEAM-MAP.md).
 
-Each bot also has a longer official name inside its folder. Game Feel is "Game Vibes Director". Use the short name when you talk about it. The [catalog](TEMPLATES.md) lists both names, when to use the bot, and the links.
+### Set up the whole starter team
+
+Paste this into an AI coding tool that is open in this folder:
+
+```
+I have the Grok Bot AI Gaming Team repo on my computer. Help me set up my AI gaming team.
+
+Start with five templates, in this order: Game Feel (templates/01-game-feel), Game Loop (templates/05-game-loop-alchemist), HUD (templates/09-hud-designer), Bug Desk (templates/18-bug-desk-triage), and Producer (templates/12-parallel-game-producer). Ask me one question at a time about my game.
+
+For each template, load every SKILL.md in its skills/ folder (the skill whose name ends in -lens-engine first, then the one that ends in -getting-started, then the rest) and the facts in MEMORY.md. Then run the getting-started skill named in that template's README. Use the first prompt in the README after the skills are loaded.
+
+Do not post, file, email, or send anything until I say so.
+```
 
 ## How a bot works
 
@@ -102,6 +118,21 @@ Each bot also has a longer official name inside its folder. Game Feel is "Game V
 4. Findings become local drafts. You decide what to file or ship.
 
 Several bots on one game can share files under `.grokbot-team/` in the game project. Ignore that until the first bot is grading. The map is [docs/TEAM-MAP.md](docs/TEAM-MAP.md).
+
+## Works with any AI, not just Grok Bot
+
+The templates are plain files: skill instructions, memory facts, prompts, and a rubric. There is no plug-in to wait for. Paste or upload the files, then use the first prompt in that template's README.
+
+| Tool | How to start |
+|---|---|
+| Grok Bot | Paste each `SKILL.md` into a chat and say "Save this as a skill." Then paste the first prompt. Share links are coming soon. |
+| Claude (Projects or Claude Code) | In a Project, upload the `SKILL.md` files (and `MEMORY.md` if you want). In Claude Code, put each skill at `.claude/skills/<name>/SKILL.md`, or point `CLAUDE.md` at the folder. Then paste the first prompt. |
+| ChatGPT (Custom GPT or a Project) | Paste or upload the `SKILL.md` files as the GPT or Project instructions. Then start a chat with the first prompt. |
+| Codex | Point `AGENTS.md`, or the skills folder your Codex setup reads, at the `SKILL.md` files. Copy `engine/` and `fixtures/` into your repo if you want the local grader. Then paste the first prompt. |
+| Cursor | Put each skill at `.cursor/skills/<name>/SKILL.md`, or mention the folder in `AGENTS.md` or project rules. Then paste the first prompt. |
+| Gemini (Gems or Gemini CLI) | For a Gem, paste the skills and the first prompt as the Gem instructions. For Gemini CLI, point `GEMINI.md` at the files, or paste them as context. |
+
+The same paste steps work in any other chat that accepts a long file. More detail is in [INSTALL.md](INSTALL.md) and [guides/pairing-other-llms.md](guides/pairing-other-llms.md).
 
 ## Install paths
 
@@ -120,8 +151,9 @@ Already running a project and want the longer rollout? Read [ADOPTING.md](ADOPTI
 | [GETTING-STARTED.md](GETTING-STARTED.md) | The starter team, in order, with copy-paste prompts. |
 | [TEMPLATES.md](TEMPLATES.md) | Every bot: purpose, when to use it, and links. |
 | [FAQ.md](FAQ.md) | What to try when you get stuck. |
-| [templates/](templates/) | 23 shipping bots and 7 previews. Each README opens with what it does, setup, a first prompt, and a sample grade. Honest status for every bot is in [READINESS.md](READINESS.md). |
-| [docs/](docs/) | How bots share files, shared memory, versions, the skill format, and rubrics. |
+| [templates/](templates/) | All 30 bots: 23 shipping and 7 previews. Each README opens with what it does, setup, a first prompt, and a sample grade. Each bot has a 100-point rubric and a small local grader (`engine/lens.mjs`). |
+| [READINESS.md](READINESS.md) | Honest status for every bot: what is shipping, and what each preview still needs. |
+| [docs/](docs/) | The [team map](docs/TEAM-MAP.md) of how bots hand files to each other, shared memory under `.grokbot-team/` in your game project, versions, the skill format, and rubrics. |
 | [guides/](guides/) | Pipelines, using other AI tools, rubrics, and polish. |
 | [examples/pixel-pantry/](examples/pixel-pantry/) | A fictional cooking game, graded before and after fixes. Synthetic. |
 | [starter/](starter/) | A small template to copy when you want to write your own. |

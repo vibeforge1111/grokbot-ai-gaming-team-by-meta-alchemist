@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-The release suite covers 23 shipping templates, 7 preview templates and the starter. Run `npm run check` on Node 18 or newer to repeat everything below; the package has no external dependencies.
+The release suite covers all 30 templates (23 shipping, 7 previews) and the starter. Run `npm run check` on Node 18 or newer to repeat everything below; the package has no external dependencies.
 
 | Check | Command | Coverage | Last local result |
 |---|---|---|---|

@@ -2,7 +2,7 @@
 
 Created by [@meta_alchemist](https://x.com/meta_alchemist).
 
-This is the page to read if you just found the kit and want a small AI game-dev team. You do not need every bot. You do not need to understand the rubric yet. The same files work in Grok Bot, Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat that can paste a long file.
+This is the page to read if you just found the kit and want a small AI game-dev team. The kit has 30 templates: 23 shipping and 7 previews. You do not need every bot. You do not need to understand the rubric yet. The same files work in Grok Bot, Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat that can paste a long file.
 
 Add five shipping bots, in order. Each one is a folder of skill files. Shipping means it is held to the release standard. A preview bot works, and its tests pass, but it is not held to that standard yet. Leave previews until you want them. Game Loop joins this team. It does not replace Producer.
 

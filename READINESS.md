@@ -13,6 +13,9 @@ This page is the scorecard. The [catalog](TEMPLATES.md) is the index of folders 
 | Ready (shipping) | 23 |
 | Preview | 7 |
 | Missing | 0 |
+| Total | 30 |
+
+That is 30 templates: 23 shipping and 7 previews.
 
 The starter template (`starter/00-starter-template`) is a scaffold for a new bot, not a game-dev helper, so it is not in these counts.
 

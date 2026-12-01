@@ -11,16 +11,38 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 test("the landing page points at the starter guide, the catalog, and the FAQ", () => {
   const readme = read("README.md");
-  assert.match(readme, /Five minute quickstart/);
-  assert.match(readme, /What this helps with/);
+  assert.match(readme, /^## Quick start$/m);
+  assert.match(readme, /^## What each bot does$/m);
   assert.match(readme, /Works with any AI, not just Grok Bot/);
-  assert.match(readme, /What else is in the repo/);
+  assert.match(readme, /What is in the box/);
+  assert.match(readme, /MIT licensed\]\(LICENSE\)/);
   assert.match(readme, /set up my AI gaming team/);
   assert.match(readme, /GETTING-STARTED\.md/);
   assert.match(readme, /TEMPLATES\.md/);
   assert.match(readme, /FAQ\.md/);
   assert.match(readme, /game-vibes-getting-started/);
   assert.doesNotMatch(readme, /[\u2013\u2014]/);
+});
+
+test("the landing page lists every bot once and its counts match the manifests", () => {
+  const readme = read("README.md");
+  const slugs = fs.readdirSync(path.join(ROOT, "templates")).filter((d) => fs.existsSync(path.join(ROOT, "templates", d, "template.json")));
+  const mans = slugs.map((slug) => JSON.parse(read(`templates/${slug}/template.json`)));
+  const shipping = mans.filter((m) => m.status === "shipping").length;
+  const preview = mans.filter((m) => m.status === "preview").length;
+  const section = readme.slice(readme.indexOf("## What each bot does"), readme.indexOf("## How the starter five"));
+  for (const man of mans) {
+    const hits = section.split(`[${man.shortName}](templates/${man.slug}/)`).length - 1;
+    assert.equal(hits, 1, `${man.slug} is listed ${hits} times under What each bot does`);
+  }
+  assert.ok(readme.includes(`**${mans.length} templates: ${shipping} shipping, ${preview} previews.**`), "count line");
+  assert.ok(readme.includes(`A team of ${mans.length} AI game-dev bots.`), "first sentence");
+  assert.ok(readme.includes(`All ${mans.length} bots: ${shipping} shipping and ${preview} previews.`), "box line");
+  const pkg = JSON.parse(read("package.json"));
+  assert.ok(pkg.description.includes(`${mans.length} game-dev templates (${shipping} shipping, ${preview} previews)`), "package description");
+  // The three numbered quick start steps, and no more.
+  const quick = readme.slice(readme.indexOf("## Quick start"), readme.indexOf("## What each bot does"));
+  assert.deepEqual(quick.match(/^\d+\. /gm), ["1. ", "2. ", "3. "]);
 });
 
 test("the starter guide names the five shipping bots and their real getting-started skills", () => {
