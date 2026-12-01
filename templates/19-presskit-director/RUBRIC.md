@@ -1,13 +1,13 @@
-# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.4.0
+# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0: moved required presskit members (profile.requiredPresskit), required obligation links (profile.requiredObligations) and minimum preview destinations (profile.minPreviewDestinations) into the game profile, added a presskit-leak release blocker and the no-store-icons profile, and aligned per-line anchors with engine tiers.
+1.5.0: added per-feature featureEvidence receipts on entrance-and-copy:2; split storeArt contrast into smallTextPairs/minStoreArtContrastSmall and largeTextPairs/minStoreArtContrastLarge; made copy.features, icons.urls and media.items real string lists compared via len(...); added tier-u range guards on count metrics. Recapture evidence packs from 1.4.0.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:e98c580deb544327de507fd629a35abbb5d254883eed90af98210642de1ad251`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:46d2eb01e385dab3ac887f8e1d5b0b53dd57adce56e192275d22a9f195bfbff5`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.
+- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.
 - Evidence: Use media from the reviewed build, decoded delivery files, destination previews and rights records.
 
 ## Approved profiles
@@ -24,7 +24,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - `meta`: `present`.
 - `linkPreviews`: `destinationsPreviewed`.
 - `icons`: `urls`.
-- `storeArt`: `textPairs`.
+- `storeArt`: `smallTextPairs`, `largeTextPairs`.
 - `media`: `items`.
 - `storeArtFormats`: `formatsChecked`.
 - `presskit`: `has`.
@@ -71,11 +71,20 @@ Cover every combination of viewport from profile.viewports.
 ### entrance-and-copy:2 Storefront hook copy
 
 - **0**: Storefront copy, tags or badges claim at least one feature without current build evidence.
-- **1**: Not awarded separately: any unverified feature claim gives level 0.
-- **2**: Not awarded separately: any unverified feature claim gives level 0.
-- **3**: Not awarded separately: every advertised feature backed by current evidence earns level 4.
-- **4**: Every advertised feature has current build evidence (for example a controller badge only after a pad capture).
+- **1**: An approved featureEvidence receipt mismatches its feature name or reports verified false.
+- **2**: Not awarded separately: unverified feature claims give level 0 and featureEvidence receipt failures give level 1.
+- **3**: Not awarded separately: every advertised feature backed by a passing featureEvidence receipt earns level 4.
+- **4**: Every advertised feature has current build evidence and all approved featureEvidence cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+
+Bind each advertised feature claim to a current-build capture artifact.
+
+Match each case in `profile.cases.featureEvidence` with one row in `receipts.featureEvidence` by id. Each row needs liveSha and a static artifact ID. Required fields are feature (text), evidence (artifact:capture), verified (bool).
+
+The row count must match `metrics.copy.features`.
+
+- `feature == case.feature` caps the line at 1 on failure.
+- `verified == true` caps the line at 1 on failure.
 
 ### share-metadata:1 Page metadata on pages you control
 
@@ -106,11 +115,11 @@ Cover every combination of viewport from profile.viewports.
 
 ### icons-and-install:2 Contrast and legibility
 
-- **0**: Store art text contrast falls below profile.minStoreArtContrast at displayed size.
-- **1**: Not awarded separately: contrast below profile.minStoreArtContrast gives level 0.
-- **2**: Not awarded separately: contrast below profile.minStoreArtContrast gives level 0.
-- **3**: Not awarded separately: all text pairs at or above profile.minStoreArtContrast earn level 4.
-- **4**: All store art text pairs meet or exceed profile.minStoreArtContrast at displayed size.
+- **0**: Small text falls below profile.minStoreArtContrastSmall or large title text falls below profile.minStoreArtContrastLarge at displayed size.
+- **1**: Not awarded separately: any text pair below its size-class contrast floor gives level 0.
+- **2**: Not awarded separately: any text pair below its size-class contrast floor gives level 0.
+- **3**: Not awarded separately: all small and large text pairs meeting their contrast floors earn level 4.
+- **4**: All small text pairs meet profile.minStoreArtContrastSmall and all large title text pairs meet profile.minStoreArtContrastLarge at displayed size.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### media:1 Screenshot and GIF readiness

@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,34 +16,34 @@ Pack sprites into atlases with your own tools, then check their silhouettes, hit
 
 An atlas (or sprite sheet) is one large image that holds many small images, so the game loads and draws them together. A hitbox (or hit shape) is the invisible shape the game uses to decide what touches what: an attack, a platform under the player's feet, a pickup or the area a click or tap lands on. The template works for pixel art and for smooth high-resolution art, in 2D games and for the 2D icons and interface art of 3D games. Every example below is one case among several.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `sprite-hitbox-packer-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six byte for byte from the `sprite-hitbox-packer-lens-engine` skill first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Give no setup steps until questions 2 and 3 are answered.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner's first message already answered. Give no setup steps until questions 2 and 3 are answered.
 
-1. Which game are we reviewing? After the answer, ask for the build to review (a build ID, commit or version), then ask where the evidence will come from (a CI job, an export script or manual captures).
+1. Which game are we reviewing? After the answer, ask for the build to review (a build ID, commit or version; if there is no live deployment yet, use the commit id for both `gitSha` and `liveSha` and say so in a note), then ask where the evidence will come from (a CI job, an export script or manual captures).
 2. What kind of 2D art does the game use: pixel art scaled up with sharp pixels (nearest filtering), smooth high-resolution art (linear filtering, often with mipmaps, the smaller pre-shrunk copies of a texture), or both? This decides `atlasFilters`, `atlasMips` and how much padding the atlas needs.
 3. Which engine or packing tool makes the atlases (for example Unity Sprite Atlas, Godot's atlas import, TexturePacker, an Aseprite export or a custom script)? Use only that route from now on, and do not install tools on your own.
 4. Do sprites take part in gameplay collision: hits, the ground under the player in a platformer, pickups, or the area a click or tap lands on? If none do, we use the `no-hit-shapes` profile: both `hit-shape` lines read N/A and their 20 points are shared over the other eight lines. Skip question 5.
 5. Does the game have a height or depth layer that changes what touches what? For example jumping over a hazard in a top-down game, a bridge over a road, lanes in a side-scrolling brawler, or two clickable objects stacked on screen. If not, we use the `no-height-layer` profile.
 6. Does the game ship install icons (a web app manifest, mobile app icons or a desktop shortcut icon)? If not, we use the `no-install-icons` profile.
 7. Does the game show item, collectible or medal art, and are items told apart by colour tiers or rarity levels (for example common and rare loot, bronze, silver and gold medals, or crop quality stars)? If the game has no item or collectible art at all, we use the `no-item-art` profile (both `reward-art` lines read N/A). If it has item art with no colour tiers, we use `no-item-tiers` (`reward-art:2` reads N/A).
-8. Which values go in your game profile (`pack.profile`)? Start from the synthetic profile in `fixtures/good-pack.json` and go through the keys in the table below one at a time. Confirm or replace each value; never keep a sample number without the owner saying so.
+8. Which values go in your game profile (`pack.profile`)? Start from the suggested starting values below (illustrative suggestions the owner confirms; never a silent default) and go through the keys one at a time. Confirm or replace each value; never keep a sample number without the owner saying so.
 9. Who reviews the local finding drafts?
 
-| Profile key | What it means |
-|---|---|
-| `devices` | The devices or screen classes you capture, for example `desktop` and `phone`. |
-| `minIconPx` | Smallest on-screen size, in pixels, at which icons are checked for readability and bleed (a coloured seam taken from a neighbouring image in the atlas). |
-| `atlasSizes`, `atlasFilters`, `atlasMips` | Display sizes, filter modes (`nearest` for pixel art, `linear` for smooth art) and mip levels to test. Every combination with every device becomes one test case. |
-| `minPaddingPx`, `minPackingOccupancy` | Empty border around each frame in the atlas, and how much of the atlas area frames should fill. These feed the `atlas-packing` growth check. |
-| `maxAtlasSidePx`, `maxDecodedBytesPerScene` | Maximum atlas texture side length (in pixels, for example 2048 on older phones) and decoded GPU memory budget per scene (in bytes). These feed the `atlas-limits` growth check. |
-| `requiredIconSizes` | Install icon sizes, in pixels, that your platforms require. |
-| `maxTextureBytesPerScene` | Download texture budget per scene, in bytes. |
-| `minItemArtPx` | Smallest displayed size for reward, item or collectible art (reference for judged captures on `reward-art:1`). |
-| `maxTierPaletteDeltaE`, `minTierDeltaE` | Largest colour drift allowed between a tier's reference colour and what is drawn, and smallest colour difference required between two different tiers. DeltaE is a standard colour distance; about 2 is barely visible. |
-| `minHeightReproCases` | Minimum number of height or depth layer repro cases required for `hit-shape:2`. |
+| Profile key | Suggested starting value (confirm with owner) | What it means |
+|---|---|---|
+| `devices` | `["desktop", "phone"]` | Only the devices or screen classes you will actually capture; an uncaptured device leaves its lines U. |
+| `minIconPx` | `16` | Smallest on-screen size, in pixels, at which icons are checked for readability and bleed (a coloured seam taken from a neighbouring image in the atlas). |
+| `atlasSizes`, `atlasFilters`, `atlasMips` | `[16, 32, 64]`, `["nearest"]` or `["linear"]`, `[0, 1]` | Display sizes, filter modes (`nearest` for pixel art, `linear` for smooth art) and mip levels to test. Every combination with every device becomes one test case. |
+| `minPaddingPx`, `minPackingOccupancy` | `2`, `0.75` | Empty border around each frame in the atlas, and how much of the atlas area frames should fill. These feed the `atlas-packing` growth check. |
+| `maxAtlasSidePx`, `maxDecodedBytesPerScene` | `2048`, `64000000` | Maximum atlas texture side length (in pixels, for example 2048 on older phones) and decoded GPU memory budget per scene (in bytes). These feed the `atlas-limits` growth check. |
+| `requiredIconSizes` | `[48, 72, 96, 144, 192, 512]` | Install icon sizes, in pixels, that your platforms require. |
+| `maxTextureBytesPerScene` | `24000000` | Download texture budget per scene, in bytes. |
+| `minItemArtPx` | `32` | Smallest displayed size for reward, item or collectible art (reference for judged captures on `reward-art:1`). |
+| `maxTierPaletteDeltaE`, `minTierDeltaE` | `6`, `12` | Largest colour drift allowed between a tier's reference colour and what is drawn, and smallest colour difference required between two different tiers. DeltaE is a standard colour distance; about 2 is barely visible. |
+| `minHeightReproCases` | `2` | Minimum number of height or depth layer repro cases required for `hit-shape:2`. |
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-item-tiers", "no-install-icons"]` in `pack.profile`. A selected line reads N/A (not U, not a defect), its points move to the lines that still apply, and the verdict can reach PASS.
 
@@ -51,7 +51,8 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An evidence pack (JSON) with `status: "VALID"`, a `liveSha` (the build that was running when you captured), a `gitSha` (the source commit) and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
+- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold, receipt and judged line.
+- Put `profile.json` (with `gitSha`, `liveSha` and confirmed thresholds), one `<group>.json` per metric group, `case-receipts.json` (for `atlasMatrix`, `tierSeparation`, `frameColliders`), `judgements.json` (for `reward-art:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/` in the intake folder.
 - Metric groups this engine reads: `icons` (capture), `atlas` (capture), `install` (trace), `iconSet` (static), `tierPalette` (capture), `weight` (trace), `decode` (trace), `hitShape` (trace), `heightLayer` (capture), `packing` (trace), `atlasDims` (trace). `reward-art:1` is a judged line reading `pack.judgements["reward-art:1"]` with a named judge and capture `evidenceIds`.
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. A line your game does not need reads N/A once its profile is approved; without a profile it stays U.
@@ -59,10 +60,11 @@ Before grading a real pack, check that its build and profile match what the owne
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
-node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json               # worked example, synthetic, not a measurement
+node engine/build-pack.mjs <intake-folder> --out pack-dir  # build your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                    # grade your build
+node engine/lens.mjs --meta                                # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json    # negative and missing-input self-test
 ```
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `checks` (growth checks reported beside the grade) and `tickets` (deduplicated candidates).
@@ -115,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

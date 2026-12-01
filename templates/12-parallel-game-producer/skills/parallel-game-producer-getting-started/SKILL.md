@@ -24,26 +24,31 @@ If `engine/lens.mjs` is not on disk, write the files from the `parallel-game-pro
 
 ## 1. Onboard one question at a time
 
-Start with the game, the milestone and the decision the owner needs. Ask one question, wait for the answer, then ask the next. Never stack questions in one message. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set. Write each answer into a draft project file, using `fixtures/project.json` as the shape. Its values are synthetic examples, never defaults.
+Start with the game, the milestone and the decision the owner needs. Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner's first message already answered. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set. Write each answer into a draft project file, using `fixtures/project.json` as the shape. Its values are synthetic examples, never defaults.
 
 1. "Which game are we working on? A name or a code name is enough."
-2. "What genre is it, and which engine and platforms?" (`genre`)
-3. "Which milestone are we planning? For example 'world 1 vertical slice'." (`milestone`)
-4. "Who decides on it? Give a role or a group, not a person's name. For example 'publisher review'." (`audience`)
-5. "What decision do you need from them? For example 'approve world 2'." (`ask`)
-6. "Which build should every receipt match? Give me the source revision and the build testers or players run." (`gitSha`, `liveSha`)
-7. "Which roles work on this milestone, and how many hours can each give per wave? A solo developer can list one role with their own weekly hours." (`hoursByRole`)
-8. "Which task gathers the evidence everything else waits for, and which task is the final go or hold decision?" (`firstTask`, `decisionTask`)
-9. "Which resources may only one task change at a time? For example a level file, the rules sheet or the build machine." (task `locks`)
-10. "Which checks must pass before go or hold? For example the Game Feel (01) grade record, no open P0 tickets, or a playable build check." (`requiredGates`)
-11. "Which severities does your tracker use? The list must include P0." (`severities`)
-12. "Can you give me a read-only export of open and recently closed tickets, with who fixed and who verified each one as role labels, not names?"
-13. "Which facts are approved for the pitch, with their sources?" (`facts`)
-14. "Which future work should appear only as a proposal?"
-15. "What is cut if the ask is declined?"
-16. "Which slide topics must the deck cover? The example uses promise, proof, scope, dependencies, risk and ask. If this milestone needs no pitch deck, we can set `rubricProfile: \"no-pitch\"`." (`requiredTopics`)
-17. "What share of cases should count as the floor, the pass and the target, and what is the fewest observed cases a line needs before it can be graded? For example floor 0.5, pass 0.75, target 1 and `minCases` 2 or 3." (`bands`)
-18. "Where should I save local drafts (plans, decks, ticket drafts), and who reviews them before anything is sent or filed?"
+2. "What genre is it?" (optional informational label `genre`)
+3. "Which engine and platforms is it built for?"
+4. "Which milestone are we planning? For example 'world 1 vertical slice'." (`milestone`)
+5. "Who decides on it? Give a role or a group, not a person's name. For example 'publisher review'." (`audience`)
+6. "What decision do you need from them? For example 'approve world 2'." (`ask`)
+7. "Which build should every receipt match? Give the source revision (`gitSha`) and the build testers or players run (`liveSha`). If there is no live deployment yet, use the commit id for both and say so in `snapshot.source`."
+8. "Which roles work on this milestone, and how many hours can each give per wave? A solo developer can list one role with their own weekly hours." (`hoursByRole`)
+9. "Which task gathers the evidence everything else waits for?" (`firstTask`)
+10. "Which task is the final go or hold decision?" (`decisionTask`)
+11. "Which resources may only one task change at a time? For example a level file, the rules sheet or the build machine." (task `locks`)
+12. "Which checks must pass before go or hold? For example the Game Feel (01) grade record, no open P0 tickets, or a playable build check." (`requiredGates`)
+13. "Which severities does your tracker use? The list must include P0 (suggested starting list to confirm: `P0`, `P1`, `P2`)." (`severities`)
+14. "Can you give me a read-only export of open and recently closed tickets, with who fixed and who verified each one as role labels, not names?"
+15. "Does this milestone need a pitch deck? If not, I can set `rubricProfile: \"no-pitch\"` and skip the pitch questions." (`rubricProfile`)
+16. (Skip 16 to 19 if `no-pitch` is chosen.) "Which facts are approved for the pitch, with their sources?" (`facts`)
+17. "Which future work should appear only as a proposal?"
+18. "What is cut if the ask is declined?"
+19. "Which slide topics must the deck cover? Suggested starting list to confirm: `promise`, `proof`, `scope`, `dependencies`, `risk`, `ask`." (`requiredTopics`)
+20. "What share of passing cases should count as the floor, pass and target bands? Suggested starting values to confirm: floor `0.5`, pass `0.75`, target `1.0`." (`bands.floor`, `bands.pass`, `bands.target`)
+21. "What is the fewest observed cases a line needs before it can be graded? Suggested starting value to confirm: `2` or `3`." (`bands.minCases`)
+22. "Where should I save local drafts (plans, decks, ticket drafts)?"
+23. "Who reviews those drafts before anything is sent or filed?"
 
 Then choose a scope name for this approved profile revision (for example `world1-slice-review-a`). Confirm the bands again before any change of scope.
 
@@ -72,9 +77,28 @@ Ask for an owner-approved ledger export, task graph, time and capacity estimates
 | `claims` | `pitch:1` | `{caseId, grounded}` | `evidence-pitch` |
 | `review` | `pitch:2` | `{caseId, reviewed}` | `evidence-pitch` |
 
-Never write these rows by hand. Build the pack with `node engine/plan.mjs <project.json> --pack > <pack.json>` and grade it with `node engine/lens.mjs <pack.json>`. A snapshot that does not match the approved build and scope, a duplicate id, a missing predecessor or a dependency cycle stops the planner with an error. For a real project set `synthetic` to false and follow "First real pack" in `HOW-TO-USE.md`.
+Never write these rows by hand, and do not build an intake folder of hand-written group JSON files for `build-pack.mjs`. Instead, build the pack from your project file and stamp its local evidence files with `build-pack.mjs` in stamp mode (from the folder holding `your-project.json` and the files named in `artifactFiles`):
+
+```sh
+node engine/plan.mjs your-project.json --pack > your-pack.json
+node engine/build-pack.mjs your-pack.json --out pack-dir
+node engine/lens.mjs pack-dir/pack.json
+```
+
+A snapshot that does not match the approved build and scope, a duplicate id, a missing predecessor or a dependency cycle stops the planner with an error. For a real project set `synthetic` to false; `build-pack.mjs` hashes each local evidence file and writes the `game-evidence-v1` producer receipt, and refuses any real pack whose files are missing (see "First real pack" in `HOW-TO-USE.md`).
 
 If several kit templates work on this game, read the owner's earlier decisions first with `node engine/team-memory.mjs read decisions` from the game project root. Other templates' grade records live under `.grokbot-team/artifacts/grade-record/`; the `decision-gates` skill says how to use one as a gate. Save this template's own engine output as a local `grade-record` in the same folder, the plan as a local `work-plan` (under `.grokbot-team/artifacts/work-plan/`) and the slides as a local `pitch-draft` (under `.grokbot-team/artifacts/pitch-draft/`). Other templates may read the pitch draft only after the owner has reviewed it.
+
+Map planner output (`node engine/plan.mjs <project.json> --plan`) into the team artifact envelope (`artifact`, `version: "1.0.0"`, `producer: { id: "gbf-12-parallel-game-producer", version }`, `createdAt`, `synthetic`, `build: { gitSha, liveSha }`, `items`):
+
+| Team artifact | Planner field | Item shape (`items[]`) |
+|---|---|---|
+| `work-plan` | `waves[i]` | `{ kind: "wave", wave: i, summary: "Wave i: <task ids>" }` |
+| `work-plan` | each task in `waves[i]` | `{ kind: "task", wave: i, role: task.role, dependsOn: task.needs, summary: "<task.id>: <task.accept>" }` |
+| `work-plan` | `decision.blockers` / `nextCaptures` | `{ kind: "exception", summary: "<blocker reason or U line>" }` |
+| `work-plan` | `ledger.counts` | `{ kind: "rollup", summary: "Open tickets: P0 <n>, P1 <n>, P2 <n>" }` |
+| `work-plan` | `decision` | `{ kind: "decision", decision: "<go if verdict is PASS else hold>", summary: "<verdict>, grade <grade>/100 at <coverage> coverage" }` |
+| `pitch-draft` | `deck[i]` (1-indexed) | `{ slide: i + 1, title: slide.headline, claims: [{ factId: slide.topic, text: slide.claim, kind: slide.kind, source: slide.source }] }` |
 
 ## 4. Report in plain English
 
@@ -124,7 +148,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.2.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

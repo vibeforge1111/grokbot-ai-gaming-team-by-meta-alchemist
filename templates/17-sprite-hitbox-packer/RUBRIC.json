@@ -1,7 +1,7 @@
 {
   "id": "gbf-17-sprite-hitbox-packer",
-  "version": "1.4.0",
-  "migration": "1.4.0: moved reward-art:1 to judged capture review, removed fixed hitShape.tracedCaller string check, replaced heightLayer.reproCases >= 1 with profile.minHeightReproCases, added no-item-art profile and atlas-limits growth check, and aligned per-line anchors with engine tiers.",
+  "version": "1.5.0",
+  "migration": "1.5.0: tied tierSeparation receipt rows to approved case.first and case.second colours, added caller and frame-local box geometry (boxX, boxY, boxW, boxH) to frameColliders, and added tier-u range guards on count metrics. Recapture tierSeparation and frameColliders receipts from 1.4.0.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -201,8 +201,8 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Not awarded separately: palette drift or tier separation misses cap at level 2.",
-        "1": "Not awarded separately: palette drift or tier separation misses cap at level 2.",
+        "0": "Not awarded separately: wrong tier colours give level 1 and palette drift or narrow tier separation give level 2.",
+        "1": "An approved tierSeparation receipt row uses colours that do not match the declared tier reference colours in profile.cases.tierSeparation.",
         "2": "Drawn tier colours drift past profile.maxTierPaletteDeltaE or distinct tiers fall below profile.minTierDeltaE.",
         "3": "Not awarded separately: palette drift and tier separation within budget earn level 4.",
         "4": "Tier art stays within profile.maxTierPaletteDeltaE of reference rules and all approved tierSeparation cases meet profile.minTierDeltaE.",
@@ -217,12 +217,24 @@
       "receipts": [
         {
           "name": "tierSeparation",
-          "description": "Measure separation between distinct tiers independently of same-tier colour drift.",
+          "description": "Measure separation between each approved pair of distinct tiers, bound to their declared tier reference colours.",
           "fields": {
             "first": "color",
             "second": "color"
           },
           "tests": [
+            [
+              "first",
+              "==",
+              "case.first",
+              1
+            ],
+            [
+              "second",
+              "==",
+              "case.second",
+              1
+            ],
             [
               "distance",
               ">=",
@@ -293,7 +305,7 @@
       "evidence": "trace",
       "anchors": {
         "0": "Hit shape claims come only from a debug or diagnostic overlay instead of real gameplay logic.",
-        "1": "An approved frameColliders receipt mismatches the frame, collider, pixel hash, pivot, trim or rotation consumed by gameplay code.",
+        "1": "An approved frameColliders receipt mismatches the frame, caller function, collider id, box geometry (boxX, boxY, boxW, boxH), pixel hash, pivot, trim or rotation consumed by gameplay code.",
         "2": "Not awarded separately: diagnostic-only claims give level 0 and frameColliders mismatches give level 1.",
         "3": "Not awarded separately: real gameplay traces with matching frameColliders receipts earn level 4.",
         "4": "Hit shape claims trace the gameplay interaction logic (damage, collision, pickup or click), not diagnostics, and all approved frameColliders cases pass.",
@@ -308,7 +320,7 @@
       "receipts": [
         {
           "name": "frameColliders",
-          "description": "Match the frame and collider consumed by gameplay interaction logic to the exported frame manifest. Frames may share pixels while retaining distinct pivots.",
+          "description": "Match the frame, gameplay caller function, collider id and frame-local box geometry (boxX, boxY, boxW, boxH) consumed by gameplay interaction logic to the exported frame manifest. Frames may share pixels while retaining distinct pivots.",
           "fields": {
             "sourceWidth": "positive",
             "sourceHeight": "positive",
@@ -316,7 +328,12 @@
             "trimY": "count",
             "rotated": "bool",
             "frame": "text",
+            "caller": "text",
             "collider": "text",
+            "boxX": "number",
+            "boxY": "number",
+            "boxW": "positive",
+            "boxH": "positive",
             "pixels": "sha256",
             "pivotX": "number",
             "pivotY": "number"
@@ -329,9 +346,39 @@
               1
             ],
             [
+              "caller",
+              "==",
+              "case.caller",
+              1
+            ],
+            [
               "collider",
               "==",
               "case.collider",
+              1
+            ],
+            [
+              "boxX",
+              "==",
+              "case.boxX",
+              1
+            ],
+            [
+              "boxY",
+              "==",
+              "case.boxY",
+              1
+            ],
+            [
+              "boxW",
+              "==",
+              "case.boxW",
+              1
+            ],
+            [
+              "boxH",
+              "==",
+              "case.boxH",
               1
             ],
             [
@@ -409,9 +456,9 @@
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) blocks.",
   "source": "Decoded assets, atlas samples and hit-shape overlays captured at gameplay scale.",
-  "hash": "sha256:e49495215860bcdc1c317b802af5d936588e16754ef71990b19aacdf12631e81",
+  "hash": "sha256:bdf70413dcfb5e796d7a530ce78d81d5286fbd7f221131787327f18af172a8e0",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "icons": [

@@ -77,7 +77,7 @@
    "line": "entrance-and-copy:2",
    "expect": "U",
    "set": {
-    "metrics.copy.features": 0
+    "metrics.copy.features": []
    }
   },
   {
@@ -159,7 +159,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.linkPreviews.destinationsPreviewed"
+    "metrics.linkPreviews.renderedOk"
    ]
   },
   {
@@ -167,7 +167,7 @@
    "line": "icons-and-install:1",
    "expect": "U",
    "set": {
-    "metrics.icons.urls": 0
+    "metrics.icons.urls": []
    }
   },
   {
@@ -189,11 +189,19 @@
    ]
   },
   {
-   "id": "icons-and-install:2#empty-storeArt.textPairs",
+   "id": "icons-and-install:2#empty-storeArt.smallTextPairs",
    "line": "icons-and-install:2",
    "expect": "U",
    "set": {
-    "metrics.storeArt.textPairs": []
+    "metrics.storeArt.smallTextPairs": []
+   }
+  },
+  {
+   "id": "icons-and-install:2#empty-storeArt.largeTextPairs",
+   "line": "icons-and-install:2",
+   "expect": "U",
+   "set": {
+    "metrics.storeArt.largeTextPairs": []
    }
   },
   {
@@ -202,7 +210,21 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.storeArt.textPairs": [
+    "metrics.storeArt.smallTextPairs": [
+     [
+      "#808080",
+      "#202833"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "icons-and-install:2#neg2",
+   "line": "icons-and-install:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.storeArt.largeTextPairs": [
      [
       "#888888",
       "#777777"
@@ -216,7 +238,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.storeArt.textPairs"
+    "metrics.storeArt.smallTextPairs"
    ]
   },
   {
@@ -224,7 +246,7 @@
    "line": "media:1",
    "expect": "U",
    "set": {
-    "metrics.media.items": 0
+    "metrics.media.items": []
    }
   },
   {
@@ -432,6 +454,71 @@
    }
   },
   {
+   "line": "entrance-and-copy:2",
+   "expect": "U",
+   "id": "featureEvidence#missing-row",
+   "set": {
+    "receipts.featureEvidence": [
+     {
+      "id": "controller-support",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-featureEvidence-controller-support",
+      "feature": "controller-support",
+      "evidence": "art-firstScreen",
+      "verified": true
+     },
+     {
+      "id": "rebindable-keys",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-featureEvidence-rebindable-keys",
+      "feature": "rebindable-keys",
+      "evidence": "art-firstScreen",
+      "verified": true
+     },
+     {
+      "id": "photo-mode",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-featureEvidence-photo-mode",
+      "feature": "photo-mode",
+      "evidence": "art-firstScreen",
+      "verified": true
+     },
+     {
+      "id": "cloud-saves",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-featureEvidence-cloud-saves",
+      "feature": "cloud-saves",
+      "evidence": "art-firstScreen",
+      "verified": true
+     },
+     {
+      "id": "achievements",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-featureEvidence-achievements",
+      "feature": "achievements",
+      "evidence": "art-firstScreen",
+      "verified": true
+     }
+    ]
+   }
+  },
+  {
+   "line": "entrance-and-copy:2",
+   "expect": "U",
+   "id": "featureEvidence#stale",
+   "set": {
+    "receipts.featureEvidence.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "entrance-and-copy:2",
+   "expect": "U",
+   "id": "featureEvidence#artifact",
+   "set": {
+    "receipts.featureEvidence.0.artifact": "unknown-artifact"
+   }
+  },
+  {
    "line": "media:1",
    "expect": "U",
    "id": "decodedMedia#missing-row",
@@ -592,12 +679,100 @@
    "line": "entrance-and-copy:1"
   },
   {
+   "id": "copy#neg-evidenced",
+   "expect": "U",
+   "set": {
+    "metrics.copy.featuresWithEvidence": -1
+   },
+   "line": "entrance-and-copy:2"
+  },
+  {
+   "id": "copy#evidenced-over-features",
+   "expect": "U",
+   "set": {
+    "metrics.copy.featuresWithEvidence": 9
+   },
+   "line": "entrance-and-copy:2"
+  },
+  {
+   "id": "featureEvidence#unverified",
+   "expect": 1,
+   "set": {
+    "receipts.featureEvidence.0.verified": false
+   },
+   "line": "entrance-and-copy:2"
+  },
+  {
+   "id": "linkPreviews#neg-ok",
+   "expect": "U",
+   "set": {
+    "metrics.linkPreviews.renderedOk": -1
+   },
+   "line": "share-metadata:2"
+  },
+  {
+   "id": "linkPreviews#ok-over-previewed",
+   "expect": "U",
+   "set": {
+    "metrics.linkPreviews.renderedOk": 9
+   },
+   "line": "share-metadata:2"
+  },
+  {
+   "id": "icons#neg-decoded",
+   "expect": "U",
+   "set": {
+    "metrics.icons.decodedLive": -1
+   },
+   "line": "icons-and-install:1"
+  },
+  {
+   "id": "icons#decoded-over-urls",
+   "expect": "U",
+   "set": {
+    "metrics.icons.decodedLive": 9
+   },
+   "line": "icons-and-install:1"
+  },
+  {
+   "id": "media#neg-decoded",
+   "expect": "U",
+   "set": {
+    "metrics.media.decodedCurrentBuild": -1
+   },
+   "line": "media:1"
+  },
+  {
+   "id": "media#decoded-over-items",
+   "expect": "U",
+   "set": {
+    "metrics.media.decodedCurrentBuild": 9
+   },
+   "line": "media:1"
+  },
+  {
    "id": "decodedMedia#decode-failed",
    "expect": 1,
    "set": {
     "receipts.decodedMedia.0.decoded": false
    },
    "line": "media:1"
+  },
+  {
+   "id": "storeArtFormats#neg-passing",
+   "expect": "U",
+   "set": {
+    "metrics.storeArtFormats.formatsPassing": -1
+   },
+   "line": "media:2"
+  },
+  {
+   "id": "storeArtFormats#passing-over-checked",
+   "expect": "U",
+   "set": {
+    "metrics.storeArtFormats.formatsPassing": 9
+   },
+   "line": "media:2"
   },
   {
    "id": "destinationFormats#old-spec",

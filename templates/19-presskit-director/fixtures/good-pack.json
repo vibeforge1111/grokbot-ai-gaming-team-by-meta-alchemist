@@ -17,7 +17,6 @@
    "og:image",
    "twitter:card"
   ],
-  "minStoreArtContrast": 3,
   "cases": {
    "destinationFormats": [
     {
@@ -95,6 +94,32 @@
      "viewport": "phone",
      "previewVersion": "sample-preview-v1"
     }
+   ],
+   "featureEvidence": [
+    {
+     "id": "single-player-campaign",
+     "feature": "single-player-campaign"
+    },
+    {
+     "id": "controller-support",
+     "feature": "controller-support"
+    },
+    {
+     "id": "rebindable-keys",
+     "feature": "rebindable-keys"
+    },
+    {
+     "id": "photo-mode",
+     "feature": "photo-mode"
+    },
+    {
+     "id": "cloud-saves",
+     "feature": "cloud-saves"
+    },
+    {
+     "id": "achievements",
+     "feature": "achievements"
+    }
    ]
   },
   "minPreviewDestinations": 2,
@@ -109,7 +134,9 @@
    "age",
    "privacy",
    "support"
-  ]
+  ],
+  "minStoreArtContrastSmall": 4.5,
+  "minStoreArtContrastLarge": 3
  },
  "artifacts": [
   {
@@ -255,6 +282,42 @@
    "kind": "capture",
    "path": "receipts/hookPreviews/phone.json",
    "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-single-player-campaign",
+   "kind": "static",
+   "path": "receipts/featureEvidence/single-player-campaign.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-controller-support",
+   "kind": "static",
+   "path": "receipts/featureEvidence/controller-support.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-rebindable-keys",
+   "kind": "static",
+   "path": "receipts/featureEvidence/rebindable-keys.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-photo-mode",
+   "kind": "static",
+   "path": "receipts/featureEvidence/photo-mode.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-cloud-saves",
+   "kind": "static",
+   "path": "receipts/featureEvidence/cloud-saves.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-achievements",
+   "kind": "static",
+   "path": "receipts/featureEvidence/achievements.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -272,7 +335,14 @@
   },
   "copy": {
    "artifact": "art-copy",
-   "features": 6,
+   "features": [
+    "single-player-campaign",
+    "controller-support",
+    "rebindable-keys",
+    "photo-mode",
+    "cloud-saves",
+    "achievements"
+   ],
    "featuresWithEvidence": 6
   },
   "meta": {
@@ -293,16 +363,25 @@
   },
   "icons": {
    "artifact": "art-icons",
-   "urls": 6,
+   "urls": [
+    "favicon-32.png",
+    "icon-48.png",
+    "icon-96.png",
+    "icon-192.png",
+    "icon-512.png",
+    "apple-touch-icon.png"
+   ],
    "decodedLive": 6
   },
   "storeArt": {
    "artifact": "art-storeArt",
-   "textPairs": [
+   "smallTextPairs": [
     [
      "#ffffff",
      "#202833"
-    ],
+    ]
+   ],
+   "largeTextPairs": [
     [
      "#ffe066",
      "#30261a"
@@ -311,7 +390,14 @@
   },
   "media": {
    "artifact": "art-media",
-   "items": 6,
+   "items": [
+    "trailer",
+    "screenshot-1",
+    "screenshot-2",
+    "screenshot-3",
+    "screenshot-4",
+    "screenshot-5"
+   ],
    "decodedCurrentBuild": 6
   },
   "storeArtFormats": {
@@ -483,6 +569,56 @@
     "viewport": "phone",
     "previewVersion": "sample-preview-v1",
     "visible": true
+   }
+  ],
+  "featureEvidence": [
+   {
+    "id": "single-player-campaign",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-single-player-campaign",
+    "feature": "single-player-campaign",
+    "evidence": "art-firstScreen",
+    "verified": true
+   },
+   {
+    "id": "controller-support",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-controller-support",
+    "feature": "controller-support",
+    "evidence": "art-firstScreen",
+    "verified": true
+   },
+   {
+    "id": "rebindable-keys",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-rebindable-keys",
+    "feature": "rebindable-keys",
+    "evidence": "art-firstScreen",
+    "verified": true
+   },
+   {
+    "id": "photo-mode",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-photo-mode",
+    "feature": "photo-mode",
+    "evidence": "art-firstScreen",
+    "verified": true
+   },
+   {
+    "id": "cloud-saves",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-cloud-saves",
+    "feature": "cloud-saves",
+    "evidence": "art-firstScreen",
+    "verified": true
+   },
+   {
+    "id": "achievements",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-achievements",
+    "feature": "achievements",
+    "evidence": "art-firstScreen",
+    "verified": true
    }
   ]
  }

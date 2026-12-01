@@ -18,7 +18,7 @@ Template folder: [templates/19-presskit-director](../../templates/19-presskit-di
 
 ## Handoffs
 
-- **Takes from:** Stream-to-Devlog & Trailer Cut Director, template 10 (final cuts and stills), and HUD, template 09 (screenshots).
+- **Takes from:** Optional upstream inputs when present: Trailer (10) and Studio (29) for `media-export-manifest`, Trailer (10) and Clipmaker (30) for `clip-list`, HUD (09) for `hud-capture-set`, Producer (12) for reviewed `pitch-draft`, Sprites (17) for `atlas-manifest`, Access (21) for `access-report`, and Live Service (22) for `trust-records`.
 - **Hands to:** Streamer Scout and Patch Notes, template 20 (the press kit link for creator outreach drafts), and App Store, template 28 (the store asset manifest). Every upload and submission stays a local draft for the human.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
@@ -29,7 +29,7 @@ Template folder: [templates/19-presskit-director](../../templates/19-presskit-di
 3. **store-copy-and-metadata-checker:** put the hook on the first screen, back every advertised feature with the build, and check page metadata and share previews on pages you control.
 4. **store-art-format-auditor:** check every required image for each destination against its current spec: a Steam capsule set, an itch.io cover, console key art and tiles, mobile app icons and screenshots, or a website hero image.
 5. **presskit-zip-zero-leak-compiler:** assemble the press page, factsheet, logo pack and current-build media, then scan the final archive for anything private.
-6. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage, and name the rubric profile if one was used.
+6. **Grade:** build your real pack with `node engine/build-pack.mjs <intake-folder> --out pack-dir`, then grade `node engine/lens.mjs pack-dir/pack.json`. Lead with verdict, grade and coverage, and name the rubric profile if one was used.
 7. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, and keep passing lines at level 3 or above.
 
 ## Rubric pillars

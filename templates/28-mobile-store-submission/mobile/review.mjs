@@ -7,7 +7,7 @@ export function review(input) {
   for (const group of groups) {
     const required = input.profile.requirements[group];
     if (!Array.isArray(required) || new Set(required).size !== required.length || required.some(k => typeof k !== "string" || !k.trim())) {
-      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); use [] if the target needs none.`);
+      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); to mark a whole line not applicable, select an approved profile in profile.rubricProfile instead of leaving its group empty.`);
     }
     const observed = [];
     for (const id of required) {
@@ -17,7 +17,14 @@ export function review(input) {
         findings.push({group,id,status:"UNMEASURED"});
       } else {
         observed.push(row);
-        findings.push({group,id,status:row.passed ? "PASS" : "REVIEW",source:row.source,...(row.severity ? {severity:row.severity} : {})});
+        findings.push({
+          group,id,
+          status:row.passed ? "PASS" : "REVIEW",
+          source:row.source,
+          ...(row.severity ? {severity:row.severity} : {}),
+          ...(row.title ? {title:row.title} : {}),
+          ...(row.fix ? {fix:row.fix} : {}),
+        });
       }
     }
     const evidence = group + "-review";
@@ -27,7 +34,7 @@ export function review(input) {
       failures: observed.filter(c => !c.passed).length,
       blockerFailures: observed.filter(c => !c.passed && c.severity === "blocker").length,
     };
-    if (observed.length === required.length && required.length) metrics[group].complete = true;
+    if (required.length && observed.length > 0) metrics[group].complete = observed.length === required.length;
     if (observed.length) artifacts.push({id:evidence,kind:"static"});
   }
   return {metrics,artifacts,findings};

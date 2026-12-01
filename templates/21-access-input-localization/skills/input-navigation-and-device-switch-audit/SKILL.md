@@ -4,7 +4,7 @@ description: "Use when checking that players can finish the game's required task
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -47,9 +47,9 @@ Where the game supports them, check that:
 - unplugging a controller pauses or recovers safely (`remap.disconnectRecovers`);
 - after a dialog closes, the selection highlight (focus) returns to a sensible place (`remap.focusRecovers`).
 
-Set `remap.measuredCases` to the number of checks you ran. For each approved device and task pair in `profile.cases.navigationRecovery`, record a row in `receipts.navigationRecovery` with `device`, `task`, `remapped`, `recovered` and `focusRestored`. For a device switch, confirm the player can carry on with the same task on the new input.
+Set `remap.measuredCases` to the number of checks you ran. For each approved device and task pair in `profile.cases.navigationRecovery`, declare `expectRemapped` and `expectRecovered` (`"pass"` for remappable or disconnectable devices such as gamepad and keyboard-mouse, or `"na"` for built-in touch screens that cannot unplug or remap), and record a row in `receipts.navigationRecovery` with `device`, `task`, `remapped` (`"pass"`, `"fail"` or `"na"`), `recovered` (`"pass"`, `"fail"` or `"na"`) and `focusRestored` (boolean, tested on every device). For a device switch, confirm the player can carry on with the same task on the new input.
 
-If your game supports only one input method (for example a touch-only phone game with nothing to remap and no controller to disconnect), never record it as passed. Ask the owner to approve the `single-input` profile before scoring (`"rubricProfile": ["single-input"]`, or with `single-language`). `input:2` then reads N/A, never U and never a defect, and `input:1` is worth 20 points; leave `remap` out. If the game has several inputs but one part is missing (for example no controller to disconnect), no profile covers it: leave that check out so `input:2` stays U, and write the reason next to the profile approval.
+If your game supports only one input method (for example a touch-only phone game with nothing to remap and no controller to disconnect), never record it as passed. Ask the owner to approve the `single-input` profile before scoring (`"rubricProfile": ["single-input"]`, or with `single-language`). `input:2` then reads N/A, never U and never a defect, and `input:1` is worth 20 points; leave `remap` out.
 
 ## Negative fixture
 

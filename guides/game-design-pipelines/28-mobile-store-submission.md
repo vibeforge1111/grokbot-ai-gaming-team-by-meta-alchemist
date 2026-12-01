@@ -26,6 +26,6 @@ Template folder: [templates/28-mobile-store-submission](../../templates/28-mobil
 
 1. **Set up once:** run `store-submission-getting-started` and answer its questions one at a time, including the target storefront.
 2. **Checklist:** run `store-submission-checklist` against the evidence you have. Use `store-submission-owner-answers` for questions only the owner can answer, and `store-submission-code-brief` for a local brief to your coding agent.
-3. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>`.
+3. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real build, write a pack with `node mobile/run.mjs <checks.json or folder> --out pack-dir` (adding `--pack-id`, `--git-sha` and `--live-sha` for a folder), then run `node engine/lens.mjs pack-dir/pack.json`.
 4. **Stop before submit:** keep the checklist as a local draft. The release owner submits the build in the store console.
 

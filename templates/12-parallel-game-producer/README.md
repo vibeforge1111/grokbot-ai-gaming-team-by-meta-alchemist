@@ -65,6 +65,7 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Gate:** a check that must pass before the go or hold decision, for example another template's grade record or a playable build check.
 - **Fact and slide:** a fact is an owner-approved sentence with a source, marked `observed` or `proposal`. A slide claim must equal its fact word for word.
 - **Deck review:** a reviewer's sign-off, per topic, on one exact version of the slides. The planner prints a digest (a fingerprint) of the slide content, audience and ask; editing any slide changes it and voids the old review.
+- **Lens:** the grading spec in `engine/lens.mjs` that turns evidence pack rows into line levels (0 to 4, or U).
 - **Evidence pack, game profile, U and NOT_RUN:** the pack is the JSON the engine grades; the profile (`pack.profile`) holds the owner's settings; U means no usable evidence (0 points, not a defect); NOT_RUN means a planned run did not happen.
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players or testers actually run.
 
@@ -76,9 +77,9 @@ A row the planner cannot decide (for example a task with no current run receipt)
 
 ## Evidence contract
 
-Supply an owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck, all in one project file. Build the pack with `node engine/plan.mjs project.json --pack`. The lens compares counts; only the planner derives them from ticket rows.
+Supply an owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck, all in one project file. For a real project, build the pack with `node engine/plan.mjs your-project.json --pack > your-pack.json`, stamp its evidence files and producer receipt with `node engine/build-pack.mjs your-pack.json --out pack-dir`, and grade `pack-dir/pack.json`. The lens compares counts; only the planner derives them from ticket rows.
 
-Copy the structure of [the synthetic project](fixtures/project.json) and replace its profile, build ids and rows with your own. Set `synthetic` to false only for your own project. Use anonymous role labels and stable local task and ticket keys. Every run, gate, verification and review row must carry the pack's `gitSha` and `liveSha`, the profile `scope` and a non-empty `source`; a row from another build or scope is not current and leaves its case unmeasured. Each receipt in the pack pins `milestone`, `audience` and `ask` from the profile in its `context`.
+Copy the structure of [the synthetic project](fixtures/project.json) and replace its profile, build ids and rows with your own. Set `synthetic` to false only for your own project. Use anonymous role labels and stable local task and ticket keys. Every run, gate, verification and review row must carry the pack's `gitSha` and `liveSha`, the profile `scope` and a non-empty `source`; a row from another build or scope is not current and leaves its case unmeasured. Each receipt in the pack pins `milestone`, `audience` and `ask` from the profile in its `context`. In `artifactFiles.<group>`, supply `{ path, kind }` (or `{ path, sha256, kind }`) so the lens checks each artifact's real evidence kind (`static`, `config`, `trace`, `capture`) against the rubric line.
 
 | Line | Group (evidence) | Row fields | The planner derives it from | Meets the condition when |
 |---|---|---|---|---|
@@ -98,7 +99,7 @@ The planner also counts `openP0`: every open P0 ticket, plus every closed P0 tic
 ## The project file
 
 - **Top level:** `synthetic`, `packId`, `gitSha`, `liveSha`, `profile`, `snapshot`, and for a real project `artifactFiles` and `producerReceipt` (see "First real pack" in [HOW-TO-USE.md](HOW-TO-USE.md)).
-- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates` and `requiredTopics` (the slide topics).
+- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates`, `requiredTopics` (the slide topics; optional when `rubricProfile` is `"no-pitch"`), optional `rubricProfile` (`"no-pitch"`), and optional informational `genre`.
 - **`snapshot`:** `gitSha`, `liveSha`, `scope`, `source`, `reviewTick`, then `tasks`, `runs`, `tickets`, `reportedCounts`, `gates`, `risks`, `facts`, `slides` and `deckReview`. The [synthetic project](fixtures/project.json) shows every field.
 
 ## Adapt to your game

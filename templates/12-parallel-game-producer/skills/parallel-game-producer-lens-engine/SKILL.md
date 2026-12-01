@@ -1321,7 +1321,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "art": 5,
       "producer": 3
     },
-    "reviewWindow": "one planning wave",
     "firstTask": "capture",
     "decisionTask": "decision",
     "severities": [

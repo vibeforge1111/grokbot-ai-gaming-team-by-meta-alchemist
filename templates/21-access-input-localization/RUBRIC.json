@@ -1,7 +1,7 @@
 {
   "id": "gbf-21-access-input-localization",
-  "version": "1.3.0",
-  "migration": "1.3.0: added approved profiles no-information-sound and no-motion-effects, checked motion.promisedReductions against len(profile.motionScenarios) (using motion.measuredCases as the sample population), and aligned per-line anchors with engine tiers.",
+  "version": "1.4.0",
+  "migration": "1.4.0: made navigationRecovery remap/disconnect expectations per-case (expectRemapped/expectRecovered, allowing na for touch); checked motionPairs reducedAmplitude < row.normalAmplitude; split readability:1 contrast into normal (text.pairs/minContrast) and large (text.largePairs/minContrastLarge); added caption legibility (textPx/minCaptionPx, backgroundPlate, speakerLabelled) to cueMatches and expansionRatio/rtlLayoutOk to localeCaptures; added tier-u range guards. Recapture evidence packs from 1.3.0.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -67,7 +67,7 @@
       "evidence": "capture",
       "anchors": {
         "0": "Controller or device disconnect does not recover safely.",
-        "1": "An approved navigationRecovery receipt fails (wrong device/task, remap failed, disconnect failed or focus not restored).",
+        "1": "An approved navigationRecovery receipt fails (wrong device/task, remap/disconnect status fails its per-device expectation, or focus not restored).",
         "2": "Remapping, prompt switching or dialog focus recovery fails.",
         "3": "Not awarded separately: remapping, prompt switching, recovery and all navigationRecovery receipts passing earn level 4.",
         "4": "Remapping works, prompts switch with the device, disconnects and focus recover, and every approved navigationRecovery case passes.",
@@ -82,12 +82,12 @@
       "receipts": [
         {
           "name": "navigationRecovery",
-          "description": "Run each approved task and device through remapping, disconnect recovery and focus restoration.",
+          "description": "Run each approved task and device through remapping, disconnect recovery (pass or na per case, for example na on built-in touch screens) and focus restoration.",
           "fields": {
             "device": "text",
             "task": "text",
-            "remapped": "bool",
-            "recovered": "bool",
+            "remapped": "text",
+            "recovered": "text",
             "focusRestored": "bool"
           },
           "tests": [
@@ -106,13 +106,13 @@
             [
               "remapped",
               "==",
-              true,
+              "case.expectRemapped",
               1
             ],
             [
               "recovered",
               "==",
-              true,
+              "case.expectRecovered",
               1
             ],
             [
@@ -139,9 +139,9 @@
       "anchors": {
         "0": "Smallest captured text falls below profile.minTextPx over real scenes.",
         "1": "Not awarded separately: text size below floor gives level 0 and contrast below floor gives level 2.",
-        "2": "Minimum rendered text contrast across text.pairs falls below profile.minContrast.",
+        "2": "Minimum rendered contrast falls below profile.minContrast (normal text) or profile.minContrastLarge (large headings).",
         "3": "Not awarded separately: text size and rendered contrast meeting the profile earn level 4.",
-        "4": "Captured text sizes and rendered contrast over real scenes meet profile.minTextPx and profile.minContrast.",
+        "4": "Captured text sizes and rendered contrast over real scenes meet profile.minTextPx, profile.minContrast (normal text) and profile.minContrastLarge (large text).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -183,9 +183,9 @@
       "anchors": {
         "0": "An observed cue is paired with the wrong caption, or fewer required cues are captioned than captions.requiredCues.",
         "1": "An approved cueMatches receipt mismatches its expected event.",
-        "2": "A caption appears later than profile.maxCaptionOffsetMs after its sound cue.",
+        "2": "A caption appears later than profile.maxCaptionOffsetMs, renders below profile.minCaptionPx, lacks a background plate, or omits speaker/source identification.",
         "3": "Not awarded separately: every required sound cue captioned accurately and on time earns level 4.",
-        "4": "Every required sound cue has a matching on-time caption and all approved cueMatches cases pass.",
+        "4": "Every required sound cue has a matching on-time, legible caption (size, backing plate, speaker label) and all approved cueMatches cases pass.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -197,12 +197,15 @@
       "receipts": [
         {
           "name": "cueMatches",
-          "description": "Compare each required event and caption identity and measure their absolute onset difference.",
+          "description": "Compare each required event and caption identity, measure onset delay, and verify caption size, backing plate and speaker label.",
           "fields": {
             "event": "text",
             "caption": "text",
             "eventMs": "count",
-            "captionMs": "count"
+            "captionMs": "count",
+            "textPx": "positive",
+            "backgroundPlate": "bool",
+            "speakerLabelled": "bool"
           },
           "tests": [
             [
@@ -221,6 +224,24 @@
               "offsetMs",
               "<=",
               "profile.maxCaptionOffsetMs",
+              2
+            ],
+            [
+              "textPx",
+              ">=",
+              "profile.minCaptionPx",
+              2
+            ],
+            [
+              "backgroundPlate",
+              "==",
+              true,
+              2
+            ],
+            [
+              "speakerLabelled",
+              "==",
+              true,
               2
             ]
           ],
@@ -267,7 +288,7 @@
       "anchors": {
         "0": "One or more promised motion reductions fail to apply in paired captures.",
         "1": "An approved motionPairs receipt mismatches its declared scenario or device pair.",
-        "2": "A motion scenario in profile.motionScenarios has no reduced-motion option, or reduced amplitude exceeds case.maxAmplitude.",
+        "2": "A motion scenario in profile.motionScenarios has no reduced-motion option, reduced amplitude does not drop below normalAmplitude, or it exceeds case.maxAmplitude.",
         "3": "Not awarded separately: every declared motion scenario covered and reduced within maxAmplitude earns level 4.",
         "4": "Every motion scenario in profile.motionScenarios has a promised reduction that applies in paired captures and all motionPairs cases pass.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -315,6 +336,12 @@
               "==",
               "row.scenario",
               1
+            ],
+            [
+              "reducedAmplitude",
+              "<",
+              "row.normalAmplitude",
+              2
             ],
             [
               "reducedAmplitude",
@@ -403,7 +430,7 @@
       "anchors": {
         "0": "Essential text is truncated in a supported or pseudo-locale capture.",
         "1": "An approved localeCaptures receipt mismatches its declared locale or viewport.",
-        "2": "Pseudo-locale or supported-locale checks fail, or a locale capture shows truncations or missing glyphs.",
+        "2": "Pseudo-locale or supported-locale checks fail, pseudo-locale expansion falls below case.minExpansion, RTL/bidirectional layout fails, or a locale capture shows truncations or missing glyphs.",
         "3": "Not awarded separately: passing pseudo-locale and supported-locale captures with zero truncations and zero missing glyphs earn level 4.",
         "4": "Pseudo-locale and supported-locale captures pass with zero truncations or missing glyphs; N/A under the single-language profile.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -417,11 +444,13 @@
       "receipts": [
         {
           "name": "localeCaptures",
-          "description": "Record essential-string truncation, glyph misses and the font for each approved locale and viewport.",
+          "description": "Record essential-string truncation, glyph misses, pseudo-locale expansion ratio, RTL/bidi layout status and font for each approved locale and viewport.",
           "fields": {
             "locale": "text",
             "viewport": "text",
             "font": "text",
+            "expansionRatio": "number",
+            "rtlLayoutOk": "bool",
             "truncations": "count",
             "missingGlyphs": "count"
           },
@@ -437,6 +466,18 @@
               "==",
               "case.viewport",
               1
+            ],
+            [
+              "expansionRatio",
+              ">=",
+              "case.minExpansion",
+              2
+            ],
+            [
+              "rtlLayoutOk",
+              "==",
+              true,
+              2
             ],
             [
               "truncations",
@@ -491,14 +532,15 @@
   },
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Input traces, accessibility settings, string inventories and captures from the supported locales.",
-  "hash": "sha256:745f606d95a4c2de95afed75fbc25afa28e8722e55b1c8499b2abe12bf928ee8",
+  "hash": "sha256:3e1490234fa787729ca1892b9a18e75bd70259909a4b7fef454cea419ab94884",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "journey": [
       "devicesPassed"
     ],
     "text": [
-      "pairs"
+      "pairs",
+      "largePairs"
     ],
     "colour": [
       "palette"

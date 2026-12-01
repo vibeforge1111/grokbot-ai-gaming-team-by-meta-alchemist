@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -18,7 +18,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings. This works for any genre: a puzzle game, a platformer, a strategy game, a racing game or a story game all have menus, text, sounds and controls to check.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `access-input-localization-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six byte for byte from the `access-input-localization-lens-engine` skill first (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -32,21 +32,28 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Start from the profile in `fixtures/good-pack.json` and replace each sample value with the owner's answer.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner's first message already answered. Suggested starting values below are illustrative suggestions the owner confirms; never treat them as silent defaults.
 
 1. "Which game are we working on? Tell me its name, genre and platforms."
-   Then ask: "Which build should I check first?"
+   Then ask: "Which build should I check first (`gitSha` and `liveSha`)? If there is no live deployment yet, use the commit id for both and say so in a note."
    Then ask: "Where will the evidence come from: a CI run or a manual capture?"
-2. "Which input devices does your game support? For example touch, gamepad, keyboard and mouse, or a switch device." Store the answer as `devices`.
+2. "Which input devices will you capture for this build? List only devices you will actually capture (for example `gamepad`, `touch`, `keyboard-mouse`); any listed device left uncaptured leaves its lines U." Store the answer as `devices`.
 3. "Does your game support only one input method, so there is nothing to remap or switch?" If so, we use the `single-input` profile once the owner approves it: `input:2` (remapping, prompts and device switching) reads N/A and `input:1` is worth 20 points. Leave `remap` and `receipts.navigationRecovery` out of the pack.
 4. "Which tasks must every player be able to finish with each of those inputs? Think of the path from starting the game to playing and back: the title screen, settings, the pause menu, one core play task and saving or seeing results." Store the answer as `journeyTasks`. The worked example's `title-screen`, `core-play`, `results` and `play-again` come from one synthetic online game; use your own task names.
-5. "What is the smallest text size you will accept, in pixels on your smallest supported screen? (For reference, phone or desktop UI often uses 12 to 16 px, while console or TV 10-foot UI often needs 26 to 28 px at 1080p.)" Store the answer as `minTextPx`.
-   Then ask: "What is the lowest text contrast you will accept? Many teams use a 4.5 to 1 contrast ratio as a starting point; that is an example, not a default." Store the answer as `minContrast`.
-6. "How different must two colours that carry meaning stay for players with colour-vision differences? This is a colour difference score called delta E; the worked example uses 12 as a sample." Store the answer as `minCvdDeltaE`.
-7. "Which flash safety limit do you follow? Many broadcast and platform guidelines use three flashes in any one second; take the number from the guideline you follow." Store the answer as `maxFlashesPerSecond`. Tell the owner that flashing above this limit blocks release under every profile.
-8. "Does any sound carry information the player needs (warnings, speech, off-screen cues)? If yes, how late may a caption appear after its sound, in milliseconds?" Store the answer as `maxCaptionOffsetMs`. If no sound carries information the player needs, we use the `no-information-sound` profile once the owner approves it (`captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` is worth 20 points).
-9. "Does the game have camera shake, pans, zooms or other intense motion effects? If yes, which scenes should the reduced-motion setting calm?" Store the answer as `motionScenarios` (listing scenarios without offering a reduction fails `motion-and-flash-comfort:1` at level 2). If the game has no motion effects at all, we use the `no-motion-effects` profile once the owner approves it (`motion-and-flash-comfort:1` reads N/A; flash safety still applies and blocks release).
-10. "Will this release ship in one language, or in more than one?" If one, we use the `single-language` profile once the owner approves it; record who approved it, the build and the reason. Under it the locale tests line is N/A and the string inventory line is worth 20 points. If more than one, ask which languages (`reviewLocales`) and which screen sizes (`localeViewports`) to capture.
+5. "What is the smallest text size you will accept, in pixels on your smallest supported viewport? (Suggested starting values to confirm: 12 to 16 px for phone or desktop UI, 26 to 28 px at 1080p for TV or console 10-foot UI.)" Store the answer as `minTextPx`.
+   Then ask: "What is the lowest contrast ratio you will accept for normal/body text? (Suggested starting value to confirm: `4.5`.)" Store the answer as `minContrast`.
+   Then ask: "What is the lowest contrast ratio you will accept for large headings (18pt or 14pt bold and above)? (Suggested starting value to confirm: `3.0`.)" Store the answer as `minContrastLarge`.
+6. "How different must two colours that carry meaning stay for players with colour-vision differences? This is a colour difference score called delta E (suggested starting value to confirm: `12`)." Store the answer as `minCvdDeltaE`.
+7. "Which flash safety limit do you follow? (Suggested starting value to confirm: `3` flashes per second, from WCAG 2.3.1 / broadcast guidelines; take the number from the guideline you follow.)" Store the answer as `maxFlashesPerSecond`. Tell the owner that flashing above this limit blocks release under every profile.
+8. "Does any sound carry information the player needs (warnings, speech, off-screen cues)?" If no, we use the `no-information-sound` profile once the owner approves it (`captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` is worth 20 points).
+   If yes, then ask: "How late may a caption appear after its sound, in milliseconds? (Suggested starting value to confirm: `80` ms.)" Store the answer as `maxCaptionOffsetMs`.
+   Then ask: "What is the smallest caption text height you will accept, in pixels? (Suggested starting value to confirm: `14` px for desktop/phone, `28` px for 10-foot TV.)" Store the answer as `minCaptionPx`.
+9. "Does the game have camera shake, pans, zooms or other intense motion effects?" If no, we use the `no-motion-effects` profile once the owner approves it (`motion-and-flash-comfort:1` reads N/A; flash safety still applies and blocks release).
+   If yes, then ask: "Which motion scenes should the reduced-motion setting calm?" Store the answer as `motionScenarios` (listing scenarios without offering a reduction fails `motion-and-flash-comfort:1` at level 2).
+   Then ask: "For each motion scenario in `motionScenarios`, what is the highest reduced amplitude (`maxAmplitude`) you will accept in paired captures? (Suggested starting value to confirm: `1.0` in the scenario's measurement units, strictly below `normalAmplitude`.)" Store each in `profile.cases.motionPairs`.
+10. "Will this release ship in one language, or in more than one?" If one, we use the `single-language` profile once the owner approves it; record who approved it, the build and the reason. Under it the locale tests line is N/A and the string inventory line is worth 20 points.
+    If more than one, then ask: "Which languages (including `pseudo` and any RTL languages such as `ar` or `he`) will we capture?" Store as `reviewLocales`.
+    Then ask: "Which viewports will we capture for each locale, and what pseudo-locale expansion ratio should we require (suggested starting value to confirm: `0.35`, meaning 35% longer text)?" Store as `localeViewports` and `pseudoExpansion`.
 11. "Who should review my local finding drafts before anything is filed?"
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["single-language", "single-input"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
@@ -55,7 +62,8 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An evidence pack (JSON) with `status: "VALID"`, a `liveSha`, a `gitSha` and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
+- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold and receipt.
+- Put `profile.json` (with `gitSha`, `liveSha` and confirmed thresholds), one `<group>.json` per metric group, `case-receipts.json` (for `navigationRecovery`, `cueMatches`, `motionPairs`, `stringGuard`, `localeCaptures`), and your evidence files under `captures/`, `traces/`, `static/` or `config/` in the intake folder.
 - Profile values in `pack.profile`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
 
@@ -70,15 +78,16 @@ Metric groups this engine reads, and the skill that fills each one:
 | `strings` | static | `string-inventory-and-pseudo-locale` |
 | `locale` | capture (default profile only) | `string-inventory-and-pseudo-locale` |
 
-If part of a line does not exist in your game, never record it as passed. A game with one input method uses the `single-input` profile, so `input:2` reads N/A. A touch-only game still measures its menus, with touch (`captions-and-assistive-info:2` checks the inputs you support, not a fixed list). For anything no profile covers, leave that group out so the line stays U, and write the reason next to the profile approval.
+If part of a line does not exist in your game, never record it as passed. A game with one input method uses the `single-input` profile, so `input:2` reads N/A. For multi-input games that include touch, set `expectRemapped: "na"` and `expectRecovered: "na"` on touch cases in `profile.cases.navigationRecovery` while testing `focusRestored` honestly. A touch-only game still measures its menus, with touch (`captions-and-assistive-info:2` checks the inputs you support, not a fixed list). For anything no profile covers, leave that group out so the line stays U, and write the reason next to the profile approval.
 
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
-node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json               # worked example, synthetic, not a measurement
+node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                    # grade your build
+node engine/lens.mjs --meta                                # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json    # negative and missing-input self-test
 ```
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `blocking` and `unmeasuredBlockers` (the flash release blocker), then `tickets` (candidate ticket drafts, already deduplicated).
@@ -87,8 +96,9 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 - Lead with the verdict, grade and coverage in one sentence. Say how much of the rubric was measured.
 - If the verdict is BLOCKED, say so first and name the capture that shows the flashing.
-- List U lines as "not measured yet" with the capture that would measure them. Never call them defects. List N/A lines as "not applicable under the approved profile" and name it (`single-language`, `single-input`).
+- List U lines as "not measured yet" with the capture that would measure them. Never call them defects. List N/A lines as "not applicable under the approved profile" and name it (`single-language`, `single-input`, `no-information-sound`, `no-motion-effects`).
 - One local ticket draft per measured finding, with the pack id and artifact ids. Label any synthetic pack as synthetic.
+- When working with other templates, save a local `access-report` JSON under `.grokbot-team/artifacts/access-report/<UTC-date>-access-report.json` matching `spec/artifacts/access-report.schema.json` (envelope with `artifact: "access-report"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, and `items[]` of `{ area, finding, blocker }`, where `area` is the rubric pillar or line id, `finding` is the plain-English observation, and `blocker` is true for release blockers such as flash-safety violations).
 - Rubric lines: input:1, input:2, readability:1, readability:2, captions-and-assistive-info:1, captions-and-assistive-info:2, motion-and-flash-comfort:1, motion-and-flash-comfort:2, localization-readiness:1, localization-readiness:2.
 
 ## 5. Skills in this template
@@ -121,8 +131,8 @@ Before acting, look for these inputs:
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `hud-capture-set` (optional, ^1.0.0) | 09 HUD | `.grokbot-team/artifacts/hud-capture-set/` | Continue: capture text and contrast states yourself, or leave readability:1 and readability:2 unmeasured, and write "ASSUMPTION: no hud-capture-set available". |
 | `audio-mix-report` (optional, ^1.0.0) | 13 Audio | `.grokbot-team/artifacts/audio-mix-report/` | Continue: build the cue list from the game's event log, or leave captions-and-assistive-info:1 unmeasured. |
-| `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue without it. Start the report with "ASSUMPTION: no tracker-export available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `dialogue-draft` (optional, ^1.0.0) | 14 NPC and Lore | `.grokbot-team/artifacts/dialogue-draft/` | Continue without it. Start the report with "ASSUMPTION: no dialogue-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue: draft new findings without duplicate-ticket cross-checks, and write "ASSUMPTION: no tracker-export available" in the report. |
+| `dialogue-draft` (optional, ^1.0.0) | 14 NPC and Lore | `.grokbot-team/artifacts/dialogue-draft/` | Continue: build the caption cue list and string inventory directly from the build's text and audio files, and write "ASSUMPTION: no dialogue-draft available" in the report. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -137,7 +147,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

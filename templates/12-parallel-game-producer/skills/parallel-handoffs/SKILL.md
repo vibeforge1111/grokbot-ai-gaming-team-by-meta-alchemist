@@ -53,12 +53,12 @@ For a real project, supply one `artifactFiles[group]` entry with a relative path
 ```js
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Read an approved local snapshot. Produce drafts on stdout, without side effects.
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LENS } from "./lens.mjs";
-import { grade } from "./lens-kit.mjs";
+import { grade, profileWeights } from "./lens-kit.mjs";
 
 const text = value => typeof value === "string" && value.trim().length > 0;
 const list = (value, field) => {
@@ -181,7 +181,7 @@ function ledgerEvidence(snapshot, profile, project) {
   const closure = [], states = [];
   let openP0 = 0;
   for (const ticket of tickets.values()) {
-    if (!counts.has(ticket.severity) || !["open","closed"].includes(ticket.state)) throw new Error("Invalid ledger row " + ticket.id);
+    if (!counts.has(ticket.severity) || !["open","closed"].includes(ticket.state)) throw new Error("Invalid ledger row " + ticket.id + ': severity must be in profile.severities and state must be "open" or "closed"');
     const proof = ticket.verification;
     const live = current(proof, project) ? proof.passed : undefined;
     const independent = text(proof?.role) && text(ticket.fixRole) ? proof.role !== ticket.fixRole : undefined;
@@ -202,6 +202,10 @@ function ledgerEvidence(snapshot, profile, project) {
 }
 
 function pitchEvidence(snapshot, profile, project) {
+  const applied = profileWeights(LENS.rubric, profile.rubricProfile);
+  if (!applied.error && applied.weights?.["pitch:1"] === 0 && applied.weights?.["pitch:2"] === 0) {
+    return {deck: [], digest: "", claims: [], reviewRows: []};
+  }
   if (!keyList(profile.requiredTopics) || !profile.requiredTopics.length) throw new Error("Choose the required pitch topics");
   const facts = byId(snapshot.facts, "facts"), slides = byId(snapshot.slides, "slides");
   const review = snapshot.deckReview, claims = [];
@@ -252,9 +256,10 @@ export function prepare(project, directory) {
   for (const line of LENS.rubric.lines) {
     const group = LENS.lines[line.id].miss.split(".")[0];
     const id = "receipt-" + group;
-    artifacts.push({id, kind: line.evidence, lineId: line.id, gitSha: snapshot.gitSha, liveSha: snapshot.liveSha,
+    const af = project.artifactFiles?.[group];
+    artifacts.push({id, kind: af?.kind ?? line.evidence, lineId: line.id, gitSha: snapshot.gitSha, liveSha: snapshot.liveSha,
       scope: snapshot.scope, context, source: snapshot.source,
-      ...(project.artifactFiles?.[group] ? {path: project.artifactFiles[group].path, sha256: project.artifactFiles[group].sha256} : {})});
+      ...(af ? {path: af.path, sha256: af.sha256} : {})});
     metrics[group] = {artifact: id, samples: samples[group]};
   }
   const pack = {status: "VALID", packId: project.packId, synthetic: project.synthetic === true, gitSha: project.gitSha,
@@ -270,12 +275,14 @@ export function deckMarkdown(result) {
   const {profile, synthetic} = result.pack;
   const lines = ["# Local pitch deck draft", "", "Created by @meta_alchemist (https://x.com/meta_alchemist).", "",
     synthetic ? "Synthetic worked example." : "Local draft for human review.", "", "Audience: " + profile.audience, "Decision requested: " + profile.ask];
+  if (!result.deck.length) lines.push("", "No pitch slides (no-pitch rubric profile).");
   for (const slide of result.deck) lines.push("", "## " + slide.headline, "", slide.claim, "",
     "Status: " + slide.kind, "Source: " + (slide.source || "capture needed"), "Speaker note: " + slide.note);
   return lines.join("\n") + "\n";
 }
 
-if (resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
+const realPath = p => { try { return realpathSync(p); } catch { return resolve(p); } };
+if (process.argv[1] && realPath(resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try {
     const [file, format = "--plan", ...extra] = process.argv.slice(2);
     if (!file || extra.length || !["--plan","--deck","--pack"].includes(format)) throw new Error("Usage: node engine/plan.mjs project.json [--plan | --deck | --pack]");
@@ -316,7 +323,6 @@ if (resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
       "art": 5,
       "producer": 3
     },
-    "reviewWindow": "one planning wave",
     "firstTask": "capture",
     "decisionTask": "decision",
     "severities": [
