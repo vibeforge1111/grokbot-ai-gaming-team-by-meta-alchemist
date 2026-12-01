@@ -27,12 +27,12 @@ Template folder: [templates/06-economy-director](../../templates/06-economy-dire
 ## Recommended process
 
 1. **Set up once:** run `economy-director-getting-started`. It asks what players earn and spend, where progress is saved, and whether the game has random rewards, combat or anything for sale, then the targets for the systems it has. Approve whichever profiles fit (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`) before scoring and record them in `rubricProfile` in the game profile.
-2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
-3. **resource-sources-and-sinks-model (every game):** list where each resource comes from and where it goes, model balances and outflow-to-inflow ratios (`source-sink-flow`) over time, and find stuck players, unreachable goals and double-counted rewards.
-4. **monte-carlo-meta-balancer:** run many seeded simulations of player choices to measure progression time, whether one choice dominates (the meta) and what a proposed change would do.
+2. **Get a pack:** Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them; `fixtures/example-intake/` shows a synthetic profile-reduced farming-sim example) and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time; it is not required.
+3. **resource-sources-and-sinks-model (every game):** list where each resource comes from and where it goes, model balances and outflow-to-inflow ratios (`flow.sinkToSourceRatio`, scored on `progression:1`) over time, and find stuck players, unreachable goals and double-counted rewards.
+4. **monte-carlo-meta-balancer:** run at least `profile.minSimulationRuns` seeded simulations of player choices to measure progression time, choice entropy (`meta-diversity`) and what a proposed change would do.
 5. **combat-timing-auditor (only if the game has combat):** compare simulated and recorded time to defeat a target with the build's real rules. Skip it otherwise.
 6. **Payment drills (only if the game sells something):** the owner runs failed, duplicate and interrupted purchases in the store sandbox; the bot reviews the results and never makes a charge, refund or grant.
-7. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage, and name the rubric profiles used. Measured payment errors block release (verdict BLOCKED, grade 0) unless `no-store` is approved.
+7. **Grade:** `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage, and name the rubric profiles used. Measured payment errors block release (verdict BLOCKED, grade 0) unless `no-store` is approved.
 8. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines at level 3 or above.
 
 ## Rubric pillars

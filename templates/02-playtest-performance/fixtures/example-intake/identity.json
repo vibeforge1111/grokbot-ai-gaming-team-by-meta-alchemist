@@ -1,4 +1,5 @@
 {
+  "traceReportedSha": "example-live-sha",
   "traceMatchesLiveSha": true,
   "captureConditionsRecorded": true,
   "measuredCases": 3

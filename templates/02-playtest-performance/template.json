@@ -5,7 +5,7 @@
   "slug": "02-playtest-performance",
   "name": "Playtest and Performance Director",
   "shortName": "Playtest",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "preview",
   "summary": "Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts.",
   "stage": "Playtest",
@@ -28,8 +28,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-02-playtest-performance",
-    "version": "0.2.0",
-    "hash": "sha256:ed4e49d7916df5b13bb1f7efd7c6567ce6089ca3b0b867d28432d0782e334ad6"
+    "version": "0.3.0",
+    "hash": "sha256:03b0de3ebf541de30bb19e958c7349440c197b52e719e78a19600de244a56f38"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -55,7 +55,7 @@
     {
       "artifact": "grade-record",
       "version": "1.0.0",
-      "format": "JSON (the engine's grade record)",
+      "format": "JSON (the engine's grade record inside the team artifact envelope)",
       "schema": "spec/artifacts/grade-record.schema.json"
     },
     {

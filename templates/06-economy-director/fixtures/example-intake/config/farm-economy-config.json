@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "resources": [
+    "coins",
+    "seeds",
+    "energy"
+  ],
+  "goal": "barn-upgrade",
+  "targetDays": 14
+}

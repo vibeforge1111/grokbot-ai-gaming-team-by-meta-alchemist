@@ -1,11 +1,11 @@
-# Matchmaking and Region Lobby Fill: rubric gbf-25-matchmaking-lobby-fill v1.3.0
+# Matchmaking and Region Lobby Fill: rubric gbf-25-matchmaking-lobby-fill v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.2.0 replaces input names taken from one game with neutral ones. Metrics device.touchWaitGapS and device.touchQueueOptionConsidered are now device.primaryInputWaitGapS and device.inputQueueOptionConsidered; profile maxTouchGapS and touchQueueMinShare are now maxInputWaitGapS and inputQueueMinShare. The input groups come only from profile.primaryInput and profile.comparisonInput, with no default device codes, and seat keys are the kit's salted subject ids (sub_ plus 32 hex). 1.2.0 to 1.3.0: wait-and-devices:1 now checks per-region worst waits (wait.worstRegionP50S and wait.worstRegionP90S) instead of pooled waits so thin regions are not hidden by busy ones; bot-honesty:1 adds bots.lobbyCaptureVerified (config alone caps at level 2); fill-measurement:1 and proposals:1 replace hard-coded >= 1 counts with profile keys minRegions and minLatencyPairs; added release blockers live-change, forbidden-write, bots-as-players and pii-leaked (verdict BLOCKED, grade 0); replaced boilerplate anchors with concrete line-specific anchors and level-0 failure tiers. Line ids, weights and passAt are unchanged.
+1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added tier-u profile threshold guards (minHumansPerHour, pingCapMs, maxBotShare, inputQueueMinShare) and non-negative range guards so unset thresholds or negative counts read U instead of passing; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured now counts hours with observed seat events rather than padded empty hours. Line ids, weights and passAt are unchanged.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:dc8c5deff47037fa0121ec5415e5383629daacb6e9312ce494be41e227d6025e`.
+- Game profile: owner-configured. Hash: `sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any measured safety release blocker (live change, forbidden write, bots counted as players, personal data accepted) sets verdict to BLOCKED and grade to 0.
 - `fill`: `regions`, `regionHoursMeasured`.
@@ -86,11 +86,11 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 ### bot-honesty:2 Bot-heavy regions have a plan
 
-- **0**: One or more regions over profile maxBotShare have no proposal in front of the owner.
-- **1**: Not produced by this computed gate; any bot-heavy region without a proposal scores 0.
-- **2**: Not produced by this computed gate; any bot-heavy region without a proposal scores 0.
-- **3**: Not produced by this computed gate; covering every bot-heavy region with a proposal earns level 4.
-- **4**: Every region over profile maxBotShare has a proposal in front of the owner.
+- **0**: One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill).
+- **1**: Not produced by this computed gate; any bot-heavy region without a non-bot proposal scores 0.
+- **2**: Not produced by this computed gate; any bot-heavy region without a non-bot proposal scores 0.
+- **3**: Not produced by this computed gate; covering every bot-heavy region with a non-bot proposal earns level 4.
+- **4**: Every region over profile maxBotShare has a non-bot proposal in front of the owner.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### wait-and-devices:1 Queue wait (worst region)
@@ -106,9 +106,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 - **0**: The primary input group waits longer than profile maxInputWaitGapS past the comparison group.
 - **1**: Not produced by this computed gate; wait gap over budget scores 0 and skipping the dedicated-queue review scores 2.
-- **2**: Wait gap stayed within maxInputWaitGapS, but the dedicated input-queue option was not considered where warranted.
+- **2**: Wait gap stayed within maxInputWaitGapS, but the dedicated input-queue option was not considered for non-thin mixed regions where warranted.
 - **3**: Not produced by this computed gate; meeting maxInputWaitGapS and considering a dedicated queue earns level 4.
-- **4**: The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered where primaryShare meets inputQueueMinShare.
+- **4**: The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### safety-and-privacy:1 Proposals only

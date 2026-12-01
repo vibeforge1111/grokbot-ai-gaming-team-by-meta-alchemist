@@ -4,7 +4,7 @@ description: "Optional, only if your game has combat: compare simulated and reco
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,7 +20,6 @@ If your game has no combat (a farming sim, a city builder, a card game scored by
 
 - Time to kill (TTK): the time from the first hit until a target is defeated. In a turn-based game count turns instead of seconds and say so in `timeToDefeat.label`.
 - Weapon: anything that deals damage, such as a sword, a spell, a tower type, a unit or a card. `timeToDefeat.perAttackP50S` holds one median (the middle value, P50) per weapon.
-- Focus fire: several attackers hitting the same target.
 - Combat model: the overlap rule your build really uses, set as `combatModel` in the game profile. `simultaneous` means every attacker hits on the same beat, with the first volley at time zero. `event-ledger` means you export each hit's time and the damage that actually applied.
 
 ## Method

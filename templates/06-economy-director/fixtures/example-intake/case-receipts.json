@@ -1,0 +1,17 @@
+{
+  "simulationRun": [
+    {
+      "id": "farm-cohort",
+      "liveSha": "example-live-sha",
+      "artifact": "sim-cohort-log",
+      "cohort": "casual-farmer",
+      "seed": "farm-seed-01",
+      "horizon": 30,
+      "repetitions": 40,
+      "config": "farm-economy-config",
+      "lowDays": 10,
+      "estimateDays": 12,
+      "highDays": 15
+    }
+  ]
+}

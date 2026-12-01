@@ -1,0 +1,7 @@
+{
+  "assumptionsStated": [
+    "daily-minutes",
+    "crop-cycle-yield"
+  ],
+  "stepDaysEstimate": 12
+}

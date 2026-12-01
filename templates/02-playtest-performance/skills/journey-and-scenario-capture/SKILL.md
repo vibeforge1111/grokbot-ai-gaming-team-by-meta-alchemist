@@ -50,7 +50,7 @@ The values above are a synthetic example.
 3. Record `failedUnrecorded`: scenarios that failed and left no failure record. Must be 0 (feeds `scenarios:2`).
 4. Record `unexplainedFails`: failed scenarios that are neither explained nor tagged as a known issue the owner already accepted. Must be 0 (feeds `scenarios:2`).
 5. Record `measuredCases`: how many scenarios you ran.
-6. Write `scenarios.static.json` with one entry per failed scenario: its name, and the explanation or the known-issue tag. If nothing failed, write an empty list. This file is the static evidence for `scenarios:2`.
+6. Write `scenarios.static.json` as either an object `{ "note": "...", "failedScenarios": [...] }` or a list of failed-scenario entries (each naming the scenario and its explanation or known-issue tag; empty list if none failed). This file is the static evidence for `scenarios:2`.
 
 ## Stability (`stability.json`, a trace)
 
@@ -62,9 +62,10 @@ The values above are a synthetic example.
 
 1. In `coverage.json`, record `viewportsRun` (the list of viewport names actually run), `knownSeedsRun` and `heldOutSeedsRun` (counts), and `measuredCases` (runs completed).
 2. In `identity.json`, record:
-   - `traceMatchesLiveSha`: `true` only after checking that the running build's captured trace reports the same commit string as `profile.liveSha` (`false` if any trace disagreed or came from another build).
+   - `traceReportedSha`: the exact commit or build string printed inside the captured trace (a non-empty string; if blank or omitted, `coverage:2` reads U).
+   - `traceMatchesLiveSha`: `true` only after the owner confirms that `traceReportedSha` matches `profile.liveSha` (`false` if any trace disagreed or came from another build). Note: the lens records this owner confirmation; it does not parse raw trace files itself.
    - `captureConditionsRecorded`: `true` only when capture length, vertical sync state and power mode are written into the capture notes.
-   - `measuredCases`: how many captured sessions were verified against `liveSha` and capture conditions.
+   - `measuredCases`: how many captured sessions were checked against `liveSha` and capture conditions.
 
 ## How to capture
 

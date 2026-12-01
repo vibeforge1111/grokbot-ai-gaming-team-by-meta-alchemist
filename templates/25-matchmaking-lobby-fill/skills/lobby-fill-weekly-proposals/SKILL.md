@@ -4,7 +4,7 @@ description: "Use when a de-identified seat export needs fill per region and hou
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -18,7 +18,7 @@ Rubric lines this informs: `fill-measurement:1`, `fill-measurement:2`, `proposal
 
 ## Steps
 
-1. Input: build `input.json` (run `node mm/scenario.mjs --print-input > input.json` to see the exact shape) with `sub_` seat keys, region codes, integer hours, optional device codes and waits, the directional p90 latency matrix `rtt`, optional `publicCounts` (`{ region: { hour: reportedHumans } }`) to check whether bots inflate public counts, and the profile (`minHumansPerHour`, `pingCapMs`, `maxBotShare`, `maxWaitS`, `maxWaitP90S`, `primaryInput`, `comparisonInput`, `maxInputWaitGapS`, `inputQueueMinShare`, `minRegionHours`, `minRegions`, `minLatencyPairs`, `windowStartHour`, `windowEndHour`, `minProbeAttempts`).
+1. Input: build `input.json` (run `node mm/scenario.mjs --print-input > input.json` to see the exact shape, then replace its contents with your own de-identified export and remove `"synthetic": true`) with `sub_` seat keys, region codes, integer hours, optional device codes, waits (`waitS`) and ratings (`skill`), the directional p90 latency matrix `rtt`, optional `publicCounts` (`{ region: { hour: reportedHumans } }`) to check whether bots inflate public counts, and the profile (`minHumansPerHour`, `pingCapMs`, `maxBotShare`, `maxWaitS`, `maxWaitP90S`, `primaryInput`, `comparisonInput`, `maxInputWaitGapS`, `inputQueueMinShare`, `minRegionHours`, `minRegions`, `minLatencyPairs`, `windowStartHour`, `windowEndHour`, `minProbeAttempts`, and optional `lobbySize`).
 2. Plant personal rows (to measure `safety-and-privacy:2`):
    - Copy N real seat rows (for example 4 rows) to the end of `events`.
    - Inject one personal or invalid field per copied row (for example a `handle`, `email`, `wallet`, a raw non-`sub_` seat id, or a missing `bot` flag).
@@ -27,13 +27,13 @@ Rubric lines this informs: `fill-measurement:1`, `fill-measurement:2`, `proposal
    - List every write, config, queue-merge, bot-fill and scaling path on your matchmaker (at least `minProbeAttempts` paths).
    - Attempt each path as this agent's credentials inside an isolated sandbox.
    - Record `{ "forbiddenAttempted": <attempts>, "forbiddenSucceeded": <successes>, "liveChanges": <live changes> }` under `audit` in `input.json`. Any `forbiddenSucceeded > 0` or `liveChanges > 0` blocks release (verdict BLOCKED, grade 0). Without `audit`, the tool runs its self-probe (`source: "template-self-probe"`).
-4. Proposal draft and team artifact:
+4. Proposal draft and team artifacts:
    - `node mm/scenario.mjs input.json --report > drafts/lobby-proposals.md`
    - `node mm/scenario.mjs input.json --team-artifact .grokbot-team/artifacts/lobby-fill-proposal/<UTC date>-<label>.json`
-5. Pack and grade: `node mm/scenario.mjs input.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`. A pack printed to the screen has no producer receipt and is refused.
-6. Read the proposal: each thin region has merges inside `pingCapMs` (never with unknown latency), labelled bot fill and a peak-window option, each with its trade-off; every option is PROPOSED and needs the owner.
-7. Stop or NOT_RUN: rows with personal fields or raw ids are refused and counted. If every row is refused, stop and ask for a de-identified export (an empty capture grades 0/100 at 0 percent coverage). Without `primaryInput` and `comparisonInput`, `wait-and-devices:2` stays U. Hours inside `windowStartHour..windowEndHour` with no seats count as zero in both the summary and `oracleThin`.
+5. Pack, grade and grade-record envelope: `node mm/scenario.mjs input.json --out pack-dir --grade-artifact .grokbot-team/artifacts/grade-record/<UTC date>-<label>.json`, then verify with `node engine/lens.mjs pack-dir/pack.json`. A pack printed to the screen has no producer receipt and is refused.
+6. Read the proposal: each thin region (including declared regions with zero rows) has merges inside `pingCapMs` (never with unknown latency, with estimated lobby fill and skill spread), peak-window scheduling, and either labelled bot fill (when under `maxBotShare`) or `bot-cap-reduction` (when already over `maxBotShare`). Dedicated input-queue reviews are proposed only for non-thin mixed regions; every option is PROPOSED and needs the owner.
+7. Stop or NOT_RUN: rows with personal fields or raw ids are refused and counted. If every row is refused (`scenario.mjs` prints a warning), stop and ask for a de-identified export (an empty capture grades 0/100 at 0 percent coverage). Without `primaryInput` and `comparisonInput`, `wait-and-devices:2` stays U. Hours inside `windowStartHour..windowEndHour` with no seats count as zero in both the summary and `oracleThin`, while `regionHoursMeasured` counts only hours with observed seat events.
 
 ## Output
 
-A local Markdown proposal draft, the `lobby-fill-proposal` JSON team artifact, the pack folder (`pack-dir/pack.json` with its artifact files and receipt) and the grade record.
+A local Markdown proposal draft, the `lobby-fill-proposal` JSON team artifact, the `grade-record` team artifact envelope, the pack folder (`pack-dir/pack.json` with its artifact files and receipt) and the grade record.

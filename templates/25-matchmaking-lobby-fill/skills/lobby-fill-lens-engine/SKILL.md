@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -25,6 +25,12 @@ node tests/run-all.mjs                                   # every test
 Read the record in this order: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`. A pack that is not VALID or lacks `gitSha`, `liveSha` or `packId` is INVALID with no grade. The fixture runner exits 2 on a bare `--line`, an unknown line id or any other argument.
 
 AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and measured populations. Empty or missing samples are UNMEASURED and earn 0 points. Keep the synthetic example labelled.
+
+## When to stop
+
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100/100: stop, name the file, and grade nothing.
+- `node tests/run-all.mjs` fails: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -754,11 +760,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.3.0",
-    "hash": "sha256:dc8c5deff47037fa0121ec5415e5383629daacb6e9312ce494be41e227d6025e",
+    "version": "1.4.0",
+    "hash": "sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091",
     "sampleFields": {
       "fill": [
         "regions",
@@ -901,8 +907,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Bot-heavy regions have a plan",
-        "level4": "Every region over profile maxBotShare has a proposal in front of the owner.",
-        "level0": "One or more regions over profile maxBotShare have no proposal in front of the owner."
+        "level4": "Every region over profile maxBotShare has a non-bot proposal in front of the owner.",
+        "level0": "One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill)."
       },
       {
         "id": "wait-and-devices:1",
@@ -919,7 +925,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Input group wait gap",
-        "level4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered where primaryShare meets inputQueueMinShare.",
+        "level4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
         "level0": "The primary input group waits longer than profile maxInputWaitGapS past the comparison group."
       },
       {
@@ -950,6 +956,12 @@ export const LENS = {
       "conds": [
         [
           "fill.botsCountedAsHumans",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "fill.botsCountedAsHumans",
           "==",
           0,
           "zero"
@@ -977,6 +989,15 @@ export const LENS = {
         {
           "metrics.fill.regions": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "fill-measurement:1#neg-bots-counted",
+          "expect": "U",
+          "set": {
+            "metrics.fill.botsCountedAsHumans": -1
+          }
+        }
       ]
     },
     "fill-measurement:2": {
@@ -984,6 +1005,12 @@ export const LENS = {
       "areas": [],
       "why": "thin-region list matches the window-aware independent oracle",
       "conds": [
+        [
+          "P.minHumansPerHour",
+          ">",
+          0,
+          "u"
+        ],
         [
           "fill.thinMismatch",
           "==",
@@ -1004,6 +1031,15 @@ export const LENS = {
         {
           "metrics.fill.thinListed": false
         }
+      ],
+      "cases": [
+        {
+          "id": "fill-measurement:2#minHumansPerHour-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minHumansPerHour": 0
+          }
+        }
       ]
     },
     "proposals:1": {
@@ -1011,6 +1047,12 @@ export const LENS = {
       "areas": [],
       "why": "every proposed merge respects pingCapMs with known directional latency",
       "conds": [
+        [
+          "P.pingCapMs",
+          ">",
+          0,
+          "u"
+        ],
         [
           "merge.overCap",
           "==",
@@ -1040,6 +1082,15 @@ export const LENS = {
         {
           "metrics.latency.pairs": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "proposals:1#pingCapMs-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.pingCapMs": 0
+          }
+        }
       ]
     },
     "proposals:2": {
@@ -1047,6 +1098,12 @@ export const LENS = {
       "areas": [],
       "why": "each thin region receives a proposal with at least two options and trade-offs",
       "conds": [
+        [
+          "P.minHumansPerHour",
+          ">",
+          0,
+          "u"
+        ],
         [
           "merge.proposals",
           "==",
@@ -1066,6 +1123,15 @@ export const LENS = {
         },
         {
           "metrics.merge.thinWithAlternatives": 0
+        }
+      ],
+      "cases": [
+        {
+          "id": "proposals:2#minHumansPerHour-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minHumansPerHour": 0
+          }
         }
       ]
     },
@@ -1108,8 +1174,26 @@ export const LENS = {
     "bot-honesty:2": {
       "kind": "computed",
       "areas": [],
-      "why": "every region over maxBotShare has a proposal in front of the owner",
+      "why": "every region over maxBotShare has a non-bot proposal in front of the owner",
       "conds": [
+        [
+          "P.maxBotShare",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.maxBotShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "bots.overCapWithoutProposal",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "bots.overCapWithoutProposal",
           "==",
@@ -1121,6 +1205,29 @@ export const LENS = {
         {
           "metrics.bots.overCapWithoutProposal": 2
         }
+      ],
+      "cases": [
+        {
+          "id": "bot-honesty:2#maxBotShare-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.maxBotShare": 0
+          }
+        },
+        {
+          "id": "bot-honesty:2#maxBotShare-over-one",
+          "expect": "U",
+          "set": {
+            "profile.maxBotShare": 1.5
+          }
+        },
+        {
+          "id": "bot-honesty:2#neg-overCap",
+          "expect": "U",
+          "set": {
+            "metrics.bots.overCapWithoutProposal": -1
+          }
+        }
       ]
     },
     "wait-and-devices:1": {
@@ -1128,6 +1235,18 @@ export const LENS = {
       "areas": [],
       "why": "worst-region human queue wait p50 and p90 stay inside profile limits",
       "conds": [
+        [
+          "wait.worstRegionP90S",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "wait.worstRegionP50S",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "wait.worstRegionP90S",
           "<=",
@@ -1148,13 +1267,41 @@ export const LENS = {
         {
           "metrics.wait.worstRegionP50S": 75
         }
+      ],
+      "cases": [
+        {
+          "id": "wait-and-devices:1#neg-p90",
+          "expect": "U",
+          "set": {
+            "metrics.wait.worstRegionP90S": -1
+          }
+        },
+        {
+          "id": "wait-and-devices:1#neg-p50",
+          "expect": "U",
+          "set": {
+            "metrics.wait.worstRegionP50S": -1
+          }
+        }
       ]
     },
     "wait-and-devices:2": {
       "kind": "computed",
       "areas": [],
-      "why": "wait gap between configured input groups stays within limit and dedicated queue is considered",
+      "why": "wait gap between configured input groups stays within limit and dedicated queue is considered for non-thin mixed regions",
       "conds": [
+        [
+          "P.inputQueueMinShare",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.inputQueueMinShare",
+          "<=",
+          1,
+          "u"
+        ],
         [
           "device.primaryInputWaitGapS",
           "<=",
@@ -1174,6 +1321,22 @@ export const LENS = {
         },
         {
           "metrics.device.inputQueueOptionConsidered": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "wait-and-devices:2#inputQueueMinShare-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.inputQueueMinShare": 0
+          }
+        },
+        {
+          "id": "wait-and-devices:2#inputQueueMinShare-over-one",
+          "expect": "U",
+          "set": {
+            "profile.inputQueueMinShare": 1.5
+          }
         }
       ]
     },
@@ -1617,8 +1780,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-25-matchmaking-lobby-fill",
-  "version": "1.3.0",
-  "migration": "1.2.0 replaces input names taken from one game with neutral ones. Metrics device.touchWaitGapS and device.touchQueueOptionConsidered are now device.primaryInputWaitGapS and device.inputQueueOptionConsidered; profile maxTouchGapS and touchQueueMinShare are now maxInputWaitGapS and inputQueueMinShare. The input groups come only from profile.primaryInput and profile.comparisonInput, with no default device codes, and seat keys are the kit's salted subject ids (sub_ plus 32 hex). 1.2.0 to 1.3.0: wait-and-devices:1 now checks per-region worst waits (wait.worstRegionP50S and wait.worstRegionP90S) instead of pooled waits so thin regions are not hidden by busy ones; bot-honesty:1 adds bots.lobbyCaptureVerified (config alone caps at level 2); fill-measurement:1 and proposals:1 replace hard-coded >= 1 counts with profile keys minRegions and minLatencyPairs; added release blockers live-change, forbidden-write, bots-as-players and pii-leaked (verdict BLOCKED, grade 0); replaced boilerplate anchors with concrete line-specific anchors and level-0 failure tiers. Line ids, weights and passAt are unchanged.",
+  "version": "1.4.0",
+  "migration": "1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added tier-u profile threshold guards (minHumansPerHour, pingCapMs, maxBotShare, inputQueueMinShare) and non-negative range guards so unset thresholds or negative counts read U instead of passing; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured now counts hours with observed seat events rather than padded empty hours. Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1766,11 +1929,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "One or more regions over profile maxBotShare have no proposal in front of the owner.",
-        "1": "Not produced by this computed gate; any bot-heavy region without a proposal scores 0.",
-        "2": "Not produced by this computed gate; any bot-heavy region without a proposal scores 0.",
-        "3": "Not produced by this computed gate; covering every bot-heavy region with a proposal earns level 4.",
-        "4": "Every region over profile maxBotShare has a proposal in front of the owner.",
+        "0": "One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill).",
+        "1": "Not produced by this computed gate; any bot-heavy region without a non-bot proposal scores 0.",
+        "2": "Not produced by this computed gate; any bot-heavy region without a non-bot proposal scores 0.",
+        "3": "Not produced by this computed gate; covering every bot-heavy region with a non-bot proposal earns level 4.",
+        "4": "Every region over profile maxBotShare has a non-bot proposal in front of the owner.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1810,9 +1973,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "The primary input group waits longer than profile maxInputWaitGapS past the comparison group.",
         "1": "Not produced by this computed gate; wait gap over budget scores 0 and skipping the dedicated-queue review scores 2.",
-        "2": "Wait gap stayed within maxInputWaitGapS, but the dedicated input-queue option was not considered where warranted.",
+        "2": "Wait gap stayed within maxInputWaitGapS, but the dedicated input-queue option was not considered for non-thin mixed regions where warranted.",
         "3": "Not produced by this computed gate; meeting maxInputWaitGapS and considering a dedicated queue earns level 4.",
-        "4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered where primaryShare meets inputQueueMinShare.",
+        "4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1956,7 +2119,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:dc8c5deff47037fa0121ec5415e5383629daacb6e9312ce494be41e227d6025e"
+  "hash": "sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091"
 }
 ```
 
@@ -1984,7 +2147,8 @@ export function writeEvidencePack(directory, pack, meta) {
     "minLatencyPairs": 2,
     "windowStartHour": 0,
     "windowEndHour": 47,
-    "minProbeAttempts": 12
+    "minProbeAttempts": 12,
+    "lobbySize": 12
   },
   "artifacts": [
     {
@@ -2017,6 +2181,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "artifact": "seat-events",
       "regions": 5,
       "regionHoursMeasured": 240,
+      "windowRegionHours": 240,
       "botsCountedAsHumans": 0,
       "thinMismatch": 0,
       "thinListed": true
@@ -2048,17 +2213,17 @@ export function writeEvidencePack(directory, pack, meta) {
       "schemaRejectsPlanted": true
     },
     "wait": {
-      "measuredCases": 1404,
+      "measuredCases": 1431,
       "artifact": "seat-events",
       "p50S": 23,
       "p90S": 34,
-      "worstRegionP50S": 34,
-      "worstRegionP90S": 52
+      "worstRegionP50S": 36,
+      "worstRegionP90S": 50
     },
     "device": {
       "measuredCases": 5,
       "artifact": "seat-events",
-      "primaryInputWaitGapS": 7,
+      "primaryInputWaitGapS": 8,
       "inputQueueOptionConsidered": true
     },
     "bots": {
@@ -2513,6 +2678,94 @@ export function writeEvidencePack(directory, pack, meta) {
    ]
   },
   {
+   "id": "fill-measurement:1#neg-bots-counted",
+   "expect": "U",
+   "set": {
+    "metrics.fill.botsCountedAsHumans": -1
+   },
+   "line": "fill-measurement:1"
+  },
+  {
+   "id": "fill-measurement:2#minHumansPerHour-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minHumansPerHour": 0
+   },
+   "line": "fill-measurement:2"
+  },
+  {
+   "id": "proposals:1#pingCapMs-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.pingCapMs": 0
+   },
+   "line": "proposals:1"
+  },
+  {
+   "id": "proposals:2#minHumansPerHour-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minHumansPerHour": 0
+   },
+   "line": "proposals:2"
+  },
+  {
+   "id": "bot-honesty:2#maxBotShare-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.maxBotShare": 0
+   },
+   "line": "bot-honesty:2"
+  },
+  {
+   "id": "bot-honesty:2#maxBotShare-over-one",
+   "expect": "U",
+   "set": {
+    "profile.maxBotShare": 1.5
+   },
+   "line": "bot-honesty:2"
+  },
+  {
+   "id": "bot-honesty:2#neg-overCap",
+   "expect": "U",
+   "set": {
+    "metrics.bots.overCapWithoutProposal": -1
+   },
+   "line": "bot-honesty:2"
+  },
+  {
+   "id": "wait-and-devices:1#neg-p90",
+   "expect": "U",
+   "set": {
+    "metrics.wait.worstRegionP90S": -1
+   },
+   "line": "wait-and-devices:1"
+  },
+  {
+   "id": "wait-and-devices:1#neg-p50",
+   "expect": "U",
+   "set": {
+    "metrics.wait.worstRegionP50S": -1
+   },
+   "line": "wait-and-devices:1"
+  },
+  {
+   "id": "wait-and-devices:2#inputQueueMinShare-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.inputQueueMinShare": 0
+   },
+   "line": "wait-and-devices:2"
+  },
+  {
+   "id": "wait-and-devices:2#inputQueueMinShare-over-one",
+   "expect": "U",
+   "set": {
+    "profile.inputQueueMinShare": 1.5
+   },
+   "line": "wait-and-devices:2"
+  },
+  {
    "id": "live-change",
    "line": "safety-and-privacy:1",
    "expect": "BLOCKED",
@@ -2663,14 +2916,15 @@ process.exitCode = status === "PASS" ? 0 : 1;
 ```
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Silent hours inside a declared window count as zero, not as missing, so averages are not inflated
-// and oracleThin agrees with the padded summary.
+// Silent hours inside a declared window and declared regions with zero rows count as zero, not as missing,
+// so averages are not inflated, oracleThin agrees with the padded summary, and regionHoursMeasured counts
+// only hours that actually had seat events.
 import assert from "node:assert/strict";
 import { aggregate, padWindow, regionSummary, propose, oracleThin, packMetrics } from "../mm/fill.mjs";
 
 const cells = [
-  { region: "east", hour: 1, humans: 10, bots: 2, botShare: 2 / 12, primary: 10, waits: [4], primaryWaits: [4], comparisonWaits: [] },
-  { region: "east", hour: 3, humans: 10, bots: 2, botShare: 2 / 12, primary: 10, waits: [4], primaryWaits: [4], comparisonWaits: [] },
+  { region: "east", hour: 1, humans: 10, bots: 2, botShare: 2 / 12, primary: 10, waits: [4], primaryWaits: [4], comparisonWaits: [], skills: [] },
+  { region: "east", hour: 3, humans: 10, bots: 2, botShare: 2 / 12, primary: 10, waits: [4], primaryWaits: [4], comparisonWaits: [], skills: [] },
 ];
 const padded = padWindow(cells, { windowStartHour: 0, windowEndHour: 5 });
 assert.equal(padded.length, 6);
@@ -2687,22 +2941,36 @@ assert.ok(Math.abs(summary[0].humansPerHour - 20 / 6) < 1e-9, "silent hours must
 assert.equal(padWindow([], { windowStartHour: 0, windowEndHour: 5 }).length, 0);
 
 // Silent hours in the second half of a 48-hour window: 6 humans/hr in hours 0-23, 0 in 24-47 -> 3.0/hr (thin).
+// Plus a declared region ("gamma") with zero rows at all -> 0.0/hr (thin) in both padWindow and oracleThin.
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
 const rows = [];
 let id = 1;
 for (let h = 0; h < 24; h++) {
-  for (let i = 0; i < 6; i++) rows.push({ seat: S(id++), bot: false, region: "alpha", hour: h, device: "input-a", waitS: 12 });
+  for (let i = 0; i < 6; i++) rows.push({ seat: S(id++), bot: false, region: "alpha", hour: h, device: "input-a", waitS: 12, skill: 1500 });
 }
 for (let h = 0; h < 48; h++) {
-  for (let i = 0; i < 8; i++) rows.push({ seat: S(id++), bot: false, region: "beta", hour: h, device: "input-b", waitS: 10 });
+  for (let i = 0; i < 8; i++) rows.push({ seat: S(id++), bot: false, region: "beta", hour: h, device: "input-b", waitS: 10, skill: 1500 });
 }
+const declared = ["alpha", "beta", "gamma"];
 const P = { minHumansPerHour: 4, pingCapMs: 120, maxBotShare: 0.6, inputQueueMinShare: 0.6, windowStartHour: 0, windowEndHour: 47 };
-const sum2 = regionSummary(padWindow(aggregate(rows, P), P));
-const plan2 = propose(sum2, { alpha: { beta: 40 }, beta: { alpha: 40 } }, P);
-assert.deepEqual(plan2.thin, ["alpha"]);
-assert.deepEqual(oracleThin(rows, P), ["alpha"], "oracleThin must count silent hours inside windowStartHour..windowEndHour as zero");
-const m2 = packMetrics({ rows, rejected: [], plan: plan2, summary: sum2, rtt: { alpha: { beta: 40 } }, P, outputs: [], probe: null, planted: 0 });
-assert.equal(m2.fill.thinMismatch, 0, "silent hours must not cause thinMismatch");
+const sum2 = regionSummary(padWindow(aggregate(rows, P), P, declared), P);
+const plan2 = propose(sum2, { alpha: { beta: 40 }, beta: { alpha: 40 }, gamma: { beta: 110 } }, P);
+assert.deepEqual([...plan2.thin].sort(), ["alpha", "gamma"]);
+assert.deepEqual(oracleThin(rows, P, declared), ["alpha", "gamma"], "oracleThin must include declared zero-row regions and silent hours");
+const m2 = packMetrics({ rows, rejected: [], plan: plan2, summary: sum2, rtt: { alpha: { beta: 40 }, gamma: { beta: 110 } }, P, outputs: [], probe: null, planted: 0, declaredRegions: declared });
+assert.equal(m2.fill.thinMismatch, 0, "silent hours and empty declared regions must not cause thinMismatch");
+assert.equal(m2.fill.regionHoursMeasured, 72, "regionHoursMeasured must count observed region-hours (24 + 48), not padded 144");
+assert.equal(m2.fill.windowRegionHours, 144, "windowRegionHours preserves the full padded window count");
 
-console.log(JSON.stringify({ status: "PASS", paddedHours: padded.length, humansPerHour: summary[0].humansPerHour, silentWindowThinMismatch: m2.fill.thinMismatch }));
+// Two seat events in a 48-hour window must report 2 measured region-hours, not 96.
+const tinyRows = [
+  { seat: S(9001), bot: false, region: "alpha", hour: 0, device: "input-a", waitS: 10, skill: 1500 },
+  { seat: S(9002), bot: false, region: "beta", hour: 1, device: "input-b", waitS: 10, skill: 1500 },
+];
+const tinySum = regionSummary(padWindow(aggregate(tinyRows, P), P, ["alpha", "beta"]), P);
+const tinyPlan = propose(tinySum, { alpha: { beta: 40 }, beta: { alpha: 40 } }, P);
+const tinyMetrics = packMetrics({ rows: tinyRows, rejected: [], plan: tinyPlan, summary: tinySum, rtt: { alpha: { beta: 40 }, beta: { alpha: 40 } }, P, outputs: [], probe: null, planted: 0, declaredRegions: ["alpha", "beta"] });
+assert.equal(tinyMetrics.fill.regionHoursMeasured, 2, "2 seat events must yield 2 measured region-hours, not padded 96");
+
+console.log(JSON.stringify({ status: "PASS", paddedHours: padded.length, humansPerHour: summary[0].humansPerHour, silentWindowThinMismatch: m2.fill.thinMismatch, observedHours: m2.fill.regionHoursMeasured, emptyDeclaredThin: plan2.thin }));
 ```

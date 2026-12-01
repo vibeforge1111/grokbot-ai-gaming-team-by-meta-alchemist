@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.3.0",
-    "hash": "sha256:dc8c5deff47037fa0121ec5415e5383629daacb6e9312ce494be41e227d6025e",
+    "version": "1.4.0",
+    "hash": "sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091",
     "sampleFields": {
       "fill": [
         "regions",
@@ -149,8 +149,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Bot-heavy regions have a plan",
-        "level4": "Every region over profile maxBotShare has a proposal in front of the owner.",
-        "level0": "One or more regions over profile maxBotShare have no proposal in front of the owner."
+        "level4": "Every region over profile maxBotShare has a non-bot proposal in front of the owner.",
+        "level0": "One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill)."
       },
       {
         "id": "wait-and-devices:1",
@@ -167,7 +167,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Input group wait gap",
-        "level4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered where primaryShare meets inputQueueMinShare.",
+        "level4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
         "level0": "The primary input group waits longer than profile maxInputWaitGapS past the comparison group."
       },
       {
@@ -198,6 +198,12 @@ export const LENS = {
       "conds": [
         [
           "fill.botsCountedAsHumans",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "fill.botsCountedAsHumans",
           "==",
           0,
           "zero"
@@ -225,6 +231,15 @@ export const LENS = {
         {
           "metrics.fill.regions": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "fill-measurement:1#neg-bots-counted",
+          "expect": "U",
+          "set": {
+            "metrics.fill.botsCountedAsHumans": -1
+          }
+        }
       ]
     },
     "fill-measurement:2": {
@@ -232,6 +247,12 @@ export const LENS = {
       "areas": [],
       "why": "thin-region list matches the window-aware independent oracle",
       "conds": [
+        [
+          "P.minHumansPerHour",
+          ">",
+          0,
+          "u"
+        ],
         [
           "fill.thinMismatch",
           "==",
@@ -252,6 +273,15 @@ export const LENS = {
         {
           "metrics.fill.thinListed": false
         }
+      ],
+      "cases": [
+        {
+          "id": "fill-measurement:2#minHumansPerHour-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minHumansPerHour": 0
+          }
+        }
       ]
     },
     "proposals:1": {
@@ -259,6 +289,12 @@ export const LENS = {
       "areas": [],
       "why": "every proposed merge respects pingCapMs with known directional latency",
       "conds": [
+        [
+          "P.pingCapMs",
+          ">",
+          0,
+          "u"
+        ],
         [
           "merge.overCap",
           "==",
@@ -288,6 +324,15 @@ export const LENS = {
         {
           "metrics.latency.pairs": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "proposals:1#pingCapMs-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.pingCapMs": 0
+          }
+        }
       ]
     },
     "proposals:2": {
@@ -295,6 +340,12 @@ export const LENS = {
       "areas": [],
       "why": "each thin region receives a proposal with at least two options and trade-offs",
       "conds": [
+        [
+          "P.minHumansPerHour",
+          ">",
+          0,
+          "u"
+        ],
         [
           "merge.proposals",
           "==",
@@ -314,6 +365,15 @@ export const LENS = {
         },
         {
           "metrics.merge.thinWithAlternatives": 0
+        }
+      ],
+      "cases": [
+        {
+          "id": "proposals:2#minHumansPerHour-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minHumansPerHour": 0
+          }
         }
       ]
     },
@@ -356,8 +416,26 @@ export const LENS = {
     "bot-honesty:2": {
       "kind": "computed",
       "areas": [],
-      "why": "every region over maxBotShare has a proposal in front of the owner",
+      "why": "every region over maxBotShare has a non-bot proposal in front of the owner",
       "conds": [
+        [
+          "P.maxBotShare",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.maxBotShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "bots.overCapWithoutProposal",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "bots.overCapWithoutProposal",
           "==",
@@ -369,6 +447,29 @@ export const LENS = {
         {
           "metrics.bots.overCapWithoutProposal": 2
         }
+      ],
+      "cases": [
+        {
+          "id": "bot-honesty:2#maxBotShare-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.maxBotShare": 0
+          }
+        },
+        {
+          "id": "bot-honesty:2#maxBotShare-over-one",
+          "expect": "U",
+          "set": {
+            "profile.maxBotShare": 1.5
+          }
+        },
+        {
+          "id": "bot-honesty:2#neg-overCap",
+          "expect": "U",
+          "set": {
+            "metrics.bots.overCapWithoutProposal": -1
+          }
+        }
       ]
     },
     "wait-and-devices:1": {
@@ -376,6 +477,18 @@ export const LENS = {
       "areas": [],
       "why": "worst-region human queue wait p50 and p90 stay inside profile limits",
       "conds": [
+        [
+          "wait.worstRegionP90S",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "wait.worstRegionP50S",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "wait.worstRegionP90S",
           "<=",
@@ -396,13 +509,41 @@ export const LENS = {
         {
           "metrics.wait.worstRegionP50S": 75
         }
+      ],
+      "cases": [
+        {
+          "id": "wait-and-devices:1#neg-p90",
+          "expect": "U",
+          "set": {
+            "metrics.wait.worstRegionP90S": -1
+          }
+        },
+        {
+          "id": "wait-and-devices:1#neg-p50",
+          "expect": "U",
+          "set": {
+            "metrics.wait.worstRegionP50S": -1
+          }
+        }
       ]
     },
     "wait-and-devices:2": {
       "kind": "computed",
       "areas": [],
-      "why": "wait gap between configured input groups stays within limit and dedicated queue is considered",
+      "why": "wait gap between configured input groups stays within limit and dedicated queue is considered for non-thin mixed regions",
       "conds": [
+        [
+          "P.inputQueueMinShare",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.inputQueueMinShare",
+          "<=",
+          1,
+          "u"
+        ],
         [
           "device.primaryInputWaitGapS",
           "<=",
@@ -422,6 +563,22 @@ export const LENS = {
         },
         {
           "metrics.device.inputQueueOptionConsidered": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "wait-and-devices:2#inputQueueMinShare-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.inputQueueMinShare": 0
+          }
+        },
+        {
+          "id": "wait-and-devices:2#inputQueueMinShare-over-one",
+          "expect": "U",
+          "set": {
+            "profile.inputQueueMinShare": 1.5
+          }
         }
       ]
     },

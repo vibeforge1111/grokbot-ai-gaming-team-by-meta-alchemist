@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -14,14 +14,14 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Model where your game's resources come from and where they go (sources and sinks), how long progression takes, and whether rewards are counted fairly. Combat timing and payment checks are optional modules for games that have them.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `economy-director-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `economy-director-lens-engine` skill first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip a question when an earlier answer already settled it.
 
 1. Which game are we reviewing?
-2. Which build should I grade?
+2. Which build should I grade? (Record `gitSha` and `liveSha` in the intake folder's `profile.json`; for a build with no live deployment yet, use the commit id for both and add a `note` saying it is a local build.)
 3. Who or what produces the evidence pack for that build: a CI job or a manual playtest capture?
 4. What do players earn and spend in your game? For example coins, wood, energy, lives, cards, crafting materials, keys or experience.
 5. Where is progress saved: on one save path (for example local only or server only), or on two or more save paths (for example local and cloud)? With one save path, we use the `single-save-path` profile: `progression:2` reads N/A and `progression:1` takes the pillar's 20 points.
@@ -30,17 +30,19 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 8. Does the game sell anything for real money (items, currency, a pass, an ad-free upgrade)? If not, we use the `no-store` profile: the paid-path and payment lines read N/A, their partner lines take each pillar's 20 points, and payment release blockers do not apply.
 9. If it does sell something: do you have a store sandbox (a test mode with no real money) where you can try failed, duplicate and refunded purchases yourself? I only review your sandbox results; I never make a charge, refund or grant, real or sandbox.
 10. How long should a typical player take to reach the next step of progression (a level, a farm upgrade, a city tier, a full card set)? This becomes `maxProgressStepDays`.
-11. Then ask the remaining targets one per message, only for the systems the game has, starting from the synthetic values in `fixtures/good-pack.json`:
-    - Every game: How many stated assumptions must each progression estimate list (`minAssumptions`, sample 2)?
-    - Every game: How many repeated reward claim retries must be simulated (`minRetries`, sample 10)?
-    - Every game: How many earn or spend operations must be reconciled between display and authoritative balance (`minBalanceOperations`, sample 20)?
-    - Every game (growth check): What range of permanent outflow divided by generated inflow is healthy per cohort and period (`sinkToSourceBand`, sample `[0.6, 1.15]`)?
-    - Random rewards: How wide may the 95 percent interval be relative to the observed rare drop rate before you want more rolls (`maxRewardRelativeWidth`, sample 0.25)?
-    - Something for sale: Over the same period, what share of the paid path should a player who never pays still reach (`minFreeShareOfPaid`, sample 0.6)?
-    - Something for sale: How many sandbox payment failure-path drills must run (`minFailurePathTests`, sample 3)?
-    - Combat: What are the fastest and slowest acceptable median times to defeat a target (`timeToDefeatBandS`, sample `[1.2, 6]`)?
-    - Combat: How far may simulated fights differ from recorded ones (`maxModelDeltaS`, sample 0.5)?
-    - Combat: How large an error is acceptable when several attackers hit one target (`maxMultiAttackerErrS`, sample 0.05)?
+11. Then ask the remaining targets one per message, only for the systems the game has. Each suggested starting value below (from the synthetic example in `fixtures/good-pack.json`) is only a starting point the owner must confirm or replace; leave any unconfirmed key out (a missing threshold makes its line U, never a default):
+    - Every game: How many stated assumptions must each progression estimate list (`minAssumptions`, suggested starting value 2)?
+    - Every game: What is the minimum number of seeded Monte Carlo simulation runs per approved `simulationRun` case (`minSimulationRuns`, suggested starting value 30)?
+    - Every game: What range of permanent outflow divided by generated inflow is healthy per cohort and period (`sinkToSourceBand`, suggested starting value `[0.6, 1.15]`, scored on `progression:1`)?
+    - Every game: How many repeated reward claim retries must be simulated (`minRetries`, suggested starting value 10)?
+    - Every game: How many earn or spend operations must be reconciled between display and authoritative balance (`minBalanceOperations`, suggested starting value 20)?
+    - Every game (growth check): What minimum normalized choice entropy (0 to 1) should the meta keep (`minChoiceEntropy`, suggested starting value 0.6)?
+    - Random rewards: How wide may the 95 percent interval be relative to the observed rare drop rate before you want more rolls (`maxRewardRelativeWidth`, suggested starting value 0.25)?
+    - Something for sale: Over the same period, what share of the paid path should a player who never pays still reach (`minFreeShareOfPaid`, suggested starting value 0.6)?
+    - Something for sale: How many sandbox payment failure-path drills must run (`minFailurePathTests`, suggested starting value 3)?
+    - Combat: What are the fastest and slowest acceptable median times to defeat a target (`timeToDefeatBandS`, suggested starting value `[1.2, 6]`)?
+    - Combat: How far may simulated fights differ from recorded ones (`maxModelDeltaS`, suggested starting value 0.5)?
+    - Combat: How large an error is acceptable when several attackers hit one target (`maxMultiAttackerErrS`, suggested starting value 0.05)?
     - Combat: Do all attackers hit on the same beat, or will you export each hit's time and damage (`combatModel`: `simultaneous` or `event-ledger`)?
 12. Who reviews the local finding drafts before anything is filed?
 
@@ -50,24 +52,28 @@ Before grading a real pack, check that its build and profile match the owner's a
 
 ## 2. What you provide
 
-- An evidence pack (JSON) with `status: "VALID"`, a `liveSha`, a `gitSha` and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
+- An intake folder with `profile.json`, your metric group files, evidence files under `captures/`, `traces/`, `static/` or `config/`, and `case-receipts.json` (run `node engine/build-pack.mjs --groups` for the full list). Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` so it carries SHA-256 digests and a producer receipt; a hand-written pack without a receipt grades INVALID.
 - Metric groups this engine reads, by system:
-  - Every game with resources: `progression` (static), `reachability` (trace), `rewards` (trace), `balance` (trace), and the growth check `flow` (static).
+  - Every game with resources: `progression` (static), `flow` (static), `reachability` (trace), `rewards` (trace), `balance` (trace), and the growth check `meta` (static).
   - Two or more save paths: `storage` (trace).
   - Random rewards: `randomRewards` (static).
   - Something for sale: `freeVsPaid` (static), `payments` (trace), and the growth checks `storePricing` (static) and `paidEdge` (static).
   - Combat: `timeToDefeat` (trace), `multiAttacker` (static).
-- Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
-- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With any approved profile (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`), leave that system's groups out too; its lines read N/A.
+- Profile thresholds in `profile.json`. A missing threshold makes its line U, never a default.
+- Anything you cannot capture yet stays out of the intake folder. It grades U (UNMEASURED), which is honest and costs no false defect. With any approved profile (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`), leave that system's groups out too; its lines read N/A.
 
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
-node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json                           # worked example, synthetic, not a measurement
+node engine/build-pack.mjs --groups                                    # list the intake files, thresholds and receipts
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # build your pack with a producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                           # grade your build
+node engine/lens.mjs --meta                                            # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json                # negative and missing-input self-test
 ```
+
+(In a repo clone, you can also try the synthetic profile-reduced farming-sim intake: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>` and `node engine/lens.mjs <pack-folder>/pack.json`.)
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `checks` (growth checks reported beside the grade) and `tickets` (deduplicated candidates).
 
@@ -137,7 +143,7 @@ After acting, save these outputs as local files for the human to review:
 | Output | Format | Where | Read by |
 |---|---|---|---|
 | `economy-change-list` 1.0.0 | JSON plus a Markdown proposal draft | `.grokbot-team/artifacts/economy-change-list/` | 20 Patch Notes, 22 Live Service, 26 Balance Patch |
-| `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
+| `grade-record` 1.0.0 | JSON (the engine's grade record inside the team artifact envelope) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
 Each output file is JSON with `artifact`, `version`, `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`, as the kit's `spec/artifacts/<artifact>.schema.json` describes. Name files `<UTC date>-<short label>.json` so the newest sorts last.
@@ -145,7 +151,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

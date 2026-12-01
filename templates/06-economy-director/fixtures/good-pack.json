@@ -63,7 +63,9 @@
      "id": "cohort"
     }
    ]
-  }
+  },
+  "minSimulationRuns": 30,
+  "minChoiceEntropy": 0.6
  },
  "artifacts": [
   {
@@ -191,6 +193,12 @@
    "kind": "static",
    "path": "receipts/simulationRun/cohort.json",
    "sha256": null
+  },
+  {
+   "id": "art-meta",
+   "kind": "static",
+   "path": "static/meta.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -231,7 +239,8 @@
    "artifact": "art-randomRewards",
    "drops": 20000,
    "rare": 1000,
-   "intervalsReported": true
+   "intervalsReported": true,
+   "configuredRate": 0.05
   },
   "reachability": {
    "artifact": "art-reachability",
@@ -304,6 +313,11 @@
    "paidOfferItems": 20,
    "reviewedItems": 20,
    "paidPowerItems": 0
+  },
+  "meta": {
+   "artifact": "art-meta",
+   "normalizedEntropy": 0.84,
+   "measuredCases": 500
   }
  },
  "receipts": {

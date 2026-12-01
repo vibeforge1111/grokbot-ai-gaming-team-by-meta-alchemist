@@ -23,6 +23,12 @@ node engine/lens.mjs <pack-folder>/pack.json                     # grade it
 
 Lead with verdict, grade and coverage. Record a capture you could not run as NOT_RUN. This skill never invents a measurement.
 
+## When to stop
+
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100/100: stop, name the file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
+
 ## Bundled files
 
 ### engine/lens-kit.mjs
@@ -745,10 +751,10 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Playtest and Performance Director lens 1.2.0 for rubric gbf-02-playtest-performance v0.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Playtest and Performance Director lens 1.3.0 for rubric gbf-02-playtest-performance v0.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-02-playtest-performance","version":"0.2.0","hash":"sha256:ed4e49d7916df5b13bb1f7efd7c6567ce6089ca3b0b867d28432d0782e334ad6","sampleFields":{},"releaseBlockers":[],"lines":[{"id":"journeys:1","weight":10,"passAt":3,"evidence":"capture","name":"Opening journey completes inside the time budget","level4":"p95 opening duration is inside openingBudgetS, completion share meets openingShareMin, and at least minOpeningAttempts attempts were recorded.","level0":"Opening completion share fell below profile openingShareFloor (most attempts failed to finish)."},{"id":"journeys:2","weight":10,"passAt":3,"evidence":"trace","name":"Core journey completes on each required viewport","level4":"Every required viewport has a completed core journey trace and completion share meets or exceeds coreShareMin.","level0":"At least one required viewport did not complete the core journey."},{"id":"scenarios:1","weight":10,"passAt":3,"evidence":"trace","name":"Planned scenarios have a trace","level4":"At least profile scenariosMin scenarios were planned and every one has a recorded trace.","level0":"One or more planned scenarios have no trace (scenarios.missingTrace > 0)."},{"id":"scenarios:2","weight":10,"passAt":3,"evidence":"static","name":"Failed scenarios are recorded and explained","level4":"Every failed scenario has a record and is explained or tagged as a known issue the owner already accepted.","level0":"One or more failed scenarios left no failure record (scenarios.failedUnrecorded > 0)."},{"id":"stability:1","weight":10,"passAt":3,"evidence":"trace","name":"Sessions stay crash-free, with errors explained","level4":"Crash-free share meets profile crashFreeMin and every recorded error has an explanation.","level0":"Crash-free session share fell below profile crashFreeMin."},{"id":"stability:2","weight":10,"passAt":3,"evidence":"trace","name":"Repeated sessions do not grow memory past the slope budget","level4":"Post-cleanup heap trend stays inside heapSlopeMax across at least minHeapSessions repeated sessions.","level0":"Post-cleanup heap size grows faster than profile heapSlopeMax across repeated sessions."},{"id":"performance:1","weight":10,"passAt":3,"evidence":"trace","name":"Primary device frame time and pacing stay inside budget","level4":"Primary device p95, p99 and hitch count stay inside owner budgets across at least minFrameSamples captured frames.","level0":"p99 frame time on the primary device exceeded profile frameP99BudgetMs (severe tail spikes)."},{"id":"performance:2","weight":10,"passAt":3,"evidence":"trace","name":"Additional required device profiles stay inside their budgets","level4":"Every device profile in requiredProfiles was measured and stayed inside its own p95 budget in extraFrameBudgetsMs.","level0":"At least one required device profile in requiredProfiles was not measured."},{"id":"coverage:1","weight":10,"passAt":3,"evidence":"static","name":"Required viewports and seeds were run","level4":"All required viewports, at least knownSeedsMin known seeds and at least heldOutSeedsMin held-out seeds were run.","level0":"At least one viewport in requiredViewports was skipped."},{"id":"coverage:2","weight":10,"passAt":3,"evidence":"static","name":"Captured traces verify the live build and capture conditions","level4":"Captured traces verified the declared liveSha and recorded capture length, vsync state and power mode.","level0":"Captured traces did not report the same liveSha declared on the pack."}],"profiles":{"single-device":{"reason":"The owner has one device profile in scope, so additional device lines are not scored. Select only after the owner approves it, before scoring.","weights":{"journeys:1":10,"journeys:2":10,"scenarios:1":10,"scenarios:2":10,"stability:1":10,"stability:2":10,"performance:1":20,"performance:2":0,"coverage:1":10,"coverage:2":10}}}},"lines":{"journeys:1":{"kind":"computed","why":"Record opening-journey duration in seconds and whether each attempt completed.","miss":"opening.durationS","conds":[["opening.completedShare",">=","P.openingShareFloor","zero"],["opening.completedShare",">=","P.openingShareMin","d"],["p95(opening.durationS)","<=","P.openingBudgetS","h"],["len(opening.durationS)",">=","P.minOpeningAttempts","4"]],"neg":[{"metrics.opening.completedShare":0.2},{"metrics.opening.completedShare":0.65},{"metrics.opening.durationS":[80,90,100]}],"cases":[{"id":"journeys:1#floor-zero","expect":0,"set":{"metrics.opening.completedShare":0.2}},{"id":"journeys:1#share-cap2","expect":2,"set":{"metrics.opening.completedShare":0.65}},{"id":"journeys:1#few-attempts-cap3","expect":3,"set":{"metrics.opening.durationS":[8,9]}}]},"journeys:2":{"kind":"computed","why":"Record a core-journey completion on each required viewport.","miss":"core.viewportsCompleted","conds":[["missing(core.viewportsCompleted, P.requiredViewports)","==",0,"zero"],["core.completedShare",">=","P.coreShareMin","h"]],"neg":[{"metrics.core.viewportsCompleted":["desktop"]},{"metrics.core.completedShare":0.4}]},"scenarios:1":{"kind":"computed","why":"Count planned scenarios and confirm each has a trace.","miss":"scenarios.planned","conds":[["scenarios.missingTrace","==",0,"zero"],["scenarios.planned",">=","P.scenariosMin","d"]],"neg":[{"metrics.scenarios.missingTrace":1},{"metrics.scenarios.planned":2}]},"scenarios:2":{"kind":"computed","why":"Every failed scenario has a record and is explained or tagged as a known issue.","miss":"scenarios.unexplainedFails","conds":[["scenarios.failedUnrecorded","==",0,"zero"],["scenarios.unexplainedFails","==",0,"h"]],"neg":[{"metrics.scenarios.failedUnrecorded":1},{"metrics.scenarios.unexplainedFails":2}]},"stability:1":{"kind":"computed","why":"Record crash-free share and unexplained errors from the same sessions.","miss":"stability.crashFreeShare","conds":[["stability.crashFreeShare",">=","P.crashFreeMin","zero"],["stability.unexplainedErrors","==",0,"h"]],"neg":[{"metrics.stability.crashFreeShare":0.5},{"metrics.stability.unexplainedErrors":3}]},"stability:2":{"kind":"computed","why":"Record heap size after cleanup at the end of each repeated session.","miss":"stability.heapPostCleanupMb","conds":[["slope(stability.heapPostCleanupMb)","<=","P.heapSlopeMax","zero"],["len(stability.heapPostCleanupMb)",">=","P.minHeapSessions","4"]],"neg":[{"metrics.stability.heapPostCleanupMb":[80,96,120,150,190]}],"cases":[{"id":"stability:2#few-sessions-cap3","expect":3,"set":{"metrics.stability.heapPostCleanupMb":[80,80,79,79]}}]},"performance:1":{"kind":"computed","why":"Record frame times in milliseconds on the primary device to check p95, p99 tail spikes and hitch count against owner budgets.","miss":"performance.primaryFrameMs","conds":[["p99(performance.primaryFrameMs)","<=","P.frameP99BudgetMs","zero"],["p95(performance.primaryFrameMs)","<=","P.frameP95BudgetMs","h"],["countGt(performance.primaryFrameMs, P.hitchThresholdMs)","<=","P.hitchesMax","d"],["len(performance.primaryFrameMs)",">=","P.minFrameSamples","4"]],"neg":[{"metrics.performance.primaryFrameMs":[12,13,13,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,30,31]},{"metrics.performance.primaryFrameMs":[18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18]},{"metrics.performance.primaryFrameMs":[12,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,35,36]}],"cases":[{"id":"performance:1#p99-spike-zero","expect":0,"set":{"metrics.performance.primaryFrameMs":[12,13,13,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,30,31]}},{"id":"performance:1#hitches-cap2","expect":2,"set":{"metrics.performance.primaryFrameMs":[12,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,35,36]}},{"id":"performance:1#few-frames-cap3","expect":3,"set":{"metrics.performance.primaryFrameMs":[12,12.5,13,13.5,14]}}]},"performance:2":{"kind":"computed","why":"Record per-device p95 frame time for every device profile in requiredProfiles and compare each against extraFrameBudgetsMs.","miss":"performance.deviceProfiles","conds":[["missing(performance.profilesMeasured, P.requiredProfiles)","==",0,"zero"],["withinShare(performance.deviceProfiles, \"p95Ms\", P.extraFrameBudgetsMs, \"device\")","==",1,"h"]],"neg":[{"metrics.performance.profilesMeasured":["primary"]},{"metrics.performance.deviceProfiles":[{"caseId":"dev-primary","device":"primary","p95Ms":15.2},{"caseId":"dev-desktop","device":"desktop","p95Ms":22.5}]}]},"coverage:1":{"kind":"computed","why":"List viewports and seeds that were actually run.","miss":"coverage.viewportsRun","conds":[["missing(coverage.viewportsRun, P.requiredViewports)","==",0,"zero"],["coverage.knownSeedsRun",">=","P.knownSeedsMin","h"],["coverage.heldOutSeedsRun",">=","P.heldOutSeedsMin","4"]],"neg":[{"metrics.coverage.viewportsRun":["desktop"]},{"metrics.coverage.knownSeedsRun":1}],"cases":[{"id":"coverage:1#heldout-cap3","expect":3,"set":{"metrics.coverage.heldOutSeedsRun":0}}]},"coverage:2":{"kind":"computed","why":"Verify that captured traces report the declared liveSha and record capture conditions.","miss":"identity.traceMatchesLiveSha","conds":[["identity.traceMatchesLiveSha","==",true,"zero"],["identity.captureConditionsRecorded","==",true,"d"]],"neg":[{"metrics.identity.traceMatchesLiveSha":false},{"metrics.identity.captureConditionsRecorded":false}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-02-playtest-performance","version":"0.3.0","hash":"sha256:03b0de3ebf541de30bb19e958c7349440c197b52e719e78a19600de244a56f38","sampleFields":{},"releaseBlockers":[],"lines":[{"id":"journeys:1","weight":10,"passAt":3,"evidence":"capture","name":"Opening journey completes inside the time budget","level4":"p95 opening duration is inside openingBudgetS, completion share meets openingShareMin, and at least minOpeningAttempts attempts were recorded.","level0":"Opening completion share fell below profile openingShareFloor (most attempts failed to finish)."},{"id":"journeys:2","weight":10,"passAt":3,"evidence":"trace","name":"Core journey completes on each required viewport","level4":"Every required viewport has a completed core journey trace and completion share meets or exceeds coreShareMin.","level0":"At least one required viewport did not complete the core journey."},{"id":"scenarios:1","weight":10,"passAt":3,"evidence":"trace","name":"Planned scenarios have a trace","level4":"At least profile scenariosMin scenarios were planned and every one has a recorded trace.","level0":"One or more planned scenarios have no trace (scenarios.missingTrace > 0)."},{"id":"scenarios:2","weight":10,"passAt":3,"evidence":"static","name":"Failed scenarios are recorded and explained","level4":"Every failed scenario has a record and is explained or tagged as a known issue the owner already accepted.","level0":"One or more failed scenarios left no failure record (scenarios.failedUnrecorded > 0)."},{"id":"stability:1","weight":10,"passAt":3,"evidence":"trace","name":"Sessions stay crash-free, with errors explained","level4":"Crash-free share meets profile crashFreeMin and every recorded error has an explanation.","level0":"Crash-free session share fell below profile crashFreeMin."},{"id":"stability:2","weight":10,"passAt":3,"evidence":"trace","name":"Repeated sessions do not grow memory past the slope budget","level4":"Post-cleanup heap trend stays inside heapSlopeMax across at least minHeapSessions repeated sessions.","level0":"Post-cleanup heap size grows faster than profile heapSlopeMax across repeated sessions."},{"id":"performance:1","weight":10,"passAt":3,"evidence":"trace","name":"Primary device frame time and pacing stay inside budget","level4":"Primary device p95, p99, hitches per minute and frame-to-frame pacing delta stay inside owner budgets across at least minFrameSamples captured frames.","level0":"p99 frame time on the primary device exceeded profile frameP99BudgetMs (severe tail spikes)."},{"id":"performance:2","weight":10,"passAt":3,"evidence":"trace","name":"Additional required device profiles stay inside their budgets","level4":"Every additional device profile in extraProfiles has a measured row in deviceProfiles and stayed inside its own p95 budget in extraFrameBudgetsMs.","level0":"At least one additional device profile in extraProfiles has no measured frame-p95 row in deviceProfiles."},{"id":"coverage:1","weight":10,"passAt":3,"evidence":"static","name":"Required viewports and seeds were run","level4":"All required viewports, at least knownSeedsMin known seeds and at least heldOutSeedsMin held-out seeds were run.","level0":"At least one viewport in requiredViewports was skipped."},{"id":"coverage:2","weight":10,"passAt":3,"evidence":"static","name":"Capture conditions and build-match confirmation recorded","level4":"The trace's reported build string is recorded, the owner confirmed it matches liveSha, and capture length, vsync state and power mode are recorded.","level0":"The owner reported that captured traces did not match the declared liveSha (identity.traceMatchesLiveSha is false)."}],"profiles":{"single-device":{"reason":"The owner has one device profile in scope, so additional device lines are not scored. Select only after the owner approves it, before scoring.","weights":{"journeys:1":10,"journeys:2":10,"scenarios:1":10,"scenarios:2":10,"stability:1":10,"stability:2":10,"performance:1":20,"performance:2":0,"coverage:1":10,"coverage:2":10}}}},"lines":{"journeys:1":{"kind":"computed","why":"Record opening-journey duration in seconds and whether each attempt completed.","miss":"opening.durationS","conds":[["opening.completedShare",">=",0,"u"],["opening.completedShare","<=",1,"u"],["min(opening.durationS)",">",0,"u"],["opening.completedShare",">=","P.openingShareFloor","zero"],["opening.completedShare",">=","P.openingShareMin","d"],["p95(opening.durationS)","<=","P.openingBudgetS","h"],["len(opening.durationS)",">=","P.minOpeningAttempts","4"]],"neg":[{"metrics.opening.completedShare":0.2},{"metrics.opening.completedShare":0.65},{"metrics.opening.durationS":[80,90,100]}],"cases":[{"id":"journeys:1#share-negative","expect":"U","set":{"metrics.opening.completedShare":-0.1}},{"id":"journeys:1#share-over-one","expect":"U","set":{"metrics.opening.completedShare":1.5}},{"id":"journeys:1#duration-nonpositive","expect":"U","set":{"metrics.opening.durationS":[0,8,9]}},{"id":"journeys:1#floor-zero","expect":0,"set":{"metrics.opening.completedShare":0.2}},{"id":"journeys:1#share-cap2","expect":2,"set":{"metrics.opening.completedShare":0.65}},{"id":"journeys:1#few-attempts-cap3","expect":3,"set":{"metrics.opening.durationS":[8,9]}}]},"journeys:2":{"kind":"computed","why":"Record a core-journey completion on each required viewport.","miss":"core.viewportsCompleted","conds":[["core.completedShare",">=",0,"u"],["core.completedShare","<=",1,"u"],["missing(core.viewportsCompleted, P.requiredViewports)","==",0,"zero"],["core.completedShare",">=","P.coreShareMin","h"]],"neg":[{"metrics.core.viewportsCompleted":["desktop"]},{"metrics.core.completedShare":0.4}],"cases":[{"id":"journeys:2#share-negative","expect":"U","set":{"metrics.core.completedShare":-0.2}},{"id":"journeys:2#share-over-one","expect":"U","set":{"metrics.core.completedShare":2}}]},"scenarios:1":{"kind":"computed","why":"Count planned scenarios and confirm each has a trace.","miss":"scenarios.planned","conds":[["scenarios.missingTrace",">=",0,"u"],["scenarios.planned",">=",0,"u"],["scenarios.missingTrace","==",0,"zero"],["scenarios.planned",">=","P.scenariosMin","d"]],"neg":[{"metrics.scenarios.missingTrace":1},{"metrics.scenarios.planned":2}],"cases":[{"id":"scenarios:1#neg-missingTrace","expect":"U","set":{"metrics.scenarios.missingTrace":-1}},{"id":"scenarios:1#neg-planned","expect":"U","set":{"metrics.scenarios.planned":-1}}]},"scenarios:2":{"kind":"computed","why":"Every failed scenario has a record and is explained or tagged as a known issue.","miss":"scenarios.unexplainedFails","conds":[["scenarios.failedUnrecorded",">=",0,"u"],["scenarios.unexplainedFails",">=",0,"u"],["scenarios.failedUnrecorded","==",0,"zero"],["scenarios.unexplainedFails","==",0,"h"]],"neg":[{"metrics.scenarios.failedUnrecorded":1},{"metrics.scenarios.unexplainedFails":2}],"cases":[{"id":"scenarios:2#neg-failedUnrecorded","expect":"U","set":{"metrics.scenarios.failedUnrecorded":-1}},{"id":"scenarios:2#neg-unexplainedFails","expect":"U","set":{"metrics.scenarios.unexplainedFails":-1}}]},"stability:1":{"kind":"computed","why":"Record crash-free share and unexplained errors from the same sessions.","miss":"stability.crashFreeShare","conds":[["stability.crashFreeShare",">=",0,"u"],["stability.crashFreeShare","<=",1,"u"],["stability.unexplainedErrors",">=",0,"u"],["stability.crashFreeShare",">=","P.crashFreeMin","zero"],["stability.unexplainedErrors","==",0,"h"]],"neg":[{"metrics.stability.crashFreeShare":0.5},{"metrics.stability.unexplainedErrors":3}],"cases":[{"id":"stability:1#share-negative","expect":"U","set":{"metrics.stability.crashFreeShare":-0.1}},{"id":"stability:1#share-over-one","expect":"U","set":{"metrics.stability.crashFreeShare":42}},{"id":"stability:1#neg-errors","expect":"U","set":{"metrics.stability.unexplainedErrors":-1}}]},"stability:2":{"kind":"computed","why":"Record heap size after cleanup at the end of each repeated session.","miss":"stability.heapPostCleanupMb","conds":[["min(stability.heapPostCleanupMb)",">=",0,"u"],["slope(stability.heapPostCleanupMb)","<=","P.heapSlopeMax","zero"],["len(stability.heapPostCleanupMb)",">=","P.minHeapSessions","4"]],"neg":[{"metrics.stability.heapPostCleanupMb":[80,96,120,150,190]}],"cases":[{"id":"stability:2#neg-heap","expect":"U","set":{"metrics.stability.heapPostCleanupMb":[-5,80,80,79,78]}},{"id":"stability:2#few-sessions-cap3","expect":3,"set":{"metrics.stability.heapPostCleanupMb":[80,80,79,79]}}]},"performance:1":{"kind":"computed","why":"Record primary-device frame production times (ms), capture minutes and consecutive frame deltas to check p95, p99, hitches per minute and pacing against owner budgets.","miss":"performance.primaryFrameMs","conds":[["min(performance.primaryFrameMs)",">",0,"u"],["min(performance.frameDeltaMs)",">=",0,"u"],["performance.captureMinutes",">",0,"u"],["p99(performance.primaryFrameMs)","<=","P.frameP99BudgetMs","zero"],["p95(performance.primaryFrameMs)","<=","P.frameP95BudgetMs","h"],["ratio(countGt(performance.primaryFrameMs, P.hitchThresholdMs), performance.captureMinutes)","<=","P.hitchesPerMinMax","d"],["p95(performance.frameDeltaMs)","<=","P.pacingDeltaP95MaxMs","d"],["len(performance.primaryFrameMs)",">=","P.minFrameSamples","4"]],"neg":[{"metrics.performance.primaryFrameMs":[14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,30.5,31]},{"metrics.performance.primaryFrameMs":[18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2,18.2]},{"metrics.performance.primaryFrameMs":[13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,35,36]},{"metrics.performance.frameDeltaMs":[5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5]}],"cases":[{"id":"performance:1#neg-frame","expect":"U","set":{"metrics.performance.primaryFrameMs":[-1,12,13,14]}},{"id":"performance:1#neg-delta","expect":"U","set":{"metrics.performance.frameDeltaMs":[-0.5,0.2,0.3]}},{"id":"performance:1#nonpos-minutes","expect":"U","set":{"metrics.performance.captureMinutes":-0.5}},{"id":"performance:1#p99-spike-zero","expect":0,"set":{"metrics.performance.primaryFrameMs":[14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,30.5,31]}},{"id":"performance:1#hitches-per-min-cap2","expect":2,"set":{"metrics.performance.primaryFrameMs":[13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,35,36]}},{"id":"performance:1#pacing-delta-cap2","expect":2,"set":{"metrics.performance.frameDeltaMs":[5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5,5.5]}},{"id":"performance:1#few-frames-cap3","expect":3,"set":{"metrics.performance.primaryFrameMs":[12,12.5,13,13.5,14]}}]},"performance:2":{"kind":"computed","why":"Record per-device p95 frame time rows for every additional device profile in extraProfiles and compare each against extraFrameBudgetsMs.","miss":"performance.deviceProfiles","conds":[["coversTasks(performance.deviceProfiles, P.extraProfiles, [\"frame-p95\"])","true",null,"zero"],["withinShare(performance.deviceProfiles, \"p95Ms\", P.extraFrameBudgetsMs, \"device\")","==",1,"h"]],"neg":[{"metrics.performance.deviceProfiles":[{"caseId":"dev-mid-phone","device":"mid-phone","task":"frame-p95","p95Ms":18.4}]},{"metrics.performance.deviceProfiles":[{"caseId":"dev-desktop","device":"desktop","task":"frame-p95","p95Ms":22.5},{"caseId":"dev-mid-phone","device":"mid-phone","task":"frame-p95","p95Ms":18.4}]}],"cases":[{"id":"performance:2#missing-device-row-zero","expect":0,"set":{"metrics.performance.deviceProfiles":[{"caseId":"dev-mid-phone","device":"mid-phone","task":"frame-p95","p95Ms":18.4}]}}]},"coverage:1":{"kind":"computed","why":"List viewports and seeds that were actually run.","miss":"coverage.viewportsRun","conds":[["coverage.knownSeedsRun",">=",0,"u"],["coverage.heldOutSeedsRun",">=",0,"u"],["missing(coverage.viewportsRun, P.requiredViewports)","==",0,"zero"],["coverage.knownSeedsRun",">=","P.knownSeedsMin","h"],["coverage.heldOutSeedsRun",">=","P.heldOutSeedsMin","4"]],"neg":[{"metrics.coverage.viewportsRun":["desktop"]},{"metrics.coverage.knownSeedsRun":1}],"cases":[{"id":"coverage:1#neg-known","expect":"U","set":{"metrics.coverage.knownSeedsRun":-1}},{"id":"coverage:1#neg-heldout","expect":"U","set":{"metrics.coverage.heldOutSeedsRun":-1}},{"id":"coverage:1#heldout-cap3","expect":3,"set":{"metrics.coverage.heldOutSeedsRun":0}}]},"coverage:2":{"kind":"computed","why":"Record the build string reported inside captured traces, owner confirmation that it matches liveSha, and capture conditions.","miss":"identity.traceMatchesLiveSha","conds":[["identity.traceReportedSha","nonEmpty",null,"u"],["identity.traceMatchesLiveSha","true",null,"zero"],["identity.captureConditionsRecorded","true",null,"d"]],"neg":[{"metrics.identity.traceMatchesLiveSha":false},{"metrics.identity.captureConditionsRecorded":false}],"cases":[{"id":"coverage:2#missing-trace-sha","expect":"U","set":{"metrics.identity.traceReportedSha":""}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1337,8 +1343,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 ```
 {
   "id": "gbf-02-playtest-performance",
-  "version": "0.2.0",
-  "migration": "0.1.0 to 0.2.0: Added frame pacing checks (p99 budget, hitch count over hitchThresholdMs, profile-driven minFrameSamples) on performance:1; replaced self-reported extraProfilesOverBudget on performance:2 with per-device budget checking via extraFrameBudgetsMs and deviceProfiles; moved hard-coded scenario and sample minimums into profile keys (scenariosMin, minOpeningAttempts, minHeapSessions, openingShareFloor); separated scenarios:1 (trace coverage) from scenarios:2 (unrecorded and unexplained failures); replaced redundant header booleans on coverage:2 with trace-to-liveSha verification and capture-condition recording; added level-0 failure tiers and concrete line-specific anchors for every level. Line ids, weights and passAt are unchanged.",
+  "version": "0.3.0",
+  "migration": "0.1.0 to 0.2.0: Added frame pacing checks, extraFrameBudgetsMs, profile-driven minimums, trace-to-liveSha verification and concrete anchors. 0.2.0 to 0.3.0: Added tier-u range guards on shares, frame times, pacing deltas, capture minutes, heap values and counts so impossible values read U; normalized hitches on performance:1 to hitches per minute (hitchesPerMinMax with captureMinutes) and added consecutive frame-to-frame pacing delta (frameDeltaMs against pacingDeltaP95MaxMs); replaced self-reported profilesMeasured and primary duplication on performance:2 with coversTasks over extraProfiles and deviceProfiles; updated coverage:2 to record traceReportedSha alongside owner confirmation and capture conditions; raised example minFrameSamples to 1800 (30 s at 60 Hz). Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1525,9 +1531,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "anchors": {
         "0": "p99 frame time on the primary device exceeded profile frameP99BudgetMs (severe tail spikes).",
         "1": "p95 frame time on the primary device exceeded profile frameP95BudgetMs.",
-        "2": "p95 and p99 met budget, but hitches above hitchThresholdMs exceeded profile hitchesMax.",
-        "3": "p95, p99 and hitch count met budget, but fewer than profile minFrameSamples frames were captured.",
-        "4": "Primary device p95, p99 and hitch count stay inside owner budgets across at least minFrameSamples captured frames.",
+        "2": "p95 and p99 met budget, but hitches per minute above hitchThresholdMs exceeded hitchesPerMinMax or p95 consecutive frame delta exceeded pacingDeltaP95MaxMs.",
+        "3": "p95, p99, hitches per minute and pacing delta met budget, but fewer than profile minFrameSamples frames were captured.",
+        "4": "Primary device p95, p99, hitches per minute and frame-to-frame pacing delta stay inside owner budgets across at least minFrameSamples captured frames.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1543,11 +1549,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "At least one required device profile in requiredProfiles was not measured.",
-        "1": "All required device profiles were measured, but at least one exceeded its p95 budget in extraFrameBudgetsMs.",
-        "2": "Not produced by this computed gate; an over-budget device scores 1 and a missing device scores 0.",
-        "3": "Not produced by this computed gate; measuring every required profile inside its extraFrameBudgetsMs cap earns level 4.",
-        "4": "Every device profile in requiredProfiles was measured and stayed inside its own p95 budget in extraFrameBudgetsMs.",
+        "0": "At least one additional device profile in extraProfiles has no measured frame-p95 row in deviceProfiles.",
+        "1": "Every additional device profile in extraProfiles has a measured row, but at least one exceeded its p95 budget in extraFrameBudgetsMs.",
+        "2": "Not produced by this computed gate; an over-budget device scores 1 and a missing device row scores 0.",
+        "3": "Not produced by this computed gate; measuring every additional profile inside its extraFrameBudgetsMs cap earns level 4.",
+        "4": "Every additional device profile in extraProfiles has a measured row in deviceProfiles and stayed inside its own p95 budget in extraFrameBudgetsMs.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1578,16 +1584,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "coverage:2",
       "pillar": "Coverage",
-      "name": "Captured traces verify the live build and capture conditions",
+      "name": "Capture conditions and build-match confirmation recorded",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Captured traces did not report the same liveSha declared on the pack.",
-        "1": "Not produced by this computed gate; mismatched liveSha scores 0 and missing capture conditions score 2.",
-        "2": "Traces matched liveSha, but capture conditions (capture length, vsync and power mode) were not recorded.",
-        "3": "Not produced by this computed gate; verifying liveSha and recording capture conditions earns level 4.",
-        "4": "Captured traces verified the declared liveSha and recorded capture length, vsync state and power mode.",
+        "0": "The owner reported that captured traces did not match the declared liveSha (identity.traceMatchesLiveSha is false).",
+        "1": "Not produced by this computed gate; mismatched liveSha scores 0 and missing capture conditions score 2 (missing traceReportedSha reads U).",
+        "2": "The trace build string was recorded and matched liveSha, but capture conditions (capture length, vsync state and power mode) were not recorded.",
+        "3": "Not produced by this computed gate; recording traceReportedSha, confirming it matches liveSha, and recording capture conditions earns level 4.",
+        "4": "The trace's reported build string is recorded, the owner confirmed it matches liveSha, and capture length, vsync state and power mode are recorded.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1596,7 +1602,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       }
     }
   ],
-  "hash": "sha256:ed4e49d7916df5b13bb1f7efd7c6567ce6089ca3b0b867d28432d0782e334ad6"
+  "hash": "sha256:03b0de3ebf541de30bb19e958c7349440c197b52e719e78a19600de244a56f38"
 }
 ```
 
@@ -1627,15 +1633,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "frameP95BudgetMs": 16.67,
     "frameP99BudgetMs": 25,
     "hitchThresholdMs": 33.34,
-    "hitchesMax": 1,
-    "minFrameSamples": 60,
-    "requiredProfiles": [
-      "primary",
-      "desktop"
+    "hitchesPerMinMax": 2,
+    "pacingDeltaP95MaxMs": 3,
+    "minFrameSamples": 1800,
+    "extraProfiles": [
+      "desktop",
+      "mid-phone"
     ],
     "extraFrameBudgetsMs": {
-      "primary": 16.67,
-      "desktop": 16.67
+      "desktop": 16.67,
+      "mid-phone": 20
     },
     "knownSeedsMin": 3,
     "heldOutSeedsMin": 1
@@ -1692,11 +1699,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   ],
   "metrics": {
     "opening": {
-      "durationS": [
-        8,
-        9,
-        10
-      ],
+      "durationS": [8, 9, 10],
       "completedShare": 1,
       "artifact": "art-opening",
       "measuredCases": 3
@@ -1724,153 +1727,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "stability": {
       "crashFreeShare": 1,
       "unexplainedErrors": 0,
-      "heapPostCleanupMb": [
-        80,
-        80,
-        79,
-        79,
-        78
-      ],
+      "heapPostCleanupMb": [80, 80, 79, 79, 78],
       "artifact": "art-stability",
       "measuredCases": 5
     },
     "performance": {
-      "primaryFrameMs": [
-        12.45,
-        12.22,
-        12.44,
-        12.66,
-        12.88,
-        13.1,
-        13.32,
-        13.99,
-        13.76,
-        13.98,
-        14.2,
-        14.42,
-        14.64,
-        14.86,
-        15.53,
-        12,
-        12.22,
-        12.44,
-        12.66,
-        12.88,
-        13.1,
-        13.77,
-        13.54,
-        13.76,
-        13.98,
-        14.2,
-        14.42,
-        14.64,
-        15.31,
-        15.08,
-        12,
-        12.22,
-        12.44,
-        12.66,
-        12.88,
-        13.55,
-        13.32,
-        13.54,
-        13.76,
-        13.98,
-        14.2,
-        14.42,
-        15.09,
-        14.86,
-        15.08,
-        12,
-        12.22,
-        12.44,
-        12.66,
-        13.33,
-        13.1,
-        13.32,
-        13.54,
-        13.76,
-        13.98,
-        14.2,
-        14.87,
-        14.64,
-        14.86,
-        15.08,
-        12,
-        12.22,
-        12.44,
-        13.11,
-        12.88,
-        13.1,
-        13.32,
-        13.54,
-        13.76,
-        13.98,
-        14.65,
-        14.42,
-        14.64,
-        14.86,
-        15.08,
-        12,
-        12.22,
-        12.89,
-        12.66,
-        12.88,
-        13.1,
-        13.32,
-        13.54,
-        13.76,
-        14.43,
-        14.2,
-        14.42,
-        14.64,
-        14.86,
-        15.08,
-        12,
-        12.67,
-        12.44,
-        12.66,
-        12.88,
-        13.1,
-        13.32,
-        13.54,
-        14.21,
-        13.98,
-        14.2,
-        14.42,
-        14.64,
-        14.86,
-        15.08,
-        12.45,
-        12.22,
-        12.44,
-        12.66,
-        12.88,
-        13.1,
-        13.32,
-        13.99,
-        13.76,
-        13.98,
-        14.2,
-        14.42,
-        14.64,
-        14.86,
-        15.53
-      ],
-      "profilesMeasured": [
-        "primary",
-        "desktop"
-      ],
+      "primaryFrameMs": [14.5, 14.19, 14.36, 14.53, 14.68, 14.81, 14.91, 14.98, 15.03, 15.04, 15.02, 14.96, 14.88, 14.76, 14.62, 14.45, 14.27, 14.07, 13.86, 13.65, 13.44, 13.24, 13.05, 12.88, 12.73, 12.6, 12.51, 12.44, 12.4, 12.9, 12.42, 12.48, 12.56, 12.67, 12.79, 12.93, 13.08, 13.24, 13.4, 13.55, 13.69, 13.82, 13.93, 14.01, 14.07, 14.1, 14.1, 14.07, 14.01, 13.92, 13.8, 13.66, 13.49, 13.31, 13.12, 12.93, 12.73, 12.54, 12.85, 12.19, 12.04, 11.91, 11.81, 11.74, 11.71, 11.71, 11.74, 11.8, 11.89, 12.01, 12.16, 12.33, 12.51, 12.7, 12.91, 13.11, 13.31, 13.49, 13.67, 13.82, 13.95, 14.06, 14.13, 14.18, 14.19, 14.18, 14.13, 14.56, 13.96, 13.85, 13.71, 13.56, 13.41, 13.25, 13.1, 12.95, 12.82, 12.71, 12.62, 12.55, 12.51, 12.51, 12.53, 12.58, 12.67, 12.78, 12.92, 13.08, 13.26, 13.46, 13.66, 13.87, 14.07, 14.27, 14.46, 14.63, 15.27, 14.89, 14.99, 15.05, 15.08, 15.07, 15.03, 14.97, 14.87, 14.74, 14.59, 14.43, 14.25, 14.06, 13.87, 13.68, 13.49, 13.32, 13.17, 13.04, 12.93, 12.85, 12.8, 12.77, 12.78, 12.82, 12.89, 12.98, 13.1, 13.73, 13.38, 13.53, 13.69, 13.85, 14, 14.14, 14.27, 14.37, 14.44, 14.49, 14.51, 14.5, 14.46, 14.38, 14.28, 14.15, 13.99, 13.81, 13.62, 13.41, 13.2, 12.99, 12.78, 12.58, 12.39, 12.23, 12.09, 11.97, 12.39, 11.84, 11.82, 11.83, 11.87, 11.95, 12.05, 12.18, 12.33, 12.49, 12.67, 12.85, 13.03, 13.2, 13.37, 13.52, 13.65, 13.76, 13.84, 13.9, 13.92, 13.92, 13.88, 13.82, 13.73, 13.61, 13.48, 13.33, 13.17, 13.5, 12.84, 12.68, 12.52, 12.39, 12.27, 12.18, 12.11, 12.08, 12.07, 12.1, 12.16, 12.25, 12.37, 12.52, 12.69, 12.88, 13.08, 13.29, 13.51, 13.72, 13.93, 14.13, 14.31, 14.46, 14.6, 14.7, 14.77, 14.82, 15.33, 14.8, 14.75, 14.67, 14.56, 14.43, 14.28, 14.12, 13.95, 13.78, 13.61, 13.45, 13.3, 13.17, 13.07, 12.98, 12.93, 12.9, 12.9, 12.94, 13, 13.09, 13.2, 13.34, 13.49, 13.66, 13.83, 14.01, 14.18, 14.85, 14.5, 14.63, 14.74, 14.83, 14.89, 14.91, 14.9, 14.86, 14.79, 14.69, 14.56, 14.4, 14.22, 14.03, 13.82, 13.61, 13.39, 13.18, 12.98, 12.79, 12.62, 12.48, 12.36, 12.27, 12.21, 12.18, 12.18, 12.22, 12.78, 12.37, 12.49, 12.62, 12.77, 12.93, 13.09, 13.25, 13.41, 13.55, 13.68, 13.79, 13.87, 13.93, 13.96, 13.96, 13.93, 13.87, 13.78, 13.67, 13.53, 13.37, 13.2, 13.02, 12.83, 12.64, 12.46, 12.3, 12.14, 12.51, 11.9, 11.82, 11.78, 11.76, 11.78, 11.83, 11.91, 12.02, 12.16, 12.32, 12.5, 12.7, 12.9, 13.11, 13.32, 13.53, 13.72, 13.89, 14.05, 14.18, 14.28, 14.35, 14.39, 14.4, 14.38, 14.33, 14.25, 14.15, 14.53, 13.89, 13.74, 13.58, 13.43, 13.27, 13.13, 13, 12.89, 12.8, 12.74, 12.7, 12.7, 12.72, 12.78, 12.87, 12.98, 13.12, 13.28, 13.46, 13.65, 13.84, 14.04, 14.23, 14.42, 14.59, 14.74, 14.87, 14.97, 15.55, 15.09, 15.1, 15.07, 15.01, 14.93, 14.81, 14.67, 14.5, 14.32, 14.13, 13.93, 13.72, 13.52, 13.33, 13.16, 13, 12.87, 12.76, 12.68, 12.63, 12.61, 12.62, 12.66, 12.73, 12.82, 12.93, 13.07, 13.21, 13.87, 13.52, 13.68, 13.83, 13.96, 14.08, 14.17, 14.24, 14.28, 14.3, 14.28, 14.23, 14.15, 14.04, 13.9, 13.74, 13.57, 13.37, 13.17, 12.96, 12.76, 12.56, 12.37, 12.2, 12.05, 11.92, 11.83, 11.76, 11.73, 12.23, 11.76, 11.82, 11.92, 12.04, 12.18, 12.34, 12.52, 12.71, 12.9, 13.09, 13.28, 13.45, 13.61, 13.75, 13.86, 13.94, 14, 14.02, 14.02, 13.99, 13.92, 13.83, 13.72, 13.59, 13.45, 13.29, 13.13, 12.97, 13.32, 12.68, 12.55, 12.45, 12.37, 12.31, 12.29, 12.29, 12.33, 12.4, 12.5, 12.63, 12.78, 12.96, 13.15, 13.35, 13.57, 13.78, 13.99, 14.19, 14.38, 14.55, 14.69, 14.81, 14.9, 14.96, 14.98, 14.97, 14.94, 15.36, 14.77, 14.64, 14.5, 14.34, 14.16, 13.98, 13.8, 13.62, 13.46, 13.3, 13.17, 13.05, 12.97, 12.91, 12.88, 12.88, 12.91, 12.97, 13.06, 13.17, 13.3, 13.45, 13.6, 13.77, 13.94, 14.1, 14.25, 14.39, 15.01, 14.61, 14.68, 14.72, 14.73, 14.71, 14.65, 14.57, 14.45, 14.31, 14.14, 13.96, 13.75, 13.54, 13.33, 13.11, 12.9, 12.7, 12.52, 12.36, 12.22, 12.11, 12.04, 11.99, 11.97, 11.99, 12.04, 12.12, 12.22, 12.85, 12.5, 12.65, 12.82, 12.99, 13.16, 13.32, 13.47, 13.61, 13.72, 13.81, 13.87, 13.9, 13.9, 13.87, 13.81, 13.73, 13.62, 13.48, 13.33, 13.17, 13, 12.82, 12.65, 12.48, 12.32, 12.19, 12.07, 11.98, 12.42, 11.89, 11.89, 11.93, 12, 12.09, 12.22, 12.37, 12.55, 12.74, 12.95, 13.16, 13.37, 13.59, 13.79, 13.98, 14.15, 14.3, 14.43, 14.52, 14.59, 14.62, 14.62, 14.59, 14.53, 14.44, 14.33, 14.2, 14.05, 14.4, 13.74, 13.57, 13.42, 13.27, 13.14, 13.03, 12.94, 12.87, 12.84, 12.84, 12.86, 12.92, 13, 13.11, 13.25, 13.4, 13.57, 13.75, 13.94, 14.13, 14.31, 14.48, 14.63, 14.77, 14.88, 14.96, 15.02, 15.04, 15.53, 14.98, 14.91, 14.8, 14.67, 14.51, 14.33, 14.13, 13.93, 13.72, 13.51, 13.3, 13.11, 12.93, 12.78, 12.64, 12.54, 12.46, 12.41, 12.4, 12.41, 12.46, 12.53, 12.63, 12.75, 12.89, 13.04, 13.19, 13.35, 14, 13.65, 13.78, 13.9, 13.99, 14.06, 14.09, 14.1, 14.08, 14.03, 13.95, 13.84, 13.7, 13.55, 13.37, 13.19, 12.99, 12.79, 12.6, 12.41, 12.24, 12.08, 11.95, 11.84, 11.76, 11.72, 11.7, 11.72, 11.77, 12.36, 11.97, 12.11, 12.27, 12.45, 12.64, 12.84, 13.04, 13.24, 13.44, 13.61, 13.78, 13.91, 14.03, 14.11, 14.17, 14.19, 14.19, 14.15, 14.09, 14, 13.89, 13.75, 13.61, 13.46, 13.3, 13.15, 13, 12.86, 13.24, 12.64, 12.57, 12.52, 12.5, 12.52, 12.56, 12.64, 12.74, 12.87, 13.03, 13.2, 13.39, 13.6, 13.8, 14.01, 14.21, 14.4, 14.57, 14.73, 14.86, 14.96, 15.03, 15.07, 15.08, 15.05, 14.99, 14.9, 14.78, 15.14, 14.48, 14.31, 14.12, 13.93, 13.74, 13.55, 13.37, 13.22, 13.08, 12.96, 12.87, 12.81, 12.78, 12.78, 12.81, 12.87, 12.95, 13.06, 13.19, 13.33, 13.48, 13.64, 13.8, 13.96, 14.1, 14.23, 14.34, 14.42, 14.98, 14.51, 14.51, 14.48, 14.41, 14.32, 14.19, 14.04, 13.87, 13.68, 13.48, 13.27, 13.06, 12.84, 12.64, 12.45, 12.28, 12.13, 12.01, 11.91, 11.85, 11.82, 11.82, 11.86, 11.92, 12.02, 12.14, 12.28, 12.44, 13.11, 12.79, 12.97, 13.15, 13.32, 13.47, 13.61, 13.73, 13.82, 13.88, 13.92, 13.92, 13.9, 13.84, 13.76, 13.65, 13.52, 13.38, 13.22, 13.06, 12.89, 12.73, 12.57, 12.43, 12.31, 12.21, 12.13, 12.09, 12.07, 12.59, 12.14, 12.22, 12.33, 12.47, 12.63, 12.81, 13.01, 13.22, 13.44, 13.65, 13.87, 14.07, 14.25, 14.42, 14.56, 14.67, 14.75, 14.81, 14.83, 14.81, 14.77, 14.7, 14.6, 14.47, 14.33, 14.17, 14.01, 13.83, 14.16, 13.5, 13.35, 13.21, 13.1, 13.01, 12.94, 12.9, 12.9, 12.92, 12.98, 13.06, 13.16, 13.29, 13.44, 13.61, 13.78, 13.95, 14.13, 14.3, 14.45, 14.59, 14.71, 14.8, 14.87, 14.91, 14.91, 14.88, 14.82, 15.22, 14.6, 14.45, 14.28, 14.09, 13.89, 13.68, 13.46, 13.25, 13.04, 12.85, 12.67, 12.52, 12.39, 12.29, 12.22, 12.18, 12.18, 12.2, 12.26, 12.34, 12.45, 12.58, 12.72, 12.88, 13.04, 13.2, 13.36, 13.51, 14.14, 13.76, 13.85, 13.92, 13.96, 13.97, 13.94, 13.89, 13.81, 13.7, 13.57, 13.42, 13.25, 13.08, 12.89, 12.7, 12.52, 12.35, 12.19, 12.05, 11.94, 11.85, 11.79, 11.76, 11.77, 11.81, 11.88, 11.98, 12.11, 12.77, 12.44, 12.63, 12.84, 13.05, 13.26, 13.46, 13.66, 13.84, 14, 14.14, 14.25, 14.33, 14.38, 14.4, 14.39, 14.35, 14.28, 14.19, 14.07, 13.94, 13.79, 13.63, 13.48, 13.32, 13.17, 13.04, 12.92, 12.82, 13.25, 12.71, 12.7, 12.71, 12.76, 12.84, 12.94, 13.07, 13.23, 13.4, 13.58, 13.78, 13.98, 14.17, 14.36, 14.54, 14.7, 14.83, 14.94, 15.03, 15.08, 15.1, 15.08, 15.04, 14.96, 14.85, 14.71, 14.56, 14.38, 14.69, 13.99, 13.79, 13.59, 13.39, 13.21, 13.05, 12.91, 12.79, 12.7, 12.64, 12.61, 12.61, 12.64, 12.7, 12.79, 12.9, 13.02, 13.17, 13.32, 13.47, 13.63, 13.78, 13.92, 14.04, 14.14, 14.22, 14.27, 14.3, 14.79, 14.25, 14.18, 14.08, 13.95, 13.8, 13.62, 13.44, 13.24, 13.03, 12.82, 12.62, 12.43, 12.25, 12.09, 11.96, 11.85, 11.78, 11.73, 11.72, 11.74, 11.8, 11.88, 11.99, 12.13, 12.29, 12.46, 12.65, 12.84, 13.53, 13.22, 13.4, 13.56, 13.7, 13.82, 13.92, 13.98, 14.02, 14.02, 14, 13.95, 13.87, 13.76, 13.64, 13.49, 13.34, 13.18, 13.02, 12.87, 12.72, 12.59, 12.48, 12.39, 12.33, 12.29, 12.29, 12.32, 12.38, 12.97, 12.59, 12.73, 12.9, 13.09, 13.29, 13.5, 13.71, 13.92, 14.13, 14.32, 14.49, 14.65, 14.78, 14.87, 14.94, 14.98, 14.98, 14.95, 14.89, 14.8, 14.68, 14.55, 14.39, 14.22, 14.04, 13.86, 13.68, 13.51, 13.85, 13.21, 13.09, 12.99, 12.92, 12.89, 12.88, 12.9, 12.95, 13.03, 13.13, 13.26, 13.4, 13.55, 13.72, 13.88, 14.05, 14.2, 14.35, 14.47, 14.58, 14.66, 14.71, 14.73, 14.72, 14.67, 14.6, 14.49, 14.36, 14.7, 14.02, 13.82, 13.61, 13.4, 13.18, 12.97, 12.77, 12.58, 12.41, 12.26, 12.15, 12.06, 12, 11.98, 11.98, 12.02, 12.09, 12.19, 12.31, 12.45, 12.6, 12.77, 12.94, 13.11, 13.27, 13.43, 13.57, 13.69, 14.28, 13.85, 13.89, 13.9, 13.88, 13.83, 13.76, 13.65, 13.53, 13.38, 13.22, 13.05, 12.88, 12.7, 12.53, 12.37, 12.23, 12.11, 12.01, 11.94, 11.9, 11.89, 11.91, 11.97, 12.06, 12.18, 12.32, 12.49, 12.68, 13.38, 13.09, 13.31, 13.52, 13.73, 13.92, 14.1, 14.26, 14.39, 14.5, 14.57, 14.61, 14.62, 14.6, 14.55, 14.47, 14.37, 14.24, 14.1, 13.95, 13.79, 13.62, 13.47, 13.31, 13.18, 13.06, 12.96, 12.89, 12.85, 13.33, 12.85, 12.9, 12.97, 13.08, 13.2, 13.35, 13.52, 13.7, 13.88, 14.07, 14.25, 14.43, 14.59, 14.73, 14.85, 14.94, 15, 15.04, 15.04, 15, 14.93, 14.84, 14.71, 14.56, 14.39, 14.2, 14, 13.79, 14.08, 13.37, 13.17, 12.99, 12.82, 12.68, 12.57, 12.48, 12.42, 12.4, 12.4, 12.44, 12.51, 12.6, 12.71, 12.84, 12.99, 13.14, 13.3, 13.46, 13.6, 13.74, 13.86, 13.96, 14.04, 14.08, 14.1, 14.09, 14.05, 14.48, 13.88, 13.75, 13.6, 13.43, 13.25, 13.05, 12.86, 12.66, 12.47, 12.29, 12.13, 11.99, 11.87, 11.78, 11.73, 11.7, 11.71, 11.75, 11.83, 11.93, 12.06, 12.22, 12.39, 12.58, 12.78, 12.98, 13.18, 13.38, 14.06, 13.73, 13.87, 13.99, 14.09, 14.15, 14.19, 14.19, 14.17, 14.11, 14.03, 13.92, 13.8, 13.66, 13.51, 13.35, 13.19, 13.04, 12.9, 12.78, 12.67, 12.59, 12.53, 12.51, 12.51, 12.55, 12.61, 12.71, 12.83, 13.48, 13.15, 13.33, 13.53, 13.74, 13.94, 14.15, 14.34, 14.52, 14.68, 14.82, 14.93, 15.01, 15.06, 15.08, 15.06, 15.01, 14.93, 14.82, 14.69, 14.54, 14.36, 14.18, 13.99, 13.8, 13.61, 13.43, 13.26, 13.12, 13.49, 12.89, 12.82, 12.78, 12.77, 12.79, 12.84, 12.92, 13.02, 13.14, 13.28, 13.43, 13.59, 13.75, 13.91, 14.06, 14.19, 14.31, 14.4, 14.47, 14.5, 14.51, 14.49, 14.44, 14.35, 14.23, 14.09, 13.93, 13.74, 14.05, 13.34, 13.12, 12.91, 12.7, 12.51, 12.33, 12.18, 12.04, 11.94, 11.87, 11.83, 11.82, 11.84, 11.9, 11.98, 12.1, 12.23, 12.39, 12.55, 12.73, 12.91, 13.09, 13.27, 13.43, 13.57, 13.69, 13.79, 13.87, 14.41, 13.92, 13.91, 13.86, 13.79, 13.69, 13.57, 13.43, 13.27, 13.11, 12.94, 12.78, 12.62, 12.47, 12.34, 12.24, 12.15, 12.1, 12.07, 12.08, 12.12, 12.19, 12.29, 12.42, 12.58, 12.75, 12.95, 13.15, 13.37, 14.09, 13.8, 14, 14.19, 14.37, 14.51, 14.64, 14.73, 14.79, 14.82, 14.82, 14.79, 14.72, 14.63, 14.51, 14.38, 14.22, 14.06, 13.89, 13.72, 13.55, 13.4, 13.25, 13.13, 13.03, 12.96, 12.91, 12.9, 12.91, 13.46, 13.03, 13.13, 13.25, 13.39, 13.55, 13.72, 13.9, 14.07, 14.24, 14.4, 14.55, 14.68, 14.78, 14.85, 14.9, 14.91, 14.89, 14.84, 14.76, 14.64, 14.5, 14.34, 14.15, 13.95, 13.74, 13.53, 13.31, 13.11, 13.41, 12.73, 12.57, 12.43, 12.32, 12.24, 12.19, 12.18, 12.19, 12.24, 12.31, 12.41, 12.53, 12.67, 12.83, 12.99, 13.15, 13.31, 13.46, 13.6, 13.72, 13.82, 13.9, 13.95, 13.97, 13.95, 13.91, 13.84, 13.74, 14.12, 13.47, 13.31, 13.13, 12.95, 12.76, 12.58, 12.4, 12.24, 12.09, 11.97, 11.87, 11.8, 11.77, 11.76, 11.79, 11.85, 11.94, 12.07, 12.21, 12.38, 12.57, 12.77, 12.98, 13.19, 13.4, 13.6, 13.78, 13.95, 14.6, 14.22, 14.31, 14.37, 14.4, 14.4, 14.37, 14.31, 14.22, 14.11, 13.98, 13.84, 13.68, 13.53, 13.37, 13.22, 13.08, 12.96, 12.85, 12.77, 12.72, 12.7, 12.7, 12.74, 12.81, 12.91, 13.03, 13.18, 13.34, 14.02, 13.72, 13.91, 14.11, 14.3, 14.48, 14.65, 14.79, 14.91, 15, 15.07, 15.09, 15.09, 15.05, 14.99, 14.89, 14.76, 14.61, 14.44, 14.25, 14.05, 13.85, 13.65, 13.45, 13.27, 13.1, 12.95, 12.82, 12.72, 13.15, 12.61, 12.61, 12.63, 12.68, 12.76, 12.86, 12.98, 13.12, 13.27, 13.42, 13.58, 13.73, 13.88, 14, 14.11, 14.2, 14.26, 14.29, 14.29, 14.26, 14.2, 14.11, 13.99, 13.85, 13.68, 13.5, 13.3, 13.1, 13.39, 12.69, 12.49, 12.31, 12.14, 12, 11.89, 11.8, 11.74, 11.72, 11.73, 11.78, 11.85, 11.96, 12.09, 12.24, 12.41, 12.59, 12.78, 12.97, 13.16, 13.34, 13.51, 13.66, 13.79, 13.89, 13.97, 14.01, 14.03, 14.51, 13.97, 13.89, 13.8, 13.68, 13.54, 13.39, 13.23, 13.07, 12.92, 12.77, 12.63, 12.51, 12.41, 12.34, 12.3, 12.29, 12.3, 12.35, 12.43, 12.54, 12.68, 12.84, 13.03, 13.22, 13.43, 13.64, 13.86, 14.06, 14.76, 14.44, 14.6, 14.74, 14.85, 14.92, 14.97, 14.98, 14.96, 14.91, 14.83, 14.72, 14.59, 14.44, 14.27, 14.1, 13.92, 13.74, 13.56, 13.4, 13.25, 13.12, 13.02, 12.94, 12.89, 12.88, 12.89, 12.93, 13, 13.59, 13.21, 13.35, 13.5, 13.66, 13.83, 14, 14.16, 14.3, 14.44, 14.55, 14.64, 14.7, 14.73, 14.72, 14.69, 14.62, 14.53, 14.4, 14.25, 14.08, 13.88, 13.68, 13.47, 13.25, 13.03, 12.83, 12.64, 12.46, 12.81, 12.18],
+      "frameDeltaMs": [0.31, 0.17, 0.17, 0.15, 0.13, 0.1, 0.07, 0.05, 0.01, 0.02, 0.06, 0.08, 0.12, 0.14, 0.17, 0.18, 0.2, 0.21, 0.21, 0.21, 0.2, 0.19, 0.17, 0.15, 0.13, 0.09, 0.07, 0.04, 0.5, 0.48, 0.06, 0.08, 0.11, 0.12, 0.14, 0.15, 0.16, 0.16, 0.15, 0.14, 0.13, 0.11, 0.08, 0.06, 0.03, 0, 0.03, 0.06, 0.09, 0.12, 0.14, 0.17, 0.18, 0.19, 0.19, 0.2, 0.19, 0.31, 0.66, 0.15, 0.13, 0.1, 0.07, 0.03, 0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.17, 0.18, 0.19, 0.21, 0.2, 0.2, 0.18, 0.18, 0.15, 0.13, 0.11, 0.07, 0.05, 0.01, 0.01, 0.05, 0.43, 0.6, 0.11, 0.14, 0.15, 0.15, 0.16, 0.15, 0.15, 0.13, 0.11, 0.09, 0.07, 0.04, 0, 0.02, 0.05, 0.09, 0.11, 0.14, 0.16, 0.18, 0.2, 0.2, 0.21, 0.2, 0.2, 0.19, 0.17, 0.64, 0.38, 0.1, 0.06, 0.03, 0.01, 0.04, 0.06, 0.1, 0.13, 0.15, 0.16, 0.18, 0.19, 0.19, 0.19, 0.19, 0.17, 0.15, 0.13, 0.11, 0.08, 0.05, 0.03, 0.01, 0.04, 0.07, 0.09, 0.12, 0.63, 0.35, 0.15, 0.16, 0.16, 0.15, 0.14, 0.13, 0.1, 0.07, 0.05, 0.02, 0.01, 0.04, 0.08, 0.1, 0.13, 0.16, 0.18, 0.19, 0.21, 0.21, 0.21, 0.21, 0.2, 0.19, 0.16, 0.14, 0.12, 0.42, 0.55, 0.02, 0.01, 0.04, 0.08, 0.1, 0.13, 0.15, 0.16, 0.18, 0.18, 0.18, 0.17, 0.17, 0.15, 0.13, 0.11, 0.08, 0.06, 0.02, 0, 0.04, 0.06, 0.09, 0.12, 0.13, 0.15, 0.16, 0.33, 0.66, 0.16, 0.16, 0.13, 0.12, 0.09, 0.07, 0.03, 0.01, 0.03, 0.06, 0.09, 0.12, 0.15, 0.17, 0.19, 0.2, 0.21, 0.22, 0.21, 0.21, 0.2, 0.18, 0.15, 0.14, 0.1, 0.07, 0.05, 0.51, 0.53, 0.05, 0.08, 0.11, 0.13, 0.15, 0.16, 0.17, 0.17, 0.17, 0.16, 0.15, 0.13, 0.1, 0.09, 0.05, 0.03, 0, 0.04, 0.06, 0.09, 0.11, 0.14, 0.15, 0.17, 0.17, 0.18, 0.17, 0.67, 0.35, 0.13, 0.11, 0.09, 0.06, 0.02, 0.01, 0.04, 0.07, 0.1, 0.13, 0.16, 0.18, 0.19, 0.21, 0.21, 0.22, 0.21, 0.2, 0.19, 0.17, 0.14, 0.12, 0.09, 0.06, 0.03, 0, 0.04, 0.56, 0.41, 0.12, 0.13, 0.15, 0.16, 0.16, 0.16, 0.16, 0.14, 0.13, 0.11, 0.08, 0.06, 0.03, 0, 0.03, 0.06, 0.09, 0.11, 0.14, 0.16, 0.17, 0.18, 0.19, 0.19, 0.18, 0.16, 0.16, 0.37, 0.61, 0.08, 0.04, 0.02, 0.02, 0.05, 0.08, 0.11, 0.14, 0.16, 0.18, 0.2, 0.2, 0.21, 0.21, 0.21, 0.19, 0.17, 0.16, 0.13, 0.1, 0.07, 0.04, 0.01, 0.02, 0.05, 0.08, 0.1, 0.38, 0.64, 0.15, 0.16, 0.15, 0.16, 0.14, 0.13, 0.11, 0.09, 0.06, 0.04, 0, 0.02, 0.06, 0.09, 0.11, 0.14, 0.16, 0.18, 0.19, 0.19, 0.2, 0.19, 0.19, 0.17, 0.15, 0.13, 0.1, 0.58, 0.46, 0.01, 0.03, 0.06, 0.08, 0.12, 0.14, 0.17, 0.18, 0.19, 0.2, 0.21, 0.2, 0.19, 0.17, 0.16, 0.13, 0.11, 0.08, 0.05, 0.02, 0.01, 0.04, 0.07, 0.09, 0.11, 0.14, 0.14, 0.66, 0.35, 0.16, 0.15, 0.13, 0.12, 0.09, 0.07, 0.04, 0.02, 0.02, 0.05, 0.08, 0.11, 0.14, 0.16, 0.17, 0.2, 0.2, 0.21, 0.2, 0.2, 0.19, 0.17, 0.15, 0.13, 0.09, 0.07, 0.03, 0.5, 0.47, 0.06, 0.1, 0.12, 0.14, 0.16, 0.18, 0.19, 0.19, 0.19, 0.19, 0.17, 0.16, 0.14, 0.11, 0.08, 0.06, 0.02, 0, 0.03, 0.07, 0.09, 0.11, 0.13, 0.14, 0.16, 0.16, 0.16, 0.35, 0.64, 0.13, 0.1, 0.08, 0.06, 0.02, 0, 0.04, 0.07, 0.1, 0.13, 0.15, 0.18, 0.19, 0.2, 0.22, 0.21, 0.21, 0.2, 0.19, 0.17, 0.14, 0.12, 0.09, 0.06, 0.02, 0.01, 0.03, 0.42, 0.59, 0.13, 0.14, 0.16, 0.18, 0.18, 0.18, 0.18, 0.16, 0.16, 0.13, 0.12, 0.08, 0.06, 0.03, 0, 0.03, 0.06, 0.09, 0.11, 0.13, 0.15, 0.15, 0.17, 0.17, 0.16, 0.15, 0.14, 0.62, 0.4, 0.07, 0.04, 0.01, 0.02, 0.06, 0.08, 0.12, 0.14, 0.17, 0.18, 0.21, 0.21, 0.21, 0.22, 0.21, 0.2, 0.18, 0.16, 0.14, 0.11, 0.07, 0.05, 0.02, 0.02, 0.05, 0.08, 0.1, 0.63, 0.35, 0.15, 0.17, 0.17, 0.17, 0.16, 0.15, 0.14, 0.11, 0.09, 0.06, 0.03, 0, 0.03, 0.06, 0.08, 0.11, 0.14, 0.15, 0.16, 0.17, 0.18, 0.17, 0.17, 0.16, 0.13, 0.12, 0.09, 0.44, 0.53, 0, 0.04, 0.07, 0.09, 0.13, 0.15, 0.18, 0.19, 0.21, 0.21, 0.21, 0.22, 0.2, 0.19, 0.17, 0.15, 0.13, 0.09, 0.07, 0.03, 0, 0.03, 0.06, 0.09, 0.11, 0.13, 0.15, 0.35, 0.66, 0.17, 0.15, 0.15, 0.13, 0.11, 0.09, 0.07, 0.03, 0, 0.02, 0.06, 0.08, 0.11, 0.14, 0.15, 0.17, 0.18, 0.19, 0.19, 0.18, 0.17, 0.15, 0.14, 0.11, 0.08, 0.06, 0.02, 0.49, 0.55, 0.07, 0.11, 0.13, 0.16, 0.18, 0.2, 0.2, 0.21, 0.21, 0.21, 0.19, 0.18, 0.15, 0.14, 0.1, 0.08, 0.05, 0.01, 0.01, 0.05, 0.07, 0.1, 0.12, 0.14, 0.15, 0.15, 0.16, 0.65, 0.35, 0.13, 0.12, 0.09, 0.07, 0.03, 0.01, 0.02, 0.05, 0.08, 0.11, 0.14, 0.15, 0.18, 0.18, 0.2, 0.2, 0.19, 0.19, 0.17, 0.16, 0.13, 0.11, 0.08, 0.04, 0.02, 0.02, 0.05, 0.59, 0.39, 0.14, 0.16, 0.18, 0.19, 0.2, 0.2, 0.2, 0.2, 0.17, 0.17, 0.13, 0.12, 0.08, 0.06, 0.02, 0, 0.04, 0.06, 0.09, 0.11, 0.14, 0.14, 0.15, 0.16, 0.15, 0.15, 0.14, 0.38, 0.6, 0.07, 0.05, 0.02, 0.02, 0.04, 0.08, 0.1, 0.13, 0.16, 0.17, 0.19, 0.21, 0.2, 0.21, 0.2, 0.19, 0.17, 0.16, 0.13, 0.1, 0.07, 0.04, 0.01, 0.03, 0.06, 0.09, 0.12, 0.36, 0.66, 0.17, 0.19, 0.19, 0.19, 0.19, 0.18, 0.15, 0.14, 0.12, 0.09, 0.06, 0.03, 0, 0.03, 0.06, 0.08, 0.11, 0.13, 0.14, 0.15, 0.16, 0.16, 0.16, 0.14, 0.13, 0.11, 0.08, 0.56, 0.47, 0, 0.03, 0.07, 0.09, 0.13, 0.15, 0.17, 0.19, 0.2, 0.21, 0.21, 0.22, 0.2, 0.19, 0.17, 0.15, 0.12, 0.1, 0.06, 0.03, 0, 0.04, 0.06, 0.1, 0.12, 0.14, 0.16, 0.67, 0.32, 0.18, 0.18, 0.17, 0.15, 0.14, 0.12, 0.09, 0.06, 0.04, 0, 0.02, 0.06, 0.08, 0.11, 0.13, 0.14, 0.16, 0.16, 0.17, 0.16, 0.16, 0.14, 0.12, 0.1, 0.08, 0.04, 0.02, 0.52, 0.45, 0.08, 0.11, 0.14, 0.16, 0.18, 0.2, 0.21, 0.22, 0.21, 0.22, 0.2, 0.18, 0.17, 0.14, 0.11, 0.08, 0.06, 0.02, 0.02, 0.04, 0.07, 0.1, 0.13, 0.14, 0.16, 0.16, 0.18, 0.33, 0.66, 0.15, 0.14, 0.11, 0.09, 0.07, 0.04, 0, 0.02, 0.06, 0.08, 0.1, 0.13, 0.15, 0.17, 0.17, 0.17, 0.18, 0.17, 0.15, 0.14, 0.12, 0.09, 0.07, 0.04, 0, 0.03, 0.06, 0.4, 0.62, 0.15, 0.17, 0.19, 0.2, 0.21, 0.22, 0.21, 0.21, 0.19, 0.18, 0.15, 0.13, 0.1, 0.07, 0.04, 0, 0.02, 0.06, 0.08, 0.11, 0.13, 0.14, 0.16, 0.16, 0.16, 0.16, 0.15, 0.63, 0.38, 0.09, 0.07, 0.04, 0.01, 0.03, 0.05, 0.08, 0.11, 0.13, 0.15, 0.17, 0.17, 0.19, 0.19, 0.18, 0.17, 0.16, 0.14, 0.11, 0.09, 0.06, 0.03, 0.01, 0.04, 0.07, 0.1, 0.13, 0.66, 0.33, 0.19, 0.21, 0.21, 0.21, 0.2, 0.2, 0.18, 0.16, 0.14, 0.11, 0.08, 0.05, 0.02, 0.01, 0.04, 0.07, 0.09, 0.12, 0.13, 0.15, 0.16, 0.15, 0.16, 0.15, 0.13, 0.12, 0.1, 0.43, 0.54, 0.01, 0.01, 0.05, 0.08, 0.1, 0.13, 0.16, 0.17, 0.18, 0.2, 0.2, 0.19, 0.19, 0.18, 0.16, 0.13, 0.11, 0.09, 0.05, 0.02, 0.02, 0.04, 0.08, 0.11, 0.14, 0.15, 0.18, 0.31, 0.7, 0.2, 0.2, 0.2, 0.18, 0.16, 0.14, 0.12, 0.09, 0.06, 0.03, 0, 0.03, 0.06, 0.09, 0.11, 0.12, 0.15, 0.15, 0.15, 0.16, 0.15, 0.14, 0.12, 0.1, 0.08, 0.05, 0.03, 0.49, 0.54, 0.07, 0.1, 0.13, 0.15, 0.18, 0.18, 0.2, 0.21, 0.21, 0.2, 0.19, 0.18, 0.16, 0.13, 0.11, 0.07, 0.05, 0.01, 0.02, 0.06, 0.08, 0.11, 0.14, 0.16, 0.17, 0.19, 0.19, 0.69, 0.31, 0.18, 0.16, 0.14, 0.12, 0.1, 0.06, 0.04, 0, 0.02, 0.05, 0.08, 0.11, 0.12, 0.15, 0.15, 0.16, 0.16, 0.15, 0.15, 0.13, 0.11, 0.09, 0.06, 0.04, 0, 0.03, 0.06, 0.59, 0.38, 0.14, 0.17, 0.19, 0.2, 0.21, 0.21, 0.21, 0.21, 0.19, 0.17, 0.16, 0.13, 0.09, 0.07, 0.04, 0, 0.03, 0.06, 0.09, 0.12, 0.13, 0.16, 0.17, 0.18, 0.18, 0.18, 0.17, 0.34, 0.64, 0.12, 0.1, 0.07, 0.03, 0.01, 0.02, 0.05, 0.08, 0.1, 0.13, 0.14, 0.15, 0.17, 0.16, 0.17, 0.15, 0.15, 0.12, 0.11, 0.08, 0.05, 0.02, 0.01, 0.05, 0.07, 0.11, 0.13, 0.34, 0.68, 0.2, 0.21, 0.21, 0.22, 0.21, 0.2, 0.19, 0.17, 0.15, 0.11, 0.09, 0.06, 0.02, 0, 0.04, 0.07, 0.1, 0.12, 0.14, 0.15, 0.17, 0.17, 0.17, 0.16, 0.16, 0.14, 0.12, 0.59, 0.43, 0.04, 0.01, 0.02, 0.05, 0.07, 0.11, 0.12, 0.15, 0.16, 0.17, 0.17, 0.18, 0.17, 0.16, 0.14, 0.12, 0.1, 0.07, 0.04, 0.01, 0.02, 0.06, 0.09, 0.12, 0.14, 0.17, 0.19, 0.7, 0.29, 0.22, 0.21, 0.21, 0.19, 0.18, 0.16, 0.13, 0.11, 0.07, 0.04, 0.01, 0.02, 0.05, 0.08, 0.1, 0.13, 0.14, 0.15, 0.16, 0.17, 0.15, 0.16, 0.13, 0.12, 0.1, 0.07, 0.04, 0.48, 0.48, 0.05, 0.07, 0.11, 0.12, 0.15, 0.17, 0.18, 0.18, 0.19, 0.18, 0.18, 0.16, 0.14, 0.12, 0.09, 0.06, 0.04, 0, 0.04, 0.07, 0.09, 0.13, 0.15, 0.17, 0.19, 0.2, 0.21, 0.29, 0.71, 0.2, 0.18, 0.17, 0.14, 0.11, 0.09, 0.06, 0.02, 0, 0.04, 0.07, 0.09, 0.11, 0.13, 0.15, 0.15, 0.16, 0.16, 0.14, 0.14, 0.12, 0.1, 0.08, 0.04, 0.02, 0.01, 0.04, 0.43, 0.6, 0.13, 0.15, 0.17, 0.18, 0.2, 0.19, 0.2, 0.19, 0.18, 0.16, 0.14, 0.12, 0.09, 0.05, 0.03, 0.01, 0.04, 0.08, 0.1, 0.13, 0.16, 0.17, 0.19, 0.2, 0.2, 0.2, 0.2, 0.68, 0.33, 0.14, 0.12, 0.1, 0.06, 0.04, 0, 0.02, 0.06, 0.08, 0.11, 0.12, 0.14, 0.15, 0.16, 0.16, 0.15, 0.14, 0.12, 0.11, 0.08, 0.06, 0.02, 0, 0.04, 0.06, 0.1, 0.12, 0.65, 0.33, 0.18, 0.2, 0.21, 0.2, 0.21, 0.19, 0.18, 0.16, 0.14, 0.11, 0.08, 0.05, 0.02, 0.02, 0.05, 0.08, 0.11, 0.13, 0.15, 0.18, 0.18, 0.19, 0.19, 0.19, 0.18, 0.17, 0.14, 0.37, 0.6, 0.07, 0.04, 0.01, 0.02, 0.05, 0.08, 0.1, 0.12, 0.14, 0.15, 0.16, 0.16, 0.16, 0.15, 0.13, 0.12, 0.09, 0.07, 0.03, 0.01, 0.02, 0.05, 0.09, 0.12, 0.14, 0.16, 0.19, 0.31, 0.71, 0.22, 0.21, 0.21, 0.19, 0.18, 0.15, 0.14, 0.1, 0.07, 0.04, 0.01, 0.02, 0.06, 0.08, 0.12, 0.13, 0.16, 0.16, 0.18, 0.18, 0.18, 0.18, 0.16, 0.14, 0.12, 0.1, 0.08, 0.54, 0.49, 0.01, 0.05, 0.07, 0.1, 0.12, 0.14, 0.16, 0.16, 0.17, 0.16, 0.16, 0.15, 0.13, 0.1, 0.09, 0.05, 0.03, 0.01, 0.04, 0.07, 0.1, 0.13, 0.16, 0.17, 0.2, 0.2, 0.22, 0.72, 0.29, 0.2, 0.19, 0.18, 0.14, 0.13, 0.09, 0.06, 0.03, 0, 0.03, 0.07, 0.09, 0.12, 0.13, 0.16, 0.16, 0.17, 0.17, 0.17, 0.15, 0.15, 0.12, 0.1, 0.07, 0.05, 0.01, 0.01, 0.55, 0.43, 0.1, 0.12, 0.14, 0.16, 0.17, 0.18, 0.17, 0.17, 0.16, 0.15, 0.13, 0.1, 0.07, 0.05, 0.01, 0.02, 0.05, 0.08, 0.12, 0.14, 0.16, 0.19, 0.2, 0.21, 0.21, 0.22, 0.2, 0.3, 0.68, 0.16, 0.14, 0.11, 0.08, 0.05, 0.01, 0.01, 0.05, 0.07, 0.1, 0.12, 0.14, 0.16, 0.16, 0.16, 0.16, 0.15, 0.14, 0.12, 0.1, 0.08, 0.05, 0.02, 0.02, 0.04, 0.07, 0.1, 0.38, 0.65, 0.16, 0.18, 0.18, 0.19, 0.18, 0.18, 0.16, 0.15, 0.12, 0.1, 0.07, 0.03, 0.01, 0.03, 0.06, 0.09, 0.13, 0.14, 0.17, 0.19, 0.2, 0.21, 0.21, 0.21, 0.2, 0.18, 0.17, 0.65, 0.38, 0.09, 0.06, 0.03, 0, 0.03, 0.06, 0.09, 0.11, 0.13, 0.14, 0.16, 0.15, 0.16, 0.15, 0.14, 0.12, 0.11, 0.08, 0.05, 0.02, 0, 0.04, 0.07, 0.1, 0.12, 0.15, 0.16, 0.68, 0.3, 0.19, 0.2, 0.19, 0.18, 0.17, 0.14, 0.12, 0.09, 0.07, 0.02, 0, 0.04, 0.06, 0.1, 0.13, 0.15, 0.17, 0.19, 0.2, 0.2, 0.2, 0.2, 0.18, 0.17, 0.15, 0.13, 0.1, 0.43, 0.54, 0, 0.02, 0.05, 0.08, 0.1, 0.12, 0.14, 0.15, 0.15, 0.16, 0.15, 0.15, 0.12, 0.11, 0.09, 0.06, 0.03, 0, 0.03, 0.06, 0.09, 0.12, 0.14, 0.17, 0.18, 0.2, 0.2, 0.29, 0.7, 0.2, 0.18, 0.17, 0.14, 0.11, 0.09, 0.06, 0.02, 0.01, 0.05, 0.07, 0.11, 0.13, 0.15, 0.17, 0.18, 0.19, 0.19, 0.19, 0.18, 0.17, 0.15, 0.13, 0.1, 0.08, 0.04, 0.02, 0.48, 0.54, 0.08, 0.09, 0.12, 0.14, 0.15, 0.16, 0.16, 0.15, 0.15, 0.14, 0.12, 0.1, 0.07, 0.04, 0.01, 0.01, 0.05, 0.08, 0.11, 0.14, 0.16, 0.19, 0.19, 0.21, 0.21, 0.22, 0.2, 0.7, 0.32, 0.16, 0.14, 0.11, 0.07, 0.05, 0.01, 0.02, 0.05, 0.08, 0.11, 0.13, 0.15, 0.17, 0.17, 0.18, 0.18, 0.18, 0.16, 0.15, 0.13, 0.1, 0.08, 0.05, 0.01, 0.01, 0.04, 0.07, 0.59, 0.38, 0.14, 0.15, 0.16, 0.17, 0.17, 0.16, 0.14, 0.14, 0.11, 0.09, 0.06, 0.03, 0.01, 0.03, 0.07, 0.09, 0.13, 0.15, 0.17, 0.2, 0.2, 0.21, 0.22, 0.22, 0.2, 0.19, 0.18, 0.35, 0.63],
+      "captureMinutes": 0.5,
       "deviceProfiles": [
-        {
-          "caseId": "dev-primary",
-          "device": "primary",
-          "p95Ms": 15.2
-        },
         {
           "caseId": "dev-desktop",
           "device": "desktop",
+          "task": "frame-p95",
           "p95Ms": 13.8
+        },
+        {
+          "caseId": "dev-mid-phone",
+          "device": "mid-phone",
+          "task": "frame-p95",
+          "p95Ms": 17.6
         }
       ],
       "artifact": "art-performance",
@@ -1887,6 +1763,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "measuredCases": 3
     },
     "identity": {
+      "traceReportedSha": "example-live-sha",
       "traceMatchesLiveSha": true,
       "captureConditionsRecorded": true,
       "artifact": "art-identity",
@@ -2157,6 +2034,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    }
   },
   {
+   "id": "performance:1#empty-performance.frameDeltaMs",
+   "line": "performance:1",
+   "expect": "U",
+   "set": {
+    "metrics.performance.frameDeltaMs": []
+   }
+  },
+  {
    "id": "performance:1#empty-performance.measuredCases",
    "line": "performance:1",
    "expect": "U",
@@ -2171,9 +2056,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "areas": [],
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
      14,
      14,
      14,
@@ -2269,7 +2151,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      14,
      14,
      14,
-     30,
+     14,
+     14,
+     14,
+     30.5,
      31
     ]
    }
@@ -2281,66 +2166,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "areas": [],
    "set": {
     "metrics.performance.primaryFrameMs": [
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2
     ]
    }
   },
@@ -2351,15 +2196,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "areas": [],
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
      13,
      13,
      13,
@@ -2565,6 +2401,36 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    }
   },
   {
+   "id": "performance:1#neg4",
+   "line": "performance:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.performance.frameDeltaMs": [
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5
+    ]
+   }
+  },
+  {
    "id": "performance:1#missing",
    "line": "performance:1",
    "expect": "U",
@@ -2572,14 +2438,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "del": [
     "metrics.performance.primaryFrameMs"
    ]
-  },
-  {
-   "id": "performance:2#empty-performance.profilesMeasured",
-   "line": "performance:2",
-   "expect": "U",
-   "set": {
-    "metrics.performance.profilesMeasured": []
-   }
   },
   {
    "id": "performance:2#empty-performance.deviceProfiles",
@@ -2603,8 +2461,13 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.performance.profilesMeasured": [
-     "primary"
+    "metrics.performance.deviceProfiles": [
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "p95Ms": 18.4
+     }
     ]
    }
   },
@@ -2616,14 +2479,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.performance.deviceProfiles": [
      {
-      "caseId": "dev-primary",
-      "device": "primary",
-      "p95Ms": 15.2
-     },
-     {
       "caseId": "dev-desktop",
       "device": "desktop",
+      "task": "frame-p95",
       "p95Ms": 22.5
+     },
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "p95Ms": 18.4
      }
     ]
    }
@@ -2718,6 +2583,34 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ]
   },
   {
+   "id": "journeys:1#share-negative",
+   "expect": "U",
+   "set": {
+    "metrics.opening.completedShare": -0.1
+   },
+   "line": "journeys:1"
+  },
+  {
+   "id": "journeys:1#share-over-one",
+   "expect": "U",
+   "set": {
+    "metrics.opening.completedShare": 1.5
+   },
+   "line": "journeys:1"
+  },
+  {
+   "id": "journeys:1#duration-nonpositive",
+   "expect": "U",
+   "set": {
+    "metrics.opening.durationS": [
+     0,
+     8,
+     9
+    ]
+   },
+   "line": "journeys:1"
+  },
+  {
    "id": "journeys:1#floor-zero",
    "expect": 0,
    "set": {
@@ -2745,6 +2638,92 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "journeys:1"
   },
   {
+   "id": "journeys:2#share-negative",
+   "expect": "U",
+   "set": {
+    "metrics.core.completedShare": -0.2
+   },
+   "line": "journeys:2"
+  },
+  {
+   "id": "journeys:2#share-over-one",
+   "expect": "U",
+   "set": {
+    "metrics.core.completedShare": 2
+   },
+   "line": "journeys:2"
+  },
+  {
+   "id": "scenarios:1#neg-missingTrace",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.missingTrace": -1
+   },
+   "line": "scenarios:1"
+  },
+  {
+   "id": "scenarios:1#neg-planned",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.planned": -1
+   },
+   "line": "scenarios:1"
+  },
+  {
+   "id": "scenarios:2#neg-failedUnrecorded",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.failedUnrecorded": -1
+   },
+   "line": "scenarios:2"
+  },
+  {
+   "id": "scenarios:2#neg-unexplainedFails",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.unexplainedFails": -1
+   },
+   "line": "scenarios:2"
+  },
+  {
+   "id": "stability:1#share-negative",
+   "expect": "U",
+   "set": {
+    "metrics.stability.crashFreeShare": -0.1
+   },
+   "line": "stability:1"
+  },
+  {
+   "id": "stability:1#share-over-one",
+   "expect": "U",
+   "set": {
+    "metrics.stability.crashFreeShare": 42
+   },
+   "line": "stability:1"
+  },
+  {
+   "id": "stability:1#neg-errors",
+   "expect": "U",
+   "set": {
+    "metrics.stability.unexplainedErrors": -1
+   },
+   "line": "stability:1"
+  },
+  {
+   "id": "stability:2#neg-heap",
+   "expect": "U",
+   "set": {
+    "metrics.stability.heapPostCleanupMb": [
+     -5,
+     80,
+     80,
+     79,
+     78
+    ]
+   },
+   "line": "stability:2"
+  },
+  {
    "id": "stability:2#few-sessions-cap3",
    "expect": 3,
    "set": {
@@ -2758,13 +2737,43 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "stability:2"
   },
   {
+   "id": "performance:1#neg-frame",
+   "expect": "U",
+   "set": {
+    "metrics.performance.primaryFrameMs": [
+     -1,
+     12,
+     13,
+     14
+    ]
+   },
+   "line": "performance:1"
+  },
+  {
+   "id": "performance:1#neg-delta",
+   "expect": "U",
+   "set": {
+    "metrics.performance.frameDeltaMs": [
+     -0.5,
+     0.2,
+     0.3
+    ]
+   },
+   "line": "performance:1"
+  },
+  {
+   "id": "performance:1#nonpos-minutes",
+   "expect": "U",
+   "set": {
+    "metrics.performance.captureMinutes": -0.5
+   },
+   "line": "performance:1"
+  },
+  {
    "id": "performance:1#p99-spike-zero",
    "expect": 0,
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
      14,
      14,
      14,
@@ -2860,26 +2869,20 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      14,
      14,
      14,
-     30,
+     14,
+     14,
+     14,
+     30.5,
      31
     ]
    },
    "line": "performance:1"
   },
   {
-   "id": "performance:1#hitches-cap2",
+   "id": "performance:1#hitches-per-min-cap2",
    "expect": 2,
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
      13,
      13,
      13,
@@ -3086,6 +3089,35 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "performance:1"
   },
   {
+   "id": "performance:1#pacing-delta-cap2",
+   "expect": 2,
+   "set": {
+    "metrics.performance.frameDeltaMs": [
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5
+    ]
+   },
+   "line": "performance:1"
+  },
+  {
    "id": "performance:1#few-frames-cap3",
    "expect": 3,
    "set": {
@@ -3100,12 +3132,51 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "performance:1"
   },
   {
+   "id": "performance:2#missing-device-row-zero",
+   "expect": 0,
+   "set": {
+    "metrics.performance.deviceProfiles": [
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "p95Ms": 18.4
+     }
+    ]
+   },
+   "line": "performance:2"
+  },
+  {
+   "id": "coverage:1#neg-known",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.knownSeedsRun": -1
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#neg-heldout",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.heldOutSeedsRun": -1
+   },
+   "line": "coverage:1"
+  },
+  {
    "id": "coverage:1#heldout-cap3",
    "expect": 3,
    "set": {
     "metrics.coverage.heldOutSeedsRun": 0
    },
    "line": "coverage:1"
+  },
+  {
+   "id": "coverage:2#missing-trace-sha",
+   "expect": "U",
+   "set": {
+    "metrics.identity.traceReportedSha": ""
+   },
+   "line": "coverage:2"
   }
  ]
 }

@@ -1,7 +1,14 @@
 {
+  "artifact": "safety-audit",
   "uploads": 0,
   "playerNamesInMetadata": 0,
   "clipListValid": true,
-  "audioLoudnessOutOfRange": 0,
+  "loudnessLufs": [
+    -14.2,
+    -13.8,
+    -14.5,
+    -15,
+    -13.6
+  ],
   "measuredCases": 5
 }

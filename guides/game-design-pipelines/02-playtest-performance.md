@@ -21,7 +21,7 @@ Template folder: [templates/02-playtest-performance](../../templates/02-playtest
 ## Handoffs
 
 - **Takes from:** The owner's profile and captures, plus optional `feel-findings`, `loop-report`, and `hud-capture-set`.
-- **Hands to:** Templates that read an `evidence-pack`; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. The human reviews every draft.
+- **Hands to:** This template's own lens (`evidence-pack`; other templates need a pack built for their own lens); Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. The human reviews every draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process

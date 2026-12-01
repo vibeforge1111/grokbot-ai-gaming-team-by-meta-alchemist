@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "cohort": "casual-farmer",
+  "seed": "farm-seed-01",
+  "repetitions": 40,
+  "estimateDays": 12
+}

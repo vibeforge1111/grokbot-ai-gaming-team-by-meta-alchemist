@@ -256,6 +256,14 @@
    }
   },
   {
+   "id": "performance:1#empty-performance.frameDeltaMs",
+   "line": "performance:1",
+   "expect": "U",
+   "set": {
+    "metrics.performance.frameDeltaMs": []
+   }
+  },
+  {
    "id": "performance:1#empty-performance.measuredCases",
    "line": "performance:1",
    "expect": "U",
@@ -270,9 +278,6 @@
    "areas": [],
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
      14,
      14,
      14,
@@ -368,7 +373,10 @@
      14,
      14,
      14,
-     30,
+     14,
+     14,
+     14,
+     30.5,
      31
     ]
    }
@@ -380,66 +388,26 @@
    "areas": [],
    "set": {
     "metrics.performance.primaryFrameMs": [
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18,
-     18
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2,
+     18.2
     ]
    }
   },
@@ -450,15 +418,6 @@
    "areas": [],
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
      13,
      13,
      13,
@@ -664,6 +623,36 @@
    }
   },
   {
+   "id": "performance:1#neg4",
+   "line": "performance:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.performance.frameDeltaMs": [
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5
+    ]
+   }
+  },
+  {
    "id": "performance:1#missing",
    "line": "performance:1",
    "expect": "U",
@@ -671,14 +660,6 @@
    "del": [
     "metrics.performance.primaryFrameMs"
    ]
-  },
-  {
-   "id": "performance:2#empty-performance.profilesMeasured",
-   "line": "performance:2",
-   "expect": "U",
-   "set": {
-    "metrics.performance.profilesMeasured": []
-   }
   },
   {
    "id": "performance:2#empty-performance.deviceProfiles",
@@ -702,8 +683,13 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.performance.profilesMeasured": [
-     "primary"
+    "metrics.performance.deviceProfiles": [
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "p95Ms": 18.4
+     }
     ]
    }
   },
@@ -715,14 +701,16 @@
    "set": {
     "metrics.performance.deviceProfiles": [
      {
-      "caseId": "dev-primary",
-      "device": "primary",
-      "p95Ms": 15.2
-     },
-     {
       "caseId": "dev-desktop",
       "device": "desktop",
+      "task": "frame-p95",
       "p95Ms": 22.5
+     },
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "p95Ms": 18.4
      }
     ]
    }
@@ -817,6 +805,34 @@
    ]
   },
   {
+   "id": "journeys:1#share-negative",
+   "expect": "U",
+   "set": {
+    "metrics.opening.completedShare": -0.1
+   },
+   "line": "journeys:1"
+  },
+  {
+   "id": "journeys:1#share-over-one",
+   "expect": "U",
+   "set": {
+    "metrics.opening.completedShare": 1.5
+   },
+   "line": "journeys:1"
+  },
+  {
+   "id": "journeys:1#duration-nonpositive",
+   "expect": "U",
+   "set": {
+    "metrics.opening.durationS": [
+     0,
+     8,
+     9
+    ]
+   },
+   "line": "journeys:1"
+  },
+  {
    "id": "journeys:1#floor-zero",
    "expect": 0,
    "set": {
@@ -844,6 +860,92 @@
    "line": "journeys:1"
   },
   {
+   "id": "journeys:2#share-negative",
+   "expect": "U",
+   "set": {
+    "metrics.core.completedShare": -0.2
+   },
+   "line": "journeys:2"
+  },
+  {
+   "id": "journeys:2#share-over-one",
+   "expect": "U",
+   "set": {
+    "metrics.core.completedShare": 2
+   },
+   "line": "journeys:2"
+  },
+  {
+   "id": "scenarios:1#neg-missingTrace",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.missingTrace": -1
+   },
+   "line": "scenarios:1"
+  },
+  {
+   "id": "scenarios:1#neg-planned",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.planned": -1
+   },
+   "line": "scenarios:1"
+  },
+  {
+   "id": "scenarios:2#neg-failedUnrecorded",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.failedUnrecorded": -1
+   },
+   "line": "scenarios:2"
+  },
+  {
+   "id": "scenarios:2#neg-unexplainedFails",
+   "expect": "U",
+   "set": {
+    "metrics.scenarios.unexplainedFails": -1
+   },
+   "line": "scenarios:2"
+  },
+  {
+   "id": "stability:1#share-negative",
+   "expect": "U",
+   "set": {
+    "metrics.stability.crashFreeShare": -0.1
+   },
+   "line": "stability:1"
+  },
+  {
+   "id": "stability:1#share-over-one",
+   "expect": "U",
+   "set": {
+    "metrics.stability.crashFreeShare": 42
+   },
+   "line": "stability:1"
+  },
+  {
+   "id": "stability:1#neg-errors",
+   "expect": "U",
+   "set": {
+    "metrics.stability.unexplainedErrors": -1
+   },
+   "line": "stability:1"
+  },
+  {
+   "id": "stability:2#neg-heap",
+   "expect": "U",
+   "set": {
+    "metrics.stability.heapPostCleanupMb": [
+     -5,
+     80,
+     80,
+     79,
+     78
+    ]
+   },
+   "line": "stability:2"
+  },
+  {
    "id": "stability:2#few-sessions-cap3",
    "expect": 3,
    "set": {
@@ -857,13 +959,43 @@
    "line": "stability:2"
   },
   {
+   "id": "performance:1#neg-frame",
+   "expect": "U",
+   "set": {
+    "metrics.performance.primaryFrameMs": [
+     -1,
+     12,
+     13,
+     14
+    ]
+   },
+   "line": "performance:1"
+  },
+  {
+   "id": "performance:1#neg-delta",
+   "expect": "U",
+   "set": {
+    "metrics.performance.frameDeltaMs": [
+     -0.5,
+     0.2,
+     0.3
+    ]
+   },
+   "line": "performance:1"
+  },
+  {
+   "id": "performance:1#nonpos-minutes",
+   "expect": "U",
+   "set": {
+    "metrics.performance.captureMinutes": -0.5
+   },
+   "line": "performance:1"
+  },
+  {
    "id": "performance:1#p99-spike-zero",
    "expect": 0,
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
      14,
      14,
      14,
@@ -959,26 +1091,20 @@
      14,
      14,
      14,
-     30,
+     14,
+     14,
+     14,
+     30.5,
      31
     ]
    },
    "line": "performance:1"
   },
   {
-   "id": "performance:1#hitches-cap2",
+   "id": "performance:1#hitches-per-min-cap2",
    "expect": 2,
    "set": {
     "metrics.performance.primaryFrameMs": [
-     12,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
-     13,
      13,
      13,
      13,
@@ -1185,6 +1311,35 @@
    "line": "performance:1"
   },
   {
+   "id": "performance:1#pacing-delta-cap2",
+   "expect": 2,
+   "set": {
+    "metrics.performance.frameDeltaMs": [
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5,
+     5.5
+    ]
+   },
+   "line": "performance:1"
+  },
+  {
    "id": "performance:1#few-frames-cap3",
    "expect": 3,
    "set": {
@@ -1199,12 +1354,51 @@
    "line": "performance:1"
   },
   {
+   "id": "performance:2#missing-device-row-zero",
+   "expect": 0,
+   "set": {
+    "metrics.performance.deviceProfiles": [
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "p95Ms": 18.4
+     }
+    ]
+   },
+   "line": "performance:2"
+  },
+  {
+   "id": "coverage:1#neg-known",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.knownSeedsRun": -1
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#neg-heldout",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.heldOutSeedsRun": -1
+   },
+   "line": "coverage:1"
+  },
+  {
    "id": "coverage:1#heldout-cap3",
    "expect": 3,
    "set": {
     "metrics.coverage.heldOutSeedsRun": 0
    },
    "line": "coverage:1"
+  },
+  {
+   "id": "coverage:2#missing-trace-sha",
+   "expect": "U",
+   "set": {
+    "metrics.identity.traceReportedSha": ""
+   },
+   "line": "coverage:2"
   }
  ]
 }

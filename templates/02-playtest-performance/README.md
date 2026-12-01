@@ -42,8 +42,8 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 - The opening and core journeys, in plain language for this game.
 - The required viewports and minimum planned scenario count (`scenariosMin`).
-- The frame-time budgets on the primary device (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesMax`, `minFrameSamples`). 16.67 ms is a common 60 Hz starting point. Do not assume a 90 fps target.
-- Whether a second device profile is in scope. If it is not, approve the `single-device` rubric profile; if it is, record each profile's p95 limit in `extraFrameBudgetsMs`.
+- The frame-time and pacing budgets on the primary device (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`). 16.67 ms is a common 60 Hz starting point. Frame time means frame production time, not the display refresh interval. Do not assume a 90 fps target.
+- Whether additional device profiles are in scope. If only one device is in scope, approve the `single-device` rubric profile; otherwise list the additional device names in `extraProfiles` and each profile's p95 limit in `extraFrameBudgetsMs`.
 - How many observed sessions a group needs (`profile.bands.minCases`). A group with fewer `measuredCases` than that number reads U. Never raise a count to get past it.
 - Who reviews the local ticket drafts.
 
@@ -58,7 +58,7 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | `feel-findings` | consumes | optional | Game Feel (01) | Continue without it. Start the report with "ASSUMPTION: no feel-findings available" |
 | `loop-report` | consumes | optional | Game Loop (05) | Continue without it. Start the report with "ASSUMPTION: no loop-report available" |
 | `hud-capture-set` | consumes | optional | HUD (09) | Continue without it. Capture the screen side of a journey yourself if you need it |
-| `evidence-pack` | produces | optional | Other templates that grade a pack | They still accept a pack you assembled yourself |
+| `evidence-pack` | produces | optional | This template's own lens | Other templates need a pack built for their own lens |
 | `grade-record` | produces | required | Producer (12), the owner | Nothing to compare next week; run the engine again |
 | `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only |
 

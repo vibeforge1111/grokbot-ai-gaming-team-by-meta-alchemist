@@ -1,11 +1,29 @@
 {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "lines": {
     "journeys:1": {
       "kind": "computed",
       "why": "Record opening-journey duration in seconds and whether each attempt completed.",
       "miss": "opening.durationS",
       "conds": [
+        [
+          "opening.completedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "opening.completedShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "min(opening.durationS)",
+          ">",
+          0,
+          "u"
+        ],
         [
           "opening.completedShare",
           ">=",
@@ -48,6 +66,31 @@
       ],
       "cases": [
         {
+          "id": "journeys:1#share-negative",
+          "expect": "U",
+          "set": {
+            "metrics.opening.completedShare": -0.1
+          }
+        },
+        {
+          "id": "journeys:1#share-over-one",
+          "expect": "U",
+          "set": {
+            "metrics.opening.completedShare": 1.5
+          }
+        },
+        {
+          "id": "journeys:1#duration-nonpositive",
+          "expect": "U",
+          "set": {
+            "metrics.opening.durationS": [
+              0,
+              8,
+              9
+            ]
+          }
+        },
+        {
           "id": "journeys:1#floor-zero",
           "expect": 0,
           "set": {
@@ -79,6 +122,18 @@
       "miss": "core.viewportsCompleted",
       "conds": [
         [
+          "core.completedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "core.completedShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
           "missing(core.viewportsCompleted, P.requiredViewports)",
           "==",
           0,
@@ -100,6 +155,22 @@
         {
           "metrics.core.completedShare": 0.4
         }
+      ],
+      "cases": [
+        {
+          "id": "journeys:2#share-negative",
+          "expect": "U",
+          "set": {
+            "metrics.core.completedShare": -0.2
+          }
+        },
+        {
+          "id": "journeys:2#share-over-one",
+          "expect": "U",
+          "set": {
+            "metrics.core.completedShare": 2
+          }
+        }
       ]
     },
     "scenarios:1": {
@@ -107,6 +178,18 @@
       "why": "Count planned scenarios and confirm each has a trace.",
       "miss": "scenarios.planned",
       "conds": [
+        [
+          "scenarios.missingTrace",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "scenarios.planned",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "scenarios.missingTrace",
           "==",
@@ -127,6 +210,22 @@
         {
           "metrics.scenarios.planned": 2
         }
+      ],
+      "cases": [
+        {
+          "id": "scenarios:1#neg-missingTrace",
+          "expect": "U",
+          "set": {
+            "metrics.scenarios.missingTrace": -1
+          }
+        },
+        {
+          "id": "scenarios:1#neg-planned",
+          "expect": "U",
+          "set": {
+            "metrics.scenarios.planned": -1
+          }
+        }
       ]
     },
     "scenarios:2": {
@@ -134,6 +233,18 @@
       "why": "Every failed scenario has a record and is explained or tagged as a known issue.",
       "miss": "scenarios.unexplainedFails",
       "conds": [
+        [
+          "scenarios.failedUnrecorded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "scenarios.unexplainedFails",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "scenarios.failedUnrecorded",
           "==",
@@ -154,6 +265,22 @@
         {
           "metrics.scenarios.unexplainedFails": 2
         }
+      ],
+      "cases": [
+        {
+          "id": "scenarios:2#neg-failedUnrecorded",
+          "expect": "U",
+          "set": {
+            "metrics.scenarios.failedUnrecorded": -1
+          }
+        },
+        {
+          "id": "scenarios:2#neg-unexplainedFails",
+          "expect": "U",
+          "set": {
+            "metrics.scenarios.unexplainedFails": -1
+          }
+        }
       ]
     },
     "stability:1": {
@@ -161,6 +288,24 @@
       "why": "Record crash-free share and unexplained errors from the same sessions.",
       "miss": "stability.crashFreeShare",
       "conds": [
+        [
+          "stability.crashFreeShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "stability.crashFreeShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "stability.unexplainedErrors",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "stability.crashFreeShare",
           ">=",
@@ -181,6 +326,29 @@
         {
           "metrics.stability.unexplainedErrors": 3
         }
+      ],
+      "cases": [
+        {
+          "id": "stability:1#share-negative",
+          "expect": "U",
+          "set": {
+            "metrics.stability.crashFreeShare": -0.1
+          }
+        },
+        {
+          "id": "stability:1#share-over-one",
+          "expect": "U",
+          "set": {
+            "metrics.stability.crashFreeShare": 42
+          }
+        },
+        {
+          "id": "stability:1#neg-errors",
+          "expect": "U",
+          "set": {
+            "metrics.stability.unexplainedErrors": -1
+          }
+        }
       ]
     },
     "stability:2": {
@@ -188,6 +356,12 @@
       "why": "Record heap size after cleanup at the end of each repeated session.",
       "miss": "stability.heapPostCleanupMb",
       "conds": [
+        [
+          "min(stability.heapPostCleanupMb)",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "slope(stability.heapPostCleanupMb)",
           "<=",
@@ -214,6 +388,19 @@
       ],
       "cases": [
         {
+          "id": "stability:2#neg-heap",
+          "expect": "U",
+          "set": {
+            "metrics.stability.heapPostCleanupMb": [
+              -5,
+              80,
+              80,
+              79,
+              78
+            ]
+          }
+        },
+        {
           "id": "stability:2#few-sessions-cap3",
           "expect": 3,
           "set": {
@@ -229,9 +416,27 @@
     },
     "performance:1": {
       "kind": "computed",
-      "why": "Record frame times in milliseconds on the primary device to check p95, p99 tail spikes and hitch count against owner budgets.",
+      "why": "Record primary-device frame production times (ms), capture minutes and consecutive frame deltas to check p95, p99, hitches per minute and pacing against owner budgets.",
       "miss": "performance.primaryFrameMs",
       "conds": [
+        [
+          "min(performance.primaryFrameMs)",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "min(performance.frameDeltaMs)",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "performance.captureMinutes",
+          ">",
+          0,
+          "u"
+        ],
         [
           "p99(performance.primaryFrameMs)",
           "<=",
@@ -245,9 +450,15 @@
           "h"
         ],
         [
-          "countGt(performance.primaryFrameMs, P.hitchThresholdMs)",
+          "ratio(countGt(performance.primaryFrameMs, P.hitchThresholdMs), performance.captureMinutes)",
           "<=",
-          "P.hitchesMax",
+          "P.hitchesPerMinMax",
+          "d"
+        ],
+        [
+          "p95(performance.frameDeltaMs)",
+          "<=",
+          "P.pacingDeltaP95MaxMs",
           "d"
         ],
         [
@@ -260,99 +471,735 @@
       "neg": [
         {
           "metrics.performance.primaryFrameMs": [
-            12, 13, 13, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 30, 31
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            30.5,
+            31
           ]
         },
         {
           "metrics.performance.primaryFrameMs": [
-            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
-            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
-            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
-            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
-            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
-            18, 18, 18, 18, 18, 18, 18, 18, 18, 18
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2,
+            18.2
           ]
         },
         {
           "metrics.performance.primaryFrameMs": [
-            12, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 35, 36
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            35,
+            36
+          ]
+        },
+        {
+          "metrics.performance.frameDeltaMs": [
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5,
+            5.5
           ]
         }
       ],
       "cases": [
         {
-          "id": "performance:1#p99-spike-zero",
-          "expect": 0,
+          "id": "performance:1#neg-frame",
+          "expect": "U",
           "set": {
             "metrics.performance.primaryFrameMs": [
-              12, 13, 13, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-              14, 14, 14, 14, 14, 14, 14, 14, 30, 31
+              -1,
+              12,
+              13,
+              14
             ]
           }
         },
         {
-          "id": "performance:1#hitches-cap2",
+          "id": "performance:1#neg-delta",
+          "expect": "U",
+          "set": {
+            "metrics.performance.frameDeltaMs": [
+              -0.5,
+              0.2,
+              0.3
+            ]
+          }
+        },
+        {
+          "id": "performance:1#nonpos-minutes",
+          "expect": "U",
+          "set": {
+            "metrics.performance.captureMinutes": -0.5
+          }
+        },
+        {
+          "id": "performance:1#p99-spike-zero",
+          "expect": 0,
+          "set": {
+            "metrics.performance.primaryFrameMs": [
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              14,
+              30.5,
+              31
+            ]
+          }
+        },
+        {
+          "id": "performance:1#hitches-per-min-cap2",
           "expect": 2,
           "set": {
             "metrics.performance.primaryFrameMs": [
-              12, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-              13, 13, 13, 13, 13, 13, 13, 13, 35, 36
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              13,
+              35,
+              36
+            ]
+          }
+        },
+        {
+          "id": "performance:1#pacing-delta-cap2",
+          "expect": 2,
+          "set": {
+            "metrics.performance.frameDeltaMs": [
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5,
+              5.5
             ]
           }
         },
@@ -361,7 +1208,11 @@
           "expect": 3,
           "set": {
             "metrics.performance.primaryFrameMs": [
-              12.0, 12.5, 13.0, 13.5, 14.0
+              12,
+              12.5,
+              13,
+              13.5,
+              14
             ]
           }
         }
@@ -369,13 +1220,13 @@
     },
     "performance:2": {
       "kind": "computed",
-      "why": "Record per-device p95 frame time for every device profile in requiredProfiles and compare each against extraFrameBudgetsMs.",
+      "why": "Record per-device p95 frame time rows for every additional device profile in extraProfiles and compare each against extraFrameBudgetsMs.",
       "miss": "performance.deviceProfiles",
       "conds": [
         [
-          "missing(performance.profilesMeasured, P.requiredProfiles)",
-          "==",
-          0,
+          "coversTasks(performance.deviceProfiles, P.extraProfiles, [\"frame-p95\"])",
+          "true",
+          null,
           "zero"
         ],
         [
@@ -387,15 +1238,46 @@
       ],
       "neg": [
         {
-          "metrics.performance.profilesMeasured": [
-            "primary"
+          "metrics.performance.deviceProfiles": [
+            {
+              "caseId": "dev-mid-phone",
+              "device": "mid-phone",
+              "task": "frame-p95",
+              "p95Ms": 18.4
+            }
           ]
         },
         {
           "metrics.performance.deviceProfiles": [
-            { "caseId": "dev-primary", "device": "primary", "p95Ms": 15.2 },
-            { "caseId": "dev-desktop", "device": "desktop", "p95Ms": 22.5 }
+            {
+              "caseId": "dev-desktop",
+              "device": "desktop",
+              "task": "frame-p95",
+              "p95Ms": 22.5
+            },
+            {
+              "caseId": "dev-mid-phone",
+              "device": "mid-phone",
+              "task": "frame-p95",
+              "p95Ms": 18.4
+            }
           ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "performance:2#missing-device-row-zero",
+          "expect": 0,
+          "set": {
+            "metrics.performance.deviceProfiles": [
+              {
+                "caseId": "dev-mid-phone",
+                "device": "mid-phone",
+                "task": "frame-p95",
+                "p95Ms": 18.4
+              }
+            ]
+          }
         }
       ]
     },
@@ -404,6 +1286,18 @@
       "why": "List viewports and seeds that were actually run.",
       "miss": "coverage.viewportsRun",
       "conds": [
+        [
+          "coverage.knownSeedsRun",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "coverage.heldOutSeedsRun",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "missing(coverage.viewportsRun, P.requiredViewports)",
           "==",
@@ -435,6 +1329,20 @@
       ],
       "cases": [
         {
+          "id": "coverage:1#neg-known",
+          "expect": "U",
+          "set": {
+            "metrics.coverage.knownSeedsRun": -1
+          }
+        },
+        {
+          "id": "coverage:1#neg-heldout",
+          "expect": "U",
+          "set": {
+            "metrics.coverage.heldOutSeedsRun": -1
+          }
+        },
+        {
           "id": "coverage:1#heldout-cap3",
           "expect": 3,
           "set": {
@@ -445,19 +1353,25 @@
     },
     "coverage:2": {
       "kind": "computed",
-      "why": "Verify that captured traces report the declared liveSha and record capture conditions.",
+      "why": "Record the build string reported inside captured traces, owner confirmation that it matches liveSha, and capture conditions.",
       "miss": "identity.traceMatchesLiveSha",
       "conds": [
         [
+          "identity.traceReportedSha",
+          "nonEmpty",
+          null,
+          "u"
+        ],
+        [
           "identity.traceMatchesLiveSha",
-          "==",
-          true,
+          "true",
+          null,
           "zero"
         ],
         [
           "identity.captureConditionsRecorded",
-          "==",
-          true,
+          "true",
+          null,
           "d"
         ]
       ],
@@ -467,6 +1381,15 @@
         },
         {
           "metrics.identity.captureConditionsRecorded": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "coverage:2#missing-trace-sha",
+          "expect": "U",
+          "set": {
+            "metrics.identity.traceReportedSha": ""
+          }
         }
       ]
     }

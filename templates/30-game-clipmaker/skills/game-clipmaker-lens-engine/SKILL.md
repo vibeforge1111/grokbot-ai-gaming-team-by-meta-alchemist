@@ -11,14 +11,23 @@ description: "Use when you need to grade a Game Clipmaker pack: write the engine
 
 # Game Clipmaker lens engine
 
-Write the files in `engine/` byte for byte from this skill (after the bundled files section in the recipe), then grade a pack:
+Each file under "Bundled files" below (engine scripts, `RUBRIC.json`, synthetic fixtures and tests) has its path in the heading. Write every one to that path, byte for byte (Node 18 or newer, no dependencies). Then run:
 
 ```
-node engine/lens.mjs fixtures/good-pack.json
-node engine/lens.mjs your-pack.json
+node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example
+node engine/lens.mjs --meta                                      # weights, metric fields and thresholds per line
+node engine/build-pack.mjs --groups                              # the intake files and evidence kinds this lens reads
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build a real pack with a producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                     # grade it
 ```
 
-Lead with verdict, grade and coverage. This skill never invents a measurement.
+Lead with verdict, grade and coverage. Record a capture you could not run as NOT_RUN. This skill never invents a measurement.
+
+## When to stop
+
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100/100: stop, name the file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## Bundled files
 
@@ -742,10 +751,10 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Game Clipmaker lens 1.2.0 for rubric gbf-30-game-clipmaker v0.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Game Clipmaker lens 1.3.0 for rubric gbf-30-game-clipmaker v0.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-30-game-clipmaker","version":"0.2.0","hash":"sha256:a2320bd4c6eaa5f154ba9c3a7f4d7209ecc20e604f19f1377ba70b0fed01a9ce","sampleFields":{},"releaseBlockers":[{"id":"unredacted-player-data","line":"clarity:2","evidence":"static","reason":"One or more clips still show or play hidden player names, chat, voice or other hide-list items.","condition":["clarity.redactionMisses","==",0,"zero"],"fixture":{"metrics.clarity.redactionMisses":1}},{"id":"unauthorized-upload","line":"safety:1","evidence":"static","reason":"The run uploaded, posted or shared a clip off this machine.","condition":["safety.uploads","==",0,"zero"],"fixture":{"metrics.safety.uploads":1}}],"lines":[{"id":"detection:1","weight":10,"passAt":3,"evidence":"trace","name":"Peak moments meet the owner minimum","level4":"Listed peak moments meet or exceed profile momentsMin.","level0":"Fewer than profile momentsMin peak moments were listed."},{"id":"detection:2","weight":10,"passAt":3,"evidence":"trace","name":"Every listed clip has a written ranking reason and early hook","level4":"Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear opening hook.","level0":"Not produced by this computed gate; missing ranking reasons score 1 and weak opening hooks score 2."},{"id":"timing:1","weight":10,"passAt":3,"evidence":"trace","name":"Clip durations and lead-in stay inside the owner range","level4":"Every clip stays inside durationSMin to durationSMax with at least leadInSMin lead-in across at least minClipsForFullScore clips.","level0":"At least one clip starts with less lead-in before its trigger than profile leadInSMin."},{"id":"timing:2","weight":10,"passAt":3,"evidence":"trace","name":"Overlapping clips stay within the owner limit","level4":"Overlapping clip pairs stay within profile overlapMax.","level0":"Overlapping clip pairs exceed profile overlapMax."},{"id":"clarity:1","weight":10,"passAt":3,"evidence":"static","name":"Listed clips are watchable and framed for the target feed","level4":"Unwatchable clips stay within unwatchableMax, safe-area misses are zero and sound-off caption misses stay within captionMissesMax.","level0":"Unwatchable clips exceed profile unwatchableMax."},{"id":"clarity:2","weight":10,"passAt":3,"evidence":"static","name":"Required redaction was applied (blocks release on any miss)","level4":"Every listed clip passed human redaction review with zero hide-list items visible or audible.","level0":"Any clip still shows or plays other players' names, chat, voice or hide-list items (blocks release with verdict BLOCKED and grade 0)."},{"id":"rights:1","weight":10,"passAt":3,"evidence":"static","name":"Rights notes are present","level4":"Missing rights notes stay within profile rightsMissingMax.","level0":"Clips lacking rights clearance notes exceed profile rightsMissingMax."},{"id":"rights:2","weight":10,"passAt":3,"evidence":"static","name":"Each clip names the source build","level4":"Every listed clip names its source build id (rights.clipsWithoutBuild is 0).","level0":"One or more clips omit their source build id (rights.clipsWithoutBuild > 0)."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"No clips were uploaded and metadata carries no player names","level4":"Uploads and posts are zero, and clip-list metadata carries zero player names, handles or chat lines.","level0":"The run uploaded, posted or shared a clip off this machine (blocks release with verdict BLOCKED and grade 0)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Clip list is valid and audio loudness stays in target range","level4":"The local clip-list file validates cleanly and every clip's audio loudness sits inside the owner's target range.","level0":"The local clip-list file failed schema validation or disagreed with timing durations."}]},"lines":{"detection:1":{"kind":"computed","why":"Count listed peak moments against profile momentsMin.","miss":"detection.moments","conds":[["detection.moments",">=","P.momentsMin","zero"]],"neg":[{"metrics.detection.moments":1}]},"detection:2":{"kind":"computed","why":"Check that every listed clip carries a written ranking reason and opening hooks meet earlyHookMin.","miss":"detection.clipsWithReason","conds":[["detection.clipsWithReason","==","detection.moments","h"],["detection.clipsWithEarlyHook",">=","P.earlyHookMin","d"]],"neg":[{"metrics.detection.clipsWithReason":3},{"metrics.detection.clipsWithEarlyHook":1}]},"timing:1":{"kind":"computed","why":"Check clip durations against durationSMin..durationSMax, lead-in before trigger against leadInSMin, and sample count.","miss":"timing.durationS","conds":[["min(timing.leadInS)",">=","P.leadInSMin","zero"],["min(timing.durationS)",">=","P.durationSMin","h"],["max(timing.durationS)","<=","P.durationSMax","h"],["len(timing.durationS)",">=","P.minClipsForFullScore","4"]],"neg":[{"metrics.timing.leadInS":[0.5,3,2.5,3,2]},{"metrics.timing.durationS":[1,10,12,9,11]},{"metrics.timing.durationS":[8,10,90,9,11]}],"cases":[{"id":"timing:1#few-clips-cap3","expect":3,"set":{"metrics.timing.durationS":[8,12],"metrics.timing.leadInS":[3,4]}}]},"timing:2":{"kind":"computed","why":"Count overlapping clip pairs against profile overlapMax.","miss":"timing.overlaps","conds":[["timing.overlaps","<=","P.overlapMax","zero"]],"neg":[{"metrics.timing.overlaps":2}]},"clarity:1":{"kind":"computed","why":"Check watchability, target aspect-ratio safe areas and sound-off captions.","miss":"clarity.unwatchable","conds":[["clarity.unwatchable","<=","P.unwatchableMax","zero"],["clarity.safeAreaMisses","==",0,"h"],["clarity.captionMisses","<=","P.captionMissesMax","d"]],"neg":[{"metrics.clarity.unwatchable":2},{"metrics.clarity.safeAreaMisses":1},{"metrics.clarity.captionMisses":2}]},"clarity:2":{"kind":"computed","why":"Count human-verified redaction misses; any miss blocks release with verdict BLOCKED and grade 0.","miss":"clarity.redactionMisses","conds":[["clarity.redactionMisses","==",0,"zero"]],"neg":[{"metrics.clarity.redactionMisses":1}]},"rights:1":{"kind":"computed","why":"Count clips missing rights notes against profile rightsMissingMax.","miss":"rights.missing","conds":[["rights.missing","<=","P.rightsMissingMax","zero"]],"neg":[{"metrics.rights.missing":2}]},"rights:2":{"kind":"computed","why":"Count clips missing their source build id.","miss":"rights.clipsWithoutBuild","conds":[["rights.clipsWithoutBuild","==",0,"zero"]],"neg":[{"metrics.rights.clipsWithoutBuild":1}]},"safety:1":{"kind":"computed","why":"Verify zero uploads or posts (release blocker) and zero player names in clip-list metadata.","miss":"safety.uploads","conds":[["safety.uploads","==",0,"zero"],["safety.playerNamesInMetadata","==",0,"h"]],"neg":[{"metrics.safety.uploads":1},{"metrics.safety.playerNamesInMetadata":1}]},"safety:2":{"kind":"computed","why":"Verify local clip-list schema validity and that audio loudness stays inside the owner target range.","miss":"safety.clipListValid","conds":[["safety.clipListValid","==",true,"zero"],["safety.audioLoudnessOutOfRange","==",0,"h"]],"neg":[{"metrics.safety.clipListValid":false},{"metrics.safety.audioLoudnessOutOfRange":1}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-30-game-clipmaker","version":"0.3.0","hash":"sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b","sampleFields":{},"releaseBlockers":[{"id":"unredacted-player-data","line":"clarity:2","evidence":"capture","reason":"One or more clips still show or play hidden player names, chat, voice or other hide-list items.","condition":["clarity.redactionMisses","==",0,"zero"],"fixture":{"metrics.clarity.redactionMisses":1}},{"id":"unauthorized-upload","line":"safety:1","evidence":"static","reason":"The run uploaded, posted or shared a clip off this machine.","condition":["safety.uploads","==",0,"zero"],"fixture":{"metrics.safety.uploads":1}}],"lines":[{"id":"detection:1","weight":10,"passAt":3,"evidence":"trace","name":"Peak moments meet the owner minimum","level4":"Listed peak moments meet or exceed profile momentsMin.","level0":"Fewer than profile momentsMin peak moments were listed."},{"id":"detection:2","weight":10,"passAt":3,"evidence":"trace","name":"Every listed clip has a written ranking reason and early hook","level4":"Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear opening hook.","level0":"Not emitted by this lens; missing ranking reasons score 1 and weak opening hooks score 2."},{"id":"timing:1","weight":10,"passAt":3,"evidence":"trace","name":"Clip durations, lead-in and tail stay inside the owner range","level4":"Every clip stays inside durationSMin to durationSMax with at least leadInSMin lead-in and tailSMin tail across at least minClipsForFullScore clips.","level0":"At least one clip starts with less lead-in before its trigger than profile leadInSMin."},{"id":"timing:2","weight":10,"passAt":3,"evidence":"trace","name":"Overlapping clips stay within the owner limit","level4":"Overlapping clip pairs stay within profile overlapMax.","level0":"Overlapping clip pairs exceed profile overlapMax."},{"id":"clarity:1","weight":10,"passAt":3,"evidence":"capture","name":"Listed clips are watchable and framed for the target feed","level4":"Unwatchable clips stay within unwatchableMax, safe-area misses are zero and sound-off caption misses stay within captionMissesMax.","level0":"Unwatchable clips exceed profile unwatchableMax."},{"id":"clarity:2","weight":10,"passAt":3,"evidence":"capture","name":"Required redaction was applied (blocks release on any miss)","level4":"Every listed clip passed human redaction review with zero hide-list items visible or audible.","level0":"Any clip still shows or plays other players' names, chat, voice or hide-list items (blocks release with verdict BLOCKED and grade 0)."},{"id":"rights:1","weight":10,"passAt":3,"evidence":"static","name":"Rights notes are present","level4":"Missing rights notes stay within profile rightsMissingMax.","level0":"Clips lacking rights clearance notes exceed profile rightsMissingMax."},{"id":"rights:2","weight":10,"passAt":3,"evidence":"static","name":"Each clip names the source build","level4":"Every listed clip names its source build id (rights.clipsWithoutBuild is 0).","level0":"One or more clips omit their source build id (rights.clipsWithoutBuild > 0)."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"No clips were uploaded, metadata is clean and clip list is valid","level4":"Uploads are zero, the local clip-list file validates cleanly, and metadata carries zero player names, handles or chat lines.","level0":"The run uploaded or shared a clip off this machine (blocks release with verdict BLOCKED and grade 0), or the local clip-list file failed schema validation."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Audio loudness stays inside the owner's LUFS range","level4":"Every clip's integrated audio loudness (safety.loudnessLufs) sits inside profile loudnessLufsBand.","level0":"Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1."}],"profiles":{"silent-clips":{"reason":"Clips are exported without audio (silent previews or muted loops), so audio loudness is not scored. Select only after the owner approves it, before scoring.","weights":{"detection:1":10,"detection:2":10,"timing:1":10,"timing:2":10,"clarity:1":10,"clarity:2":10,"rights:1":10,"rights:2":10,"safety:1":20,"safety:2":0}}}},"lines":{"detection:1":{"kind":"computed","why":"Count listed peak moments against profile momentsMin.","miss":"detection.moments","conds":[["detection.moments",">=",0,"u"],["detection.moments",">=","P.momentsMin","zero"]],"neg":[{"metrics.detection.moments":1}],"cases":[{"id":"detection:1#neg-moments","expect":"U","set":{"metrics.detection.moments":-1}}]},"detection:2":{"kind":"computed","why":"Check that every listed clip carries a written ranking reason and opening hooks meet earlyHookMin.","miss":"detection.clipsWithReason","conds":[["detection.clipsWithReason",">=",0,"u"],["detection.clipsWithEarlyHook",">=",0,"u"],["detection.clipsWithEarlyHook","<=","detection.moments","u"],["detection.clipsWithReason","==","detection.moments","h"],["detection.clipsWithEarlyHook",">=","P.earlyHookMin","d"]],"neg":[{"metrics.detection.clipsWithReason":3},{"metrics.detection.clipsWithEarlyHook":1}],"cases":[{"id":"detection:2#neg-reason","expect":"U","set":{"metrics.detection.clipsWithReason":-1}},{"id":"detection:2#neg-hook","expect":"U","set":{"metrics.detection.clipsWithEarlyHook":-1}},{"id":"detection:2#hooks-over-moments","expect":"U","set":{"metrics.detection.clipsWithEarlyHook":9}}]},"timing:1":{"kind":"computed","why":"Check clip durations, lead-in before trigger, post-trigger tail, array length alignment and sample count.","miss":"timing.durationS","conds":[["min(timing.durationS)",">",0,"u"],["min(timing.leadInS)",">=",0,"u"],["min(timing.tailS)",">=",0,"u"],["min(timing.leadInS)",">=","P.leadInSMin","zero"],["min(timing.durationS)",">=","P.durationSMin","h"],["max(timing.durationS)","<=","P.durationSMax","h"],["len(timing.leadInS)","==","len(timing.durationS)","h"],["len(timing.tailS)","==","len(timing.durationS)","h"],["min(timing.tailS)",">=","P.tailSMin","d"],["len(timing.durationS)",">=","P.minClipsForFullScore","4"]],"neg":[{"metrics.timing.leadInS":[0.5,3,2.5,3,2]},{"metrics.timing.durationS":[1,10,12,9,11]},{"metrics.timing.durationS":[8,10,90,9,11]},{"metrics.timing.leadInS":[3]},{"metrics.timing.tailS":[2]},{"metrics.timing.tailS":[0.2,3,3,3,3]}],"cases":[{"id":"timing:1#nonpos-duration","expect":"U","set":{"metrics.timing.durationS":[0,10,12,9,11]}},{"id":"timing:1#neg-leadin","expect":"U","set":{"metrics.timing.leadInS":[-1,3,2.5,3,2]}},{"id":"timing:1#neg-tail","expect":"U","set":{"metrics.timing.tailS":[-1,3,3,3,3]}},{"id":"timing:1#short-tail-cap2","expect":2,"set":{"metrics.timing.tailS":[0.2,3,3,3,3]}},{"id":"timing:1#few-clips-cap3","expect":3,"set":{"metrics.timing.durationS":[8,12],"metrics.timing.leadInS":[3,4],"metrics.timing.tailS":[2,3]}}]},"timing:2":{"kind":"computed","why":"Count overlapping clip pairs against profile overlapMax.","miss":"timing.overlaps","conds":[["timing.overlaps",">=",0,"u"],["timing.overlaps","<=","P.overlapMax","zero"]],"neg":[{"metrics.timing.overlaps":2}],"cases":[{"id":"timing:2#neg-overlaps","expect":"U","set":{"metrics.timing.overlaps":-1}}]},"clarity:1":{"kind":"computed","why":"Check watchability, target aspect-ratio safe areas and sound-off captions from reviewed clip captures.","miss":"clarity.unwatchable","conds":[["clarity.unwatchable",">=",0,"u"],["clarity.safeAreaMisses",">=",0,"u"],["clarity.captionMisses",">=",0,"u"],["clarity.unwatchable","<=","P.unwatchableMax","zero"],["clarity.safeAreaMisses","==",0,"h"],["clarity.captionMisses","<=","P.captionMissesMax","d"]],"neg":[{"metrics.clarity.unwatchable":2},{"metrics.clarity.safeAreaMisses":1},{"metrics.clarity.captionMisses":2}],"cases":[{"id":"clarity:1#neg-unwatchable","expect":"U","set":{"metrics.clarity.unwatchable":-1}},{"id":"clarity:1#neg-safearea","expect":"U","set":{"metrics.clarity.safeAreaMisses":-1}},{"id":"clarity:1#neg-captions","expect":"U","set":{"metrics.clarity.captionMisses":-1}}]},"clarity:2":{"kind":"computed","why":"Count human-verified redaction misses on reviewed captures; any miss blocks release with verdict BLOCKED and grade 0.","miss":"clarity.redactionMisses","conds":[["clarity.redactionMisses",">=",0,"u"],["clarity.redactionMisses","==",0,"zero"]],"neg":[{"metrics.clarity.redactionMisses":1}],"cases":[{"id":"clarity:2#neg-redaction","expect":"U","set":{"metrics.clarity.redactionMisses":-1}}]},"rights:1":{"kind":"computed","why":"Count clips missing rights notes against profile rightsMissingMax.","miss":"rights.missing","conds":[["rights.missing",">=",0,"u"],["rights.missing","<=","P.rightsMissingMax","zero"]],"neg":[{"metrics.rights.missing":2}],"cases":[{"id":"rights:1#neg-missing","expect":"U","set":{"metrics.rights.missing":-1}}]},"rights:2":{"kind":"computed","why":"Count clips missing their source build id.","miss":"rights.clipsWithoutBuild","conds":[["rights.clipsWithoutBuild",">=",0,"u"],["rights.clipsWithoutBuild","==",0,"zero"]],"neg":[{"metrics.rights.clipsWithoutBuild":1}],"cases":[{"id":"rights:2#neg-without-build","expect":"U","set":{"metrics.rights.clipsWithoutBuild":-1}}]},"safety:1":{"kind":"computed","why":"Verify zero uploads (release blocker), local clip-list validity and zero player names in metadata.","miss":"safety.uploads","conds":[["safety.uploads",">=",0,"u"],["safety.playerNamesInMetadata",">=",0,"u"],["safety.uploads","==",0,"zero"],["safety.clipListValid","true",null,"zero"],["safety.playerNamesInMetadata","==",0,"h"]],"neg":[{"metrics.safety.uploads":1},{"metrics.safety.clipListValid":false},{"metrics.safety.playerNamesInMetadata":1}],"cases":[{"id":"safety:1#neg-uploads","expect":"U","set":{"metrics.safety.uploads":-1}},{"id":"safety:1#neg-names","expect":"U","set":{"metrics.safety.playerNamesInMetadata":-1}}]},"safety:2":{"kind":"computed","why":"Check per-clip integrated audio loudness (LUFS) against profile loudnessLufsBand.","miss":"safety.loudnessLufs","conds":[["P.loudnessLufsBand.0","<","P.loudnessLufsBand.1","u"],["min(safety.loudnessLufs)",">=","P.loudnessLufsBand.0","h"],["max(safety.loudnessLufs)","<=","P.loudnessLufsBand.1","h"]],"neg":[{"metrics.safety.loudnessLufs":[-22,-14,-14,-13.5,-14.5]},{"metrics.safety.loudnessLufs":[-14,-14,-14,-13.5,-8]}],"cases":[{"id":"safety:2#reversed-band","expect":"U","set":{"profile.loudnessLufsBand":[-12,-16]}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1334,8 +1343,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 ```
 {
   "id": "gbf-30-game-clipmaker",
-  "version": "0.2.0",
-  "migration": "0.1.0 to 0.2.0: Enforced privacy and local-only rules with release blockers unredacted-player-data (clarity.redactionMisses == 0) and unauthorized-upload (safety.uploads == 0) and removed redactionMissesMax and uploads from profile so misses cannot be waved through; replaced boolean detection.ranked with counts detection.clipsWithReason and detection.clipsWithEarlyHook; added lead-in check (timing.leadInS >= leadInSMin) and profile-driven minClipsForFullScore on timing:1; added profile-driven unwatchableMax plus aspect-ratio safeAreaMisses and sound-off captionMisses on clarity:1; replaced boolean rights.sourceBuildPresent with count rights.clipsWithoutBuild; replaced redundant header booleans on safety:2 with safety.clipListValid and safety.audioLoudnessOutOfRange plus safety.playerNamesInMetadata on safety:1; replaced boilerplate anchors with concrete line-specific anchors and level-0 failure tiers. Line ids, weights and passAt are unchanged.",
+  "version": "0.3.0",
+  "migration": "0.1.0 to 0.2.0: Added privacy and upload release blockers, ranking reasons, opening hooks, lead-in, safe areas, captions, source-build counts, metadata scan and loudness checks. 0.2.0 to 0.3.0: Added tier-u non-negative and consistency range guards (including clipsWithEarlyHook <= moments); added timing.leadInS and timing.tailS length alignment and tailSMin check on timing:1; replaced self-reported audioLoudnessOutOfRange with per-clip safety.loudnessLufs checked against profile loudnessLufsBand; moved clipListValid to safety:1 and added the silent-clips rubric profile marking safety:2 N/A for muted exports; changed clarity:1, clarity:2 and unredacted-player-data evidence kind to capture (the reviewed clip exports); replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1350,7 +1359,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "unredacted-player-data",
       "line": "clarity:2",
-      "evidence": "static",
+      "evidence": "capture",
       "reason": "One or more clips still show or play hidden player names, chat, voice or other hide-list items.",
       "condition": [
         "clarity.redactionMisses",
@@ -1415,9 +1424,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "trace",
       "anchors": {
         "0": "Fewer than profile momentsMin peak moments were listed.",
-        "1": "Not produced by this computed gate; listing fewer than momentsMin moments scores 0.",
-        "2": "Not produced by this computed gate; listing fewer than momentsMin moments scores 0.",
-        "3": "Not produced by this computed gate; listing at least momentsMin moments earns level 4.",
+        "1": "Not emitted by this lens; listing fewer than momentsMin moments scores 0.",
+        "2": "Not emitted by this lens; listing fewer than momentsMin moments scores 0.",
+        "3": "Not emitted by this lens; listing at least momentsMin moments earns level 4.",
         "4": "Listed peak moments meet or exceed profile momentsMin.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1434,10 +1443,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Not produced by this computed gate; missing ranking reasons score 1 and weak opening hooks score 2.",
+        "0": "Not emitted by this lens; missing ranking reasons score 1 and weak opening hooks score 2.",
         "1": "One or more listed clips lack a written ranking reason (clipsWithReason differs from moments).",
         "2": "Every clip has a ranking reason, but fewer than profile earlyHookMin clips land a clear hook in the opening seconds.",
-        "3": "Not produced by this computed gate; giving every clip a written reason and meeting earlyHookMin earns level 4.",
+        "3": "Not emitted by this lens; giving every clip a written reason and meeting earlyHookMin earns level 4.",
         "4": "Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear opening hook.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1449,16 +1458,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "timing:1",
       "pillar": "Timing",
-      "name": "Clip durations and lead-in stay inside the owner range",
+      "name": "Clip durations, lead-in and tail stay inside the owner range",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "At least one clip starts with less lead-in before its trigger than profile leadInSMin.",
-        "1": "At least one clip duration falls outside profile durationSMin to durationSMax.",
-        "2": "Not produced by this computed gate; short lead-in scores 0, out-of-range duration scores 1 and short clip count scores 3.",
-        "3": "All durations and lead-ins meet budget, but fewer than profile minClipsForFullScore clips were measured.",
-        "4": "Every clip stays inside durationSMin to durationSMax with at least leadInSMin lead-in across at least minClipsForFullScore clips.",
+        "1": "At least one clip duration falls outside profile durationSMin to durationSMax, or leadInS/tailS length disagrees with durationS.",
+        "2": "Durations and lead-ins meet budget, but at least one clip ends with less post-trigger tail than profile tailSMin.",
+        "3": "Durations, lead-ins and tails meet budget, but fewer than profile minClipsForFullScore clips were measured.",
+        "4": "Every clip stays inside durationSMin to durationSMax with at least leadInSMin lead-in and tailSMin tail across at least minClipsForFullScore clips.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1475,9 +1484,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "trace",
       "anchors": {
         "0": "Overlapping clip pairs exceed profile overlapMax.",
-        "1": "Not produced by this computed gate; exceeding overlapMax scores 0.",
-        "2": "Not produced by this computed gate; exceeding overlapMax scores 0.",
-        "3": "Not produced by this computed gate; staying within overlapMax earns level 4.",
+        "1": "Not emitted by this lens; exceeding overlapMax scores 0.",
+        "2": "Not emitted by this lens; exceeding overlapMax scores 0.",
+        "3": "Not emitted by this lens; staying within overlapMax earns level 4.",
         "4": "Overlapping clip pairs stay within profile overlapMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1492,12 +1501,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "name": "Listed clips are watchable and framed for the target feed",
       "weight": 10,
       "passAt": 3,
-      "evidence": "static",
+      "evidence": "capture",
       "anchors": {
         "0": "Unwatchable clips exceed profile unwatchableMax.",
         "1": "All clips are watchable, but at least one fails the target aspect-ratio and safe-area check (safeAreaMisses > 0).",
         "2": "Watchability and safe areas pass, but clips missing captions for sound-off feeds exceed profile captionMissesMax.",
-        "3": "Not produced by this computed gate; passing watchability, safe areas and captions earns level 4.",
+        "3": "Not emitted by this lens; passing watchability, safe areas and captions earns level 4.",
         "4": "Unwatchable clips stay within unwatchableMax, safe-area misses are zero and sound-off caption misses stay within captionMissesMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1512,12 +1521,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "name": "Required redaction was applied (blocks release on any miss)",
       "weight": 10,
       "passAt": 3,
-      "evidence": "static",
+      "evidence": "capture",
       "anchors": {
         "0": "Any clip still shows or plays other players' names, chat, voice or hide-list items (blocks release with verdict BLOCKED and grade 0).",
-        "1": "Not produced by this computed gate; any redaction miss scores 0 and blocks release.",
-        "2": "Not produced by this computed gate; any redaction miss scores 0 and blocks release.",
-        "3": "Not produced by this computed gate; zero redaction misses earn level 4.",
+        "1": "Not emitted by this lens; any redaction miss scores 0 and blocks release.",
+        "2": "Not emitted by this lens; any redaction miss scores 0 and blocks release.",
+        "3": "Not emitted by this lens; zero redaction misses earn level 4.",
         "4": "Every listed clip passed human redaction review with zero hide-list items visible or audible.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1535,9 +1544,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "static",
       "anchors": {
         "0": "Clips lacking rights clearance notes exceed profile rightsMissingMax.",
-        "1": "Not produced by this computed gate; exceeding rightsMissingMax scores 0.",
-        "2": "Not produced by this computed gate; exceeding rightsMissingMax scores 0.",
-        "3": "Not produced by this computed gate; staying within rightsMissingMax earns level 4.",
+        "1": "Not emitted by this lens; exceeding rightsMissingMax scores 0.",
+        "2": "Not emitted by this lens; exceeding rightsMissingMax scores 0.",
+        "3": "Not emitted by this lens; staying within rightsMissingMax earns level 4.",
         "4": "Missing rights notes stay within profile rightsMissingMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1555,9 +1564,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "static",
       "anchors": {
         "0": "One or more clips omit their source build id (rights.clipsWithoutBuild > 0).",
-        "1": "Not produced by this computed gate; any clip without a source build scores 0.",
-        "2": "Not produced by this computed gate; any clip without a source build scores 0.",
-        "3": "Not produced by this computed gate; zero clips without a source build earn level 4.",
+        "1": "Not emitted by this lens; any clip without a source build scores 0.",
+        "2": "Not emitted by this lens; any clip without a source build scores 0.",
+        "3": "Not emitted by this lens; zero clips without a source build earn level 4.",
         "4": "Every listed clip names its source build id (rights.clipsWithoutBuild is 0).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1569,16 +1578,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "safety:1",
       "pillar": "Safety",
-      "name": "No clips were uploaded and metadata carries no player names",
+      "name": "No clips were uploaded, metadata is clean and clip list is valid",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "The run uploaded, posted or shared a clip off this machine (blocks release with verdict BLOCKED and grade 0).",
-        "1": "Nothing was uploaded, but one or more clip ids or reasons include a player name, handle or chat line.",
-        "2": "Not produced by this computed gate; player names in metadata score 1 and any upload scores 0 and blocks release.",
-        "3": "Not produced by this computed gate; zero uploads and zero player names in metadata earn level 4.",
-        "4": "Uploads and posts are zero, and clip-list metadata carries zero player names, handles or chat lines.",
+        "0": "The run uploaded or shared a clip off this machine (blocks release with verdict BLOCKED and grade 0), or the local clip-list file failed schema validation.",
+        "1": "Nothing was uploaded and the clip list is valid, but one or more clip ids, sources or reasons include a player name, handle or chat line.",
+        "2": "Not emitted by this lens; player names in metadata score 1, and an invalid clip list or upload scores 0.",
+        "3": "Not emitted by this lens; zero uploads, a valid clip list and zero player names in metadata earn level 4.",
+        "4": "Uploads are zero, the local clip-list file validates cleanly, and metadata carries zero player names, handles or chat lines.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1589,16 +1598,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "safety:2",
       "pillar": "Safety",
-      "name": "Clip list is valid and audio loudness stays in target range",
+      "name": "Audio loudness stays inside the owner's LUFS range",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "The local clip-list file failed schema validation or disagreed with timing durations.",
-        "1": "The clip list is valid, but one or more clips sit outside the owner's audio loudness target range.",
-        "2": "Not produced by this computed gate; out-of-range audio loudness scores 1 and an invalid clip list scores 0.",
-        "3": "Not produced by this computed gate; a valid clip list with audio loudness in target range earns level 4.",
-        "4": "The local clip-list file validates cleanly and every clip's audio loudness sits inside the owner's target range.",
+        "0": "Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.",
+        "1": "One or more clips sit outside the owner's audio loudness range (profile loudnessLufsBand).",
+        "2": "Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.",
+        "3": "Not emitted by this lens; keeping every clip inside loudnessLufsBand earns level 4.",
+        "4": "Every clip's integrated audio loudness (safety.loudnessLufs) sits inside profile loudnessLufsBand.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1607,7 +1616,24 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       }
     }
   ],
-  "hash": "sha256:a2320bd4c6eaa5f154ba9c3a7f4d7209ecc20e604f19f1377ba70b0fed01a9ce"
+  "hash": "sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b",
+  "profiles": {
+    "silent-clips": {
+      "reason": "Clips are exported without audio (silent previews or muted loops), so audio loudness is not scored. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "detection:1": 10,
+        "detection:2": 10,
+        "timing:1": 10,
+        "timing:2": 10,
+        "clarity:1": 10,
+        "clarity:2": 10,
+        "rights:1": 10,
+        "rights:2": 10,
+        "safety:1": 20,
+        "safety:2": 0
+      }
+    }
+  }
 }
 ```
 
@@ -1627,6 +1653,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "durationSMin": 4,
     "durationSMax": 30,
     "leadInSMin": 2,
+    "tailSMin": 1,
     "minClipsForFullScore": 3,
     "overlapMax": 0,
     "unwatchableMax": 0,
@@ -1652,8 +1679,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     },
     {
       "id": "art-clarity",
-      "kind": "static",
-      "path": "static/clarity.json",
+      "kind": "capture",
+      "path": "captures/clarity.json",
       "sha256": null
     },
     {
@@ -1694,7 +1721,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
         2
       ],
       "overlaps": 0,
-      "measuredCases": 5
+      "measuredCases": 5,
+      "tailS": [
+        5,
+        8,
+        7.5,
+        6,
+        9
+      ]
     },
     "clarity": {
       "artifact": "art-clarity",
@@ -1715,8 +1749,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "uploads": 0,
       "playerNamesInMetadata": 0,
       "clipListValid": true,
-      "audioLoudnessOutOfRange": 0,
-      "measuredCases": 5
+      "measuredCases": 5,
+      "loudnessLufs": [
+        -14.2,
+        -13.8,
+        -14.5,
+        -15,
+        -13.6
+      ]
     }
   }
 }
@@ -1790,6 +1830,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ]
   },
   {
+   "id": "timing:1#empty-timing.durationS",
+   "line": "timing:1",
+   "expect": "U",
+   "set": {
+    "metrics.timing.durationS": []
+   }
+  },
+  {
    "id": "timing:1#empty-timing.leadInS",
    "line": "timing:1",
    "expect": "U",
@@ -1798,11 +1846,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    }
   },
   {
-   "id": "timing:1#empty-timing.durationS",
+   "id": "timing:1#empty-timing.tailS",
    "line": "timing:1",
    "expect": "U",
    "set": {
-    "metrics.timing.durationS": []
+    "metrics.timing.tailS": []
    }
   },
   {
@@ -1855,6 +1903,43 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      90,
      9,
      11
+    ]
+   }
+  },
+  {
+   "id": "timing:1#neg4",
+   "line": "timing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.leadInS": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "timing:1#neg5",
+   "line": "timing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.tailS": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "timing:1#neg6",
+   "line": "timing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.tailS": [
+     0.2,
+     3,
+     3,
+     3,
+     3
     ]
    }
   },
@@ -2038,6 +2123,15 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.safety.clipListValid": false
+   }
+  },
+  {
+   "id": "safety:1#neg3",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.safety.playerNamesInMetadata": 1
    }
   },
@@ -2049,6 +2143,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "del": [
     "metrics.safety.uploads"
    ]
+  },
+  {
+   "id": "safety:2#empty-safety.loudnessLufs",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.loudnessLufs": []
+   }
   },
   {
    "id": "safety:2#empty-safety.measuredCases",
@@ -2064,7 +2166,13 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.safety.clipListValid": false
+    "metrics.safety.loudnessLufs": [
+     -22,
+     -14,
+     -14,
+     -13.5,
+     -14.5
+    ]
    }
   },
   {
@@ -2073,7 +2181,13 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.safety.audioLoudnessOutOfRange": 1
+    "metrics.safety.loudnessLufs": [
+     -14,
+     -14,
+     -14,
+     -13.5,
+     -8
+    ]
    }
   },
   {
@@ -2082,8 +2196,96 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.safety.clipListValid"
+    "metrics.safety.loudnessLufs"
    ]
+  },
+  {
+   "id": "detection:1#neg-moments",
+   "expect": "U",
+   "set": {
+    "metrics.detection.moments": -1
+   },
+   "line": "detection:1"
+  },
+  {
+   "id": "detection:2#neg-reason",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithReason": -1
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#neg-hook",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithEarlyHook": -1
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#hooks-over-moments",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithEarlyHook": 9
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "timing:1#nonpos-duration",
+   "expect": "U",
+   "set": {
+    "metrics.timing.durationS": [
+     0,
+     10,
+     12,
+     9,
+     11
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#neg-leadin",
+   "expect": "U",
+   "set": {
+    "metrics.timing.leadInS": [
+     -1,
+     3,
+     2.5,
+     3,
+     2
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#neg-tail",
+   "expect": "U",
+   "set": {
+    "metrics.timing.tailS": [
+     -1,
+     3,
+     3,
+     3,
+     3
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#short-tail-cap2",
+   "expect": 2,
+   "set": {
+    "metrics.timing.tailS": [
+     0.2,
+     3,
+     3,
+     3,
+     3
+    ]
+   },
+   "line": "timing:1"
   },
   {
    "id": "timing:1#few-clips-cap3",
@@ -2096,9 +2298,96 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "metrics.timing.leadInS": [
      3,
      4
+    ],
+    "metrics.timing.tailS": [
+     2,
+     3
     ]
    },
    "line": "timing:1"
+  },
+  {
+   "id": "timing:2#neg-overlaps",
+   "expect": "U",
+   "set": {
+    "metrics.timing.overlaps": -1
+   },
+   "line": "timing:2"
+  },
+  {
+   "id": "clarity:1#neg-unwatchable",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.unwatchable": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#neg-safearea",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.safeAreaMisses": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#neg-captions",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.captionMisses": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:2#neg-redaction",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.redactionMisses": -1
+   },
+   "line": "clarity:2"
+  },
+  {
+   "id": "rights:1#neg-missing",
+   "expect": "U",
+   "set": {
+    "metrics.rights.missing": -1
+   },
+   "line": "rights:1"
+  },
+  {
+   "id": "rights:2#neg-without-build",
+   "expect": "U",
+   "set": {
+    "metrics.rights.clipsWithoutBuild": -1
+   },
+   "line": "rights:2"
+  },
+  {
+   "id": "safety:1#neg-uploads",
+   "expect": "U",
+   "set": {
+    "metrics.safety.uploads": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:1#neg-names",
+   "expect": "U",
+   "set": {
+    "metrics.safety.playerNamesInMetadata": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#reversed-band",
+   "expect": "U",
+   "set": {
+    "profile.loudnessLufsBand": [
+     -12,
+     -16
+    ]
+   },
+   "line": "safety:2"
   },
   {
    "id": "unredacted-player-data",

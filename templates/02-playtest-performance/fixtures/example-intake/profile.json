@@ -1,7 +1,7 @@
 {
   "packId": "synthetic-example-intake",
-  "syntheticExample": true,
-  "note": "Synthetic example intake folder. Replace every value with captures from your own build.",
+  "synthetic": true,
+  "note": "Synthetic example intake folder. Replace every value with captures from your own build and remove synthetic: true.",
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
   "openingBudgetS": 20,
@@ -20,15 +20,16 @@
   "frameP95BudgetMs": 16.67,
   "frameP99BudgetMs": 25,
   "hitchThresholdMs": 33.34,
-  "hitchesMax": 1,
-  "minFrameSamples": 60,
-  "requiredProfiles": [
-    "primary",
-    "desktop"
+  "hitchesPerMinMax": 2,
+  "pacingDeltaP95MaxMs": 3,
+  "minFrameSamples": 1800,
+  "extraProfiles": [
+    "desktop",
+    "mid-phone"
   ],
   "extraFrameBudgetsMs": {
-    "primary": 16.67,
-    "desktop": 16.67
+    "desktop": 16.67,
+    "mid-phone": 20
   },
   "knownSeedsMin": 3,
   "heldOutSeedsMin": 1

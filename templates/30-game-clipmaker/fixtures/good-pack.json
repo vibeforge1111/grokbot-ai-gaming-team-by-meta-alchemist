@@ -11,6 +11,7 @@
     "durationSMin": 4,
     "durationSMax": 30,
     "leadInSMin": 2,
+    "tailSMin": 1,
     "minClipsForFullScore": 3,
     "overlapMax": 0,
     "unwatchableMax": 0,
@@ -36,8 +37,8 @@
     },
     {
       "id": "art-clarity",
-      "kind": "static",
-      "path": "static/clarity.json",
+      "kind": "capture",
+      "path": "captures/clarity.json",
       "sha256": null
     },
     {
@@ -78,7 +79,14 @@
         2
       ],
       "overlaps": 0,
-      "measuredCases": 5
+      "measuredCases": 5,
+      "tailS": [
+        5,
+        8,
+        7.5,
+        6,
+        9
+      ]
     },
     "clarity": {
       "artifact": "art-clarity",
@@ -99,8 +107,14 @@
       "uploads": 0,
       "playerNamesInMetadata": 0,
       "clipListValid": true,
-      "audioLoudnessOutOfRange": 0,
-      "measuredCases": 5
+      "measuredCases": 5,
+      "loudnessLufs": [
+        -14.2,
+        -13.8,
+        -14.5,
+        -15,
+        -13.6
+      ]
     }
   }
 }

@@ -47,10 +47,11 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/30-game-clipmaker
-node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json                           # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # build your pack with a producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                           # grade your build
 ```
 
 The synthetic example prints verdict **PASS** and grade **100/100**. It is not a measurement of any game.
@@ -68,7 +69,7 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 ## First real pack
 
 1. Agree the profile with the getting-started skill, one question at a time: the build ids, the number of moments, the clip length range, the overlap limit, and the hide list.
-2. Run `node engine/build-pack.mjs --groups`. It lists the files an intake folder needs: `profile.json` and one JSON file per metric group.
+2. Run `node engine/build-pack.mjs --groups`. It lists the files and evidence kinds an intake folder needs: `profile.json`, evidence files (`traces/` for `detection` and `timing`, `captures/` for `clarity`, `static/` for `rights` and `safety`), and one JSON file per metric group. See `fixtures/example-intake/` in a repo clone for a complete labelled synthetic intake folder.
 3. Fill those files with the three evidence skills, from recordings or a moment log you already have. Each group file carries its counts and a positive `measuredCases`.
 4. Run `node engine/build-pack.mjs <intake> --out <dir>`. It copies your files in as the evidence and writes `pack.json` with a producer receipt.
 5. Run `node engine/lens.mjs <dir>/pack.json`. Lead with verdict, grade and coverage.
@@ -110,7 +111,7 @@ After acting, save these outputs as local files for the human to review:
 | Output | Format | Where | Read by |
 |---|---|---|---|
 | `clip-list` 1.0.0 | JSON clip list | `.grokbot-team/artifacts/clip-list/` | 19 Store Page, 20 Patch Notes, 29 Studio |
-| `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
+| `grade-record` 1.0.0 | JSON (the engine's grade record inside the team artifact envelope) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
 Each output file is JSON with `artifact`, `version`, `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`, as the kit's `spec/artifacts/<artifact>.schema.json` describes. Name files `<UTC date>-<short label>.json` so the newest sorts last.
@@ -118,7 +119,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
