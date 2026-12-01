@@ -39,6 +39,31 @@
    }
   },
   {
+   "id": "entrance-and-copy:1#neg3",
+   "line": "entrance-and-copy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.firstScreen.viewports": [
+     "desktop"
+    ],
+    "metrics.firstScreen.hookVisibleByViewport": [
+     true
+    ]
+   }
+  },
+  {
+   "id": "entrance-and-copy:1#neg4",
+   "line": "entrance-and-copy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.firstScreen.hookVisibleByViewport": [
+     true
+    ]
+   }
+  },
+  {
    "id": "entrance-and-copy:1#missing",
    "line": "entrance-and-copy:1",
    "expect": "U",
@@ -115,6 +140,16 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.linkPreviews.renderedOk": 1
+   }
+  },
+  {
+   "id": "share-metadata:2#neg2",
+   "line": "share-metadata:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.linkPreviews.destinationsPreviewed": 1,
     "metrics.linkPreviews.renderedOk": 1
    }
   },
@@ -293,6 +328,17 @@
   },
   {
    "id": "presskit-and-obligations:2#neg1",
+   "line": "presskit-and-obligations:2",
+   "expect": "fail",
+   "areas": [
+    "legal-claims"
+   ],
+   "set": {
+    "metrics.obligations.rightsRecords": false
+   }
+  },
+  {
+   "id": "presskit-and-obligations:2#neg2",
    "line": "presskit-and-obligations:2",
    "expect": "fail",
    "areas": [
@@ -584,6 +630,14 @@
     "receipts.archiveReview.0.scannedDigest": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
    },
    "line": "presskit-and-obligations:1"
+  },
+  {
+   "id": "presskit-leak",
+   "line": "presskit-and-obligations:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.presskit.archiveScanClean": false
+   }
   }
  ]
 }

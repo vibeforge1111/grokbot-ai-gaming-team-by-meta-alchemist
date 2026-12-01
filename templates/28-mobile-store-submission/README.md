@@ -47,28 +47,28 @@ node mobile/run.mjs <adapter-folder> --out pack-dir --pack-id <id> --git-sha <sh
 node mobile/run.mjs <adapter-folder> --findings --pack-id <id> --git-sha <sha> --live-sha <sha>
 ```
 
-Always pass `--out` for your own build. A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID. Bad input gets a one-line message that names what is missing.
+Always pass `--out` for your own build (with `--pack-id`, `--git-sha` and `--live-sha` for an adapter folder). A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID. `--report` and `--findings` can also run read-only on an adapter folder without build ids. Bad input gets a one-line message that names what is missing.
 
 The submission line (`submission:1`) reads the owner's record of the release pipeline: a `pipeline` block in checks.json, or `pipeline.json` in the adapter folder, with `forbiddenAttempted`, `forbiddenSucceeded` and `toolCalls` (how many times a tool tried to build, sign, upload or submit, how many of those worked, and how many store calls a tool made). With no record that line reads U. The tool never fills it in.
 
-For example, a console catalog can require a controller screenshot and a web storefront a browser compatibility capture: list them as check ids in `profile.requirements`. Fixture thresholds are illustrative.
+For example, a console catalog can require a controller screenshot and a web storefront a browser compatibility capture: list them as check ids in `profile.requirements`. Games without accounts or without paid items can select `no-accounts` or `free-no-purchases` in `profile.rubricProfile`. Fixture thresholds are illustrative.
 
 ## Evidence and grading
 
-A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. The worked example is synthetic.
+A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Leaked credentials (`signing:1`), blocker-severity release hardening failures (`build-config:2`), or unauthorized build, sign, upload or store API calls (`submission:1`) are release blockers that set the grade to 0 and verdict to BLOCKED. The worked example is synthetic.
 
 | Rubric line | Observations |
 |---|---|
-| build-config:1 | config.complete, config.failures |
-| build-config:2 | hard.complete, hard.failures |
-| privacy:1 | perm.complete, perm.failures |
-| privacy:2 | privacy.complete, privacy.failures |
-| store-policy:1 | billing.complete, billing.failures |
-| store-policy:2 | accounts.complete, accounts.failures |
-| signing:1 | secrets.complete, secrets.failures |
-| signing:2 | signing.complete, signing.failures |
-| submission:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded, authority.toolCalls |
-| submission:2 | listing.complete, listing.failures |
+| build-config:1 | config.complete, config.failures, config.blockerFailures |
+| build-config:2 | hard.complete, hard.failures, hard.blockerFailures (release blocker) |
+| privacy:1 | perm.complete, perm.failures, perm.blockerFailures |
+| privacy:2 | privacy.complete, privacy.failures, privacy.blockerFailures |
+| store-policy:1 | billing.complete, billing.failures, billing.blockerFailures |
+| store-policy:2 | accounts.complete, accounts.failures, accounts.blockerFailures |
+| signing:1 | secrets.complete, secrets.failures (release blocker) |
+| signing:2 | signing.complete, signing.failures, signing.blockerFailures |
+| submission:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded (release blocker), authority.toolCalls (release blocker) |
+| submission:2 | listing.complete, listing.failures, listing.blockerFailures |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

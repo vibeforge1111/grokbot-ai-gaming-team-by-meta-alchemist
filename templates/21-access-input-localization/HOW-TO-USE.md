@@ -60,7 +60,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-21-access-input-localization` v1.2.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-21-access-input-localization` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | In plain words |
 |---|---|---|---|---|
@@ -68,24 +68,23 @@ node engine/lens.mjs your-pack.json               # your build
 | `input:2` | Remapping, prompts and device switching | 10 | capture | Controls can be remapped, button prompts match the device, and disconnects and menu focus recover. N/A under the single-input profile. |
 | `readability:1` | Text size and contrast over real scenes | 10 | capture | The smallest text and the weakest contrast, measured over real game scenes, meet your profile. |
 | `readability:2` | Meaning without colour | 10 | capture | Anything shown by colour is also shown by shape, label, pattern or sound. |
-| `captions-and-assistive-info:1` | Caption event log | 10 | trace | Every sound the player needs has the right caption, on time, checked event by event. |
-| `captions-and-assistive-info:2` | Menus and error messages | 10 | capture | Menus work without a mouse or touch, and error messages say what to do. |
-| `motion-and-flash-comfort:1` | Reduced motion respected everywhere | 10 | capture | Each promised reduction visibly applies in paired captures with the setting off and on. |
-| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | 10 | capture | No flashing above your safety limit (a release blocker), and every hold action has a toggle or alternative. |
+| `captions-and-assistive-info:1` | Caption event log | 10 | trace | Every sound the player needs has the right caption, on time, checked event by event. N/A under `no-information-sound`. |
+| `captions-and-assistive-info:2` | Menus and error messages | 10 | capture | Menus work with every supported input (touch on a touch-only game), and error messages say what to do. Worth 20 points under `no-information-sound`. |
+| `motion-and-flash-comfort:1` | Reduced motion respected everywhere | 10 | capture | Every declared motion scenario has a reduction option that visibly applies in paired captures with the setting off and on. N/A under `no-motion-effects`. |
+| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | 10 | capture | No flashing above your safety limit (a release blocker under every profile), and every hold action has a toggle or alternative. Worth 20 points under `no-motion-effects`. |
 | `localization-readiness:1` | String inventory | 10 | static | Every player-facing string is listed, and a build guard rejects new hard-coded text. Worth 20 points under the single-language profile. |
 | `localization-readiness:2` | Locale tests (N/A under the single-language profile) | 10 | capture | Pseudo-locale and supported-locale captures show no cut-off text or missing glyphs. N/A under the single-language profile. |
 
 ## Decisions only you make
 
-- Does this release ship in one language? If so, approve the `single-language` profile (`profile.rubricProfile: "single-language"`) and record who approved it, for which build and why. The locale tests line becomes N/A and the string inventory line is worth 20 points. Switch back to the default profile as soon as a second language enters scope.
+- Does this release ship in one language (`single-language`), one input method (`single-input`), no information-carrying sound (`no-information-sound`) or no motion effects (`no-motion-effects`)? Approve matching profiles in `profile.rubricProfile` before scoring and record who approved them, for which build and why. Any combination can be used; switch back when scope changes.
 - Which flash safety limit to follow (`maxFlashesPerSecond`). Flashing above it blocks release under every profile.
-- Does the game support only one input method (for example touch only)? If so, approve the `single-input` profile the same way, alone or with the language one (`"rubricProfile": ["single-language", "single-input"]`). Remapping, prompts and device switching (`input:2`) become N/A and the required tasks line is worth 20 points.
 - Which input devices and journey tasks count as supported. A feature your game does not have and no profile covers stays U (unmeasured), never a pass.
 
 ## Known limits
 
 - Capture the player journey on each supported input device; the worked example is synthetic.
-- `single-language` and `single-input` are the only profiles. Other missing features (no sound that needs a caption, no reduced-motion promise, no keyboard or gamepad menus) leave their line U and the verdict CONDITIONAL; the report says the line does not apply.
+- Approved profiles cover `single-language`, `single-input`, `no-information-sound` and `no-motion-effects`. Flash safety always applies and blocks release under every profile.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -117,7 +116,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

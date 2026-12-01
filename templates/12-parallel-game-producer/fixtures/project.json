@@ -9,7 +9,8 @@
     "bands": {
       "floor": 0.5,
       "pass": 0.75,
-      "target": 1
+      "target": 1,
+      "minCases": 2
     },
     "milestone": "one playable shift",
     "audience": "prototype review group",
@@ -168,6 +169,22 @@
           "role": "capture",
           "passed": true
         }
+      },
+      {
+        "id": "queue-label-overlap",
+        "severity": "P2",
+        "state": "closed",
+        "sourceFix": "cue spacing update",
+        "fixRole": "art",
+        "configState": "unneeded",
+        "verification": {
+          "gitSha": "synthetic-source-parallel-game-producer",
+          "liveSha": "synthetic-build-parallel-game-producer",
+          "scope": "management-prototype-review-a",
+          "source": "readability capture",
+          "role": "capture",
+          "passed": true
+        }
       }
     ],
     "reportedCounts": {
@@ -199,6 +216,13 @@
         "role": "art",
         "trigger": "queue cue obscured in the dense arrival case",
         "fallback": "retain the current arrival pattern",
+        "decision": "second shift review"
+      },
+      {
+        "id": "design-load",
+        "role": "design",
+        "trigger": "design hours in wave 1 exceed the 6-hour role envelope",
+        "fallback": "defer second shift tuning to wave 2",
         "decision": "second shift review"
       }
     ],

@@ -40,6 +40,6 @@ Template folder: [templates/19-presskit-director](../../templates/19-presskit-di
 - **Media** (20): Screenshot and GIF readiness; Store art and logo formats
 - **Presskit and obligations** (20): Presskit completeness; Rights, age, privacy and support links
 
-Some line names come from web pages or one store (meta tags, share cards, favicon, capsules). They apply only where your destinations have that thing. With no web page you control, the approved `no-own-web-page` profile marks both share-metadata lines N/A and shares their 20 points over the other lines, so the verdict can reach PASS. Any other line that does not apply has no profile: it stays U (unmeasured), which lowers coverage but is never a defect.
+Some line names come from web pages or one store (meta tags, share cards, favicon, capsules). They apply only where your destinations have that thing. With no web page you control, the approved `no-own-web-page` profile marks both `share-metadata` lines N/A and shares their 20 points over the other lines; when no destination takes separate icon files, `no-store-icons` marks `icons-and-install:1` N/A so `icons-and-install:2` takes the pillar. Both can be combined so the verdict can reach PASS.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

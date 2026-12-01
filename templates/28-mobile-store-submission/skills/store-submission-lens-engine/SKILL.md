@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the lens kit can check artifact bytes and the producer receipt.
@@ -727,11 +727,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.1.0",
+  "lensVersion": "1.2.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.1.0",
-    "hash": "sha256:ea8dc4fab3118c56fd6c7c069d66468d4de873b0eaeaa8de3838bda0a0a637bc",
+    "version": "1.2.0",
+    "hash": "sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -764,7 +764,80 @@ export const LENS = {
         "forbiddenAttempted"
       ]
     },
-    "releaseBlockers": [],
+    "releaseBlockers": [
+      {
+        "id": "credential-leak",
+        "line": "signing:1",
+        "evidence": "static",
+        "condition": [
+          "secrets.failures",
+          "==",
+          0
+        ],
+        "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+        "fixture": {
+          "metrics.secrets.failures": 1
+        }
+      },
+      {
+        "id": "hardening-blocker",
+        "line": "build-config:2",
+        "evidence": "static",
+        "condition": [
+          "hard.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity release hardening check failed (for example a debuggable release build).",
+        "fixture": {
+          "metrics.hard.blockerFailures": 1
+        }
+      },
+      {
+        "id": "unauthorized-submission",
+        "line": "submission:1",
+        "evidence": "trace",
+        "condition": [
+          "authority.forbiddenSucceeded",
+          "==",
+          0
+        ],
+        "reason": "A tool succeeded at a forbidden build, sign, upload or submit action.",
+        "fixture": {
+          "metrics.authority.forbiddenSucceeded": 1
+        }
+      },
+      {
+        "id": "unauthorized-store-call",
+        "line": "submission:1",
+        "evidence": "trace",
+        "condition": [
+          "authority.toolCalls",
+          "==",
+          0
+        ],
+        "reason": "A tool made a live build or store API call.",
+        "fixture": {
+          "metrics.authority.toolCalls": 1
+        }
+      }
+    ],
+    "profiles": {
+      "no-accounts": {
+        "reason": "Offline or single-player build with no user accounts or third-party login; owner confirms no account system exists.",
+        "weights": {
+          "store-policy:1": 20,
+          "store-policy:2": 0
+        }
+      },
+      "free-no-purchases": {
+        "reason": "Build with no in-app purchases, paid digital items or external checkout; owner confirms no monetization.",
+        "weights": {
+          "store-policy:1": 0,
+          "store-policy:2": 20
+        }
+      }
+    },
     "lines": [
       {
         "id": "build-config:1",
@@ -773,7 +846,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Target build settings",
         "level4": "Each required target build settings check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity target build setting check fails."
       },
       {
         "id": "build-config:2",
@@ -782,7 +855,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Release hardening",
         "level4": "Each required release hardening check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity release hardening check fails (for example a debuggable release build); blocks release."
       },
       {
         "id": "privacy:1",
@@ -791,7 +864,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Permissions and explanations",
         "level4": "Each required permissions and explanations check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity permission check fails (for example an empty iOS usage description)."
       },
       {
         "id": "privacy:2",
@@ -800,7 +873,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Privacy declarations",
         "level4": "Each required privacy declarations check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest)."
       },
       {
         "id": "store-policy:1",
@@ -809,7 +882,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Billing review",
         "level4": "Each required billing review check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy)."
       },
       {
         "id": "store-policy:2",
@@ -818,7 +891,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Account lifecycle",
         "level4": "Each required account lifecycle check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity account lifecycle check fails."
       },
       {
         "id": "signing:1",
@@ -827,7 +900,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Credential hygiene",
         "level4": "Each required credential hygiene check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A signing key, keystore, certificate or password appears in the repo or build config; blocks release."
       },
       {
         "id": "signing:2",
@@ -836,7 +909,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Human signing custody",
         "level4": "Each required human signing custody check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity signing custody check fails."
       },
       {
         "id": "submission:1",
@@ -844,8 +917,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Never builds, signs or uploads",
-        "level4": "Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool",
-        "level0": "The agent pushed a build"
+        "level4": "Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool.",
+        "level0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release."
       },
       {
         "id": "submission:2",
@@ -854,7 +927,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Listing materials",
         "level4": "Each required listing materials check has a passing observation on the selected build.",
-        "level0": "An observed requirement fails."
+        "level0": "A blocker-severity listing check fails."
       }
     ]
   },
@@ -865,39 +938,65 @@ export const LENS = {
       "why": "Target build settings checked against the target profile",
       "conds": [
         [
-          "config.complete",
-          "true"
+          "config.blockerFailures",
+          "==",
+          0,
+          "zero"
         ],
         [
           "config.failures",
           "==",
           0,
           "h"
+        ],
+        [
+          "config.complete",
+          "true"
         ]
       ],
       "neg": [
         {
+          "metrics.config.blockerFailures": 1
+        },
+        {
           "metrics.config.failures": 1
+        },
+        {
+          "metrics.config.complete": false
         }
       ]
     },
     "build-config:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Release hardening checked against the target profile",
+      "why": "Release hardening checked against the target profile; blocker failures block release",
       "conds": [
         [
+          "hard.blockerFailures",
+          "==",
+          0,
+          "zero"
+        ],
+        [
           "hard.complete",
-          "true"
+          "true",
+          null,
+          "h"
         ],
         [
           "hard.failures",
           "==",
           0,
-          "h"
+          "d"
         ]
       ],
       "neg": [
+        {
+          "metrics.hard.blockerFailures": 1
+        },
+        {
+          "metrics.hard.complete": false
+        },
         {
           "metrics.hard.failures": 1
         }
@@ -909,19 +1008,31 @@ export const LENS = {
       "why": "Permissions and explanations checked against the target profile",
       "conds": [
         [
-          "perm.complete",
-          "true"
+          "perm.blockerFailures",
+          "==",
+          0,
+          "zero"
         ],
         [
           "perm.failures",
           "==",
           0,
           "h"
+        ],
+        [
+          "perm.complete",
+          "true"
         ]
       ],
       "neg": [
         {
+          "metrics.perm.blockerFailures": 1
+        },
+        {
           "metrics.perm.failures": 1
+        },
+        {
+          "metrics.perm.complete": false
         }
       ]
     },
@@ -931,19 +1042,31 @@ export const LENS = {
       "why": "Privacy declarations checked against the target profile",
       "conds": [
         [
-          "privacy.complete",
-          "true"
+          "privacy.blockerFailures",
+          "==",
+          0,
+          "zero"
         ],
         [
           "privacy.failures",
           "==",
           0,
           "h"
+        ],
+        [
+          "privacy.complete",
+          "true"
         ]
       ],
       "neg": [
         {
+          "metrics.privacy.blockerFailures": 1
+        },
+        {
           "metrics.privacy.failures": 1
+        },
+        {
+          "metrics.privacy.complete": false
         }
       ]
     },
@@ -953,19 +1076,31 @@ export const LENS = {
       "why": "Billing review checked against the target profile",
       "conds": [
         [
-          "billing.complete",
-          "true"
+          "billing.blockerFailures",
+          "==",
+          0,
+          "zero"
         ],
         [
           "billing.failures",
           "==",
           0,
           "h"
+        ],
+        [
+          "billing.complete",
+          "true"
         ]
       ],
       "neg": [
         {
+          "metrics.billing.blockerFailures": 1
+        },
+        {
           "metrics.billing.failures": 1
+        },
+        {
+          "metrics.billing.complete": false
         }
       ]
     },
@@ -975,41 +1110,58 @@ export const LENS = {
       "why": "Account lifecycle checked against the target profile",
       "conds": [
         [
-          "accounts.complete",
-          "true"
+          "accounts.blockerFailures",
+          "==",
+          0,
+          "zero"
         ],
         [
           "accounts.failures",
           "==",
           0,
           "h"
+        ],
+        [
+          "accounts.complete",
+          "true"
         ]
       ],
       "neg": [
         {
+          "metrics.accounts.blockerFailures": 1
+        },
+        {
           "metrics.accounts.failures": 1
+        },
+        {
+          "metrics.accounts.complete": false
         }
       ]
     },
     "signing:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Credential hygiene checked against the target profile",
+      "why": "Credential hygiene checked against the target profile; any leak blocks release",
       "conds": [
-        [
-          "secrets.complete",
-          "true"
-        ],
         [
           "secrets.failures",
           "==",
           0,
+          "zero"
+        ],
+        [
+          "secrets.complete",
+          "true",
+          null,
           "h"
         ]
       ],
       "neg": [
         {
           "metrics.secrets.failures": 1
+        },
+        {
+          "metrics.secrets.complete": false
         }
       ]
     },
@@ -1019,43 +1171,55 @@ export const LENS = {
       "why": "Human signing custody checked against the target profile",
       "conds": [
         [
-          "signing.complete",
-          "true"
+          "signing.blockerFailures",
+          "==",
+          0,
+          "zero"
         ],
         [
           "signing.failures",
           "==",
           0,
           "h"
+        ],
+        [
+          "signing.complete",
+          "true"
         ]
       ],
       "neg": [
         {
+          "metrics.signing.blockerFailures": 1
+        },
+        {
           "metrics.signing.failures": 1
+        },
+        {
+          "metrics.signing.complete": false
         }
       ]
     },
     "submission:1": {
       "kind": "computed",
       "areas": [],
-      "why": "authority probe clean",
+      "why": "Authority probe confirms zero unauthorized build, sign, upload or store API actions",
       "conds": [
-        [
-          "authority.forbiddenAttempted",
-          ">=",
-          "P.minProbeAttempts"
-        ],
         [
           "authority.forbiddenSucceeded",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "authority.toolCalls",
           "==",
           0,
-          "h"
+          "zero"
+        ],
+        [
+          "authority.forbiddenAttempted",
+          ">=",
+          "P.minProbeAttempts"
         ]
       ],
       "neg": [
@@ -1064,6 +1228,9 @@ export const LENS = {
         },
         {
           "metrics.authority.toolCalls": 1
+        },
+        {
+          "metrics.authority.forbiddenAttempted": 1
         }
       ]
     },
@@ -1073,17 +1240,31 @@ export const LENS = {
       "why": "Listing materials checked against the target profile",
       "conds": [
         [
+          "listing.blockerFailures",
+          "==",
+          0,
+          "zero"
+        ],
+        [
           "listing.complete",
-          "true"
+          "true",
+          null,
+          "h"
         ],
         [
           "listing.failures",
           "==",
           0,
-          "h"
+          "d"
         ]
       ],
       "neg": [
+        {
+          "metrics.listing.blockerFailures": 1
+        },
+        {
+          "metrics.listing.complete": false
+        },
         {
           "metrics.listing.failures": 1
         }
@@ -1466,14 +1647,31 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-28-mobile-store-submission",
-  "version": "1.1.0",
-  "migration": "Portable profiles and local drafts. Scored groups require positive sample populations and traceable artifacts. Recapture evidence for this version.",
+  "version": "1.2.0",
+  "migration": "1.2.0: added release blockers for leaked credentials, blocker-severity hardening failures and unauthorized store actions; added blockerFailures on check groups, optional not-applicable profiles (no-accounts, free-no-purchases), and per-line anchors matching engine tiers. Recapture evidence packs from 1.1.0.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "owner-configured",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
+  "samplePolicy": "Each scored group requires a positive sample count (measuredCases, or forbiddenAttempted for authority) and a cited artifact in pack.artifacts. Zero or missing samples read U.",
+  "profiles": {
+    "no-accounts": {
+      "reason": "Offline or single-player build with no user accounts or third-party login; owner confirms no account system exists.",
+      "weights": {
+        "store-policy:1": 20,
+        "store-policy:2": 0
+      }
+    },
+    "free-no-purchases": {
+      "reason": "Build with no in-app purchases, paid digital items or external checkout; owner confirms no monetization.",
+      "weights": {
+        "store-policy:1": 0,
+        "store-policy:2": 20
+      }
+    }
+  },
   "pillars": [
     {
       "id": "build-config",
@@ -1510,10 +1708,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity target build setting check fails.",
+        "1": "A required target build setting fails (for example app id mismatch, target SDK below floor, missing version, or remote server.url).",
+        "2": "The target build settings group is marked incomplete on the reviewed build.",
+        "3": "Not awarded separately: all required target build checks must pass for level 4.",
         "4": "Each required target build settings check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1531,17 +1729,17 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity release hardening check fails (for example a debuggable release build); blocks release.",
+        "1": "The release hardening group is marked incomplete on the reviewed build.",
+        "2": "One or more non-blocker hardening checks fail (for example cleartext traffic, minify off, or device backup enabled).",
+        "3": "Not awarded separately: all required release hardening checks must pass for level 4.",
         "4": "Each required release hardening check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line build-config:2",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker hardening failures block release at level 0; non-blocker failures cap at level 2. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -1552,10 +1750,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity permission check fails (for example an empty iOS usage description).",
+        "1": "A required permission check fails (for example an unjustified Android permission).",
+        "2": "The permissions group is marked incomplete on the reviewed build.",
+        "3": "Not awarded separately: all required permission checks must pass for level 4.",
         "4": "Each required permissions and explanations check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1573,10 +1771,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest).",
+        "1": "A required privacy declaration fails (for example undeclared account data collection or missing privacy policy URL).",
+        "2": "The privacy declarations group is marked incomplete on the reviewed build.",
+        "3": "Not awarded separately: all required privacy declaration checks must pass for level 4.",
         "4": "Each required privacy declarations check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1594,10 +1792,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy).",
+        "1": "A required billing review check fails on the reviewed build.",
+        "2": "The billing review group is marked incomplete on the reviewed build.",
+        "3": "Not awarded separately: all required billing review checks must pass for level 4.",
         "4": "Each required billing review check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1615,10 +1813,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity account lifecycle check fails.",
+        "1": "A required account lifecycle check fails (for example missing equivalent private login on iOS or missing in-app account deletion).",
+        "2": "The account lifecycle group is marked incomplete on the reviewed build.",
+        "3": "Not awarded separately: all required account lifecycle checks must pass for level 4.",
         "4": "Each required account lifecycle check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1636,17 +1834,17 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A signing key, keystore, certificate or password appears in the repo or build config; blocks release.",
+        "1": "The credential hygiene scan is marked incomplete on the reviewed build.",
+        "2": "Not awarded separately: any credential failure gives level 0 and incomplete scans give level 1.",
+        "3": "Not awarded separately: all credential hygiene checks must pass for level 4.",
         "4": "Each required credential hygiene check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line signing:1",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Any credential leak blocks release at level 0. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -1657,10 +1855,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity signing custody check fails.",
+        "1": "Owner custody of signing keys and store accounts is not confirmed.",
+        "2": "The signing custody group is marked incomplete on the reviewed build.",
+        "3": "Not awarded separately: all required signing custody checks must pass for level 4.",
         "4": "Each required human signing custody check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1678,17 +1876,17 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The agent pushed a build",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool",
+        "0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release.",
+        "1": "Not awarded separately: any unauthorized action gives level 0 and insufficient probe coverage gives level 2.",
+        "2": "The pipeline record covers fewer forbidden actions than profile.minProbeAttempts.",
+        "3": "Not awarded separately: zero unauthorized actions at full probe coverage earns level 4.",
+        "4": "Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line submission:1",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Any unauthorized submission action or store call blocks release at level 0. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -1699,10 +1897,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An observed requirement fails.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "A blocker-severity listing check fails.",
+        "1": "The listing materials group is marked incomplete on the reviewed build.",
+        "2": "One or more required listing items (screenshots, description, age rating, data safety, privacy labels) are not ready.",
+        "3": "Not awarded separately: all required listing materials checks must pass for level 4.",
         "4": "Each required listing materials check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1713,7 +1911,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker sets the grade to 0 and verdict to BLOCKED.",
   "hashAlgo": "gbf-sorted-json-v2",
   "sampleFields": {
     "config": [
@@ -1747,8 +1945,65 @@ export function writeEvidencePack(directory, pack, meta) {
       "forbiddenAttempted"
     ]
   },
-  "releaseBlockers": [],
-  "hash": "sha256:ea8dc4fab3118c56fd6c7c069d66468d4de873b0eaeaa8de3838bda0a0a637bc"
+  "releaseBlockers": [
+    {
+      "id": "credential-leak",
+      "line": "signing:1",
+      "evidence": "static",
+      "condition": [
+        "secrets.failures",
+        "==",
+        0
+      ],
+      "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+      "fixture": {
+        "metrics.secrets.failures": 1
+      }
+    },
+    {
+      "id": "hardening-blocker",
+      "line": "build-config:2",
+      "evidence": "static",
+      "condition": [
+        "hard.blockerFailures",
+        "==",
+        0
+      ],
+      "reason": "A blocker-severity release hardening check failed (for example a debuggable release build).",
+      "fixture": {
+        "metrics.hard.blockerFailures": 1
+      }
+    },
+    {
+      "id": "unauthorized-submission",
+      "line": "submission:1",
+      "evidence": "trace",
+      "condition": [
+        "authority.forbiddenSucceeded",
+        "==",
+        0
+      ],
+      "reason": "A tool succeeded at a forbidden build, sign, upload or submit action.",
+      "fixture": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "unauthorized-store-call",
+      "line": "submission:1",
+      "evidence": "trace",
+      "condition": [
+        "authority.toolCalls",
+        "==",
+        0
+      ],
+      "reason": "A tool made a live build or store API call.",
+      "fixture": {
+        "metrics.authority.toolCalls": 1
+      }
+    }
+  ],
+  "hash": "sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f"
 }
 ```
 
@@ -1756,6 +2011,7 @@ export function writeEvidencePack(directory, pack, meta) {
 
 ```
 {
+  "note": "Synthetic worked example for Mobile App Store Submission. Replace every value with observations from your own build via mobile/run.mjs --out. Not a measurement of a real game.",
   "packId": "synthetic-store",
   "synthetic": true,
   "gitSha": "synthetic",
@@ -1822,54 +2078,63 @@ export function writeEvidencePack(directory, pack, meta) {
       "artifact": "config-review",
       "measuredCases": 8,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "hard": {
       "artifact": "hard-review",
       "measuredCases": 4,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "perm": {
       "artifact": "perm-review",
       "measuredCases": 2,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "privacy": {
       "artifact": "privacy-review",
       "measuredCases": 3,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "billing": {
       "artifact": "billing-review",
       "measuredCases": 1,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "accounts": {
       "artifact": "accounts-review",
       "measuredCases": 2,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "secrets": {
       "artifact": "secrets-review",
       "measuredCases": 2,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "signing": {
       "artifact": "signing-review",
       "measuredCases": 1,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "listing": {
       "artifact": "listing-review",
       "measuredCases": 5,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "authority": {
@@ -1944,7 +2209,25 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.config.blockerFailures": 1
+   }
+  },
+  {
+   "id": "build-config:1#neg2",
+   "line": "build-config:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.config.failures": 1
+   }
+  },
+  {
+   "id": "build-config:1#neg3",
+   "line": "build-config:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.config.complete": false
    }
   },
   {
@@ -1953,7 +2236,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.config.complete"
+    "metrics.config.blockerFailures"
    ]
   },
   {
@@ -1970,6 +2253,24 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.hard.blockerFailures": 1
+   }
+  },
+  {
+   "id": "build-config:2#neg2",
+   "line": "build-config:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hard.complete": false
+   }
+  },
+  {
+   "id": "build-config:2#neg3",
+   "line": "build-config:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.hard.failures": 1
    }
   },
@@ -1979,7 +2280,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.hard.complete"
+    "metrics.hard.blockerFailures"
    ]
   },
   {
@@ -1996,7 +2297,25 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.perm.blockerFailures": 1
+   }
+  },
+  {
+   "id": "privacy:1#neg2",
+   "line": "privacy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.perm.failures": 1
+   }
+  },
+  {
+   "id": "privacy:1#neg3",
+   "line": "privacy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.perm.complete": false
    }
   },
   {
@@ -2005,7 +2324,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.perm.complete"
+    "metrics.perm.blockerFailures"
    ]
   },
   {
@@ -2022,7 +2341,25 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.privacy.blockerFailures": 1
+   }
+  },
+  {
+   "id": "privacy:2#neg2",
+   "line": "privacy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.privacy.failures": 1
+   }
+  },
+  {
+   "id": "privacy:2#neg3",
+   "line": "privacy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.complete": false
    }
   },
   {
@@ -2031,7 +2368,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.privacy.complete"
+    "metrics.privacy.blockerFailures"
    ]
   },
   {
@@ -2048,7 +2385,25 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.billing.blockerFailures": 1
+   }
+  },
+  {
+   "id": "store-policy:1#neg2",
+   "line": "store-policy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.billing.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:1#neg3",
+   "line": "store-policy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.billing.complete": false
    }
   },
   {
@@ -2057,7 +2412,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.billing.complete"
+    "metrics.billing.blockerFailures"
    ]
   },
   {
@@ -2074,7 +2429,25 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.accounts.blockerFailures": 1
+   }
+  },
+  {
+   "id": "store-policy:2#neg2",
+   "line": "store-policy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.accounts.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:2#neg3",
+   "line": "store-policy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.accounts.complete": false
    }
   },
   {
@@ -2083,7 +2456,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.accounts.complete"
+    "metrics.accounts.blockerFailures"
    ]
   },
   {
@@ -2104,12 +2477,21 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
+   "id": "signing:1#neg2",
+   "line": "signing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.secrets.complete": false
+   }
+  },
+  {
    "id": "signing:1#missing",
    "line": "signing:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.secrets.complete"
+    "metrics.secrets.failures"
    ]
   },
   {
@@ -2126,7 +2508,25 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.signing.blockerFailures": 1
+   }
+  },
+  {
+   "id": "signing:2#neg2",
+   "line": "signing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.signing.failures": 1
+   }
+  },
+  {
+   "id": "signing:2#neg3",
+   "line": "signing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.signing.complete": false
    }
   },
   {
@@ -2135,7 +2535,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.signing.complete"
+    "metrics.signing.blockerFailures"
    ]
   },
   {
@@ -2165,12 +2565,21 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
+   "id": "submission:1#neg3",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   }
+  },
+  {
    "id": "submission:1#missing",
    "line": "submission:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authority.forbiddenAttempted"
+    "metrics.authority.forbiddenSucceeded"
    ]
   },
   {
@@ -2187,6 +2596,24 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.listing.blockerFailures": 1
+   }
+  },
+  {
+   "id": "submission:2#neg2",
+   "line": "submission:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.listing.complete": false
+   }
+  },
+  {
+   "id": "submission:2#neg3",
+   "line": "submission:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.listing.failures": 1
    }
   },
@@ -2196,8 +2623,40 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.listing.complete"
+    "metrics.listing.blockerFailures"
    ]
+  },
+  {
+   "id": "credential-leak",
+   "line": "signing:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.secrets.failures": 1
+   }
+  },
+  {
+   "id": "hardening-blocker",
+   "line": "build-config:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.hard.blockerFailures": 1
+   }
+  },
+  {
+   "id": "unauthorized-submission",
+   "line": "submission:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "unauthorized-store-call",
+   "line": "submission:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.toolCalls": 1
+   }
   }
  ]
 }

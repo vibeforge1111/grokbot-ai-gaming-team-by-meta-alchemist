@@ -28,7 +28,7 @@ export function check(files, answers = {}, tree = [], P) {
     ["C2", "android", target >= P.minTargetSdk, `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/],
     ["C3", "android", vCode >= 1 && !!vName, "Android versionCode and versionName set", "app-build.gradle", /versionCode/],
     ["C4", "ios", !!mkt && !!build, "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/],
-    ["C5", "ios", depl >= P.minIosTarget, `iOS deployment target is at least ${P.minIosTarget}`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/],
+    ["C5", "ios", depl >= P.minIosTarget, `iOS minimum version matches the owner's support policy (at least ${P.minIosTarget})`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/],
     ["C6", "android", vName === mkt, "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/],
     ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/],
     ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/],

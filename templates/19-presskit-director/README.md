@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.
 
-Rubric: `gbf-19-store-presskit-director` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-19-store-presskit-director` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -24,7 +24,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the store-presskit-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-own-web-page` rubric profile applies.
+Run the store-presskit-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-own-web-page` or `no-store-icons` rubric profiles apply.
 ```
 
 **Example output.** From this folder (`templates/19-presskit-director`, or `starter/19-presskit-director` for the starter):
@@ -62,16 +62,16 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | `firstScreen.viewports covers P.viewports`, `firstScreen.freshBuild true `, `firstScreen.hookVisibleByViewport all `, `len(firstScreen.hookVisibleByViewport) == len(firstScreen.viewports)`, approved receipt cases pass |
-| `entrance-and-copy:2` | Storefront hook copy | computed | `copy.featuresWithEvidence`, `copy.features` | copy.featuresWithEvidence == copy.features (hard: level 1 on failure) |
-| `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 |
-| `share-metadata:2` | Link preview cards | computed | `linkPreviews.destinationsPreviewed`, `linkPreviews.renderedOk` | linkPreviews.destinationsPreviewed >= 1; linkPreviews.renderedOk == linkPreviews.destinationsPreviewed |
-| `icons-and-install:1` | Required icons load and decode | computed | `icons.decodedLive`, `icons.urls` | icons.decodedLive == icons.urls (hard: level 1 on failure) |
-| `icons-and-install:2` | Contrast and legibility | computed | `storeArt.textPairs` | contrastMin(storeArt.textPairs) >= P.minStoreArtContrast |
-| `media:1` | Screenshot and GIF readiness | computed | `media.decodedCurrentBuild`, `media.items`, `receipts.decodedMedia` | `media.decodedCurrentBuild == media.items`, approved receipt cases pass |
-| `media:2` | Store art and logo formats | computed | `storeArtFormats.formatsPassing`, `storeArtFormats.formatsChecked`, `receipts.destinationFormats` | `storeArtFormats.formatsPassing == storeArtFormats.formatsChecked`, approved receipt cases pass |
-| `presskit-and-obligations:1` | Presskit completeness | computed | `presskit.has`, `presskit.archiveScanClean`, `receipts.archiveReview` | `presskit.has covers ["press-page","factsheet","logo-pack"]`, `presskit.archiveScanClean true `, approved receipt cases pass |
-| `presskit-and-obligations:2` | Rights, age, privacy and support links | computed | `obligations.rightsRecords`, `obligations.linksToTrustRecords` | obligations.rightsRecords is true (hard: level 1 on failure); obligations.linksToTrustRecords covers ["age","privacy","support"] |
+| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | `firstScreen.viewports covers P.viewports`, `firstScreen.freshBuild true` (level 0 if stale), `firstScreen.hookVisibleByViewport all`, `len(firstScreen.hookVisibleByViewport) == len(firstScreen.viewports)`, approved receipt cases pass |
+| `entrance-and-copy:2` | Storefront hook copy | computed | `copy.featuresWithEvidence`, `copy.features` | copy.featuresWithEvidence == copy.features (level 0 on unverified claim) |
+| `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 (level 0 on missing tag) |
+| `share-metadata:2` | Link preview cards | computed | `linkPreviews.destinationsPreviewed`, `linkPreviews.renderedOk` | linkPreviews.destinationsPreviewed >= P.minPreviewDestinations; linkPreviews.renderedOk == linkPreviews.destinationsPreviewed (level 0 on broken card) |
+| `icons-and-install:1` | Required icons load and decode | computed | `icons.decodedLive`, `icons.urls` | icons.decodedLive == icons.urls (level 0 on failure) |
+| `icons-and-install:2` | Contrast and legibility | computed | `storeArt.textPairs` | contrastMin(storeArt.textPairs) >= P.minStoreArtContrast (level 0 below threshold) |
+| `media:1` | Screenshot and GIF readiness | computed | `media.decodedCurrentBuild`, `media.items`, `receipts.decodedMedia` | `media.decodedCurrentBuild == media.items` (level 0 on stale/undecoded media), approved receipt cases pass |
+| `media:2` | Store art and logo formats | computed | `storeArtFormats.formatsPassing`, `storeArtFormats.formatsChecked`, `receipts.destinationFormats` | `storeArtFormats.formatsPassing == storeArtFormats.formatsChecked` (level 0 on failure), approved receipt cases pass |
+| `presskit-and-obligations:1` | Presskit completeness | computed | `presskit.has`, `presskit.archiveScanClean`, `receipts.archiveReview` | `presskit.has covers P.requiredPresskit`, `presskit.archiveScanClean true` (level 0 and release blocker on leak), approved receipt cases pass |
+| `presskit-and-obligations:2` | Rights, age, privacy and support links | computed | `obligations.rightsRecords`, `obligations.linksToTrustRecords` | obligations.rightsRecords is true (level 0 on missing rights); obligations.linksToTrustRecords covers P.requiredObligations |
 
 ## Growth checks (reported beside the grade, not scored)
 
@@ -89,7 +89,12 @@ Choose destinations that will actually carry the game. Each has different asset 
 - Mobile app stores: app icons in several sizes, a feature graphic, and phone and tablet screenshots.
 - The game's own website: a press page, page metadata, a share preview image and site icons.
 
-Some rubric lines apply only to some destinations: "Page metadata on pages you control" and "Link preview cards" apply only to pages you control, "Required icons load and decode" covers whatever icons your destinations take, and "Store art and logo formats" covers every store image format, not only Steam capsules. If the game has no web page you control, the owner approves the `no-own-web-page` profile before scoring and sets it in the game profile (`"rubricProfile": ["no-own-web-page"]` in `pack.profile`). Both `share-metadata` lines then read N/A (not U, not a defect), the pillar's 20 points are shared over the other eight lines (12.5 each), the `meta` and `linkPreviews` groups can be left out, and the verdict can reach PASS. Name the profile next to the grade. Any other line that cannot apply to your destinations (for example `icons-and-install:1` when no destination takes icons from you) has no profile: it stays U, lowers coverage, is never a defect, and keeps the verdict CONDITIONAL.
+Some rubric lines apply only to some destinations: "Page metadata on pages you control" and "Link preview cards" apply only to pages you control, "Required icons load and decode" covers whatever separate install or site icons your destinations take, and "Store art and logo formats" covers every store image format, not only Steam capsules. Two approved profiles handle destinations without those features, set by the owner before scoring in `pack.profile.rubricProfile`:
+
+- `no-own-web-page`: both `share-metadata` lines read N/A, their 20 points are shared over the remaining lines, and `meta` and `linkPreviews` can be left out.
+- `no-store-icons`: `icons-and-install:1` reads N/A, `icons-and-install:2` takes the pillar's 20 points, and `icons` can be left out.
+
+Profiles can be combined (for example `["no-own-web-page", "no-store-icons"]`). Name the profiles next to the grade, and the verdict can reach PASS.
 
 - Record the destination spec version you checked each image format against, from the store's current documentation.
 - Attach the evidence id for every advertised feature (a controller badge needs a real pad capture).
@@ -99,7 +104,7 @@ Some rubric lines apply only to some destinations: "Page metadata on pages you c
 ## Owner calls
 
 - Which destinations the game will be listed on (for example a PC store such as Steam, itch.io, a console store, a mobile app store or your own website), and which spec version of each destination's asset guidelines applies.
-- Whether the `no-own-web-page` profile applies, approved before scoring and set as `rubricProfile` in the game profile.
+- Whether `no-own-web-page` or `no-store-icons` applies, approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Blockers
 

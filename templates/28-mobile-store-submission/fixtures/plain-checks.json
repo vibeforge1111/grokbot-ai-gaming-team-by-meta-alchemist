@@ -106,7 +106,8 @@
       "build": "example-live-sha",
       "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
       "passed": true,
-      "title": "iOS minimum version meets the profile"
+      "severity": "high",
+      "title": "iOS minimum version matches the owner's support policy"
     },
     {
       "group": "config",
@@ -138,6 +139,7 @@
       "build": "example-live-sha",
       "source": "build report: Development Build off",
       "passed": true,
+      "severity": "blocker",
       "title": "Release build is not a development build"
     },
     {
@@ -146,6 +148,7 @@
       "build": "example-live-sha",
       "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
       "passed": true,
+      "severity": "high",
       "title": "No cleartext traffic"
     },
     {
@@ -154,6 +157,7 @@
       "build": "example-live-sha",
       "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
       "passed": true,
+      "severity": "medium",
       "title": "Release build is minified"
     },
     {
@@ -162,6 +166,7 @@
       "build": "example-live-sha",
       "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
       "passed": true,
+      "severity": "medium",
       "title": "App data is not copied into device backups"
     },
     {
@@ -170,6 +175,7 @@
       "build": "example-live-sha",
       "source": "merged AndroidManifest.xml from the build: uses-permission",
       "passed": true,
+      "severity": "high",
       "title": "Every Android permission is needed"
     },
     {
@@ -178,6 +184,7 @@
       "build": "example-live-sha",
       "source": "exported Xcode project, Info.plist: usage descriptions",
       "passed": true,
+      "severity": "blocker",
       "title": "Every iOS usage string explains itself"
     },
     {
@@ -186,6 +193,7 @@
       "build": "example-live-sha",
       "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
       "passed": true,
+      "severity": "blocker",
       "title": "Privacy manifest present with required-reason APIs"
     },
     {
@@ -194,6 +202,7 @@
       "build": "example-live-sha",
       "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
       "passed": true,
+      "severity": "high",
       "title": "Data the app collects is declared"
     },
     {
@@ -201,28 +210,36 @@
       "id": "P6",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Privacy policy URL ready for both stores"
     },
     {
       "group": "billing",
       "id": "S1",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "blocker",
+      "title": "Paid digital items follow store billing rules"
     },
     {
       "group": "accounts",
       "id": "S2",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Third-party login paired with an equivalent private option on iOS"
     },
     {
       "group": "accounts",
       "id": "S3",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Players can delete their account from inside the app"
     },
     {
       "group": "secrets",
@@ -230,6 +247,7 @@
       "build": "example-live-sha",
       "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
       "passed": true,
+      "severity": "blocker",
       "title": "No signing passwords or keys in project settings"
     },
     {
@@ -238,6 +256,7 @@
       "build": "example-live-sha",
       "source": "repo tree listing",
       "passed": true,
+      "severity": "blocker",
       "title": "No keystores, certificates or profiles in the repo tree"
     },
     {
@@ -245,42 +264,54 @@
       "id": "O1",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Owner holds the signing keys and store accounts"
     },
     {
       "group": "listing",
       "id": "L-screenshots",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: screenshots ready"
     },
     {
       "group": "listing",
       "id": "L-description",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: description ready"
     },
     {
       "group": "listing",
       "id": "L-ageRating",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: ageRating ready"
     },
     {
       "group": "listing",
       "id": "L-dataSafetyForm",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: dataSafetyForm ready"
     },
     {
       "group": "listing",
       "id": "L-appPrivacyLabels",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: appPrivacyLabels ready"
     }
   ]
 }

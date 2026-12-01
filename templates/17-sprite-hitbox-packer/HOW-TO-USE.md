@@ -56,7 +56,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-17-sprite-hitbox-packer` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Damage caller" means the gameplay code that really uses a hit shape (damage, collision, pickups or clicks). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers.
+`gbf-17-sprite-hitbox-packer` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers; `reward-art:1` is judged from real device captures.
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -73,8 +73,8 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Decisions only you make
 
-- What is your texture budget per scene, and which install icon sizes do your platforms require?
-- Which rubric profiles apply, approved before scoring and set as `rubricProfile` in the game profile: `no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`. For example a puzzle game with no height layer selects `no-height-layer`. A selected line reads N/A (not U, not a defect), the points move to the lines that still apply, and the verdict can reach PASS. A missing feature with no profile, such as item art in a game with none, leaves its line U and the verdict CONDITIONAL.
+- What is your texture budget per scene (download bytes, max atlas side length and decoded GPU memory), and which install icon sizes do your platforms require?
+- Which rubric profiles apply, approved before scoring and set as `rubricProfile` in the game profile: `no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`, `no-item-art`. For example a puzzle game with no height layer selects `no-height-layer`, and a game with no item art at all selects `no-item-art`. A selected line reads N/A (not U, not a defect), the points move to the lines that still apply, and the verdict can reach PASS.
 
 ## Known limits
 
@@ -93,13 +93,13 @@ Before acting, look for these inputs:
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue: work from the animation list, and write "ASSUMPTION: no feel-findings available" in the report. |
-| `fairness-findings` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/fairness-findings/` | Continue without it. Start the report with "ASSUMPTION: no fairness-findings available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `fairness-findings` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/fairness-findings/` | Continue: trace client or local gameplay hit shapes without server fairness cross-checks, and write "ASSUMPTION: no fairness-findings available" in the report. |
 
 After acting, save these outputs as local files for the human to review:
 
 | Output | Format | Where | Read by |
 |---|---|---|---|
-| `atlas-manifest` 1.0.0 | JSON plus the packed atlas images | `.grokbot-team/artifacts/atlas-manifest/` | 01 Game Feel, 09 HUD, 19 Store Page |
+| `atlas-manifest` 1.0.0 | JSON frame manifest read from your packer's export (no images) | `.grokbot-team/artifacts/atlas-manifest/` | 01 Game Feel, 09 HUD, 19 Store Page |
 | `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
@@ -108,7 +108,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -19,6 +19,15 @@ for (const installed of [read("MEMORY.md"), read("PROMPTS.md"), ...recipe.routin
 for (const skill of recipe.skills) {
   assert.equal(skill.content, read("skills/" + skill.name + "/SKILL.md"));
   assert.ok(skill.content.includes(contract));
+  assert.ok(skill.content.includes("@meta_alchemist"), `credit missing in ${skill.name}`);
+  assert.ok(!/[\u2013\u2014]/.test(skill.content), `em/en dash in ${skill.name}`);
+  assert.ok(!/\/home\/[a-z]|\/Users\/[A-Za-z]|\/workspace\//.test(skill.content), `local path in ${skill.name}`);
+}
+for (const doc of ["README.md", "HOW-TO-USE.md", "PROMPTS.md", "MEMORY.md", "RUBRIC.md"]) {
+  const txt = read(doc);
+  assert.ok(txt.includes("@meta_alchemist"), `credit missing in ${doc}`);
+  assert.ok(!/[\u2013\u2014]/.test(txt), `em/en dash in ${doc}`);
+  assert.ok(!/\/home\/[a-z]|\/Users\/[A-Za-z]|\/workspace\//.test(txt), `local path in ${doc}`);
 }
 assert.equal(rubric.hash, LENS.rubric.hash);
 assert.deepEqual(rubric.releaseBlockers, LENS.rubric.releaseBlockers);

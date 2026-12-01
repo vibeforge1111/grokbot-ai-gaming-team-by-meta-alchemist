@@ -41,8 +41,8 @@ Start with the game, the milestone and the decision the owner needs. Ask one que
 13. "Which facts are approved for the pitch, with their sources?" (`facts`)
 14. "Which future work should appear only as a proposal?"
 15. "What is cut if the ask is declined?"
-16. "Which slide topics must the deck cover? The example uses promise, proof, scope, dependencies, risk and ask." (`requiredTopics`)
-17. "What share of cases should count as the floor, the pass and the target? For example 0.5, 0.75 and 1." (`bands`)
+16. "Which slide topics must the deck cover? The example uses promise, proof, scope, dependencies, risk and ask. If this milestone needs no pitch deck, we can set `rubricProfile: \"no-pitch\"`." (`requiredTopics`)
+17. "What share of cases should count as the floor, the pass and the target, and what is the fewest observed cases a line needs before it can be graded? For example floor 0.5, pass 0.75, target 1 and `minCases` 2 or 3." (`bands`)
 18. "Where should I save local drafts (plans, decks, ticket drafts), and who reviews them before anything is sent or filed?"
 
 Then choose a scope name for this approved profile revision (for example `world1-slice-review-a`). Confirm the bands again before any change of scope.
@@ -105,11 +105,11 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue: count only the tickets in the owner's project file, and write "ASSUMPTION: no tracker-export available" in the report; reconciliation lines stay unmeasured. |
+| `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue: reconcile only the ticket rows in the owner's project file, mark the source as the project file, and write "ASSUMPTION: no tracker-export available" in the report. |
 | `grade-record` (optional, ^1.0.0) | 01 Game Feel, 02 Playtest, 03 Prop and Rig, 04 Netcode, 05 Game Loop, 06 Economy, 07 Shader, 08 World and Biome, 09 HUD, 10 Trailer, 11 Environment, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 29 Studio, 30 Clipmaker, 00 Starter | `.grokbot-team/artifacts/grade-record/` | Continue: a gate with no grade record from the other template stays unmeasured; never mark it passed. |
-| `ticket-draft` (optional, ^1.0.0) | 01 Game Feel, 02 Playtest, 03 Prop and Rig, 04 Netcode, 05 Game Loop, 06 Economy, 07 Shader, 08 World and Biome, 09 HUD, 10 Trailer, 11 Environment, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 29 Studio, 30 Clipmaker, 00 Starter | `.grokbot-team/artifacts/ticket-draft/` | Continue without it. Start the report with "ASSUMPTION: no ticket-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it. Start the report with "ASSUMPTION: no cohort-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `store-submission-checklist` (optional, ^1.0.0) | 28 App Store | `.grokbot-team/artifacts/store-submission-checklist/` | Continue without it. Start the report with "ASSUMPTION: no store-submission-checklist available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `ticket-draft` (optional, ^1.0.0) | 01 Game Feel, 02 Playtest, 03 Prop and Rig, 04 Netcode, 05 Game Loop, 06 Economy, 07 Shader, 08 World and Biome, 09 HUD, 10 Trailer, 11 Environment, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 29 Studio, 30 Clipmaker, 00 Starter | `.grokbot-team/artifacts/ticket-draft/` | Continue: rely on the project file tickets and tracker export, note "ASSUMPTION: no ticket-draft available", and confirm any open P0s with the owner. |
+| `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue: skip retention gates unless listed in profile.requiredGates (where a missing receipt stays unmeasured), and note "ASSUMPTION: no cohort-report available". |
+| `store-submission-checklist` (optional, ^1.0.0) | 28 App Store | `.grokbot-team/artifacts/store-submission-checklist/` | Continue: skip store-readiness gates unless listed in profile.requiredGates (where a missing receipt stays unmeasured), and note "ASSUMPTION: no store-submission-checklist available". |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -124,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

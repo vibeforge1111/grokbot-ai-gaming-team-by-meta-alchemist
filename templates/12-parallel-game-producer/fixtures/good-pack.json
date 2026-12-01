@@ -11,7 +11,8 @@
     "bands": {
       "floor": 0.5,
       "pass": 0.75,
-      "target": 1
+      "target": 1,
+      "minCases": 2
     },
     "milestone": "one playable shift",
     "audience": "prototype review group",
@@ -304,6 +305,10 @@
         {
           "caseId": "shift-total",
           "verified": true
+        },
+        {
+          "caseId": "queue-label-overlap",
+          "verified": true
         }
       ]
     },
@@ -325,6 +330,10 @@
       "samples": [
         {
           "caseId": "density",
+          "actionable": true
+        },
+        {
+          "caseId": "design-load",
           "actionable": true
         }
       ]

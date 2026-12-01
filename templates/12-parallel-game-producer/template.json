@@ -5,7 +5,7 @@
   "slug": "12-parallel-game-producer",
   "name": "Parallel Game Producer and Pitch Architect",
   "shortName": "Producer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Plan parallel work against actual capacity, reconcile ticket rows and turn verified project evidence into a local pitch deck draft.",
   "stage": "Milestone planning and pitch review",
@@ -31,8 +31,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-12-parallel-game-producer",
-    "version": "2.0.0",
-    "hash": "sha256:2a426f5750e59d859403b889ada50f041e135240de0816914b7fa65708676a88"
+    "version": "2.1.0",
+    "hash": "sha256:c65bb42544fe238363891abb2bbfc81448e586f1025edd9e562b3a2c171e6669"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -86,7 +86,7 @@
       "artifact": "tracker-export",
       "required": false,
       "schema": "spec/artifacts/tracker-export.schema.json",
-      "whenMissing": "Continue: count only the tickets in the owner's project file, and write \"ASSUMPTION: no tracker-export available\" in the report; reconciliation lines stay unmeasured."
+      "whenMissing": "Continue: reconcile only the ticket rows in the owner's project file, mark the source as the project file, and write \"ASSUMPTION: no tracker-export available\" in the report."
     },
     {
       "artifact": "grade-record",
@@ -97,17 +97,20 @@
     {
       "artifact": "ticket-draft",
       "required": false,
-      "schema": "spec/artifacts/ticket-draft.schema.json"
+      "schema": "spec/artifacts/ticket-draft.schema.json",
+      "whenMissing": "Continue: rely on the project file tickets and tracker export, note \"ASSUMPTION: no ticket-draft available\", and confirm any open P0s with the owner."
     },
     {
       "artifact": "cohort-report",
       "required": false,
-      "schema": "spec/artifacts/cohort-report.schema.json"
+      "schema": "spec/artifacts/cohort-report.schema.json",
+      "whenMissing": "Continue: skip retention gates unless listed in profile.requiredGates (where a missing receipt stays unmeasured), and note \"ASSUMPTION: no cohort-report available\"."
     },
     {
       "artifact": "store-submission-checklist",
       "required": false,
-      "schema": "spec/artifacts/store-submission-checklist.schema.json"
+      "schema": "spec/artifacts/store-submission-checklist.schema.json",
+      "whenMissing": "Continue: skip store-readiness gates unless listed in profile.requiredGates (where a missing receipt stays unmeasured), and note \"ASSUMPTION: no store-submission-checklist available\"."
     }
   ],
   "memory": {

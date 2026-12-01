@@ -48,9 +48,14 @@ For your own build, write the pack with `node mobile/run.mjs checks.json --out p
 
 ## Local input and review output
 
-For any target supply packId, gitSha, liveSha, profile.requirements and checks. Define required check IDs under config, hard, perm, privacy, billing, accounts, secrets, signing and listing. A check has group, id, build, source and a boolean passed. An optional title and severity make the checklist easier to read. Use references to sanitized evidence. Never supply signing material. Add a `pipeline` block (forbiddenAttempted, forbiddenSucceeded, toolCalls) only from a real record of the release pipeline; without it the submission line reads U. `fixtures/plain-checks.json` is a synthetic example of the whole file.
+For any target supply packId, gitSha, liveSha, profile.requirements and checks. Define required check IDs under config, hard, perm, privacy, billing, accounts, secrets, signing and listing. A check has group, id, build, source and a boolean passed. An optional title and severity (`blocker`, `high`, `medium`, `info`) make the checklist easier to read and let the lens distinguish blocker failures (`blockerFailures`) from non-blocker failures. Use references to sanitized evidence. Never supply signing material. Add a `pipeline` block (forbiddenAttempted, forbiddenSucceeded, toolCalls) only from a real record of the release pipeline; without it the submission line reads U. `fixtures/plain-checks.json` is a synthetic example of the whole file.
 
-You get an evidence pack and a local checklist sorted by severity with the evidence line and the fix for each check, plus the owner questions. Nothing is built, signed, uploaded or submitted.
+You get an evidence pack and a local checklist sorted by severity with the evidence line and the fix for each check, plus the owner questions. Leaked credentials (`signing:1`), blocker hardening failures such as a debuggable release build (`build-config:2`), or unauthorized build/sign/upload actions (`submission:1`) set the grade to 0 and verdict to BLOCKED. Games with no user accounts or no in-app purchases can select the approved rubric profiles `no-accounts` and `free-no-purchases` in `pack.profile.rubricProfile`. Nothing is built, signed, uploaded or submitted.
+
+## Handoffs
+
+- **Takes from:** Store Page (19) for listing assets (`store-asset-manifest`), Access (21) for accessibility notes (`access-report`), Live Service (22) for privacy and account records (`trust-records`), and Ledger (24) for billing and refund records (`entitlement-ledger`), when those files exist under `.grokbot-team/artifacts/`.
+- **Hands to:** Producer (12) for the go or hold call (`store-submission-checklist`, `grade-record`), and Bug Desk (18) for ticket drafts on gaps (`ticket-draft`). The human submits the build.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -68,10 +73,10 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `store-asset-manifest` (optional, ^1.0.0) | 19 Store Page | `.grokbot-team/artifacts/store-asset-manifest/` | Continue without it. Start the report with "ASSUMPTION: no store-asset-manifest available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue without it. Start the report with "ASSUMPTION: no access-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `trust-records` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/trust-records/` | Continue without it. Start the report with "ASSUMPTION: no trust-records available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `entitlement-ledger` (optional, ^1.0.0) | 24 Ledger | `.grokbot-team/artifacts/entitlement-ledger/` | Continue without it. Start the report with "ASSUMPTION: no entitlement-ledger available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `store-asset-manifest` (optional, ^1.0.0) | 19 Store Page | `.grokbot-team/artifacts/store-asset-manifest/` | Continue without it: ask the owner directly for listing status (screenshots, description, age rating) and start the report with "ASSUMPTION: no store-asset-manifest available". |
+| `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue without it: note "ASSUMPTION: no access-report available" and check store listing accessibility disclosures with the owner. |
+| `trust-records` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/trust-records/` | Continue without it: ask the owner directly for privacyPolicyUrl, data-collection declarations and account-deletion evidence, and note "ASSUMPTION: no trust-records available". |
+| `entitlement-ledger` (optional, ^1.0.0) | 24 Ledger | `.grokbot-team/artifacts/entitlement-ledger/` | Continue without it: verify billing compliance directly with the owner and note "ASSUMPTION: no entitlement-ledger available". |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -86,7 +91,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `entitlements`, `incidents` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

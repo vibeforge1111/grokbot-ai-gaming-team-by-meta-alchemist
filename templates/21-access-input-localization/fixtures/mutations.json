@@ -48,6 +48,20 @@
     "input-devices"
    ],
    "set": {
+    "metrics.journey.tasksPassed": [
+     "title-screen"
+    ]
+   }
+  },
+  {
+   "id": "input:1#neg3",
+   "line": "input:1",
+   "expect": "fail",
+   "areas": [
+    "input",
+    "input-devices"
+   ],
+   "set": {
     "metrics.journey.passedByDevice": [
      {
       "device": "gamepad",
@@ -123,6 +137,33 @@
    }
   },
   {
+   "id": "input:2#neg2",
+   "line": "input:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.remap.remapWorks": false
+   }
+  },
+  {
+   "id": "input:2#neg3",
+   "line": "input:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.remap.promptsSwitch": false
+   }
+  },
+  {
+   "id": "input:2#neg4",
+   "line": "input:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.remap.focusRecovers": false
+   }
+  },
+  {
    "id": "input:2#missing",
    "line": "input:2",
    "expect": "U",
@@ -151,6 +192,22 @@
    }
   },
   {
+   "id": "readability:1#neg2",
+   "line": "readability:1",
+   "expect": "fail",
+   "areas": [
+    "accessibility"
+   ],
+   "set": {
+    "metrics.text.pairs": [
+     [
+      "#777777",
+      "#888888"
+     ]
+    ]
+   }
+  },
+  {
    "id": "readability:1#missing",
    "line": "readability:1",
    "expect": "U",
@@ -174,6 +231,18 @@
    "areas": [],
    "set": {
     "metrics.colour.shapeOrLabelBacked": false
+   }
+  },
+  {
+   "id": "readability:2#neg2",
+   "line": "readability:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.colour.palette": [
+     "#d81b60",
+     "#d91c61"
+    ]
    }
   },
   {
@@ -225,6 +294,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.menus.navigableWithSupportedInputs": false
+   }
+  },
+  {
+   "id": "captions-and-assistive-info:2#neg2",
+   "line": "captions-and-assistive-info:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.menus.errorsUnderstandable": false
    }
   },
@@ -238,11 +316,11 @@
    ]
   },
   {
-   "id": "motion-and-flash-comfort:1#empty-motion.promisedReductions",
+   "id": "motion-and-flash-comfort:1#empty-motion.measuredCases",
    "line": "motion-and-flash-comfort:1",
    "expect": "U",
    "set": {
-    "metrics.motion.promisedReductions": 0
+    "metrics.motion.measuredCases": 0
    }
   },
   {
@@ -251,7 +329,17 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.motion.appliedInPairedCaptures": 3
+    "metrics.motion.promisedReductions": 0,
+    "metrics.motion.appliedInPairedCaptures": 0
+   }
+  },
+  {
+   "id": "motion-and-flash-comfort:1#neg2",
+   "line": "motion-and-flash-comfort:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.motion.appliedInPairedCaptures": 0
    }
   },
   {
@@ -260,7 +348,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.motion.appliedInPairedCaptures"
+    "metrics.motion.promisedReductions"
    ]
   },
   {
@@ -278,6 +366,15 @@
    "areas": [],
    "set": {
     "metrics.flash.maxFlashesPerSecond": 5
+   }
+  },
+  {
+   "id": "motion-and-flash-comfort:2#neg2",
+   "line": "motion-and-flash-comfort:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flash.holdToggleAlternatives": false
    }
   },
   {
@@ -309,6 +406,17 @@
    }
   },
   {
+   "id": "localization-readiness:1#neg2",
+   "line": "localization-readiness:1",
+   "expect": "fail",
+   "areas": [
+    "localization"
+   ],
+   "set": {
+    "metrics.strings.hardcodedListed": false
+   }
+  },
+  {
    "id": "localization-readiness:1#missing",
    "line": "localization-readiness:1",
    "expect": "U",
@@ -335,6 +443,24 @@
    }
   },
   {
+   "id": "localization-readiness:2#neg2",
+   "line": "localization-readiness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.locale.pseudoLocalePass": false
+   }
+  },
+  {
+   "id": "localization-readiness:2#neg3",
+   "line": "localization-readiness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.locale.supportedLocalesPass": false
+   }
+  },
+  {
    "id": "localization-readiness:2#missing",
    "line": "localization-readiness:2",
    "expect": "U",
@@ -350,9 +476,9 @@
    "set": {
     "receipts.navigationRecovery": [
      {
-      "id": "pad-match",
+      "id": "pad-core-play",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-pad-match",
+      "artifact": "sample-navigationRecovery-pad-core-play",
       "device": "gamepad",
       "task": "core-play",
       "remapped": true,
@@ -370,9 +496,9 @@
       "focusRestored": true
      },
      {
-      "id": "pad-rematch",
+      "id": "pad-play-again",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-pad-rematch",
+      "artifact": "sample-navigationRecovery-pad-play-again",
       "device": "gamepad",
       "task": "play-again",
       "remapped": true,
@@ -380,9 +506,9 @@
       "focusRestored": true
      },
      {
-      "id": "touch-lobby",
+      "id": "touch-title-screen",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-touch-lobby",
+      "artifact": "sample-navigationRecovery-touch-title-screen",
       "device": "touch",
       "task": "title-screen",
       "remapped": true,
@@ -390,9 +516,9 @@
       "focusRestored": true
      },
      {
-      "id": "touch-match",
+      "id": "touch-core-play",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-touch-match",
+      "artifact": "sample-navigationRecovery-touch-core-play",
       "device": "touch",
       "task": "core-play",
       "remapped": true,
@@ -410,9 +536,9 @@
       "focusRestored": true
      },
      {
-      "id": "touch-rematch",
+      "id": "touch-play-again",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-touch-rematch",
+      "artifact": "sample-navigationRecovery-touch-play-again",
       "device": "touch",
       "task": "play-again",
       "remapped": true,
@@ -420,9 +546,9 @@
       "focusRestored": true
      },
      {
-      "id": "mouse-lobby",
+      "id": "mouse-title-screen",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-mouse-lobby",
+      "artifact": "sample-navigationRecovery-mouse-title-screen",
       "device": "keyboard-mouse",
       "task": "title-screen",
       "remapped": true,
@@ -430,9 +556,9 @@
       "focusRestored": true
      },
      {
-      "id": "mouse-match",
+      "id": "mouse-core-play",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-mouse-match",
+      "artifact": "sample-navigationRecovery-mouse-core-play",
       "device": "keyboard-mouse",
       "task": "core-play",
       "remapped": true,
@@ -450,9 +576,9 @@
       "focusRestored": true
      },
      {
-      "id": "mouse-rematch",
+      "id": "mouse-play-again",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-mouse-rematch",
+      "artifact": "sample-navigationRecovery-mouse-play-again",
       "device": "keyboard-mouse",
       "task": "play-again",
       "remapped": true,
@@ -699,6 +825,14 @@
     "receipts.motionPairs.0.reducedAmplitude": 4
    },
    "line": "motion-and-flash-comfort:1"
+  },
+  {
+   "id": "stringGuard#metric-not-rejected",
+   "expect": 3,
+   "set": {
+    "metrics.strings.newHardcodedStringRejected": false
+   },
+   "line": "localization-readiness:1"
   },
   {
    "id": "stringGuard#accepted-literal",

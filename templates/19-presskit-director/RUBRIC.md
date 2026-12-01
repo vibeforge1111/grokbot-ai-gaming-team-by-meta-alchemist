@@ -1,18 +1,19 @@
-# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.3.0
+# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Updated the public source note. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. Check hook visibility on each viewport and the packaged archive scan. 1.1.4 to 1.1.5: Pins destination, spec and format per preview, tests post-packaging scans and links decoded media to rights receipts. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles no-own-web-page. Rubric id renamed from gbf-19-steam-presskit-director. 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (capsules to storeArtFormats; entrance to firstScreen; cards to linkPreviews). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0.
+1.4.0: moved required presskit members (profile.requiredPresskit), required obligation links (profile.requiredObligations) and minimum preview destinations (profile.minPreviewDestinations) into the game profile, added a presskit-leak release blocker and the no-store-icons profile, and aligned per-line anchors with engine tiers.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:1fe127411d0378a34102114652b4f71d4142390674aea70be8d2256c7517083a`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:e98c580deb544327de507fd629a35abbb5d254883eed90af98210642de1ad251`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
+- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.
 - Evidence: Use media from the reviewed build, decoded delivery files, destination previews and rights records.
 
 ## Approved profiles
 
 - **no-own-web-page**: The game has no web page the owner controls; its 20 points are shared over the other lines. Select only after the owner approves it, before scoring. Weights: entrance-and-copy:1 = 12.5, entrance-and-copy:2 = 12.5, share-metadata:1 = 0, share-metadata:2 = 0, icons-and-install:1 = 12.5, icons-and-install:2 = 12.5, media:1 = 12.5, media:2 = 12.5, presskit-and-obligations:1 = 12.5, presskit-and-obligations:2 = 12.5.
+- **no-store-icons**: No chosen destination requires separate install or site icon files from you; icons-and-install:2 takes the pillar points. Select only after the owner approves it, before scoring. Weights: icons-and-install:1 = 0, icons-and-install:2 = 20.
 
 ## Evidence populations
 
@@ -28,6 +29,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - `storeArtFormats`: `formatsChecked`.
 - `presskit`: `has`.
 - `locClaims`: `advertisedLocales`.
+
+## Release blockers
+
+- The presskit archive scan found a secret, private path, internal metadata or player name. (`presskit-and-obligations:1`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -46,11 +51,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### entrance-and-copy:1 Store page first screen
 
-- **0**: First screen judged from documents instead of a capture
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Fresh build capture of each store page's first screen on every approved viewport. Every approved hookPreviews case passes.
+- **0**: First screen is not captured from a fresh build.
+- **1**: An approved hookPreviews receipt fails (viewport or previewVersion mismatch, or hook not visible above the fold).
+- **2**: Captured viewports miss profile.viewports, a hook is below the fold, or visibility entries do not match viewport count.
+- **3**: Not awarded separately: fresh captures on every viewport with passing hookPreviews earn level 4.
+- **4**: Fresh build capture of each store page first screen on every approved viewport, with all hookPreviews cases passing.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Inspect hook visibility for each named viewport in a local or approved preview.
@@ -65,56 +70,56 @@ Cover every combination of viewport from profile.viewports.
 
 ### entrance-and-copy:2 Storefront hook copy
 
-- **0**: Copy claims an unverified feature
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every advertised feature has current evidence (controller badge only after a pad capture)
+- **0**: Storefront copy, tags or badges claim at least one feature without current build evidence.
+- **1**: Not awarded separately: any unverified feature claim gives level 0.
+- **2**: Not awarded separately: any unverified feature claim gives level 0.
+- **3**: Not awarded separately: every advertised feature backed by current evidence earns level 4.
+- **4**: Every advertised feature has current build evidence (for example a controller badge only after a pad capture).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### share-metadata:1 Page metadata on pages you control
 
-- **0**: A required tag is missing on a live page you control
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Metadata on every live page you control is complete
+- **0**: One or more required meta tags in profile.requiredMeta are missing on a live page you control.
+- **1**: Not awarded separately: any missing required meta tag gives level 0.
+- **2**: Not awarded separately: any missing required meta tag gives level 0.
+- **3**: Not awarded separately: every required tag present on live pages you control earns level 4.
+- **4**: Every required meta tag in profile.requiredMeta is present on live pages you control.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### share-metadata:2 Link preview cards
 
-- **0**: Card broken in a preview
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Cards render in real destination previews
+- **0**: One or more previewed link cards fail to render cleanly.
+- **1**: Not awarded separately: broken link cards give level 0 and too few previewed destinations give level 2.
+- **2**: Fewer share destinations were previewed than profile.minPreviewDestinations.
+- **3**: Not awarded separately: meeting minPreviewDestinations with all cards rendering cleanly earns level 4.
+- **4**: At least profile.minPreviewDestinations share destinations were previewed and every link card rendered cleanly.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### icons-and-install:1 Required icons load and decode
 
-- **0**: A required icon fails to load or decode
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every required icon loads and decodes on the live destination
+- **0**: One or more required store or site icons fail to load and decode.
+- **1**: Not awarded separately: any icon load or decode failure gives level 0.
+- **2**: Not awarded separately: any icon load or decode failure gives level 0.
+- **3**: Not awarded separately: every required icon decoding cleanly earns level 4.
+- **4**: Every required icon loads and decodes on the live destination.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### icons-and-install:2 Contrast and legibility
 
-- **0**: Illegible at displayed size
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Store art text legible at displayed size
+- **0**: Store art text contrast falls below profile.minStoreArtContrast at displayed size.
+- **1**: Not awarded separately: contrast below profile.minStoreArtContrast gives level 0.
+- **2**: Not awarded separately: contrast below profile.minStoreArtContrast gives level 0.
+- **3**: Not awarded separately: all text pairs at or above profile.minStoreArtContrast earn level 4.
+- **4**: All store art text pairs meet or exceed profile.minStoreArtContrast at displayed size.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### media:1 Screenshot and GIF readiness
 
-- **0**: Media from an old build
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Decoded current-build media at destination sizes. All approved `decodedMedia` cases pass on the reviewed build.
+- **0**: One or more screenshots or clips were not decoded from the current build.
+- **1**: An approved decodedMedia receipt fails (item mismatch, wrong build or failed decode).
+- **2**: Not awarded separately: stale or undecoded media gives level 0 and receipt mismatches give level 1.
+- **3**: Not awarded separately: all media decoded from the current build with passing decodedMedia receipts earn level 4.
+- **4**: Every screenshot and clip is decoded from the current build and all approved decodedMedia cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Match the decoded media and rights reference to each final deliverable.
@@ -129,11 +134,11 @@ The row count must match `metrics.media.items`.
 
 ### media:2 Store art and logo formats
 
-- **0**: Formats from a frozen list
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every required image format for each destination is checked against its recorded spec version, not a frozen list. All approved `destinationFormats` cases pass on the reviewed build.
+- **0**: One or more required store art or logo formats fail their destination spec.
+- **1**: An approved destinationFormats receipt fails (wrong destination, format, spec version, dimensions or safe zone).
+- **2**: Not awarded separately: failing store art formats give level 0 and receipt mismatches give level 1.
+- **3**: Not awarded separately: all formats passing against recorded spec versions earn level 4.
+- **4**: Every required store image format passes against its recorded destination spec version and all destinationFormats cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Check each required format for each destination against its own spec version. Keep a local preview artifact for the reviewed bytes.
@@ -151,16 +156,18 @@ The row count must match `metrics.storeArtFormats.formatsChecked`.
 
 ### presskit-and-obligations:1 Presskit completeness
 
-- **0**: The final archive scan finds disclosed content or metadata.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Press page, factsheet and logo pack present. All approved `archiveReview` cases pass on the reviewed build.
+- **0**: The presskit archive scan finds a leak, private path or metadata hit; blocks release.
+- **1**: An approved archiveReview receipt has a stale digest or did not scan every archive member.
+- **2**: The presskit is missing one or more items required by profile.requiredPresskit.
+- **3**: Not awarded separately: complete presskit with clean post-packaging archive scan earns level 4.
+- **4**: Every item in profile.requiredPresskit is present, the archive scan is clean and all archiveReview cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Identify the final archive by digest and count scanned members and metadata hits after extraction.
 
 Match each case in `profile.cases.archiveReview` with one row in `receipts.archiveReview` by id. Each row needs liveSha and a static artifact ID. Required fields are finalDigest (sha256), scannedDigest (sha256), members (positive), scanned (positive), metadataHits (count), contentHits (count), reviewer (text).
+
+A confirmed failure on metadataHits, contentHits blocks release, including when another case is missing.
 
 - `scannedDigest == row.finalDigest` caps the line at 1 on failure.
 - `scanned == row.members` caps the line at 1 on failure.
@@ -169,9 +176,9 @@ Match each case in `profile.cases.archiveReview` with one row in `receipts.archi
 
 ### presskit-and-obligations:2 Rights, age, privacy and support links
 
-- **0**: No rights or support record
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Rights records present; the age rating, privacy policy and support pages are linked from the published records
+- **0**: Rights records for third-party assets, fonts or music are missing.
+- **1**: Not awarded separately: missing rights records give level 0 and missing obligation links give level 2.
+- **2**: One or more links required by profile.requiredObligations (such as age, privacy or support) are missing from trust records.
+- **3**: Not awarded separately: rights records present with all required trust links earns level 4.
+- **4**: Rights records are present and every item in profile.requiredObligations links to published trust records.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

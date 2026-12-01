@@ -242,7 +242,10 @@
   "atlasMips": [
    0,
    1
-  ]
+  ],
+  "minHeightReproCases": 2,
+  "maxAtlasSidePx": 2048,
+  "maxDecodedBytesPerScene": 64000000
  },
  "artifacts": [
   {
@@ -472,6 +475,12 @@
    "kind": "capture",
    "path": "receipts/tierSeparation/tiers.json",
    "sha256": null
+  },
+  {
+   "id": "art-atlasDims",
+   "kind": "trace",
+   "path": "traces/atlasDims.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -507,12 +516,6 @@
     512
    ]
   },
-  "itemArt": {
-   "artifact": "art-itemArt",
-   "minDisplayedPx": 40,
-   "unreadable": 0,
-   "measuredCases": 1
-  },
   "tierPalette": {
    "artifact": "art-rarity",
    "pairs": [
@@ -546,9 +549,8 @@
   },
   "hitShape": {
    "artifact": "art-hitShape",
-   "tracedCaller": "gameplay-path",
    "diagnosticsOnly": false,
-   "measuredCases": 1
+   "measuredCases": 2
   },
   "heightLayer": {
    "artifact": "art-elevation",
@@ -560,6 +562,12 @@
    "occupancy": 0.86,
    "paddingPx": 2,
    "measuredCases": 1
+  },
+  "atlasDims": {
+   "artifact": "art-atlasDims",
+   "maxSidePx": 2048,
+   "decodedBytesPerScene": 33554432,
+   "measuredCases": 2
   }
  },
  "receipts": {
@@ -846,5 +854,15 @@
     "second": "#2e5081"
    }
   ]
+ },
+ "judgements": {
+  "reward-art:1": {
+   "level": 4,
+   "judge": "synthetic-art-reviewer",
+   "evidenceIds": [
+    "art-itemArt"
+   ],
+   "note": "Synthetic judgement: every item silhouette reads cleanly at 40 px on desktop and phone captures."
+  }
  }
 }

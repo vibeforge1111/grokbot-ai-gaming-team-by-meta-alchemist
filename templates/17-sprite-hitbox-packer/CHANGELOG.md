@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Rubric `gbf-17-sprite-hitbox-packer` 1.4.0 with `no-item-art` approved profile (for games without item or collectible art), `profile.minHeightReproCases` for `hit-shape:2`, and per-line level 0 to 4 anchors matching engine tiers.
+- Growth check `atlas-limits` checking `atlasDims.maxSidePx` against `profile.maxAtlasSidePx` and `atlasDims.decodedBytesPerScene` against `profile.maxDecodedBytesPerScene`.
+- Negative fixture cases covering every condition in `engine/lens.mjs`.
+- `When to stop` and `What you hand back` sections in `sprite-atlas-packer`, `sprite-hit-shape-checker` and `sprite-palette-and-readability-checker`, plus an explicit step in `sprite-atlas-packer` to write the local `atlas-manifest` JSON.
+
+### Changed
+
+- Moved `reward-art:1` (Item art readable) from self-declared counts to a judged line requiring a named judge and capture artifacts in `pack.judgements`.
+- Removed the fixed `hitShape.tracedCaller == "gameplay-path"` string condition on `hit-shape:1`, keeping `hitShape.diagnosticsOnly` false and the `receipts.frameColliders` verification.
+- Updated `atlas-manifest` format in `template.json` to "JSON frame manifest read from your packer's export (no images)" so it matches the fact that this template does not pack images itself.
+- Wired `feel-findings` and `fairness-findings` into `sprite-hit-shape-checker` and updated handoffs in the pipeline guide.
+- Shortened the `migration` note in `RUBRIC.json` and explained `install.liveBehindSeparated` in plain words in `README.md`.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

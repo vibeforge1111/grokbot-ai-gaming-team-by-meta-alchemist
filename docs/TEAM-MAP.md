@@ -150,7 +150,7 @@ flowchart LR
 |---|---|---|---|
 | 21 Access | [`access-report`](../spec/artifacts/access-report.schema.json) | 14 NPC and Lore, 19 Store Page, 28 App Store | JSON plus a Markdown summary |
 | 03 Prop and Rig | [`asset-budget-report`](../spec/artifacts/asset-budget-report.schema.json) | 11 Environment | JSON |
-| 17 Sprites | [`atlas-manifest`](../spec/artifacts/atlas-manifest.schema.json) | 01 Game Feel, 09 HUD, 19 Store Page | JSON plus the packed atlas images |
+| 17 Sprites | [`atlas-manifest`](../spec/artifacts/atlas-manifest.schema.json) | 01 Game Feel, 09 HUD, 19 Store Page | JSON frame manifest read from your packer's export (no images) |
 | 13 Audio | [`audio-mix-report`](../spec/artifacts/audio-mix-report.schema.json) | 01 Game Feel, 10 Trailer, 21 Access | JSON |
 | 26 Balance Patch | [`balance-patch-draft`](../spec/artifacts/balance-patch-draft.schema.json) | 06 Economy, 20 Patch Notes, 27 Retention | Markdown proposal and patch-notes drafts plus JSON |
 | Owner, 16 Splat Cleaner, 18 Bug Desk | [`change-list`](../spec/artifacts/change-list.schema.json) | 06 Economy, 10 Trailer, 20 Patch Notes | JSON change list |

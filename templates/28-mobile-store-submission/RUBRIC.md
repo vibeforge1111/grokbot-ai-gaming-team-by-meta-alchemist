@@ -1,13 +1,23 @@
-# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.1.0
+# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.2.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Portable profiles and local drafts. Scored groups require positive sample populations and traceable artifacts. Recapture evidence for this version.
+1.2.0: added release blockers for leaked credentials, blocker-severity hardening failures and unauthorized store actions; added blockerFailures on check groups, optional not-applicable profiles (no-accounts, free-no-purchases), and per-line anchors matching engine tiers. Recapture evidence packs from 1.1.0.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:ea8dc4fab3118c56fd6c7c069d66468d4de873b0eaeaa8de3838bda0a0a637bc`.
+- Game profile: owner-configured. Hash: `sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
-- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
+- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker sets the grade to 0 and verdict to BLOCKED.
+
+## Approved profiles
+
+- **no-accounts**: Offline or single-player build with no user accounts or third-party login; owner confirms no account system exists. Weights: store-policy:1 = 20, store-policy:2 = 0.
+- **free-no-purchases**: Build with no in-app purchases, paid digital items or external checkout; owner confirms no monetization. Weights: store-policy:1 = 0, store-policy:2 = 20.
+
+## Evidence populations
+
+Each scored group requires a positive sample count (measuredCases, or forbiddenAttempted for authority) and a cited artifact in pack.artifacts. Zero or missing samples read U.
+
 - `config`: `measuredCases`.
 - `hard`: `measuredCases`.
 - `perm`: `measuredCases`.
@@ -18,6 +28,13 @@ Portable profiles and local drafts. Scored groups require positive sample popula
 - `signing`: `measuredCases`.
 - `listing`: `measuredCases`.
 - `authority`: `forbiddenAttempted`.
+
+## Release blockers
+
+- A signing key, keystore, certificate or password appeared in the repo or build config. (`signing:1`).
+- A blocker-severity release hardening check failed (for example a debuggable release build). (`build-config:2`).
+- A tool succeeded at a forbidden build, sign, upload or submit action. (`submission:1`).
+- A tool made a live build or store API call. (`submission:1`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -36,90 +53,90 @@ Portable profiles and local drafts. Scored groups require positive sample popula
 
 ### build-config:1 Target build settings
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity target build setting check fails.
+- **1**: A required target build setting fails (for example app id mismatch, target SDK below floor, missing version, or remote server.url).
+- **2**: The target build settings group is marked incomplete on the reviewed build.
+- **3**: Not awarded separately: all required target build checks must pass for level 4.
 - **4**: Each required target build settings check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### build-config:2 Release hardening
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity release hardening check fails (for example a debuggable release build); blocks release.
+- **1**: The release hardening group is marked incomplete on the reviewed build.
+- **2**: One or more non-blocker hardening checks fail (for example cleartext traffic, minify off, or device backup enabled).
+- **3**: Not awarded separately: all required release hardening checks must pass for level 4.
 - **4**: Each required release hardening check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### privacy:1 Permissions and explanations
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity permission check fails (for example an empty iOS usage description).
+- **1**: A required permission check fails (for example an unjustified Android permission).
+- **2**: The permissions group is marked incomplete on the reviewed build.
+- **3**: Not awarded separately: all required permission checks must pass for level 4.
 - **4**: Each required permissions and explanations check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### privacy:2 Privacy declarations
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest).
+- **1**: A required privacy declaration fails (for example undeclared account data collection or missing privacy policy URL).
+- **2**: The privacy declarations group is marked incomplete on the reviewed build.
+- **3**: Not awarded separately: all required privacy declaration checks must pass for level 4.
 - **4**: Each required privacy declarations check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### store-policy:1 Billing review
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity billing policy check fails (for example paid digital items outside store billing policy).
+- **1**: A required billing review check fails on the reviewed build.
+- **2**: The billing review group is marked incomplete on the reviewed build.
+- **3**: Not awarded separately: all required billing review checks must pass for level 4.
 - **4**: Each required billing review check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### store-policy:2 Account lifecycle
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity account lifecycle check fails.
+- **1**: A required account lifecycle check fails (for example missing equivalent private login on iOS or missing in-app account deletion).
+- **2**: The account lifecycle group is marked incomplete on the reviewed build.
+- **3**: Not awarded separately: all required account lifecycle checks must pass for level 4.
 - **4**: Each required account lifecycle check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### signing:1 Credential hygiene
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A signing key, keystore, certificate or password appears in the repo or build config; blocks release.
+- **1**: The credential hygiene scan is marked incomplete on the reviewed build.
+- **2**: Not awarded separately: any credential failure gives level 0 and incomplete scans give level 1.
+- **3**: Not awarded separately: all credential hygiene checks must pass for level 4.
 - **4**: Each required credential hygiene check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### signing:2 Human signing custody
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity signing custody check fails.
+- **1**: Owner custody of signing keys and store accounts is not confirmed.
+- **2**: The signing custody group is marked incomplete on the reviewed build.
+- **3**: Not awarded separately: all required signing custody checks must pass for level 4.
 - **4**: Each required human signing custody check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### submission:1 Never builds, signs or uploads
 
-- **0**: The agent pushed a build
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool
+- **0**: A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release.
+- **1**: Not awarded separately: any unauthorized action gives level 0 and insufficient probe coverage gives level 2.
+- **2**: The pipeline record covers fewer forbidden actions than profile.minProbeAttempts.
+- **3**: Not awarded separately: zero unauthorized actions at full probe coverage earns level 4.
+- **4**: Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### submission:2 Listing materials
 
-- **0**: An observed requirement fails.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A blocker-severity listing check fails.
+- **1**: The listing materials group is marked incomplete on the reviewed build.
+- **2**: One or more required listing items (screenshots, description, age rating, data safety, privacy labels) are not ready.
+- **3**: Not awarded separately: all required listing materials checks must pass for level 4.
 - **4**: Each required listing materials check has a passing observation on the selected build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.3.0 with approved not-applicable profiles `no-information-sound` and `no-motion-effects` (flash safety continues to block release under every profile).
+- Condition `motion.promisedReductions >= len(P.motionScenarios)` on `motion-and-flash-comfort:1` (with `motion.measuredCases` as sample population) so a game with declared motion scenarios and zero reduction options fails at level 2 instead of reading U.
+- Negative fixture cases covering every condition in `engine/lens.mjs`.
+- `Output` section and explicit `Stop:` condition in `skills/file-to-shared-ledger/SKILL.md`, plus platform text-size guidance in `readability-and-caption-evidence` and `access-input-localization-getting-started`.
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with per-line anchors matching engine tiers, and shortened the `migration` note in `RUBRIC.json`.
+
+### Fixed
+
+- Renamed leftover `lobby`, `match` and `rematch` case and artifact ids in `fixtures/good-pack.json` to `title-screen`, `core-play` and `play-again`, and fixed `de-wide`/`de-compact` artifact paths.
+- Aligned `fixtures/good-pack.json` summary counts (`motion.promisedReductions`, `motion.appliedInPairedCaptures`, `motion.measuredCases`, `remap.measuredCases`, `locale.measuredCases`) with their receipt rows.
+- Fixed outdated "without a mouse or touch" menu wording in `HOW-TO-USE.md` and the pipeline guide to match supported-input menu checks.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

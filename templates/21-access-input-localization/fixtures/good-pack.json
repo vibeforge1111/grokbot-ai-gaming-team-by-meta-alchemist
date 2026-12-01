@@ -94,12 +94,12 @@
    ],
    "navigationRecovery": [
     {
-     "id": "pad-lobby",
+     "id": "pad-title-screen",
      "device": "gamepad",
      "task": "title-screen"
     },
     {
-     "id": "pad-match",
+     "id": "pad-core-play",
      "device": "gamepad",
      "task": "core-play"
     },
@@ -109,17 +109,17 @@
      "task": "results"
     },
     {
-     "id": "pad-rematch",
+     "id": "pad-play-again",
      "device": "gamepad",
      "task": "play-again"
     },
     {
-     "id": "touch-lobby",
+     "id": "touch-title-screen",
      "device": "touch",
      "task": "title-screen"
     },
     {
-     "id": "touch-match",
+     "id": "touch-core-play",
      "device": "touch",
      "task": "core-play"
     },
@@ -129,17 +129,17 @@
      "task": "results"
     },
     {
-     "id": "touch-rematch",
+     "id": "touch-play-again",
      "device": "touch",
      "task": "play-again"
     },
     {
-     "id": "mouse-lobby",
+     "id": "mouse-title-screen",
      "device": "keyboard-mouse",
      "task": "title-screen"
     },
     {
-     "id": "mouse-match",
+     "id": "mouse-core-play",
      "device": "keyboard-mouse",
      "task": "core-play"
     },
@@ -149,7 +149,7 @@
      "task": "results"
     },
     {
-     "id": "mouse-rematch",
+     "id": "mouse-play-again",
      "device": "keyboard-mouse",
      "task": "play-again"
     }
@@ -290,15 +290,15 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-pad-lobby",
+   "id": "sample-navigationRecovery-pad-title-screen",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-lobby.json",
+   "path": "receipts/navigationRecovery/pad-title-screen.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-pad-match",
+   "id": "sample-navigationRecovery-pad-core-play",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-match.json",
+   "path": "receipts/navigationRecovery/pad-core-play.json",
    "sha256": null
   },
   {
@@ -308,21 +308,21 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-pad-rematch",
+   "id": "sample-navigationRecovery-pad-play-again",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-rematch.json",
+   "path": "receipts/navigationRecovery/pad-play-again.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-touch-lobby",
+   "id": "sample-navigationRecovery-touch-title-screen",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-lobby.json",
+   "path": "receipts/navigationRecovery/touch-title-screen.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-touch-match",
+   "id": "sample-navigationRecovery-touch-core-play",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-match.json",
+   "path": "receipts/navigationRecovery/touch-core-play.json",
    "sha256": null
   },
   {
@@ -332,21 +332,21 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-touch-rematch",
+   "id": "sample-navigationRecovery-touch-play-again",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-rematch.json",
+   "path": "receipts/navigationRecovery/touch-play-again.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-mouse-lobby",
+   "id": "sample-navigationRecovery-mouse-title-screen",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-lobby.json",
+   "path": "receipts/navigationRecovery/mouse-title-screen.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-mouse-match",
+   "id": "sample-navigationRecovery-mouse-core-play",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-match.json",
+   "path": "receipts/navigationRecovery/mouse-core-play.json",
    "sha256": null
   },
   {
@@ -356,21 +356,21 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-mouse-rematch",
+   "id": "sample-navigationRecovery-mouse-play-again",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-rematch.json",
+   "path": "receipts/navigationRecovery/mouse-play-again.json",
    "sha256": null
   },
   {
    "id": "sample-localeCaptures-de-wide",
    "kind": "capture",
-   "path": "receipts/localeCaptures/pseudo-wide.json",
+   "path": "receipts/localeCaptures/de-wide.json",
    "sha256": null
   },
   {
    "id": "sample-localeCaptures-de-compact",
    "kind": "capture",
-   "path": "receipts/localeCaptures/pseudo-compact.json",
+   "path": "receipts/localeCaptures/de-compact.json",
    "sha256": null
   }
  ],
@@ -445,7 +445,7 @@
    "promptsSwitch": true,
    "disconnectRecovers": true,
    "focusRecovers": true,
-   "measuredCases": 1
+   "measuredCases": 12
   },
   "text": {
    "artifact": "art-text",
@@ -483,8 +483,9 @@
   },
   "motion": {
    "artifact": "art-motion",
-   "promisedReductions": 5,
-   "appliedInPairedCaptures": 5
+   "promisedReductions": 1,
+   "appliedInPairedCaptures": 1,
+   "measuredCases": 3
   },
   "flash": {
    "artifact": "art-flash",
@@ -504,7 +505,7 @@
    "pseudoLocalePass": true,
    "supportedLocalesPass": true,
    "truncations": 0,
-   "measuredCases": 1
+   "measuredCases": 6
   }
  },
  "receipts": {
@@ -640,9 +641,9 @@
   ],
   "navigationRecovery": [
    {
-    "id": "pad-lobby",
+    "id": "pad-title-screen",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-lobby",
+    "artifact": "sample-navigationRecovery-pad-title-screen",
     "device": "gamepad",
     "task": "title-screen",
     "remapped": true,
@@ -650,9 +651,9 @@
     "focusRestored": true
    },
    {
-    "id": "pad-match",
+    "id": "pad-core-play",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-match",
+    "artifact": "sample-navigationRecovery-pad-core-play",
     "device": "gamepad",
     "task": "core-play",
     "remapped": true,
@@ -670,9 +671,9 @@
     "focusRestored": true
    },
    {
-    "id": "pad-rematch",
+    "id": "pad-play-again",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-rematch",
+    "artifact": "sample-navigationRecovery-pad-play-again",
     "device": "gamepad",
     "task": "play-again",
     "remapped": true,
@@ -680,9 +681,9 @@
     "focusRestored": true
    },
    {
-    "id": "touch-lobby",
+    "id": "touch-title-screen",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-lobby",
+    "artifact": "sample-navigationRecovery-touch-title-screen",
     "device": "touch",
     "task": "title-screen",
     "remapped": true,
@@ -690,9 +691,9 @@
     "focusRestored": true
    },
    {
-    "id": "touch-match",
+    "id": "touch-core-play",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-match",
+    "artifact": "sample-navigationRecovery-touch-core-play",
     "device": "touch",
     "task": "core-play",
     "remapped": true,
@@ -710,9 +711,9 @@
     "focusRestored": true
    },
    {
-    "id": "touch-rematch",
+    "id": "touch-play-again",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-rematch",
+    "artifact": "sample-navigationRecovery-touch-play-again",
     "device": "touch",
     "task": "play-again",
     "remapped": true,
@@ -720,9 +721,9 @@
     "focusRestored": true
    },
    {
-    "id": "mouse-lobby",
+    "id": "mouse-title-screen",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-lobby",
+    "artifact": "sample-navigationRecovery-mouse-title-screen",
     "device": "keyboard-mouse",
     "task": "title-screen",
     "remapped": true,
@@ -730,9 +731,9 @@
     "focusRestored": true
    },
    {
-    "id": "mouse-match",
+    "id": "mouse-core-play",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-match",
+    "artifact": "sample-navigationRecovery-mouse-core-play",
     "device": "keyboard-mouse",
     "task": "core-play",
     "remapped": true,
@@ -750,9 +751,9 @@
     "focusRestored": true
    },
    {
-    "id": "mouse-rematch",
+    "id": "mouse-play-again",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-rematch",
+    "artifact": "sample-navigationRecovery-mouse-play-again",
     "device": "keyboard-mouse",
     "task": "play-again",
     "remapped": true,

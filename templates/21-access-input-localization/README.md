@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.
 
-Rubric: `gbf-21-access-input-localization` v1.2.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-21-access-input-localization` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -24,7 +24,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the access-input-localization-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`single-language`, `single-input`).
+Run the access-input-localization-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`single-language`, `single-input`, `no-information-sound`, `no-motion-effects`).
 ```
 
 **Example output.** From this folder (`templates/21-access-input-localization`, or `starter/21-access-input-localization` for the starter):
@@ -52,7 +52,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 - **Evidence pack:** one JSON file with the measurements for one build.
 - **Game profile (`pack.profile`):** your settings: supported devices, required journey tasks, text and contrast floors, the flash limit and so on.
 - **Journey task:** something every player must be able to do with every supported input, such as open the pause menu or finish a level.
-- **Approved profile:** a rubric variant you choose on purpose. This template has two, `single-language` and `single-input`; you can select both.
+- **Approved profile:** a rubric variant you choose on purpose. This template has four: `single-language`, `single-input`, `no-information-sound` and `no-motion-effects`; you can combine any of them.
 - **Release blocker:** a measured problem that stops release whatever the score. Here: flashing above your safety limit.
 - **Case and receipt:** a case is one item you approved for checking, listed in `profile.cases`. A receipt is the matching row under `receipts` that records what ran, on which build, and what happened.
 - **Pseudo-locale:** a fake language that makes text longer and swaps in accented characters, so cut-off text and missing glyphs show up before real translations exist.
@@ -78,8 +78,8 @@ For real packs, supply the producer receipt (a short record from your capture to
 | `readability:2` | Meaning without colour | computed | `colour.palette`, `colour.shapeOrLabelBacked` | cvdMinDeltaE(colour.palette) >= P.minCvdDeltaE; colour.shapeOrLabelBacked is true |
 | `captions-and-assistive-info:1` | Caption event log | computed | `captions.captionedCues`, `captions.requiredCues`, `receipts.cueMatches` | `captions.captionedCues == captions.requiredCues`, approved receipt cases pass |
 | `captions-and-assistive-info:2` | Menus and error messages | computed | `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` | menus.navigableWithSupportedInputs is true; menus.errorsUnderstandable is true |
-| `motion-and-flash-comfort:1` | Reduced motion respected everywhere | computed | `motion.appliedInPairedCaptures`, `motion.promisedReductions`, `receipts.motionPairs` | `motion.appliedInPairedCaptures == motion.promisedReductions`, approved receipt cases pass |
-| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | computed | `flash.maxFlashesPerSecond`, `flash.holdToggleAlternatives` | flash.maxFlashesPerSecond <= P.maxFlashesPerSecond (hard: level 1 on failure); flash.holdToggleAlternatives is true |
+| `motion-and-flash-comfort:1` | Reduced motion respected everywhere | computed | `motion.promisedReductions`, `motion.appliedInPairedCaptures`, `motion.measuredCases`, `receipts.motionPairs` | `motion.promisedReductions >= len(P.motionScenarios)`, `motion.appliedInPairedCaptures == motion.promisedReductions`, approved receipt cases pass |
+| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | computed | `flash.maxFlashesPerSecond`, `flash.holdToggleAlternatives` | flash.maxFlashesPerSecond <= P.maxFlashesPerSecond (level 0 and release blocker on failure); flash.holdToggleAlternatives is true |
 | `localization-readiness:1` | String inventory | computed | `strings.inventoryComplete`, `strings.hardcodedListed`, `strings.newHardcodedStringRejected`, `receipts.stringGuard` | `strings.inventoryComplete true `, `strings.hardcodedListed true `, `strings.newHardcodedStringRejected true `, approved receipt cases pass |
 | `localization-readiness:2` | Locale tests (N/A under the single-language profile) | computed | `locale.pseudoLocalePass`, `locale.supportedLocalesPass`, `locale.truncations`, `receipts.localeCaptures` | `locale.pseudoLocalePass true `, `locale.supportedLocalesPass true `, `locale.truncations == 0`, approved receipt cases pass |
 
@@ -125,14 +125,13 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 Never record a missing feature as passed. When no approved profile covers it, leave its metric group out so the line stays U (0 points, not a defect), and write the reason next to the profile approval.
 
 - **Touch-only game (no controller, keyboard or gamepad):** `input:2` reads N/A under the `single-input` profile. `captions-and-assistive-info:2` still applies: measure the menus with touch, the one input you support.
-- **No sound carries information the player needs:** record that decision; `captions-and-assistive-info:1` reads U with zero required cues.
-- **No reduced-motion promises:** `motion-and-flash-comfort:1` reads U. Flash safety is still measured.
+- **No sound carries information the player needs:** approve the `no-information-sound` profile before scoring so `captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` takes the pillar's 20 points. Leave `captions` and `receipts.cueMatches` out of the pack.
+- **No motion effects (no camera shake, pans, zooms or screen motion):** approve the `no-motion-effects` profile before scoring so `motion-and-flash-comfort:1` reads N/A and `motion-and-flash-comfort:2` takes the pillar's 20 points (flash safety still applies and blocks release). If your game DOES have motion scenarios in `profile.motionScenarios` and offers no reduction option (`promisedReductions: 0`), `motion-and-flash-comfort:1` fails at level 2 instead of reading U.
 - **No hold actions:** record `flash.holdToggleAlternatives` as true only with a capture of the full control list showing none.
 
 ## Owner calls
 
-- Does this release ship in one language? If so, approve the `single-language` profile and record who approved it, for which build and why. Switch back to the default profile as soon as a second language enters scope.
-- Does the game support only one input method? If so, approve the `single-input` profile the same way; remove it when a second input method enters scope.
+- Does this release ship in one language (`single-language`), one input method (`single-input`), no information-carrying sound (`no-information-sound`), or no motion effects (`no-motion-effects`)? Approve any matching profile before scoring and record who approved it, for which build and why.
 - Which flash safety limit to follow (`maxFlashesPerSecond`), from the guideline you use.
 
 ## Blockers

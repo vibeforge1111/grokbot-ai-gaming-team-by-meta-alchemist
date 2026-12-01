@@ -24,7 +24,7 @@ Template folder: [templates/21-access-input-localization](../../templates/21-acc
 
 ## Recommended process
 
-1. **Set up once:** run `access-input-localization-getting-started`; answer its questions about devices, journey tasks, text and flash limits and languages; write the answers into your game profile. It also asks which rubric profiles apply (`single-language`, `single-input`); you approve them before scoring and they go in `rubricProfile`.
+1. **Set up once:** run `access-input-localization-getting-started`; answer its questions about devices, journey tasks, text and flash limits and languages; write the answers into your game profile. It also asks which rubric profiles apply (`single-language`, `single-input`, `no-information-sound`, `no-motion-effects`); you approve them before scoring and they go in `rubricProfile`.
 2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 3. **input-navigation-and-device-switch-audit:** check that every supported input finishes every required journey task, and that remapping, button prompts, disconnects and menu focus recover.
 4. **readability-and-caption-evidence:** measure text size and contrast over real scenes, check meaning without colour, match each required sound to an on-time caption, and check menus and error messages.
@@ -39,13 +39,14 @@ Template folder: [templates/21-access-input-localization](../../templates/21-acc
 - **One language at this release:** the owner approves the `single-language` profile (`profile.rubricProfile: "single-language"`) and records who approved it, for which build and why. The locale tests line is N/A (left out, never a defect) and the string inventory line is worth 20 points. The inventory still matters: it finds every piece of player-facing text so it can be checked, fixed in one place and translated later.
 - **Two or more languages:** use the default profile and capture each language and the pseudo-locale on every screen size in the profile.
 - **One input method (for example touch only):** the owner approves the `single-input` profile the same way, alone or with the language one (`"rubricProfile": ["single-language", "single-input"]`). Remapping, prompts and device switching (`input:2`) read N/A and the required tasks line is worth 20 points.
+- **No information-carrying sound or no motion effects:** approve `no-information-sound` (marks `captions-and-assistive-info:1` N/A) or `no-motion-effects` (marks `motion-and-flash-comfort:1` N/A).
 - Flash safety stays a release blocker under every profile.
 
 ## Examples by genre (illustrative)
 
 Name journey tasks after your own game. The worked example's `title-screen`, `core-play`, `results` and `play-again` come from one synthetic online game.
 
-- **Mobile puzzle game (touch only):** tasks `title-screen`, `select-level`, `swap-tiles`, `undo-move`, `pause-menu`. Touch is the only input, so the owner approves `single-input` and `input:2` reads N/A; menus without keyboard or gamepad leave `captions-and-assistive-info:2` U with the reason noted.
+- **Mobile puzzle game (touch only):** tasks `title-screen`, `select-level`, `swap-tiles`, `undo-move`, `pause-menu`. Touch is the only input, so the owner approves `single-input` and `input:2` reads N/A; menus are still measured with touch (`captions-and-assistive-info:2`).
 - **2D platformer:** gamepad and keyboard; camera shake on landing is a promised reduction; the hold-to-charge jump needs a toggle.
 - **Turn-based strategy game:** unit health numbers over busy terrain for contrast; tooltips built from parts need whole-sentence strings before translation.
 - **Racing game:** the lap counter over a bright sky; speed-line effects in the reduced-motion pairs; the brightest crash flashes counted against the limit.
@@ -56,7 +57,7 @@ Name journey tasks after your own game. The worked example's `title-screen`, `co
 
 - **Input** (20): Required tasks across supported inputs; Remapping, prompts and device switching
 - **Readability** (20): Text size and contrast over real scenes; Meaning without colour
-- **Captions and assistive info** (20): Caption event log (each required sound matched to the right caption, on time); Menus and error messages (menus usable without a mouse or touch, errors that say what to do)
+- **Captions and assistive info** (20): Caption event log (each required sound matched to the right caption, on time; N/A under `no-information-sound`); Menus and error messages (menus usable with every supported input, errors that say what to do)
 - **Motion and flash comfort** (20): Reduced motion respected everywhere; Flash safety and hold/toggle alternatives (flashing above the limit is a release blocker)
 - **Localization readiness** (20): String inventory; Locale tests (dormant until a second language: N/A under the single-language profile)
 
