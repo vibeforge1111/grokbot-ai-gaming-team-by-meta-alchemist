@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -31,20 +31,25 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 9. If it does sell something: do you have a store sandbox (a test mode with no real money) where you can try failed, duplicate and refunded purchases yourself? I only review your sandbox results; I never make a charge, refund or grant, real or sandbox.
 10. How long should a typical player take to reach the next step of progression (a level, a farm upgrade, a city tier, a full card set)? This becomes `maxProgressStepDays`.
 11. Then ask the remaining targets one per message, only for the systems the game has. Each suggested starting value below (from the synthetic example in `fixtures/good-pack.json`) is only a starting point the owner must confirm or replace; leave any unconfirmed key out (a missing threshold makes its line U, never a default):
-    - Every game: How many stated assumptions must each progression estimate list (`minAssumptions`, suggested starting value 2)?
+    - Every game: How many sourced assumptions (each with `name`, `value`, and `source`: `measured` or `assumed`) must each progression estimate list (`minAssumptions`, suggested starting value 2)?
     - Every game: What is the minimum number of seeded Monte Carlo simulation runs per approved `simulationRun` case (`minSimulationRuns`, suggested starting value 30)?
     - Every game: What range of permanent outflow divided by generated inflow is healthy per cohort and period (`sinkToSourceBand`, suggested starting value `[0.6, 1.15]`, scored on `progression:1`)?
     - Every game: How many repeated reward claim retries must be simulated (`minRetries`, suggested starting value 10)?
     - Every game: How many earn or spend operations must be reconciled between display and authoritative balance (`minBalanceOperations`, suggested starting value 20)?
     - Every game (growth check): What minimum normalized choice entropy (0 to 1) should the meta keep (`minChoiceEntropy`, suggested starting value 0.6)?
-    - Random rewards: How wide may the 95 percent interval be relative to the observed rare drop rate before you want more rolls (`maxRewardRelativeWidth`, suggested starting value 0.25)?
+    - Random rewards: How wide may the 95 percent Wilson interval be relative to `configuredRate` before you want more rolls (`maxRewardRelativeWidth`, suggested starting value 0.25)?
     - Something for sale: Over the same period, what share of the paid path should a player who never pays still reach (`minFreeShareOfPaid`, suggested starting value 0.6)?
     - Something for sale: How many sandbox payment failure-path drills must run (`minFailurePathTests`, suggested starting value 3)?
     - Combat: What are the fastest and slowest acceptable median times to defeat a target (`timeToDefeatBandS`, suggested starting value `[1.2, 6]`)?
     - Combat: How far may simulated fights differ from recorded ones (`maxModelDeltaS`, suggested starting value 0.5)?
     - Combat: How large an error is acceptable when several attackers hit one target (`maxMultiAttackerErrS`, suggested starting value 0.05)?
     - Combat: Do all attackers hit on the same beat, or will you export each hit's time and damage (`combatModel`: `simultaneous` or `event-ledger`)?
-12. Who reviews the local finding drafts before anything is filed?
+12. Agree the approved receipt case lists (`profile.cases`), one active system per message, and write them into `profile.json` before capture (`node engine/build-pack.mjs --groups` lists the exact receipt names):
+    - Every game (`profile.cases.simulationRun`): which seeded cohort case IDs will be simulated for `progression:1` (example: `[{"id": "cohort"}]`)?
+    - Two or more save paths (`profile.cases.storageReplay`): which save-path replay cases and expected `path`, `seed`, `operationDigest` and `stateDigest` values will be checked for `progression:2`?
+    - Something for sale (`profile.cases.entitlementDrills`): which isolated sandbox drill case IDs will run for `entitlement-consistency:1` (example: `[{"id": "failed"}, {"id": "duplicate"}, {"id": "rollback"}]`)? Each receipt row records `expected`, `observed` and `discrepancy = |observed - expected|` (any non-zero `discrepancy` blocks release).
+    - Combat (`profile.cases.modelInputs`): which multi-attacker cases and expected `routing` values will be checked for `combat-balance:2`?
+13. Who reviews the local finding drafts before anything is filed?
 
 Read the profile picks back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-combat", "no-store", "no-random-rewards", "single-save-path"]` in `pack.profile`.
 
@@ -151,7 +156,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

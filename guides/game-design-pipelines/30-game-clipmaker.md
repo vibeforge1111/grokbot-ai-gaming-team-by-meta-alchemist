@@ -28,7 +28,7 @@ Template folder: [templates/30-game-clipmaker](../../templates/30-game-clipmaker
 
 1. **Set up once:** run `game-clipmaker-getting-started` and answer its questions one at a time. Write the answers into your game profile.
 2. **Collect evidence** with the evidence skills, or with the owner's own tools.
-3. **Assemble a pack:** run `node engine/build-pack.mjs --groups` to list the files an intake folder needs, fill them with your own counts, then run `node engine/build-pack.mjs <intake> --out <dir>`. A hand-made copy of the sample pack has no receipt and is refused.
+3. **Assemble a pack:** run `node engine/build-pack.mjs --groups` to list the files an intake folder needs, validate and derive counts from your clip list with `node engine/check-clips.mjs <clip-list.json> --intake <intake> --write`, then run `node engine/build-pack.mjs <intake> --out <dir>`. A hand-made copy of the sample pack has no receipt and is refused.
 4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` from the template folder shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <dir>/pack.json`.
 5. **File locally:** keep the pack, the grade, and ticket drafts in your exchange folder. You decide what is sent or filed.
 

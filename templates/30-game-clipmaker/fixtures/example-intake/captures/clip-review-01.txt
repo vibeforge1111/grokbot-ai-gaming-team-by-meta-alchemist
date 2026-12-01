@@ -1,1 +1,12 @@
-Synthetic capture placeholder representing reviewed clip exports clip-01 through clip-05 (9:16 safe areas checked, captions present, zero hide-list items visible or audible).
+# Synthetic clip review log for exported captures (not a measurement of any real game)
+build_live_sha=example-live-sha
+target_aspect=9:16 safe_area_spec="9:16 vertical, top 15% and bottom 20% clear"
+hook_window_s=2.5 hide_list="player names, text chat, voice chat, scoreboard, account id"
+
+clip-01 | 312.0-320.0s (trigger 315.0s) | hook<=2.5s: yes | watchable: yes | safe_area: pass | captions: pass | redaction: pass | loudness: -14.2 LUFS (3s max) | peak: -1.4 dBTP
+clip-02 | 640.0-652.0s (trigger 644.0s) | hook<=2.5s: yes | watchable: yes | safe_area: pass | captions: pass | redaction: pass | loudness: -13.8 LUFS (3s max) | peak: -1.2 dBTP
+clip-03 | 980.0-990.0s (trigger 982.5s) | hook<=2.5s: yes | watchable: yes | safe_area: pass | captions: pass | redaction: pass | loudness: -14.5 LUFS (3s max) | peak: -1.8 dBTP
+clip-04 | 1410.0-1419.0s (trigger 1413.0s) | hook<=2.5s: yes | watchable: yes | safe_area: pass | captions: pass | redaction: pass | loudness: -15.0 LUFS (3s max) | peak: -1.5 dBTP
+clip-05 | 1720.0-1731.0s (trigger 1722.0s) | hook<=2.5s: no  | watchable: yes | safe_area: pass | captions: pass | redaction: pass | loudness: -13.6 LUFS (3s max) | peak: -1.1 dBTP
+
+summary: reviewed=5 unwatchable=0 safeAreaMisses=0 captionMisses=0 redactionMisses=0

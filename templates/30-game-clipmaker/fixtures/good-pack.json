@@ -20,7 +20,11 @@
     "loudnessLufsBand": [
       -16,
       -12
-    ]
+    ],
+    "hookWindowS": 2.5,
+    "safeAreaSpec": "9:16 vertical, top 15% and bottom 20% clear",
+    "safeAreaMissesMax": 0,
+    "truePeakDbtpMax": -1
   },
   "artifacts": [
     {
@@ -94,7 +98,8 @@
       "safeAreaMisses": 0,
       "captionMisses": 0,
       "redactionMisses": 0,
-      "measuredCases": 5
+      "measuredCases": 5,
+      "targetAspect": "9:16"
     },
     "rights": {
       "artifact": "art-rights",
@@ -114,6 +119,13 @@
         -14.5,
         -15,
         -13.6
+      ],
+      "truePeakDbtp": [
+        -1.4,
+        -1.2,
+        -1.8,
+        -1.5,
+        -1.1
       ]
     }
   }

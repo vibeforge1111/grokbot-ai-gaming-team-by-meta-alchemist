@@ -49,6 +49,7 @@ cd templates/02-playtest-performance
 node engine/lens.mjs fixtures/good-pack.json                           # worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                                      # rubric, recipe embed and text checks
+node engine/prepare-intake.mjs <intake-folder> --write                 # derive present deltas and check traceReportedSha vs liveSha
 node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # build your pack with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                           # grade your build
 ```
@@ -66,25 +67,24 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: the journeys, the viewports, the frame-time and pacing budgets (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`), and whether additional device profiles are in scope (`extraProfiles` and `extraFrameBudgetsMs`).
-2. Collect journey traces and frame samples with the evidence skills, or with the owner's own capture tools.
-3. Put the files in one intake folder (see `fixtures/example-intake/` in a repo clone for a labelled synthetic example you can build right away). `node engine/build-pack.mjs --groups` prints the same list.
+1. Agree the profile with the getting-started skill: `openingJourney` and `coreJourney`, the viewports, the present-interval and pacing budgets (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`), and whether additional device profiles are in scope (`extraProfiles` and `extraFrameBudgetsMs`, or `"rubricProfile": "single-device"`).
+2. Collect journey traces and raw frame present traces (`traces/present-frames.csv`) with the evidence skills, or with the owner's own capture tools. Run `node engine/prepare-intake.mjs <intake-folder> --write` to derive `primaryFrameMs` and `frameDeltaMs` from the raw trace and verify `traceReportedSha` against `liveSha`.
+3. Put the files in one intake folder (see `fixtures/example-intake/` for a labelled synthetic passing example and `fixtures/example-failing-intake/` for a labelled synthetic failing example that drafts a ticket). `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds (including `extraProfiles` and `extraFrameBudgetsMs` when additional devices are in scope), plus `gitSha` and `liveSha` for the build | all |
-   | `opening.json` | `durationS` (list of positive seconds), `completedShare` (0 to 1) | `journeys:1` |
-   | `core.json` | `viewportsCompleted` (list of names), `completedShare` (0 to 1) | `journeys:2` |
-   | `scenarios.json` | `planned`, `missingTrace`, `failedUnrecorded`, `unexplainedFails` (non-negative counts) | `scenarios:1`, `scenarios:2` |
-   | `scenarios.static.json` | Either an object `{ "note": "...", "failedScenarios": [...] }` or a list of failed-scenario entries with explanations or known-issue tags (empty list if none failed) | `scenarios:2` |
-   | `stability.json` | `crashFreeShare` (0 to 1), `unexplainedErrors` (count), `heapPostCleanupMb` (list of non-negative megabytes) | `stability:1`, `stability:2` |
-   | `performance.json` | `primaryFrameMs` (raw frame production times in milliseconds), `frameDeltaMs` (consecutive absolute frame-to-frame deltas in milliseconds), `captureMinutes` (positive capture length in minutes), `deviceProfiles` (rows with `caseId`, `device`, `task: "frame-p95"`, `p95Ms` for each additional device in `extraProfiles`) | `performance:1`, `performance:2` |
-   | `coverage.json` | `viewportsRun` (list of names), `knownSeedsRun`, `heldOutSeedsRun` (non-negative counts) | `coverage:1` |
-   | `identity.json` | `traceReportedSha` (build string reported inside the trace), `traceMatchesLiveSha`, `captureConditionsRecorded` (true or false) | `coverage:2` |
+   | `profile.json` | Your game profile: `openingJourney`, `coreJourney`, thresholds (including `extraProfiles` and `extraFrameBudgetsMs`, or `"rubricProfile": "single-device"`), plus `gitSha` and `liveSha` (separate from the template root's `bot-profile.json`) | all |
+   | `opening.json` | `artifact` (id of a file in `captures/`), `durationS` (list of positive seconds), `completedShare` (0 to 1) | `journeys:1` |
+   | `core.json` | `artifact` (id of a file in `traces/`), `viewportsCompleted` (list of names), `completedShare` (0 to 1) | `journeys:2` |
+   | `scenarios.json` | `artifact` (id of a file in `traces/`), `artifactsByLine` (`scenarios:2` static review id), `planned`, `missingTrace`, `failedUnrecorded`, `unexplainedFails` (non-negative counts) | `scenarios:1`, `scenarios:2` |
+   | `stability.json` | `artifact` (id of a file in `traces/`), `crashFreeShare` (0 to 1; below `crashFreeMin` blocks release), `unexplainedErrors` (count), `heapPostCleanupMb` (list of non-negative megabytes) | `stability:1`, `stability:2` |
+   | `performance.json` | `artifact` (id of a file in `traces/`), `primaryFrameMs` (per-frame present intervals in ms), `frameDeltaMs` (consecutive absolute present deltas, length `len(primaryFrameMs) - 1`), `deviceProfiles` (rows with `caseId`, `device`, `task: "frame-p95"`, `p95Ms` for each additional device in `extraProfiles`) | `performance:1`, `performance:2` |
+   | `coverage.json` | `artifact` (id of a file in `static/`), `viewportsRun` (list of names), `knownSeedsRun`, `heldOutSeedsRun` (non-negative counts) | `coverage:1` |
+   | `identity.json` | `artifact` (id of a file in `static/`), `traceReportedSha` (build string reported inside the trace), `traceMatchesLiveSha` (false blocks release), `captureConditionsRecorded` (true or false) | `coverage:2` |
 
-   Each group file also carries `measuredCases`, the number of real sessions, attempts or scenarios behind its numbers (1 or more; for `performance.json` and `identity.json`, count capture sessions so `bands.minCases` applies consistently across groups). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `opening.json` is a capture and `core.json`, `scenarios.json`, `stability.json` and `performance.json` are traces.
-4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intake folder: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>`). It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
-5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+   Each group file also carries `measuredCases`, the number of real sessions, attempts or scenarios behind its numbers (1 or more; for `performance.json` and `identity.json`, count capture sessions so `bands.minCases` applies consistently across groups). Leave out a file you have no evidence for. Its lines read U. A group file alone is treated as static evidence, so capture and trace groups must name real files from `captures/` or `traces/` in `"artifact"` or their lines read U.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intakes: `fixtures/example-intake` for a passing run, or `fixtures/example-failing-intake` to see a failing `performance:1` line and drafted ticket). It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage. A crash-free share below `crashFreeMin` or traces from the wrong build sets verdict to BLOCKED and grade to 0.
 
 If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack. A later shipping version still needs worked examples from at least two real games and a live capture grade.
 
@@ -93,15 +93,16 @@ If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with
 - What the opening journey and the core journey are, in this game.
 - Which viewports are required.
 - The frame-time budget on the primary device. 16.67 ms is a common 60 Hz starting point. Do not assume a 90 fps target.
-- Whether a second device profile is in scope. If it is not, approve the `single-device` rubric profile before scoring.
-- Whether to set `profile.bands.minCases`. A group with fewer observed cases than that number reads U. Never raise a count to get past it.
+- Whether a second device profile is in scope. If it is not, approve the `single-device` rubric profile and set `"rubricProfile": "single-device"` in `profile.json` before scoring.
+- Whether to set `profile.bands.minCases` (the optional `bands` sample-size block in `profile.json`). A group with fewer observed cases than that number reads U. Never raise a count to get past it.
 - Who reviews the local drafts. The bot never files them.
 
 ## Words used here
 
 - **Opening journey:** the first session path a new player is meant to finish, from launch to the first meaningful activity.
 - **Core journey:** the repeating session path you care about on this build, on each required viewport.
-- **Frame-time budget:** the owner-set limit on the 95th percentile time per frame, in milliseconds. The rubric does not assume a frame rate.
+- **Frame-time (present interval) budget:** the owner-set limit on the 95th percentile time between consecutive presented frames, in milliseconds (for example PresentMon `MsBetweenPresents` or browser `requestAnimationFrame` intervals). The rubric does not assume a frame rate.
+- **Bands (`profile.bands.minCases`):** optional sample-size gate block in the game profile. Setting `bands.minCases` requires every metric group to have at least that many observed sessions (`measuredCases`), or its lines read U.
 - **NOT_RUN:** a capture or check that could not be run. It is recorded as not run, never as a pass.
 - **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured.
 - **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
@@ -135,7 +136,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

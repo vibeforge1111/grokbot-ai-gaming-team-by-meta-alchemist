@@ -15,19 +15,21 @@ Use this skill to fill `parity.json`.
 
 ## You need
 
-- `requiredBackends` (list of backend names), `parityMethod` and `parityToleranceMax` in the intake folder's `profile.json`.
-- The same scene, camera and frame rendered on each required backend from the build being graded.
+- `requiredBackends` (list of two or more backend names), `parityMethod`, `parityToleranceMax` and `acceptedViewsMax` in the intake folder's `profile.json`.
+- The same scene, camera and frame rendered on each required backend from the build being graded, plus the runtime adapter and feature-level info for each capture.
 
 ## Parity (`parity.json`, static)
 
-1. Confirm `parityMethod` (prefer a perceptual metric such as `flip-mean` or a share of pixels over a delta rather than single-pixel `max-channel-diff`, which is brittle across rasterization, derivative and sRGB differences) and `parityToleranceMax` in `profile.json` before comparing. If `parityMethod` is missing, `parity:2` reads U.
+1. Confirm `parityMethod` (prefer a perceptual metric such as `flip-mean` or `pct-pixels-over-delta` rather than single-pixel `max-channel-diff`, which is brittle across rasterization, derivative and sRGB differences), `parityToleranceMax` and `acceptedViewsMax` in `profile.json` before comparing. If any of these is missing, or if `requiredBackends` has fewer than two backends, the parity lines read U.
 2. Record `backendsCompared` as a list of the exact backend names you compared (spelled as in `profile.requiredBackends`, for example `["webgpu", "webgl2"]`). The lens checks that every backend in `requiredBackends` appears in `backendsCompared`.
-3. Record `maxDiff`: a list of the measured non-negative difference values under `parityMethod` for all **unaccepted** compared views. If the owner explicitly reviewed and accepted a known benign difference on a specific view (for example a minor silhouette rasterization edge), document that accepted view and rationale in your parity report and exclude it from `maxDiff` so it is not penalized. The lens checks `max(maxDiff) <= parityToleranceMax` (failing scores level 1).
-4. Record `silentFallbacks`: integer count of times a backend dropped to a cheaper path without saying so in its log. Must be 0 (any silent fallback scores level 0).
-5. Record `measuredCases`: integer count of views you compared (1 or more).
+3. Record `acceptedViews` and `maxDiff`:
+   - `acceptedViews`: integer count of compared views whose known benign difference (for example a minor silhouette rasterization edge) the owner explicitly reviewed and accepted in your parity report. The lens checks `acceptedViews <= profile.acceptedViewsMax` (exceeding it drops `parity:2` to level 2, below pass, so a pack cannot waive all failing views).
+   - `maxDiff`: a nonempty list of the measured non-negative difference values under `parityMethod` for all unaccepted compared views. If every compared view was explicitly accepted (within `acceptedViewsMax`), record `[0]` in `maxDiff` and list each accepted view with its diff and rationale in the parity report so the array is not empty (an empty `maxDiff` reads U). The lens checks `max(maxDiff) <= parityToleranceMax` (failing scores level 1).
+4. Detect silent fallbacks and record `silentFallbacks`: for every capture, compare the requested backend, adapter name and feature level (for example WebGPU `adapter.info` and `device.features`, WebGL2 renderer string, or DX12/Vulkan/Metal feature tier) against what the runtime actually granted. Count every downgrade to a cheaper backend or feature tier that was not explicitly logged as a fallback. Must be 0 (any silent fallback scores level 0).
+5. Record `measuredCases`: integer count of views you compared (1 or more, and at least `acceptedViews`). Save the parity report under `static/` (for example `static/parity-report.md`) and cite its id in `"artifact"`.
 
 ```json
-{ "backendsCompared": ["webgpu", "webgl2"], "maxDiff": [0.012, 0.018], "silentFallbacks": 0, "measuredCases": 2 }
+{ "artifact": "parity-report", "backendsCompared": ["webgpu", "webgl2"], "maxDiff": [0.012, 0.018], "acceptedViews": 0, "silentFallbacks": 0, "measuredCases": 2 }
 ```
 
 The values above are a synthetic example.

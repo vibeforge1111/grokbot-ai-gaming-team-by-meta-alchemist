@@ -1,7 +1,16 @@
 {
+  "artifact": "sim-cohort-log",
   "assumptionsStated": [
-    "daily-minutes",
-    "crop-cycle-yield"
+    {
+      "name": "daily-play-minutes",
+      "value": "20 min/day",
+      "source": "measured"
+    },
+    {
+      "name": "crop-cycle-yield",
+      "value": "120 coins/day",
+      "source": "measured"
+    }
   ],
   "stepDaysEstimate": 12
 }

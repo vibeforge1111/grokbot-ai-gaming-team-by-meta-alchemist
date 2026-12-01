@@ -1,5 +1,5 @@
 {
-  "artifact": "compile-trace",
+  "artifact": "compile-log",
   "failures": 0,
   "prewarmMs": 800,
   "firstUseHitches": 0,

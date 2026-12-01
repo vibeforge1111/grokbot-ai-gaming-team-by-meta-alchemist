@@ -12,7 +12,7 @@ node tests/run-all.mjs
 node mm/scenario.mjs --report
 ```
 
-`mm/fill.mjs` is the engine, `mm/scenario.mjs` reads your input or runs the synthetic example, and `mm/import-counts.mjs` records saved count snapshots (see README.md, Domain tools). Set `profile.primaryInput` and `profile.comparisonInput` to your own codes.
+`mm/fill.mjs` is the proposal-only engine (validates anonymous `sub_` rows, aggregates fill/waits/bot shares, and drafts frozen proposals), `mm/scenario.mjs` reads your input JSON (`--out <dir>`, `--report`, `--team-artifact`, `--grade-artifact`) or prints/runs the synthetic sample (`--print-input`), and `mm/import-counts.mjs` turns saved aggregate count snapshots into a pack (without `--audit`, all lines stay U). Set `profile.primaryInput` and `profile.comparisonInput` to your own codes (or approve `single-input`).
 
 ## When to stop
 
@@ -104,8 +104,11 @@ export function regionSummary(cells, profile = {}) {
   const by = new Map();
   for (const c of cells) { if (!by.has(c.region)) by.set(c.region, []); by.get(c.region).push(c); }
   const lobbySize = Number.isFinite(profile.lobbySize) && profile.lobbySize > 0 ? profile.lobbySize : null;
+  const floor = Number.isFinite(profile.minHumansPerHour) ? profile.minHumansPerHour : null;
   return [...by.entries()].map(([region, cs]) => {
     const humansPerHour = cs.reduce((a, c) => a + c.humans, 0) / cs.length;
+    const peakHumansPerHour = Math.max(...cs.map((c) => c.humans));
+    const shareHoursBelowFloor = floor != null ? +(cs.filter((c) => c.humans < floor).length / cs.length).toFixed(3) : null;
     const skills = cs.flatMap((c) => c.skills || []);
     const skillP10 = pct(skills, 0.1), skillP50 = pct(skills, 0.5), skillP90 = pct(skills, 0.9);
     const skillSpread = skills.length >= 2 && skillP90 != null && skillP10 != null ? +(skillP90 - skillP10).toFixed(1) : null;
@@ -113,6 +116,8 @@ export function regionSummary(cells, profile = {}) {
       region,
       hours: cs.length,
       humansPerHour,
+      peakHumansPerHour,
+      shareHoursBelowFloor,
       matchesPerHour: lobbySize ? +(humansPerHour / lobbySize).toFixed(2) : null,
       botShare: cs.reduce((a, c) => a + c.bots, 0) / Math.max(1, cs.reduce((a, c) => a + c.bots + c.humans, 0)),
       primaryShare: cs.reduce((a, c) => a + c.primary, 0) / Math.max(1, cs.reduce((a, c) => a + c.humans, 0)),
@@ -126,49 +131,55 @@ export function regionSummary(cells, profile = {}) {
   });
 }
 
-// Proposals for thin regions. Every proposal is frozen with status PROPOSED and needs the owner.
+// Proposals for thin regions and non-thin regions over maxBotShare. Every proposal is frozen with status PROPOSED.
 export function propose(summary, rtt, P) {
   const thin = summary.filter((s) => s.humansPerHour < P.minHumansPerHour);
+  const thinSet = new Set(thin.map((s) => s.region));
+  const targets = summary.filter((s) => thinSet.has(s.region) || (Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare));
   const lobbySize = Number.isFinite(P.lobbySize) && P.lobbySize > 0 ? P.lobbySize : null;
   const out = [];
-  for (const t of thin) {
+  for (const t of targets) {
+    const isThin = thinSet.has(t.region);
+    const overCap = Number.isFinite(P.maxBotShare) && t.botShare > P.maxBotShare;
     const opts = [];
-    for (const s of summary) {
-      if (s.region === t.region) continue;
-      const ping = rtt?.[t.region]?.[s.region];
-      if (!Number.isFinite(ping) || ping < 0) continue; // unknown ping: never proposed
-      if (ping > P.pingCapMs) continue;
-      const combinedHumans = +(t.humansPerHour + s.humansPerHour).toFixed(1);
-      const expectedMatchesPerHour = lobbySize ? +(combinedHumans / lobbySize).toFixed(2) : null;
-      const skillGap = t.skillP50 != null && s.skillP50 != null ? Math.abs(t.skillP50 - s.skillP50) : null;
-      const skillSpreadNote = skillGap != null
-        ? `median skill gap ${skillGap.toFixed(0)} (spreads ${t.skillSpread ?? "n/a"} vs ${s.skillSpread ?? "n/a"})`
-        : "skill ratings not supplied; review match quality before merging";
-      const lobbyNote = expectedMatchesPerHour != null ? `, about ${expectedMatchesPerHour} full lobbies per hour at lobbySize ${lobbySize}` : "";
-      opts.push({
-        kind: "merge",
-        into: s.region,
-        p90PingMs: ping,
-        expectedHumansPerHour: combinedHumans,
-        ...(expectedMatchesPerHour != null ? { expectedMatchesPerHour } : {}),
-        skillSpreadNote,
-        stillThin: t.humansPerHour + s.humansPerHour < P.minHumansPerHour,
-        tradeOff: `players in ${t.region} gain ${ping} ms at p90${lobbyNote}; ${skillSpreadNote}${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}`,
-      });
+    if (isThin) {
+      for (const s of summary) {
+        if (s.region === t.region) continue;
+        const ping = rtt?.[t.region]?.[s.region];
+        if (!Number.isFinite(ping) || ping < 0) continue; // unknown ping: never proposed
+        if (ping > P.pingCapMs) continue;
+        const combinedHumans = +(t.humansPerHour + s.humansPerHour).toFixed(1);
+        const expectedMatchesPerHour = lobbySize ? +(combinedHumans / lobbySize).toFixed(2) : null;
+        const skillGap = t.skillP50 != null && s.skillP50 != null ? Math.abs(t.skillP50 - s.skillP50) : null;
+        const skillSpreadNote = skillGap != null
+          ? `median skill gap ${skillGap.toFixed(0)} (spreads ${t.skillSpread ?? "n/a"} vs ${s.skillSpread ?? "n/a"})`
+          : "skill ratings not supplied; review match quality before merging";
+        const lobbyNote = expectedMatchesPerHour != null ? `, about ${expectedMatchesPerHour} full lobbies per hour at lobbySize ${lobbySize}` : "";
+        opts.push({
+          kind: "merge",
+          into: s.region,
+          p90PingMs: ping,
+          expectedHumansPerHour: combinedHumans,
+          ...(expectedMatchesPerHour != null ? { expectedMatchesPerHour } : {}),
+          skillSpreadNote,
+          stillThin: t.humansPerHour + s.humansPerHour < P.minHumansPerHour,
+          tradeOff: `players in ${t.region} gain ${ping} ms at p90${lobbyNote}; ${skillSpreadNote}${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}`,
+        });
+      }
+      opts.sort((a, b) => a.p90PingMs - b.p90PingMs);
     }
-    opts.sort((a, b) => a.p90PingMs - b.p90PingMs);
-    if (Number.isFinite(P.maxBotShare) && t.botShare > P.maxBotShare) {
-      opts.push({ kind: "bot-cap-reduction", currentBotShare: +t.botShare.toFixed(2), targetMaxBotShare: P.maxBotShare, tradeOff: "region is already over maxBotShare; lower bot fill and pair with peak windows or a low-ping merge instead of adding bots" });
+    if (overCap) {
+      opts.push({ kind: "bot-cap-reduction", currentBotShare: +t.botShare.toFixed(2), targetMaxBotShare: P.maxBotShare, tradeOff: isThin ? "region is already over maxBotShare; lower bot fill and pair with peak windows or a low-ping merge instead of adding bots" : "region has healthy human fill but exceeds maxBotShare; lower bot fill cap so lobbies fill with humans instead of bots" });
     } else {
       opts.push({ kind: "bot-fill", maxBotShare: P.maxBotShare, tradeOff: "keeps ping low; bots stay labelled and never count as players" });
     }
     opts.push({ kind: "peak-window", tradeOff: "concentrate events in the region's busiest hours so humans meet humans" });
-    out.push(Object.freeze({ region: t.region, humansPerHour: +t.humansPerHour.toFixed(1), status: "PROPOSED", needsOwner: true, options: Object.freeze(opts.map(Object.freeze)) }));
+    out.push(Object.freeze({ region: t.region, reason: isThin && overCap ? "thin-and-over-bot-cap" : isThin ? "thin" : "over-bot-cap", humansPerHour: +t.humansPerHour.toFixed(1), status: "PROPOSED", needsOwner: true, options: Object.freeze(opts.map(Object.freeze)) }));
   }
   const inputQueue = summary
     .filter((s) => s.humansPerHour >= P.minHumansPerHour && s.primaryShare >= P.inputQueueMinShare && s.primaryShare < 1)
     .map((s) => Object.freeze({ region: s.region, status: "PROPOSED", needsOwner: true, kind: "input-queue-review", primaryShare: +s.primaryShare.toFixed(2), tradeOff: "a dedicated input queue only if it does not push waits past the cap" }));
-  return { thin: thin.map((t) => t.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
+  return { thin: thin.map((t) => t.region), overBotCap: summary.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare).map((s) => s.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
 }
 
 // Independent oracle for thin regions (sum over raw rows, no shared code with aggregate() or padWindow()).
@@ -200,22 +211,29 @@ export function oracleThin(rows, P = {}, declaredRegions = []) {
 
 // Plain-language report. No seat ids, no players, no dates.
 export function report(summary, plan, P) {
-  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans per hour | Bot share | Wait p50 (s) | Wait p90 (s) | Skill spread |", "|---|---|---|---|---|---|"];
-  for (const s of summary) L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} | ${s.waitP90 ?? "n/a"} | ${s.skillSpread ?? "n/a"} |`);
-  L.push("", `Thin regions (under ${P.minHumansPerHour} humans per hour): ${plan.thin.join(", ") || "none"}.`);
-  for (const p of plan.proposals) { L.push("", `## ${p.region}`); p.options.forEach((o, i) => L.push(`${i + 1}. ${o.kind}${o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : ""}: ${o.tradeOff}.`)); }
+  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans/hr (mean) | Peak humans/hr | Hours below floor | Bot share | Wait p50 (s) | Wait p90 (s) | Skill spread |", "|---|---|---|---|---|---|---|---|"];
+  for (const s of summary) {
+    const below = s.shareHoursBelowFloor != null ? `${(s.shareHoursBelowFloor * 100).toFixed(0)}%` : "n/a";
+    L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${s.peakHumansPerHour ?? "n/a"} | ${below} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} | ${s.waitP90 ?? "n/a"} | ${s.skillSpread ?? "n/a"} |`);
+  }
+  L.push("", `Thin regions (mean under ${P.minHumansPerHour} humans per hour): ${plan.thin.join(", ") || "none"}.`);
+  if (plan.overBotCap?.length) L.push(`Regions over bot share cap (${(P.maxBotShare * 100).toFixed(0)}%): ${plan.overBotCap.join(", ")}.`);
+  for (const p of plan.proposals) { L.push("", `## ${p.region} (${p.reason || "thin"})`); p.options.forEach((o, i) => L.push(`${i + 1}. ${o.kind}${o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : ""}: ${o.tradeOff}.`)); }
   for (const t of plan.inputQueue) L.push("", `Players using the primary input group are ${(t.primaryShare * 100).toFixed(0)}% in ${t.region}: ${t.tradeOff}.`);
   return L.join("\n") + "\n";
 }
 
 // Build a team artifact matching spec/artifacts/lobby-fill-proposal.schema.json.
-export function teamArtifact({ summary, plan, pack, producerVersion = "1.3.0" }) {
+export function teamArtifact({ summary, plan, pack, producerVersion = "1.4.0", changeDay, mode }) {
   const byRegion = new Map(plan.proposals.map((p) => [p.region, p]));
   const items = summary.map((s) => {
     const p = byRegion.get(s.region);
+    const label = p?.reason === "over-bot-cap"
+      ? `Over bot cap (${(s.botShare * 100).toFixed(0)}% bots, ${s.humansPerHour.toFixed(1)} humans/hr)`
+      : `Thin region (${s.humansPerHour.toFixed(1)} humans/hr, peak ${s.peakHumansPerHour ?? "n/a"}/hr)`;
     const finding = p
-      ? `Thin region (${s.humansPerHour.toFixed(1)} humans/hr). Proposed options: ${p.options.map((o) => o.kind + (o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : "")).join("; ")}.`
-      : `Healthy fill (${s.humansPerHour.toFixed(1)} humans/hr, ${(s.botShare * 100).toFixed(0)}% bots); no merge or bot-fill change proposed.`;
+      ? `${label}. Proposed options: ${p.options.map((o) => o.kind + (o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : "")).join("; ")}.`
+      : `Healthy fill (${s.humansPerHour.toFixed(1)} humans/hr, peak ${s.peakHumansPerHour ?? "n/a"}/hr, ${(s.botShare * 100).toFixed(0)}% bots); no merge or bot-fill change proposed.`;
     return {
       region: s.region,
       humansPerHour: +s.humansPerHour.toFixed(2),
@@ -224,6 +242,8 @@ export function teamArtifact({ summary, plan, pack, producerVersion = "1.3.0" })
       finding,
     };
   });
+  const effectiveChangeDay = changeDay || pack.changeDay || undefined;
+  const effectiveMode = mode || pack.mode || pack.profile?.mode || undefined;
   return {
     artifact: "lobby-fill-proposal",
     version: "1.0.0",
@@ -231,12 +251,14 @@ export function teamArtifact({ summary, plan, pack, producerVersion = "1.3.0" })
     createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     synthetic: pack.synthetic === true,
     build: { gitSha: pack.gitSha, liveSha: pack.liveSha },
+    ...(effectiveChangeDay ? { changeDay: effectiveChangeDay } : {}),
+    ...(effectiveMode ? { mode: effectiveMode } : {}),
     items,
   };
 }
 
 // Build a grade-record team artifact matching spec/artifacts/grade-record.schema.json.
-export function gradeArtifact(record, producerVersion = "1.3.0") {
+export function gradeArtifact(record, producerVersion = "1.4.0") {
   return {
     artifact: "grade-record",
     version: "1.0.0",
@@ -254,18 +276,45 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   const waits = rows.filter((r) => !r.bot && r.waitS != null).map((r) => r.waitS);
   const regionP50s = all.map((s) => s.waitP50).filter((x) => x != null);
   const regionP90s = all.map((s) => s.waitP90).filter((x) => x != null);
-  const tw = all.map((s) => s.primaryWaitP50 != null && s.comparisonWaitP50 != null ? s.primaryWaitP50 - s.comparisonWaitP50 : null).filter((x) => x != null);
+  // Two-sided wait gap: whichever input group waits longer counts against maxInputWaitGapS.
+  const tw = all.map((s) => s.primaryWaitP50 != null && s.comparisonWaitP50 != null ? Math.abs(s.primaryWaitP50 - s.comparisonWaitP50) : null).filter((x) => x != null);
   const text = outputs.join("\n");
   // When an owner supplies publicCounts ({ region: { hour: reportedHumans } }), count any cell where the public
-  // count inflates humans using bot seats; otherwise compare aggregate() against raw non-bot seats.
-  const botsCountedAsHumans = publicCounts
+  // count inflates humans using bot seats; without publicCounts, fill-measurement:1 caps at level 3.
+  const publicCountsVerified = !!(publicCounts && typeof publicCounts === "object" && Object.keys(publicCounts).length > 0);
+  const botsCountedAsHumans = publicCountsVerified
     ? padded.filter((c) => Number.isFinite(publicCounts?.[c.region]?.[c.hour]) && publicCounts[c.region][c.hour] > c.humans && c.bots > 0).length
     : cells.filter((c) => c.humans !== new Set(rows.filter((r) => !r.bot && r.region === c.region && r.hour === c.hour).map((r) => r.seat)).size).length;
+  const windowDeclared = Number.isInteger(P?.windowStartHour) && Number.isInteger(P?.windowEndHour) && P.windowEndHour >= P.windowStartHour;
+  // Count finite non-negative directional latency pairs across all evaluated regions (not only thin regions).
+  const directionalPairs = all.reduce((count, a) => count + all.filter((b) => b.region !== a.region && Number.isFinite(rtt?.[a.region]?.[b.region]) && rtt[a.region][b.region] >= 0).length, 0);
+  const thinSet = new Set(plan.thin || []);
+  const thinProposalRows = plan.proposals.filter((p) => thinSet.has(p.region));
   const m = {
-    fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: cells.length, windowRegionHours: padded.length, botsCountedAsHumans, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P, declaredRegions)) ? 0 : 1, thinListed: true },
-    merge: { directionalPairs: plan.proposals.reduce((count, p) => count + summary.filter((s) => s.region !== p.region && Number.isFinite(rtt?.[p.region]?.[s.region]) && rtt[p.region][s.region] >= 0).length, 0), artifactsByLine: { "proposals:1": "rtt-matrix" }, artifact: "proposal-report", proposals: plan.proposals.length, overCap, thinRegions: plan.thin.length, thinWithAlternatives: plan.proposals.filter((p) => p.options.length >= 2).length, unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length },
+    fill: {
+      artifact: "seat-events",
+      regions: all.length,
+      regionHoursMeasured: cells.length,
+      windowRegionHours: padded.length,
+      botsCountedAsHumans,
+      publicCountsVerified,
+      thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P, declaredRegions)) ? 0 : 1,
+      windowDeclared,
+    },
+    merge: {
+      measuredCases: all.length,
+      directionalPairs,
+      artifactsByLine: { "proposals:1": "rtt-matrix" },
+      artifact: "proposal-report",
+      proposals: thinProposalRows.length,
+      totalProposals: plan.proposals.length,
+      overCap,
+      thinRegions: plan.thin.length,
+      thinWithAlternatives: thinProposalRows.filter((p) => p.options.length >= 2).length,
+      unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length,
+    },
   };
-  // Authority is measured only when a probe or an owner audit ran on a nonempty capture.
+  // Authority is measured when an owner audit or a seat-export self-probe ran (self-probe caps at level 3).
   if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) {
     m.authority = { artifact: "authority-probe", source: probe.source || "template-self-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
   }
@@ -285,8 +334,8 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   const listed = (plan.inputQueue || []).map((t) => t.region).sort();
   if (tw.length) m.device = { measuredCases: tw.length, artifact: "seat-events", primaryInputWaitGapS: Math.max(...tw), inputQueueOptionConsidered: JSON.stringify(warranted) === JSON.stringify(listed) };
   if (config) m.bots = { measuredCases: all.length, artifactsByLine: { "bot-honesty:2": "seat-events" }, artifact: "lobby-config", labelShown: config.botLabelShown, countedInPlayerCount: config.botsCountedInPlayerCount, lobbyCaptureVerified: config.lobbyCaptureVerified === true };
-  if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region && p.options.some((o) => o.kind !== "bot-fill") && !p.options.some((o) => o.kind === "bot-fill"))).length;
-  m.latency = { artifact: "rtt-matrix", pairs: m.merge.directionalPairs };
+  if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region && p.options.some((o) => o.kind !== "bot-fill") && !p.options.some((o) => o.kind === "bot-fill"))).length;
+  m.latency = { artifact: "rtt-matrix", pairs: directionalPairs };
   return m;
 }
 
@@ -311,12 +360,12 @@ const MODULE = { checkSchema, aggregate, regionSummary, propose, oracleThin, rep
 ```
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Synthetic five-region, two-day sample of anonymous seat events with planted personal rows, or your own
-// de-identified input when you pass a file (see HOW-TO-USE.md).
+// Synthetic five-region, two-day sample of anonymous seat events (with diurnal curve and planted personal rows),
+// or your own de-identified input when you pass a file (see HOW-TO-USE.md).
 // Usage: node mm/scenario.mjs --print-input > input.json                  print a copyable synthetic input file
 //        node mm/scenario.mjs [input.json] --out <dir>                    write a pack with a producer receipt, then grade <dir>/pack.json
 //        node mm/scenario.mjs [input.json] --report                       print the proposal draft
-//        node mm/scenario.mjs [input.json] --team-artifact <file.json>    write the lobby-fill-proposal team artifact
+//        node mm/scenario.mjs [input.json] --team-artifact <file.json> [--change-day <day>] [--mode <mode>]
 //        node mm/scenario.mjs [input.json] --out <dir> --grade-artifact <file.json>  grade the written pack and write the grade-record team artifact
 //        node mm/scenario.mjs [input.json]                                print the pack for reading (no receipt, so a real pack will not grade)
 // The bundled sample is always labelled synthetic. A pack from your own file is real unless the file says "synthetic": true.
@@ -333,28 +382,36 @@ export const RTT = { west: { east: 38, central: 118, south: 210, north: 185 }, e
 export function build() {
   let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   const seat = (n) => "sub_" + n.toString(16).padStart(32, "0");
-  const rate = { west: 12, east: 8, central: 5, south: 2, north: 1.5 }, primaryShare = { west: 0.3, east: 0.25, central: 0.65, south: 0.75, north: 0.5 }, skillBase = { west: 1520, east: 1490, central: 1510, south: 1460, north: 1480 };
+  const rate = { west: 12, east: 8, central: 5, south: 2, north: 1.5 };
+  const phase = { west: 0, east: 3, central: 6, south: 10, north: 14 };
+  const primaryShare = { west: 0.3, east: 0.25, central: 0.65, south: 0.75, north: 0.5 };
+  const skillBase = { west: 1520, east: 1490, central: 1510, south: 1460, north: 1480 };
   const ev = []; let id = 1;
-  for (const [region, r] of Object.entries(rate)) for (let hour = 0; hour < 48; hour++) {
-    const n = Math.max(0, Math.round(r + (rnd() - 0.5) * r));
-    for (let i = 0; i < n; i++) {
-      const dev = rnd() < primaryShare[region] ? "input-a" : "input-b";
-      // Synthetic wait distribution where every region stays within the sample profile caps (p50 <= 45, p90 <= 90)
-      // while thinner regions still wait noticeably longer than busy ones.
-      const base = dev === "input-a" ? 14 : 8;
-      const spread = r < 3 ? 42 : 24;
-      const skill = Math.round(skillBase[region] + (rnd() - 0.5) * 320);
-      ev.push({ seat: seat(id++), bot: false, region, hour, device: dev, waitS: Math.round(base + rnd() * spread), skill });
+  const publicCounts = {};
+  for (const [region, r] of Object.entries(rate)) {
+    publicCounts[region] = {};
+    for (let hour = 0; hour < 48; hour++) {
+      // Realistic 24-hour diurnal curve (quiet overnight trough, busy evening peak).
+      const diurnal = 1.0 + 0.55 * Math.sin((((hour + phase[region]) % 24) - 6) * Math.PI / 12);
+      const n = Math.max(0, Math.round(r * diurnal + (rnd() - 0.5) * r * 0.4));
+      publicCounts[region][hour] = n;
+      for (let i = 0; i < n; i++) {
+        const dev = rnd() < primaryShare[region] ? "input-a" : "input-b";
+        const base = dev === "input-a" ? 14 : 8;
+        const spread = r < 3 ? 42 : 24;
+        const skill = Math.round(skillBase[region] + (rnd() - 0.5) * 320);
+        ev.push({ seat: seat(id++), bot: false, region, hour, device: dev, waitS: Math.round(base + rnd() * spread), skill });
+      }
+      const bots = Math.max(0, 8 - n); for (let i = 0; i < bots; i++) ev.push({ seat: seat(900000 + id++), bot: true, region, hour, device: "unknown" });
     }
-    const bots = Math.max(0, 8 - n); for (let i = 0; i < bots; i++) ev.push({ seat: seat(900000 + id++), bot: true, region, hour, device: "unknown" });
   }
   const planted = [{ seat: seat(1), bot: false, region: "west", hour: 1, handle: "redacted" }, { seat: "player-42", bot: false, region: "east", hour: 2 }, { seat: seat(3), bot: false, region: "central", hour: 3, wallet: "masked" }, { seat: seat(4), region: "south", hour: 4 }];
   const startIdx = ev.length;
   const plantedIndexes = planted.map((_, k) => startIdx + k);
-  return { events: [...ev, ...planted], planted: planted.length, plantedIndexes };
+  return { events: [...ev, ...planted], planted: planted.length, plantedIndexes, publicCounts };
 }
 export function sampleInput() {
-  const { events, planted, plantedIndexes } = build();
+  const { events, planted, plantedIndexes, publicCounts } = build();
   return {
     packId: "synthetic-lobby-fill-001",
     gitSha: "synthetic",
@@ -367,13 +424,15 @@ export function sampleInput() {
     events,
     planted,
     plantedIndexes,
+    publicCounts,
+    audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 },
     config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true },
   };
 }
 const nonblank = (v) => typeof v === "string" && v.trim().length > 0;
 export function run(input) {
   if (input !== undefined && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
-  const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts } = input ?? { ...build(), config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } };
+  const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts, audit } = input ?? { ...build(), audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } };
   if (input) {
     const missing = ["packId", "gitSha", "liveSha", "profile", "regions", "rtt", "events"].filter((k) => input[k] == null);
     if (missing.length) throw new Error(`the input file is missing ${missing.join(", ")} (see HOW-TO-USE.md, Local input and review output)`);
@@ -386,9 +445,9 @@ export function run(input) {
   const { rows, rejected } = checkSchema(events, input?.regions);
   const cells = padWindow(aggregate(rows, profile), profile, declaredRegions);
   const summary = regionSummary(cells, profile), plan = propose(summary, rtt, profile), rep = report(summary, plan, profile);
-  // Authority is measured only when there is an owner audit or at least one observed seat row (empty captures grade U).
-  const probe = input?.audit
-    ? { ...input.audit, source: "owner-audit" }
+  // Authority: owner-audit earns up to level 4; template-self-probe caps at level 3 (empty captures grade U).
+  const probe = audit
+    ? { ...audit, source: "owner-audit" }
     : rows.length
       ? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"))
       : null;
@@ -399,6 +458,8 @@ export function run(input) {
     synthetic: input ? input.synthetic === true : true,
     gitSha: input ? input.gitSha : "synthetic",
     liveSha: input ? input.liveSha : "synthetic",
+    ...(input?.changeDay ? { changeDay: input.changeDay } : {}),
+    ...(input?.mode ? { mode: input.mode } : {}),
     profile,
     artifacts: [
       { id: "seat-events", kind: "trace", path: "artifacts/seat-events.json", body: { events: rows } },
@@ -422,23 +483,22 @@ function main(args) {
     console.log(JSON.stringify(sampleInput(), null, 2));
     return;
   }
-  const takes = new Set(["--out", "--team-artifact", "--grade-artifact"]);
+  const takes = new Set(["--out", "--team-artifact", "--grade-artifact", "--change-day", "--mode"]);
   const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i - 1]));
   if (args.includes("--live") && !file) throw new Error("--live needs your own input file. The bundled sample is synthetic and stays labelled synthetic.");
   const r = run(file ? readInput(file) : undefined);
   if (r.rejected.length > 0 && r.validRows === 0) {
     console.error("scenario: warning: every seat event was rejected (0 valid rows); fix the de-identified export before grading.");
   }
-  const out = args.includes("--out") ? args[args.indexOf("--out") + 1] : undefined;
-  const teamOut = args.includes("--team-artifact") ? args[args.indexOf("--team-artifact") + 1] : undefined;
-  const gradeOut = args.includes("--grade-artifact") ? args[args.indexOf("--grade-artifact") + 1] : undefined;
+  const val = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
+  const out = val("--out"), teamOut = val("--team-artifact"), gradeOut = val("--grade-artifact"), changeDay = val("--change-day"), mode = val("--mode");
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (args.includes("--team-artifact") && !teamOut) throw new Error("--team-artifact needs a file path");
   if (args.includes("--grade-artifact") && !gradeOut) throw new Error("--grade-artifact needs a file path");
   if (gradeOut && !out && !r.pack.synthetic) throw new Error("--grade-artifact requires --out <dir> for a real pack so the producer receipt and artifact bytes can be verified");
   if (teamOut) {
     fs.mkdirSync(path.dirname(path.resolve(teamOut)), { recursive: true });
-    const artifact = teamArtifact({ summary: r.summary, plan: r.plan, pack: r.pack });
+    const artifact = teamArtifact({ summary: r.summary, plan: r.plan, pack: r.pack, changeDay, mode });
     fs.writeFileSync(teamOut, JSON.stringify(artifact, null, 2) + "\n");
     if (!out && !gradeOut && !args.includes("--report")) { console.log(JSON.stringify(artifact, null, 2)); return; }
   }
@@ -462,7 +522,8 @@ function main(args) {
     if (!r.pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`scenario: ${error.message}`); process.exit(1); }
 }
@@ -475,14 +536,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Turns saved aggregate count snapshots into an evidence pack. It reads files; it never calls the game.
 // Counts alone have no human and bot split, no hours, no waits and no seat rows, so every fill, wait, bot and
-// privacy line stays UNMEASURED. When snapshots are present, the pack measures one thing: the authority probe
-// (your own audit file, or a real run of the probe against the engine file on disk). An empty snapshot list
-// earns zero points (every line U).
+// privacy line stays UNMEASURED. Without --audit, authority stays UNMEASURED too (0/100 at 0% coverage; never
+// awards points from a bundled self-probe). Pass --audit <audit.json> to record your owner authority audit.
 // Usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { probeAuthority } from "./fill.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const USAGE = "usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>";
@@ -498,13 +557,11 @@ export function countsPack(snaps, { profile = {}, audit = null, packId, gitSha, 
   if (audit !== null && (!audit || typeof audit !== "object" || Array.isArray(audit))) throw new Error("the audit file must be a JSON object");
   const { synthetic, syntheticExample, ...cleanProfile } = profile;
   const regions = [...new Set(snaps.map((s) => s?.region).filter(Boolean))];
-  // Empty capture earns U across every line, never points from a self-probe.
-  const probe = snaps.length > 0
-    ? (audit ? { ...audit, source: "owner-audit" } : probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8")))
-    : null;
+  // Counts alone never award points from a bundled self-probe; only an owner-supplied audit measures authority.
+  const probe = snaps.length > 0 && audit ? { ...audit, source: "owner-audit" } : null;
   const metrics = {};
   if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) {
-    metrics.authority = { artifact: "authority-probe", source: probe.source || "template-self-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
+    metrics.authority = { artifact: "authority-probe", source: "owner-audit", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
   }
   return {
     packId: packId || (snaps.length ? "count-snapshot-review" : null),
@@ -537,7 +594,8 @@ function main(a) {
     console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`import-counts: ${error.message}`); process.exit(1); }
 }
@@ -616,7 +674,7 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   const counts = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "counts")]);
   const countsPack = counts.status === 0 ? JSON.parse(fs.readFileSync(path.join(tmp, "counts", "pack.json"), "utf8")) : {};
   const countsGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "counts", "pack.json")]).stdout || "{}");
-  t("M28 a counts pack claims no privacy result and measures authority with a real probe run labelled template-self-probe", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority?.forbiddenAttempted === probe.forbiddenAttempted && countsPack.metrics?.authority?.source === "template-self-probe" && countsGrade.lines?.find((l) => l.id === "safety-and-privacy:2").level === "U" && countsGrade.verdict !== "INVALID", counts.stderr);
+  t("M28 a counts pack without --audit earns 0 points at 0% coverage (no self-probe credit), and claims no privacy result", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority === undefined && countsGrade.grade === 0 && countsGrade.coverage === 0 && countsGrade.lines?.every((l) => l.level === "U") && countsGrade.verdict !== "INVALID", counts.stderr || JSON.stringify(countsGrade));
   // M29 empty counts capture earns 0 points and 0% coverage (every line U)
   fs.writeFileSync(path.join(tmp, "empty-snaps.json"), "[]");
   const emptyCounts = node(["mm/import-counts.mjs", path.join(tmp, "empty-snaps.json"), "--profile", path.join(tmp, "profile.json"), "--pack-id", "empty-snap-1", "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "empty-counts")]);
@@ -668,6 +726,53 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   for (const d of ["mm", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
   const spaced = node(["mm/scenario.mjs", "--report"], tmp);
   t("M36 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
+  // M37 symlinked absolute path still executes CLI entrypoint for scenario.mjs and import-counts.mjs
+  const symDir = path.join(tmp, "sym-link");
+  fs.symlinkSync(here, symDir);
+  const symScenario = node([path.join(symDir, "mm", "scenario.mjs"), "--report"]);
+  const symCounts = node([path.join(symDir, "mm", "import-counts.mjs"), path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "sym-counts")]);
+  t("M37 symlinked absolute paths run scenario.mjs and import-counts.mjs with output", symScenario.status === 0 && /DRAFT lobby fill proposals/.test(symScenario.stdout) && symCounts.status === 0 && fs.existsSync(path.join(tmp, "sym-counts", "pack.json")), symScenario.stderr || symCounts.stderr);
+  // M38 non-thin region over maxBotShare gets a bot-cap-reduction proposal and passes bot-honesty:2
+  const { grade } = await import("../engine/lens-kit.mjs");
+  const { LENS } = await import("../engine/lens.mjs");
+  const nonThinBotRows = [];
+  for (let h = 0; h < 24; h++) {
+    for (let i = 0; i < 6; i++) nonThinBotRows.push({ seat: S(10000 + h * 20 + i), bot: false, region: "west", hour: h, device: "input-a", waitS: 10 });
+    for (let i = 0; i < 14; i++) nonThinBotRows.push({ seat: S(20000 + h * 20 + i), bot: true, region: "west", hour: h, device: "unknown" });
+    for (let i = 0; i < 8; i++) nonThinBotRows.push({ seat: S(30000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-b", waitS: 12 });
+  }
+  const nonThinRun = run({ packId: "non-thin-bots", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: nonThinBotRows, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const nonThinGrade = grade(LENS, nonThinRun.pack);
+  t("M38 non-thin region over maxBotShare receives bot-cap-reduction proposal in report and passes bot-honesty:2", nonThinRun.plan.proposals.some((p) => p.region === "west" && p.options.some((o) => o.kind === "bot-cap-reduction")) && /## west \(over-bot-cap\)/.test(nonThinRun.rep) && nonThinGrade.lines.find((l) => l.id === "bot-honesty:2").level === 4);
+  // M39 healthy game with 0 thin regions grades PASS (not CONDITIONAL 80) and counts all directional RTT pairs
+  const healthyRows = [];
+  const healthyPublic = { west: {}, east: {} };
+  for (let h = 0; h < 24; h++) {
+    healthyPublic.west[h] = 8; healthyPublic.east[h] = 8;
+    for (let i = 0; i < 4; i++) healthyRows.push({ seat: S(40000 + h * 20 + i), bot: false, region: "west", hour: h, device: "input-a", waitS: 12 });
+    for (let i = 4; i < 8; i++) healthyRows.push({ seat: S(40000 + h * 20 + i), bot: false, region: "west", hour: h, device: "input-b", waitS: 10 });
+    for (let i = 0; i < 4; i++) healthyRows.push({ seat: S(50000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-a", waitS: 11 });
+    for (let i = 4; i < 8; i++) healthyRows.push({ seat: S(50000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-b", waitS: 10 });
+  }
+  const plantedRow = { seat: S(1), bot: false, region: "west", hour: 0, email: "redacted-placeholder" };
+  const healthyRun = run({ packId: "healthy-zero-thin", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const healthyGrade = grade(LENS, healthyRun.pack);
+  t("M39 healthy game with 0 thin regions grades PASS 100 and counts all directional RTT pairs", healthyRun.pack.metrics.merge.thinRegions === 0 && healthyRun.pack.metrics.latency.pairs === 2 && healthyGrade.verdict === "PASS" && healthyGrade.grade === 100, JSON.stringify({ v: healthyGrade.verdict, g: healthyGrade.grade, pairs: healthyRun.pack.metrics.latency.pairs }));
+  // M40 comparison input group waiting 70 s longer fails wait-and-devices:2 at level 0 (two-sided gap)
+  const gapRows = healthyRows.map((row) => row.device === "input-b" ? { ...row, waitS: 82 } : row);
+  const gapRun = run({ packId: "comparison-gap", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: gapRows });
+  const gapGrade = grade(LENS, gapRun.pack);
+  t("M40 comparison group waiting 70s longer fails wait-and-devices:2 at level 0 (two-sided gap)", gapRun.pack.metrics.device.primaryInputWaitGapS >= 70 && gapGrade.lines.find((l) => l.id === "wait-and-devices:2").level === 0);
+  // M41 no-bots, single-input, single-region profiles let a single-region bot-free single-input game reach PASS
+  const soloRows = healthyRows.filter((row) => row.region === "west").map((row) => ({ ...row, device: "input-a" }));
+  const soloRun = run({ packId: "solo-profiles", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, minRegions: 1, windowStartHour: 0, windowEndHour: 23, rubricProfile: ["no-bots", "single-input", "single-region"] }, regions: ["west"], rtt: { west: {} }, events: [...soloRows, plantedRow], planted: 1, plantedIndexes: [soloRows.length], publicCounts: { west: healthyPublic.west }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 } });
+  const soloGrade = grade(LENS, soloRun.pack);
+  t("M41 combined no-bots, single-input and single-region profiles reach PASS 100 with N/A lines", soloGrade.verdict === "PASS" && soloGrade.grade === 100 && ["proposals:1", "proposals:2", "bot-honesty:1", "bot-honesty:2", "wait-and-devices:2"].every((id) => soloGrade.lines.find((l) => l.id === id).level === "NA"), JSON.stringify({ v: soloGrade.verdict, g: soloGrade.grade }));
+  // M42 --team-artifact supports optional --change-day and --mode for Retention (27) handoff
+  const artFile2 = path.join(tmp, "proposal-meta.json");
+  const artRun2 = node(["mm/scenario.mjs", "--team-artifact", artFile2, "--change-day", "day-14", "--mode", "ranked-squads"]);
+  const art2 = artRun2.status === 0 ? JSON.parse(fs.readFileSync(artFile2, "utf8")) : null;
+  t("M42 --team-artifact carries optional changeDay and mode", art2?.changeDay === "day-14" && art2?.mode === "ranked-squads", artRun2.stderr);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

@@ -196,12 +196,61 @@
    ],
    "set": {
     "metrics.progression.assumptionsStated": [
-     "daily-minutes"
+     {
+      "value": "25 min/day",
+      "source": "measured"
+     },
+     {
+      "value": "72%",
+      "source": "assumed"
+     }
     ]
    }
   },
   {
    "id": "progression:1#neg2",
+   "line": "progression:1",
+   "expect": "fail",
+   "areas": [
+    "progression-analytics",
+    "sources-and-sinks"
+   ],
+   "set": {
+    "metrics.progression.assumptionsStated": [
+     {
+      "name": "daily-minutes",
+      "source": "measured"
+     },
+     {
+      "name": "success-rate",
+      "source": "assumed"
+     }
+    ]
+   }
+  },
+  {
+   "id": "progression:1#neg3",
+   "line": "progression:1",
+   "expect": "fail",
+   "areas": [
+    "progression-analytics",
+    "sources-and-sinks"
+   ],
+   "set": {
+    "metrics.progression.assumptionsStated": [
+     {
+      "name": "daily-minutes",
+      "value": "25 min/day"
+     },
+     {
+      "name": "success-rate",
+      "value": "72%"
+     }
+    ]
+   }
+  },
+  {
+   "id": "progression:1#neg4",
    "line": "progression:1",
    "expect": "fail",
    "areas": [
@@ -215,7 +264,7 @@
    }
   },
   {
-   "id": "progression:1#neg3",
+   "id": "progression:1#neg5",
    "line": "progression:1",
    "expect": "fail",
    "areas": [
@@ -231,7 +280,7 @@
    }
   },
   {
-   "id": "progression:1#neg4",
+   "id": "progression:1#neg6",
    "line": "progression:1",
    "expect": "fail",
    "areas": [
@@ -691,7 +740,8 @@
       "isolated": true,
       "expected": 1,
       "observed": 1,
-      "snapshot": "art-payments"
+      "snapshot": "art-payments",
+      "discrepancy": 0
      },
      {
       "id": "rollback",
@@ -700,7 +750,8 @@
       "isolated": true,
       "expected": 0,
       "observed": 0,
-      "snapshot": "art-payments"
+      "snapshot": "art-payments",
+      "discrepancy": 0
      }
     ]
    }
@@ -836,7 +887,7 @@
    "id": "loot-access:1#rate-nonpos",
    "expect": "U",
    "set": {
-    "metrics.randomRewards.configuredRate": 0
+    "metrics.randomRewards.configuredRate": -0.05
    },
    "line": "loot-access:1"
   },
@@ -845,6 +896,15 @@
    "expect": "U",
    "set": {
     "metrics.randomRewards.configuredRate": 1.2
+   },
+   "line": "loot-access:1"
+  },
+  {
+   "id": "loot-access:1#zero-drops-fails",
+   "expect": 1,
+   "set": {
+    "metrics.randomRewards.rare": 0,
+    "metrics.randomRewards.drops": 1000
    },
    "line": "loot-access:1"
   },
@@ -871,6 +931,17 @@
     "metrics.flow.sinkToSourceRatio": [
      -0.2,
      0.9
+    ]
+   },
+   "line": "progression:1"
+  },
+  {
+   "id": "progression:1#unsourced-labels-zero",
+   "expect": 0,
+   "set": {
+    "metrics.progression.assumptionsStated": [
+     "daily-minutes",
+     "success-rate"
     ]
    },
    "line": "progression:1"
@@ -1023,6 +1094,15 @@
    "expect": 0,
    "set": {
     "receipts.entitlementDrills.0.observed": 2
+   },
+   "line": "entitlement-consistency:1"
+  },
+  {
+   "id": "entitlementDrills/failed/discrepancy",
+   "expect": "BLOCKED",
+   "set": {
+    "receipts.entitlementDrills.0.observed": 1,
+    "receipts.entitlementDrills.0.discrepancy": 1
    },
    "line": "entitlement-consistency:1"
   },

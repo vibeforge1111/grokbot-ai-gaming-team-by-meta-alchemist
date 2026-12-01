@@ -1,5 +1,7 @@
 {
+  "artifact": "safety-scan",
   "secretLeaks": 0,
+  "logReportedSha": "example-live-sha",
   "logMatchesLiveSha": true,
   "unboundedLoops": 0,
   "nanInfFrames": 0,

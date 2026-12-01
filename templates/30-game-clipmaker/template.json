@@ -5,7 +5,7 @@
   "slug": "30-game-clipmaker",
   "name": "Game Clipmaker",
   "shortName": "Clipmaker",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "preview",
   "summary": "Grade peak-moment detection and a local clip list from gameplay recordings, then write ticket drafts. Trailer Director still covers trailer-shaped cuts; this bot finds in-match moments.",
   "stage": "Ship, Live",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-30-game-clipmaker",
-    "version": "0.3.0",
-    "hash": "sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b"
+    "version": "0.4.0",
+    "hash": "sha256:2461693c611c3b46b73762fff0b32a44a3ac74f1b8ed787e353b537e6c6febb9"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

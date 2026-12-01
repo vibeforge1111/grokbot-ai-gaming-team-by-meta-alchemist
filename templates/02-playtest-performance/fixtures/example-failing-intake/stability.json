@@ -1,0 +1,13 @@
+{
+  "artifact": "stability-sessions",
+  "crashFreeShare": 1,
+  "unexplainedErrors": 0,
+  "heapPostCleanupMb": [
+    80,
+    80,
+    79,
+    79,
+    78
+  ],
+  "measuredCases": 5
+}

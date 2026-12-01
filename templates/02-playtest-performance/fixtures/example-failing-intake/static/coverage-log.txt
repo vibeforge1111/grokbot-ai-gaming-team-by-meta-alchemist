@@ -1,0 +1,4 @@
+# Synthetic coverage summary (not a measurement of any real game)
+build_live_sha=example-live-sha
+viewports_run=phone-portrait,desktop
+known_seeds_run=3 held_out_seeds_run=1

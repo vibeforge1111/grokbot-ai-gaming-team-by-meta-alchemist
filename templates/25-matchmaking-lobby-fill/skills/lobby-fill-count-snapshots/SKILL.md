@@ -4,7 +4,7 @@ description: "Use when only saved aggregate count snapshots exist (players per s
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -19,7 +19,7 @@ Rubric lines this informs: `safety-and-privacy:1` only (when snapshots are nonem
 ## Steps
 
 1. Input: `snapshots.json`, an array of `{ region, players }` rows the owner saved, and the owner's `profile.json` (at least `minProbeAttempts`).
-2. Pack: `node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> --out counts-dir`. Add `--audit audit.json` when the owner has their own record of the authority check (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`; labelled `source: "owner-audit"`). Without it, for nonempty snapshots, the tool runs its own probe against `mm/fill.mjs` and labels it `source: "template-self-probe"`.
+2. Pack: `node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> --out counts-dir`. Add `--audit audit.json` when the owner has their own record of the authority check (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`; labelled `source: "owner-audit"`). Without `--audit`, authority stays UNMEASURED too (0/100 at 0 percent coverage; no points are awarded from a bundled self-probe).
 3. Grade: `node engine/lens.mjs counts-dir/pack.json`.
 4. Describe only the counts in the pack's `note`, and name the seat export that would measure the U lines.
 5. Stop: without `--profile` the profile is empty and the threshold lines grade U; ask the owner for their profile instead of using the synthetic example's.

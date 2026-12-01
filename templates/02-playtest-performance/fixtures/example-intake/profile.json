@@ -32,5 +32,7 @@
     "mid-phone": 20
   },
   "knownSeedsMin": 3,
-  "heldOutSeedsMin": 1
+  "heldOutSeedsMin": 1,
+  "openingJourney": "Launch build, press Play, and reach first controllable moment in the starter arena.",
+  "coreJourney": "Complete one full synthetic round from spawn through combat encounter to reward screen."
 }

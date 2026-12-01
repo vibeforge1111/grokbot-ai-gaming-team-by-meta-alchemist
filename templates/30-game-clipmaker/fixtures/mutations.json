@@ -386,6 +386,14 @@
    }
   },
   {
+   "id": "safety:2#empty-safety.truePeakDbtp",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.truePeakDbtp": []
+   }
+  },
+  {
    "id": "safety:2#empty-safety.measuredCases",
    "line": "safety:2",
    "expect": "U",
@@ -400,6 +408,28 @@
    "areas": [],
    "set": {
     "metrics.safety.loudnessLufs": [
+     -14
+    ]
+   }
+  },
+  {
+   "id": "safety:2#neg2",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.truePeakDbtp": [
+     -1.2
+    ]
+   }
+  },
+  {
+   "id": "safety:2#neg3",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.loudnessLufs": [
      -22,
      -14,
      -14,
@@ -409,7 +439,7 @@
    }
   },
   {
-   "id": "safety:2#neg2",
+   "id": "safety:2#neg4",
    "line": "safety:2",
    "expect": "fail",
    "areas": [],
@@ -420,6 +450,21 @@
      -14,
      -13.5,
      -8
+    ]
+   }
+  },
+  {
+   "id": "safety:2#neg5",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.truePeakDbtp": [
+     -1.4,
+     -1.2,
+     -1.8,
+     -1.5,
+     0.2
     ]
    }
   },
@@ -439,6 +484,14 @@
     "metrics.detection.moments": -1
    },
    "line": "detection:1"
+  },
+  {
+   "id": "detection:2#nonpos-hookWindow",
+   "expect": "U",
+   "set": {
+    "profile.hookWindowS": 0
+   },
+   "line": "detection:2"
   },
   {
    "id": "detection:2#neg-reason",
@@ -548,6 +601,30 @@
    "line": "timing:2"
   },
   {
+   "id": "clarity:1#empty-safeAreaSpec",
+   "expect": "U",
+   "set": {
+    "profile.safeAreaSpec": ""
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#neg-safeAreaMissesMax",
+   "expect": "U",
+   "set": {
+    "profile.safeAreaMissesMax": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#empty-targetAspect",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.targetAspect": ""
+   },
+   "line": "clarity:1"
+  },
+  {
    "id": "clarity:1#neg-unwatchable",
    "expect": "U",
    "set": {
@@ -619,6 +696,14 @@
      -12,
      -16
     ]
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#positive-truePeak-limit",
+   "expect": "U",
+   "set": {
+    "profile.truePeakDbtpMax": 1
    },
    "line": "safety:2"
   },

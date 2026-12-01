@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -33,16 +33,19 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 1. "Which game are we working on? Its name, genre and platforms are enough."
 2. "Which build should I look at first? A build id, commit or version is enough."
 3. "What will produce the evidence: a de-identified seat export from your matchmaker, or saved count snapshots?"
-4. "Which queues should I look at?"
-5. "Which region codes does your matchmaker use?"
-6. "What is the observation window? Give me the first and the last hour, counted from the start of the export." Store them as `windowStartHour` and `windowEndHour`.
-7. "Which two input groups should be compared? Use your own device or input codes." Store them as `primaryInput` and `comparisonInput`.
-8. "Which local export tells humans from bots?"
-9. "Do you have measured latency between regions, in each direction? If so, where is it?"
-10. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
-11. "Where should I save those drafts?"
+4. "Which queues or game modes should I look at?" (Optional: store mode name as `mode` for the `lobby-fill-proposal` handoff to Retention.)
+5. "Does your game operate two or more regions, or a single global region?" If only one region, ask next whether the owner approves the `single-region` rubric profile (`proposals:1` and `proposals:2` read N/A, and `minRegions` can be set to `1`).
+6. "Which region codes does your matchmaker use?"
+7. "What is the observation window? Give me the first and the last hour, counted from the start of the export." Store them as `windowStartHour` and `windowEndHour`.
+8. "Does your game split players across two or more input or device groups to compare wait times?" If no, ask next whether the owner approves the `single-input` rubric profile (`wait-and-devices:2` reads N/A and `wait-and-devices:1` takes 20 points).
+9. If two or more input groups are compared: "Which two input groups should be compared? Use your own device or input codes." Store them as `primaryInput` and `comparisonInput`.
+10. "Does your matchmaker ever fill lobbies with bots?" If no, ask next whether the owner approves the `no-bots` rubric profile (`bot-honesty:1`, `bot-honesty:2` and the `bots-as-players` blocker read N/A, and their 20 points are shared over the other eight lines).
+11. If the game uses bots: "Which local export tells humans from bots, and do you have a public player-count export (`publicCounts`) to verify against?"
+12. If two or more regions are in scope: "Do you have measured latency between regions, in each direction? If so, where is it?"
+13. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+14. "Where should I save those drafts?"
 
-The latency and wait budgets are thresholds. Ask for them one at a time in the next step.
+Read any approved N/A profiles back to the owner and record them under `rubricProfile` in `profile` before scoring (for example `"rubricProfile": ["no-bots", "single-input"]`). The latency and wait budgets are thresholds. Ask for them one at a time in the next step.
 
 ## 2. Walk the profile
 
@@ -55,7 +58,7 @@ Start from the suggested starting values below (from the synthetic worked exampl
 | `maxBotShare` | 0.6 | the bot share above which a region needs a non-bot plan |
 | `maxWaitS, maxWaitP90S` | 45, 90 | queue wait limits at p50 and p90 (worst region) |
 | `primaryInput, comparisonInput` | input-a, input-b | the two input groups to compare (only list input codes you capture) |
-| `maxInputWaitGapS` | 15 | the largest wait gap allowed between the two groups |
+| `maxInputWaitGapS` | 15 | the largest absolute wait gap allowed between the two groups (checked in both directions) |
 | `inputQueueMinShare` | 0.6 | the primary group's share at which a dedicated queue is reviewed for non-thin mixed regions |
 | `minRegionHours` | 24 | observed region-hours with seat events needed before fill counts as measured |
 | `minRegions` | 2 | minimum regions required in the export |
@@ -94,7 +97,7 @@ node mm/scenario.mjs input.json --team-artifact .grokbot-team/artifacts/lobby-fi
 ## 5. Skills in this template
 
 - `lobby-fill-weekly-proposals`: Use when a de-identified seat export needs fill per region and hour, queue waits, bot share and thin-region alternatives measured and drafted for the queue owner. Informs `fill-measurement:1`, `fill-measurement:2`, `proposals:1`, `proposals:2`, `bot-honesty:2`, `wait-and-devices:1`, `wait-and-devices:2`, `safety-and-privacy:1` and `safety-and-privacy:2`.
-- `lobby-fill-count-snapshots`: Use when only saved aggregate count snapshots exist (players per server or per queue, no seat rows) and the owner wants them recorded without claiming more than they show. Informs `safety-and-privacy:1` only (when snapshots are nonempty); every other line stays U, and an empty snapshot list grades 0/100 at 0 percent coverage.
+- `lobby-fill-count-snapshots`: Use when only saved aggregate count snapshots exist (players per server or per queue, no seat rows) and the owner wants them recorded without claiming more than they show. Without an owner `--audit` file, every line stays U (0/100 at 0 percent coverage; no points are awarded from a self-probe). With `--audit`, it informs `safety-and-privacy:1` only.
 - `lobby-fill-bot-honesty-check`: Use when the lobby shows bots alongside players and you need to confirm that bots carry a visible label and never count in the public player count. Informs `bot-honesty:1` and `bot-honesty:2`.
 - `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `lobby-fill-lens-engine`: the engine source and how to run it.
@@ -102,11 +105,13 @@ node mm/scenario.mjs input.json --team-artifact .grokbot-team/artifacts/lobby-fi
 
 ## Blockers to tell the owner about
 
-- Set `windowStartHour` and `windowEndHour`. Without them the window is taken from the first and last hour seen, so silent hours at either end are not counted.
+- Set `windowStartHour` and `windowEndHour`. Without them `fill.windowDeclared` is false (capping `fill-measurement:2` at level 2) and silent hours at either end are not counted.
+- Supply `publicCounts` from your public player-count export to earn level 4 on `fill-measurement:1`; without it `fill.publicCountsVerified` is false and the line caps at level 3.
 - `bot-honesty:1` caps at level 2 on lobby configuration alone; add a lobby capture (`lobbyCaptureVerified: true`) to reach level 4.
-- `safety-and-privacy:1` labels `authority.source` as `owner-audit` when the input supplies `audit`, or `template-self-probe` when `mm/fill.mjs` probes itself (which proves the tool cannot change live settings, not that your matchmaker pipeline cannot).
-- `safety-and-privacy:2` is measured only when the owner plants personal rows in `events` and records their 0-based positions in `plantedIndexes` (and count in `planted`).
-- By-construction checks when using the built-in generator (`mm/fill.mjs`): `botsCountedAsHumans` (unless you supply `publicCounts` from your public player-count export), `thinListed` (emitted true by `packMetrics()`), `overCap` and `unknownPingProposed` (when proposals come from `propose()`), `proposals` and `thinWithAlternatives` (when proposals come from `propose()`), `inputQueueOptionConsidered` (computed with the same filter as `propose()`), `piiFieldsAccepted` (from `checkSchema()`), and `rawIdsInOutputs` (from `report()`). Read passes on those as "the tool behaved", not as independent measurements of your matchmaker, unless backed by your own exports.
+- `safety-and-privacy:1` requires an owner matchmaker audit (`audit` in `input.json`, labelled `source: "owner-audit"`) to reach level 4; without it the bundled `template-self-probe` caps the line at level 3 (and counts-only packs without `--audit` earn 0/100).
+- `safety-and-privacy:2` is measured only when the owner plants obviously fake personal rows in `events` and records their 0-based positions in `plantedIndexes` (and count in `planted`).
+- Use owner-approved N/A profiles (`no-bots`, `single-input`, `single-region`, or any combination) when a feature is absent so unaffected games can reach PASS cleanly. Healthy games with zero thin regions also pass `proposals:1` and `proposals:2` cleanly.
+- By-construction checks when using the built-in generator (`mm/fill.mjs`): `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `inputQueueOptionConsidered`, `piiFieldsAccepted` and `rawIdsInOutputs` verify that the tool behaved as written rather than independently measuring your matchmaker, unless backed by your own exports.
 - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -135,7 +140,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

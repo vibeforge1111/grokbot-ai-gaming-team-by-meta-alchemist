@@ -1,5 +1,8 @@
 {
-  "artifact": "scenarios-trace",
+  "artifact": "scenarios-log",
+  "artifactsByLine": {
+    "scenarios:2": "scenarios-review"
+  },
   "planned": 3,
   "missingTrace": 0,
   "failedUnrecorded": 0,

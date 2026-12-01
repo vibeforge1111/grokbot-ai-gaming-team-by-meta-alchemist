@@ -1,0 +1,6 @@
+# Synthetic shader variant manifest (not a measurement of any real game)
+build_live_sha=example-live-sha
+required_variants_built=4
+total_variants=64
+build_minutes=1.5
+debug_variants_shipped=0

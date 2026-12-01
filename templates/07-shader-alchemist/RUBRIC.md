@@ -1,15 +1,15 @@
-# TSL and WebGPU Shader Alchemist: rubric gbf-07-shader-alchemist v0.3.0
+# TSL and WebGPU Shader Alchemist: rubric gbf-07-shader-alchemist v0.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.1.0 to 0.2.0: Added single-backend profile, compile-failure and secret-leak blockers, first-use PSO hitches, parity tolerance, variant caps, log matching and unbounded-loop checks. 0.2.0 to 0.3.0: Added tier-u range guards across all counts, timings, memory, diffs, parityMethod and hitchMsThreshold so impossible values or unset definitions read U; replaced backend count on parity:1 with requiredBackends name coverage; removed redundant parity.mismatches field so maxDiff covers unaccepted views cleanly and switched worked example parityMethod to flip-mean; lowered budget:1 under-sampled tier to level 2 (below pass) and expanded example GPU captures to 120 samples; added NaN/Inf propagation (safety.nanInfFrames) and reduced-precision artifact (safety.precisionArtifacts) checks on safety:2; replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.
+0.1.0 to 0.2.0: Added single-backend profile, compile-failure and secret-leak blockers, first-use PSO hitches, parity tolerance, variant caps, log matching and unbounded-loop checks. 0.2.0 to 0.3.0: Added tier-u range guards across all counts, timings, memory, diffs, parityMethod and hitchMsThreshold so impossible values or unset definitions read U; replaced backend count on parity:1 with requiredBackends name coverage; removed redundant parity.mismatches field so maxDiff covers unaccepted views cleanly and switched worked example parityMethod to flip-mean; lowered budget:1 under-sampled tier to level 2 (below pass) and expanded example GPU captures to 120 samples; added NaN/Inf propagation (safety.nanInfFrames) and reduced-precision artifact (safety.precisionArtifacts) checks on safety:2; replaced computed-gate anchor wording with plain lens wording. 0.3.0 to 0.4.0: Added wrong-build-log release blocker on safety:2 so logs from another build block the pack instead of earning credit on other lines; added safety.logReportedSha guard on safety:2; added len(requiredBackends) >= 2 guard on parity:1 so single-backend builds use the single-backend profile; added parity.acceptedViews checked against profile acceptedViewsMax on parity:2 (level 2 on exceed) so accepted views cannot silently waive all failures. Line ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:a7cef18ed7d5c39f1d9d26ccadfb56fa2b28ed6e449b2333aaaa5f96eb160319`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:6bc8a4bcd4193fbe488280cea6b44ee719bb9a23537d9da6ff44522f1d58d36c`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- Report the verdict and coverage beside the grade. A compile failure or a leaked secret sets verdict to BLOCKED and grade to 0.
+- Report the verdict and coverage beside the grade. A compile failure, a leaked secret or logs from the wrong build sets verdict to BLOCKED and grade to 0.
 
 ## Approved profiles
 
@@ -24,6 +24,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - One or more required shaders failed to compile. (`compile:1`).
 - A secret or key was found in shader sources or logs. (`safety:1`).
+- Compile logs or GPU traces did not match the declared liveSha on the pack. (`safety:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -71,9 +72,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: A backend silently dropped to a cheaper path without logging it (parity.silentFallbacks > 0).
 - **1**: No silent fallback occurred, but the worst unaccepted per-view diff exceeded profile parityToleranceMax under parityMethod.
-- **2**: Not emitted by this lens; an unaccepted diff over parityToleranceMax scores 1 and a silent fallback scores 0.
-- **3**: Not emitted by this lens; zero silent fallbacks and every unaccepted view within parityToleranceMax earn level 4.
-- **4**: Every unaccepted compared view stays within profile parityToleranceMax under parityMethod, with zero silent fallbacks.
+- **2**: Zero silent fallbacks and all unaccepted views met parityToleranceMax, but accepted view count exceeded profile acceptedViewsMax.
+- **3**: Not emitted by this lens; zero silent fallbacks, every unaccepted view within parityToleranceMax and acceptedViews within acceptedViewsMax earn level 4.
+- **4**: Every unaccepted compared view stays within profile parityToleranceMax under parityMethod, acceptedViews stays within acceptedViewsMax, and silentFallbacks is 0.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### budget:1 GPU time stays inside the owner budget
@@ -123,9 +124,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### safety:2 Logs match live build and shaders avoid GPU hang, NaN/Inf and precision hazards
 
-- **0**: Compile logs or GPU traces did not verify the declared liveSha on the pack.
+- **0**: Compile logs or GPU traces did not verify the declared liveSha on the pack (blocks release with verdict BLOCKED and grade 0).
 - **1**: Logs matched liveSha, but shader checks found unbounded-loop GPU hang hazards (TDR) or NaN/Inf propagation frames.
 - **2**: Logs matched liveSha with zero hang or NaN/Inf hazards, but reduced-precision (half/mediump) artifacts were found.
 - **3**: Not emitted by this lens; matching liveSha with zero hang, NaN/Inf and reduced-precision hazards earns level 4.
-- **4**: Compile logs and GPU traces verified the declared liveSha, and checks found zero unbounded-loop, NaN/Inf or reduced-precision hazards.
+- **4**: Compile logs and GPU traces verified the declared liveSha (with logReportedSha recorded), and checks found zero unbounded-loop, NaN/Inf or reduced-precision hazards.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

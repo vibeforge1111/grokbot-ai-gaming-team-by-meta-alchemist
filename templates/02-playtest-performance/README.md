@@ -42,8 +42,8 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 - The opening and core journeys, in plain language for this game.
 - The required viewports and minimum planned scenario count (`scenariosMin`).
-- The frame-time and pacing budgets on the primary device (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`). 16.67 ms is a common 60 Hz starting point. Frame time means frame production time, not the display refresh interval. Do not assume a 90 fps target.
-- Whether additional device profiles are in scope. If only one device is in scope, approve the `single-device` rubric profile; otherwise list the additional device names in `extraProfiles` and each profile's p95 limit in `extraFrameBudgetsMs`.
+- The present-interval and pacing budgets on the primary device (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`). 16.67 ms is a common 60 Hz starting point. Frame time means per-frame present intervals (such as PresentMon `MsBetweenPresents` or browser `requestAnimationFrame` intervals), not CPU/GPU production time alone. Do not assume a 90 fps target.
+- Whether additional device profiles are in scope. If only one device is in scope, approve the `single-device` rubric profile and set `"rubricProfile": "single-device"` in `profile.json`; otherwise list the additional device names in `extraProfiles` and each profile's p95 limit in `extraFrameBudgetsMs`.
 - How many observed sessions a group needs (`profile.bands.minCases`). A group with fewer `measuredCases` than that number reads U. Never raise a count to get past it.
 - Who reviews the local ticket drafts.
 

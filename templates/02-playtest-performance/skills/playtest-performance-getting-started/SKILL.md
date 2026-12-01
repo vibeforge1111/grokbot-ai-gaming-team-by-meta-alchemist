@@ -15,7 +15,7 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Skip any question the owner already answered in their first message; confirm it briefly instead. Write each answer into the intake folder's `profile.json` (not the bot avatar `profile.json` at the template root) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or change; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Skip any question the owner already answered in their first message; confirm it briefly instead. Write each answer into the intake folder's `profile.json` (your game profile, separate from the template root's `bot-profile.json` avatar file) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or change; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
 
 1. Which game are we reviewing?
 2. What genre is it?
@@ -24,19 +24,19 @@ Ask one question, wait for the answer, then ask the next. Skip any question the 
 5. Which commit was the build we are grading made from? Write it as `gitSha` in the intake folder's `profile.json`, beside the thresholds.
 6. Which commit does the running build report? Write it as `liveSha`. If the build has no live deployment yet, use the commit id for both `gitSha` and `liveSha` and add a `note` saying it is a local build.
 7. Is only one device profile in scope, or more than one? If only one device is in scope, ask up front: "Do you approve the `single-device` rubric profile so `performance:2` reads N/A and `performance:1` takes 20 points?" If approved, write `"rubricProfile": "single-device"`.
-8. What is the opening journey, in plain language, from launch to the first meaningful activity? Keep it in your notes.
+8. What is the opening journey, in plain language, from launch to the first meaningful activity? Write the confirmed description as `openingJourney` in `profile.json` so every weekly run measures the same journey.
 9. How long may the opening journey take, in seconds (suggested starting value: 20 s)? Write the confirmed limit as `openingBudgetS`. The lens compares the 95th percentile of your attempts with it.
 10. What share of opening attempts must finish for a pass (suggested starting value: 0.8, meaning 8 in 10)? Write it as `openingShareMin`.
 11. Below what opening completion share is the opening considered broken (level 0; suggested starting value: 0.5)? Write it as `openingShareFloor`.
 12. How many opening attempts are needed for full marks (suggested starting value: 3)? Write it as `minOpeningAttempts`.
-13. What is the core journey, in plain language? Keep it in your notes.
+13. What is the core journey, in plain language? Write the confirmed description as `coreJourney` in `profile.json` so every weekly run measures the same journey.
 14. What share of core journey attempts must finish (suggested starting value: 0.8)? Write it as `coreShareMin`.
 15. Which viewports are required (suggested starting list: `["phone-portrait", "desktop"]`)? If `hud-capture-set` exists under `.grokbot-team/artifacts/`, offer its viewports as the starting list for the owner to confirm. Write the names as `requiredViewports`.
 16. How many planned scenarios are required (suggested starting value: 3: first session, a retry, and one edge the owner cares about)? Write the count as `scenariosMin` and keep the scenario list in your notes.
 17. What share of sessions must be crash-free (suggested starting value: 0.99, meaning 99 in 100)? Write it as `crashFreeMin`.
 18. How much may memory grow from one repeated session to the next, in megabytes per session, measured after cleanup (suggested starting value: 1 MB per session)? Write it as `heapSlopeMax`. If you cannot measure memory, leave it out and `stability:2` reads U.
 19. If memory is in scope, how many repeated sessions are needed for full marks (suggested starting value: 5)? Write it as `minHeapSessions`.
-20. What is the 95th percentile frame-time budget on the primary device, in milliseconds (suggested starting value: 16.67 ms for a 60 Hz target; frame time means frame production time, not the display refresh interval)? Write it as `frameP95BudgetMs`. Do not assume a frame rate.
+20. What is the 95th percentile present-interval budget on the primary device, in milliseconds (suggested starting value: 16.67 ms for a 60 Hz target; measure time between consecutive presented frames such as PresentMon `MsBetweenPresents` / `MsBetweenDisplayChange` or browser `requestAnimationFrame` intervals)? Write it as `frameP95BudgetMs`. Do not assume a frame rate.
 21. What is the 99th percentile tail frame-time limit on the primary device, in milliseconds (suggested starting value: 25 ms)? Write it as `frameP99BudgetMs`.
 22. What single-frame time counts as a hitch, in milliseconds (suggested starting value: 33.34 ms, twice a 16.67 ms budget)? Write it as `hitchThresholdMs`.
 23. How many hitches per minute above `hitchThresholdMs` are allowed (suggested starting value: 2 per minute)? Write it as `hitchesPerMinMax`.
@@ -75,11 +75,12 @@ If the engine files are not on disk yet, write them from the `playtest-performan
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                           # synthetic worked example
+node engine/prepare-intake.mjs <intake-folder>                         # check present deltas and traceReportedSha vs liveSha
 node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # your files, with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                           # your build
 ```
 
-(In a repo clone, you can also test the synthetic intake folder with `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>`; a skills-only install does not bundle `fixtures/example-intake/` and builds directly from your own `<intake-folder>`.)
+(In a repo clone, you can also test the synthetic passing intake `fixtures/example-intake` or the synthetic failing intake `fixtures/example-failing-intake` with `build-pack.mjs`; a skills-only install does not bundle those folders and builds directly from your own `<intake-folder>`.)
 
 The synthetic example prints verdict PASS and grade 100/100. It is not a measurement of any game. The producer refuses a real pack whose evidence files are missing, and a real pack without a receipt grades INVALID. A synthetic intake whose `profile.json` sets `"synthetic": true` keeps `"synthetic": true` on the built pack and grade record.
 
@@ -117,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

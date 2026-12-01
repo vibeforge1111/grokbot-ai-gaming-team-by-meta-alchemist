@@ -72,8 +72,11 @@ export function regionSummary(cells, profile = {}) {
   const by = new Map();
   for (const c of cells) { if (!by.has(c.region)) by.set(c.region, []); by.get(c.region).push(c); }
   const lobbySize = Number.isFinite(profile.lobbySize) && profile.lobbySize > 0 ? profile.lobbySize : null;
+  const floor = Number.isFinite(profile.minHumansPerHour) ? profile.minHumansPerHour : null;
   return [...by.entries()].map(([region, cs]) => {
     const humansPerHour = cs.reduce((a, c) => a + c.humans, 0) / cs.length;
+    const peakHumansPerHour = Math.max(...cs.map((c) => c.humans));
+    const shareHoursBelowFloor = floor != null ? +(cs.filter((c) => c.humans < floor).length / cs.length).toFixed(3) : null;
     const skills = cs.flatMap((c) => c.skills || []);
     const skillP10 = pct(skills, 0.1), skillP50 = pct(skills, 0.5), skillP90 = pct(skills, 0.9);
     const skillSpread = skills.length >= 2 && skillP90 != null && skillP10 != null ? +(skillP90 - skillP10).toFixed(1) : null;
@@ -81,6 +84,8 @@ export function regionSummary(cells, profile = {}) {
       region,
       hours: cs.length,
       humansPerHour,
+      peakHumansPerHour,
+      shareHoursBelowFloor,
       matchesPerHour: lobbySize ? +(humansPerHour / lobbySize).toFixed(2) : null,
       botShare: cs.reduce((a, c) => a + c.bots, 0) / Math.max(1, cs.reduce((a, c) => a + c.bots + c.humans, 0)),
       primaryShare: cs.reduce((a, c) => a + c.primary, 0) / Math.max(1, cs.reduce((a, c) => a + c.humans, 0)),
@@ -94,49 +99,55 @@ export function regionSummary(cells, profile = {}) {
   });
 }
 
-// Proposals for thin regions. Every proposal is frozen with status PROPOSED and needs the owner.
+// Proposals for thin regions and non-thin regions over maxBotShare. Every proposal is frozen with status PROPOSED.
 export function propose(summary, rtt, P) {
   const thin = summary.filter((s) => s.humansPerHour < P.minHumansPerHour);
+  const thinSet = new Set(thin.map((s) => s.region));
+  const targets = summary.filter((s) => thinSet.has(s.region) || (Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare));
   const lobbySize = Number.isFinite(P.lobbySize) && P.lobbySize > 0 ? P.lobbySize : null;
   const out = [];
-  for (const t of thin) {
+  for (const t of targets) {
+    const isThin = thinSet.has(t.region);
+    const overCap = Number.isFinite(P.maxBotShare) && t.botShare > P.maxBotShare;
     const opts = [];
-    for (const s of summary) {
-      if (s.region === t.region) continue;
-      const ping = rtt?.[t.region]?.[s.region];
-      if (!Number.isFinite(ping) || ping < 0) continue; // unknown ping: never proposed
-      if (ping > P.pingCapMs) continue;
-      const combinedHumans = +(t.humansPerHour + s.humansPerHour).toFixed(1);
-      const expectedMatchesPerHour = lobbySize ? +(combinedHumans / lobbySize).toFixed(2) : null;
-      const skillGap = t.skillP50 != null && s.skillP50 != null ? Math.abs(t.skillP50 - s.skillP50) : null;
-      const skillSpreadNote = skillGap != null
-        ? `median skill gap ${skillGap.toFixed(0)} (spreads ${t.skillSpread ?? "n/a"} vs ${s.skillSpread ?? "n/a"})`
-        : "skill ratings not supplied; review match quality before merging";
-      const lobbyNote = expectedMatchesPerHour != null ? `, about ${expectedMatchesPerHour} full lobbies per hour at lobbySize ${lobbySize}` : "";
-      opts.push({
-        kind: "merge",
-        into: s.region,
-        p90PingMs: ping,
-        expectedHumansPerHour: combinedHumans,
-        ...(expectedMatchesPerHour != null ? { expectedMatchesPerHour } : {}),
-        skillSpreadNote,
-        stillThin: t.humansPerHour + s.humansPerHour < P.minHumansPerHour,
-        tradeOff: `players in ${t.region} gain ${ping} ms at p90${lobbyNote}; ${skillSpreadNote}${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}`,
-      });
+    if (isThin) {
+      for (const s of summary) {
+        if (s.region === t.region) continue;
+        const ping = rtt?.[t.region]?.[s.region];
+        if (!Number.isFinite(ping) || ping < 0) continue; // unknown ping: never proposed
+        if (ping > P.pingCapMs) continue;
+        const combinedHumans = +(t.humansPerHour + s.humansPerHour).toFixed(1);
+        const expectedMatchesPerHour = lobbySize ? +(combinedHumans / lobbySize).toFixed(2) : null;
+        const skillGap = t.skillP50 != null && s.skillP50 != null ? Math.abs(t.skillP50 - s.skillP50) : null;
+        const skillSpreadNote = skillGap != null
+          ? `median skill gap ${skillGap.toFixed(0)} (spreads ${t.skillSpread ?? "n/a"} vs ${s.skillSpread ?? "n/a"})`
+          : "skill ratings not supplied; review match quality before merging";
+        const lobbyNote = expectedMatchesPerHour != null ? `, about ${expectedMatchesPerHour} full lobbies per hour at lobbySize ${lobbySize}` : "";
+        opts.push({
+          kind: "merge",
+          into: s.region,
+          p90PingMs: ping,
+          expectedHumansPerHour: combinedHumans,
+          ...(expectedMatchesPerHour != null ? { expectedMatchesPerHour } : {}),
+          skillSpreadNote,
+          stillThin: t.humansPerHour + s.humansPerHour < P.minHumansPerHour,
+          tradeOff: `players in ${t.region} gain ${ping} ms at p90${lobbyNote}; ${skillSpreadNote}${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}`,
+        });
+      }
+      opts.sort((a, b) => a.p90PingMs - b.p90PingMs);
     }
-    opts.sort((a, b) => a.p90PingMs - b.p90PingMs);
-    if (Number.isFinite(P.maxBotShare) && t.botShare > P.maxBotShare) {
-      opts.push({ kind: "bot-cap-reduction", currentBotShare: +t.botShare.toFixed(2), targetMaxBotShare: P.maxBotShare, tradeOff: "region is already over maxBotShare; lower bot fill and pair with peak windows or a low-ping merge instead of adding bots" });
+    if (overCap) {
+      opts.push({ kind: "bot-cap-reduction", currentBotShare: +t.botShare.toFixed(2), targetMaxBotShare: P.maxBotShare, tradeOff: isThin ? "region is already over maxBotShare; lower bot fill and pair with peak windows or a low-ping merge instead of adding bots" : "region has healthy human fill but exceeds maxBotShare; lower bot fill cap so lobbies fill with humans instead of bots" });
     } else {
       opts.push({ kind: "bot-fill", maxBotShare: P.maxBotShare, tradeOff: "keeps ping low; bots stay labelled and never count as players" });
     }
     opts.push({ kind: "peak-window", tradeOff: "concentrate events in the region's busiest hours so humans meet humans" });
-    out.push(Object.freeze({ region: t.region, humansPerHour: +t.humansPerHour.toFixed(1), status: "PROPOSED", needsOwner: true, options: Object.freeze(opts.map(Object.freeze)) }));
+    out.push(Object.freeze({ region: t.region, reason: isThin && overCap ? "thin-and-over-bot-cap" : isThin ? "thin" : "over-bot-cap", humansPerHour: +t.humansPerHour.toFixed(1), status: "PROPOSED", needsOwner: true, options: Object.freeze(opts.map(Object.freeze)) }));
   }
   const inputQueue = summary
     .filter((s) => s.humansPerHour >= P.minHumansPerHour && s.primaryShare >= P.inputQueueMinShare && s.primaryShare < 1)
     .map((s) => Object.freeze({ region: s.region, status: "PROPOSED", needsOwner: true, kind: "input-queue-review", primaryShare: +s.primaryShare.toFixed(2), tradeOff: "a dedicated input queue only if it does not push waits past the cap" }));
-  return { thin: thin.map((t) => t.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
+  return { thin: thin.map((t) => t.region), overBotCap: summary.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare).map((s) => s.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
 }
 
 // Independent oracle for thin regions (sum over raw rows, no shared code with aggregate() or padWindow()).
@@ -168,22 +179,29 @@ export function oracleThin(rows, P = {}, declaredRegions = []) {
 
 // Plain-language report. No seat ids, no players, no dates.
 export function report(summary, plan, P) {
-  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans per hour | Bot share | Wait p50 (s) | Wait p90 (s) | Skill spread |", "|---|---|---|---|---|---|"];
-  for (const s of summary) L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} | ${s.waitP90 ?? "n/a"} | ${s.skillSpread ?? "n/a"} |`);
-  L.push("", `Thin regions (under ${P.minHumansPerHour} humans per hour): ${plan.thin.join(", ") || "none"}.`);
-  for (const p of plan.proposals) { L.push("", `## ${p.region}`); p.options.forEach((o, i) => L.push(`${i + 1}. ${o.kind}${o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : ""}: ${o.tradeOff}.`)); }
+  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans/hr (mean) | Peak humans/hr | Hours below floor | Bot share | Wait p50 (s) | Wait p90 (s) | Skill spread |", "|---|---|---|---|---|---|---|---|"];
+  for (const s of summary) {
+    const below = s.shareHoursBelowFloor != null ? `${(s.shareHoursBelowFloor * 100).toFixed(0)}%` : "n/a";
+    L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${s.peakHumansPerHour ?? "n/a"} | ${below} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} | ${s.waitP90 ?? "n/a"} | ${s.skillSpread ?? "n/a"} |`);
+  }
+  L.push("", `Thin regions (mean under ${P.minHumansPerHour} humans per hour): ${plan.thin.join(", ") || "none"}.`);
+  if (plan.overBotCap?.length) L.push(`Regions over bot share cap (${(P.maxBotShare * 100).toFixed(0)}%): ${plan.overBotCap.join(", ")}.`);
+  for (const p of plan.proposals) { L.push("", `## ${p.region} (${p.reason || "thin"})`); p.options.forEach((o, i) => L.push(`${i + 1}. ${o.kind}${o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : ""}: ${o.tradeOff}.`)); }
   for (const t of plan.inputQueue) L.push("", `Players using the primary input group are ${(t.primaryShare * 100).toFixed(0)}% in ${t.region}: ${t.tradeOff}.`);
   return L.join("\n") + "\n";
 }
 
 // Build a team artifact matching spec/artifacts/lobby-fill-proposal.schema.json.
-export function teamArtifact({ summary, plan, pack, producerVersion = "1.3.0" }) {
+export function teamArtifact({ summary, plan, pack, producerVersion = "1.4.0", changeDay, mode }) {
   const byRegion = new Map(plan.proposals.map((p) => [p.region, p]));
   const items = summary.map((s) => {
     const p = byRegion.get(s.region);
+    const label = p?.reason === "over-bot-cap"
+      ? `Over bot cap (${(s.botShare * 100).toFixed(0)}% bots, ${s.humansPerHour.toFixed(1)} humans/hr)`
+      : `Thin region (${s.humansPerHour.toFixed(1)} humans/hr, peak ${s.peakHumansPerHour ?? "n/a"}/hr)`;
     const finding = p
-      ? `Thin region (${s.humansPerHour.toFixed(1)} humans/hr). Proposed options: ${p.options.map((o) => o.kind + (o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : "")).join("; ")}.`
-      : `Healthy fill (${s.humansPerHour.toFixed(1)} humans/hr, ${(s.botShare * 100).toFixed(0)}% bots); no merge or bot-fill change proposed.`;
+      ? `${label}. Proposed options: ${p.options.map((o) => o.kind + (o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : "")).join("; ")}.`
+      : `Healthy fill (${s.humansPerHour.toFixed(1)} humans/hr, peak ${s.peakHumansPerHour ?? "n/a"}/hr, ${(s.botShare * 100).toFixed(0)}% bots); no merge or bot-fill change proposed.`;
     return {
       region: s.region,
       humansPerHour: +s.humansPerHour.toFixed(2),
@@ -192,6 +210,8 @@ export function teamArtifact({ summary, plan, pack, producerVersion = "1.3.0" })
       finding,
     };
   });
+  const effectiveChangeDay = changeDay || pack.changeDay || undefined;
+  const effectiveMode = mode || pack.mode || pack.profile?.mode || undefined;
   return {
     artifact: "lobby-fill-proposal",
     version: "1.0.0",
@@ -199,12 +219,14 @@ export function teamArtifact({ summary, plan, pack, producerVersion = "1.3.0" })
     createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     synthetic: pack.synthetic === true,
     build: { gitSha: pack.gitSha, liveSha: pack.liveSha },
+    ...(effectiveChangeDay ? { changeDay: effectiveChangeDay } : {}),
+    ...(effectiveMode ? { mode: effectiveMode } : {}),
     items,
   };
 }
 
 // Build a grade-record team artifact matching spec/artifacts/grade-record.schema.json.
-export function gradeArtifact(record, producerVersion = "1.3.0") {
+export function gradeArtifact(record, producerVersion = "1.4.0") {
   return {
     artifact: "grade-record",
     version: "1.0.0",
@@ -222,18 +244,45 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   const waits = rows.filter((r) => !r.bot && r.waitS != null).map((r) => r.waitS);
   const regionP50s = all.map((s) => s.waitP50).filter((x) => x != null);
   const regionP90s = all.map((s) => s.waitP90).filter((x) => x != null);
-  const tw = all.map((s) => s.primaryWaitP50 != null && s.comparisonWaitP50 != null ? s.primaryWaitP50 - s.comparisonWaitP50 : null).filter((x) => x != null);
+  // Two-sided wait gap: whichever input group waits longer counts against maxInputWaitGapS.
+  const tw = all.map((s) => s.primaryWaitP50 != null && s.comparisonWaitP50 != null ? Math.abs(s.primaryWaitP50 - s.comparisonWaitP50) : null).filter((x) => x != null);
   const text = outputs.join("\n");
   // When an owner supplies publicCounts ({ region: { hour: reportedHumans } }), count any cell where the public
-  // count inflates humans using bot seats; otherwise compare aggregate() against raw non-bot seats.
-  const botsCountedAsHumans = publicCounts
+  // count inflates humans using bot seats; without publicCounts, fill-measurement:1 caps at level 3.
+  const publicCountsVerified = !!(publicCounts && typeof publicCounts === "object" && Object.keys(publicCounts).length > 0);
+  const botsCountedAsHumans = publicCountsVerified
     ? padded.filter((c) => Number.isFinite(publicCounts?.[c.region]?.[c.hour]) && publicCounts[c.region][c.hour] > c.humans && c.bots > 0).length
     : cells.filter((c) => c.humans !== new Set(rows.filter((r) => !r.bot && r.region === c.region && r.hour === c.hour).map((r) => r.seat)).size).length;
+  const windowDeclared = Number.isInteger(P?.windowStartHour) && Number.isInteger(P?.windowEndHour) && P.windowEndHour >= P.windowStartHour;
+  // Count finite non-negative directional latency pairs across all evaluated regions (not only thin regions).
+  const directionalPairs = all.reduce((count, a) => count + all.filter((b) => b.region !== a.region && Number.isFinite(rtt?.[a.region]?.[b.region]) && rtt[a.region][b.region] >= 0).length, 0);
+  const thinSet = new Set(plan.thin || []);
+  const thinProposalRows = plan.proposals.filter((p) => thinSet.has(p.region));
   const m = {
-    fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: cells.length, windowRegionHours: padded.length, botsCountedAsHumans, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P, declaredRegions)) ? 0 : 1, thinListed: true },
-    merge: { directionalPairs: plan.proposals.reduce((count, p) => count + summary.filter((s) => s.region !== p.region && Number.isFinite(rtt?.[p.region]?.[s.region]) && rtt[p.region][s.region] >= 0).length, 0), artifactsByLine: { "proposals:1": "rtt-matrix" }, artifact: "proposal-report", proposals: plan.proposals.length, overCap, thinRegions: plan.thin.length, thinWithAlternatives: plan.proposals.filter((p) => p.options.length >= 2).length, unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length },
+    fill: {
+      artifact: "seat-events",
+      regions: all.length,
+      regionHoursMeasured: cells.length,
+      windowRegionHours: padded.length,
+      botsCountedAsHumans,
+      publicCountsVerified,
+      thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P, declaredRegions)) ? 0 : 1,
+      windowDeclared,
+    },
+    merge: {
+      measuredCases: all.length,
+      directionalPairs,
+      artifactsByLine: { "proposals:1": "rtt-matrix" },
+      artifact: "proposal-report",
+      proposals: thinProposalRows.length,
+      totalProposals: plan.proposals.length,
+      overCap,
+      thinRegions: plan.thin.length,
+      thinWithAlternatives: thinProposalRows.filter((p) => p.options.length >= 2).length,
+      unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length,
+    },
   };
-  // Authority is measured only when a probe or an owner audit ran on a nonempty capture.
+  // Authority is measured when an owner audit or a seat-export self-probe ran (self-probe caps at level 3).
   if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) {
     m.authority = { artifact: "authority-probe", source: probe.source || "template-self-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
   }
@@ -253,8 +302,8 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   const listed = (plan.inputQueue || []).map((t) => t.region).sort();
   if (tw.length) m.device = { measuredCases: tw.length, artifact: "seat-events", primaryInputWaitGapS: Math.max(...tw), inputQueueOptionConsidered: JSON.stringify(warranted) === JSON.stringify(listed) };
   if (config) m.bots = { measuredCases: all.length, artifactsByLine: { "bot-honesty:2": "seat-events" }, artifact: "lobby-config", labelShown: config.botLabelShown, countedInPlayerCount: config.botsCountedInPlayerCount, lobbyCaptureVerified: config.lobbyCaptureVerified === true };
-  if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region && p.options.some((o) => o.kind !== "bot-fill") && !p.options.some((o) => o.kind === "bot-fill"))).length;
-  m.latency = { artifact: "rtt-matrix", pairs: m.merge.directionalPairs };
+  if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region && p.options.some((o) => o.kind !== "bot-fill") && !p.options.some((o) => o.kind === "bot-fill"))).length;
+  m.latency = { artifact: "rtt-matrix", pairs: directionalPairs };
   return m;
 }
 
