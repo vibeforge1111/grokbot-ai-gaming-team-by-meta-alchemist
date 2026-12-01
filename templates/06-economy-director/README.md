@@ -116,7 +116,7 @@ Then:
 
 - If the game has combat, export a timing simulation for each weapon or attack from the build rules and label the results as simulated. If it has none, select `no-combat` (below) and leave the `timeToDefeat` and `multiAttacker` groups out.
 - If the game sells anything, point the payment failure-path tests at your store sandbox. The owner runs them; the bot only reviews the results and never makes a charge, refund or grant. Without these tests the entitlement line fails closed by design.
-- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

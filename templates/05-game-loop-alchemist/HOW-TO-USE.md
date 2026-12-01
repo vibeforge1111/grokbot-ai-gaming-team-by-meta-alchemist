@@ -61,16 +61,16 @@ node engine/lens.mjs your-pack.json               # your build
 ## First real pack
 
 1. Agree the profile with the getting-started skill and pick a scope name for it.
-2. Collect rows with the evidence skills. Keep each source file (observer sheet, trace export, capture notes) on disk under the pack's folder.
-3. Copy the shape of `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own.
-4. Ask the evidence producer (the person or tool that made the captures) for a `game-evidence-v1` producer receipt:
-   - Give each artifact a relative `path` under the pack directory and the hex SHA-256 of its bytes.
-   - The receipt names `producer`, `profileId`, `device`, `hook`, and a capture or trace ID in `gameplayArtifact`. Set `schema` to `game-evidence-v1` and include the matching `packId`, `gitSha` and `liveSha`.
-   - Its `profileSha256`, `artifactsSha256` and `observationsSha256` cover the profile, the artifact array and the array `[metrics, receipts, judgements, populations, openP0]`, using an empty object for absent collections and zero for an absent openP0.
-   - Hash UTF-8 JSON with recursively sorted object keys and no whitespace.
-5. Run `node engine/lens.mjs your-pack.json`. The engine checks these digests and the local files. If any check fails it reports INVALID and a null grade.
+2. Collect rows with the evidence skills. Keep each source file (observer sheet, trace export, capture notes) on disk.
+3. Put the files in an intake folder. `node engine/build-pack.mjs --groups` lists what it reads:
+   - `profile.json`: your profile, plus `gitSha`, `liveSha` and `scope` (and `openP0` if a release-stopping bug is open).
+   - One `<group>.json` per metric group, with the rows you collected. Each names its evidence file in `"artifact"`.
+   - Your evidence files under `captures/`, `traces/`, `static/` or `config/`. The file name without its extension is the artifact id.
+   - `artifacts.json`: one entry per evidence file, `{ "id", "lineId", "gitSha", "liveSha", "scope", "source", "context" }`. This template binds each receipt to one build, one scope and one rubric line, so these fields must match `profile.json`. `context` holds the receipt fields the rubric names (cohort, window, action and outcome), with the same values as the profile.
+4. Run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. If the files or digests do not match, it reports INVALID and a null grade.
 
-Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+The artifact entries in `fixtures/good-pack.json` show every field. A pack you copy and edit by hand, without a receipt, grades INVALID. Keep the worked example labelled synthetic, and never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 

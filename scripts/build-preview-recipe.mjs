@@ -7,6 +7,7 @@
 // Usage: node scripts/build-preview-recipe.mjs <template-dir>
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const dir = path.resolve(process.argv[2] || "");
 if (!process.argv[2] || !fs.existsSync(path.join(dir, "recipe.json")) || !fs.existsSync(path.join(dir, "engine", "ENGINE.json"))) {
@@ -14,6 +15,12 @@ if (!process.argv[2] || !fs.existsSync(path.join(dir, "recipe.json")) || !fs.exi
   process.exit(2);
 }
 const read = (p) => fs.readFileSync(path.join(dir, p), "utf8");
+// Vendored kit files stay identical to the shared copies: refresh any this template carries before bundling.
+const SHARED = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "shared");
+for (const [file, from] of [["lens-kit.mjs", "lens-kit/lens-kit.mjs"], ["write-pack.mjs", "lens-kit/write-pack.mjs"], ["build-pack.mjs", "lens-kit/build-pack.mjs"], ["team-memory.mjs", "team-memory/team-memory.mjs"]]) {
+  const dest = path.join(dir, "engine", file);
+  if (fs.existsSync(dest)) fs.copyFileSync(path.join(SHARED, from), dest);
+}
 const recipe = JSON.parse(read("recipe.json"));
 const engine = JSON.parse(read("engine/ENGINE.json"));
 const MARKER = "\n## Bundled files\n";

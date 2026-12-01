@@ -292,3 +292,38 @@ describe("producers keep personal data and missing answers out of a passing pack
     fs.rmSync(out, { recursive: true, force: true });
   });
 });
+
+// Every template ships the shared producer (or its own domain producer). Rebuilding each sample pack as an owner
+// intake folder must give the same grade as the sample itself, with a real producer receipt.
+describe("every template's sample rebuilds as a real pack from an intake folder", () => {
+  const FOLDER = { capture: "captures", trace: "traces", static: "static", config: "config" };
+  const slugs = fs.readdirSync(path.join(root, "templates")).filter((d) => fs.existsSync(path.join(root, "templates", d, "engine", "build-pack.mjs")));
+  it("at least 24 templates ship engine/build-pack.mjs", () => assert.ok(slugs.length >= 24, String(slugs.length)));
+  for (const slug of slugs) {
+    it(`${slug}: same grade as the sample, with a receipt`, () => {
+      const dir = path.join(root, "templates", slug);
+      const good = JSON.parse(fs.readFileSync(path.join(dir, "fixtures", "good-pack.json"), "utf8"));
+      const ref = grade(path.join(dir, "engine", "lens.mjs"), path.join(dir, "fixtures", "good-pack.json"));
+      const out = fs.mkdtempSync(path.join(os.tmpdir(), `aigt-all-${slug}-`));
+      const intake = path.join(out, "intake");
+      fs.mkdirSync(intake);
+      fs.writeFileSync(path.join(intake, "profile.json"), JSON.stringify({ ...good.profile, gitSha: good.gitSha, liveSha: good.liveSha, ...(good.openP0 !== undefined ? { openP0: good.openP0 } : {}) }));
+      for (const a of good.artifacts) { const d = path.join(intake, FOLDER[a.kind] || "static"); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, `${a.id}.json`), JSON.stringify({ id: a.id, test: "owner evidence file" })); }
+      const extras = good.artifacts.map(({ id, kind, path: _p, sha256, ...rest }) => ({ id, ...rest })).filter((x) => Object.keys(x).length > 1);
+      if (extras.length) fs.writeFileSync(path.join(intake, "artifacts.json"), JSON.stringify(extras));
+      for (const [g, v] of Object.entries(good.metrics)) fs.writeFileSync(path.join(intake, `${g}.json`), JSON.stringify(v));
+      if (good.receipts) fs.writeFileSync(path.join(intake, "case-receipts.json"), JSON.stringify(good.receipts));
+      if (good.judgements) fs.writeFileSync(path.join(intake, "judgements.json"), JSON.stringify(good.judgements));
+      if (good.populations) fs.writeFileSync(path.join(intake, "populations.json"), JSON.stringify(good.populations));
+      const produced = run([path.join(dir, "engine", "build-pack.mjs"), intake, "--out", path.join(out, "pack")]);
+      assert.equal(produced.status, 0, produced.stderr);
+      const pack = JSON.parse(fs.readFileSync(path.join(out, "pack", "pack.json"), "utf8"));
+      assert.equal(pack.synthetic, false);
+      assert.equal(pack.producerReceipt?.schema, "game-evidence-v1");
+      const rec = grade(path.join(dir, "engine", "lens.mjs"), path.join(out, "pack", "pack.json"));
+      assert.equal(rec.verdict, ref.verdict, `${rec.verdict} ${rec.grade} ${rec.reason || ""}`);
+      assert.equal(rec.grade, ref.grade);
+      fs.rmSync(out, { recursive: true, force: true });
+    });
+  }
+});

@@ -129,7 +129,7 @@ async function validateTemplate(dir) {
   rec(s, "template.json skills list matches recipe", JSON.stringify(man.skills) === JSON.stringify(rcp.skills.map((k) => k.name)));
   rec(s, "template.json routines list matches recipe", JSON.stringify(man.routines) === JSON.stringify(rcp.routines.map((r) => r.slug)));
   const lensSkill = rcp.skills.find((k) => k.name.endsWith("-lens-engine"));
-  rec(s, "a -lens-engine skill embeds the engine byte for byte", lensSkill && ["engine/lens-kit.mjs", "engine/lens.mjs", "engine/team-memory.mjs"].every((f) => exists(path.join(dir, f)) && lensSkill.content.includes(fs.readFileSync(path.join(dir, f), "utf8").trim())));
+  rec(s, "a -lens-engine skill embeds the engine byte for byte", lensSkill && ["engine/lens-kit.mjs", "engine/lens.mjs", "engine/team-memory.mjs", ...["engine/write-pack.mjs", "engine/build-pack.mjs"].filter((f) => exists(path.join(dir, f)) && !(exists(path.join(dir, "engine/ENGINE.json")) && readJson(path.join(dir, "engine/ENGINE.json")).domain))].every((f) => exists(path.join(dir, f)) && lensSkill.content.includes(fs.readFileSync(path.join(dir, f), "utf8").trim())));
   if (exists(path.join(dir, "engine/build-pack.mjs"))) {
     rec(s, "engine/build-pack.mjs equals shared/lens-kit/build-pack.mjs", fs.readFileSync(path.join(dir, "engine/build-pack.mjs"), "utf8") === fs.readFileSync(path.join(ROOT, "shared/lens-kit/build-pack.mjs"), "utf8"));
   }

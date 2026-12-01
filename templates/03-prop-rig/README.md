@@ -97,7 +97,7 @@ Use this template when your project has 3D assets. The engine only reads numbers
 - Record the current art reference version and palette deltaE (colour distance) per asset group.
 - The line id `animation-and-weapon-clearance` says weapon, and one metric group is called `attachedPropSilhouette`. Both cover any held or attached prop: a tool, a lantern, a fishing rod, a backpack, a saddle or a weapon.
 - A game on flat ground can set `requiredSlopesDeg` to `[0]`.
-- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

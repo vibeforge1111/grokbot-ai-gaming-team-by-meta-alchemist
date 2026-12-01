@@ -640,7 +640,9 @@ function inputs(spec) {
 // ---------- CLI ----------
 export function cli(LENS, metaUrl) {
   // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
+  // Compare real paths, so a folder reached through a symlink (macOS /tmp, a linked checkout) still runs.
+  const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+  if (!process.argv[1] || real(path.resolve(process.argv[1])) !== real(fileURLToPath(metaUrl))) return;
   const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
   if (a[0] === "--meta") {
     const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {

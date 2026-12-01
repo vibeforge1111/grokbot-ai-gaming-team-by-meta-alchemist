@@ -667,7 +667,9 @@ function inputs(spec) {
 // ---------- CLI ----------
 export function cli(LENS, metaUrl) {
   // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
+  // Compare real paths, so a folder reached through a symlink (macOS /tmp, a linked checkout) still runs.
+  const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+  if (!process.argv[1] || real(path.resolve(process.argv[1])) !== real(fileURLToPath(metaUrl))) return;
   const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
   if (a[0] === "--meta") {
     const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
@@ -1046,10 +1048,19 @@ export function writeEvidencePack(directory, pack, meta) {
 // Usage: node engine/build-pack.mjs <intake-dir | pack.json> [--out <dir>] [--pack-id <id>] [--git-sha <sha>] [--live-sha <sha>]
 //        node engine/build-pack.mjs --groups        (lists the intake files this template reads)
 //
-// Intake folder: profile.json (your thresholds, plus gitSha and liveSha) and one <group>.json per metric group.
-// When two lines read one group but need different kinds of evidence, the second file is <group>.<kind>.json.
-// A group with no file is left out, and its lines read U. Files under captures/ or traces/ in the intake folder are
-// added as extra capture or trace artifacts (a receipt needs at least one).
+// Intake folder, all optional except profile.json:
+//   profile.json            your thresholds, plus gitSha, liveSha (and openP0, the number of open release-stopping bugs)
+//   <group>.json            one per metric group the lens reads (run --groups for the list). Its own file becomes the
+//                           group's artifact, unless it names one with "artifact" (and "artifactsByLine") from the folders below.
+//   <group>.<kind>.json     when two lines read one group but need different kinds of evidence
+//   captures/ traces/ static/ config/   evidence files; each becomes an artifact of that kind, its id is the file name
+//                           without the extension. Receipts and judgements cite these ids.
+//   case-receipts.json      per-case receipt rows, keyed by the receipt name the rubric gives
+//   judgements.json         judged lines: { "<line>": { level, judge, evidenceIds, note } }
+//   populations.json        sample populations, when the lens asks for them
+//   artifacts.json          extra fields for evidence files, by id: [{ "id": "...", "source": "...", "scope": "..." }].
+//                           Templates whose receipts bind a build, scope and line read these (see the template's README).
+// A group with no file is left out, and its lines read U.
 // Stamp mode: pass a pack.json that already has metrics and artifacts. Every artifact file must exist under the
 // pack's folder. A real pack with a missing file is refused. Only a pack marked synthetic gets labelled placeholders.
 import fs from "node:fs";
@@ -1058,7 +1069,7 @@ import { fileURLToPath } from "node:url";
 import { LENS } from "./lens.mjs";
 import { writeEvidencePack } from "./write-pack.mjs";
 
-const FOLDER = { capture: "captures", trace: "traces", static: "static" };
+const FOLDER = { capture: "captures", trace: "traces", static: "static", config: "config" };
 
 // group -> [{ line, kind }] in rubric order, read from the lens conditions.
 export function groupPlan(lens = LENS) {
@@ -1071,6 +1082,12 @@ export function groupPlan(lens = LENS) {
     for (const group of groups) {
       if (!plan.has(group)) plan.set(group, []);
       plan.get(group).push({ line: row.id, kind: row.evidence });
+    }
+  }
+  for (const [name, check] of Object.entries(lens.checks || {})) {
+    const text = JSON.stringify([check.conds || [], check.miss || ""]);
+    for (const m of text.matchAll(/(?<![A-Za-z0-9_.])([a-z][A-Za-z0-9]*)\.[A-Za-z]/g)) {
+      if (!plan.has(m[1])) plan.set(m[1], [{ line: `check:${name}`, kind: "static" }]);
     }
   }
   return plan;
@@ -1116,36 +1133,60 @@ export function buildPack(intake, options = {}) {
   }
   const profileFile = path.join(dir, "profile.json");
   if (!fs.existsSync(profileFile)) throw new Error(`no profile.json in ${dir}. Supply profile.json and one <group>.json per metric group, or a pack.json to stamp. Run with --groups to list the files.`);
-  const { packId, gitSha, liveSha, device, profileId, ...profile } = readJson(profileFile);
+  const { packId, gitSha, liveSha, device, profileId, openP0, ...profile } = readJson(profileFile);
   const metrics = {}, artifacts = [];
+  // Evidence files first, so group files and receipts can cite them by id.
+  for (const [kind, folder] of Object.entries(FOLDER)) {
+    const sub = path.join(dir, folder);
+    if (!fs.existsSync(sub) || !fs.statSync(sub).isDirectory()) continue;
+    for (const name of fs.readdirSync(sub).sort()) {
+      const file = path.join(sub, name);
+      if (!fs.statSync(file).isFile() || name.startsWith(".")) continue;
+      const id = name.replace(/\.[^.]+$/, "");
+      if (artifacts.some((a) => a.id === id)) throw new Error(`two evidence files share the id ${id}. Give each file a different name.`);
+      artifacts.push({ id, kind, path: `${folder}/${name}`, body: fs.readFileSync(file) });
+    }
+  }
+  const has = (id) => artifacts.some((a) => a.id === id);
+  const extraFields = fs.existsSync(path.join(dir, "artifacts.json")) ? readJson(path.join(dir, "artifacts.json")) : [];
+  if (!Array.isArray(extraFields)) throw new Error("artifacts.json must be a list of { id, ...fields }");
+  for (const extra of extraFields) {
+    const target = artifacts.find((a) => a.id === extra?.id);
+    if (!target) throw new Error(`artifacts.json names ${extra?.id}, but no evidence file has that id.`);
+    const { id, kind, path: _p, body, sha256, ...fields } = extra;
+    Object.assign(target, fields);
+  }
   for (const [group, uses] of groupPlan()) {
     const kinds = [...new Set(uses.map((u) => u.kind))];
     const main = path.join(dir, `${group}.json`);
     if (!fs.existsSync(main)) continue;
     const body = readJson(main);
-    const id = `art-${group}`;
-    artifacts.push({ id, kind: kinds[0], path: `${FOLDER[kinds[0]] || "artifacts"}/${group}.json`, body: fs.readFileSync(main) });
-    metrics[group] = { ...body, artifact: id };
+    if (body.artifact !== undefined && !has(body.artifact)) throw new Error(`${group}.json names artifact ${body.artifact}, but no evidence file has that id. Put it under captures/, traces/, static/ or config/.`);
+    for (const id of Object.values(body.artifactsByLine || {})) if (!has(id)) throw new Error(`${group}.json names artifact ${id} in artifactsByLine, but no evidence file has that id.`);
+    let artifact = body.artifact;
+    if (artifact === undefined) {
+      artifact = `art-${group}`;
+      if (has(artifact)) throw new Error(`${group}.json would become artifact ${artifact}, which an evidence file already uses. Name it in "artifact" instead.`);
+      artifacts.push({ id: artifact, kind: kinds[0], path: `${FOLDER[kinds[0]] || "artifacts"}/${group}.json`, body: fs.readFileSync(main) });
+    }
+    metrics[group] = { ...body, artifact };
     for (const kind of kinds.slice(1)) {
       const extra = path.join(dir, `${group}.${kind}.json`);
       if (!fs.existsSync(extra)) continue;
       const extraId = `art-${group}-${kind}`;
-      artifacts.push({ id: extraId, kind, path: `${FOLDER[kind] || "artifacts"}/${group}.json`, body: fs.readFileSync(extra) });
+      artifacts.push({ id: extraId, kind, path: `${FOLDER[kind] || "artifacts"}/${group}.${kind}.json`, body: fs.readFileSync(extra) });
       metrics[group].artifactsByLine = { ...(metrics[group].artifactsByLine || {}), ...Object.fromEntries(uses.filter((u) => u.kind === kind).map((u) => [u.line, extraId])) };
     }
   }
-  // Extra evidence files that no metric group owns (a reference reel, a raw trace): captures/* and traces/* in the intake folder.
-  for (const kind of ["capture", "trace"]) {
-    const sub = path.join(dir, FOLDER[kind]);
-    if (!fs.existsSync(sub) || !fs.statSync(sub).isDirectory()) continue;
-    for (const name of fs.readdirSync(sub).sort()) {
-      const file = path.join(sub, name);
-      const id = `art-${name.replace(/\.[^.]+$/, "")}`;
-      if (!fs.statSync(file).isFile() || artifacts.some((a) => a.id === id)) continue;
-      artifacts.push({ id, kind, path: `${FOLDER[kind]}/${name}`, body: fs.readFileSync(file) });
-    }
+  const optional = (name) => (fs.existsSync(path.join(dir, name)) ? readJson(path.join(dir, name)) : undefined);
+  const receipts = optional("case-receipts.json"), judgements = optional("judgements.json"), populations = optional("populations.json");
+  for (const [rule, rows] of Object.entries(receipts || {})) for (const row of Array.isArray(rows) ? rows : []) {
+    if (row?.artifact !== undefined && !has(row.artifact)) throw new Error(`case-receipts.json: a ${rule} row cites ${row.artifact}, but no evidence file has that id.`);
   }
-  if (!artifacts.length) throw new Error(`no metric group files in ${dir}. Run with --groups to list the files this template reads.`);
+  for (const [line, j] of Object.entries(judgements || {})) for (const id of j?.evidenceIds || []) {
+    if (!has(id)) throw new Error(`judgements.json: ${line} cites ${id}, but no evidence file has that id.`);
+  }
+  if (!Object.keys(metrics).length && !judgements) throw new Error(`no metric group files in ${dir}. Run with --groups to list the files this template reads.`);
   return {
     packId: options.packId || packId || `${LENS.rubric.id}-intake`,
     status: "VALID",
@@ -1155,6 +1196,10 @@ export function buildPack(intake, options = {}) {
     profile: { ...profile, ...(profileId ? { profileId } : {}), ...(device ? { device } : {}) },
     artifacts,
     metrics,
+    ...(receipts ? { receipts } : {}),
+    ...(judgements ? { judgements } : {}),
+    ...(populations ? { populations } : {}),
+    ...(openP0 !== undefined ? { openP0 } : {}),
   };
 }
 
@@ -1189,7 +1234,8 @@ function main(args) {
   console.log(JSON.stringify(written, null, 2));
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`build-pack: ${error.message}`); process.exit(1); }
 }
