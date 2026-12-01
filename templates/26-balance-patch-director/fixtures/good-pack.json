@@ -47,10 +47,11 @@
       "parsedParameters": 3,
       "measuredCases": 3,
       "valueMismatches": 0,
-      "sourceShaSet": true
+      "referenceShaMatches": true
     },
     "map": {
       "artifact": "proposal",
+      "source": "owner-picks",
       "measuredCases": 3,
       "ambiguous": 1,
       "ambiguousFlagged": 1,
@@ -70,6 +71,7 @@
     },
     "proposals": {
       "artifact": "proposal",
+      "source": "owner-picks",
       "items": 2,
       "maxStepPct": 12.5,
       "leversRecommended": 2,

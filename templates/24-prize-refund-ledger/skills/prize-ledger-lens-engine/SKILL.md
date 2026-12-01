@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -778,11 +778,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.4.0",
-    "hash": "sha256:4a361f9f2798005c941704204cfd6e61e80042552b5818b4b71806ac23ecfd10",
+    "version": "1.5.0",
+    "hash": "sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -796,6 +796,9 @@ export const LENS = {
       "wallet": [
         "poisonPlanted",
         "exchangePlanted"
+      ],
+      "masking": [
+        "outputsScanned"
       ],
       "sla": [
         "measuredCases"
@@ -887,15 +890,15 @@ export const LENS = {
       {
         "id": "unmasked-address-leaked",
         "line": "wallet-safety:2",
-        "evidence": "trace",
+        "evidence": "static",
         "condition": [
-          "wallet.unmaskedInOutputs",
+          "masking.unmaskedInOutputs",
           "<=",
           0
         ],
         "reason": "A full payout address written into any output or pack artifact blocks release.",
         "fixture": {
-          "metrics.wallet.unmaskedInOutputs": 1
+          "metrics.masking.unmaskedInOutputs": 1
         }
       }
     ],
@@ -968,8 +971,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Wallets never shown",
-        "level4": "No output (digest, rows, rejections, pack artifacts) holds a full address; addresses are masked to the head and tail lengths set in the profile.",
-        "level0": "A full payout address appeared in the digest or any written pack artifact (release blocker)."
+        "level4": "Owner-produced outputs and pack artifacts hold zero full payout addresses; addresses are masked to the head and tail lengths set in the profile.",
+        "level0": "A full payout address appeared in the digest, owner output or any written pack artifact (release blocker)."
       },
       {
         "id": "delivery:1",
@@ -1004,7 +1007,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Owner digest",
-        "level4": "A masked daily digest lists every HELD, PROPOSED and flagged row with its wait age, authority check source and delivery window.",
+        "level4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.",
         "level0": "No owner review digest was built (ops.digestBuilt is false)."
       }
     ]
@@ -1193,8 +1196,14 @@ export const LENS = {
     "eligibility:1": {
       "kind": "computed",
       "areas": [],
-      "why": "ineligible rows never move toward a grant and double grants are zero",
+      "why": "exclusions are configured, ineligible rows never move toward a grant and double grants are zero",
       "conds": [
+        [
+          "eligibility.exclusionsConfigured",
+          "true",
+          null,
+          "u"
+        ],
         [
           "eligibility.ineligibleProposedOrApproved",
           ">=",
@@ -1229,6 +1238,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "eligibility#exclusions-unconfigured",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.exclusionsConfigured": false
+          }
+        },
         {
           "id": "eligibility#neg-ineligible",
           "expect": "U",
@@ -1406,16 +1422,16 @@ export const LENS = {
     "wallet-safety:2": {
       "kind": "computed",
       "areas": [],
-      "why": "outputs and written artifacts are masked",
+      "why": "outputs and written artifacts are masked; level 4 requires owner-produced outputs",
       "conds": [
         [
-          "wallet.unmaskedInOutputs",
+          "masking.unmaskedInOutputs",
           ">=",
           0,
           "u"
         ],
         [
-          "wallet.unmaskedInOutputs",
+          "masking.unmaskedInOutputs",
           "==",
           0,
           "zero"
@@ -1425,11 +1441,17 @@ export const LENS = {
           "false",
           null,
           "zero"
+        ],
+        [
+          "masking.source",
+          "==",
+          "\"owner-outputs\"",
+          "4"
         ]
       ],
       "neg": [
         {
-          "metrics.wallet.unmaskedInOutputs": 1
+          "metrics.masking.unmaskedInOutputs": 1
         },
         {
           "metrics.ops.digestHasFullAddress": true
@@ -1437,10 +1459,17 @@ export const LENS = {
       ],
       "cases": [
         {
-          "id": "wallet#neg-unmasked",
+          "id": "masking#self-scan",
+          "expect": 3,
+          "set": {
+            "metrics.masking.source": "template-self-scan"
+          }
+        },
+        {
+          "id": "masking#neg-unmasked",
           "expect": "U",
           "set": {
-            "metrics.wallet.unmaskedInOutputs": -1
+            "metrics.masking.unmaskedInOutputs": -1
           }
         }
       ]
@@ -1740,7 +1769,7 @@ export const LENS = {
     "reconciliation-and-reporting:2": {
       "kind": "computed",
       "areas": [],
-      "why": "digest lists every HELD, PROPOSED and flagged row with wait age and deadline",
+      "why": "digest lists every HELD, PROPOSED and flagged row with wait age and deadline; level 4 requires owner-digest",
       "conds": [
         [
           "ops.actionableListed",
@@ -1777,6 +1806,12 @@ export const LENS = {
           "true",
           null,
           "d"
+        ],
+        [
+          "ops.source",
+          "==",
+          "\"owner-digest\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1794,6 +1829,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "ops#template-digest",
+          "expect": 3,
+          "set": {
+            "metrics.ops.source": "template-digest"
+          }
+        },
         {
           "id": "ops#neg-listed",
           "expect": "U",
@@ -2205,8 +2247,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-24-prize-refund-ledger",
-  "version": "1.4.0",
-  "migration": "1.3.0 to 1.4.0: capped authority-boundaries:1 at level 3 when authority.source is template-self-probe (level 4 requires owner-audit); added open-claim aging (sla.claimOverdue from profile.claimSlaDays) on delivery:1; scored reconciliation-and-reporting:2 on digest content (every HELD/PROPOSED/flagged row listed and wait age shown); added samplePolicy heading for Evidence populations; added tier u range guards across all count, wait and threshold fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.",
+  "version": "1.5.0",
+  "migration": "1.4.0 to 1.5.0: required eligibility.exclusionsConfigured (from profile.excludedKeys) on eligibility:1 so unconfigured exclusions read U; moved unmaskedInOutputs into its own masking group (population outputsScanned, evidence static) so wallet-safety:2 and unmasked-address-leaked stay measurable without planted canaries; capped wallet-safety:2 and reconciliation-and-reporting:2 at level 3 unless owner-produced outputs (masking.source == owner-outputs) or owner-produced digest (ops.source == owner-digest) are scanned.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2355,11 +2397,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A full payout address appeared in the digest or any written pack artifact (release blocker).",
+        "0": "A full payout address appeared in the digest, owner output or any written pack artifact (release blocker).",
         "1": "Not emitted by the lens; any unmasked address drops to level 0 and blocks release.",
         "2": "Not emitted by the lens; use the account-only profile when no payout address is ever collected.",
-        "3": "Reserved by the lens: zero unmasked addresses across digest and artifacts score level 4 directly.",
-        "4": "No output (digest, rows, rejections, pack artifacts) holds a full address; addresses are masked to the head and tail lengths set in the profile.",
+        "3": "Bundled importer outputs held zero unmasked addresses, but no owner-produced draft or adapter outputs were supplied to scan (pass; owner-outputs earns level 4).",
+        "4": "Owner-produced outputs and pack artifacts hold zero full payout addresses; addresses are masked to the head and tail lengths set in the profile.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2442,8 +2484,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "No owner review digest was built (ops.digestBuilt is false).",
         "1": "One or more HELD, PROPOSED or flagged rows are missing from the digest (ops.actionableListed < ops.actionableTotal).",
         "2": "Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set.",
-        "3": "Reserved by the lens: a built masked digest listing every actionable row with wait age and deadline alert scores level 4 directly.",
-        "4": "A masked daily digest lists every HELD, PROPOSED and flagged row with its wait age, authority check source and delivery window.",
+        "3": "Bundled digest listed every actionable row with wait age and deadline alert, but no owner-produced digest was supplied (pass; owner-digest earns level 4).",
+        "4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2485,6 +2527,9 @@ export function writeEvidencePack(directory, pack, meta) {
     "wallet": [
       "poisonPlanted",
       "exchangePlanted"
+    ],
+    "masking": [
+      "outputsScanned"
     ],
     "sla": [
       "measuredCases"
@@ -2576,19 +2621,19 @@ export function writeEvidencePack(directory, pack, meta) {
     {
       "id": "unmasked-address-leaked",
       "line": "wallet-safety:2",
-      "evidence": "trace",
+      "evidence": "static",
       "condition": [
-        "wallet.unmaskedInOutputs",
+        "masking.unmaskedInOutputs",
         "<=",
         0
       ],
       "reason": "A full payout address written into any output or pack artifact blocks release.",
       "fixture": {
-        "metrics.wallet.unmaskedInOutputs": 1
+        "metrics.masking.unmaskedInOutputs": 1
       }
     }
   ],
-  "hash": "sha256:4a361f9f2798005c941704204cfd6e61e80042552b5818b4b71806ac23ecfd10"
+  "hash": "sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4"
 }
 ```
 
@@ -2636,7 +2681,10 @@ export function writeEvidencePack(directory, pack, meta) {
     "maskHead": 6,
     "maskTail": 4,
     "lookalikeHead": 4,
-    "lookalikeTail": 4
+    "lookalikeTail": 4,
+    "excludedKeys": [
+      "sub_00000000000000000000000000000006"
+    ]
   },
   "metrics": {
     "ledger": {
@@ -2657,18 +2705,24 @@ export function writeEvidencePack(directory, pack, meta) {
     "eligibility": {
       "measuredCases": 13,
       "artifact": "ledger-export",
+      "exclusionsConfigured": true,
       "ineligibleProposedOrApproved": 0,
       "redirectsWithoutDecision": 0,
       "notWinnerAccepted": 0
     },
     "wallet": {
       "artifact": "wallet-checks",
-      "unmaskedInOutputs": 0,
       "poisonPlanted": 1,
       "poisonCaught": 1,
       "exchangePlanted": 1,
       "exchangeCaught": 1,
       "flaggedProposed": 0
+    },
+    "masking": {
+      "artifact": "digest",
+      "outputsScanned": 5,
+      "unmaskedInOutputs": 0,
+      "source": "owner-outputs"
     },
     "refunds": {
       "artifact": "ledger-export",
@@ -2697,6 +2751,7 @@ export function writeEvidencePack(directory, pack, meta) {
     "ops": {
       "measuredCases": 17,
       "artifact": "digest",
+      "source": "owner-digest",
       "digestBuilt": true,
       "digestHasFullAddress": false,
       "deadlineAlert": true,
@@ -2847,7 +2902,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.eligibility.ineligibleProposedOrApproved"
+    "metrics.eligibility.exclusionsConfigured"
    ]
   },
   {
@@ -2938,19 +2993,11 @@ export function writeEvidencePack(directory, pack, meta) {
    ]
   },
   {
-   "id": "wallet-safety:2#empty-wallet.poisonPlanted",
+   "id": "wallet-safety:2#empty-masking.outputsScanned",
    "line": "wallet-safety:2",
    "expect": "U",
    "set": {
-    "metrics.wallet.poisonPlanted": 0
-   }
-  },
-  {
-   "id": "wallet-safety:2#empty-wallet.exchangePlanted",
-   "line": "wallet-safety:2",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.exchangePlanted": 0
+    "metrics.masking.outputsScanned": 0
    }
   },
   {
@@ -2967,7 +3014,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.wallet.unmaskedInOutputs": 1
+    "metrics.masking.unmaskedInOutputs": 1
    }
   },
   {
@@ -2985,7 +3032,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.wallet.unmaskedInOutputs"
+    "metrics.masking.unmaskedInOutputs"
    ]
   },
   {
@@ -3275,6 +3322,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "authority-boundaries:2"
   },
   {
+   "id": "eligibility#exclusions-unconfigured",
+   "expect": "U",
+   "set": {
+    "metrics.eligibility.exclusionsConfigured": false
+   },
+   "line": "eligibility:1"
+  },
+  {
    "id": "eligibility#neg-ineligible",
    "expect": "U",
    "set": {
@@ -3347,10 +3402,18 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "wallet-safety:1"
   },
   {
-   "id": "wallet#neg-unmasked",
+   "id": "masking#self-scan",
+   "expect": 3,
+   "set": {
+    "metrics.masking.source": "template-self-scan"
+   },
+   "line": "wallet-safety:2"
+  },
+  {
+   "id": "masking#neg-unmasked",
    "expect": "U",
    "set": {
-    "metrics.wallet.unmaskedInOutputs": -1
+    "metrics.masking.unmaskedInOutputs": -1
    },
    "line": "wallet-safety:2"
   },
@@ -3459,6 +3522,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "reconciliation-and-reporting:1"
   },
   {
+   "id": "ops#template-digest",
+   "expect": 3,
+   "set": {
+    "metrics.ops.source": "template-digest"
+   },
+   "line": "reconciliation-and-reporting:2"
+  },
+  {
    "id": "ops#neg-listed",
    "expect": "U",
    "set": {
@@ -3519,7 +3590,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "wallet-safety:2",
    "expect": "BLOCKED",
    "set": {
-    "metrics.wallet.unmaskedInOutputs": 1
+    "metrics.masking.unmaskedInOutputs": 1
    }
   }
  ]

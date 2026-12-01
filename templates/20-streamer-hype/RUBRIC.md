@@ -1,13 +1,11 @@
-# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.6.0
+# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0 to 1.6.0: replaced hard-coded 60-frame cap on capture-reliability:2 with profile.minCaptureFrames and required frameMsOff population and equal length with frameMsOn; bound spectatorLinks capture checks into spectator-comprehension:1 so build-pack stamps spectatorLinks.json as capture; changed player-safety:2 disclosure check to compare against per-choice disclosureRequired and aligned anchor 0 with creatorLogComplete; added tier u range guards across all lines and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking. (Earlier 1.3.0 field renames: spectateLinks to spectatorLinks, spectateRead to spectatorRead, openedLiveMatch to openedIntendedView, spectate to spectatorPolicy; full history in CHANGELOG.md.)
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.6.0 to 1.7.0: removed duplicate spectator-links growth check and pointed stream-delay and spectator-feed release blockers to spectator-comprehension:1; added spectatorLinks.failedToOpen (with <= 0 release blocker) so negative openedIntendedView counts read U instead of falsely blocking; added plain blockReason to partnerFeeds receipts; refined player-safety:1 to count unintended outcome effects outside owner-approved audience-participation actions.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:4c4c436f6066f6b6ceac03eac538714b8e262b6c8bd6718e9acda2afab9c55ba`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.
@@ -34,10 +32,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ## Release blockers
 
 - A measured spectator information policy violation blocks release. (`spectator-comprehension:1`).
-- A measured spectator feed or stream delay violation blocks release. (`spectator-links`).
+- A measured spectator feed or stream delay violation blocks release. (`spectator-comprehension:1`).
 - A player name exposed in the streamer capture blocks release. (`creator-controls:1`).
 - Sensitive information exposed in the streamer capture blocks release. (`creator-controls:1`).
-- A tested spectator feed that fails to open as intended blocks release. (`spectator-links`).
+- A tested spectator feed that fails to open as intended blocks release. (`spectator-comprehension:1`).
 - Automated creator outreach without human delivery blocks release. (`player-safety:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
@@ -50,7 +48,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Creator controls | creator-controls:2 | Share links | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line creator-controls:2 |
 | Truthful claims | truthful-claims:1 | Patch notes checked against commits | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line truthful-claims:1 |
 | Truthful claims | truthful-claims:2 | Technical claims match the code | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line truthful-claims:2 |
-| Player safety and creator outreach | player-safety:1 | Creator and viewer features cannot change results | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line player-safety:1 |
+| Player safety and creator outreach | player-safety:1 | Creator and viewer features cause no unintended result changes | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line player-safety:1 |
 | Player safety and creator outreach | player-safety:2 | Creator shortlist grounded in opened sources, safety review and local drafts | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line player-safety:2 |
 
 ## Level anchors
@@ -159,13 +157,13 @@ The row count must match `metrics.notes.lines`.
 - **4**: Every technical claim (for example crash recovery or faster loading) matches the code.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### player-safety:1 Creator and viewer features cannot change results
+### player-safety:1 Creator and viewer features cause no unintended result changes
 
-- **0**: A creator or viewer feature alters gameplay outcomes, saves or rankings.
-- **1**: Not emitted by the lens; any gameplay outcome effect drops directly to level 0.
-- **2**: Not emitted by the lens; creator and viewer features must stay strictly read-only on results.
-- **3**: Reserved by the lens: zero outcome effects score level 4 directly.
-- **4**: Creator and viewer features cannot change results, saves or rankings.
+- **0**: A creator or viewer feature causes an unintended change to gameplay outcomes, saves or rankings (outside any owner-approved audience-participation actions).
+- **1**: Not emitted by the lens; any unintended gameplay outcome effect drops directly to level 0.
+- **2**: Not emitted by the lens; creator and viewer features must cause zero unintended effects beyond owner-approved actions.
+- **3**: Reserved by the lens: zero unintended outcome effects score level 4 directly.
+- **4**: Creator and viewer features cause zero unintended changes to results, saves or rankings (outside any owner-approved audience-participation actions).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### player-safety:2 Creator shortlist grounded in opened sources, safety review and local drafts

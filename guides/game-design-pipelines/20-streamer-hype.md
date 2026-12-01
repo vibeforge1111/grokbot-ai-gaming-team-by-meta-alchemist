@@ -18,8 +18,8 @@ Template folder: [templates/20-streamer-hype](../../templates/20-streamer-hype/)
 
 ## Handoffs
 
-- **Takes from:** a verified change list from your repo or Bug Desk (template 18), Economy Director (template 06), Live-Ops Balance Patch Director (template 26), Stream-to-Devlog & Trailer Cut Director (template 10) and Store Page & Presskit Director (template 19).
-- **Hands to:** The owner (every post and DM stays a draft). Support Desk, template 23, reads the patch notes draft.
+- **Takes from:** a verified change list (owner, Splat Cleaner 16, Bug Desk 18), Economy Director (06), Live-Ops Balance Patch Director (26), Trailer Director (10), Clipmaker (30), Studio Director (29), Store Page & Presskit Director (19), Server Fairness (15) and Producer (12).
+- **Hands to:** The owner (every post, DM and `creator-shortlist` stays a local draft), Support Desk (23, reads `patch-notes-draft`), Producer (12, reads `grade-record` and `ticket-draft`), and Bug Desk (18, reads `ticket-draft`).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process

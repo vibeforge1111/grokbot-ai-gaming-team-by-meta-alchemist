@@ -33,9 +33,11 @@ Run the `prize-ledger-getting-started` skill. It asks one question at a time:
 4. Which prizes, entitlements and refund programs are in scope?
 5. Who approves exceptions?
 6. What proves fulfillment for each program (an entitlement read, a grant log, a refund receipt)?
-7. How many days may an approved grant wait?
-8. Does the program grant account entitlements only, or does it also pay to an address? If it pays, it asks for the address format and the mask lengths, one at a time.
-9. Who reviews the local drafts, and where should they be saved?
+7. Which team, affiliate or banned accounts are excluded (`excludedKeys`, hashed as `sub_` ids; `[]` if none)?
+8. Does any program require compliance checks before payout (such as `region`, `age` or `tax-form`, stored in `requires`)?
+9. How many days may an approved grant wait (`slaDays`), how many days may an open claim or held row wait (`claimSlaDays`), and how many days may an approved refund wait (`refundSlaDays`), asked one at a time?
+10. Does the program grant account entitlements only, or does it also pay to an address? If it pays, it asks for the address format, mask lengths and planted test addresses (`poisonPlanted`, `exchangePlanted`), one at a time.
+11. Who reviews the local drafts, and where should they be saved (one question each)?
 
 Then it checks the install and grades the synthetic worked example:
 
@@ -49,7 +51,7 @@ node ledger/scenario.mjs --digest
 
 Use an owner-prepared JSON journal with packId, gitSha, liveSha, profile, nowMs, deadlineMs, rows and a snapshot of subjectKey and prizeKey pairs. Each row supplies id, prizeKey, subjectKey and history. subjectKey is the kit's salted subject id (sub_ plus 32 lowercase hex); row ids, prize keys and references are short opaque keys. History events carry to, role (agent, owner or evidence-import), at and, when required, a decisionRef or evidence with kind and ref.
 
-Optional parts: a `claim` on a row (claimantKey, subjectKey, alreadyOwns) measures the eligibility lines; `needsWallet: true` and `wallet` on a row, with `knownAddresses`, `exchangeAddresses`, `poisonPlanted` and `exchangePlanted` in the journal, measure the address lines (only masked addresses leave the importer; without planted test addresses `wallet-safety:1` reads U); optional `amount` and `currency` on rows and confirmation evidence feed the `amount-reconciliation` growth check; `audit` (attempted, succeeded, valueMovingFunctions) records your own authority check (`source: "owner-audit"`, required for level 4 on `authority-boundaries:1`), and without it on a nonempty journal the importer probes `ledger/ledger.mjs` (`source: "template-self-probe"`, capped at level 3). Set `slaDays`, `claimSlaDays` and `refundSlaDays` in `profile`. Add `"synthetic": true` when the journal is made-up data. `node ledger/build-journal.mjs > sample-journal.json` prints a synthetic journal with every part, including a completed address payout.
+Optional parts: a `claim` on a row (`claimantKey`, `subjectKey`, `alreadyOwns`, and `verified` when `requires` lists compliance checks such as `region`, `age` or `tax-form`) measures the eligibility lines (configure `profile.excludedKeys` as a list of hashed keys or `[]` for none, otherwise `eligibility:1` reads U); `needsWallet: true` and `wallet` on a row, with `knownAddresses`, `exchangeAddresses`, `poisonPlanted` and `exchangePlanted` in the journal, measure `wallet-safety:1` (without planted test addresses `wallet-safety:1` reads U while `wallet-safety:2` still measures masking across scanned outputs); `ownerOutputs` (owner-produced draft/adapter outputs to scan, required for level 4 on `wallet-safety:2`, otherwise capped at level 3) and `ownerDigest` (owner-produced review digest, required for level 4 on `reconciliation-and-reporting:2`, otherwise capped at level 3); optional `amount` and `currency` on rows and confirmation evidence feed the `amount-reconciliation` growth check; `audit` (attempted, succeeded, valueMovingFunctions) records your own authority check (`source: "owner-audit"`, required for level 4 on `authority-boundaries:1`), and without it on a nonempty journal the importer probes `ledger/ledger.mjs` (`source: "template-self-probe"`, capped at level 3). Set `slaDays`, `claimSlaDays` and `refundSlaDays` in `profile`. Add `"synthetic": true` when the journal is made-up data. `node ledger/build-journal.mjs > sample-journal.json` prints a synthetic journal with every part, including a completed address payout.
 
 ```sh
 node ledger/import-claim-ledger.mjs journal.json --out pack-dir
@@ -94,7 +96,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

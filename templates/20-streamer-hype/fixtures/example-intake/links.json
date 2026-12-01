@@ -1,0 +1,9 @@
+{
+  "artifact": "links-trace",
+  "note": "Synthetic share-link verification trace.",
+  "links": [
+    "https://example.game/?from=clip",
+    "https://example.game/?from=share"
+  ],
+  "resolved": 2
+}

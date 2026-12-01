@@ -15,19 +15,19 @@ Use this skill to fill `layout.json` and `traversal.json`, and to write the layo
 
 ## You need
 
-- `requiredBiomes`, `unwalkableTrapsMax`, and (unless `no-cover` is approved) `coverGapsMax` and (unless `no-streaming` is approved) `streamBudgetMsMax` in `profile.json`. Stop and ask the owner if a needed key is missing.
-- The owner's definition of a walkable route (capsule size, climb/jump rules, or navmesh connectivity).
+- `requiredBiomes`, `biomeGapsMax`, `unwalkableTrapsMax`, and (unless `no-cover` is approved) `coverGapsMax` and (unless `no-streaming` is approved) `streamBudgetMsMax` in `profile.json`. Stop and ask the owner if a needed key is missing.
+- The owner's definitions of a biome gap (adjacency, transition width or minimum area), a cover or sightline gap (unless `no-cover` is approved), and a walkable route (capsule size, climb/jump rules, or navmesh connectivity).
 - A navmesh or flood-fill reachability report, a biome and cover report, and chunk streaming timings from generated worlds on the build being graded.
 
 ## Step 1. Check for an incoming layout brief
 
-Look for the newest `layout-brief` file in `.grokbot-team/artifacts/layout-brief/` (for example from Environment Design, 11). If present, use its `items[].space` list to cross-check `profile.requiredBiomes` and its `items[].routes` list as required routes to verify. If absent, write `ASSUMPTION: no layout-brief available` in your report and use only the owner's `profile.json` list and notes.
+Look for the newest `layout-brief` file in `.grokbot-team/artifacts/layout-brief/` whose `producer.id` is `gbf-11-environment-design` (skip files whose `producer.id` is `gbf-08-world-biome` so you do not cross-check against your own previous output). If present, use its `items[].space` list to cross-check `profile.requiredBiomes` and its `items[].routes` list as required routes to verify. If absent, write `ASSUMPTION: no layout-brief available` in your report and use only the owner's `profile.json` list and notes.
 
 ## Step 2. Layout (`layout.json`, static)
 
 1. Record `biomesFound`: the list of biome or region ids actually generated across the inspected worlds. The lens checks `missing(layout.biomesFound, P.requiredBiomes) == 0`.
-2. Record `biomeGaps`: how many agreed coverage, adjacency or transition gaps were found even when the biome id appeared (0 for none).
-3. Unless the owner approved the `no-cover` profile, record `coverGaps`: how many cover or sightline gaps the owner cares about were found.
+2. Record `biomeGaps`: how many biome coverage, adjacency or transition gaps matching the owner's biome-gap definition were found across the inspected worlds (checked against `biomeGapsMax`).
+3. Unless the owner approved the `no-cover` profile, record `coverGaps`: how many cover or sightline gaps matching the owner's cover-gap definition were found (checked against `coverGapsMax`).
 4. Record `measuredCases`: how many generated worlds you checked.
 
 ```json
@@ -38,13 +38,14 @@ The values above are a synthetic example.
 
 ## Step 3. Traversal (`traversal.json`, trace)
 
-1. Run the owner's navmesh path check or flood fill from the start/spawn point to every required objective, exit and spawn point across the inspected worlds. Record the count of unreachable required points as `unreachableRequired` (it must be 0).
-2. Record `unwalkableTraps`: how many places a player can enter and not leave (pits, one-way dead ends, broken nav links).
-3. Unless the owner approved the `no-streaming` profile, record `streamMs`: a list of main-thread frame-time spikes in milliseconds while each chunk streams in (frame production time on the main thread during the chunk load, not background asynchronous load time and not display intervals hidden by a 60 fps cap). If the owner also tracks background async load time, keep it in a separate note field rather than `streamMs`. Keep the raw non-negative samples. The lens compares the 95th percentile with `streamBudgetMsMax`. Capture at least 20 samples for level 4 (3 to 19 samples within budget earn level 3; fewer than 3 samples read U as too little evidence).
-4. Record `measuredCases`: how many traversal runs or chunk loads the numbers come from.
+1. Save the raw traversal and chunk-streaming trace export under `traces/` in the intake folder (for example `traces/traversal-trace.json`) and cite its id in `"artifact"` inside `traversal.json`, so `traversal:1` and `traversal:2` receive trace evidence instead of reading U.
+2. Run the owner's navmesh path check or flood fill from the start/spawn point to every required objective, exit and spawn point across the inspected worlds. Record the count of unreachable required points as `unreachableRequired` (it must be 0).
+3. Record `unwalkableTraps`: how many places a player can enter and not leave (pits, one-way dead ends, broken nav links).
+4. Unless the owner approved the `no-streaming` profile, record `streamMs`: a list of main-thread frame-time spikes in milliseconds while each chunk streams in (frame production time on the main thread during the chunk load, not background asynchronous load time and not display intervals hidden by a 60 fps cap). If the owner also tracks background async load time, keep it in a separate note field rather than `streamMs`. Keep the raw non-negative samples. The lens compares the 95th percentile with `streamBudgetMsMax`. Capture at least 20 samples for level 4 (3 to 19 samples within budget earn level 3; fewer than 3 samples read U as too little evidence).
+5. Record `measuredCases`: how many traversal runs or chunk loads the numbers come from.
 
 ```json
-{ "unreachableRequired": 0, "unwalkableTraps": 0, "streamMs": [11, 14, 16, 12, 18, 15, 21, 13, 17, 19, 14, 22, 16, 15, 24, 18, 13, 20, 26, 17], "measuredCases": 20 }
+{ "artifact": "traversal-trace", "unreachableRequired": 0, "unwalkableTraps": 0, "streamMs": [11, 14, 16, 12, 18, 15, 21, 13, 17, 19, 14, 22, 16, 15, 24, 18, 13, 20, 26, 17], "measuredCases": 20 }
 ```
 
 The values above are a synthetic example.

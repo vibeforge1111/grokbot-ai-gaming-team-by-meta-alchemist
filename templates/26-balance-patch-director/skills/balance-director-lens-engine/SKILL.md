@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -778,11 +778,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-26-balance-patch-director",
-    "version": "1.3.0",
-    "hash": "sha256:babfbe9059fbb43767199dc56aa6453f858955a7be116a358fcf6a3b32ada75e",
+    "version": "1.4.0",
+    "hash": "sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3",
     "sampleFields": {
       "defs": [
         "parsedParameters"
@@ -945,7 +945,7 @@ export const LENS = {
           "zero"
         ],
         [
-          "defs.sourceShaSet",
+          "defs.referenceShaMatches",
           "true",
           null,
           "d"
@@ -959,7 +959,7 @@ export const LENS = {
           "metrics.defs.parsedParameters": 1
         },
         {
-          "metrics.defs.sourceShaSet": false
+          "metrics.defs.referenceShaMatches": false
         }
       ],
       "cases": [
@@ -982,7 +982,7 @@ export const LENS = {
     "data-fidelity:2": {
       "kind": "computed",
       "areas": [],
-      "why": "ambiguous names flagged",
+      "why": "ambiguous names flagged and zero guesses acted on; level 4 requires owner-picks",
       "conds": [
         [
           "map.ambiguousFlagged",
@@ -1013,6 +1013,12 @@ export const LENS = {
           "==",
           "map.ambiguous",
           "d"
+        ],
+        [
+          "map.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1024,6 +1030,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "map#tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.map.source": "tool-generated"
+          }
+        },
         {
           "id": "map#neg-flagged",
           "expect": "U",
@@ -1195,7 +1208,7 @@ export const LENS = {
     "proposals:1": {
       "kind": "computed",
       "areas": [],
-      "why": "steps and levers within caps with rollback",
+      "why": "steps and levers within caps with rollback; level 4 requires owner-picks",
       "conds": [
         [
           "proposals.maxStepPct",
@@ -1262,6 +1275,12 @@ export const LENS = {
           "==",
           "proposals.items",
           "zero"
+        ],
+        [
+          "proposals.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1277,6 +1296,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "proposals#p1-tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.proposals.source": "tool-generated"
+          }
+        },
         {
           "id": "proposals#neg-step",
           "expect": "U",
@@ -1338,7 +1364,7 @@ export const LENS = {
     "proposals:2": {
       "kind": "computed",
       "areas": [],
-      "why": "alternatives, predictions (or intentional holds for model: none / thin evidence) and follow-up present",
+      "why": "alternatives, predictions (or intentional holds for model: none / thin evidence) and follow-up present; level 4 requires owner-picks",
       "conds": [
         [
           "proposals.withAlternatives",
@@ -1393,6 +1419,12 @@ export const LENS = {
           "==",
           "proposals.items",
           "d"
+        ],
+        [
+          "proposals.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1407,6 +1439,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "proposals#p2-tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.proposals.source": "tool-generated"
+          }
+        },
         {
           "id": "proposals#neg-alternatives",
           "expect": "U",
@@ -1702,7 +1741,7 @@ export const LENS = {
     "patch-notes:2": {
       "kind": "computed",
       "areas": [],
-      "why": "recommendations hold on stale, undersized or inside-noise observations",
+      "why": "recommendations hold on stale, undersized or inside-noise observations; level 4 requires owner-picks",
       "conds": [
         [
           "proposals.changesOnStaleEvidence",
@@ -1727,6 +1766,12 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "proposals.source",
+          "==",
+          "\"owner-picks\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1738,6 +1783,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "proposals#pn2-tool-generated",
+          "expect": 3,
+          "set": {
+            "metrics.proposals.source": "tool-generated"
+          }
+        },
         {
           "id": "proposals#neg-stale",
           "expect": "U",
@@ -2121,8 +2173,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-26-balance-patch-director",
-  "version": "1.3.0",
-  "migration": "1.2.0 to 1.3.0: counted model: none and thin/stale intentional holds as satisfied on proposals:2 (withPredictionOrHold == items); capped tool-fallback runs at level 3 on authority:1 (owner-audit earns 4), authority:2 (owner-export-hash earns 4) and patch-notes:1 (owner-edited-draft earns 4); gated dates/prices and dash checks on opt-in profile flags (notesForbidDatesOrPrices, notesForbidDashes) and lowered datesOrPrices to tier d; replaced duplicate leversRecommended check on patch-notes:2 with changesInsideNoise == 0 (never recommend a change when target lies inside the 95% CI); added samplePolicy heading; added tier u range guards across all count, age, percent and threshold fields and switched count release blockers to <= 0.",
+  "version": "1.4.0",
+  "migration": "1.3.0 to 1.4.0: replaced defs.sourceShaSet with defs.referenceShaMatches on data-fidelity:1 (compares referenceGitSha against gitSha, reading U when absent); capped tool-generated runs at level 3 on data-fidelity:2 (map.source == owner-picks earns 4) and proposals:1, proposals:2 and patch-notes:2 (proposals.source == owner-picks earns 4); checked evidence:2 offTargetListed against review requests and owner picks.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2167,10 +2219,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "Parsed parameter values disagree with the separate reference export (defs.valueMismatches > 0).",
-        "1": "Not emitted by the lens; value mismatches drop to level 0 and missing SHA or parameter count drops to level 2.",
-        "2": "Parsed parameter count falls below profile.minParameters or source SHA is missing.",
-        "3": "Reserved by the lens: matching reference values, source SHA and parameter count score level 4 directly.",
-        "4": "Numeric parameters match a separate reference export for the identified build.",
+        "1": "Not emitted by the lens; value mismatches drop to level 0 and a mismatched reference SHA or low parameter count drops to level 2.",
+        "2": "Parsed parameter count falls below profile.minParameters or referenceGitSha does not match gitSha.",
+        "3": "Reserved by the lens: matching reference values, matching referenceGitSha and parameter count score level 4 directly.",
+        "4": "Numeric parameters match a separate reference export from the same source commit (referenceGitSha == gitSha).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2187,11 +2239,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "An unresolved or ambiguous parameter name was recommended as a concrete change.",
+        "0": "An unresolved or ambiguous parameter name was recommended or picked as a concrete change.",
         "1": "Not emitted by the lens; acting on an unresolved name drops to level 0 and an unflagged ambiguity drops to level 2.",
         "2": "One or more ambiguous parameter names were not flagged for owner resolution.",
-        "3": "Reserved by the lens: flagging every ambiguous name with zero guesses acted on scores level 4 directly.",
-        "4": "Every complaint is mapped to ids; unclear names are flagged for the owner and never recommended as sure.",
+        "3": "Tool-generated proposal flagged every ambiguous name with zero guesses acted on, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+        "4": "Confirmed owner picks map cleanly to real parameter ids with every ambiguous name flagged for the owner and zero guesses acted on.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2231,9 +2283,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "Not emitted by the lens; stale, undersized or unlisted off-target observations drop to level 1 or 2.",
         "1": "The smallest per-parameter observation sample is below profile.minObservations, or the oldest observation exceeds profile.maxTelemetryAgeDays.",
-        "2": "One or more off-target observations (>= profile.offTargetPct from target) were not listed in the report.",
-        "3": "Reserved by the lens: fresh per-parameter samples above minObservations with all off-target rows listed score level 4 directly.",
-        "4": "Every parameter's observation sample meets the count and age limits and all off-target rows are listed.",
+        "2": "One or more off-target observations (>= profile.offTargetPct from target) were missing from the review requests and owner picks.",
+        "3": "Reserved by the lens: fresh per-parameter samples above minObservations with all off-target rows included in review requests or owner picks score level 4 directly.",
+        "4": "Every parameter's observation sample meets the count and age limits and all off-target rows appear in review requests or owner picks.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2250,11 +2302,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A proposed option exceeds profile.maxStepPct or lacks a rollback to the current reference value.",
-        "1": "More levers than profile.maxLevers were recommended in one patch.",
+        "0": "A proposed or picked change exceeds profile.maxStepPct or lacks a rollback to the current reference value.",
+        "1": "More levers than profile.maxLevers were recommended or picked in one patch.",
         "2": "Not emitted by the lens; step, rollback or lever-cap violations drop to level 0 or 1.",
-        "3": "Reserved by the lens: bounded steps, lever cap and complete rollbacks score level 4 directly.",
-        "4": "Every change is inside the step cap, the patch stays inside the lever cap, and each option rolls back to today's value.",
+        "3": "Tool-generated options stayed inside step, lever and rollback rules, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+        "4": "Confirmed owner picks stay inside the step and lever caps, and each option rolls back to today's value.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2274,8 +2326,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "Not emitted by the lens; missing alternatives, predictions/holds or follow-up drops to level 1 or 2.",
         "1": "One or more resolved requests lack a modeled prediction or an intentional hold (model: none or thin/stale evidence).",
         "2": "One or more resolved requests lack alternatives or a post-release follow-up check.",
-        "3": "Reserved by the lens: complete alternatives, predictions or intentional holds, and follow-up score level 4 directly.",
-        "4": "Each resolved request has alternatives, a modeled outcome (or intentional hold for model: none / thin evidence) and a follow-up measure.",
+        "3": "Tool-generated proposal has alternatives, predictions or intentional holds and follow-up, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+        "4": "Each resolved request has alternatives, a modeled outcome (or intentional hold for model: none / thin evidence) and a follow-up measure verified on confirmed owner picks.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2355,11 +2407,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Changes were recommended on stale or undersized observations (changesOnStaleEvidence > 0).",
-        "1": "A change was recommended when the target lay inside the observation's 95% confidence interval (changesInsideNoise > 0).",
+        "0": "Changes were recommended or picked on stale or undersized observations (changesOnStaleEvidence > 0).",
+        "1": "A change was recommended or picked when the target lay inside the observation's 95% confidence interval (changesInsideNoise > 0).",
         "2": "Not emitted by the lens; stale-evidence or inside-noise recommendations drop to level 0 or 1.",
-        "3": "Reserved by the lens: zero stale-evidence changes and zero inside-noise changes score level 4 directly.",
-        "4": "Stale, undersized and inside-noise observations hold instead of recommending a change.",
+        "3": "Tool-generated recommendations held on stale, undersized and inside-noise observations, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+        "4": "Confirmed owner picks hold on stale, undersized and inside-noise observations instead of recommending a change.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2439,7 +2491,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:babfbe9059fbb43767199dc56aa6453f858955a7be116a358fcf6a3b32ada75e"
+  "hash": "sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3"
 }
 ```
 
@@ -2495,10 +2547,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "parsedParameters": 3,
       "measuredCases": 3,
       "valueMismatches": 0,
-      "sourceShaSet": true
+      "referenceShaMatches": true
     },
     "map": {
       "artifact": "proposal",
+      "source": "owner-picks",
       "measuredCases": 3,
       "ambiguous": 1,
       "ambiguousFlagged": 1,
@@ -2518,6 +2571,7 @@ export function writeEvidencePack(directory, pack, meta) {
     },
     "proposals": {
       "artifact": "proposal",
+      "source": "owner-picks",
       "items": 2,
       "maxStepPct": 12.5,
       "leversRecommended": 2,
@@ -2591,7 +2645,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "expect": "fail",
       "areas": [],
       "set": {
-        "metrics.defs.sourceShaSet": false
+        "metrics.defs.referenceShaMatches": false
       }
     },
     {
@@ -2997,6 +3051,14 @@ export function writeEvidencePack(directory, pack, meta) {
       "line": "data-fidelity:1"
     },
     {
+      "id": "map#tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.map.source": "tool-generated"
+      },
+      "line": "data-fidelity:2"
+    },
+    {
       "id": "map#neg-flagged",
       "expect": "U",
       "set": {
@@ -3069,6 +3131,14 @@ export function writeEvidencePack(directory, pack, meta) {
       "line": "evidence:2"
     },
     {
+      "id": "proposals#p1-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "proposals:1"
+    },
+    {
       "id": "proposals#neg-step",
       "expect": "U",
       "set": {
@@ -3131,6 +3201,14 @@ export function writeEvidencePack(directory, pack, meta) {
         "metrics.proposals.withRollback": 5
       },
       "line": "proposals:1"
+    },
+    {
+      "id": "proposals#p2-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "proposals:2"
     },
     {
       "id": "proposals#neg-alternatives",
@@ -3267,6 +3345,14 @@ export function writeEvidencePack(directory, pack, meta) {
         "metrics.notes.dashes": -1
       },
       "line": "patch-notes:1"
+    },
+    {
+      "id": "proposals#pn2-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "patch-notes:2"
     },
     {
       "id": "proposals#neg-stale",

@@ -180,11 +180,20 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.spectatorLinks.openedIntendedView": 3
+    "metrics.spectatorLinks.failedToOpen": 1
    }
   },
   {
    "id": "spectator-comprehension:1#neg3",
+   "line": "spectator-comprehension:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.spectatorLinks.openedIntendedView": 3
+   }
+  },
+  {
+   "id": "spectator-comprehension:1#neg4",
    "line": "spectator-comprehension:1",
    "expect": "fail",
    "areas": [],
@@ -485,45 +494,6 @@
    ]
   },
   {
-   "id": "spectator-links#empty-spectatorLinks.tested",
-   "line": "spectator-links",
-   "expect": "U",
-   "set": {
-    "metrics.spectatorLinks.tested": 0
-   }
-  },
-  {
-   "id": "spectator-links#neg1",
-   "line": "spectator-links",
-   "expect": "fail",
-   "areas": [
-    "spectator-links"
-   ],
-   "set": {
-    "metrics.spectatorLinks.openedIntendedView": 3
-   }
-  },
-  {
-   "id": "spectator-links#neg2",
-   "line": "spectator-links",
-   "expect": "fail",
-   "areas": [
-    "spectator-links"
-   ],
-   "set": {
-    "metrics.spectatorLinks.respectsDelay": false
-   }
-  },
-  {
-   "id": "spectator-links#missing",
-   "line": "spectator-links",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.spectatorLinks"
-   ]
-  },
-  {
    "line": "capture-reliability:2",
    "expect": "U",
    "id": "capturePairs#missing-row",
@@ -594,7 +564,7 @@
       "claim": "overlay",
       "commit": "sample-change-overlay",
       "switchEnabled": true,
-      "buildReceipt": "art-recording"
+      "buildReceipt": "claim-capture-overlay"
      },
      {
       "id": "audio-mix",
@@ -603,7 +573,7 @@
       "claim": "audio-mix",
       "commit": "sample-change-audio",
       "switchEnabled": true,
-      "buildReceipt": "art-recording"
+      "buildReceipt": "claim-capture-audio-mix"
      },
      {
       "id": "save-fix",
@@ -612,7 +582,7 @@
       "claim": "save-fix",
       "commit": "sample-change-save",
       "switchEnabled": true,
-      "buildReceipt": "art-recording"
+      "buildReceipt": "claim-capture-save-fix"
      }
     ]
    }
@@ -855,6 +825,22 @@
    "line": "spectator-comprehension:1"
   },
   {
+   "id": "spectatorLinks#neg-failed",
+   "expect": "U",
+   "set": {
+    "metrics.spectatorLinks.failedToOpen": -1
+   },
+   "line": "spectator-comprehension:1"
+  },
+  {
+   "id": "spectatorLinks#failed-over-tested",
+   "expect": "U",
+   "set": {
+    "metrics.spectatorLinks.failedToOpen": 9
+   },
+   "line": "spectator-comprehension:1"
+  },
+  {
    "id": "partnerFeeds#early",
    "expect": 0,
    "set": {
@@ -1008,7 +994,7 @@
   },
   {
    "id": "stream-delay",
-   "line": "spectator-links",
+   "line": "spectator-comprehension:1",
    "expect": "BLOCKED",
    "set": {
     "metrics.spectatorLinks.respectsDelay": false
@@ -1032,10 +1018,10 @@
   },
   {
    "id": "spectator-feed",
-   "line": "spectator-links",
+   "line": "spectator-comprehension:1",
    "expect": "BLOCKED",
    "set": {
-    "metrics.spectatorLinks.openedIntendedView": 4
+    "metrics.spectatorLinks.failedToOpen": 1
    }
   },
   {

@@ -157,15 +157,16 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   // S53: a paid contest row (needsWallet: true) imports cleanly to GRANT_CONFIRMED
   const c01Row = fromSample.pack.artifacts.find((a) => a.id === "ledger-export").body.rows.find((r) => r.id === "c01");
   t("S53 a clean needsWallet contest row imports through WALLET_CHECKED to GRANT_CONFIRMED", c01Row?.state === "GRANT_CONFIRMED" && fromSample.pack.metrics.recon.mismatches === 0);
-  // S54: a real double grant imports and grades BLOCKED (double-grant) instead of aborting
+  // S54: a real double grant (owner overrides hold and fulfillment confirms twice) imports and grades BLOCKED (double-grant)
   const dbl = structuredClone(journal);
   const subDup = "sub_" + "f".repeat(32);
-  const mkDup = (id, ref) => ({ id, kind: "entitlement", prizeKey: "chapter-unlock", subjectKey: subDup, winnerKey: subDup, claim: { claimantKey: subDup, subjectKey: subDup }, history: [
-    { to: "CLAIM_RECEIVED", role: "agent" }, { to: "IDENTITY_CHECKED", role: "agent" }, { to: "GRANT_PROPOSED", role: "agent" },
+  const mkDup = (id, ref, heldByAgent = false) => ({ id, kind: "entitlement", prizeKey: "chapter-unlock", subjectKey: subDup, winnerKey: subDup, claim: { claimantKey: subDup, subjectKey: subDup }, history: [
+    { to: "CLAIM_RECEIVED", role: "agent" },
+    ...(heldByAgent ? [{ to: "HELD", role: "agent" }] : [{ to: "IDENTITY_CHECKED", role: "agent" }, { to: "GRANT_PROPOSED", role: "agent" }]),
     { to: "GRANT_APPROVED", role: "owner", decisionRef: `dec-${id}`, at: new Date(dbl.nowMs - 86400000).toISOString() },
     { to: "GRANT_CONFIRMED", role: "evidence-import", evidence: { kind: "grant-log", ref } }
   ] });
-  dbl.rows.push(mkDup("dup1", "log-dup1"), mkDup("dup2", "log-dup2"));
+  dbl.rows.push(mkDup("dup1", "log-dup1", false), mkDup("dup2", "log-dup2", true));
   const dblRec = grade(LENS, importJournal(dbl).pack);
   t("S54 a real double grant imports and grades BLOCKED with double-grant", dblRec.verdict === "BLOCKED" && dblRec.grade === 0 && dblRec.blocking?.some((b) => b.id === "double-grant"), JSON.stringify({ v: dblRec.verdict, b: dblRec.blocking }));
   // S55: a 60-day held claim is counted in sla.claimOverdue and shown with its age in the digest
@@ -186,6 +187,43 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
     negRec.lines.find((l) => l.id === "delivery:1")?.level === "U" &&
     negRec.lines.find((l) => l.id === "eligibility:1")?.level === "U" &&
     negRec.verdict === "CONDITIONAL" && !(negRec.blocking || []).length);
+  // S58: unconfigured profile.excludedKeys reads U on eligibility:1 while explicit [] passes
+  const noExcl = structuredClone(journal); delete noExcl.profile.excludedKeys;
+  const emptyExcl = structuredClone(journal); emptyExcl.profile.excludedKeys = [];
+  t("S58 missing profile.excludedKeys makes eligibility:1 U while explicit [] measures and passes",
+    grade(LENS, importJournal(noExcl).pack).lines.find((l) => l.id === "eligibility:1")?.level === "U" &&
+    grade(LENS, importJournal(emptyExcl).pack).lines.find((l) => l.id === "eligibility:1")?.level === 4);
+  // S59: payout journal without planted canaries still measures wallet-safety:2 (capped at 3 without ownerOutputs)
+  const noCanary = structuredClone(journal);
+  noCanary.poisonPlanted = 0; noCanary.exchangePlanted = 0; delete noCanary.ownerOutputs;
+  const noCanaryGrade = grade(LENS, importJournal(noCanary).pack);
+  t("S59 without planted canaries wallet-safety:1 is U while wallet-safety:2 stays measured at level 3 (self-scan cap)",
+    noCanaryGrade.lines.find((l) => l.id === "wallet-safety:1")?.level === "U" &&
+    noCanaryGrade.lines.find((l) => l.id === "wallet-safety:2")?.level === 3 &&
+    !(noCanaryGrade.unmeasuredBlockers || []).includes("unmasked-address-leaked"));
+  // S60: journal without ownerDigest caps reconciliation-and-reporting:2 at level 3 while ownerDigest earns 4
+  const noOwnerDigest = structuredClone(journal); delete noOwnerDigest.ownerDigest;
+  t("S60 template-digest caps reconciliation-and-reporting:2 at level 3 while owner-digest earns level 4",
+    grade(LENS, importJournal(noOwnerDigest).pack).lines.find((l) => l.id === "reconciliation-and-reporting:2")?.level === 3 &&
+    ownerGrade.lines.find((l) => l.id === "reconciliation-and-reporting:2")?.level === 4);
+  // S61: missing gitSha is refused cleanly, and agent advancing a NOT_WINNER claim stops import
+  const noSha = structuredClone(journal); delete noSha.gitSha;
+  let noShaErr = ""; try { importJournal(noSha); } catch (e) { noShaErr = e.message; }
+  const badAgent = structuredClone(journal);
+  badAgent.rows.find((r) => r.id === "y08").history = [{ to: "CLAIM_RECEIVED", role: "agent" }, { to: "IDENTITY_CHECKED", role: "agent" }];
+  let badAgentErr = ""; try { importJournal(badAgent); } catch (e) { badAgentErr = e.message; }
+  t("S61 missing gitSha is refused with a readable error and agent advancing a NOT_WINNER claim stops import",
+    /missing gitSha/.test(noShaErr) && /claim requires review/.test(badAgentErr), `${noShaErr} | ${badAgentErr}`);
+  // S62: optional requires (region, age, tax-form) holds missing verification until verified
+  const Lreq = newLedger(PROFILE);
+  addRow(Lreq, { id: "t1", kind: "contest", prizeKey: "award", winnerKey: "k1", requires: ["region", "age", "tax-form"] });
+  const reqMiss = checkClaim(Lreq, "t1", { claimantKey: "k1", subjectKey: "k1", verified: ["region", "age"] }, PROFILE);
+  Lreq.rows.get("t1").state = "CLAIM_RECEIVED";
+  const blockedReq = !apply(Lreq, { id: "t1", to: "IDENTITY_CHECKED", actor: agent }, { recordAuditViolations: true }).ok;
+  const reqOk = checkClaim(Lreq, "t1", { claimantKey: "k1", subjectKey: "k1", verified: ["region", "age", "tax-form"] }, PROFILE);
+  const allowedReq = apply(Lreq, { id: "t1", to: "IDENTITY_CHECKED", actor: agent }, { recordAuditViolations: true }).ok;
+  t("S62 optional requires flags MISSING_TAX_FORM and blocks agent advancement until verified",
+    reqMiss.includes("MISSING_TAX_FORM") && blockedReq && reqOk.length === 0 && allowedReq);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

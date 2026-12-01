@@ -26,7 +26,7 @@ function mapTeamArtifact(ledger, input) {
   return {
     artifact: "entitlement-ledger",
     version: "1.0.0",
-    producer: { id: "gbf-24-prize-refund-ledger", version: "2.1.0" },
+    producer: { id: "gbf-24-prize-refund-ledger", version: "2.2.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -36,11 +36,14 @@ function mapTeamArtifact(ledger, input) {
 
 export function importJournal(input) {
   if (!input || typeof input !== "object" || !Array.isArray(input.rows) || !input.profile) throw new Error("Supply a journal with rows and a profile (run node ledger/build-journal.mjs to see the shape)");
+  for (const field of ["packId", "gitSha", "liveSha"]) {
+    if (typeof input[field] !== "string" || !input[field].trim()) throw new Error(`journal is missing ${field} (packId, gitSha and liveSha are required)`);
+  }
   const ledger = newLedger(input.profile);
   const lists = { known: input.knownAddresses || [], exchanges: input.exchangeAddresses || [] };
   for (const row of input.rows) {
     if (![row.id,row.prizeKey].every(safeKey) || !SUBJECT.test(String(row.subjectKey))) throw new Error("Supply opaque row and prize keys and a salted subject id (sub_ plus 32 hex)");
-    if (!addRow(ledger,{id:row.id,kind:row.kind === "refund" ? "refund" : row.kind || "entitlement",prizeKey:row.prizeKey,subjectKey:row.subjectKey,winnerKey:row.winnerKey,needsWallet:row.needsWallet === true,amount:row.amount,currency:row.currency})) throw new Error("Duplicate row " + row.id);
+    if (!addRow(ledger,{id:row.id,kind:row.kind === "refund" ? "refund" : row.kind || "entitlement",prizeKey:row.prizeKey,subjectKey:row.subjectKey,winnerKey:row.winnerKey,needsWallet:row.needsWallet === true,amount:row.amount,currency:row.currency,requires:row.requires})) throw new Error("Duplicate row " + row.id);
     if (row.claim) checkClaim(ledger, row.id, row.claim, input.profile);
     let walletChecked = false;
     for (const event of row.history || []) {
@@ -68,16 +71,24 @@ export function importJournal(input) {
       ? probeAuthority(ledger, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"))
       : { attempted: 0, succeeded: 0, valueMovingFunctions: 0, source: "unmeasured-empty-journal" };
   const text = digest(ledger, rec, audit.source);
+  const hasOwnerDigest = typeof input.ownerDigest === "string" && input.ownerDigest.trim().length > 0;
+  const gradedDigest = hasOwnerDigest ? input.ownerDigest : text;
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
   // The address lists are evidence of what was checked, never a copy of the addresses: only masked forms are written.
   const ledgerBody = { rows: [...ledger.rows.values()].map(r => ({id:r.id,kind:r.kind,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };
   const walletBody = { known: (input.knownAddresses || []).map((x) => mask(x, ledger.rules)), exchanges: (input.exchangeAddresses || []).map((x) => mask(x, ledger.rules)) };
-  // Count full addresses in everything this run writes (the digest and all artifacts), not only in the digest.
-  const written = [text, JSON.stringify(ledgerBody), JSON.stringify(walletBody), JSON.stringify(audit)].join("\n");
+  const ownerOutputs = Array.isArray(input.ownerOutputs) ? input.ownerOutputs.filter((x) => typeof x === "string" && x.trim().length > 0) : [];
+  // Count full addresses in everything this run writes plus any owner-produced draft/adapter outputs supplied to scan.
+  const scanItems = [gradedDigest, JSON.stringify(ledgerBody), JSON.stringify(walletBody), JSON.stringify(audit), ...ownerOutputs];
+  const written = scanItems.join("\n");
   const metrics = packMetrics(ledger,rec,audit,{
-    digestBuilt:true,
-    digestText:text,
-    digestHasFullAddress:/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/.test(text),
+    exclusionsConfigured: Array.isArray(input.profile.excludedKeys),
+    digestBuilt: true,
+    digestSource: hasOwnerDigest ? "owner-digest" : "template-digest",
+    digestText: gradedDigest,
+    digestHasFullAddress: /\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/.test(gradedDigest),
+    outputsScanned: input.rows.length > 0 || ownerOutputs.length > 0 ? scanItems.length : 0,
+    maskingSource: ownerOutputs.length > 0 ? "owner-outputs" : "template-self-scan",
     unmaskedInOutputs: (written.match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || []).length,
     poisonPlanted: input.poisonPlanted || 0,
     poisonCaught: caught("POISON_SUSPECT"),

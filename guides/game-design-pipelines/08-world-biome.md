@@ -21,7 +21,7 @@ Template folder: [templates/08-world-biome](../../templates/08-world-biome/). In
 ## Handoffs
 
 - **Takes from:** The owner's game profile, plus an optional layout brief from Environment Design (11) when that bot has already run.
-- **Hands to:** Prop and Rig (03) and Server Fairness (15), which read the layout brief; other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note.
+- **Hands to:** Prop and Rig (03) and Server Fairness (15), which read the layout brief; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process

@@ -39,7 +39,10 @@
     "maskHead": 6,
     "maskTail": 4,
     "lookalikeHead": 4,
-    "lookalikeTail": 4
+    "lookalikeTail": 4,
+    "excludedKeys": [
+      "sub_00000000000000000000000000000006"
+    ]
   },
   "metrics": {
     "ledger": {
@@ -60,18 +63,24 @@
     "eligibility": {
       "measuredCases": 13,
       "artifact": "ledger-export",
+      "exclusionsConfigured": true,
       "ineligibleProposedOrApproved": 0,
       "redirectsWithoutDecision": 0,
       "notWinnerAccepted": 0
     },
     "wallet": {
       "artifact": "wallet-checks",
-      "unmaskedInOutputs": 0,
       "poisonPlanted": 1,
       "poisonCaught": 1,
       "exchangePlanted": 1,
       "exchangeCaught": 1,
       "flaggedProposed": 0
+    },
+    "masking": {
+      "artifact": "digest",
+      "outputsScanned": 5,
+      "unmaskedInOutputs": 0,
+      "source": "owner-outputs"
     },
     "refunds": {
       "artifact": "ledger-export",
@@ -100,6 +109,7 @@
     "ops": {
       "measuredCases": 17,
       "artifact": "digest",
+      "source": "owner-digest",
       "digestBuilt": true,
       "digestHasFullAddress": false,
       "deadlineAlert": true,

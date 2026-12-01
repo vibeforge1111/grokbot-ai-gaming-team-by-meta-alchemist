@@ -46,6 +46,14 @@
    ]
   },
   {
+   "id": "seed:2#empty-seed.pairSimilarities",
+   "line": "seed:2",
+   "expect": "U",
+   "set": {
+    "metrics.seed.pairSimilarities": []
+   }
+  },
+  {
    "id": "seed:2#empty-seed.measuredCases",
    "line": "seed:2",
    "expect": "U",
@@ -78,6 +86,19 @@
    "areas": [],
    "set": {
     "metrics.seed.distinctLayouts": 1
+   }
+  },
+  {
+   "id": "seed:2#neg4",
+   "line": "seed:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.seed.pairSimilarities": [
+     0.2,
+     0.92,
+     0.3
+    ]
    }
   },
   {
@@ -486,10 +507,56 @@
    "line": "seed:2"
   },
   {
+   "id": "seed:2#neg-similarity",
+   "expect": "U",
+   "set": {
+    "metrics.seed.pairSimilarities": [
+     -0.1,
+     0.2
+    ]
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#over-similarity",
+   "expect": "U",
+   "set": {
+    "metrics.seed.pairSimilarities": [
+     0.2,
+     1.1
+    ]
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#neg-max-similarity",
+   "expect": "U",
+   "set": {
+    "profile.maxLayoutSimilarity": -0.1
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#over-max-similarity",
+   "expect": "U",
+   "set": {
+    "profile.maxLayoutSimilarity": 1.1
+   },
+   "line": "seed:2"
+  },
+  {
    "id": "layout:1#neg-biome-gaps",
    "expect": "U",
    "set": {
     "metrics.layout.biomeGaps": -1
+   },
+   "line": "layout:1"
+  },
+  {
+   "id": "layout:1#neg-biome-gaps-max",
+   "expect": "U",
+   "set": {
+    "profile.biomeGapsMax": -1
    },
    "line": "layout:1"
   },

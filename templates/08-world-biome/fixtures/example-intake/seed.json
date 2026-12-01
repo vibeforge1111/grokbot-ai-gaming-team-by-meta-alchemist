@@ -4,6 +4,7 @@
   "heldOutRun": 1,
   "repeatedCount": 3,
   "distinctLayouts": 4,
+  "pairSimilarities": [0.18, 0.24, 0.31, 0.22, 0.27, 0.19],
   "mismatches": 0,
   "measuredCases": 4
 }

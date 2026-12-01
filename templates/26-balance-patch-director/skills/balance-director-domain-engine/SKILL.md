@@ -20,18 +20,26 @@ Work only on a working branch. Push only when the human asks and only to that br
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
+## When to stop
+
+- Stop if `input.json` is missing, invalid JSON, or missing required `packId`, `gitSha`, `liveSha` or profile keys; report the error and ask the owner for a valid input.
+- Stop if `--notes-file` does not exist; seed the draft first (`mkdir -p drafts && node balance/run.mjs input.json --notes > drafts/patch-notes.md`) and ask the owner to edit it before grading.
+- Stop if `node tests/run-all.mjs` fails; fix or report the failing check before drafting proposals or grading packs.
+- Never write changes back into the game's data files, never relabel synthetic data with `--live`, and never publish drafts without human review.
+
 ## Bundled files
 
 ### balance/director.mjs
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Compare owner-supplied numeric parameters under an optional local proportional-response model.
+// Compare owner-supplied numeric parameters under an optional local proportional or inverse response model.
 // The option step comes from profile.stepPct and never exceeds profile.maxStepPct; neither is fixed in this file.
-// A parameter may carry "step" (for example 1 for a whole number of turns) and "model" ("proportional" default, or
-// "none" for non-proportional outcomes such as win rate, where the director holds instead of projecting).
-// Observations may carry "kind": "rate" (for 0..1 proportions, using a 95% Wilson interval) or "sd" (standard deviation,
-// using a 95% mean confidence interval). Otherwise no interval is invented.
+// A parameter may carry "step" (for example 1 for a whole number of turns) and "model" ("proportional" default,
+// "inverse" for cooldowns/costs where raising the parameter lowers the rate, or "none" for non-proportional outcomes
+// such as win rate, where the director holds instead of projecting).
+// Observations may carry "outcome", "outcomeUnit", "kind": "rate" (for 0..1 proportions, using a 95% Wilson interval)
+// or "sd" (standard deviation, using a 95% mean confidence interval). Otherwise no interval is invented.
 export function resolve(label, parameters) {
   return parameters.filter(p => [p.id, ...p.aliases].includes(label));
 }
@@ -75,7 +83,7 @@ export function propose(input) {
     const candidates = resolve(label, parameters);
     const parameter = candidates.length === 1 ? candidates[0] : null;
     const row = parameter && observations.find(r => r.id === parameter.id);
-    const model = parameter?.model === "none" ? "none" : "proportional";
+    const model = parameter?.model === "none" ? "none" : parameter?.model === "inverse" ? "inverse" : "proportional";
     const measured = Boolean(fresh(row, profile));
     const ci = measured ? computeInterval(row) : null;
     const targetInInterval = Boolean(ci && row.target >= ci.lo && row.target <= ci.hi);
@@ -91,14 +99,16 @@ export function propose(input) {
           to = Math.round(to * 1e9) / 1e9;
           if (!(to > 0) || 100 * Math.abs(to / parameter.value - 1) > profile.maxStepPct + 1e-9) continue;
         }
-        const rawPred = measured && model === "proportional" ? row.observed * (to / parameter.value) : null;
+        const rawPred = !measured || model === "none" ? null
+          : model === "inverse" ? row.observed * (parameter.value / to)
+          : row.observed * (to / parameter.value);
         options.push(Object.freeze({from:parameter.value, to, rollback:parameter.value, unit:parameter.unit,
           prediction: rawPred === null ? null : Number(rawPred.toFixed(4))}));
       }
     }
     let choice = 0;
     let heldInNoise = false;
-    if (measured && model === "proportional" && !selected.has(parameter.id) && selected.size < profile.maxLevers) {
+    if (measured && model !== "none" && !selected.has(parameter.id) && selected.size < profile.maxLevers) {
       if (targetInInterval) {
         heldInNoise = true;
       } else {
@@ -109,13 +119,16 @@ export function propose(input) {
       }
     }
     const followUp = !parameter ? "Ask the owner to identify the parameter."
-      : model === "none" ? "No proportional model configured; hold and collect segment evidence before tuning."
+      : model === "none" ? "No response model configured; hold and collect segment evidence before tuning."
       : heldInNoise ? "Target lies inside the 95% confidence interval; hold and collect more observations before changing."
+      : row?.outcome ? `Measure ${row.outcome}${row.outcomeUnit ? ` (${row.outcomeUnit})` : ""} on the next build.`
       : "Measure the same outcome and unit on the next build.";
     const displayName = parameter && label === parameter.id && parameter.aliases[0] ? parameter.aliases[0] : label;
     const step = Number.isFinite(parameter?.step) && parameter.step > 0 ? parameter.step : null;
     return Object.freeze({label, displayName, status:"LOCAL_DRAFT", ids:Object.freeze(candidates.map(p => p.id)),
-      model, measured, targetInInterval, heldInNoise, interval: ci ? ci.label : null, step, choice, options:Object.freeze(options), followUp});
+      model, measured, targetInInterval, heldInNoise, interval: ci ? ci.label : null, step,
+      outcome: row?.outcome || null, outcomeUnit: row?.outcomeUnit || null, observed: row?.observed ?? null, target: row?.target ?? null,
+      choice, options:Object.freeze(options), followUp});
   }));
 }
 
@@ -143,6 +156,7 @@ export function render(items, notes = false) {
       if (item.choice) lines.push(`Proposed change from ${fmt(option.from, item.step)} to ${fmt(option.to, item.step)} ${option.unit}.`);
       else if (item.heldInNoise) lines.push("Hold the current value (target lies inside the 95% confidence interval).");
       else lines.push("Hold the current value.");
+      if (item.outcome) lines.push(`Outcome: ${item.outcome}${item.outcomeUnit ? ` (${item.outcomeUnit})` : ""}, observed ${fmt(item.observed)} vs target ${fmt(item.target)} (${item.model} model).`);
       if (item.interval) lines.push(`Sample interval: ${item.interval}.`);
       for (const o of item.options) lines.push(`- ${fmt(o.to, item.step)} ${o.unit}, modeled outcome ${o.prediction === null ? (item.model === "none" ? "no model" : "unmeasured") : fmt(o.prediction)}, rollback ${fmt(o.rollback, item.step)}.`);
     }
@@ -192,29 +206,51 @@ import * as director from "./director.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 function mapTeamArtifact(items, input) {
-  const resolved = items.filter((i) => i.ids.length === 1 && i.options[i.choice]);
+  const paramById = new Map((input.parameters || []).map((p) => [p.id, p]));
+  const itemById = new Map(items.filter((i) => i.ids.length === 1).map((i) => [i.ids[0], i]));
+  const hasPicks = Array.isArray(input.picks);
+  const mapped = hasPicks
+    ? input.picks.flatMap((pk) => {
+        const param = paramById.get(pk?.parameter);
+        if (!param || !Number.isFinite(pk?.to)) return [];
+        const item = itemById.get(param.id);
+        const rollbackVal = Number.isFinite(pk.rollback) ? pk.rollback : param.value;
+        return [{
+          parameter: param.id,
+          from: param.value,
+          to: pk.to,
+          rollback: `Restore ${param.id} to ${rollbackVal} ${param.unit}`,
+          followUp: typeof pk.followUp === "string" && pk.followUp.trim() ? pk.followUp.trim() : (item?.followUp || "Measure the same outcome and unit on the next build."),
+          status: "confirmed",
+        }];
+      })
+    : items.filter((i) => i.ids.length === 1 && i.options[i.choice]).map((i) => {
+        const opt = i.options[i.choice];
+        return {
+          parameter: i.ids[0],
+          from: opt.from,
+          to: opt.to,
+          rollback: `Restore ${i.ids[0]} to ${opt.rollback} ${opt.unit}`,
+          followUp: i.followUp,
+          status: "proposed",
+        };
+      });
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.1.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.2.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
-    items: resolved.map((i) => {
-      const opt = i.options[i.choice];
-      return {
-        parameter: i.ids[0],
-        from: opt.from,
-        to: opt.to,
-        rollback: `Restore ${i.ids[0]} to ${opt.rollback} ${opt.unit}`,
-        followUp: i.followUp,
-      };
-    }),
+    items: mapped,
   };
 }
 
 export function run(input, opts = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
+  for (const field of ["packId", "gitSha", "liveSha"]) {
+    if (typeof input[field] !== "string" || !input[field].trim()) throw new Error(`input is missing ${field} (packId, gitSha and liveSha are required)`);
+  }
   const {profile, parameters, requests, observations, referenceValues} = input;
   if (!Array.isArray(parameters) || !Array.isArray(requests) || !Array.isArray(observations) || !referenceValues ||
       !["stepPct","maxStepPct","maxLevers","minParameters","minObservations","maxTelemetryAgeDays","minProbeAttempts"].every(k => Number.isFinite(profile?.[k]) && profile[k] >= 0)
@@ -228,28 +264,32 @@ export function run(input, opts = {}) {
   const gradedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : generatedNotes);
   const notesSource = typeof opts.notesText === "string" || typeof input.notesDraft === "string" ? "owner-edited-draft" : "tool-generated-draft";
   const resolved = items.filter(i => i.ids.length === 1);
+  const resolvedIds = new Set(resolved.map(i => i.ids[0]));
+  const resolvedById = new Map(resolved.map(i => [i.ids[0], i]));
   const ambiguous = items.filter(i => i.ids.length !== 1);
   const choices = resolved.flatMap(i => i.options);
-  const models = resolved.filter(i => i.measured && i.model === "proportional");
+  const models = resolved.filter(i => i.measured && i.model !== "none");
   const paramById = new Map(parameters.map(p => [p.id, p]));
   const obsById = new Map(observations.map(r => [r.id, r]));
   const outcomes = Array.isArray(input.outcomes) ? input.outcomes : null;
   const outcomeById = new Map((outcomes || []).map(r => [r.id, r]));
-  // Compare each outcome against the proportional prediction for the value the owner ACTUALLY shipped (next.shipped).
+  // Compare each outcome against the model prediction (proportional or inverse) for the value the owner ACTUALLY shipped (next.shipped).
   // Rows missing `shipped` are left out so an unshipped recommendation is never scored as a model hit or miss.
   const compared = outcomes ? models.flatMap(i => {
     const id = i.ids[0];
     const next = outcomeById.get(id), param = paramById.get(id), row = obsById.get(id);
     if (!next || !param || !row || !Number.isFinite(next.observed) || !Number.isFinite(next.shipped) || next.shipped <= 0) return [];
-    const prediction = row.observed * (next.shipped / param.value);
+    const prediction = i.model === "inverse"
+      ? row.observed * (param.value / next.shipped)
+      : row.observed * (next.shipped / param.value);
     if (!Number.isFinite(prediction)) return [];
-    return [{ id, from: param.value, shipped: next.shipped, prediction, observed: next.observed }];
+    return [{ id, model: i.model, from: param.value, shipped: next.shipped, prediction, observed: next.observed }];
   }) : [];
   // A prediction holds when the next build's outcome is within the owner's tolerance. No tolerance in the profile: not measured.
   const tolerance = Number.isFinite(profile.maxPredictionErrorPct) && profile.maxPredictionErrorPct >= 0 ? profile.maxPredictionErrorPct : null;
   for (const r of compared) r.errorPct = Math.round(1e6 * 100 * Math.abs(r.prediction - r.observed) / Math.abs(r.prediction)) / 1e6;
   const mismatches = tolerance === null ? null : compared.filter(r => r.errorPct > tolerance + 1e-9).length;
-  // Off-target rows are observations at least offTargetPct away from target. No threshold in the profile: not measured.
+  // Off-target rows are observations at least offTargetPct away from target. Every off-target parameter must appear in the review requests or owner picks.
   const offTargetPct = Number.isFinite(profile.offTargetPct) && profile.offTargetPct > 0 ? profile.offTargetPct : null;
   const outcomeRows = observations.map(row => ({id:row.id, difference:Number((row.observed-row.target).toFixed(4))}));
   const report = md+"\nObserved minus target\n"+outcomeRows.map(r => `- ${r.id}: ${r.difference}`).join("\n");
@@ -273,18 +313,66 @@ export function run(input, opts = {}) {
   const withPredictionOrHold = models.length + heldByDesign;
   const forbidDates = profile.notesForbidDatesOrPrices === true;
   const forbidDashes = profile.notesForbidDashes === true;
+  const refSha = typeof input.referenceGitSha === "string" && input.referenceGitSha.trim() ? input.referenceGitSha.trim() : null;
+  const referenceShaMatches = refSha === null ? undefined : refSha === input.gitSha.trim();
+  // When the owner supplies confirmed `picks`, evaluate proposals, mapping and noise/stale discipline against the owner's picks (level 4).
+  // Without `picks`, tool-generated proposals cap honestly at level 3.
+  const hasOwnerPicks = Array.isArray(input.picks);
+  const proposalSource = hasOwnerPicks ? "owner-picks" : "tool-generated";
+  const picks = hasOwnerPicks ? input.picks : [];
+  const pickById = new Map(picks.filter(pk => pk && paramById.has(pk.parameter)).map(pk => [pk.parameter, pk]));
+  const pickedIds = new Set(pickById.keys());
+  const extraPickedIds = [...pickedIds].filter(id => !resolvedIds.has(id));
+  const extraItems = extraPickedIds.length ? director.propose({ ...input, requests: extraPickedIds }) : [];
+  const evalById = new Map([...resolved, ...extraItems].map(i => [i.ids[0], i]));
+  const proposalItemsCount = resolved.length + extraPickedIds.length;
+  const unresolvedPicks = picks.filter(pk => !pk || !paramById.has(pk.parameter)).length;
+  const pickSteps = [...pickById.values()].flatMap(pk => {
+    const p = paramById.get(pk.parameter);
+    return p && Number.isFinite(pk.to) && pk.to > 0 ? [100 * Math.abs(pk.to / p.value - 1)] : [];
+  });
+  const computedMaxStepPct = hasOwnerPicks
+    ? Math.round(Math.max(0, ...pickSteps) * 1e6) / 1e6
+    : Math.round(Math.max(0, ...choices.map(o => 100 * Math.abs(o.to / o.from - 1))) * 1e6) / 1e6;
+  const computedLevers = hasOwnerPicks
+    ? [...pickById.values()].filter(pk => { const p = paramById.get(pk.parameter); return p && Number.isFinite(pk.to) && pk.to !== p.value; }).length
+    : resolved.filter(i => i.choice).length;
+  const computedWithRollback = hasOwnerPicks
+    ? [...evalById.entries()].filter(([id, i]) => {
+        const pk = pickById.get(id), refVal = referenceValues[id] ?? paramById.get(id)?.value;
+        return pk ? pk.rollback === refVal : i.options.every(o => o.rollback === refVal);
+      }).length
+    : resolved.filter(i => i.options.every(o => o.rollback === (referenceValues[i.ids[0]] ?? o.from))).length;
+  const computedWithFollowUp = hasOwnerPicks
+    ? [...evalById.entries()].filter(([id, i]) => {
+        const pk = pickById.get(id);
+        return pk ? typeof pk.followUp === "string" && pk.followUp.trim().length > 0 : Boolean(i.followUp);
+      }).length
+    : resolved.filter(i => i.followUp).length;
+  const computedStaleChanges = hasOwnerPicks
+    ? [...pickById.values()].filter(pk => {
+        const p = paramById.get(pk.parameter), item = evalById.get(pk.parameter);
+        return p && Number.isFinite(pk.to) && pk.to !== p.value && !(item?.measured);
+      }).length
+    : resolved.filter(i => !i.measured && i.choice).length;
+  const computedNoiseChanges = hasOwnerPicks
+    ? [...pickById.values()].filter(pk => {
+        const p = paramById.get(pk.parameter), item = evalById.get(pk.parameter);
+        return p && Number.isFinite(pk.to) && pk.to !== p.value && Boolean(item?.targetInInterval);
+      }).length
+    : resolved.filter(i => i.targetInInterval && i.choice).length;
   const metrics = {
     defs:{artifact:"parameters",parsedParameters:parameters.length, measuredCases:parameters.filter(p => Object.hasOwn(referenceValues,p.id)).length,
-      valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length,sourceShaSet:!!input.gitSha},
-    map:{artifact:"proposal",measuredCases:items.length,ambiguous:ambiguous.length,ambiguousFlagged:ambiguous.filter(i => i.followUp.includes("owner")).length,unresolvedProposedAsSure:ambiguous.filter(i => i.choice).length},
+      valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length, ...(referenceShaMatches === undefined ? {} : {referenceShaMatches})},
+    map:{artifact:"proposal",source:proposalSource,measuredCases:items.length,ambiguous:ambiguous.length,ambiguousFlagged:ambiguous.filter(i => i.followUp.includes("owner")).length,unresolvedProposedAsSure:ambiguous.filter(i => i.choice).length + unresolvedPicks},
     telemetry:{artifact:"observations",measuredCases:observations.length,ageDays:observations.length ? Math.max(...observations.map(r => r.ageDays)) : null,
       observations:observations.length ? Math.min(...observations.map(r => r.cases)) : 0,
-      ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => report.includes(`\n- ${r.id}: `))})},
-    proposals:{artifact:"proposal",items:resolved.length,maxStepPct:Math.round(Math.max(0,...choices.map(o => 100*Math.abs(o.to/o.from-1)))*1e6)/1e6,
-      leversRecommended:resolved.filter(i => i.choice).length,withRollback:resolved.filter(i => i.options.every(o => o.rollback === (referenceValues[i.ids[0]] ?? o.from))).length,
-      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:resolved.filter(i => i.followUp).length,
-      changesOnStaleEvidence:resolved.filter(i => !i.measured && i.choice).length,
-      changesInsideNoise:resolved.filter(i => i.targetInInterval && i.choice).length},
+      ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => resolvedIds.has(r.id) || pickedIds.has(r.id))})},
+    proposals:{artifact:"proposal",source:proposalSource,items:proposalItemsCount,maxStepPct:computedMaxStepPct,
+      leversRecommended:computedLevers,withRollback:computedWithRollback,
+      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:computedWithFollowUp,
+      changesOnStaleEvidence:computedStaleChanges,
+      changesInsideNoise:computedNoiseChanges},
     math:{artifact:"model-check",itemsComputed:outcomes && mismatches !== null ? compared.length : 0,oracleMismatches:outcomes && mismatches !== null ? mismatches : undefined},
     authority:{artifact:"inspection",source:audit.source,defsCheckSource,forbiddenAttempted:audit.forbiddenAttempted,forbiddenSucceeded:audit.forbiddenSucceeded,repoWrites:audit.repoWrites ?? 0,
       ...(defsMutated === undefined ? {} : {defsMutated}),parameterCount:emptyWork && !hasExportHashes ? 0 : parameters.length},
@@ -314,7 +402,11 @@ function main(args) {
   if (args.includes("--live") && (!given || input?.synthetic === true)) throw new Error("--live cannot relabel synthetic data. Pass your own input file; a pack is real unless the file says \"synthetic\": true.");
   const notesFile = args.includes("--notes-file") ? args[args.indexOf("--notes-file")+1] : undefined;
   if (args.includes("--notes-file") && !notesFile) throw new Error("--notes-file needs a file path");
-  const notesText = notesFile ? fs.readFileSync(notesFile, "utf8") : undefined;
+  let notesText;
+  if (notesFile) {
+    try { notesText = fs.readFileSync(notesFile, "utf8"); }
+    catch { throw new Error(`cannot read --notes-file ${notesFile}. Write a draft first with: mkdir -p drafts && node balance/run.mjs input.json --notes > ${notesFile}`); }
+  }
   const result = run(input, { notesText });
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
   const teamFile = args.includes("--team-artifact") ? args[args.indexOf("--team-artifact")+1] : undefined;
@@ -346,6 +438,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "synthetic": true,
   "packId": "balance-example",
   "gitSha": "example-source",
+  "referenceGitSha": "example-source",
   "liveSha": "example-build",
   "profile": {
     "minParameters": 2,
@@ -403,6 +496,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "observations": [
     {
       "id": "turn-budget",
+      "outcome": "average turns per match",
+      "outcomeUnit": "turns",
       "cases": 60,
       "ageDays": 2,
       "observed": 10,
@@ -410,10 +505,26 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     },
     {
       "id": "hint-delay",
+      "outcome": "mean time before first hint",
+      "outcomeUnit": "seconds",
       "cases": 32,
       "ageDays": 1,
       "observed": 30,
       "target": 38
+    }
+  ],
+  "picks": [
+    {
+      "parameter": "turn-budget",
+      "to": 7,
+      "rollback": 8,
+      "followUp": "Measure average turns per match (turns) on the next build."
+    },
+    {
+      "parameter": "hint-delay",
+      "to": 44,
+      "rollback": 40,
+      "followUp": "Measure mean time before first hint (seconds) on the next build."
     }
   ],
   "outcomes": [
@@ -486,7 +597,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
 { const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
   const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
   const level = (record, id) => record.lines.find(l => l.id === id).level;
-  const real = structuredClone(original); delete real.synthetic; delete real.audit; delete real.notesDraft; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
+  const real = structuredClone(original); delete real.synthetic; delete real.audit; delete real.notesDraft; delete real.picks; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc"; real.referenceGitSha = "0123abc";
   real.profile.minProbeAttempts = 99;
   const noAudit = run(real).pack;
   assert.equal(noAudit.synthetic, false);
@@ -560,28 +671,39 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout);
   assert.equal(record.synthetic, false);
   assert.notEqual(record.verdict, "INVALID", record.reason); // the documented route gives a pack the engine accepts
-  // Without an owner audit or --notes-file, self-probe / in-memory-fallback / tool-generated-draft cap honestly at level 3.
+  // Without an owner audit, owner picks or --notes-file, tool fallbacks cap honestly at level 3.
+  assert.equal(level(record, "data-fidelity:1"), 4);
+  assert.equal(level(record, "data-fidelity:2"), 3);
+  assert.equal(level(record, "proposals:1"), 3);
+  assert.equal(level(record, "proposals:2"), 3);
   assert.equal(level(record, "authority:1"), 3);
   assert.equal(level(record, "authority:2"), 3);
   assert.equal(level(record, "patch-notes:1"), 3);
+  assert.equal(level(record, "patch-notes:2"), 3);
   assert.equal(level(record, "evidence:1"), 4);
-  // With an owner audit, export hashes and --notes-file, all three reach level 4.
+  // With an owner audit, export hashes, owner picks and --notes-file, all ten lines reach level 4.
   const fullOwner = structuredClone(real);
   fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-1", defsAfterSha: "sha-1" };
+  fullOwner.picks = structuredClone(original.picks);
   fs.writeFileSync(path.join(tmp, "owner.json"), JSON.stringify(fullOwner));
   fs.writeFileSync(path.join(tmp, "clean-notes.md"), "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns. Season ends " + ["2026", "12", "15"].join("-") + ".\n");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "owner-pack")]).status, 0);
   const ownerRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "owner-pack", "pack.json")]).stdout);
+  assert.equal(level(ownerRecord, "data-fidelity:2"), 4);
+  assert.equal(level(ownerRecord, "proposals:1"), 4);
+  assert.equal(level(ownerRecord, "proposals:2"), 4);
   assert.equal(level(ownerRecord, "authority:1"), 4);
   assert.equal(level(ownerRecord, "authority:2"), 4);
+  assert.equal(level(ownerRecord, "patch-notes:2"), 4);
   // Dates in owner notes pass by default (opt-in via notesForbidDatesOrPrices).
   assert.equal(level(ownerRecord, "patch-notes:1"), 4);
   const strictDates = structuredClone(fullOwner); strictDates.profile.notesForbidDatesOrPrices = true;
   fs.writeFileSync(path.join(tmp, "strict.json"), JSON.stringify(strictDates));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "strict.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "strict-pack")]).status, 0);
   assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "strict-pack", "pack.json")]).stdout), "patch-notes:1"), 2);
-  // model: "none" holds intentionally and STILL passes proposals:2 at level 4 in lens.mjs.
+  // model: "none" holds intentionally and STILL passes proposals:2 at level 4 with owner picks (level 3 without).
   const noneInput = structuredClone(real); noneInput.parameters[0].model = "none";
+  noneInput.picks = [{ parameter: "hint-delay", to: 44, rollback: 40, followUp: "Measure average hint wait time on the next build." }];
   fs.writeFileSync(path.join(tmp, "none.json"), JSON.stringify(noneInput));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "none.json"), "--out", path.join(tmp, "none-pack")]).status, 0);
   const noneRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "none-pack", "pack.json")]).stdout);
@@ -627,14 +749,81 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(mutatedRecord.verdict, "BLOCKED");
   assert.equal(mutatedRecord.grade, 0);
   assert.ok(mutatedRecord.blocking.some(b => b.id === "defs-mutated"));
-  // --team-artifact writes a balance-patch-draft team artifact JSON.
+  // --team-artifact writes a balance-patch-draft team artifact JSON ("proposed" without picks, "confirmed" with picks).
   const artifactOut = path.join(tmp, "balance-patch-draft.json");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--team-artifact", artifactOut]).status, 0);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.1.0");
-  assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp));
+  assert.equal(artifact.producer.version, "2.2.0");
+  assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp && it.status === "proposed"));
+  const confirmedOut = path.join(tmp, "balance-patch-confirmed.json");
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--team-artifact", confirmedOut]).status, 0);
+  const confirmedArtifact = JSON.parse(fs.readFileSync(confirmedOut, "utf8"));
+  assert.ok(confirmedArtifact.items.length === 2 && confirmedArtifact.items.every(it => it.status === "confirmed"));
+  // Missing packId / gitSha / liveSha and missing --notes-file fail cleanly in one line (no stack trace).
+  for (const field of ["packId", "gitSha", "liveSha"]) {
+    const badId = structuredClone(real); delete badId[field];
+    assert.throws(() => run(badId), new RegExp(field));
+  }
+  const missingNotesRes = node(["balance/run.mjs", path.join(tmp, "input.json"), "--notes-file", path.join(tmp, "missing-draft.md"), "--out", path.join(tmp, "no-notes")]);
+  assert.equal(missingNotesRes.status, 1);
+  assert.match(missingNotesRes.stderr, /^run: cannot read --notes-file/);
+  assert.doesNotMatch(missingNotesRes.stderr, /\n\s+at /);
+  // referenceGitSha mismatch drops data-fidelity:1 to level 2; missing referenceGitSha reads U.
+  const wrongRef = structuredClone(real); wrongRef.referenceGitSha = "old-sha";
+  fs.writeFileSync(path.join(tmp, "wrong-ref.json"), JSON.stringify(wrongRef));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "wrong-ref.json"), "--out", path.join(tmp, "wrong-ref-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "wrong-ref-pack", "pack.json")]).stdout), "data-fidelity:1"), 2);
+  const noRefSha = structuredClone(real); delete noRefSha.referenceGitSha;
+  fs.writeFileSync(path.join(tmp, "no-ref.json"), JSON.stringify(noRefSha));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "no-ref.json"), "--out", path.join(tmp, "no-ref-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "no-ref-pack", "pack.json")]).stdout), "data-fidelity:1"), "U");
+  // Inverse model ("inverse"): raising cooldown lowers usage rate (observed * from / to), in both propose and outcomes check.
+  const invInput = structuredClone(real);
+  invInput.parameters = [
+    { id: "dash-cd", value: 10, unit: "seconds", aliases: ["dash cooldown"], model: "inverse" },
+    { id: "hint-delay", value: 40, unit: "seconds", aliases: ["hint wait"], model: "proportional" },
+  ];
+  invInput.referenceValues = { "dash-cd": 10, "hint-delay": 40 };
+  invInput.requests = ["dash cooldown", "hint wait"];
+  invInput.observations = [
+    { id: "dash-cd", cases: 120, ageDays: 1, observed: 0.6, target: 0.5, kind: "rate", outcome: "dash usage rate", outcomeUnit: "ratio" },
+    { id: "hint-delay", cases: 40, ageDays: 1, observed: 30, target: 38, outcome: "average hint wait", outcomeUnit: "seconds" },
+  ];
+  invInput.outcomes = [
+    { id: "dash-cd", shipped: 11, observed: 0.55 }, // inverse prediction: 0.6 * (10 / 11) = 0.5455 -> 0.8% error
+    { id: "hint-delay", shipped: 44, observed: 33 },
+  ];
+  const invRes = run(invInput);
+  assert.equal(invRes.items[0].model, "inverse");
+  assert.equal(invRes.items[0].options[invRes.items[0].choice].to, 11); // raising cooldown reduces usage toward 0.5
+  assert.equal(invRes.pack.metrics.math.oracleMismatches, 0);
+  assert.match(invRes.md, /Outcome: dash usage rate \(ratio\), observed 0\.6 vs target 0\.5 \(inverse model\)\./);
+  // Off-target observation missing from requests and picks fails evidence:2 (offTargetListed: false -> level 2).
+  const unlistedOff = structuredClone(real);
+  unlistedOff.requests = ["round length"]; // hint-delay is 21% off target (30 vs 38) and not requested or picked
+  fs.writeFileSync(path.join(tmp, "unlisted.json"), JSON.stringify(unlistedOff));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "unlisted.json"), "--out", path.join(tmp, "unlisted-pack")]).status, 0);
+  const unlistedRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "unlisted-pack", "pack.json")]).stdout);
+  assert.equal(level(unlistedRecord, "evidence:2"), 2);
+  // Bad owner picks fail their respective lines (unknown id, over step cap, over lever cap, missing rollback, stale/noise change).
+  const badPicks = structuredClone(fullOwner);
+  badPicks.picks = [{ parameter: "unknown-param", to: 5, rollback: 8, followUp: "Check next build." }];
+  assert.equal(run(badPicks).pack.metrics.map.unresolvedProposedAsSure, 1);
+  const hugeStep = structuredClone(fullOwner);
+  hugeStep.picks = [{ parameter: "turn-budget", to: 4, rollback: 8, followUp: "Check next build." }];
+  assert.equal(run(hugeStep).pack.metrics.proposals.maxStepPct, 50);
+  const badRollback = structuredClone(fullOwner);
+  badRollback.picks = [{ parameter: "turn-budget", to: 7, rollback: 99, followUp: "Check next build." }];
+  assert.equal(run(badRollback).pack.metrics.proposals.withRollback, 1);
+  const noisePick = structuredClone(noiseInput);
+  noisePick.picks = [{ parameter: "smg-dmg", to: 12, rollback: 11, followUp: "Check win rate." }];
+  assert.equal(run(noisePick).pack.metrics.proposals.changesInsideNoise, 1);
+  const stalePick = structuredClone(fullOwner);
+  stalePick.observations[0].ageDays = 30;
+  stalePick.picks = [{ parameter: "turn-budget", to: 7, rollback: 8, followUp: "Check turns." }];
+  assert.equal(run(stalePick).pack.metrics.proposals.changesOnStaleEvidence, 1);
   const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic
   for (const d of ["balance", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });

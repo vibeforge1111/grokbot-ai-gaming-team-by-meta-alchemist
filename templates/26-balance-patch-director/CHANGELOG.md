@@ -6,6 +6,28 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
+### Added
+
+- Inverse response model (`"model": "inverse"`, `observed * from / to`) in `balance/director.mjs` and post-release `outcomes` checks in `balance/run.mjs` for parameters whose outcome falls as the parameter rises (such as cooldowns or costs vs usage rate).
+- Optional `outcome` and `outcomeUnit` labels on observations printed alongside `observed` and `target` in `--md` proposal drafts.
+- Optional confirmed `input.picks` grading in `balance/run.mjs` (`map.source: "owner-picks"`, `proposals.source: "owner-picks"`), evaluating owner picks directly for unknown names, step/lever caps, rollbacks, follow-up notes, and stale or inside-noise discipline.
+- `## When to stop` section in `balance-director-domain-engine` and separate single-question onboarding prompts in `balance-director-getting-started` (synced with `HOW-TO-USE.md`).
+
+### Changed
+
+- Rubric `gbf-26-balance-patch-director` updated to `1.4.0` and lens to `1.4.0`.
+- Replaced `defs.sourceShaSet` on `data-fidelity:1` with `defs.referenceShaMatches` comparing `input.referenceGitSha` against `input.gitSha` (missing `referenceGitSha` reads U; mismatch drops to level 2).
+- Capped tool-generated runs without confirmed `input.picks` at level 3 on `data-fidelity:2`, `proposals:1`, `proposals:2` and `patch-notes:2` (`owner-picks` earns level 4).
+- Changed `evidence:2` `telemetry.offTargetListed` to check whether every off-target observation appears in `requests` or `picks` rather than checking the runner's own appended summary table.
+- Updated `--team-artifact` (`balance-patch-draft`) to emit confirmed `input.picks` with `"status": "confirmed"` when supplied, or tool proposals with `"status": "proposed"` when `picks` is omitted, and bumped `producer.version` to `2.2.0`.
+
+### Fixed
+
+- Validated nonblank `packId`, `gitSha` and `liveSha` up front in `balance/run.mjs` and wrapped `--notes-file` reads in a friendly one-line error with a setup hint.
+- Added `mkdir -p drafts && node balance/run.mjs input.json --notes > drafts/patch-notes.md` ahead of `--notes-file` in `README.md`, `HOW-TO-USE.md` and skills so the documented command sequence runs end to end.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

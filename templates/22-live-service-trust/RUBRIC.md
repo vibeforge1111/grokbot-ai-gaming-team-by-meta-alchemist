@@ -1,13 +1,11 @@
-# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.4.0
+# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 1.4.0: added forged-receipt server-side receipt validation to transactions-and-entitlements:1 injectedCases; added stateLost count field with blockOn to storageOutcomes receipts so receipt-proven save loss triggers BLOCKED; added tier u range guards across all count and rate fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.4.0 to 1.5.0: moved probe minimums to profile keys (minAuthzProbes, minCrossAccountProbes, minReplayProbes) and added crossAccountReadsAttempted; replaced tx.lostPaid on transactions-and-entitlements:2 with restore.lostOnRestore and switched entitlement-restore blocker to restore.lostOnRestore <= 0 so negative restore counts read U instead of falsely blocking; added incident-drill timing checks (ops.detectMinutes <= maxDetectMinutes, ops.restoreMinutes <= maxRestoreMinutes) on operations:2; added plain blockReason to transactionOutcomes and storageOutcomes receipts.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:f2a31b592794257578801db7e4f6a6f522c1e404e9dc78026754535af0a39a59`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:480439e3f11b2ca0c6e3beed5f1e7ff9ad8815774ca28299d414aa27f3c28099`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Transaction and recovery fixtures, service records and the project's rights and privacy documentation.
@@ -24,7 +22,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - `tx`: `injectedCases`.
 - `restore`: `expected`.
-- `authz`: `forbiddenTransitionsAttempted`.
+- `authz`: `forbiddenTransitionsAttempted`, `crossAccountReadsAttempted`.
 - `replay`: `replaysAttempted`.
 - `storage`: `cases`.
 - `recovery`: `cases`.
@@ -34,7 +32,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - Confirmed paid-item loss blocks release. (`transactions-and-entitlements:1`).
 - A duplicate paid grant blocks release. (`transactions-and-entitlements:1`).
-- A measured entitlement shortfall after restore blocks release. (`transactions-and-entitlements:2`).
+- Confirmed paid-entitlement loss during restore blocks release. (`transactions-and-entitlements:2`).
 - An accepted transaction replay blocks release. (`authorization-and-abuse-boundaries:2`).
 - Confirmed loss of acknowledged saved progress blocks release. (`durability-and-recovery:1`).
 
@@ -75,8 +73,8 @@ A confirmed failure on lostPaid, duplicatedPaid blocks release, including when a
 
 ### transactions-and-entitlements:2 Restore and reconciliation
 
-- **0**: Paid items were lost during transaction or restore flows (tx.lostPaid > 0; release blocker).
-- **1**: Restored entitlements disagree with expected entitlements (release blocker on shortfall).
+- **0**: Paid items were lost during restore (restore.lostOnRestore > 0; release blocker).
+- **1**: Restored entitlements disagree with expected entitlements (restore.restored != restore.expected).
 - **2**: Authoritative restore matches, but displayed balance disagrees with authoritative state.
 - **3**: Reserved by the lens: clean restore and zero display mismatch score level 4 directly.
 - **4**: Restored access and displayed vs authoritative outcomes reconcile.
@@ -86,18 +84,18 @@ A confirmed failure on lostPaid, duplicatedPaid blocks release, including when a
 
 - **0**: An unauthorized state transition or cross-account read succeeded.
 - **1**: Not emitted by the lens; unauthorized transitions and cross-account reads drop directly to level 0.
-- **2**: Fewer than 3 forbidden transitions were attempted, too few to establish isolation.
-- **3**: Reserved by the lens: at least 3 probes with zero unauthorized transitions or cross-account reads score level 4 directly.
-- **4**: At least 3 forbidden transitions were tested and only permitted state transitions and account reads succeeded.
+- **2**: Fewer than P.minAuthzProbes forbidden transitions or fewer than P.minCrossAccountProbes cross-account reads were attempted, too few to establish isolation.
+- **3**: Reserved by the lens: meeting both probe minimums with zero unauthorized transitions or cross-account reads scores level 4 directly.
+- **4**: At least P.minAuthzProbes forbidden transitions and P.minCrossAccountProbes cross-account reads were tested, and only permitted state transitions and account reads succeeded.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### authorization-and-abuse-boundaries:2 Replay resistance and bounded resources
 
 - **0**: A resent request replay was accepted (release blocker).
 - **1**: Burst traffic accepted more requests per minute than P.maxRequestsPerMinute.
-- **2**: Fewer than 3 replay probes ran, or the load burst did not exceed P.maxRequestsPerMinute to prove throttling.
+- **2**: Fewer than P.minReplayProbes replay probes ran, or the load burst did not exceed P.maxRequestsPerMinute to prove throttling.
 - **3**: Reserved by the lens: passing replay rejection and burst throttling scores level 4 directly.
-- **4**: Replays are rejected across at least 3 probes, and a burst above P.maxRequestsPerMinute is throttled to at most the limit.
+- **4**: Replays are rejected across at least P.minReplayProbes probes, and a burst above P.maxRequestsPerMinute is throttled to at most the limit.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### durability-and-recovery:1 Storage failure and migration
@@ -161,9 +159,9 @@ Match each case in `profile.cases.runningBuild` with one row in `receipts.runnin
 
 - **0**: The completed rollback restores the wrong target.
 - **1**: Rollback was not exercised or the rollback drill was not run in an isolated test deployment.
-- **2**: Service health signals or an incident drill record is missing.
-- **3**: Reserved by the lens: recorded health signals, incident drill and verified isolated rollback score level 4 directly.
-- **4**: Health signals, an incident drill and an exercised rollback are recorded. All approved `rollback` cases pass on the reviewed build.
+- **2**: Service health signals or an incident drill record is missing, or drill time to detect or restore exceeded the owner target (maxDetectMinutes, maxRestoreMinutes).
+- **3**: Reserved by the lens: recorded health signals, on-target incident drill and verified isolated rollback score level 4 directly.
+- **4**: Health signals, an incident drill within owner detection and recovery targets, and an exercised rollback are recorded. All approved `rollback` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Distinguish an unobserved rollback from an executed drill restoring the wrong state.

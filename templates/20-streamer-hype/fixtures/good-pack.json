@@ -163,6 +163,30 @@
    "kind": "static",
    "path": "receipts/shippedClaims/save-fix.json",
    "sha256": null
+  },
+  {
+   "id": "claim-capture-replay",
+   "kind": "capture",
+   "path": "captures/claim-replay.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-overlay",
+   "kind": "capture",
+   "path": "captures/claim-overlay.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-audio-mix",
+   "kind": "capture",
+   "path": "captures/claim-audio-mix.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-save-fix",
+   "kind": "capture",
+   "path": "captures/claim-save-fix.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -348,6 +372,7 @@
    "artifact": "art-spectatorLinks",
    "tested": 5,
    "openedIntendedView": 5,
+   "failedToOpen": 0,
    "respectsDelay": true
   },
   "creatorLog": {
@@ -419,7 +444,7 @@
     "claim": "replay",
     "commit": "sample-change-replay",
     "switchEnabled": true,
-    "buildReceipt": "art-recording"
+    "buildReceipt": "claim-capture-replay"
    },
    {
     "id": "overlay",
@@ -428,7 +453,7 @@
     "claim": "overlay",
     "commit": "sample-change-overlay",
     "switchEnabled": true,
-    "buildReceipt": "art-recording"
+    "buildReceipt": "claim-capture-overlay"
    },
    {
     "id": "audio-mix",
@@ -437,7 +462,7 @@
     "claim": "audio-mix",
     "commit": "sample-change-audio",
     "switchEnabled": true,
-    "buildReceipt": "art-recording"
+    "buildReceipt": "claim-capture-audio-mix"
    },
    {
     "id": "save-fix",
@@ -446,7 +471,7 @@
     "claim": "save-fix",
     "commit": "sample-change-save",
     "switchEnabled": true,
-    "buildReceipt": "art-recording"
+    "buildReceipt": "claim-capture-save-fix"
    }
   ]
  }

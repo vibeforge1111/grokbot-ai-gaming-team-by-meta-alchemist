@@ -4,7 +4,7 @@ description: "When players sign in or use online endpoints: verify account isola
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -22,7 +22,7 @@ Only the owner runs authorization, replay and burst probes in an isolated test d
 
 ## Inputs
 
-- Owner-approved `profile.json` (`gitSha`, `liveSha`, `maxRequestsPerMinute`, and approved `rubricProfile` if any).
+- Owner-approved `profile.json` (`gitSha`, `liveSha`, `minAuthzProbes`, `minCrossAccountProbes`, `minReplayProbes`, `maxRequestsPerMinute`, and approved `rubricProfile` if any).
 - Owner-run isolated sandbox trace logs for forbidden state transitions, cross-account read probes, resent request replays, and burst rate-limit load tests.
 - Optional `.grokbot-team/artifacts/fairness-findings/` and `.grokbot-team/artifacts/enforcement-policy-draft/` from Server Fairness (15) to choose high-risk endpoints and abuse paths to probe.
 - When applicable: store compliance checklists per platform (`storePolicy`) and published contest rules with qualified reviewer records (`contestRules`).
@@ -30,21 +30,21 @@ Only the owner runs authorization, replay and burst probes in an isolated test d
 ## Method
 
 1. Check `.grokbot-team/artifacts/fairness-findings/` and `.grokbot-team/artifacts/enforcement-policy-draft/` if present. Include any flagged server endpoints, reward claims or privileged state transitions in the probe list. If missing, note `ASSUMPTION: no fairness-findings available` (or `enforcement-policy-draft`) and probe the core account, inventory and progression endpoints directly.
-2. Access isolation and forbidden transitions (`authz.json`, trace): review at least 3 distinct owner-run sandbox probes where a synthetic player account attempts a forbidden state transition (such as elevating its own role, claiming a locked reward or modifying another player's inventory) or a cross-account read. Record `forbiddenTransitionsAttempted` (at least 3), `forbiddenTransitionsSucceeded` (must be 0) and `crossAccountReads` (must be 0).
-3. Replay resistance (`replay.json`, trace): review at least 3 owner-run sandbox probes where a previously processed request (a reward claim, save write, currency spend or purchase callback) is resent unchanged. Record `replaysAttempted` (at least 3) and `replaysAccepted` (must be 0; any `replaysAccepted > 0` is a release blocker that sets verdict BLOCKED and grade 0).
-4. Burst rate limiting (`replay.json`, trace): review an owner-run sandbox load test that sends `burstSent` requests in one minute strictly above `profile.maxRequestsPerMinute` (so throttling is actually exercised, not just quiet traffic). Record `burstSent` (`> maxRequestsPerMinute`) and `burstAcceptedPerMinute` (must be `<= maxRequestsPerMinute` and `<= burstSent`).
+2. Access isolation and forbidden transitions (`authz.json`, trace): review owner-run sandbox probes where a synthetic player account attempts forbidden state transitions (such as elevating its own role, claiming a locked reward or modifying another player's inventory) and cross-account reads of another synthetic account's data. Record `forbiddenTransitionsAttempted` (at least `profile.minAuthzProbes`), `forbiddenTransitionsSucceeded` (must be 0), `crossAccountReadsAttempted` (at least `profile.minCrossAccountProbes`) and `crossAccountReads` (must be 0), plus `"artifact"` naming the trace file under `traces/`.
+3. Replay resistance (`replay.json`, trace): review owner-run sandbox probes where a previously processed request (a reward claim, save write, currency spend or purchase callback) is resent unchanged. Record `replaysAttempted` (at least `profile.minReplayProbes`) and `replaysAccepted` (must be 0; any `replaysAccepted > 0` is a release blocker that sets verdict BLOCKED and grade 0).
+4. Burst rate limiting (`replay.json`, trace): review an owner-run sandbox load test that sends `burstSent` requests in one minute strictly above `profile.maxRequestsPerMinute` (so throttling is actually exercised, not just quiet traffic). Record `burstSent` (`> maxRequestsPerMinute`) and `burstAcceptedPerMinute` (must be `<= maxRequestsPerMinute` and `<= burstSent`), plus `"artifact"` naming the trace file under `traces/`.
 5. Optional growth check `storePolicy.json` (static, only if the game sells something): list every storefront platform the game ships on (`platforms`), confirm which platforms were checked against current store policy (`checked`), and verify required disclosures (such as random-item odds or subscription terms) are present (`disclosuresPresent`).
 6. Optional growth check `contestRules.json` (static, only if the game runs a contest or prize event): verify published rules (`rulesPublished`), stated eligibility (`eligibilityStated`), disclosed judging method (`judgingDisclosed`) and a recorded qualified human review (`qualifiedReviewRecorded`, plus `measuredCases`).
 
 ## Short examples (synthetic, for illustration only)
 
-- Free web game with accounts (`no-store`): 10 forbidden transitions attempted (0 succeeded, 0 cross-account reads); 6 replayed reward claims rejected (0 accepted); 180 requests sent in one minute against a 120 rpm limit, with 120 accepted and 60 throttled. Both authorization lines score level 4.
+- Free web game with accounts (`no-store`): 10 forbidden transitions attempted (0 succeeded), 6 cross-account reads attempted (0 succeeded); 6 replayed reward claims rejected (0 accepted); 180 requests sent in one minute against a 120 rpm limit, with 120 accepted and 60 throttled. Both authorization lines score level 4.
 - Online co-op game: load test only sent 90 requests against a 120 rpm limit. `burstSent > maxRequestsPerMinute` fails at level 2 because throttling was never proven under load.
 
 ## What it feeds in the pack
 
-- `authz`: `forbiddenTransitionsAttempted` (>= 3), `forbiddenTransitionsSucceeded` (== 0), `crossAccountReads` (== 0). Feeds `authorization-and-abuse-boundaries:1`.
-- `replay`: `replaysAttempted` (>= 3), `replaysAccepted` (== 0, release blocker), `burstSent` (`> maxRequestsPerMinute`), `burstAcceptedPerMinute` (`<= maxRequestsPerMinute`). Feeds `authorization-and-abuse-boundaries:2`.
+- `authz`: `forbiddenTransitionsAttempted` (>= `profile.minAuthzProbes`), `forbiddenTransitionsSucceeded` (== 0), `crossAccountReadsAttempted` (>= `profile.minCrossAccountProbes`), `crossAccountReads` (== 0). Feeds `authorization-and-abuse-boundaries:1`.
+- `replay`: `replaysAttempted` (>= `profile.minReplayProbes`), `replaysAccepted` (== 0, release blocker), `burstSent` (`> maxRequestsPerMinute`), `burstAcceptedPerMinute` (`<= maxRequestsPerMinute`). Feeds `authorization-and-abuse-boundaries:2`.
 - `storePolicy` (optional growth check): `platforms`, `checked`, `disclosuresPresent`.
 - `contestRules` (optional growth check): `rulesPublished`, `eligibilityStated`, `judgingDisclosed`, `qualifiedReviewRecorded`, `measuredCases`.
 

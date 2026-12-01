@@ -1,0 +1,7 @@
+{
+  "artifact": "streamer-mode-capture",
+  "note": "Synthetic streamer-mode redaction check.",
+  "namesLeaked": 0,
+  "sensitiveLeaked": 0,
+  "measuredCases": 1
+}

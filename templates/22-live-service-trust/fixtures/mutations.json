@@ -71,14 +71,6 @@
    ]
   },
   {
-   "id": "transactions-and-entitlements:2#empty-tx.injectedCases",
-   "line": "transactions-and-entitlements:2",
-   "expect": "U",
-   "set": {
-    "metrics.tx.injectedCases": []
-   }
-  },
-  {
    "id": "transactions-and-entitlements:2#empty-restore.expected",
    "line": "transactions-and-entitlements:2",
    "expect": "U",
@@ -92,7 +84,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.tx.lostPaid": 1
+    "metrics.restore.lostOnRestore": 1
    }
   },
   {
@@ -131,6 +123,14 @@
    }
   },
   {
+   "id": "authorization-and-abuse-boundaries:1#empty-authz.crossAccountReadsAttempted",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "U",
+   "set": {
+    "metrics.authz.crossAccountReadsAttempted": 0
+   }
+  },
+  {
    "id": "authorization-and-abuse-boundaries:1#neg1",
    "line": "authorization-and-abuse-boundaries:1",
    "expect": "fail",
@@ -145,11 +145,20 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authz.forbiddenTransitionsSucceeded": 1
+    "metrics.authz.crossAccountReadsAttempted": 1
    }
   },
   {
    "id": "authorization-and-abuse-boundaries:1#neg3",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authz.forbiddenTransitionsSucceeded": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:1#neg4",
    "line": "authorization-and-abuse-boundaries:1",
    "expect": "fail",
    "areas": [],
@@ -385,6 +394,24 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.ops.detectMinutes": 30
+   }
+  },
+  {
+   "id": "operations:2#neg4",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.restoreMinutes": 90
+   }
+  },
+  {
+   "id": "operations:2#neg5",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.ops.rollbackExercised": false
    }
   },
@@ -394,7 +421,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.ops.healthSignals"
+    "metrics.ops.detectMinutes"
    ]
   },
   {
@@ -904,10 +931,18 @@
    "line": "transactions-and-entitlements:1"
   },
   {
-   "id": "restore#neg-tx-lost",
+   "id": "restore#neg-lost",
    "expect": "U",
    "set": {
-    "metrics.tx.lostPaid": -1
+    "metrics.restore.lostOnRestore": -1
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "restore#lost-over-expected",
+   "expect": "U",
+   "set": {
+    "metrics.restore.lostOnRestore": 9
    },
    "line": "transactions-and-entitlements:2"
   },
@@ -952,6 +987,30 @@
    "line": "authorization-and-abuse-boundaries:1"
   },
   {
+   "id": "authz#cross-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authz.crossAccountReads": 20
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#bad-min-authz",
+   "expect": "U",
+   "set": {
+    "profile.minAuthzProbes": 0
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#bad-min-cross",
+   "expect": "U",
+   "set": {
+    "profile.minCrossAccountProbes": 0
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
    "id": "replay#neg-accepted",
    "expect": "U",
    "set": {
@@ -988,6 +1047,14 @@
    "expect": "U",
    "set": {
     "profile.maxRequestsPerMinute": 0
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#bad-min-replay",
+   "expect": "U",
+   "set": {
+    "profile.minReplayProbes": 0
    },
    "line": "authorization-and-abuse-boundaries:2"
   },
@@ -1040,6 +1107,38 @@
    "line": "operations:1"
   },
   {
+   "id": "ops#neg-detect",
+   "expect": "U",
+   "set": {
+    "metrics.ops.detectMinutes": -1
+   },
+   "line": "operations:2"
+  },
+  {
+   "id": "ops#neg-restore",
+   "expect": "U",
+   "set": {
+    "metrics.ops.restoreMinutes": -1
+   },
+   "line": "operations:2"
+  },
+  {
+   "id": "ops#bad-max-detect",
+   "expect": "U",
+   "set": {
+    "profile.maxDetectMinutes": 0
+   },
+   "line": "operations:2"
+  },
+  {
+   "id": "ops#bad-max-restore",
+   "expect": "U",
+   "set": {
+    "profile.maxRestoreMinutes": 0
+   },
+   "line": "operations:2"
+  },
+  {
    "id": "rollback#wrong-target",
    "expect": 0,
    "set": {
@@ -1084,7 +1183,7 @@
    "line": "transactions-and-entitlements:2",
    "expect": "BLOCKED",
    "set": {
-    "metrics.restore.restored": 0
+    "metrics.restore.lostOnRestore": 1
    }
   },
   {

@@ -1,7 +1,7 @@
 {
   "id": "gbf-20-streamer-hype-director",
-  "version": "1.6.0",
-  "migration": "1.5.0 to 1.6.0: replaced hard-coded 60-frame cap on capture-reliability:2 with profile.minCaptureFrames and required frameMsOff population and equal length with frameMsOn; bound spectatorLinks capture checks into spectator-comprehension:1 so build-pack stamps spectatorLinks.json as capture; changed player-safety:2 disclosure check to compare against per-choice disclosureRequired and aligned anchor 0 with creatorLogComplete; added tier u range guards across all lines and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking. (Earlier 1.3.0 field renames: spectateLinks to spectatorLinks, spectateRead to spectatorRead, openedLiveMatch to openedIntendedView, spectate to spectatorPolicy; full history in CHANGELOG.md.)",
+  "version": "1.7.0",
+  "migration": "1.6.0 to 1.7.0: removed duplicate spectator-links growth check and pointed stream-delay and spectator-feed release blockers to spectator-comprehension:1; added spectatorLinks.failedToOpen (with <= 0 release blocker) so negative openedIntendedView counts read U instead of falsely blocking; added plain blockReason to partnerFeeds receipts; refined player-safety:1 to count unintended outcome effects outside owner-approved audience-participation actions.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -190,7 +190,8 @@
             "delayMs",
             "restrictedFields",
             "opened"
-          ]
+          ],
+          "blockReason": "A partner spectator feed failed delay, restricted-field or open checks."
         }
       ]
     },
@@ -340,16 +341,16 @@
     {
       "id": "player-safety:1",
       "pillar": "Player safety and creator outreach",
-      "name": "Creator and viewer features cannot change results",
+      "name": "Creator and viewer features cause no unintended result changes",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A creator or viewer feature alters gameplay outcomes, saves or rankings.",
-        "1": "Not emitted by the lens; any gameplay outcome effect drops directly to level 0.",
-        "2": "Not emitted by the lens; creator and viewer features must stay strictly read-only on results.",
-        "3": "Reserved by the lens: zero outcome effects score level 4 directly.",
-        "4": "Creator and viewer features cannot change results, saves or rankings.",
+        "0": "A creator or viewer feature causes an unintended change to gameplay outcomes, saves or rankings (outside any owner-approved audience-participation actions).",
+        "1": "Not emitted by the lens; any unintended gameplay outcome effect drops directly to level 0.",
+        "2": "Not emitted by the lens; creator and viewer features must cause zero unintended effects beyond owner-approved actions.",
+        "3": "Reserved by the lens: zero unintended outcome effects score level 4 directly.",
+        "4": "Creator and viewer features cause zero unintended changes to results, saves or rankings (outside any owner-approved audience-participation actions).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -384,7 +385,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.",
-  "hash": "sha256:4c4c436f6066f6b6ceac03eac538714b8e262b6c8bd6718e9acda2afab9c55ba",
+  "hash": "sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "captureCost": [
@@ -427,7 +428,7 @@
     },
     {
       "id": "stream-delay",
-      "line": "spectator-links",
+      "line": "spectator-comprehension:1",
       "condition": [
         "spectatorLinks.respectsDelay",
         "true",
@@ -469,15 +470,15 @@
     },
     {
       "id": "spectator-feed",
-      "line": "spectator-links",
+      "line": "spectator-comprehension:1",
       "condition": [
-        "spectatorLinks.openedIntendedView",
-        "==",
-        "spectatorLinks.tested"
+        "spectatorLinks.failedToOpen",
+        "<=",
+        0
       ],
       "reason": "A tested spectator feed that fails to open as intended blocks release.",
       "fixture": {
-        "metrics.spectatorLinks.openedIntendedView": 4
+        "metrics.spectatorLinks.failedToOpen": 1
       },
       "evidence": "capture"
     },

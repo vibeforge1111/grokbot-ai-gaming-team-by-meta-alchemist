@@ -6,7 +6,7 @@ Match creators to your intended audience and turn verified build changes into pa
 
 It fits any game. Spectator, streamer-mode and season features apply only if your game has them. "Update Hype" in the name means the build-up to each update, or to each season when your game runs them.
 
-Rubric: `gbf-20-streamer-hype-director` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-20-streamer-hype-director` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -67,20 +67,14 @@ For real packs, supply the producer receipt and local artifact files described i
 |---|---|---|---|---|
 | `capture-reliability:1` | Recording replays and exports | computed | `recording.exported`, `recording.replayed`, `recording.soundOk`, `recording.attributionOk` | `recording.exported` is true (level 0 on failure); `recording.replayed` is true (level 1 on failure); `recording.soundOk` is true; `recording.attributionOk` is true |
 | `capture-reliability:2` | Capture performance budget | computed | `captureCost.frameMsOn`, `captureCost.frameMsOff`, `receipts.capturePairs` | `len(frameMsOn) == len(frameMsOff)`; `diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff)) <= P.maxCaptureOverheadMs`; `len(captureCost.frameMsOn) >= P.minCaptureFrames` for level 4 (level 3 below `minCaptureFrames`); approved receipt cases pass |
-| `spectator-comprehension:1` | Spectator view shows only allowed information | computed | `spectatorPolicy.policyViolations`, `spectatorLinks.openedIntendedView`, `spectatorLinks.tested`, `spectatorLinks.respectsDelay`, `receipts.partnerFeeds` | `spectatorPolicy.policyViolations == 0` (level 0 on failure, release blocker); `spectatorLinks.openedIntendedView == spectatorLinks.tested` and `spectatorLinks.respectsDelay` is true (level 0, release blockers); approved receipt cases pass |
+| `spectator-comprehension:1` | Spectator view shows only allowed information | computed | `spectatorPolicy.policyViolations`, `spectatorLinks.openedIntendedView`, `spectatorLinks.failedToOpen`, `spectatorLinks.tested`, `spectatorLinks.respectsDelay`, `receipts.partnerFeeds` | `spectatorPolicy.policyViolations == 0` (level 0, release blocker); `spectatorLinks.failedToOpen == 0` (level 0, release blocker); `spectatorLinks.openedIntendedView == spectatorLinks.tested` (level 0); `spectatorLinks.respectsDelay` is true (level 0, release blocker); approved receipt cases pass |
 | `spectator-comprehension:2` | Spectator view readable at stream resolutions | computed | `spectatorRead.resolutionsChecked`, `spectatorRead.unreadable` | `spectatorRead.resolutionsChecked covers P.streamResolutions`; `spectatorRead.unreadable == 0` (level 0 on failure) |
 | `creator-controls:1` | Streamer mode and redaction | computed | `streamerMode.namesLeaked`, `streamerMode.sensitiveLeaked` | `streamerMode.namesLeaked == 0` (level 0, release blocker); `streamerMode.sensitiveLeaked == 0` (level 0, release blocker) |
 | `creator-controls:2` | Share links | computed | `links.links`, `links.resolved` | `taggedLinks(links.links,P.shareTag) == len(links.links)`; `links.resolved == len(links.links)` (level 0 on failure) |
 | `truthful-claims:1` | Patch notes checked against commits | computed | `notes.mappedToCommits`, `notes.lines`, `receipts.shippedClaims` | `notes.mappedToCommits == notes.lines`, approved receipt cases pass |
 | `truthful-claims:2` | Technical claims match the code | computed | `claims.matchingCode`, `claims.claims` | `claims.matchingCode == claims.claims` (level 0 on failure) |
-| `player-safety:1` | Creator and viewer features cannot change results | computed | `fairness.creatorFeatureOutcomeEffects` | `fairness.creatorFeatureOutcomeEffects == 0` (level 0 on failure) |
+| `player-safety:1` | Creator and viewer features cause no unintended result changes | computed | `fairness.creatorFeatureOutcomeEffects` | `fairness.creatorFeatureOutcomeEffects == 0` (level 0 on failure; counts unintended changes outside any owner-approved audience-participation actions) |
 | `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.disclosureIncluded`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0 if unreviewed; U if missing source/reason); `brandSafetyChecked == len(choices)` (level 1); `disclosureIncluded >= countWhere(choices, "disclosureRequired")` (level 2); `outreachAutoSent == 0` (level 0, release blocker) |
-
-## Growth checks (for games with a spectator or streaming mode, the stream delay policy can block release)
-
-| Check | Areas | Reads | Passes when |
-|---|---|---|---|
-| `spectator-links` | spectator-links | `spectatorLinks.openedIntendedView`, `spectatorLinks.tested`, `spectatorLinks.respectsDelay` | `spectatorLinks.openedIntendedView == spectatorLinks.tested`; `spectatorLinks.respectsDelay` is true |
 
 ## Adapt to your game
 
@@ -108,7 +102,7 @@ A game that has a streamer mode, or shows names or chat on screen, must measure 
 
 - Set your share link tag in the profile; the engine checks every link carries it.
 - Measure capture cost with the same scene twice, capture off then on.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, `case-receipts.json`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`; see `fixtures/example-intake/` for a labelled synthetic single-player intake example), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
@@ -141,6 +135,6 @@ A game without a spectator mode selects the `no-spectator-mode` profile once the
 ## Files
 
 - `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/team-memory.mjs`: the grader, pack producer, receipt writer and shared memory helper (no dependencies, Node 18+).
+- `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`: synthetic worked example, negative cases and a labelled synthetic intake folder.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

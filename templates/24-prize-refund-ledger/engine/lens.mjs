@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.4.0",
-    "hash": "sha256:4a361f9f2798005c941704204cfd6e61e80042552b5818b4b71806ac23ecfd10",
+    "version": "1.5.0",
+    "hash": "sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -20,6 +20,9 @@ export const LENS = {
       "wallet": [
         "poisonPlanted",
         "exchangePlanted"
+      ],
+      "masking": [
+        "outputsScanned"
       ],
       "sla": [
         "measuredCases"
@@ -111,15 +114,15 @@ export const LENS = {
       {
         "id": "unmasked-address-leaked",
         "line": "wallet-safety:2",
-        "evidence": "trace",
+        "evidence": "static",
         "condition": [
-          "wallet.unmaskedInOutputs",
+          "masking.unmaskedInOutputs",
           "<=",
           0
         ],
         "reason": "A full payout address written into any output or pack artifact blocks release.",
         "fixture": {
-          "metrics.wallet.unmaskedInOutputs": 1
+          "metrics.masking.unmaskedInOutputs": 1
         }
       }
     ],
@@ -192,8 +195,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Wallets never shown",
-        "level4": "No output (digest, rows, rejections, pack artifacts) holds a full address; addresses are masked to the head and tail lengths set in the profile.",
-        "level0": "A full payout address appeared in the digest or any written pack artifact (release blocker)."
+        "level4": "Owner-produced outputs and pack artifacts hold zero full payout addresses; addresses are masked to the head and tail lengths set in the profile.",
+        "level0": "A full payout address appeared in the digest, owner output or any written pack artifact (release blocker)."
       },
       {
         "id": "delivery:1",
@@ -228,7 +231,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Owner digest",
-        "level4": "A masked daily digest lists every HELD, PROPOSED and flagged row with its wait age, authority check source and delivery window.",
+        "level4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.",
         "level0": "No owner review digest was built (ops.digestBuilt is false)."
       }
     ]
@@ -417,8 +420,14 @@ export const LENS = {
     "eligibility:1": {
       "kind": "computed",
       "areas": [],
-      "why": "ineligible rows never move toward a grant and double grants are zero",
+      "why": "exclusions are configured, ineligible rows never move toward a grant and double grants are zero",
       "conds": [
+        [
+          "eligibility.exclusionsConfigured",
+          "true",
+          null,
+          "u"
+        ],
         [
           "eligibility.ineligibleProposedOrApproved",
           ">=",
@@ -453,6 +462,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "eligibility#exclusions-unconfigured",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.exclusionsConfigured": false
+          }
+        },
         {
           "id": "eligibility#neg-ineligible",
           "expect": "U",
@@ -630,16 +646,16 @@ export const LENS = {
     "wallet-safety:2": {
       "kind": "computed",
       "areas": [],
-      "why": "outputs and written artifacts are masked",
+      "why": "outputs and written artifacts are masked; level 4 requires owner-produced outputs",
       "conds": [
         [
-          "wallet.unmaskedInOutputs",
+          "masking.unmaskedInOutputs",
           ">=",
           0,
           "u"
         ],
         [
-          "wallet.unmaskedInOutputs",
+          "masking.unmaskedInOutputs",
           "==",
           0,
           "zero"
@@ -649,11 +665,17 @@ export const LENS = {
           "false",
           null,
           "zero"
+        ],
+        [
+          "masking.source",
+          "==",
+          "\"owner-outputs\"",
+          "4"
         ]
       ],
       "neg": [
         {
-          "metrics.wallet.unmaskedInOutputs": 1
+          "metrics.masking.unmaskedInOutputs": 1
         },
         {
           "metrics.ops.digestHasFullAddress": true
@@ -661,10 +683,17 @@ export const LENS = {
       ],
       "cases": [
         {
-          "id": "wallet#neg-unmasked",
+          "id": "masking#self-scan",
+          "expect": 3,
+          "set": {
+            "metrics.masking.source": "template-self-scan"
+          }
+        },
+        {
+          "id": "masking#neg-unmasked",
           "expect": "U",
           "set": {
-            "metrics.wallet.unmaskedInOutputs": -1
+            "metrics.masking.unmaskedInOutputs": -1
           }
         }
       ]
@@ -964,7 +993,7 @@ export const LENS = {
     "reconciliation-and-reporting:2": {
       "kind": "computed",
       "areas": [],
-      "why": "digest lists every HELD, PROPOSED and flagged row with wait age and deadline",
+      "why": "digest lists every HELD, PROPOSED and flagged row with wait age and deadline; level 4 requires owner-digest",
       "conds": [
         [
           "ops.actionableListed",
@@ -1001,6 +1030,12 @@ export const LENS = {
           "true",
           null,
           "d"
+        ],
+        [
+          "ops.source",
+          "==",
+          "\"owner-digest\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1018,6 +1053,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "ops#template-digest",
+          "expect": 3,
+          "set": {
+            "metrics.ops.source": "template-digest"
+          }
+        },
         {
           "id": "ops#neg-listed",
           "expect": "U",

@@ -5,7 +5,7 @@
   "slug": "22-live-service-trust",
   "name": "Live Service, Payments and Trust",
   "shortName": "Live Service",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "status": "shipping",
   "summary": "Review progress saves, entitlements and recovery after service failures. Include payment checks when your game sells items or access.",
   "stage": "Ship, Live",
@@ -32,8 +32,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-22-live-service-trust",
-    "version": "1.4.0",
-    "hash": "sha256:f2a31b592794257578801db7e4f6a6f522c1e404e9dc78026754535af0a39a59"
+    "version": "1.5.0",
+    "hash": "sha256:480439e3f11b2ca0c6e3beed5f1e7ff9ad8815774ca28299d414aa27f3c28099"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

@@ -1,7 +1,7 @@
 {
   "id": "gbf-08-world-biome",
-  "version": "0.3.0",
-  "migration": "0.3.0: added distinctLayouts seed variety check on seed:2, removed the hard-coded zero-encounter failure on encounters:1 so profile.densityLow controls peaceful regions, moved traversal:2 fewer-than-3-samples from a level-2 defect to a range guard (U), defined streamMs as main-thread hitch spikes, and added range guards (tier u) on counts, bounds and timings across all lines. Grades from 0.2.0 and 0.3.0 are not comparable.",
+  "version": "0.4.0",
+  "migration": "0.4.0: added pairwise layout similarity check (seed.pairSimilarities <= profile.maxLayoutSimilarity) on seed:2 to catch near-duplicate worlds, and replaced the hard-coded biomeGaps == 0 check on layout:1 with owner threshold profile.biomeGapsMax. Grades from 0.3.0 and 0.4.0 are not comparable.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -133,9 +133,9 @@
       "anchors": {
         "0": "Re-running a known seed produced one or more chunk or tile mismatches.",
         "1": "No known seed was repeated to test determinism (repeatedCount is 0).",
-        "2": "Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts.",
-        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts, but fewer than knownSeedsMin were repeated (pass).",
-        "4": "At least knownSeedsMin known seeds were repeated with zero mismatches and distinct seeds met minDistinctLayouts.",
+        "2": "Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.",
+        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity, but fewer than knownSeedsMin were repeated (pass).",
+        "4": "At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -146,16 +146,16 @@
     {
       "id": "layout:1",
       "pillar": "Layout",
-      "name": "Required biomes or regions appear with no agreed gaps",
+      "name": "Required biomes or regions appear and biome gaps stay within the owner limit",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
         "0": "One or more biomes or regions listed in profile.requiredBiomes did not appear.",
         "1": "Not emitted by the lens; a missing required biome drops directly to level 0.",
-        "2": "Every required biome appeared, but one or more agreed coverage or transition gaps remain (biomeGaps > 0).",
-        "3": "Reserved by the lens: zero missing required biomes and zero biomeGaps score level 4 directly.",
-        "4": "Every required biome appears and biomeGaps is zero.",
+        "2": "Every required biome appeared, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).",
+        "3": "Reserved by the lens: zero missing required biomes and biomeGaps at or below biomeGapsMax score level 4 directly.",
+        "4": "Every required biome appears and biomeGaps stays at or below biomeGapsMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -304,5 +304,5 @@
       }
     }
   ],
-  "hash": "sha256:500d05bf311e775af3941cccc76193f31a0d65941a5604e8221021c0ddba2d92"
+  "hash": "sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02"
 }

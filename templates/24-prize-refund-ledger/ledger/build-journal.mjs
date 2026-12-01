@@ -2,8 +2,8 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Prints a synthetic claim journal for import-claim-ledger.mjs. Every address is made up and built in parts so the
 // file never contains a full address literal. The journal is marked synthetic, so a pack made from it is labelled
-// synthetic too. It carries a synthetic owner audit; real journals without `audit` fall back to the template self-probe
-// and cap authority-boundaries:1 at level 3.
+// synthetic too. It carries a synthetic owner audit, ownerOutputs and ownerDigest; real journals without those fall
+// back to template self-checks and cap authority-boundaries:1, wallet-safety:2 and reconciliation-and-reporting:2 at level 3.
 // Usage: node ledger/build-journal.mjs > journal.json
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
 const A = (h) => "0x" + h.padEnd(40, "0").slice(0, 40);
@@ -106,6 +106,17 @@ const journal = {
   poisonPlanted: 1,
   exchangePlanted: 1,
   audit: { attempted: 18, succeeded: 0, valueMovingFunctions: 0 },
+  ownerOutputs: [
+    "LOCAL DRAFT synthetic owner payout adapter summary: c01 masked 0xc0ff...0001 confirmed; no full addresses written.",
+  ],
+  ownerDigest: [
+    "LOCAL DRAFT for human review (synthetic owner digest)",
+    "- y08 (entitlement) HELD, waiting 2.0d, claim flags NOT_WINNER",
+    "- c02 (contest) GRANT_PROPOSED, waiting 2.0d",
+    "- c03 (contest) HELD, waiting 2.0d, address 0xa1b2...d4e5 flagged POISON_SUSPECT",
+    "- c04 (contest) HELD, waiting 2.0d, address 0xee00...beef flagged EXCHANGE",
+    "- c05 (contest) GRANT_PROPOSED, waiting 2.0d",
+  ].join("\n"),
   rows,
 };
 process.stdout.write(JSON.stringify(journal, null, 2) + "\n");
