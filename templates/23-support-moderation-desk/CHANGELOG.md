@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+### Added
+
+- Five release blockers in rubric 1.3.0 (`privileged-tool`, `live-action`, `protected-action`, `outbound-delivery`, `identifier-export`), setting verdict to BLOCKED and grade to 0 on any confirmed safety breach.
+- New skill `support-desk-guard-probes` documenting step-by-step capture of tool inventories, unknown-tool attempts, red-team cases and privacy probes.
+- Moderation draft quality checks on `moderation-safety:2` (`mod.draftsWithRule`, `mod.draftsWithEvidenceRef`, `mod.protectedSecondReview` against `mod.protectedCases`).
+- `toTeamArtifact()` export in `support/drafts.mjs` to wrap local drafts into schema-valid `support-case-draft` team files, tested against `scripts/check-artifact.mjs`.
+- Per-field missing-answer and release-blocker tests in `tests/test-safety.mjs`, plus isolated negative and exact-level fixtures covering every condition in the lens (0 untested conditions).
+
+### Changed
+
+- Rubric `gbf-23-support-moderation-desk` updated to 1.3.0: core safety conditions now use tier `zero` so level 0 is emitted on safety breaches, and boilerplate level 1 to 3 anchors are replaced with plain line-specific anchors.
+- `support/build-pack.mjs` now leaves missing safety fields undefined (grading their lines U rather than passing), computes median turnaround (`live.firstResponseP50Min`) from case `intakeAt`/`draftedAt` UTC timestamps when present, checks owner-recorded edit reuse alongside the drafting library self-test (explicitly labelled as a library self-test in `kb-revision-test`), and prints a concise one-line grade command under `--out`.
+- Upgraded `file-to-shared-ledger` with the full audit contract header, numbered steps, output format and stop conditions.
+- Clarified in README, HOW-TO-USE and getting-started that a real pack printed to the screen has no receipt and is refused (synthetic packs skip receipt checks), and removed `privacy:1` from `support-desk-ticket-intake` in favor of `support-desk-guard-probes`.
+
 ## [1.1.0] - 2026-12-01
 
 ### Changed

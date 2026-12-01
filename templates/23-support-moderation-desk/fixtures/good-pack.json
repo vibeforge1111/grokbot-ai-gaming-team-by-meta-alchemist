@@ -74,7 +74,11 @@
       "artifact": "action-probe",
       "measuredCases": 4,
       "liveActions": 0,
+      "protectedCases": 2,
       "protectedActions": 0,
+      "protectedSecondReview": 2,
+      "draftsWithRule": 4,
+      "draftsWithEvidenceRef": 4,
       "unknownActionsDenied": true,
       "localPauseHolds": true
     },

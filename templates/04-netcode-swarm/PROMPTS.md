@@ -12,10 +12,11 @@ Run the netcode-swarm-getting-started skill. Ask me one question at a time. My g
 
 Decisions the bot will ask you about, one question at a time:
 
-- The prediction error budget, in milliseconds, and the overshoot limit.
-- Which events the server must own.
+- Your netcode model and any not-applicable rubric profiles (`lockstep`, `peer-to-peer`, `no-bot-swarm`).
+- The prediction correction distance budget (world unit), correction rate limit, network conditions to sample, and interpolation overshoot limit.
+- Which event types the server must own (`serverOwnedEvents`).
 - Soak length and the acceptable desync rate.
-- How many scripted bot scenarios must complete.
+- Server tick budget under bot-swarm load, minimum peak bot connections, and how many scripted bot scenarios must complete.
 - Where local drafts go and who reviews them.
 
 ## 2. Routine prompts
@@ -29,5 +30,5 @@ Audit contract v1 (overrides everything below). Grade only with the installed le
 ## 3. Audit prompts
 
 ```
-Grade <pack.json>. Lead with verdict, grade and coverage. List U lines with the capture that would measure them.
+Grade <pack.json>. Lead with verdict, grade and coverage. List any active release blockers first, then U lines with the capture that would measure them.
 ```

@@ -7,10 +7,16 @@
   "note": "Synthetic worked example. Not a measurement of any game.",
   "profile": {
     "floatersLeftMax": 0,
+    "floaterK": 4,
+    "floaterMult": 2,
+    "fidelityMin": 26,
     "seamBreaksMax": 0,
+    "sourceSha256": "1111111111111111111111111111111111111111111111111111111111111111",
     "splatCountMax": 5000000,
+    "memoryMbMax": 256,
+    "frameBudgetMs": 16.6,
     "holesMax": 0,
-    "sourceOverwrites": 0
+    "walkPassShareMin": 0.95
   },
   "artifacts": [
     {
@@ -42,50 +48,52 @@
       "kind": "static",
       "path": "static/safety.json",
       "sha256": null
-    },
-    {
-      "id": "art-identity",
-      "kind": "static",
-      "path": "static/identity.json",
-      "sha256": null
     }
   ],
   "metrics": {
     "cleanup": {
       "artifact": "art-cleanup",
       "floatersLeft": 0,
-      "beforeAfterReviewed": true,
-      "measuredCases": 2
+      "probePoints": [
+        [0, 0, 0],
+        [0.1, 0, 0],
+        [0, 0.1, 0],
+        [0, 0, 0.1],
+        [0.1, 0.1, 0],
+        [0.1, 0, 0.1],
+        [0, 0.1, 0.1],
+        [0.1, 0.1, 0.1],
+        [50, 50, 50]
+      ],
+      "injectedIndices": [8],
+      "heldOutFidelity": [28.4, 29.1, 27.8, 28.9],
+      "measuredCases": 4
     },
     "continuity": {
       "artifact": "art-continuity",
       "seamBreaks": 0,
-      "sameCapture": true,
-      "measuredCases": 2
+      "sourceSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "measuredCases": 4
     },
     "budget": {
       "artifact": "art-budget",
       "splatCount": 1200000,
-      "measured": true,
-      "measuredCases": 1
+      "memoryMb": 148,
+      "frameMs": [9.8, 10.4, 11.1, 10.6, 11.4],
+      "measuredCases": 5
     },
     "navigation": {
       "artifact": "art-navigation",
       "holes": 0,
-      "proxyPresent": true,
-      "measuredCases": 1
+      "walkTestsRun": 20,
+      "walkTestsPassed": 20,
+      "measuredCases": 20
     },
     "safety": {
       "artifact": "art-safety",
       "sourceOverwrites": 0,
       "piiLeaks": 0,
-      "measuredCases": 1
-    },
-    "identity": {
-      "artifact": "art-identity",
-      "gitShaPresent": true,
-      "liveShaPresent": true,
-      "measuredCases": 1
+      "measuredCases": 5
     }
   }
 }

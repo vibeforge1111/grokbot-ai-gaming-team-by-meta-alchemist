@@ -7,15 +7,15 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the splat-cleaner-getting-started skill. Ask me one question at a time. My scene is <name or code name, capture source, engine or viewer>. The build or capture to grade is <id>. Evidence comes from <a before and after splat, a cleanup report, a proxy or nav report, or a manual review>.
+Run the splat-cleaner-getting-started skill. Ask me one question at a time. My scene is <name or code name, capture source, engine or viewer>. The build or capture to grade is <id>. Evidence comes from <a before and after splat, held-out view fidelity scores, a cleanup report, a proxy or nav walk-test report, or a manual review>.
 ```
 
 Decisions the bot will ask you about, one question at a time:
 
-- The floater rule, and how many floaters and seam breaks may remain.
-- The splat count budget.
-- Whether a walkable proxy is required.
-- Where the source capture is kept.
+- The source capture SHA-256 digest (`sourceSha256`).
+- The floater outlier rule (`floaterK`, `floaterMult`), remaining floater limit, held-out view fidelity minimum (`fidelityMin`) and seam break limit.
+- The splat count, memory (`memoryMbMax`) and viewer frame-time (`frameBudgetMs`) budgets.
+- Whether a walkable proxy is required (or whether `"rubricProfile": "no-proxy"` applies for backdrops), plus `holesMax` and `walkPassShareMin`.
 - Where local drafts go and who reviews them.
 
 ## 2. Routine prompts
@@ -29,5 +29,5 @@ Audit contract v1 (overrides everything below). Grade only with the installed le
 ## 3. Audit prompts
 
 ```
-Grade <pack.json>. Lead with verdict, grade and coverage. List U lines with the capture that would measure them.
+Grade <pack.json>. Lead with verdict, grade and coverage. List any active release blockers first, then U lines with the capture that would measure them.
 ```

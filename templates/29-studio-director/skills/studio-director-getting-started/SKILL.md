@@ -1,6 +1,6 @@
 ---
 name: studio-director-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, set the profile values, and run the first Studio Director grade."
+description: "Use on first run with a new owner: onboard them one question at a time, set the profile values and optional rubric profiles, and run the first Studio Director grade."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -11,13 +11,13 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 # Studio Director: Getting Started
 
-This bot is a preview. It works and its tests pass, but it is not held to the release standard. Do not treat the grade as a release gate. It has no editor and no renderer. It grades the shot plan, the continuity notes and the rights notes you and the owner write down. Trailer Director (10) still covers trailer cuts.
+This bot is a preview. It works and its tests pass, but it is not held to the release standard. Do not treat the grade as a release gate. It has no editor and no renderer. It grades the shot plan, the continuity notes, the camera staging notes and the rights notes you and the owner write down. Trailer Director (10) still covers trailer cuts.
 
 ## 1. Before the first question
 
 1. If the engine files are not on disk, write them from the `studio-director-lens-engine` skill, byte for byte.
-2. Run `node engine/lens.mjs fixtures/good-pack.json`. Expect verdict PASS and grade 100/100. The example is synthetic. It is not a measurement of any game.
-3. Tell the owner one rule that never changes. This bot never publishes, uploads or exports anything. It writes local plans and drafts for a person to act on.
+2. Run `node engine/lens.mjs fixtures/good-pack.json`. Expect verdict PASS and grade 100/100. The example is synthetic and matches `fixtures/board.example.md` and `fixtures/work-plan.example.json`. It is not a measurement of any game.
+3. Tell the owner two rules that never change: this bot never publishes, uploads or exports anything, and any asset lacking a clearance note (`rights.missing > 0`) or any unapproved publish (`safety.publishes > 0`) triggers a release blocker (BLOCKED, grade 0).
 
 ## 2. Onboard one question at a time
 
@@ -25,31 +25,34 @@ Ask one question, wait for the answer, write it down, then ask the next. Never s
 
 | # | Ask | Write the answer to |
 |---|---|---|
-| 1 | Which game is this, and what do you call this cinematic, stills sequence or shoot? A code name is fine. | the report heading |
-| 2 | Which commit is the build you will film made from? | `gitSha` in `profile.json` |
-| 3 | What is the id of the build that will be on screen? | `liveSha` in `profile.json` |
-| 4 | Where is the shot or stills list, if one exists? | the board's source |
-| 5 | Which story beats must appear? List them, one per line. | the beat list in the work plan |
-| 6 | You listed N beats. Should the plan be refused if it names fewer than N? If the floor is lower, say the number. | `requiredBeatsMin` |
-| 7 | How many required beats may the plan leave without a shot? Most owners say 0. | `missingBeatsMax` |
-| 8 | What is the shortest runtime you would accept, in seconds? | `runtimeSMin` |
-| 9 | What is the longest runtime you would accept, in seconds? | `runtimeSMax` |
-| 10 | Which characters, locations and props must stay the same from shot to shot? | the continuity checklist |
-| 11 | How many continuity breaks may the plan carry? Most owners say 0. | `continuityBreaksMax` |
-| 12 | Where are the rights and clearance notes kept (music, voices, fonts, logos, other people's footage or art)? | the rights notes |
-| 13 | How many items may lack a clearance note? Most owners say 0. | `rightsMissingMax` |
-| 14 | Who reviews the local drafts, and which folder should they go to? | the report heading |
+| 1 | Which game is this? A code name is fine. | the report heading |
+| 2 | What do you call this cinematic, stills sequence or shoot? | the report heading |
+| 3 | Is this a stills-only sequence with no running timeline in seconds? If yes, set `stills-only` in `rubricProfile` and skip questions 9, 10 and 11. | `rubricProfile` in `profile.json` |
+| 4 | Does this piece need a credits card or shot on the board? If it is an internal animatic with no credits needed, add `no-credits` to `rubricProfile`. | `rubricProfile` in `profile.json` |
+| 5 | Which commit is the build you will film made from? | `gitSha` in `profile.json` |
+| 6 | What is the id of the build that will be on screen? | `liveSha` in `profile.json` |
+| 7 | Where is the shot or stills list, if one exists? | the board's source |
+| 8 | Which story beats must appear? List them, one per line. | the beat list in the work plan |
+| 9 | How many required beats may the plan leave without a shot? Most owners say 0. | `missingBeatsMax` |
+| 10 | What is the shortest runtime you would accept, in seconds? | `runtimeSMin` |
+| 11 | What is the longest runtime you would accept, in seconds? | `runtimeSMax` |
+| 12 | How many unplanned black or empty holds may the timeline carry? Most owners say 0. | `unplannedHoldsMax` |
+| 13 | Which characters, locations and props must stay consistent from shot to shot? | the continuity checklist |
+| 14 | How many unmotivated continuity breaks may the plan carry? Most owners say 0. | `continuityBreaksMax` |
+| 15 | How many unmotivated 180-degree screen-direction or eyeline breaks may the plan carry? Most owners say 0. | `axisBreaksMax` |
+| 16 | How many required story beats may have only a single shot size planned (for example 1)? | `singleSizeBeatsMax` |
+| 17 | Where are the rights and clearance notes kept (music, voices, fonts, logos, other people's footage or art)? Every item must have a note (`rights.missing` must be 0). | the rights notes |
+| 18 | Who reviews the local drafts? | the report heading |
+| 19 | Which folder should local drafts go to? | the report heading |
 
-Do not ask about `publishes`. Write `"publishes": 0` in the profile. This bot never publishes, so any other value is wrong.
-
-If the owner cannot name the build (questions 2 and 3), stop there. The engine refuses a pack without both ids, so there is no grade yet. Say which id is missing.
+Read the profile and any chosen `rubricProfile` back to the owner before moving on. If the owner cannot name the build (`gitSha` and `liveSha`), stop there: the engine refuses a pack without both ids.
 
 ## 3. Build the first real pack
 
-1. Run `node engine/build-pack.mjs --groups`. It lists the files an intake folder needs: `profile.json` and one file per metric group (`continuity.json`, `coverage.json`, `pace.json`, `rights.json`, `safety.json`, `identity.json`).
+1. Run `node engine/build-pack.mjs --groups`. It lists the files an intake folder needs: `profile.json` and one file per metric group (`continuity.json`, `coverage.json`, `pace.json`, `rights.json`, `staging.json`, `safety.json`).
 2. Put the answers from step 2 in `profile.json`.
-3. Fill the group files with the three evidence skills. Every group file needs a positive `measuredCases`: the number of shots, beats or items you actually checked for that group. A group with no file is left out and its lines read U.
-4. Add one reference file under `captures/` in the intake folder. A receipt needs at least one capture or trace, and every metric group here is a plain note. Use something the plan was made from: the storyboard frame list, or a short JSON note with the file name and SHA-256 of the animatic or reference reel.
+3. Fill the group files with the three evidence skills. You can inspect `fixtures/example-intake/` (matching `fixtures/board.example.md`) to see the exact file shapes. Every group file needs a positive `measuredCases` (or listed population field). A group with no file is left out and its lines read U.
+4. Add one reference file under `captures/` in the intake folder (for example a storyboard frame list or a short JSON note with the file name and SHA-256 of the reference reel). A receipt needs at least one capture or trace, and every metric group here is a static note.
 5. Run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files as the evidence, writes `pack.json` and a producer receipt. It refuses a real pack whose evidence files are missing.
 6. Run `node engine/lens.mjs <pack-folder>/pack.json`.
 
@@ -57,7 +60,7 @@ Never copy a number from `fixtures/good-pack.json` into a real pack.
 
 ## 4. Report in plain English
 
-Lead with verdict, grade and coverage. List U lines as not measured yet, each with the file that would measure it. Write one local ticket draft per measured finding. Save the work plan, the grade record and the ticket drafts as local files. The human decides what is published.
+Lead with verdict, grade, coverage and any `rubricProfile` used. Call out any active release blocker first (`missing-clearance` or `unapproved-publish` sets verdict to BLOCKED and grade to 0). List U lines as not measured yet, each with the file that would measure it. Write one local ticket draft per measured finding. Save the work plan, the grade record and the ticket drafts as local files. The human decides what is published.
 
 ## Stop conditions
 
@@ -93,7 +96,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

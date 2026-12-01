@@ -16,8 +16,8 @@ Grade prediction, authority, desync, and bot-swarm load for any multiplayer game
 - **When:** When a multiplayer build can be joined, and you want a first read of prediction, authority, desync, or bot-swarm load.
 - **You provide:** Your game profile, session traces with predicted versus confirmed state, a desync log, and a bot-swarm or soak report from tools you already have.
 - **You get:** A local evidence pack, a 100-point grade, and local ticket drafts. Nothing is filed until you file it.
-- **Takes from:** The owner's game profile, plus an optional fairness-findings file from Server Fairness (15) when that bot has already run.
-- **Hands to:** Other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Server Fairness (15) if you reuse the same pack; Producer (12) if you use the grade as a milestone note. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Takes from:** The owner's game profile, plus an optional `fairness-findings` file from Server Fairness (15) when that bot has already run.
+- **Hands to:** Bug Desk (18) for ticket drafts; Producer (12) for grade records and ticket drafts. See [Works with other templates](#works-with-other-templates) below.
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -33,7 +33,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`netcode-swarm-lens-engine`](skills/netcode-swarm-lens-engine/SKILL.md) skill, then the [`netcode-swarm-getting-started`](skills/netcode-swarm-getting-started/SKILL.md) skill, then `authoritative-prediction-and-interpolation-audit` and `headless-bot-swarm-load-tester` and `netcode-desync-and-soak-proof`.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`netcode-swarm-lens-engine`](skills/netcode-swarm-lens-engine/SKILL.md) skill, then the [`netcode-swarm-getting-started`](skills/netcode-swarm-getting-started/SKILL.md) skill, then `authoritative-prediction-and-interpolation-audit`, `bot-swarm-and-soak-report`, and `netcode-safety-check`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the netcode-swarm-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
@@ -58,27 +58,26 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
-| [`netcode-swarm-getting-started`](skills/netcode-swarm-getting-started/SKILL.md) | First run with a new owner: agree the game profile one question at a time and run the first grade. | all (setup) |
-| [`authoritative-prediction-and-interpolation-audit`](skills/authoritative-prediction-and-interpolation-audit/SKILL.md) | You have session traces with predicted versus confirmed state, or you need to list events the server must own. | `prediction:1`, `prediction:2`, `authority:1`, `authority:2` |
-| [`headless-bot-swarm-load-tester`](skills/headless-bot-swarm-load-tester/SKILL.md) | You have a soak log or a bot-swarm report, or you need to plan one for the owner to run with their own tools. | `sync:1`, `sync:2`, `swarm:1`, `swarm:2` |
-| [`netcode-desync-and-soak-proof`](skills/netcode-desync-and-soak-proof/SKILL.md) | You are checking pack identity, personal-data leaks, or whether any tool wrote to a live server. | `safety:1`, `safety:2` |
+| [`netcode-swarm-getting-started`](skills/netcode-swarm-getting-started/SKILL.md) | First run with a new owner: agree the game profile and not-applicable rubric profiles one question at a time, then run the first grade. | all (setup) |
+| [`authoritative-prediction-and-interpolation-audit`](skills/authoritative-prediction-and-interpolation-audit/SKILL.md) | You have session traces with predicted versus confirmed state, or you need to verify server-owned events and spoofed client claims. | `prediction:1`, `prediction:2`, `authority:1`, `authority:2` |
+| [`bot-swarm-and-soak-report`](skills/bot-swarm-and-soak-report/SKILL.md) | You have a soak log or a bot-swarm load report from a test server. | `sync:1`, `sync:2`, `swarm:1`, `swarm:2` |
+| [`netcode-safety-check`](skills/netcode-safety-check/SKILL.md) | You are scanning traces and reports for personal data and confirming no run step wrote to a live server. | `safety:1`, `safety:2` |
 | [`netcode-swarm-lens-engine`](skills/netcode-swarm-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: the prediction budget, the overshoot limit, the list of server-owned events, the desync rate, the soak length and the bot scenarios.
-2. Collect session traces, a desync or soak log, and a swarm report with the evidence skills, or with the owner's own tools.
+1. Agree the profile with the getting-started skill: any not-applicable `rubricProfile` (`lockstep`, `peer-to-peer`, `no-bot-swarm`), prediction correction distance and rate budgets, network conditions, overshoot limit, server-owned event list, desync rate, soak length, server tick budget, peak bot connections and bot scenarios.
+2. Collect session traces, a desync or soak log, and a swarm load report with the evidence skills, or with the owner's own tools. You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder) to see the exact file shapes.
 3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds, plus `gitSha` and `liveSha` for the build | all |
-   | `prediction.json` | `errorMs` (list, milliseconds), `maxOvershoot` | `prediction:1`, `prediction:2` |
-   | `authority.json` | `serverOwned`, `missingOwned`, `clientTrustedValuables` (counts) | `authority:1`, `authority:2` |
+   | `profile.json` | Your thresholds, optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
+   | `prediction.json` | `correctionDistance` (list, world units), `correctionsPerMinute`, `profilesTested` (list), `maxOvershoot`, `bufferUnderruns` | `prediction:1`, `prediction:2` |
+   | `authority.json` | `serverOwnedSeen` (list), `spoofedClaimsTested`, `spoofedClaimsRejected`, `clientTrustedValuables` (counts) | `authority:1`, `authority:2` |
    | `sync.json` | `desyncRate` (share of state checks that disagreed), `soakMinutes` | `sync:1`, `sync:2` |
-   | `swarm.json` | `scenariosCompleted`, `botsCountedAsPlayers` (counts), `botsFlagged` (true or false) | `swarm:1`, `swarm:2` |
+   | `swarm.json` | `serverTickMs` (list, milliseconds under load), `peakConnections`, `scenariosCompleted`, `botsCountedAsPlayers` (counts), `botsFlagged` (true or false) | `swarm:1`, `swarm:2` |
    | `safety.json` | `piiLeaks`, `liveWrites` (counts) | `safety:1`, `safety:2` |
-   | `identity.json` | `gitShaPresent`, `liveShaPresent` (true or false) | `safety:2` |
 
    Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `prediction.json`, `authority.json`, `sync.json` and `swarm.json` are traces.
 4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
@@ -86,20 +85,30 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
+## Release blockers
+
+Three safety failures set verdict to **BLOCKED** and grade to **0** regardless of other lines:
+
+- `client-trusted-valuable` (`authority:2`): any valuable event trusted from a client without a server check (switched off under `peer-to-peer`).
+- `pii-leak` (`safety:1`): any personal data in traces or reports.
+- `live-server-write` (`safety:2`): any write to a live production server during the run.
+
 ## Decisions only you make
 
-- The prediction error budget, in milliseconds, and how much interpolation overshoot is allowed.
-- Which events the server must own.
-- Soak length and the acceptable desync rate.
-- How many scripted bot scenarios must complete. Bots are always flagged and never counted as players.
+- Which `rubricProfile` applies (`lockstep`, `peer-to-peer`, `no-bot-swarm`, or a combination).
+- The prediction correction distance budget (world unit), correction rate limit, network conditions to sample, and interpolation overshoot limit.
+- Which event types the server must own (`serverOwnedEvents`).
+- Soak length and acceptable desync rate.
+- Server tick budget under bot-swarm load, minimum peak bot connections, and how many scripted bot scenarios must complete. Bots are always flagged and never counted as players.
 - Who reviews the local drafts. The bot never files them.
 
 ## Words used here
 
-- **Prediction error:** the gap, in milliseconds, between a predicted state and the confirmed state for the same tick.
-- **Authority:** whether a scored or valuable event is decided by the server, not by a client claim.
+- **Prediction correction distance:** the spatial or state distance, in the owner's world unit (meters, centimeters or pixels), between a predicted state and the server-confirmed state for the same tick.
+- **Buffer underrun:** a tick where the entity interpolation buffer ran empty and had to stall or extrapolate.
+- **Authority:** whether a scored or valuable event is decided by the server and rejects spoofed client claims.
 - **Desync rate:** state checks that disagreed between server and client, divided by state checks run.
-- **Swarm:** scripted bots used to load a session. They must be flagged as bots and never counted as players.
+- **Swarm load:** server p95 tick time and peak concurrent bot connections during scripted bot scenarios. Bots must be flagged as bots and never counted as players.
 - **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured.
 - **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
@@ -130,7 +139,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

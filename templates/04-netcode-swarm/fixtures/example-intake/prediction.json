@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic example prediction trace. Not a measurement of any game.",
+  "correctionDistance": [0.04, 0.06, 0.09, 0.05, 0.08],
+  "correctionsPerMinute": 2,
+  "profilesTested": [
+    "lan-10ms",
+    "wan-60ms-1pct-loss",
+    "poor-150ms-3pct-loss"
+  ],
+  "maxOvershoot": 0,
+  "bufferUnderruns": 0,
+  "measuredCases": 5
+}

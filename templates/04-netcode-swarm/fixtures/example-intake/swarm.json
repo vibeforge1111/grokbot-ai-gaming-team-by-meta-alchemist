@@ -1,0 +1,9 @@
+{
+  "note": "Synthetic example swarm trace. Not a measurement of any game.",
+  "serverTickMs": [10.2, 11.4, 12.1, 11.8, 12.6],
+  "peakConnections": 40,
+  "scenariosCompleted": 5,
+  "botsCountedAsPlayers": 0,
+  "botsFlagged": true,
+  "measuredCases": 5
+}

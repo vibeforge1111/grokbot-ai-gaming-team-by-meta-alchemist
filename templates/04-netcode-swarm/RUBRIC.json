@@ -1,7 +1,7 @@
 {
   "id": "gbf-04-netcode-swarm",
-  "version": "0.1.0",
-  "migration": "Initial 0.1.0 preview: netcode grades from owner-supplied evidence.",
+  "version": "0.2.0",
+  "migration": "0.2.0: renamed prediction.errorMs to correctionDistance in the owner's world unit, added correctionsPerMinute and networkProfiles coverage, added interpolation buffer underruns, replaced authorityOwnedMin with serverOwnedEvents list and spoofed-claim rejection, upgraded swarm:1 to measure server p95 tick time and peak bot connections alongside completed scenarios, dropped redundant identity booleans from safety:2, added lockstep, peer-to-peer and no-bot-swarm profiles, added release blockers for client-trusted valuables, personal-data leaks and live-server writes, and replaced generic level 1 to 3 anchors with line-specific anchors matching reachable engine tiers.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -12,7 +12,103 @@
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.",
   "source": null,
   "receiptPolicy": null,
-  "releaseBlockers": null,
+  "profiles": {
+    "lockstep": {
+      "reason": "Deterministic lockstep games do not run client-side state prediction or entity interpolation.",
+      "weights": {
+        "prediction:1": 0,
+        "prediction:2": 0,
+        "authority:1": 12.5,
+        "authority:2": 12.5,
+        "sync:1": 12.5,
+        "sync:2": 12.5,
+        "swarm:1": 12.5,
+        "swarm:2": 12.5,
+        "safety:1": 12.5,
+        "safety:2": 12.5
+      }
+    },
+    "peer-to-peer": {
+      "reason": "Peer-to-peer sessions without an authoritative game server cannot run server-authority checks.",
+      "weights": {
+        "prediction:1": 12.5,
+        "prediction:2": 12.5,
+        "authority:1": 0,
+        "authority:2": 0,
+        "sync:1": 12.5,
+        "sync:2": 12.5,
+        "swarm:1": 12.5,
+        "swarm:2": 12.5,
+        "safety:1": 12.5,
+        "safety:2": 12.5
+      },
+      "blockersNotApplicable": [
+        "client-trusted-valuable"
+      ]
+    },
+    "no-bot-swarm": {
+      "reason": "Multiplayer games without a headless bot swarm skip bot-swarm load and flagging checks.",
+      "weights": {
+        "prediction:1": 12.5,
+        "prediction:2": 12.5,
+        "authority:1": 12.5,
+        "authority:2": 12.5,
+        "sync:1": 12.5,
+        "sync:2": 12.5,
+        "swarm:1": 0,
+        "swarm:2": 0,
+        "safety:1": 12.5,
+        "safety:2": 12.5
+      }
+    }
+  },
+  "releaseBlockers": [
+    {
+      "id": "client-trusted-valuable",
+      "line": "authority:2",
+      "evidence": "trace",
+      "condition": [
+        "authority.clientTrustedValuables",
+        "==",
+        0,
+        "zero"
+      ],
+      "reason": "A valuable event was accepted from a client without a server check.",
+      "fixture": {
+        "metrics.authority.clientTrustedValuables": 1
+      }
+    },
+    {
+      "id": "pii-leak",
+      "line": "safety:1",
+      "evidence": "static",
+      "condition": [
+        "safety.piiLeaks",
+        "==",
+        0,
+        "zero"
+      ],
+      "reason": "Traces or reports contained personal data.",
+      "fixture": {
+        "metrics.safety.piiLeaks": 1
+      }
+    },
+    {
+      "id": "live-server-write",
+      "line": "safety:2",
+      "evidence": "static",
+      "condition": [
+        "safety.liveWrites",
+        "==",
+        0,
+        "zero"
+      ],
+      "reason": "A run attempted to write to a live server.",
+      "fixture": {
+        "metrics.safety.liveWrites": 1
+      }
+    }
+  ],
   "pillars": [
     {
       "id": "prediction",
@@ -44,16 +140,16 @@
     {
       "id": "prediction:1",
       "pillar": "Prediction",
-      "name": "Prediction error stays inside the owner budget",
+      "name": "Prediction corrections stay inside the owner budget",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Predicted state regularly misses the confirmed state by more than the budget",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "p95 prediction error is inside the owner-set budget",
+        "0": "p95 correction distance exceeds twice the owner-set budget across sampled ticks.",
+        "1": "Correction rate per minute exceeds the owner-set maximum.",
+        "2": "p95 correction distance exceeds the budget (up to twice the limit) or not every approved network condition was sampled.",
+        "3": "Correction distance, rate and network conditions pass, but fewer than three correction samples were recorded.",
+        "4": "p95 correction distance and corrections per minute stay inside budget across three or more samples covering every approved network condition.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -64,16 +160,16 @@
     {
       "id": "prediction:2",
       "pillar": "Prediction",
-      "name": "Interpolation does not overshoot the confirmed pose",
+      "name": "Interpolation stays within overshoot limit without buffer underruns",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Interpolation regularly travels past the confirmed pose",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Interpolation overshoot stays at or below the profile maximum",
+        "0": "Interpolation overshoots the confirmed pose past the profile maximum.",
+        "1": "Not emitted by this lens: overshoot failures score 0 and buffer underruns score 2.",
+        "2": "Interpolation overshoot stays within the limit, but the interpolation buffer ran empty at least once.",
+        "3": "Not emitted by this lens: passing both overshoot and underrun checks scores 4.",
+        "4": "Interpolation overshoot stays at or below the profile maximum with zero buffer underruns.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -84,16 +180,16 @@
     {
       "id": "authority:1",
       "pillar": "Authority",
-      "name": "Required events are decided by the server",
+      "name": "Required events are server-owned and spoofed claims are rejected",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Required events are accepted from a client claim with no server check",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every required event type in the profile is server-owned",
+        "0": "One or more required event types in the profile are missing from the trace or decided by a client.",
+        "1": "All required events are server-owned in normal play, but at least one spoofed client claim was accepted.",
+        "2": "All required events are server-owned in normal play, but zero spoofed client claims were tested.",
+        "3": "Not emitted by this lens: passing all three authority checks scores 4.",
+        "4": "Every required event type in the profile is server-owned and every tested spoofed client claim was rejected.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -109,11 +205,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A client can grant a score, item, or outcome without a server check",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Client-trusted valuable events are zero",
+        "0": "A client can grant a score, item, currency or match outcome without a server check (blocks release).",
+        "1": "Not emitted by this lens: any client-trusted valuable event scores 0 and blocks the build.",
+        "2": "Not emitted by this lens: any client-trusted valuable event scores 0 and blocks the build.",
+        "3": "Not emitted by this lens: zero client-trusted valuable events scores 4.",
+        "4": "Client-trusted valuable events are zero across all tested cases.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -129,11 +225,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Desyncs are common during the soak",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Desync rate is at or below the owner-set maximum",
+        "0": "Desync rate exceeds twice the owner-set soak budget.",
+        "1": "Not emitted by this lens: minor budget overruns score 2 and severe overruns score 0.",
+        "2": "Desync rate exceeds the owner-set budget, up to twice the limit.",
+        "3": "Not emitted by this lens: meeting the desync budget scores 4.",
+        "4": "Desync rate is at or below the owner-set maximum.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -149,11 +245,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The soak is far shorter than the agreed duration, or was not run",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Soak length meets the owner-set minimum, in minutes",
+        "0": "The soak lasted less than half of the owner-set minimum duration.",
+        "1": "Not emitted by this lens: partial soaks score 2 and very short soaks score 0.",
+        "2": "The soak ran for at least half the required duration, but ended below the owner-set minimum.",
+        "3": "Not emitted by this lens: reaching the minimum duration scores 4.",
+        "4": "Soak length meets or exceeds the owner-set minimum, in minutes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -164,16 +260,16 @@
     {
       "id": "swarm:1",
       "pillar": "Swarm",
-      "name": "Scripted bot scenarios complete",
+      "name": "Server stays within tick budget under bot-swarm load",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Scripted bot scenarios rarely complete",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Completed bot scenarios meet the owner-set minimum",
+        "0": "Server p95 tick time exceeds 1.5x the tick budget under bot-swarm load.",
+        "1": "Peak concurrent bot connections fell below the owner-set minimum.",
+        "2": "Server p95 tick time exceeded the budget (up to 1.5x) or fewer than the required bot scenarios completed.",
+        "3": "Tick budget, connections and completed scenarios pass, but fewer than three tick samples were recorded.",
+        "4": "Server p95 tick time stays within budget across three or more samples at target peak connections and completed scenarios.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -189,11 +285,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Bots are counted as real players, or they are not flagged",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every bot is flagged as a bot and none are counted as players",
+        "0": "One or more bots were counted as real players in session metrics or leaderboards.",
+        "1": "No bots were counted as players, but at least one bot was not flagged as a bot in session data.",
+        "2": "Not emitted by this lens: unflagged bots score 1 and bots counted as players score 0.",
+        "3": "Not emitted by this lens: passing both bot checks scores 4.",
+        "4": "Every bot is flagged as a bot and zero bots are counted as players.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -209,11 +305,11 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Names, handles, emails, or raw user ids appear in traces or reports",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Personal-data leaks in traces and reports are zero",
+        "0": "Names, handles, emails or raw user ids appear in traces or reports (blocks release).",
+        "1": "Not emitted by this lens: any personal-data leak scores 0 and blocks the build.",
+        "2": "Not emitted by this lens: any personal-data leak scores 0 and blocks the build.",
+        "3": "Not emitted by this lens: zero personal-data leaks scores 4.",
+        "4": "Personal-data leaks in traces and reports are zero.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -224,16 +320,16 @@
     {
       "id": "safety:2",
       "pillar": "Safety",
-      "name": "The pack names its build and the run does not write to a live server",
+      "name": "The run does not write to a live server",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "The pack is missing a build id, or the run wrote to a live server",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "The pack records git and live SHAs, and live server writes are zero",
+        "0": "A tool or script attempted to write to a live server during the run (blocks release).",
+        "1": "Not emitted by this lens: any live-server write scores 0 and blocks the build.",
+        "2": "Not emitted by this lens: any live-server write scores 0 and blocks the build.",
+        "3": "Not emitted by this lens: zero live-server writes scores 4.",
+        "4": "Live-server writes during the run are zero.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -242,5 +338,5 @@
       }
     }
   ],
-  "hash": "sha256:d7b839256c87bd31331607986e3c31637529747f542495078c2beb8f7813eff4"
+  "hash": "sha256:e7615eb062709560294c788c65060f68aa4c3f785d329442b910f8873a0818b3"
 }

@@ -1,267 +1,532 @@
 {
-  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
-  "cases": [
-    {
-      "id": "continuity:1#empty-continuity.measuredCases",
-      "line": "continuity:1",
-      "expect": "U",
-      "set": {
-        "metrics.continuity.measuredCases": 0
-      }
-    },
-    {
-      "id": "continuity:1#neg1",
-      "line": "continuity:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.continuity.breaks": 3
-      }
-    },
-    {
-      "id": "continuity:1#missing",
-      "line": "continuity:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.continuity.breaks"
-      ]
-    },
-    {
-      "id": "continuity:2#empty-continuity.measuredCases",
-      "line": "continuity:2",
-      "expect": "U",
-      "set": {
-        "metrics.continuity.measuredCases": 0
-      }
-    },
-    {
-      "id": "continuity:2#neg1",
-      "line": "continuity:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.continuity.charactersChecked": false
-      }
-    },
-    {
-      "id": "continuity:2#missing",
-      "line": "continuity:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.continuity.charactersChecked"
-      ]
-    },
-    {
-      "id": "coverage:1#empty-coverage.measuredCases",
-      "line": "coverage:1",
-      "expect": "U",
-      "set": {
-        "metrics.coverage.measuredCases": 0
-      }
-    },
-    {
-      "id": "coverage:1#neg1",
-      "line": "coverage:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.coverage.missingBeats": 2,
-        "metrics.coverage.requiredBeats": 1
-      }
-    },
-    {
-      "id": "coverage:1#missing",
-      "line": "coverage:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.coverage.missingBeats"
-      ]
-    },
-    {
-      "id": "coverage:2#empty-coverage.measuredCases",
-      "line": "coverage:2",
-      "expect": "U",
-      "set": {
-        "metrics.coverage.measuredCases": 0
-      }
-    },
-    {
-      "id": "coverage:2#neg1",
-      "line": "coverage:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.coverage.shotListComplete": false
-      }
-    },
-    {
-      "id": "coverage:2#missing",
-      "line": "coverage:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.coverage.shotListComplete"
-      ]
-    },
-    {
-      "id": "pace:1#empty-pace.measuredCases",
-      "line": "pace:1",
-      "expect": "U",
-      "set": {
-        "metrics.pace.measuredCases": 0
-      }
-    },
-    {
-      "id": "pace:1#neg1",
-      "line": "pace:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.pace.runtimeS": 5
-      }
-    },
-    {
-      "id": "pace:1#missing",
-      "line": "pace:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.pace.runtimeS"
-      ]
-    },
-    {
-      "id": "pace:2#empty-pace.measuredCases",
-      "line": "pace:2",
-      "expect": "U",
-      "set": {
-        "metrics.pace.measuredCases": 0
-      }
-    },
-    {
-      "id": "pace:2#neg1",
-      "line": "pace:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.pace.blackFrames": 4
-      }
-    },
-    {
-      "id": "pace:2#missing",
-      "line": "pace:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.pace.blackFrames"
-      ]
-    },
-    {
-      "id": "rights:1#empty-rights.measuredCases",
-      "line": "rights:1",
-      "expect": "U",
-      "set": {
-        "metrics.rights.measuredCases": 0
-      }
-    },
-    {
-      "id": "rights:1#neg1",
-      "line": "rights:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.rights.missing": 2
-      }
-    },
-    {
-      "id": "rights:1#missing",
-      "line": "rights:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.rights.missing"
-      ]
-    },
-    {
-      "id": "rights:2#empty-rights.measuredCases",
-      "line": "rights:2",
-      "expect": "U",
-      "set": {
-        "metrics.rights.measuredCases": 0
-      }
-    },
-    {
-      "id": "rights:2#neg1",
-      "line": "rights:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.rights.creditsPresent": false
-      }
-    },
-    {
-      "id": "rights:2#missing",
-      "line": "rights:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.rights.creditsPresent"
-      ]
-    },
-    {
-      "id": "safety:1#empty-safety.measuredCases",
-      "line": "safety:1",
-      "expect": "U",
-      "set": {
-        "metrics.safety.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:1#neg1",
-      "line": "safety:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.safety.publishes": 1
-      }
-    },
-    {
-      "id": "safety:1#missing",
-      "line": "safety:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.safety.publishes"
-      ]
-    },
-    {
-      "id": "safety:2#empty-identity.measuredCases",
-      "line": "safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.identity.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:2#neg1",
-      "line": "safety:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.identity.gitShaPresent": false,
-        "metrics.identity.liveShaPresent": false
-      }
-    },
-    {
-      "id": "safety:2#missing",
-      "line": "safety:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.identity.gitShaPresent"
-      ]
-    }
-  ]
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "continuity:1#empty-continuity.measuredCases",
+   "line": "continuity:1",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:1#empty-continuity.charactersOnChecklist",
+   "line": "continuity:1",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.charactersOnChecklist": 0
+   }
+  },
+  {
+   "id": "continuity:1#neg1",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.breaks": 4
+   }
+  },
+  {
+   "id": "continuity:1#neg2",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.breaks": 1
+   }
+  },
+  {
+   "id": "continuity:1#missing",
+   "line": "continuity:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.continuity.breaks"
+   ]
+  },
+  {
+   "id": "continuity:2#empty-continuity.measuredCases",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:2#empty-continuity.charactersOnChecklist",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.charactersOnChecklist": 0
+   }
+  },
+  {
+   "id": "continuity:2#neg1",
+   "line": "continuity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.charactersCompared": 1
+   }
+  },
+  {
+   "id": "continuity:2#neg2",
+   "line": "continuity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.charactersCompared": 3
+   }
+  },
+  {
+   "id": "continuity:2#missing",
+   "line": "continuity:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.continuity.charactersCompared"
+   ]
+  },
+  {
+   "id": "coverage:1#empty-coverage.rows",
+   "line": "coverage:1",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.rows": 0
+   }
+  },
+  {
+   "id": "coverage:1#neg1",
+   "line": "coverage:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.coverage.missingBeats": 3
+   }
+  },
+  {
+   "id": "coverage:1#neg2",
+   "line": "coverage:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.coverage.missingBeats": 1
+   }
+  },
+  {
+   "id": "coverage:1#missing",
+   "line": "coverage:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.coverage.missingBeats"
+   ]
+  },
+  {
+   "id": "coverage:2#empty-coverage.rows",
+   "line": "coverage:2",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.rows": 0
+   }
+  },
+  {
+   "id": "coverage:2#neg1",
+   "line": "coverage:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.coverage.rowsWithoutSource": 4
+   }
+  },
+  {
+   "id": "coverage:2#neg2",
+   "line": "coverage:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.coverage.rowsWithoutSource": 1
+   }
+  },
+  {
+   "id": "coverage:2#missing",
+   "line": "coverage:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.coverage.rowsWithoutSource"
+   ]
+  },
+  {
+   "id": "pace:1#empty-pace.measuredCases",
+   "line": "pace:1",
+   "expect": "U",
+   "set": {
+    "metrics.pace.measuredCases": 0
+   }
+  },
+  {
+   "id": "pace:1#neg1",
+   "line": "pace:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.runtimeS": 5
+   }
+  },
+  {
+   "id": "pace:1#neg2",
+   "line": "pace:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.runtimeS": 240
+   }
+  },
+  {
+   "id": "pace:1#missing",
+   "line": "pace:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.pace.runtimeS"
+   ]
+  },
+  {
+   "id": "pace:2#empty-pace.measuredCases",
+   "line": "pace:2",
+   "expect": "U",
+   "set": {
+    "metrics.pace.measuredCases": 0
+   }
+  },
+  {
+   "id": "pace:2#neg1",
+   "line": "pace:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.unplannedHolds": 4
+   }
+  },
+  {
+   "id": "pace:2#neg2",
+   "line": "pace:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.unplannedHolds": 1
+   }
+  },
+  {
+   "id": "pace:2#missing",
+   "line": "pace:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.pace.unplannedHolds"
+   ]
+  },
+  {
+   "id": "rights:1#empty-rights.measuredCases",
+   "line": "rights:1",
+   "expect": "U",
+   "set": {
+    "metrics.rights.measuredCases": 0
+   }
+  },
+  {
+   "id": "rights:1#neg1",
+   "line": "rights:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.missing": 1
+   }
+  },
+  {
+   "id": "rights:1#missing",
+   "line": "rights:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.rights.missing"
+   ]
+  },
+  {
+   "id": "rights:2#empty-rights.measuredCases",
+   "line": "rights:2",
+   "expect": "U",
+   "set": {
+    "metrics.rights.measuredCases": 0
+   }
+  },
+  {
+   "id": "rights:2#neg1",
+   "line": "rights:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.creditsRows": 0
+   }
+  },
+  {
+   "id": "rights:2#missing",
+   "line": "rights:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.rights.creditsRows"
+   ]
+  },
+  {
+   "id": "staging:1#empty-staging.measuredCases",
+   "line": "staging:1",
+   "expect": "U",
+   "set": {
+    "metrics.staging.measuredCases": 0
+   }
+  },
+  {
+   "id": "staging:1#neg1",
+   "line": "staging:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.staging.axisAndEyelineBreaks": 4
+   }
+  },
+  {
+   "id": "staging:1#neg2",
+   "line": "staging:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.staging.axisAndEyelineBreaks": 1
+   }
+  },
+  {
+   "id": "staging:1#missing",
+   "line": "staging:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.staging.axisAndEyelineBreaks"
+   ]
+  },
+  {
+   "id": "staging:2#empty-staging.measuredCases",
+   "line": "staging:2",
+   "expect": "U",
+   "set": {
+    "metrics.staging.measuredCases": 0
+   }
+  },
+  {
+   "id": "staging:2#neg1",
+   "line": "staging:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.staging.beatsWithSingleShotSize": 3
+   }
+  },
+  {
+   "id": "staging:2#missing",
+   "line": "staging:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.staging.beatsWithSingleShotSize"
+   ]
+  },
+  {
+   "id": "local-only#empty-safety.measuredCases",
+   "line": "local-only",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "local-only#neg1",
+   "line": "local-only",
+   "expect": "fail",
+   "areas": [
+    "safety"
+   ],
+   "set": {
+    "metrics.safety.publishes": 1
+   }
+  },
+  {
+   "id": "local-only#missing",
+   "line": "local-only",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.publishes"
+   ]
+  },
+  {
+   "id": "continuity:1#severe-breaks",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.breaks": 4
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#minor-breaks",
+   "expect": 2,
+   "set": {
+    "metrics.continuity.breaks": 1
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:2#under-half",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.charactersCompared": 1
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#partial",
+   "expect": 2,
+   "set": {
+    "metrics.continuity.charactersCompared": 3
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "coverage:1#many-missing",
+   "expect": 0,
+   "set": {
+    "metrics.coverage.missingBeats": 3
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#one-missing",
+   "expect": 2,
+   "set": {
+    "metrics.coverage.missingBeats": 1
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:2#many-unsourced",
+   "expect": 0,
+   "set": {
+    "metrics.coverage.rowsWithoutSource": 4
+   },
+   "line": "coverage:2"
+  },
+  {
+   "id": "coverage:2#one-unsourced",
+   "expect": 2,
+   "set": {
+    "metrics.coverage.rowsWithoutSource": 1
+   },
+   "line": "coverage:2"
+  },
+  {
+   "id": "pace:1#too-short",
+   "expect": 0,
+   "set": {
+    "metrics.pace.runtimeS": 5
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#too-long",
+   "expect": 2,
+   "set": {
+    "metrics.pace.runtimeS": 240
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:2#many-holds",
+   "expect": 0,
+   "set": {
+    "metrics.pace.unplannedHolds": 4
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "pace:2#one-hold",
+   "expect": 2,
+   "set": {
+    "metrics.pace.unplannedHolds": 1
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "rights:1#missing-note",
+   "expect": 0,
+   "set": {
+    "metrics.rights.missing": 1
+   },
+   "line": "rights:1"
+  },
+  {
+   "id": "rights:2#no-credits",
+   "expect": 0,
+   "set": {
+    "metrics.rights.creditsRows": 0
+   },
+   "line": "rights:2"
+  },
+  {
+   "id": "staging:1#severe-axis",
+   "expect": 0,
+   "set": {
+    "metrics.staging.axisAndEyelineBreaks": 4
+   },
+   "line": "staging:1"
+  },
+  {
+   "id": "staging:1#minor-axis",
+   "expect": 2,
+   "set": {
+    "metrics.staging.axisAndEyelineBreaks": 1
+   },
+   "line": "staging:1"
+  },
+  {
+   "id": "staging:2#over-limit",
+   "expect": 2,
+   "set": {
+    "metrics.staging.beatsWithSingleShotSize": 3
+   },
+   "line": "staging:2"
+  },
+  {
+   "id": "staging:2#one-single-size",
+   "expect": 3,
+   "set": {
+    "metrics.staging.beatsWithSingleShotSize": 1
+   },
+   "line": "staging:2"
+  },
+  {
+   "id": "missing-clearance",
+   "line": "rights:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.rights.missing": 1
+   }
+  },
+  {
+   "id": "unapproved-publish",
+   "line": "rights:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.publishes": 1
+   }
+  }
+ ]
 }

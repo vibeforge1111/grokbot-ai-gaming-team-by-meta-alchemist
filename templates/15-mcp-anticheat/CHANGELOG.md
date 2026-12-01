@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Approved not-applicable rubric profiles `no-bots`, `no-detector`, `no-hidden-info` and `no-sessions` alongside `turn-based` and `no-input-assist`, so online card games, board games and stateless leaderboard games can grade cleanly to PASS 100.
+- Dedicated `scene-parity` growth check for cross-editor geometry, rotation and spawn digests, decoupling scene geometry from `exposure-and-abuse:1` hidden-information checks.
+- Per-case `cadenceCases` receipts on `cadence-and-timing:1` verifying both over-rate throttling and valid-rate allowance.
+- Release blocker `unauthorized-test` on `server-authority:1` setting verdict to BLOCKED and grade to 0 when `authority.authorizedLocal` is false.
+- Explicit "What you hand back" and "When to stop" sections in `cross-editor-scene-parity` and `server-authority-fairness-audit`, documenting how to write `fairness-findings` and `enforcement-policy-draft` and how to use optional team inputs.
+- Isolated negative and exact-level fixtures covering every condition in the lens (0 untested conditions).
+
+### Changed
+
+- Rubric `gbf-15-mcp-anticheat-director` updated to 1.4.0: `parity:2` and `assistDevices` now check each device's measured assist strength against its own declared `expectedPct` target within `maxAssistDeltaPct` (supporting intentional crossplay designs such as pad 30%, mouse 0%); `recovery-and-detection:2` is renamed to "Automatic detection meets its error budgets" and evaluates both direct count ratios and 95% Wilson upper bounds without redundant `fpRate`/`fnRate` fields; generic level 1 to 3 anchors are replaced with plain line-specific anchors.
+- Rewrote lens `why` strings and `server-authority:2` level-4 anchor into genre-neutral wording.
+
+### Fixed
+
+- Fixed duplicate question numbering (`14, 15, 14, 15`) in `mcp-anticheat-getting-started` and moved the profile read-back instruction out of the numbered question list.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

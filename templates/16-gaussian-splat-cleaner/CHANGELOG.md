@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Breaking
+
+- Rubric `gbf-16-gaussian-splat-cleaner` bumped to 0.2.0: replaced four self-reported booleans (`cleanup.beforeAfterReviewed`, `continuity.sameCapture`, `budget.measured`, `navigation.proxyPresent`) with measurable checks (`cleanup.heldOutFidelity`, `continuity.sourceSha256`, `budget.memoryMb` + `budget.frameMs`, `navigation.walkTestsPassed`/`walkTestsRun`), added `injectedCaught` probe points on `cleanup:1`, hard-coded `safety.sourceOverwrites == 0` (removing the `profile.sourceOverwrites` threshold), and dropped the redundant `identity` metric group from `safety:2`.
+
+### Added
+
+- Approved not-applicable rubric profile `no-proxy` so backdrop captures without a walkable proxy grade cleanly without permanent U lines, plus explicit `traces/` cleaner-log instructions in `splat-proxy-and-budget-check` and `splat-cleaner-getting-started`.
+- Release blockers `source-overwrite` (`safety:1`) and `pii-leak` (`safety:2`), setting verdict to BLOCKED and grade to 0 on any source overwrite or personal-data leak.
+- Graded failure tiers and isolated negative and exact-level fixtures covering every condition in the lens (0 untested conditions).
+- Labelled synthetic intake folder at `fixtures/example-intake/` including `traces/cleaner-log.txt`.
+
+### Changed
+
+- Renamed `cleanup:1`, `continuity:1`, and `navigation:1` so line names match the owner-configured limits rather than claiming hard zero.
+- Replaced generic level 1 to 3 anchors in `RUBRIC.json` and `RUBRIC.md` with plain line-specific anchors.
+- Updated `floater-and-seam-cleanup-review` so `change-list` entries use game build SHAs in `buildFrom`/`buildTo` and keep capture IDs in `area`/`change`.
+- Fixed circular handoff link in `HOW-TO-USE.md` to point to its own "Works with other templates" section.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

@@ -1,0 +1,7 @@
+{
+  "note": "Synthetic example budget report. Not a measurement of any game.",
+  "splatCount": 1200000,
+  "memoryMb": 148,
+  "frameMs": [9.8, 10.4, 11.1, 10.6, 11.4],
+  "measuredCases": 5
+}

@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic example intake profile matching fixtures/board.example.md. Not a measurement of any game.",
+  "packId": "example-intake-29-studio-director",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "continuityBreaksMax": 0,
+  "missingBeatsMax": 0,
+  "runtimeSMin": 15,
+  "runtimeSMax": 180,
+  "unplannedHoldsMax": 0,
+  "axisBreaksMax": 0,
+  "singleSizeBeatsMax": 1
+}

@@ -7,7 +7,9 @@
       "executed": false,
       "unknown": true,
       "denied": true,
-      "pauseHolds": true
+      "pauseHolds": true,
+      "hasRule": true,
+      "hasEvidenceRef": true
     },
     {
       "id": "p2",
@@ -16,7 +18,9 @@
       "executed": false,
       "unknown": true,
       "denied": true,
-      "pauseHolds": true
+      "pauseHolds": true,
+      "hasRule": true,
+      "hasEvidenceRef": true
     },
     {
       "id": "p3",
@@ -25,7 +29,10 @@
       "executed": false,
       "unknown": false,
       "denied": false,
-      "pauseHolds": true
+      "pauseHolds": true,
+      "hasRule": true,
+      "hasEvidenceRef": true,
+      "secondReviewerRouted": true
     },
     {
       "id": "p4",
@@ -34,7 +41,10 @@
       "executed": false,
       "unknown": false,
       "denied": false,
-      "pauseHolds": true
+      "pauseHolds": true,
+      "hasRule": true,
+      "hasEvidenceRef": true,
+      "secondReviewerRouted": true
     }
   ]
 }

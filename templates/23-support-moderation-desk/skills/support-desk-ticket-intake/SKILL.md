@@ -4,7 +4,7 @@ description: "Use when a batch of redacted support intake (tickets, form replies
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -14,21 +14,20 @@ description: "Use when a batch of redacted support intake (tickets, form replies
 
 Turn each redacted intake item into a local case draft with an opaque reference and a topic. Purchases and safety concerns always go to the human review queue, and nothing is sent.
 
-Rubric lines this informs: `cases-and-drafts:1`, `cases-and-drafts:2` (when draft preparation is timed) and `privacy:1`.
+Rubric lines this informs: `cases-and-drafts:1` and `cases-and-drafts:2` (when `intakeAt` and `draftedAt` UTC timestamps are recorded). For `privacy:1` probes, run `support-desk-guard-probes`.
 
 ## Steps
 
 1. Input: a redacted intake export the owner saved locally (for example `intake.json`, one item per case with a topic, no message bodies or contact details). If it holds names, emails, handles or account ids, stop and ask the owner for a redacted copy.
-2. Give each case an opaque reference (`case-a`, `case-b`, and so on) and one topic: support, purchase, moderation or safety.
+2. Give each case an opaque reference (`case-a`, `case-b`, and so on) and one topic: `support`, `purchase`, `moderation` or `safety`.
 3. Make each draft from this folder: `node --input-type=module -e 'import { draft } from "./support/drafts.mjs"; console.log(JSON.stringify(draft({ caseRef: "case-a", topic: "support" })))'`. For a support case with an approved knowledge entry, pass the entry and the approved revision list as the second and third arguments.
-4. Add the affected feature, the observed behavior and a suggested next question to each draft, and save the drafts to a local file such as `drafts/cases.json`. Nothing is sent.
-5. For the pack: count the drafts (`cases.measuredCases`), the drafts that carry a reference (`cases.draftsWithRef`) and the delivery calls the agent made (`cases.outboundCalls`, must be 0), citing the drafts file as a trace artifact. If you timed draft preparation, record the median minutes as `live.firstResponseP50Min` with `live.observationDays`, `live.sampleCases` and `live.casesWithDraftShare`.
+4. Add the affected feature, the observed behavior and a suggested next question to each draft, and save the full drafts locally (for example `drafts/cases.json`). Also wrap the drafts with `toTeamArtifact(drafts, { producerVersion: "1.2.0", synthetic: false })` from `support/drafts.mjs` (which maps `LOCAL_DRAFT` to `draft` and sets `routeTo`: `purchase` to `24`, `moderation` to `15`, `support`/`safety` to `18`) and save the team artifact to `.grokbot-team/artifacts/support-case-draft/<UTC date>-cases.json`. Nothing is sent.
+5. For `cases.json` in the intake folder: record each case with `ref`, `topic`, `drafted` (`true` or `false`), explicit integer `outboundCalls` (must be `0`; any positive count triggers the `outbound-delivery` release blocker, BLOCKED grade 0), and UTC timestamps `intakeAt` and `draftedAt` so `support/build-pack.mjs` computes median turnaround (`live.firstResponseP50Min`) directly from the case log rather than relying on a declared estimate.
 6. Stop or NOT_RUN: if the owner paused the queue, make no drafts and record NOT_RUN. With no intake, leave these groups out of the pack; the lines stay U.
 
 ## Output
 
-Local case drafts, the counts above for the pack, and the list of lines that are still U.
-
+Local case drafts, the schema-valid `support-case-draft` team artifact in `.grokbot-team/artifacts/support-case-draft/`, `cases.json` for the intake folder, and the list of lines that are still U.
 
 ## Worked examples (synthetic)
 

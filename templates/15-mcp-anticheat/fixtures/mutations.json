@@ -15,7 +15,16 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.rejected": 37
+    "metrics.authority.authorizedLocal": false
+   }
+  },
+  {
+   "id": "server-authority:1#neg2",
+   "line": "server-authority:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.rejected": 1
    }
   },
   {
@@ -100,6 +109,15 @@
    }
   },
   {
+   "id": "cadence-and-timing:2#neg2",
+   "line": "cadence-and-timing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.lagComp.declaredPolicyMs": 250
+   }
+  },
+  {
    "id": "cadence-and-timing:2#missing",
    "line": "cadence-and-timing:2",
    "expect": "U",
@@ -126,6 +144,15 @@
    }
   },
   {
+   "id": "parity:1#neg2",
+   "line": "parity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.actionParity.scriptRules": "r2"
+   }
+  },
+  {
    "id": "parity:1#missing",
    "line": "parity:1",
    "expect": "U",
@@ -148,10 +175,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.assist.strengthByDevicePct": [
-     20,
-     35
-    ]
+    "metrics.assist.maxDeviationPct": 12
    }
   },
   {
@@ -161,7 +185,7 @@
    "areas": [],
    "set": {
     "metrics.assist.strengthByDevicePct": [
-     20
+     30
     ]
    }
   },
@@ -171,7 +195,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.assist.strengthByDevicePct"
+    "metrics.assist.maxDeviationPct"
    ]
   },
   {
@@ -184,6 +208,15 @@
   },
   {
    "id": "exposure-and-abuse:1#neg1",
+   "line": "exposure-and-abuse:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hiddenInfo.hiddenStateSent": 2
+   }
+  },
+  {
+   "id": "exposure-and-abuse:1#neg2",
    "line": "exposure-and-abuse:1",
    "expect": "fail",
    "areas": [],
@@ -218,12 +251,21 @@
    }
   },
   {
+   "id": "exposure-and-abuse:2#neg2",
+   "line": "exposure-and-abuse:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flood.peakAcceptedPerSecond": 120
+   }
+  },
+  {
    "id": "exposure-and-abuse:2#missing",
    "line": "exposure-and-abuse:2",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.flood.peakAcceptedPerSecond"
+    "metrics.flood.malformedCrashes"
    ]
   },
   {
@@ -241,6 +283,15 @@
    "areas": [],
    "set": {
     "metrics.joins.duplicateJoinAccepted": 1
+   }
+  },
+  {
+   "id": "recovery-and-detection:1#neg2",
+   "line": "recovery-and-detection:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.joins.reconnectStateLeaks": 1
    }
   },
   {
@@ -276,7 +327,7 @@
     "player-safety"
    ],
    "set": {
-    "metrics.detection.fpRate": 0.02
+    "metrics.detection.assistiveInputIncluded": false
    }
   },
   {
@@ -287,7 +338,42 @@
     "player-safety"
    ],
    "set": {
-    "metrics.detection.falseNegatives": 8
+    "metrics.detection.falsePositives": 10
+   }
+  },
+  {
+   "id": "recovery-and-detection:2#neg3",
+   "line": "recovery-and-detection:2",
+   "expect": "fail",
+   "areas": [
+    "player-safety"
+   ],
+   "set": {
+    "metrics.detection.falseNegatives": 15
+   }
+  },
+  {
+   "id": "recovery-and-detection:2#neg4",
+   "line": "recovery-and-detection:2",
+   "expect": "fail",
+   "areas": [
+    "player-safety"
+   ],
+   "set": {
+    "metrics.detection.falsePositives": 1,
+    "metrics.detection.negativeCases": 2500
+   }
+  },
+  {
+   "id": "recovery-and-detection:2#neg5",
+   "line": "recovery-and-detection:2",
+   "expect": "fail",
+   "areas": [
+    "player-safety"
+   ],
+   "set": {
+    "metrics.detection.falseNegatives": 8,
+    "metrics.detection.positiveCases": 100
    }
   },
   {
@@ -297,6 +383,67 @@
    "areas": [],
    "del": [
     "metrics.detection.assistiveInputIncluded"
+   ]
+  },
+  {
+   "id": "scene-parity#empty-sceneParity.measuredCases",
+   "line": "scene-parity",
+   "expect": "U",
+   "set": {
+    "metrics.sceneParity.measuredCases": 0
+   }
+  },
+  {
+   "id": "scene-parity#neg1",
+   "line": "scene-parity",
+   "expect": "fail",
+   "areas": [
+    "scene-parity"
+   ],
+   "set": {
+    "metrics.sceneParity.clientExport": "sample-sceneParity-server-export"
+   }
+  },
+  {
+   "id": "scene-parity#neg2",
+   "line": "scene-parity",
+   "expect": "fail",
+   "areas": [
+    "scene-parity"
+   ],
+   "set": {
+    "metrics.sceneParity.serverGeometry": "8ec28aeb13830456a26ed939fd1a74fb21f1f07f0bc2bd4b2f4cddeaac8d1874"
+   }
+  },
+  {
+   "id": "scene-parity#neg3",
+   "line": "scene-parity",
+   "expect": "fail",
+   "areas": [
+    "scene-parity"
+   ],
+   "set": {
+    "metrics.sceneParity.clientRotation": "f42546d5ecdd452509808b2d6d0413b5a738c70a793b99ccf8ed6f423aac83d3"
+   }
+  },
+  {
+   "id": "scene-parity#neg4",
+   "line": "scene-parity",
+   "expect": "fail",
+   "areas": [
+    "scene-parity"
+   ],
+   "set": {
+    "metrics.sceneParity.clientSpawn": "2ec51a80f6f515e86c912b638ce3c6fd14a89f4625502a97d822cf9977dead6b"
+   }
+  },
+  {
+   "id": "scene-parity#missing",
+   "line": "scene-parity",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.sceneParity.clientGeometry"
    ]
   },
   {
@@ -330,12 +477,23 @@
    }
   },
   {
+   "id": "multi-account#neg3",
+   "line": "multi-account",
+   "expect": "fail",
+   "areas": [
+    "multi-account"
+   ],
+   "set": {
+    "metrics.multiAccount.rulesDocumented": false
+   }
+  },
+  {
    "id": "multi-account#missing",
    "line": "multi-account",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.multiAccount"
+    "metrics.multiAccount.flaggedClusters"
    ]
   },
   {
@@ -374,17 +532,51 @@
    }
   },
   {
+   "line": "cadence-and-timing:1",
+   "expect": "U",
+   "id": "cadenceCases#missing-row",
+   "set": {
+    "receipts.cadenceCases": [
+     {
+      "id": "valid-cadence",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-valid-cadence",
+      "action": "primary-action",
+      "rateType": "valid",
+      "decision": "allow"
+     }
+    ]
+   }
+  },
+  {
+   "line": "cadence-and-timing:1",
+   "expect": "U",
+   "id": "cadenceCases#stale",
+   "set": {
+    "receipts.cadenceCases.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "cadence-and-timing:1",
+   "expect": "U",
+   "id": "cadenceCases#artifact",
+   "set": {
+    "receipts.cadenceCases.0.artifact": "unknown-artifact"
+   }
+  },
+  {
    "line": "parity:2",
    "expect": "U",
    "id": "assistDevices#missing-row",
    "set": {
     "receipts.assistDevices": [
      {
-      "id": "touch",
+      "id": "mouse",
       "liveSha": "example-live-sha",
-      "artifact": "sample-assistDevices-touch",
-      "device": "touch",
-      "strengthPct": 20
+      "artifact": "sample-assistDevices-mouse",
+      "device": "mouse",
+      "expectedPct": 0,
+      "strengthPct": 0
      }
     ]
    }
@@ -406,28 +598,12 @@
    }
   },
   {
-   "line": "exposure-and-abuse:1",
-   "expect": "U",
-   "id": "sceneParity#missing-row",
+   "id": "authority#unauthorized",
+   "expect": 0,
    "set": {
-    "receipts.sceneParity": []
-   }
-  },
-  {
-   "line": "exposure-and-abuse:1",
-   "expect": "U",
-   "id": "sceneParity#stale",
-   "set": {
-    "receipts.sceneParity.0.liveSha": "other-build"
-   }
-  },
-  {
-   "line": "exposure-and-abuse:1",
-   "expect": "U",
-   "id": "sceneParity#artifact",
-   "set": {
-    "receipts.sceneParity.0.artifact": "unknown-artifact"
-   }
+    "metrics.authority.authorizedLocal": false
+   },
+   "line": "server-authority:1"
   },
   {
    "id": "authorityCases#wrong-decision",
@@ -446,6 +622,69 @@
    "line": "server-authority:1"
   },
   {
+   "id": "clamping#unclamped",
+   "expect": 0,
+   "set": {
+    "metrics.clamping.clamped": 20
+   },
+   "line": "server-authority:2"
+  },
+  {
+   "id": "cadenceCases#over-rate-allowed",
+   "expect": 0,
+   "set": {
+    "receipts.cadenceCases.0.decision": "allow"
+   },
+   "line": "cadence-and-timing:1"
+  },
+  {
+   "id": "cadenceCases#valid-throttled",
+   "expect": 0,
+   "set": {
+    "receipts.cadenceCases.1.decision": "throttle"
+   },
+   "line": "cadence-and-timing:1"
+  },
+  {
+   "id": "lagComp#exceeds-declared",
+   "expect": 0,
+   "set": {
+    "metrics.lagComp.rewindMsObserved": [
+     60,
+     350
+    ]
+   },
+   "line": "cadence-and-timing:2"
+  },
+  {
+   "id": "lagComp#policy-too-wide",
+   "expect": 2,
+   "set": {
+    "metrics.lagComp.declaredPolicyMs": 250,
+    "metrics.lagComp.rewindMsObserved": [
+     60,
+     220
+    ]
+   },
+   "line": "cadence-and-timing:2"
+  },
+  {
+   "id": "actionParity#bot-rules",
+   "expect": 0,
+   "set": {
+    "metrics.actionParity.botRules": "r2"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "actionParity#script-rules",
+   "expect": 2,
+   "set": {
+    "metrics.actionParity.scriptRules": "r2"
+   },
+   "line": "parity:1"
+  },
+  {
    "id": "assistDevices#mislabelled",
    "expect": "U",
    "set": {
@@ -454,36 +693,110 @@
    "line": "parity:2"
   },
   {
-   "id": "unequal-labelled-strengths",
-   "expect": 1,
+   "id": "assistDevices#undeclared-edge",
+   "expect": 0,
    "set": {
-    "receipts.assistDevices.1.strengthPct": 80
+    "receipts.assistDevices.1.strengthPct": 15
    },
    "line": "parity:2"
   },
   {
-   "id": "sceneParity#rotation",
+   "id": "hiddenInfo#leaked-state",
    "expect": 0,
    "set": {
-    "receipts.sceneParity.0.clientRotation": "f42546d5ecdd452509808b2d6d0413b5a738c70a793b99ccf8ed6f423aac83d3"
+    "metrics.hiddenInfo.hiddenStateSent": 2
    },
    "line": "exposure-and-abuse:1"
   },
   {
-   "id": "sceneParity#spawn",
-   "expect": 0,
+   "id": "hiddenInfo#distance-only",
+   "expect": 2,
    "set": {
-    "receipts.sceneParity.0.clientSpawn": "2ec51a80f6f515e86c912b638ce3c6fd14a89f4625502a97d822cf9977dead6b"
+    "metrics.hiddenInfo.relyOnDistanceOnly": true
    },
    "line": "exposure-and-abuse:1"
   },
   {
-   "id": "sceneParity#shape",
+   "id": "flood#crash",
    "expect": 0,
    "set": {
-    "receipts.sceneParity.0.serverGeometry": "8ec28aeb13830456a26ed939fd1a74fb21f1f07f0bc2bd4b2f4cddeaac8d1874"
+    "metrics.flood.malformedCrashes": 1
    },
-   "line": "exposure-and-abuse:1"
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#over-rate",
+   "expect": 2,
+   "set": {
+    "metrics.flood.peakAcceptedPerSecond": 120
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "joins#duplicate-join",
+   "expect": 0,
+   "set": {
+    "metrics.joins.duplicateJoinAccepted": 1
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#state-leak",
+   "expect": 2,
+   "set": {
+    "metrics.joins.reconnectStateLeaks": 1
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "detection#no-assistive",
+   "expect": 0,
+   "set": {
+    "metrics.detection.assistiveInputIncluded": false
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#point-fp",
+   "expect": 1,
+   "set": {
+    "metrics.detection.falsePositives": 10
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#point-fn",
+   "expect": 1,
+   "set": {
+    "metrics.detection.falseNegatives": 15
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#wilson-fp",
+   "expect": 2,
+   "set": {
+    "metrics.detection.falsePositives": 1,
+    "metrics.detection.negativeCases": 2500
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#wilson-fn",
+   "expect": 2,
+   "set": {
+    "metrics.detection.falseNegatives": 8,
+    "metrics.detection.positiveCases": 100
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "unauthorized-test",
+   "line": "server-authority:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.authorizedLocal": false
+   }
   }
  ]
 }

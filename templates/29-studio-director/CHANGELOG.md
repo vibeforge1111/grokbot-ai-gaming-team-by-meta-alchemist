@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Breaking
+
+- Rubric `gbf-29-studio-director` bumped to 0.2.0: replaced the tool-hygiene `safety` pillar with `Camera and staging` (`staging:1` screen-direction and eyeline breaks, `staging:2` cut-ready shot variety per beat) and moved `safety.publishes == 0` to a growth check (`local-only`) and release blocker (`unapproved-publish`), dropping the redundant `identity` metric group; replaced self-reported booleans on `continuity:2`, `coverage:2`, and `rights:2` with measurable counts (`charactersCompared`/`charactersOnChecklist`, `rowsWithoutSource`/`rows`, `creditsRows >= 1`); dropped `requiredBeatsMin` from `coverage:1`; renamed `pace.blackFrames` to `pace.unplannedHolds` against `P.unplannedHoldsMax`; hard-coded `rights.missing == 0` (removing `rightsMissingMax`).
+
+### Added
+
+- Approved not-applicable rubric profiles `stills-only` (marks `pace:1` and `pace:2` N/A) and `no-credits` (marks `rights:2` N/A).
+- Release blockers `missing-clearance` (`rights.missing > 0`) and `unapproved-publish` (`safety.publishes > 0`), setting verdict to BLOCKED and grade to 0.
+- Concrete synthetic worked examples: `fixtures/board.example.md` (10-row shot board), `fixtures/work-plan.example.json` (matching `spec/artifacts/work-plan.schema.json`), and `fixtures/example-intake/` (including `captures/storyboard-frames.json`), aligned with `fixtures/good-pack.json`.
+- Graded failure tiers and isolated negative and exact-level fixtures covering every condition in the lens (0 untested conditions).
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors in `RUBRIC.json` and `RUBRIC.md` with plain line-specific anchors.
+- Resolved the continuity-break contradiction in `continuity-and-coverage-board`: owner-accepted intentional cuts (jump cuts, time skips) are recorded as `exception` items in `work-plan` (with the reason in `summary`) rather than counted as unmotivated breaks.
+- Split stacked questions in `studio-director-getting-started` so every row asks one thing at a time, and fixed the bundled-files instruction in `studio-director-lens-engine`.
+- Fixed `studio-export-plan-and-safety` exception wording to place the reason in `summary` per `spec/artifacts/work-plan.schema.json`, and fixed the circular handoff link in `HOW-TO-USE.md`.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

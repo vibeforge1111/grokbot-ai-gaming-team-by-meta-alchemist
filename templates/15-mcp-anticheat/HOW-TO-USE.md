@@ -4,15 +4,15 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 For games with a server, compare scene data across engines and review whether the server enforces your game's rules fairly.
 
-Two parts: the Scene Parity part (`cross-editor-scene-parity`) proves the server's level data match what players see after an editor export or an agent edit over MCP (Model Context Protocol); the Anti-Cheat Guard part (`server-authority-fairness-audit`) reviews that your own server enforces your game's rules. A fully offline game has nothing to review here.
+Two parts: the Scene Parity part (`cross-editor-scene-parity`) proves the server's level data match what players see after an editor export or an agent edit over MCP (Model Context Protocol), reported via the `scene-parity` growth check; the Anti-Cheat Guard part (`server-authority-fairness-audit`) reviews that your own server enforces your game's rules. A fully offline game has nothing to review here.
 
 - **Pipeline stage:** Production, Live
 - **Fits:** any game with a server or host that decides outcomes: online arena or racing games, co-op sims, online card or turn-based strategy games, server-checked leaderboards.
 - **When:** Before ranked play, tournaments or prize events, after a level moves between editors, and after cheating reports.
-- **You provide:** Server decision logs from a local or staging server you authorize, the rules the server enforces (its authority model), and scene exports from each editor.
-- **You get:** Findings on server authority and fairness (`fairness-findings`), a list of authority gaps as local ticket drafts, and a human review queue draft of suspected multi-account groups (never automatic bans).
-- **Takes from:** your own server tests and player reports (an `evidence-pack`), and the approved `game-profile`.
-- **Hands to:** Bug Desk (18) for local ticket drafts, and Live Service, Payments and Trust (22) for a draft enforcement policy (`enforcement-policy-draft`) that a human approves.
+- **You provide:** Server decision logs from a local or staging server you authorize, the rules the server enforces (its authority model), and scene exports from each editor (when the game has level geometry).
+- **You get:** Findings on server authority and fairness (`fairness-findings`), a draft enforcement policy (`enforcement-policy-draft`), local ticket drafts, and a human review queue draft of suspected multi-account groups (never automatic bans).
+- **Takes from:** your own server tests and player reports (an `evidence-pack`), the approved `game-profile`, plus optional `layout-brief`, `tracker-export`, `incident-report`, and `support-case-draft` files.
+- **Hands to:** Bug Desk (18) for local ticket drafts, Producer (12) for grade records and ticket drafts, Netcode (04), Sprites (17), Patch Notes (20) and Live Service (22) for `fairness-findings`, and Live Service (22) and Ledger (24) for `enforcement-policy-draft`.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -51,41 +51,41 @@ node engine/lens.mjs your-pack.json               # your build
 
 | Skill | Use it when |
 |---|---|
-| [`mcp-anticheat-getting-started`](skills/mcp-anticheat-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Server Fairness & Anti-Cheat Guard grade. |
-| [`cross-editor-scene-parity`](skills/cross-editor-scene-parity/SKILL.md) | The Scene Parity part, for games with level geometry: after a scene moves between editors or is edited by an agent over MCP, convert axes and units, hash the server collision set and prove client and server agree. |
-| [`server-authority-fairness-audit`](skills/server-authority-fairness-audit/SKILL.md) | The Anti-Cheat Guard part, defensive only: on your own test server, review that the server applies your game's action, timing, visibility and reward rules the same way for every player and client. |
+| [`mcp-anticheat-getting-started`](skills/mcp-anticheat-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, set approved rubric profiles, and run the first Server Fairness & Anti-Cheat Guard grade. |
+| [`cross-editor-scene-parity`](skills/cross-editor-scene-parity/SKILL.md) | The Scene Parity part, for games with level geometry: after a scene moves between editors or is edited by an agent over MCP, convert axes and units, hash the server collision set and prove client and server agree (`scene-parity` growth check). |
+| [`server-authority-fairness-audit`](skills/server-authority-fairness-audit/SKILL.md) | The Anti-Cheat Guard part, defensive only: on your own test server, review that the server applies your game's action, timing, visibility and reward rules the same way for every player and client, and save `fairness-findings` and `enforcement-policy-draft`. |
 | [`mcp-anticheat-lens-engine`](skills/mcp-anticheat-lens-engine/SKILL.md) | Use when you need to grade a Server Fairness & Anti-Cheat Guard evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-15-mcp-anticheat-director` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-15-mcp-anticheat-director` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
-| Line | Name | Weight | Evidence | Needs |
+| Line | Name | Weight | Evidence | Profile if not applicable |
 |---|---|---|---|---|
-| `server-authority:1` | Server decides every action and reward (for example moves, turns, hits, scores, rewards) | 10 | trace | any server game |
-| `server-authority:2` | Input validation and clamping | 10 | trace | any server game |
-| `cadence-and-timing:1` | Action rate and cooldown enforcement | 10 | trace | any server game (any action rate limit) |
-| `cadence-and-timing:2` | Lag compensation window integrity (only for real-time hit judging) | 10 | trace | real-time hit judging |
-| `parity:1` | Same action rules for humans, bots and scripted input | 10 | trace | bots or scripted input |
-| `parity:2` | Input assist parity across devices (only with input assists) | 10 | trace | input assists on two or more devices |
-| `exposure-and-abuse:1` | Hidden information stays hidden | 10 | trace | level geometry (scene receipts) |
-| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | 10 | trace | any server game |
-| `recovery-and-detection:1` | Reconnect and duplicate-join handling | 10 | trace | any game with sessions |
-| `recovery-and-detection:2` | Score and reward integrity, detection and review | 10 | trace | an automatic detector |
+| `server-authority:1` | Server decides every action and reward (for example moves, turns, hits, scores, rewards) | 10 | trace | always applies (release blocker if unauthorized) |
+| `server-authority:2` | Input validation and clamping | 10 | trace | always applies |
+| `cadence-and-timing:1` | Action rate and cooldown enforcement | 10 | trace | always applies |
+| `cadence-and-timing:2` | Lag compensation window integrity (only for real-time hit judging) | 10 | trace | `turn-based` |
+| `parity:1` | Same action rules for humans, bots and scripted input | 10 | trace | `no-bots` |
+| `parity:2` | Input assist matches declared design per device (only with input assists) | 10 | trace | `no-input-assist` |
+| `exposure-and-abuse:1` | Hidden information stays hidden | 10 | trace | `no-hidden-info` |
+| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | 10 | trace | always applies |
+| `recovery-and-detection:1` | Reconnect and duplicate-join handling | 10 | trace | `no-sessions` |
+| `recovery-and-detection:2` | Automatic detection meets its error budgets | 10 | trace | `no-detector` |
 
-Two approved profiles mark a line not applicable: `turn-based` (`cadence-and-timing:2`) and `no-input-assist` (`parity:2`). The owner approves them before scoring and sets `rubricProfile` in the game profile. The line then reads N/A, its partner line takes the pillar's 20 points, and the verdict can reach PASS (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)). The other lines that need a feature (bots or scripted input, level geometry, sessions, an automatic detector) have no profile: when the game lacks it, the line stays U (unmeasured), is reported as "does not apply", and the verdict stays CONDITIONAL.
+Six approved profiles mark a line not applicable: `turn-based` (`cadence-and-timing:2`), `no-bots` (`parity:1`), `no-input-assist` (`parity:2`), `no-hidden-info` (`exposure-and-abuse:1`), `no-sessions` (`recovery-and-detection:1`), and `no-detector` (`recovery-and-detection:2`). Combine any subset in `rubricProfile` once the owner approves them before scoring (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)). Scene geometry parity is reported as the `scene-parity` growth check beside the grade, so games without level geometry can still grade `exposure-and-abuse:1`.
 
 ## Decisions only you make
 
-- If your game has an automatic cheat detector, how many honest sessions may it wrongly flag, and how many known-cheat test sessions may it miss?
+- If your game has an automatic cheat detector, what maximum false positive and false negative rates do you approve?
 - If your game judges hits in real time, how far back may the server rewind time to judge a hit?
-- If your game has input assists, how strong should each be per device, and how much difference between devices is acceptable?
-- Which rubric profiles apply (`turn-based`, `no-input-assist`), approved before scoring and set as `rubricProfile` in the game profile.
-- Every enforcement decision about a player. The bot only drafts review-queue entries.
+- If your game has input assists, what is each device's declared target `expectedPct`, and how much deviation (`maxAssistDeltaPct`) is acceptable?
+- Which rubric profiles apply (`turn-based`, `no-input-assist`, `no-bots`, `no-hidden-info`, `no-sessions`, `no-detector`), approved before scoring and set as `rubricProfile` in the game profile.
+- Every enforcement decision about a player. The bot only drafts review-queue entries and policy drafts.
 
 ## Known limits
 
-- Detection rates need labelled sessions; the worked example is synthetic.
+- Detection rates need labelled sessions large enough for the 95% Wilson upper bound to clear the budget; the worked example is synthetic.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
@@ -128,5 +128,5 @@ Shared memory:
 
 - Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 - Missing evidence grades U (unmeasured), never a made-up number. Worked examples are labelled synthetic.
-- Defensive only: tests run on your own local or staging server with your written go-ahead, never against live players, live servers or other games. The bot never writes cheats and never bans, mutes or contacts a player. Player identifiers stay out of reports.
+- Defensive only: tests run on your own local or staging server with your written go-ahead, never against live players, live servers or other games. Unauthorized testing (`authority.authorizedLocal: false`) triggers a release blocker (BLOCKED, grade 0). The bot never writes cheats and never bans, mutes or contacts a player. Player identifiers stay out of reports.
 - Thresholds live in your game profile (`pack.profile`), never inside the engine.

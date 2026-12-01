@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic example authority trace. Not a measurement of any game.",
+  "serverOwnedSeen": [
+    "hit-confirm",
+    "damage",
+    "inventory-grant",
+    "match-result"
+  ],
+  "spoofedClaimsTested": 4,
+  "spoofedClaimsRejected": 4,
+  "clientTrustedValuables": 0,
+  "measuredCases": 4
+}

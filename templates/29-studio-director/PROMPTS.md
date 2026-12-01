@@ -12,12 +12,13 @@ Run the studio-director-getting-started skill. Ask me one question at a time. My
 
 Decisions the bot will ask you about, one question at a time:
 
+- Whether `stills-only` or `no-credits` applies in `rubricProfile`.
 - The build you will film (the commit id and the id of the build on screen).
 - The required story beats, and how many may go uncovered.
-- The shortest and longest runtime in seconds.
-- The characters, locations and props that need continuity checks, and how many breaks the plan may carry.
-- Where rights notes are kept, and how many items may lack one.
-- Where local drafts go and who reviews them.
+- The shortest and longest runtime in seconds, and the unplanned hold limit.
+- The characters, locations and props on the continuity checklist, plus continuity, screen-direction/eyeline, and single-shot-size beat limits.
+- Where rights notes are kept (every item must carry a clearance note).
+- Who reviews local drafts, and which folder they go to.
 
 ## 2. Routine prompts
 
@@ -30,5 +31,5 @@ Audit contract v1 (overrides everything below). Grade only with the installed le
 ## 3. Audit prompts
 
 ```
-Grade <pack.json>. Lead with verdict, grade and coverage. List U lines with the capture that would measure them.
+Grade <pack.json>. Lead with verdict, grade and coverage. List any active release blockers first, then U lines with the capture that would measure them.
 ```

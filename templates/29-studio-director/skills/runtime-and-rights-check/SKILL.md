@@ -1,6 +1,6 @@
 ---
 name: runtime-and-rights-check
-description: "Use when checking planned runtime against the owner's range, and whether rights or clearance notes are present."
+description: "Use when checking planned runtime and unplanned holds against the owner's targets, and verifying every asset carries a rights or clearance note and a credits pass."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -11,34 +11,37 @@ description: "Use when checking planned runtime against the owner's range, and w
 
 # Runtime and rights check
 
-Use this skill to check the planned runtime, to find holes in the timeline, and to check rights and credits. It fills the pace and rights lines.
+Use this skill to check planned runtime, find unplanned holds in the timeline, and verify rights clearance and credits. It fills `pace.json` and `rights.json`.
 
 ## What you need
 
-- The board from `continuity-and-coverage-board`, with planned seconds per shot.
-- `runtimeSMin`, `runtimeSMax` and `rightsMissingMax` from the profile.
-- The owner's rights and clearance notes. This bot does not grant rights. It checks that a note exists for a person to review.
+- The board from `continuity-and-coverage-board`, with planned seconds per shot (unless `"rubricProfile": "stills-only"` is active).
+- From `profile.json`: `runtimeSMin`, `runtimeSMax`, and `unplannedHoldsMax` (unless `stills-only` is active).
+- The owner's rights and clearance notes. This bot does not grant rights. It checks that a written note exists for a person to review.
 - Optional: an animatic or a reference reel the owner already made. This bot has no renderer and makes neither.
 
 ## Steps
 
-1. Add up the planned seconds of every row on the board, including title and credit cards. That sum is the planned runtime.
-2. Look for unplanned holds. Lay the rows end to end. A stretch with no shot, still or card assigned is a hold, unless the plan names it (a fade, a title card, a pause for a line). If the owner has an animatic or reel, also count any black or frozen picture longer than half a second that the plan does not call for. Say in the report whether the count came from the plan alone or from a reel.
-3. List everything that needs clearance: music, voice performances, fonts, logos and marks, other people's footage or art, real people who can be recognised, and content made by players. For each, find the owner's note. A note names who holds the right and ends in one status: `owned`, `licensed`, `cleared` or `needs review`.
-4. Check for a credits pass: a credits card or shot on the board, or a written decision from the owner that none is needed.
-5. Write `pace.json` for the intake folder: `{ "runtimeS": <sum from step 1>, "blackFrames": <holds counted in step 2>, "measuredCases": <timelines you checked, normally 1> }`.
-6. Write `rights.json`: `{ "missing": <items with no note, or with needs review>, "creditsPresent": <true or false from step 4>, "measuredCases": <items you checked> }`.
-7. Write one local ticket draft per hold and per missing note.
+1. **Pace (`pace.json`, skip if `rubricProfile` includes `stills-only`):**
+   - Add up the planned seconds of every row on the board, including title and credit cards, as `runtimeS`.
+   - Count `unplannedHolds`: stretches of the timeline with no shot, still or card assigned (or black/frozen frames longer than half a second in an animatic or reel that the plan does not explicitly call for). Say in the report whether the count came from the plan alone or from a reel.
+   - Write `pace.json`: `{ "runtimeS": <sum>, "unplannedHolds": <count>, "measuredCases": <timelines checked, normally 1> }`.
+2. **Rights and credits (`rights.json`):**
+   - List every item that needs clearance: music, voice performances, fonts, logos and marks, third-party footage or art, real people who can be recognised, and player-made content.
+   - For each item, verify the owner's note names the rightsholder and has status `owned`, `licensed`, `cleared`, or `needs review`. Count items with no note or `needs review` as `missing`. Any count above 0 triggers the `missing-clearance` release blocker (verdict BLOCKED, grade 0).
+   - Count `creditsRows`: how many credits cards or shots appear on the board (must be 1 or more unless `rubricProfile` includes `no-credits`).
+   - Write `rights.json`: `{ "missing": <count>, "creditsRows": <count>, "measuredCases": <items checked> }`.
+3. Write one local ticket draft per unplanned hold and per missing clearance note.
 
 ## How the lens reads it
 
-- `pace:1` passes when `runtimeS` is between `runtimeSMin` and `runtimeSMax`.
-- `pace:2` passes only when `blackFrames` is 0. This limit is fixed in the lens.
-- `rights:1` passes when `missing` is no more than `rightsMissingMax` (0 unless the owner chose otherwise).
-- `rights:2` passes when `creditsPresent` is true.
+- `pace:1` passes when `pace.runtimeS` is between `P.runtimeSMin` (level 0 if below) and `P.runtimeSMax` (level 2 if above).
+- `pace:2` passes when `pace.unplannedHolds <= P.unplannedHoldsMax` (exceeding by more than 2 drops to level 0).
+- `rights:1` passes only when `rights.missing == 0`; any missing clearance note scores 0 and triggers the `missing-clearance` release blocker (BLOCKED, grade 0).
+- `rights:2` passes when `rights.creditsRows >= 1` (or reads N/A under `no-credits`).
 
 ## Stop conditions
 
-- The board has no planned seconds: ask the owner for them. Do not guess a duration. Without them the pace lines read U.
-- No rights notes exist: record every item as missing and say where a note would go. Do not write a note for the owner.
-- A real person can be recognised and there is no consent note: mark it `needs review` and flag it in the report.
+- The board has no planned seconds (and `stills-only` is not active): ask the owner for them. Do not guess a duration. Without them the pace lines read U.
+- No rights notes exist: record every item as missing, report BLOCKED (`missing-clearance`), and say where notes belong. Never write a clearance note on the owner's behalf.
+- A real person can be recognised and there is no consent note: mark it `needs review` (counts in `rights.missing`) and flag it in the report.

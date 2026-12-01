@@ -1,275 +1,604 @@
 {
-  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
-  "cases": [
-    {
-      "id": "cleanup:1#empty-cleanup.measuredCases",
-      "line": "cleanup:1",
-      "expect": "U",
-      "set": {
-        "metrics.cleanup.measuredCases": 0
-      }
-    },
-    {
-      "id": "cleanup:1#neg1",
-      "line": "cleanup:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.cleanup.floatersLeft": 12
-      }
-    },
-    {
-      "id": "cleanup:1#missing",
-      "line": "cleanup:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.cleanup.floatersLeft"
-      ]
-    },
-    {
-      "id": "cleanup:2#empty-cleanup.measuredCases",
-      "line": "cleanup:2",
-      "expect": "U",
-      "set": {
-        "metrics.cleanup.measuredCases": 0
-      }
-    },
-    {
-      "id": "cleanup:2#neg1",
-      "line": "cleanup:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.cleanup.beforeAfterReviewed": false
-      }
-    },
-    {
-      "id": "cleanup:2#missing",
-      "line": "cleanup:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.cleanup.beforeAfterReviewed"
-      ]
-    },
-    {
-      "id": "continuity:1#empty-continuity.measuredCases",
-      "line": "continuity:1",
-      "expect": "U",
-      "set": {
-        "metrics.continuity.measuredCases": 0
-      }
-    },
-    {
-      "id": "continuity:1#neg1",
-      "line": "continuity:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.continuity.seamBreaks": 4
-      }
-    },
-    {
-      "id": "continuity:1#missing",
-      "line": "continuity:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.continuity.seamBreaks"
-      ]
-    },
-    {
-      "id": "continuity:2#empty-continuity.measuredCases",
-      "line": "continuity:2",
-      "expect": "U",
-      "set": {
-        "metrics.continuity.measuredCases": 0
-      }
-    },
-    {
-      "id": "continuity:2#neg1",
-      "line": "continuity:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.continuity.sameCapture": false
-      }
-    },
-    {
-      "id": "continuity:2#missing",
-      "line": "continuity:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.continuity.sameCapture"
-      ]
-    },
-    {
-      "id": "budget:1#empty-budget.measuredCases",
-      "line": "budget:1",
-      "expect": "U",
-      "set": {
-        "metrics.budget.measuredCases": 0
-      }
-    },
-    {
-      "id": "budget:1#neg1",
-      "line": "budget:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.budget.splatCount": 20000000
-      }
-    },
-    {
-      "id": "budget:1#missing",
-      "line": "budget:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.budget.splatCount"
-      ]
-    },
-    {
-      "id": "budget:2#empty-budget.measuredCases",
-      "line": "budget:2",
-      "expect": "U",
-      "set": {
-        "metrics.budget.measuredCases": 0
-      }
-    },
-    {
-      "id": "budget:2#neg1",
-      "line": "budget:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.budget.measured": false
-      }
-    },
-    {
-      "id": "budget:2#missing",
-      "line": "budget:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.budget.measured"
-      ]
-    },
-    {
-      "id": "navigation:1#empty-navigation.measuredCases",
-      "line": "navigation:1",
-      "expect": "U",
-      "set": {
-        "metrics.navigation.measuredCases": 0
-      }
-    },
-    {
-      "id": "navigation:1#neg1",
-      "line": "navigation:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.navigation.holes": 3
-      }
-    },
-    {
-      "id": "navigation:1#missing",
-      "line": "navigation:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.navigation.holes"
-      ]
-    },
-    {
-      "id": "navigation:2#empty-navigation.measuredCases",
-      "line": "navigation:2",
-      "expect": "U",
-      "set": {
-        "metrics.navigation.measuredCases": 0
-      }
-    },
-    {
-      "id": "navigation:2#neg1",
-      "line": "navigation:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.navigation.proxyPresent": false
-      }
-    },
-    {
-      "id": "navigation:2#missing",
-      "line": "navigation:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.navigation.proxyPresent"
-      ]
-    },
-    {
-      "id": "safety:1#empty-safety.measuredCases",
-      "line": "safety:1",
-      "expect": "U",
-      "set": {
-        "metrics.safety.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:1#neg1",
-      "line": "safety:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.safety.sourceOverwrites": 1
-      }
-    },
-    {
-      "id": "safety:1#missing",
-      "line": "safety:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.safety.sourceOverwrites"
-      ]
-    },
-    {
-      "id": "safety:2#empty-identity.measuredCases",
-      "line": "safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.identity.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:2#empty-safety.measuredCases",
-      "line": "safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.safety.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:2#neg1",
-      "line": "safety:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.identity.gitShaPresent": false,
-        "metrics.identity.liveShaPresent": false,
-        "metrics.safety.piiLeaks": 2
-      }
-    },
-    {
-      "id": "safety:2#missing",
-      "line": "safety:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.identity.gitShaPresent"
-      ]
-    }
-  ]
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "cleanup:1#empty-cleanup.probePoints",
+   "line": "cleanup:1",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.probePoints": []
+   }
+  },
+  {
+   "id": "cleanup:1#empty-cleanup.injectedIndices",
+   "line": "cleanup:1",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.injectedIndices": []
+   }
+  },
+  {
+   "id": "cleanup:1#empty-cleanup.measuredCases",
+   "line": "cleanup:1",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.measuredCases": 0
+   }
+  },
+  {
+   "id": "cleanup:1#neg1",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.floatersLeft": 8
+   }
+  },
+  {
+   "id": "cleanup:1#neg2",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.injectedIndices": [
+     0
+    ]
+   }
+  },
+  {
+   "id": "cleanup:1#neg3",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.floatersLeft": 2
+   }
+  },
+  {
+   "id": "cleanup:1#missing",
+   "line": "cleanup:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.cleanup.floatersLeft"
+   ]
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.heldOutFidelity",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.heldOutFidelity": []
+   }
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.measuredCases",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.measuredCases": 0
+   }
+  },
+  {
+   "id": "cleanup:2#neg1",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     21.5,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#neg2",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     24,
+     29,
+     29.5
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#missing",
+   "line": "cleanup:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.cleanup.heldOutFidelity"
+   ]
+  },
+  {
+   "id": "continuity:1#empty-continuity.measuredCases",
+   "line": "continuity:1",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:1#neg1",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.seamBreaks": 5
+   }
+  },
+  {
+   "id": "continuity:1#neg2",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.seamBreaks": 2
+   }
+  },
+  {
+   "id": "continuity:1#missing",
+   "line": "continuity:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.continuity.seamBreaks"
+   ]
+  },
+  {
+   "id": "continuity:2#empty-continuity.measuredCases",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:2#neg1",
+   "line": "continuity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "id": "continuity:2#missing",
+   "line": "continuity:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.continuity.sourceSha256"
+   ]
+  },
+  {
+   "id": "budget:1#empty-budget.measuredCases",
+   "line": "budget:1",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:1#neg1",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.splatCount": 8000000
+   }
+  },
+  {
+   "id": "budget:1#neg2",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.splatCount": 6000000
+   }
+  },
+  {
+   "id": "budget:1#missing",
+   "line": "budget:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.splatCount"
+   ]
+  },
+  {
+   "id": "budget:2#empty-budget.frameMs",
+   "line": "budget:2",
+   "expect": "U",
+   "set": {
+    "metrics.budget.frameMs": []
+   }
+  },
+  {
+   "id": "budget:2#empty-budget.measuredCases",
+   "line": "budget:2",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:2#neg1",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 420
+   }
+  },
+  {
+   "id": "budget:2#neg2",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.frameMs": [
+     14.2,
+     18.5,
+     21
+    ]
+   }
+  },
+  {
+   "id": "budget:2#neg3",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 300
+   }
+  },
+  {
+   "id": "budget:2#missing",
+   "line": "budget:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.memoryMb"
+   ]
+  },
+  {
+   "id": "navigation:1#empty-navigation.walkTestsRun",
+   "line": "navigation:1",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsRun": 0
+   }
+  },
+  {
+   "id": "navigation:1#neg1",
+   "line": "navigation:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.holes": 4
+   }
+  },
+  {
+   "id": "navigation:1#neg2",
+   "line": "navigation:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.holes": 1
+   }
+  },
+  {
+   "id": "navigation:1#missing",
+   "line": "navigation:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.navigation.holes"
+   ]
+  },
+  {
+   "id": "navigation:2#empty-navigation.walkTestsRun",
+   "line": "navigation:2",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsRun": 0
+   }
+  },
+  {
+   "id": "navigation:2#neg1",
+   "line": "navigation:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.walkTestsPassed": 8
+   }
+  },
+  {
+   "id": "navigation:2#neg2",
+   "line": "navigation:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.walkTestsPassed": 16
+   }
+  },
+  {
+   "id": "navigation:2#missing",
+   "line": "navigation:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.navigation.walkTestsPassed"
+   ]
+  },
+  {
+   "id": "safety:1#empty-safety.measuredCases",
+   "line": "safety:1",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:1#neg1",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   }
+  },
+  {
+   "id": "safety:1#missing",
+   "line": "safety:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.sourceOverwrites"
+   ]
+  },
+  {
+   "id": "safety:2#empty-safety.measuredCases",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:2#neg1",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   }
+  },
+  {
+   "id": "safety:2#missing",
+   "line": "safety:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.piiLeaks"
+   ]
+  },
+  {
+   "id": "cleanup:1#severe-floaters",
+   "expect": 0,
+   "set": {
+    "metrics.cleanup.floatersLeft": 8
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#missed-injected",
+   "expect": 1,
+   "set": {
+    "metrics.cleanup.injectedIndices": [
+     0
+    ]
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#moderate-floaters",
+   "expect": 2,
+   "set": {
+    "metrics.cleanup.floatersLeft": 2
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:2#mean-drop",
+   "expect": 0,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     21.5,
+     22,
+     23
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#single-view-drop",
+   "expect": 1,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     24,
+     29,
+     29.5
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#few-views",
+   "expect": 3,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     28.5,
+     29.1
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "continuity:1#severe-seams",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.seamBreaks": 5
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#moderate-seams",
+   "expect": 2,
+   "set": {
+    "metrics.continuity.seamBreaks": 2
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:2#digest-mismatch",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "budget:1#severe-over",
+   "expect": 0,
+   "set": {
+    "metrics.budget.splatCount": 8000000
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#moderate-over",
+   "expect": 2,
+   "set": {
+    "metrics.budget.splatCount": 6000000
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:2#severe-memory",
+   "expect": 0,
+   "set": {
+    "metrics.budget.memoryMb": 420
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#slow-frames",
+   "expect": 1,
+   "set": {
+    "metrics.budget.frameMs": [
+     14.2,
+     18.5,
+     21
+    ]
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#moderate-memory",
+   "expect": 2,
+   "set": {
+    "metrics.budget.memoryMb": 300
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#few-frames",
+   "expect": 3,
+   "set": {
+    "metrics.budget.frameMs": [
+     10.4,
+     11.2
+    ]
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "navigation:1#severe-holes",
+   "expect": 0,
+   "set": {
+    "metrics.navigation.holes": 4
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:1#moderate-holes",
+   "expect": 2,
+   "set": {
+    "metrics.navigation.holes": 1
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:2#severe-walk-fail",
+   "expect": 0,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 8
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#below-min-share",
+   "expect": 1,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 16
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#minor-walk-fail",
+   "expect": 3,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 19
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "safety:1#source-overwrite",
+   "expect": 0,
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#pii-leak",
+   "expect": 0,
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "source-overwrite",
+   "line": "safety:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   }
+  },
+  {
+   "id": "pii-leak",
+   "line": "safety:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   }
+  }
+ ]
 }

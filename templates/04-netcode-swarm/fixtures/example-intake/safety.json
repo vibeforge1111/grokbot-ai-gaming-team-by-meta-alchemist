@@ -1,0 +1,6 @@
+{
+  "note": "Synthetic example safety check. Not a measurement of any game.",
+  "piiLeaks": 0,
+  "liveWrites": 0,
+  "measuredCases": 5
+}

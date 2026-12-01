@@ -1,0 +1,17 @@
+{
+  "note": "Synthetic example intake profile. Not a measurement of any game.",
+  "packId": "example-intake-16-gaussian-splat-cleaner",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "floatersLeftMax": 0,
+  "floaterK": 4,
+  "floaterMult": 2,
+  "fidelityMin": 26,
+  "seamBreaksMax": 0,
+  "sourceSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "splatCountMax": 5000000,
+  "memoryMbMax": 256,
+  "frameBudgetMs": 16.6,
+  "holesMax": 0,
+  "walkPassShareMin": 0.95
+}

@@ -1,6 +1,6 @@
 ---
 name: splat-cleaner-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, set the profile values, and run the first Gaussian Splat Cleaner grade."
+description: "Use on first run with a new owner: onboard them one question at a time, set the profile values and optional no-proxy rubric profile, and run the first Gaussian Splat Cleaner grade."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -18,19 +18,23 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 Ask one question, wait for the answer, then ask the next. Write each answer into `profile.json` under the key named in the question. Never fill in a threshold the owner did not give. A missing key leaves its line unmeasured (U).
 
 1. Which game or scene are we reviewing?
-2. Which capture is it?
-3. Where is the source file kept? This bot never writes to that file.
-4. Which commit is the cleaned capture stored under? Write it as `gitSha` in `profile.json`, beside the thresholds.
-5. Which commit is the build that loads the capture? Write it as `liveSha`. If no build loads it yet, use the commit that holds the cleaned file and say so in the report.
-6. What counts as a floater or outlier here, in plain words (for example a cluster that sits off the surface)? Keep the rule in your notes.
-7. How many floaters or outliers may remain after cleanup? Write it as `floatersLeftMax`. Use 0 for none.
+2. Which source capture file is it, and what is its SHA-256 hash before cleanup? Write the 64-character hex digest as `sourceSha256`. This bot never writes to the source capture; any overwrite triggers the `source-overwrite` release blocker (BLOCKED, grade 0).
+3. Which commit is the cleaned capture stored under? Write it as `gitSha` in `profile.json`, beside the thresholds.
+4. Which commit is the build that loads the capture? Write it as `liveSha`. If no build loads it yet, use the commit that holds the cleaned file and say so in the report.
+5. What k-nearest-neighbor parameters define a floater outlier here (for example k = 4 neighbors and multiplier = 2 standard deviations)? Write `floaterK` and `floaterMult` into `profile.json`.
+6. How many floaters or outliers may remain after cleanup? Write it as `floatersLeftMax`. Use 0 for none.
+7. What minimum held-out camera view fidelity score (for example PSNR in dB or SSIM) must the cleaned splat keep so aggressive pruning does not damage good surfaces? Write it as `fidelityMin`.
 8. How many seam or surface breaks may remain? Write it as `seamBreaksMax`.
 9. What is the splat count budget for the cleaned file? Write it as `splatCountMax`.
-10. Is a walkable proxy or nav mesh required? If not, this preview cannot set the navigation lines aside, so they stay U.
-11. How many holes may the proxy have? Write it as `holesMax`.
-12. Confirm the source capture must never be overwritten. Write `sourceOverwrites` as 0. The lens reads the limit from the profile, and this template only supports 0.
-13. Who reviews the local finding drafts?
-14. Where should the local drafts be saved?
+10. What is the memory budget, in megabytes, for the loaded splat asset? Write it as `memoryMbMax`.
+11. What is the target-device 95th-percentile viewer frame time budget, in milliseconds (for example 16.6 for 60 fps)? Write it as `frameBudgetMs`.
+12. Is a walkable collision proxy or nav mesh required for this capture? If this is a non-walkable backdrop, select the approved `"rubricProfile": "no-proxy"` (marks `navigation:1` and `navigation:2` N/A so the remaining 8 lines score cleanly) and skip questions 13 and 14. Note: when `navigation.json` is omitted, place the cleaner's log under `traces/` in the intake folder so `build-pack.mjs` has a trace artifact for the producer receipt.
+13. How many walkable holes may the proxy have? Write it as `holesMax`.
+14. What minimum share of proxy walk tests must pass (for example 0.95 for 95%)? Write it as `walkPassShareMin`.
+15. Who reviews the local finding drafts?
+16. Where should the local drafts be saved?
+
+Read `profile.json` and any selected `rubricProfile` back to the owner before moving on.
 
 ## 2. Collect the evidence
 
@@ -38,13 +42,13 @@ The evidence skills fill one file per metric group. `node engine/build-pack.mjs 
 
 | File | Filled by | Lines it feeds |
 |---|---|---|
-| `profile.json` | this skill | all (thresholds, `gitSha`, `liveSha`) |
+| `profile.json` | this skill | all (thresholds, `sourceSha256`, `rubricProfile`, `gitSha`, `liveSha`) |
 | `cleanup.json` | `floater-and-seam-cleanup-review` | `cleanup:1`, `cleanup:2` |
 | `continuity.json` | `floater-and-seam-cleanup-review` | `continuity:1`, `continuity:2` |
 | `budget.json` | `splat-proxy-and-budget-check` | `budget:1`, `budget:2` |
-| `navigation.json` | `splat-proxy-and-budget-check` | `navigation:1`, `navigation:2` |
+| `navigation.json` | `splat-proxy-and-budget-check` | `navigation:1`, `navigation:2` (omit under `no-proxy`) |
 | `safety.json` | `splat-source-safety-and-identity` | `safety:1`, `safety:2` |
-| `identity.json` | `splat-source-safety-and-identity` | `safety:2` |
+| `traces/<cleaner-log>` | owner's cleaner tool | required trace artifact when `navigation.json` is omitted under `no-proxy` |
 
 Every group file also carries `measuredCases`: how many real observations its numbers rest on. It must be 1 or more, or the group reads U. Leave out a file you have no evidence for. Its lines read U, which is honest.
 
@@ -58,13 +62,18 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, w
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
 
+You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder including `traces/cleaner-log.txt`) to see the exact file shapes before building your own.
+
 The synthetic example prints verdict PASS and grade 100/100. It is not a measurement of any game. The producer refuses a real pack whose evidence files are missing, and a real pack without a receipt grades INVALID.
 
 ## 4. Report in plain English
 
-Lead with verdict, grade and coverage. List U lines as not measured yet with the capture that would measure them. One local ticket draft per measured finding.
+Lead with verdict, grade, coverage and any `rubricProfile` used. Call out any active release blocker first (`source-overwrite` or `pii-leak` sets verdict to BLOCKED and grade to 0). List U lines as not measured yet with the capture that would measure them. Write one local ticket draft per measured finding.
 
-Stop and ask the owner when a threshold is missing, when a file you need does not exist, or when the evidence came from a different build than the one being graded.
+## Stop when
+
+- A threshold or `sourceSha256` is missing, a file you need does not exist, or the evidence came from a different build than the one being graded. Stop and ask the owner.
+- Any release blocker triggers (`sourceOverwrites > 0` or `piiLeaks > 0`). Report BLOCKED with the evidence ids and stop.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -93,7 +102,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
