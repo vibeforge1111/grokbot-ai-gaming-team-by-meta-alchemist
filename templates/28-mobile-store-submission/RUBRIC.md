@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.3.0: switched submission:1 sample population from authority.forbiddenAttempted to authority.recordedRuns (with profile.minRecordedRuns) so a clean pipeline with zero forbidden attempts grades cleanly; added tier-u range guards on failure and pipeline counts; added no-runtime-permissions and no-listing-review profiles. Recapture pipeline records from 1.2.0 to include recordedRuns.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: owner-configured. Hash: `sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.

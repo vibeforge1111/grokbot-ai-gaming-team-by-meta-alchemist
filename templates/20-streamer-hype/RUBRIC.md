@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.5.0 to 1.6.0: replaced hard-coded 60-frame cap on capture-reliability:2 with profile.minCaptureFrames and required frameMsOff population and equal length with frameMsOn; bound spectatorLinks capture checks into spectator-comprehension:1 so build-pack stamps spectatorLinks.json as capture; changed player-safety:2 disclosure check to compare against per-choice disclosureRequired and aligned anchor 0 with creatorLogComplete; added tier u range guards across all lines and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking. (Earlier 1.3.0 field renames: spectateLinks to spectatorLinks, spectateRead to spectatorRead, openedLiveMatch to openedIntendedView, spectate to spectatorPolicy; full history in CHANGELOG.md.)
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:4c4c436f6066f6b6ceac03eac538714b8e262b6c8bd6718e9acda2afab9c55ba`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

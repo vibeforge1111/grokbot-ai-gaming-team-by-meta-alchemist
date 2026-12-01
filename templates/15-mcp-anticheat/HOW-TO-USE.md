@@ -44,7 +44,8 @@ cd templates/15-mcp-anticheat
 node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build your pack (--groups lists the files)
+node engine/lens.mjs <pack-folder>/pack.json                    # grade your build
 ```
 
 ## Skills

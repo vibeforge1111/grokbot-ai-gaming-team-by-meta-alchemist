@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.3.0 to 1.4.0: no-text also marks responsive-behaviour:1 and measured-ui-cost:2 N/A so wordless games can reach PASS; renames the measured-ui-cost pillar to UI cost and text expansion; rewrites unreachable level 0 anchors with Not emitted wording; adds tier-u range guards for negative counts and out-of-range measurements.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:097c81fb93bd25b3005c3bfb0b46a1bde544c056b14c725022c8d815fa97a336`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

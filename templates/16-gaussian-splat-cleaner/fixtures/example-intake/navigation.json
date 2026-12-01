@@ -1,4 +1,5 @@
 {
+  "artifact": "navigation-trace",
   "note": "Synthetic example navigation report. Not a measurement of any game.",
   "holes": 0,
   "walkTestsRun": 20,

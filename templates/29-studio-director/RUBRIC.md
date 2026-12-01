@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 0.3.0: made pace:1 runtime tiers symmetric (within 10% out of range scores 2, more than 10% short or long scores 0), changed coverage:2 severe cutoff to 20% of coverage.rows instead of a fixed row count, added a zero-tier severe floor on staging:2 (more than 2 above singleSizeBeatsMax), switched release blockers to <= 0, and added tier-u range guards across all counts and runtime bounds so negative or impossible values read U. (unapproved-publish remains anchored on rights:1 because rights:1 never becomes N/A under any approved profile.)
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:66f98f97fbf5a229f6244135984580e8afc951b6b84eae5e95440cb5b9aa2d12`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

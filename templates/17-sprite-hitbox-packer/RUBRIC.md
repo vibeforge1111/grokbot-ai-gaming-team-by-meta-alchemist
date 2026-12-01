@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.5.0: tied tierSeparation receipt rows to approved case.first and case.second colours, added caller and frame-local box geometry (boxX, boxY, boxW, boxH) to frameColliders, and added tier-u range guards on count metrics. Recapture tierSeparation and frameColliders receipts from 1.4.0.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:bdf70413dcfb5e796d7a530ce78d81d5286fbd7f221131787327f18af172a8e0`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

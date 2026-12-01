@@ -1,4 +1,5 @@
 {
+  "artifact": "recovery-trace",
   "note": "Synthetic example crash recovery summary.",
   "cases": [
     "crash"

@@ -1,4 +1,5 @@
 {
+  "artifact": "scenarios-trace",
   "planned": 3,
   "missingTrace": 0,
   "failedUnrecorded": 0,

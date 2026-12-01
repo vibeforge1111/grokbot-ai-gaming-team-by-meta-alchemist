@@ -185,12 +185,17 @@ describe("shared preview producer", () => {
       const intake = path.join(out, "intake");
       fs.mkdirSync(path.join(intake, "captures"), { recursive: true });
       fs.writeFileSync(path.join(intake, "profile.json"), JSON.stringify({ ...good.profile, gitSha: "0123abc", liveSha: "0123abc" }));
+      // Each group names a real evidence file of the kind its lines need (a group file alone is static evidence).
+      const FOLDERS = { capture: "captures", trace: "traces", static: "static", config: "config" };
       for (const [group, value] of Object.entries(good.metrics)) {
         const { artifact, artifactsByLine, ...rest } = value;
-        fs.writeFileSync(path.join(intake, `${group}.json`), JSON.stringify(rest));
-        for (const id of Object.values(artifactsByLine || {})) {
-          fs.writeFileSync(path.join(intake, `${group}.${good.artifacts.find((a) => a.id === id).kind}.json`), JSON.stringify({ test: "second evidence file" }));
+        const ids = [artifact, ...Object.values(artifactsByLine || {})];
+        for (const id of ids) {
+          const kind = good.artifacts.find((a) => a.id === id).kind;
+          fs.mkdirSync(path.join(intake, FOLDERS[kind]), { recursive: true });
+          fs.writeFileSync(path.join(intake, FOLDERS[kind], `${id}.json`), JSON.stringify({ test: "owner evidence file", id }));
         }
+        fs.writeFileSync(path.join(intake, `${group}.json`), JSON.stringify({ ...rest, artifact, ...(artifactsByLine ? { artifactsByLine } : {}) }));
       }
       fs.writeFileSync(path.join(intake, "captures", "session.json"), JSON.stringify({ test: "a capture no group owns" }));
       const produced = run([producer, intake, "--out", path.join(out, "pack")]);

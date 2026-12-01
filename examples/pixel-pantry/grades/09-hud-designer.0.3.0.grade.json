@@ -3,7 +3,7 @@
  "rubricVersion": "1.4.0",
  "rubricHash": "sha256:097c81fb93bd25b3005c3bfb0b46a1bde544c056b14c725022c8d815fa97a336",
  "engine": {
-  "kit": "1.3.4",
+  "kit": "1.3.5",
   "lens": "1.3.0"
  },
  "evidenceNote": "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review.",
@@ -54,10 +54,10 @@
    ],
    "findings": [
     "contrastMin(contrast.pairs) = 1.5254129612684622 fails >= P.minContrast (4.5)",
-    "elementContrast/text-0: ratio fails >= case.minimum",
-    "elementContrast/text-1: ratio fails >= case.minimum",
-    "elementContrast/text-2: ratio fails >= case.minimum",
-    "elementContrast/text-3: ratio fails >= case.minimum"
+    "elementContrast/text-0: ratio = 1.5254129612684622 fails >= case.minimum (4.5)",
+    "elementContrast/text-1: ratio = 1.5254129612684622 fails >= case.minimum (4.5)",
+    "elementContrast/text-2: ratio = 1.5254129612684622 fails >= case.minimum (4.5)",
+    "elementContrast/text-3: ratio = 1.5254129612684622 fails >= case.minimum (4.5)"
    ],
    "evidenceMode": "pack-declared"
   },

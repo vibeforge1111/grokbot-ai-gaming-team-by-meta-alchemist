@@ -59,7 +59,8 @@ Keep every message, post, upload, submission and tracker change as a local draft
 node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build your own evidence pack (--groups lists the files)
+node engine/lens.mjs <pack-folder>/pack.json                    # grade it
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.

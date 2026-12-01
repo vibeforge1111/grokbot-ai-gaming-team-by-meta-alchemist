@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.4.0 to 1.5.0: Promoted source-sink flow (flow.sinkToSourceRatio inside profile sinkToSourceBand) into scored line progression:1 so every game with resources is scored on sources and sinks; added configured-odds check (randomRewards.configuredRate inside the observed 95 percent Wilson interval) on loot-access:1; added simulationRun receipt checks comparing estimateDays against progression.stepDaysEstimate, highDays against horizon, and repetitions against profile minSimulationRuns; added tier-u non-negative and range guards across counts, shares and rates; added meta-diversity growth check (meta.normalizedEntropy >= minChoiceEntropy); added fixtures for every receipt test; replaced computed-gate anchor wording with plain lens wording. Earlier version history is in CHANGELOG.md. Line ids, weights and passAt are unchanged.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:96b8eea9112d2b69973477dc8c9310d5e46c2d2df52086c38699cd6dea55add2`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

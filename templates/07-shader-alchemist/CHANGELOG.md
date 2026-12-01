@@ -6,6 +6,10 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+### Fixed
+
+- The example intake names a labelled synthetic capture or trace file for each group whose lines need one. A group file holds written-down numbers, so the kit now treats it as static evidence only.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

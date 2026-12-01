@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.4.0 to 1.5.0: enforced both over-rate and valid cases on cadenceCases via rateType axis (profile.cadenceRateTypes), added flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond on exposure-and-abuse:2 to cover connection abuse, added parityCases receipts verifying 64-hex SHA-256 decision-log digests across human, bot and script paths on parity:1, tightened scene-parity growth check to validate 64-hex SHA-256 digests, and added tier-u range guards across count, rate, rewind and assist fields so impossible values read U.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:950617b5562fe8a6b4f70f4fe4d1d5bfe3527608fcb045da1e4efaada50007f7`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

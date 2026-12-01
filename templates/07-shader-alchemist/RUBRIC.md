@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 0.1.0 to 0.2.0: Added single-backend profile, compile-failure and secret-leak blockers, first-use PSO hitches, parity tolerance, variant caps, log matching and unbounded-loop checks. 0.2.0 to 0.3.0: Added tier-u range guards across all counts, timings, memory, diffs, parityMethod and hitchMsThreshold so impossible values or unset definitions read U; replaced backend count on parity:1 with requiredBackends name coverage; removed redundant parity.mismatches field so maxDiff covers unaccepted views cleanly and switched worked example parityMethod to flip-mean; lowered budget:1 under-sampled tier to level 2 (below pass) and expanded example GPU captures to 120 samples; added NaN/Inf propagation (safety.nanInfFrames) and reduced-precision artifact (safety.precisionArtifacts) checks on safety:2; replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:a7cef18ed7d5c39f1d9d26ccadfb56fa2b28ed6e449b2333aaaa5f96eb160319`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

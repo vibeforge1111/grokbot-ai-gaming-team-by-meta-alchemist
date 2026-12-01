@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 0.1.0 to 0.2.0: Added privacy and upload release blockers, ranking reasons, opening hooks, lead-in, safe areas, captions, source-build counts, metadata scan and loudness checks. 0.2.0 to 0.3.0: Added tier-u non-negative and consistency range guards (including clipsWithEarlyHook <= moments); added timing.leadInS and timing.tailS length alignment and tailSMin check on timing:1; replaced self-reported audioLoudnessOutOfRange with per-clip safety.loudnessLufs checked against profile loudnessLufsBand; moved clipListValid to safety:1 and added the silent-clips rubric profile marking safety:2 N/A for muted exports; changed clarity:1, clarity:2 and unredacted-player-data evidence kind to capture (the reviewed clip exports); replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

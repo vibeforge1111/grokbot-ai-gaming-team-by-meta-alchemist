@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 0.1.0 to 0.2.0: Added frame pacing checks, extraFrameBudgetsMs, profile-driven minimums, trace-to-liveSha verification and concrete anchors. 0.2.0 to 0.3.0: Added tier-u range guards on shares, frame times, pacing deltas, capture minutes, heap values and counts so impossible values read U; normalized hitches on performance:1 to hitches per minute (hitchesPerMinMax with captureMinutes) and added consecutive frame-to-frame pacing delta (frameDeltaMs against pacingDeltaP95MaxMs); replaced self-reported profilesMeasured and primary duplication on performance:2 with coversTasks over extraProfiles and deviceProfiles; updated coverage:2 to record traceReportedSha alongside owner confirmation and capture conditions; raised example minFrameSamples to 1800 (30 s at 60 Hz). Line ids, weights and passAt are unchanged.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:03b0de3ebf541de30bb19e958c7349440c197b52e719e78a19600de244a56f38`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

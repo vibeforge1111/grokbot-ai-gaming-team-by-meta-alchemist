@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.4.0 to 1.5.0: response:1 checks per-device latency budgets (case.maxP95Ms) and profile.latencyRunIds length instead of one scalar budget and a hard-coded 3-run floor; readable-feedback:1 checks device counts on visualByDevice and audioByDevice; control-intent:1 caps missing device coverage consistently at level 1; control-intent:2 compares per-device assist outcome parity (targeting.assistHitRates) instead of equal raw strength; adds tier-u range guards for negative counts and out-of-range ratios.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:9b90c898c8c83479de673fe860fc0b3e0bbf3b7dfa19bc3af1081d47dec5d516`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

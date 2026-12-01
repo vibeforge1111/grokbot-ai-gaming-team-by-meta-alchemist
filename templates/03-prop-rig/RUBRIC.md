@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.4.0 to 1.5.0: animation-and-weapon-clearance:1 caps below profile.minimumPoses at level 1 (fail) instead of level 3 (pass); animation-and-weapon-clearance:2 caps metric-vs-receipt slope mismatches at level 1 instead of level 3 while missing slope receipts stay U; sets worked-example minColliderIoU floor to 0.65 (matching min of minColliderIoUByType); names WCAG luminance ratio for minSilhouetteContrast; rewrites unreachable level 0 and level 3 anchors clearly; adds tier-u range guards across all numeric lines.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:7402128c84b4112d76f14a46437c2285708bd4e61e2bfa6e728c265b560308f1`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

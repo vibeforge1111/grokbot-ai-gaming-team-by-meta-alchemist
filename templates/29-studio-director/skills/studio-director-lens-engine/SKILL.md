@@ -31,14 +31,14 @@ Lead with verdict, grade and coverage. This skill never invents a measurement.
 ### engine/lens-kit.mjs
 
 ```
-// lens-kit v1.3.4: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.5: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.4";
+export const KIT_VERSION = "1.3.5";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -405,7 +405,7 @@ function receiptLevel(rule, line, pack, profile, previous) {
       const actual = row[field];
       if (typeof actual !== typeof expected || !observed(expected)) { incomplete ||= row.id + " needs a comparable " + targetValue; continue rowLoop; }
       if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
+        findings.push(rule.name + "/" + row.id + ": " + field + " = " + JSON.stringify(actual) + " fails " + op + " " + targetValue + (match ? " (" + JSON.stringify(expected) + ")" : ""));
         if (rule.matchRate?.fields.includes(field)) {
           mismatched.add(row.id);
           mismatchCap = Math.min(mismatchCap, cap);
@@ -467,13 +467,14 @@ function verifyLive(pack, profile, directory) {
   try {
     const root = fs.realpathSync(directory);
     for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
+      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return `missing artifact path or SHA-256 for ${a.id}`;
+      let file;
+      try { file = fs.realpathSync(path.resolve(root, a.path)); } catch { return `artifact file unavailable: ${a.path} (${a.id})`; }
       const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
+      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return `artifact outside local evidence files: ${a.path} (${a.id})`;
+      if (hashFile(file) !== a.sha256.toLowerCase()) return `artifact bytes differ from producer receipt: ${a.path} (${a.id})`;
     }
-  } catch { return "artifact file unavailable"; }
+  } catch (error) { return `artifact file unavailable (${error.message})`; }
   return null;
 }
 
@@ -571,14 +572,28 @@ export function grade(LENS, pack, profileOverride, directory) {
   for (const line of RL) for (const rule of line.receipts || []) {
     if (!rule.blockOn || line.weight === 0) continue;
     const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
+    if (!Array.isArray(rows)) continue;
+    const blockTests = rule.tests.filter(([field]) => rule.blockOn.includes(field));
+    const fails = (row) => blockTests.filter(([field, op, target]) => {
+      const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
+      return receiptTypes[rule.fields[field]](row?.[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected);
+    });
+    if (!Array.isArray(cases)) {
+      // Without the approved case list the rows cannot be verified, so nothing blocks; but a row that shows a
+      // blocking failure is reported as an unmeasured blocker and drafted as a ticket, never dropped.
+      for (const row of rows) for (const [field, op, target] of fails(row)) {
+        if (!unmeasuredBlockers.includes(rule.name)) unmeasuredBlockers.push(rule.name);
+        tickets.push({ key: key(R.id, line.id, rule.name + "/" + row.id + "/" + field), lineId: line.id, level: 0, finding: `${rule.name}/${row.id}: ${field} fails ${op} ${target}`, evidenceIds: row.artifact ? [row.artifact] : [], state: "candidate", note: `profile.cases.${rule.name} is missing, so this row could not be verified; with the case list it would block the release` });
+      }
+      continue;
+    }
     for (const row of rows) {
       if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
           !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
       for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
         const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
         if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
+          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.blockReason ?? `${rule.name} case ${row.id}: ${field} = ${JSON.stringify(row[field])} fails ${op} ${target}`, evidenceIds: [row.artifact] });
         }
       }
     }
@@ -725,7 +740,10 @@ export function cli(LENS, metaUrl) {
   }
   if (a[0] === "--fixtures" || a[0] === "--selftest") {
     if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
+    let goodPack;
+    try { goodPack = JSON.parse(fs.readFileSync(a[1], "utf8")); }
+    catch (error) { console.error(`--fixtures: ${a[1]} is not a readable pack (${error.message})`); process.exit(1); }
+    const r = runFixtures(LENS, goodPack);
     console.log(JSON.stringify(r, null, 1));
     if (r.status !== "PASS") process.exit(1);
     return;
@@ -1171,7 +1189,7 @@ export function buildPack(intake, options = {}) {
   if (!fs.existsSync(profileFile)) throw new Error(`no profile.json in ${dir}. Supply profile.json and one <group>.json per metric group, or a pack.json to stamp. Run with --groups to list the files.`);
   // A worked example says so in profile.json ("synthetic": true); its pack stays labelled synthetic.
   const { packId, gitSha, liveSha, device, profileId, openP0, synthetic, syntheticExample, ...profile } = readJson(profileFile);
-  const metrics = {}, artifacts = [];
+  const metrics = {}, artifacts = [], notes = [];
   // Evidence files first, so group files and receipts can cite them by id.
   for (const [kind, folder] of Object.entries(FOLDER)) {
     const sub = path.join(dir, folder);
@@ -1202,9 +1220,13 @@ export function buildPack(intake, options = {}) {
     for (const id of Object.values(body.artifactsByLine || {})) if (!has(id)) throw new Error(`${group}.json names artifact ${id} in artifactsByLine, but no evidence file has that id.`);
     let artifact = body.artifact;
     if (artifact === undefined) {
+      // A group file holds numbers someone wrote down; it is static evidence. A line that needs a capture or a trace
+      // reads U until the group names a real file from captures/ or traces/ in "artifact" (or "artifactsByLine").
       artifact = `art-${group}`;
       if (has(artifact)) throw new Error(`${group}.json would become artifact ${artifact}, which an evidence file already uses. Name it in "artifact" instead.`);
-      artifacts.push({ id: artifact, kind: kinds[0], path: `${FOLDER[kinds[0]] || "artifacts"}/${group}.json`, body: fs.readFileSync(main) });
+      artifacts.push({ id: artifact, kind: "static", path: `static/${group}.json`, body: fs.readFileSync(main) });
+      const needs = kinds.filter((k) => k !== "static");
+      if (needs.length) notes.push(`${group}.json names no evidence file, so its ${needs.join(" and ")} lines read U. Add the ${needs.join(" or ")} file under ${needs.map((k) => FOLDER[k] + "/").join(" or ")} and name it in "artifact".`);
     }
     metrics[group] = { ...body, artifact };
     for (const kind of kinds.slice(1)) {
@@ -1227,6 +1249,7 @@ export function buildPack(intake, options = {}) {
     if (!has(id)) throw new Error(`judgements.json: ${line} cites ${id}, but no evidence file has that id.`);
   }
   if (!Object.keys(metrics).length && !judgements) throw new Error(`no metric group files in ${dir}. Run with --groups to list the files this template reads.`);
+  for (const note of notes) process.stderr.write(`build-pack: note: ${note}\n`);
   return {
     packId: options.packId || packId || `${LENS.rubric.id}-intake`,
     status: "VALID",
@@ -1257,7 +1280,9 @@ function main(args) {
         population: (LENS.rubric.sampleFields?.[group] || ["measuredCases"]).map((f) => `${f}: ${f === "measuredCases" ? "the number of real observations behind these numbers (1 or more); without it every line reading this group is U" : "the observed rows as a list, or their count where the lens counts them; an empty list or zero is U"}`),
       }),
     })));
-    const profileKeys = [...new Set(specs.flatMap((spec) => [...text(spec).matchAll(/P\.([A-Za-z0-9_.]+)/g)].map((m) => m[1])))].sort();
+    const receiptText = JSON.stringify((LENS.rubric.lines || []).map((l) => (l.receipts || []).map((r) => [r.tests, r.matchRate, r.spread, r.population, r.axes, r.members])));
+    const profileKeys = [...new Set([...specs.flatMap((spec) => [...text(spec).matchAll(/P\.([A-Za-z0-9_.]+)/g)].map((m) => m[1])),
+      ...[...receiptText.matchAll(/profile\.([A-Za-z0-9_.]+)/g)].map((m) => m[1]).filter((k) => !k.startsWith("cases."))])].sort();
     const receipts = (LENS.rubric.lines || []).flatMap((l) => (l.receipts || []).map((r) => ({ name: r.name, line: l.id, fields: r.fields ? Object.keys(r.fields) : undefined, caseList: `profile.cases.${r.name}`, ...(r.inventorySource ? { population: `populations.json: ${r.name} (the reviewed export: source, liveSha, artifact, count)` } : {}) })));
     const judged = Object.entries(LENS.lines).filter(([, v]) => v.kind === "judged").map(([id]) => id);
     console.log(JSON.stringify({

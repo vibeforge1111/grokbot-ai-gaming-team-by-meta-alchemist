@@ -1,0 +1,5 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example config behind live.json. In a real pack this is the raw config file the numbers were read from.",
+  "group": "live"
+}

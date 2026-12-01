@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.3.0 to 1.4.0: capped authority-boundaries:1 at level 3 when authority.source is template-self-probe (level 4 requires owner-audit); added open-claim aging (sla.claimOverdue from profile.claimSlaDays) on delivery:1; scored reconciliation-and-reporting:2 on digest content (every HELD/PROPOSED/flagged row listed and wait age shown); added samplePolicy heading for Evidence populations; added tier u range guards across all count, wait and threshold fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: owner-configured. Hash: `sha256:4a361f9f2798005c941704204cfd6e61e80042552b5818b4b71806ac23ecfd10`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.

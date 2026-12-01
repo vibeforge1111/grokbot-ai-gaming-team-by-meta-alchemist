@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 0.3.0: added distinctLayouts seed variety check on seed:2, removed the hard-coded zero-encounter failure on encounters:1 so profile.densityLow controls peaceful regions, moved traversal:2 fewer-than-3-samples from a level-2 defect to a range guard (U), defined streamMs as main-thread hitch spikes, and added range guards (tier u) on counts, bounds and timings across all lines. Grades from 0.2.0 and 0.3.0 are not comparable.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:500d05bf311e775af3941cccc76193f31a0d65941a5604e8221021c0ddba2d92`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

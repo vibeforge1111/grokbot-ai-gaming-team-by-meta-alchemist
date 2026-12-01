@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.2.0 to 1.3.0: counted model: none and thin/stale intentional holds as satisfied on proposals:2 (withPredictionOrHold == items); capped tool-fallback runs at level 3 on authority:1 (owner-audit earns 4), authority:2 (owner-export-hash earns 4) and patch-notes:1 (owner-edited-draft earns 4); gated dates/prices and dash checks on opt-in profile flags (notesForbidDatesOrPrices, notesForbidDashes) and lowered datesOrPrices to tier d; replaced duplicate leversRecommended check on patch-notes:2 with changesInsideNoise == 0 (never recommend a change when target lies inside the 95% CI); added samplePolicy heading; added tier u range guards across all count, age, percent and threshold fields and switched count release blockers to <= 0.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: owner-configured. Hash: `sha256:babfbe9059fbb43767199dc56aa6453f858955a7be116a358fcf6a3b32ada75e`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.

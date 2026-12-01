@@ -1,4 +1,5 @@
 {
+  "artifact": "encounters-trace",
   "note": "Synthetic example encounter trace. Not a measurement of any game.",
   "densityByRegion": [
     0.9,

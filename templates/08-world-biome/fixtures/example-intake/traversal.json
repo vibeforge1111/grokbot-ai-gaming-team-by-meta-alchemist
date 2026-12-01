@@ -1,4 +1,5 @@
 {
+  "artifact": "traversal-trace",
   "note": "Synthetic example traversal and streaming trace. Not a measurement of any game.",
   "unreachableRequired": 0,
   "unwalkableTraps": 0,

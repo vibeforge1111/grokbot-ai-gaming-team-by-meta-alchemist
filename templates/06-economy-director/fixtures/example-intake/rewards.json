@@ -1,4 +1,5 @@
 {
+  "artifact": "rewards-trace",
   "retriesSimulated": 25,
   "duplicateGrantsByPath": [
     0

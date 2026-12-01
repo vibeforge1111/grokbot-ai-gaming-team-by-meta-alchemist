@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.3.0 to 1.4.0: added forged-receipt server-side receipt validation to transactions-and-entitlements:1 injectedCases; added stateLost count field with blockOn to storageOutcomes receipts so receipt-proven save loss triggers BLOCKED; added tier u range guards across all count and rate fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:f2a31b592794257578801db7e4f6a6f522c1e404e9dc78026754535af0a39a59`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

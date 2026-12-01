@@ -94,7 +94,7 @@ export function buildPack(intake, options = {}) {
   if (!fs.existsSync(profileFile)) throw new Error(`no profile.json in ${dir}. Supply profile.json and one <group>.json per metric group, or a pack.json to stamp. Run with --groups to list the files.`);
   // A worked example says so in profile.json ("synthetic": true); its pack stays labelled synthetic.
   const { packId, gitSha, liveSha, device, profileId, openP0, synthetic, syntheticExample, ...profile } = readJson(profileFile);
-  const metrics = {}, artifacts = [];
+  const metrics = {}, artifacts = [], notes = [];
   // Evidence files first, so group files and receipts can cite them by id.
   for (const [kind, folder] of Object.entries(FOLDER)) {
     const sub = path.join(dir, folder);
@@ -125,9 +125,13 @@ export function buildPack(intake, options = {}) {
     for (const id of Object.values(body.artifactsByLine || {})) if (!has(id)) throw new Error(`${group}.json names artifact ${id} in artifactsByLine, but no evidence file has that id.`);
     let artifact = body.artifact;
     if (artifact === undefined) {
+      // A group file holds numbers someone wrote down; it is static evidence. A line that needs a capture or a trace
+      // reads U until the group names a real file from captures/ or traces/ in "artifact" (or "artifactsByLine").
       artifact = `art-${group}`;
       if (has(artifact)) throw new Error(`${group}.json would become artifact ${artifact}, which an evidence file already uses. Name it in "artifact" instead.`);
-      artifacts.push({ id: artifact, kind: kinds[0], path: `${FOLDER[kinds[0]] || "artifacts"}/${group}.json`, body: fs.readFileSync(main) });
+      artifacts.push({ id: artifact, kind: "static", path: `static/${group}.json`, body: fs.readFileSync(main) });
+      const needs = kinds.filter((k) => k !== "static");
+      if (needs.length) notes.push(`${group}.json names no evidence file, so its ${needs.join(" and ")} lines read U. Add the ${needs.join(" or ")} file under ${needs.map((k) => FOLDER[k] + "/").join(" or ")} and name it in "artifact".`);
     }
     metrics[group] = { ...body, artifact };
     for (const kind of kinds.slice(1)) {
@@ -150,6 +154,7 @@ export function buildPack(intake, options = {}) {
     if (!has(id)) throw new Error(`judgements.json: ${line} cites ${id}, but no evidence file has that id.`);
   }
   if (!Object.keys(metrics).length && !judgements) throw new Error(`no metric group files in ${dir}. Run with --groups to list the files this template reads.`);
+  for (const note of notes) process.stderr.write(`build-pack: note: ${note}\n`);
   return {
     packId: options.packId || packId || `${LENS.rubric.id}-intake`,
     status: "VALID",
@@ -180,7 +185,9 @@ function main(args) {
         population: (LENS.rubric.sampleFields?.[group] || ["measuredCases"]).map((f) => `${f}: ${f === "measuredCases" ? "the number of real observations behind these numbers (1 or more); without it every line reading this group is U" : "the observed rows as a list, or their count where the lens counts them; an empty list or zero is U"}`),
       }),
     })));
-    const profileKeys = [...new Set(specs.flatMap((spec) => [...text(spec).matchAll(/P\.([A-Za-z0-9_.]+)/g)].map((m) => m[1])))].sort();
+    const receiptText = JSON.stringify((LENS.rubric.lines || []).map((l) => (l.receipts || []).map((r) => [r.tests, r.matchRate, r.spread, r.population, r.axes, r.members])));
+    const profileKeys = [...new Set([...specs.flatMap((spec) => [...text(spec).matchAll(/P\.([A-Za-z0-9_.]+)/g)].map((m) => m[1])),
+      ...[...receiptText.matchAll(/profile\.([A-Za-z0-9_.]+)/g)].map((m) => m[1]).filter((k) => !k.startsWith("cases."))])].sort();
     const receipts = (LENS.rubric.lines || []).flatMap((l) => (l.receipts || []).map((r) => ({ name: r.name, line: l.id, fields: r.fields ? Object.keys(r.fields) : undefined, caseList: `profile.cases.${r.name}`, ...(r.inventorySource ? { population: `populations.json: ${r.name} (the reviewed export: source, liveSha, artifact, count)` } : {}) })));
     const judged = Object.entries(LENS.lines).filter(([, v]) => v.kind === "judged").map(([id]) => id);
     console.log(JSON.stringify({

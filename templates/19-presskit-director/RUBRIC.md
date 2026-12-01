@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.5.0: added per-feature featureEvidence receipts on entrance-and-copy:2; split storeArt contrast into smallTextPairs/minStoreArtContrastSmall and largeTextPairs/minStoreArtContrastLarge; made copy.features, icons.urls and media.items real string lists compared via len(...); added tier-u range guards on count metrics. Recapture evidence packs from 1.4.0.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:46d2eb01e385dab3ac887f8e1d5b0b53dd57adce56e192275d22a9f195bfbff5`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

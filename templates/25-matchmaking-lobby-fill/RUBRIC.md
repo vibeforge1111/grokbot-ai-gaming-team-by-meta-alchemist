@@ -4,10 +4,17 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added tier-u profile threshold guards (minHumansPerHour, pingCapMs, maxBotShare, inputQueueMinShare) and non-negative range guards so unset thresholds or negative counts read U instead of passing; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured now counts hours with observed seat events rather than padded empty hours. Line ids, weights and passAt are unchanged.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: owner-configured. Hash: `sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any measured safety release blocker (live change, forbidden write, bots counted as players, personal data accepted) sets verdict to BLOCKED and grade to 0.
+
+## Evidence populations
+
+Each group below must carry these fields, with at least one observed case, or the lines that read it are unmeasured.
+
 - `fill`: `regions`, `regionHoursMeasured`.
 - `merge`: `proposals`, `thinRegions`.
 - `bots`: `measuredCases`.

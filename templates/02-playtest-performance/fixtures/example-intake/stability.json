@@ -1,4 +1,5 @@
 {
+  "artifact": "stability-trace",
   "crashFreeShare": 1,
   "unexplainedErrors": 0,
   "heapPostCleanupMb": [

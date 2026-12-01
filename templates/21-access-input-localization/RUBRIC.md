@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 1.4.0: made navigationRecovery remap/disconnect expectations per-case (expectRemapped/expectRecovered, allowing na for touch); checked motionPairs reducedAmplitude < row.normalAmplitude; split readability:1 contrast into normal (text.pairs/minContrast) and large (text.largePairs/minContrastLarge); added caption legibility (textPx/minCaptionPx, backgroundPlate, speakerLabelled) to cueMatches and expansionRatio/rtlLayoutOk to localeCaptures; added tier-u range guards. Recapture evidence packs from 1.3.0.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:3e1490234fa787729ca1892b9a18e75bd70259909a4b7fef454cea419ab94884`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.

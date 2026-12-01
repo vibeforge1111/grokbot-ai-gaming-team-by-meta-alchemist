@@ -1,0 +1,5 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example trace behind balance.json. In a real pack this is the raw trace file the numbers were read from.",
+  "group": "balance"
+}

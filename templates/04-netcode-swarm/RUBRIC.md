@@ -4,6 +4,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 0.3.0: moved severity multipliers and minimum sample sizes into the game profile (severeMultiplier, minSamples, desyncSevereMax, minStateChecks, serverTickP99MaxMs), replaced ratio division in sync:1 with profile limits so desyncRateMax 0 works for deterministic lockstep, added per-network-profile worst p95 (profileP95s) so LAN samples cannot mask poor-network spikes, added stateChecks as the sync population and p99 server tick check on swarm:1, switched swarm.botsFlagged to the typed boolean check, and added tier-u range guards so negative or impossible counts read U instead of false failures or blockers.
 
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+
 - Scale: 100 points. Contribution: weight * level / 4.
 - Game profile: your-game-profile@1.0.0. Hash: `sha256:a3ba84e190ff8d149cfa170e29315301abd6e5e3b9c2042698e8fa8a36654e33`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
