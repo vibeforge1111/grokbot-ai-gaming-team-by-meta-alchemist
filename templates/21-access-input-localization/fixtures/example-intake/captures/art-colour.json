@@ -1,6 +1,13 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder evidence file for worked example intake; replace with real build capture.",
+  "note": "Synthetic worked-example colour-blindness and non-colour backup capture log. Replace with real build captures.",
   "group": "colour",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "states": [
+    { "state": "danger-alert", "hex": "#d81b60", "backup": "triangle-warning-icon", "cvdReadable": true },
+    { "state": "ally-marker", "hex": "#1e88e5", "backup": "shield-silhouette", "cvdReadable": true },
+    { "state": "objective-ping", "hex": "#ffc107", "backup": "star-glyph-and-label", "cvdReadable": true },
+    { "state": "locked-door", "hex": "#d81b60", "backup": "padlock-icon-and-text", "cvdReadable": true },
+    { "state": "checkpoint-active", "hex": "#1e88e5", "backup": "flag-pattern-and-chime", "cvdReadable": true }
+  ]
 }

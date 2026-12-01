@@ -1,6 +1,13 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder evidence file for worked example intake; replace with real build capture.",
+  "note": "Synthetic worked-example paired reduced-motion capture log. Replace with real build captures.",
   "group": "motion",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "pairs": [
+    { "scenario": "pan", "device": "gamepad", "normalAmplitude": 4.0, "reducedAmplitude": 0.5, "units": "deg/s" },
+    { "scenario": "pan", "device": "touch", "normalAmplitude": 4.0, "reducedAmplitude": 0.5, "units": "deg/s" },
+    { "scenario": "pan", "device": "keyboard-mouse", "normalAmplitude": 4.0, "reducedAmplitude": 0.5, "units": "deg/s" },
+    { "scenario": "pan-idle-check", "device": "gamepad", "cameraDrift": 0.0, "settingEnabled": true },
+    { "scenario": "pan-toggle-persist", "device": "keyboard-mouse", "persistsAcrossReload": true }
+  ]
 }

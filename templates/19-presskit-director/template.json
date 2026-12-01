@@ -5,7 +5,7 @@
   "slug": "19-presskit-director",
   "name": "Store Page & Presskit Director",
   "shortName": "Store Page",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "status": "shipping",
   "summary": "Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.",
   "stage": "Ship",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-19-store-presskit-director",
-    "version": "1.6.0",
-    "hash": "sha256:7633dd3dc560748a41d372ebd48f0d52c1fba6a3ab0132012946e3afe3795205"
+    "version": "1.7.0",
+    "hash": "sha256:c6140343863d666d15ce74155a48b4c1bbf1b23ae14c60e2d99d437e681d9f18"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

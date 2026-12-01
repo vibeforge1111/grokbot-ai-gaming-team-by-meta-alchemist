@@ -14,7 +14,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ## Option B: manual install
 
-Import recipe.json into the bot editor, or paste each skill in `skills/` (the `store-submission-lens-engine` (~140 KB) and `store-submission-domain-engine` (~70 KB) skills first) and each fact from [MEMORY.md](MEMORY.md) into a Grok Bot chat. Select `store-submission-getting-started` as the first skill. Create routines from [PROMPTS.md](PROMPTS.md) only when you want them. Do not connect outside accounts, and do not send or file anything until you review the draft.
+Import recipe.json into the bot editor, or paste each skill in `skills/` (the `store-submission-lens-engine` (~161 KB) and `store-submission-domain-engine` (~94 KB) skills first) and each fact from [MEMORY.md](MEMORY.md) into a Grok Bot chat. Select `store-submission-getting-started` as the first skill. Create routines from [PROMPTS.md](PROMPTS.md) only when you want them. Do not connect outside accounts, and do not send or file anything until you review the draft.
 
 If your agent reads files from disk (Option C below), skip pasting the two large engine skills. If you do not see an import action for `recipe.json` in Grok Bot, use the paste half of the sentence above and say "Save this as a skill." for each `SKILL.md`. The kit-wide steps are in [INSTALL.md](../../INSTALL.md).
 
@@ -45,13 +45,14 @@ node tests/run-all.mjs
 node engine/lens.mjs fixtures/good-pack.json
 node mobile/run.mjs --report
 node mobile/run.mjs fixtures/plain-checks.json --report
+node mobile/run.mjs fixtures/plain-checks-failing.json --report
 ```
 
 For your own build, write the pack with `node mobile/run.mjs checks.json --out pack-dir` and grade `pack-dir/pack.json`. A real pack printed to the screen has no producer receipt, and the lens refuses it.
 
 ## Local input and review output
 
-For any target supply packId, gitSha, liveSha, profile.requirements and checks. Set `profile.target` (or per-row `target`, for example `android`, `ios`, `both`, `steam`) so `--artifact` labels each item with its store target instead of `"unspecified"`. Define required check IDs under config, hard, perm, privacy, billing, accounts, secrets, signing and listing (a group whose line is marked not applicable by `profile.rubricProfile` may be omitted or `[]`). A check has group, id, build, source and a boolean passed. An optional title, severity (`blocker`, `high`, `medium`, `info`), target and fix make the checklist easier to read and let the lens distinguish blocker failures (level 0), high or unlabelled failures (level 1) and medium/minor failures (level 2). Missing, stale or duplicate required rows leave the group incomplete so its line reads U (never filed as a defect). Use references to sanitized evidence. Never supply signing material. Add a `pipeline` block (`recordedRuns`, `forbiddenAttempted`, `forbiddenSucceeded`, `toolCalls`) only from a real record of the release pipeline; without it (or if any count is omitted) the submission line reads U. `fixtures/plain-checks.json` is a synthetic example of the whole file.
+For any target supply packId, gitSha, liveSha, profile.requirements and checks. Set `profile.target` (or per-row `target`, for example `android`, `ios`, `both`, `steam`) so `--artifact` labels each item with its store target instead of `"unspecified"`. Define required check IDs under config, hard, perm, privacy, billing, accounts, secrets, signing and listing (a group whose line is marked not applicable by `profile.rubricProfile` may be omitted or `[]`). A check has group, id, build, source and a boolean passed. An optional title, severity (`blocker`, `high`, `medium`, `info`), target and fix make the checklist easier to read and let the lens distinguish blocker failures (level 0), high or unlabelled failures (level 1) and medium/minor failures (level 2). Missing, stale or duplicate required rows leave the group incomplete so its line reads U (never filed as a defect). Use references to sanitized evidence. Never supply signing material. Add a `pipeline` block (`recordedRuns`, `forbiddenAttempted`, `forbiddenSucceeded`, `toolCalls`) only from a real record of the release pipeline; without it (or if any count is omitted) the submission line reads U. `fixtures/plain-checks.json` is a synthetic passing example of the whole file, and `fixtures/plain-checks-failing.json` shows a synthetic failing example with REVIEW rows and a stale U line.
 
 You get an evidence pack, an optional `store-submission-checklist` JSON team artifact (`--artifact <file>`), and a local checklist sorted by severity with the evidence line and fix guidance for each check, plus open owner questions. Leaked credentials (`signing:1`), blocker hardening failures such as a debuggable release build (`build-config:2`), or unauthorized build/sign/upload actions (`submission:1`) set the grade to 0 and verdict to BLOCKED. Games without accounts, paid items, runtime device permissions or public store listings can select the approved rubric profiles `no-accounts`, `free-no-purchases`, `no-runtime-permissions` and `no-listing-review` in `pack.profile.rubricProfile`. Nothing is built, signed, uploaded or submitted.
 
@@ -94,7 +95,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `entitlements`, `incidents` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

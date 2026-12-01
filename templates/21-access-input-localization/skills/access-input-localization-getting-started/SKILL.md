@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -32,7 +32,7 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/w
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner's first message already answered. Suggested starting values below are illustrative suggestions the owner confirms; never treat them as silent defaults.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Suggested starting values below are illustrative suggestions the owner confirms; never treat them as silent defaults.
 
 1. "Which game are we working on? Tell me its name, genre and platforms."
    Then ask: "Which build should I check first (`gitSha` and `liveSha`)? If there is no live deployment yet, use the commit id for both and say so in a note."
@@ -49,15 +49,16 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 8. "Does any sound carry information the player needs (warnings, speech, off-screen cues)?" If no, we use the `no-information-sound` profile once the owner approves it (`captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` is worth 20 points).
    If yes, then ask: "How late may a caption appear after its sound, in milliseconds? (Suggested starting value to confirm: `80` ms.)" Store the answer as `maxCaptionOffsetMs`.
    Then ask: "What is the smallest caption text height you will accept, in pixels? (Suggested starting value to confirm: `14` px for desktop/phone, `28` px for 10-foot TV.)" Store the answer as `minCaptionPx`.
-   Then ask: "Which menus (for example `pause`, `settings`) and error states (for example `save-failed`, `connection-lost`) must we test with every supported input?" Store the menu list as `menus` and the cases in `profile.cases.menuChecks` and `profile.cases.errorChecks`.
-9. "Does the game have camera shake, pans, zooms or other intense motion effects?" If no, we use the `no-motion-effects` profile once the owner approves it (`motion-and-flash-comfort:1` reads N/A; flash safety still applies and blocks release).
-   If yes, then ask: "Which motion scenes should the reduced-motion setting calm?" Store the answer as `motionScenarios` (listing scenarios with `promisedReductions: 0` and no `motionPairs` receipts leaves `motion-and-flash-comfort:1` at U with a measured level-2 finding and candidate ticket, or level 2 directly when `motionPairs` receipts exist).
-   Then ask: "For each motion scenario in `motionScenarios`, what is the highest reduced amplitude (`maxAmplitude`) you will accept in paired captures? (Suggested starting value to confirm: `1.0` in the scenario's measurement units, strictly below `normalAmplitude`.)" Store each in `profile.cases.motionPairs`.
-10. "Will this release ship in one language, or in more than one?" If one, we use the `single-language` profile once the owner approves it; record who approved it, the build and the reason. Under it the locale tests line is N/A and the string inventory line is worth 20 points.
+9. "Which menus (for example `pause`, `settings`) must we test with every supported input?" Store the menu list as `menus` and the device pairs in `profile.cases.menuChecks`.
+   Then ask: "Which error states (for example `save-failed`, `connection-lost`) must we check for clear 'what happened' and 'what to do next' messages?" Store the cases in `profile.cases.errorChecks`. (Ask this even when `no-information-sound` is approved, because menus and error messages still count.)
+10. "Does the game have camera shake, pans, zooms or other intense motion effects?" If no, we use the `no-motion-effects` profile once the owner approves it (`motion-and-flash-comfort:1` reads N/A; flash safety still applies and blocks release).
+    If yes, then ask: "Which motion scenes should the reduced-motion setting calm?" Store the answer as `motionScenarios` (listing scenarios with `promisedReductions: 0` and no `motionPairs` receipts leaves `motion-and-flash-comfort:1` at U with a measured level-2 finding and candidate ticket, or level 2 directly when `motionPairs` receipts exist).
+    Then ask: "For each motion scenario in `motionScenarios`, what is the highest reduced amplitude (`maxAmplitude`) you will accept in paired captures? (Suggested starting value to confirm: `1.0` in the scenario's measurement units, strictly below `normalAmplitude`.)" Store each in `profile.cases.motionPairs`.
+11. "Will this release ship in one language, or in more than one?" If one, we use the `single-language` profile once the owner approves it; record who approved it, the build and the reason. Under it the locale tests line is N/A and the string inventory line is worth 20 points.
     If more than one, then ask: "Which languages (including `pseudo` and any RTL languages such as `ar` or `he`) will we capture?" Store as `reviewLocales`.
     Then ask: "Which viewports will we capture for each locale (for example `wide`, `compact`)?" Store as `localeViewports`.
     Then ask: "What pseudo-locale expansion ratio should we require on `pseudo` cases (suggested starting value to confirm: `0.35`, meaning 35% longer text)?" Store as `minExpansion` on each `pseudo` case in `profile.cases.localeCaptures` (and `0` on non-pseudo cases).
-11. "Who should review my local finding drafts before anything is filed?"
+12. "Who should review my local finding drafts before anything is filed?"
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["single-language", "single-input"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
 
@@ -65,7 +66,7 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold and receipt. To try the full intake flow first, run `build-pack.mjs` on the bundled synthetic folder `fixtures/example-intake/`.
+- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold and receipt. When you have the repo folder on disk, you can try the full intake flow on `fixtures/example-intake/`; on a chat-only skills install, use `node engine/build-pack.mjs --groups` and `fixtures/good-pack.json` as your field reference.
 - Put `profile.json` (with `gitSha`, `liveSha` and confirmed thresholds), one `<group>.json` per metric group, `case-receipts.json` (for `navigationRecovery`, `cueMatches`, `menuChecks`, `errorChecks`, `motionPairs`, `stringGuard`, `localeCaptures`), and your evidence files under `captures/`, `traces/`, `static/` or `config/` in the intake folder.
 - Profile values in `pack.profile`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
@@ -87,7 +88,7 @@ If part of a line does not exist in your game, never record it as passed. A game
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                  # worked example, synthetic, not a measurement
-node engine/build-pack.mjs fixtures/example-intake --out pack-example && node engine/lens.mjs pack-example/pack.json  # synthetic intake walkthrough
+node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-21 && node engine/lens.mjs /tmp/pack-21/pack.json  # synthetic intake walkthrough (repo folder)
 node engine/build-pack.mjs <intake-folder> --out pack-dir     # assemble your real pack and producer receipt
 node engine/lens.mjs pack-dir/pack.json                       # grade your build
 node engine/lens.mjs --meta                                   # rubric lines, weights and what each reads
@@ -111,7 +112,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 - `readability-and-caption-evidence`: Use when measuring text size and contrast over real game scenes, checking that meaning survives without colour, matching every required sound to an on-time caption, and checking that menus and error messages are usable. Feeds `readability:1`, `readability:2`, `captions-and-assistive-info:1` and `captions-and-assistive-info:2`.
 - `motion-flash-comfort-check`: Use when checking reduced motion, camera shake, flash safety (a release blocker) and hold or toggle alternatives with paired captures from the evidence pack. Feeds `motion-and-flash-comfort:1` and `motion-and-flash-comfort:2`.
 - `string-inventory-and-pseudo-locale`: Use when building the inventory of every player-facing string and the build guard against new hard-coded text (this applies to single-language games too), and, once a second language is planned, running pseudo-locale and supported-locale captures for truncation, missing glyphs and layout. Feeds `localization-readiness:1` and `localization-readiness:2`.
-- `file-to-shared-ledger`: Use when turning a confirmed access, input or localization finding into a local ticket draft, or a proposed change to an existing ticket, for the human to review and file in their tracker.
+- `draft-ledger-ticket`: Use when turning a confirmed access, input or localization finding into a local ticket draft, or a proposed change to an existing ticket, for the human to review and file in their tracker.
 - `access-input-localization-lens-engine`: the engine source and how to run it.
 
 ## Blockers to tell the owner about
@@ -151,7 +152,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

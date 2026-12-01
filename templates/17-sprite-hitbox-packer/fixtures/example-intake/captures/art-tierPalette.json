@@ -2,5 +2,37 @@
   "id": "art-tierPalette",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic capture placeholder for tierPalette. Replace with your build's real capture file."
+  "note": "Synthetic sampled tier colours compared against approved references.",
+  "rows": [
+    {
+      "tier": "common",
+      "ref": "#9e9e9e",
+      "drawn": "#a0a0a0",
+      "device": "desktop"
+    },
+    {
+      "tier": "common",
+      "ref": "#9e9e9e",
+      "drawn": "#a0a0a0",
+      "device": "phone"
+    },
+    {
+      "tier": "rare",
+      "ref": "#2e5081",
+      "drawn": "#305283",
+      "device": "desktop"
+    },
+    {
+      "tier": "rare",
+      "ref": "#2e5081",
+      "drawn": "#305283",
+      "device": "phone"
+    },
+    {
+      "tier": "epic",
+      "ref": "#f8d17e",
+      "drawn": "#f9d280",
+      "device": "phone"
+    }
+  ]
 }

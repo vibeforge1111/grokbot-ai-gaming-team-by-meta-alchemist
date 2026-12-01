@@ -1,7 +1,7 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -218,4 +218,80 @@ test("unstamped real projects emit UNSTAMPED decision status, weak risk rows fai
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("real no-pitch and solo-team projects stamp cleanly with build-pack.mjs without omitted evidence files", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "gbf12-stamp-"));
+  const here = fileURLToPath(new URL("..", import.meta.url));
+  try {
+    const project = fresh();
+    project.synthetic = false;
+    project.profile.rubricProfile = ["no-pitch", "solo-team"];
+    project.profile.bands.minCases = 1;
+    project.profile.hoursByRole = { dev: 16 };
+    project.profile.requiredGates = ["playable"];
+    delete project.profile.requiredTopics;
+    delete project.snapshot.facts;
+    delete project.snapshot.slides;
+    delete project.snapshot.deckReview;
+    for (const t of project.snapshot.tasks) t.role = "dev";
+    project.snapshot.gates = [project.snapshot.gates[0]];
+    for (const r of project.snapshot.risks) r.role = "dev";
+    // Solo developer fixes and verifies their own closed tickets on this build.
+    for (const tk of project.snapshot.tickets) {
+      if (tk.state === "closed") { tk.fixRole = "dev"; tk.verification.role = "dev"; }
+    }
+    const neededGroups = [
+      ["scope", "static"], ["capacity", "config"], ["dependency", "trace"], ["locks", "trace"],
+      ["counts", "static"], ["gate", "trace"], ["risk", "static"],
+    ];
+    project.artifactFiles = {};
+    for (const [g, kind] of neededGroups) {
+      const name = `ev-${g}.json`;
+      writeFileSync(join(tmp, name), JSON.stringify({ group: g, verified: true }) + "\n");
+      project.artifactFiles[g] = { kind, path: name };
+    }
+    const projPath = join(tmp, "project.json");
+    const packPath = join(tmp, "pack.json");
+    const outDir = join(tmp, "out-pack");
+    writeFileSync(projPath, JSON.stringify(project, null, 2));
+    const planned = spawnSync(process.execPath, ["engine/plan.mjs", projPath, "--pack"], { cwd: here, encoding: "utf8" });
+    assert.equal(planned.status, 0, planned.stderr);
+    const plannedPack = JSON.parse(planned.stdout);
+    assert.equal(plannedPack.artifacts.some(a => /receipt-(claims|review|closure)/.test(a.id)), false);
+    writeFileSync(packPath, planned.stdout);
+    const stamped = spawnSync(process.execPath, ["engine/build-pack.mjs", packPath, "--out", outDir], { cwd: here, encoding: "utf8" });
+    assert.equal(stamped.status, 0, stamped.stderr);
+    const graded = spawnSync(process.execPath, ["engine/lens.mjs", join(outDir, "pack.json")], { cwd: here, encoding: "utf8" });
+    assert.equal(graded.status, 0, graded.stderr);
+    const rec = JSON.parse(graded.stdout);
+    assert.equal(rec.verdict, "PASS");
+    assert.equal(rec.grade, 100);
+    assert.equal(rec.coverage, 1);
+    assert.equal(rec.lines.find(l => l.id === "pitch:1").level, "NA");
+    assert.equal(rec.lines.find(l => l.id === "ledger:2").level, "NA");
+    assert.equal(rec.lines.find(l => l.id === "release-decision:1").level, 4);
+    // Even under solo-team, an unverified closed P0 still counts as openP0 and blocks.
+    const unverifiedP0 = structuredClone(project);
+    unverifiedP0.snapshot.tickets[2].severity = "P0";
+    unverifiedP0.snapshot.tickets[2].verification.passed = false;
+    assert.equal(prepare(unverifiedP0).pack.openP0, 1);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("deck rows carry distinct fact ids, risks rank by impact and likelihood, and minCases warns on small census lists", () => {
+  const project = fresh();
+  project.snapshot.facts[0].id = "fact-shift-tradeoffs";
+  project.snapshot.slides[0].fact = "fact-shift-tradeoffs";
+  project.snapshot.risks.reverse();
+  project.profile.requiredGates = ["playable"];
+  project.snapshot.gates = [project.snapshot.gates[0]];
+  const result = prepare(project);
+  assert.equal(result.deck[0].topic, "promise");
+  assert.equal(result.deck[0].fact, "fact-shift-tradeoffs");
+  assert.equal(result.risks[0].id, "density");
+  assert.equal(result.risks[1].id, "design-load");
+  assert.ok(result.decision.warnings?.some(w => /requiredGates/.test(w)), JSON.stringify(result.decision));
 });

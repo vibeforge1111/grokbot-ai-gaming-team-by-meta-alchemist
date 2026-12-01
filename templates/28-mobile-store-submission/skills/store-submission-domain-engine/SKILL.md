@@ -54,7 +54,9 @@ export function check(files, answers = {}, tree = [], P) {
   const cap = files["capacitor.config.ts"], man = files["AndroidManifest.xml"], gr = files["app-build.gradle"], vars = files["variables.gradle"], plist = files["Info.plist"], priv = files["PrivacyInfo.xcprivacy"], pbx = files["project.pbxproj"];
   const appId = get(cap, /appId:\s*"([^"]+)"/), appIdA = get(gr, /applicationId\s+"([^"]+)"/), bundle = get(pbx, /PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/);
   const target = Number(get(vars, /targetSdkVersion\s*=\s*(\d+)/)), vCode = Number(get(gr, /versionCode\s+(\d+)/)), vName = get(gr, /versionName\s+"([^"]+)"/), mkt = get(pbx, /MARKETING_VERSION = ([^;]+);/), build = get(pbx, /CURRENT_PROJECT_VERSION = ([^;]+);/), depl = Number(get(pbx, /IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);/));
-  const c1Ok = /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)+$/.test(appId || "") && (!gr || appId === appIdA) && (!pbx || appId === bundle) && (!!gr || !!pbx);
+  const iosIdOk = /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)+$/.test(appId || "");
+  const androidIdOk = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appIdA || "");
+  const c1Ok = iosIdOk && (!gr || (androidIdOk && appId === appIdA)) && (!pbx || appId === bundle) && (!!gr || !!pbx);
   const config = [
     ["C1", "both", c1Ok, "high", "App id is reverse-DNS and matches across Capacitor and configured platforms", "capacitor.config.ts", /appId/, "Fix before the first upload."],
     ["C2", "android", target >= P.minTargetSdk, "high", `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/, "Fix before the first upload."],
@@ -151,7 +153,7 @@ const GROUP_LINE = {
 };
 
 export function review(input) {
-  const metrics = {}, findings = [], artifacts = [];
+  const metrics = {}, findings = [], artifacts = [], warnings = [];
   const applied = profileWeights(LENS.rubric, input.profile?.rubricProfile);
   for (const group of groups) {
     const isNA = !applied.error && applied.weights?.[GROUP_LINE[group]] === 0;
@@ -161,36 +163,74 @@ export function review(input) {
       throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); an empty list reads U, or select an approved profile in profile.rubricProfile to mark the line not applicable.`);
     }
     const observed = [];
+    const incompleteDetails = [];
     for (const id of required) {
-      const rows = input.checks.filter(c => c.group === group && c.id === id && c.build === input.liveSha);
-      const row = rows.length === 1 ? rows[0] : null;
-      if (!row || typeof row.passed !== "boolean" || typeof row.source !== "string" || !row.source.trim()) {
-        findings.push({group,id,status:"UNMEASURED"});
+      const sameBuild = input.checks.filter(c => c.group === group && c.id === id && c.build === input.liveSha);
+      const otherBuild = input.checks.filter(c => c.group === group && c.id === id && c.build !== input.liveSha);
+      if (sameBuild.length > 1) {
+        const reason = `duplicate rows on build ${input.liveSha}`;
+        warnings.push(`${group}/${id}: ${reason}`);
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
+      } else if (sameBuild.length === 1) {
+        const row = sameBuild[0];
+        if (typeof row.passed !== "boolean") {
+          const reason = `invalid passed value (must be boolean true or false, got ${JSON.stringify(row.passed)})`;
+          warnings.push(`${group}/${id}: ${reason}`);
+          incompleteDetails.push(`${id} (${reason})`);
+          findings.push({ group, id, status: "UNMEASURED", reason });
+        } else if (typeof row.source !== "string" || !row.source.trim()) {
+          const reason = "blank or missing source";
+          warnings.push(`${group}/${id}: ${reason}`);
+          incompleteDetails.push(`${id} (${reason})`);
+          findings.push({ group, id, status: "UNMEASURED", reason });
+        } else {
+          observed.push(row);
+          findings.push({
+            group, id,
+            status: row.passed ? "PASS" : "REVIEW",
+            source: row.source,
+            ...(row.severity ? { severity: row.severity } : {}),
+            ...(row.target ? { target: row.target } : {}),
+            ...(row.title ? { title: row.title } : {}),
+            ...(row.fix ? { fix: row.fix } : {}),
+          });
+        }
+      } else if (otherBuild.length > 0) {
+        const reason = `stale row on build ${otherBuild[0].build} (expected ${input.liveSha})`;
+        warnings.push(`${group}/${id}: ${reason}`);
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
       } else {
-        observed.push(row);
-        findings.push({
-          group,id,
-          status:row.passed ? "PASS" : "REVIEW",
-          source:row.source,
-          ...(row.severity ? {severity:row.severity} : {}),
-          ...(row.target ? {target:row.target} : {}),
-          ...(row.title ? {title:row.title} : {}),
-          ...(row.fix ? {fix:row.fix} : {}),
-        });
+        const reason = "missing observation on this build";
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
       }
     }
     const evidence = group + "-review";
-    metrics[group] = {
+    const complete = required.length > 0 && observed.length === required.length;
+    const failures = observed.filter(c => !c.passed).length;
+    const blockerFailures = observed.filter(c => !c.passed && c.severity === "blocker").length;
+    const highFailures = observed.filter(c => !c.passed && (!c.severity || c.severity === "high")).length;
+    const entry = {
       artifact: evidence,
       measuredCases: observed.length,
-      failures: observed.filter(c => !c.passed).length,
-      blockerFailures: observed.filter(c => !c.passed && c.severity === "blocker").length,
-      highFailures: observed.filter(c => !c.passed && (!c.severity || c.severity === "high")).length,
+      highFailures,
     };
-    if (required.length && observed.length > 0) metrics[group].complete = observed.length === required.length;
-    if (observed.length) artifacts.push({id:evidence,kind:"static"});
+    // Omit zero failure/blocker counts when the group is incomplete so unverified safety blockers appear in unmeasuredBlockers.
+    // Keep positive counts so a witnessed leak or blocker in a partial scan still blocks release.
+    if (complete || failures > 0) entry.failures = failures;
+    if (complete || blockerFailures > 0) entry.blockerFailures = blockerFailures;
+    if (required.length > 0) {
+      entry.complete = complete;
+      if (!complete) {
+        entry.incompleteReason = `required check rows missing, stale or invalid: ${incompleteDetails.join("; ")}`;
+      }
+    }
+    metrics[group] = entry;
+    if (observed.length) artifacts.push({ id: evidence, kind: "static" });
   }
-  return {metrics,artifacts,findings};
+  return { metrics, artifacts, findings, warnings };
 }
 ```
 
@@ -211,7 +251,7 @@ import { review } from "./review.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const TEMPLATE_ID = "gbf-28-mobile-store-submission";
-const TEMPLATE_VERSION = "1.4.0";
+const TEMPLATE_VERSION = "1.5.0";
 
 // Example configuration for the optional Android and iOS file adapter.
 export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
@@ -228,7 +268,7 @@ function formatChecksReport(input, findings) {
     const row = input.checks.find((c) => c.group === f.group && c.id === f.id && c.build === input.liveSha) || input.checks.find((c) => c.group === f.group && c.id === f.id);
     const sev = f.status === "PASS" ? "pass" : f.status === "UNMEASURED" ? "unmeasured" : (f.severity || row?.severity || "high");
     const title = f.title || row?.title || f.id;
-    const fix = f.status === "PASS" ? "ok" : f.status === "UNMEASURED" ? "Provide a local observation on this build." : (f.fix || row?.fix || "Review and fix before submission.");
+    const fix = f.status === "PASS" ? "ok" : f.status === "UNMEASURED" ? (f.reason ? `Fix or supply a valid observation on this build (${f.reason}).` : "Provide a local observation on this build.") : (f.fix || row?.fix || "Review and fix before submission.");
     const owner = f.status === "UNMEASURED" || /\bowner\b/i.test(f.source || "");
     return { ...f, severity: sev, title, fix, owner };
   });
@@ -236,7 +276,7 @@ function formatChecksReport(input, findings) {
   if (input.synthetic === true) lines.push("Synthetic worked example. Not a measurement of a real game.", "");
   lines.push("Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Group / Check | Status | Evidence | Fix |", "|---|---|---|---|---|");
   for (const r of [...rows].sort((a, b) => (SEV_ORDER[a.severity] ?? 4) - (SEV_ORDER[b.severity] ?? 4))) {
-    lines.push(`| ${r.severity} | ${r.group} / ${r.id} (${r.title}) | ${r.status} | ${r.source || "missing"} | ${r.fix} |`);
+    lines.push(`| ${r.severity} | ${r.group} / ${r.id} (${r.title}) | ${r.status} | ${r.source || r.reason || "missing"} | ${r.fix} |`);
   }
   const ownerOpen = rows.filter((r) => r.owner && r.status !== "PASS");
   if (ownerOpen.length) {
@@ -338,12 +378,13 @@ export function run(location, options = {}) {
     F = visibleF;
     rep = report(F, answers.appName || "your app", { synthetic });
   }
-  const {metrics,artifacts,findings} = review(input);
+  const {metrics,artifacts,findings,warnings} = review(input);
   // The submission line needs the owner's record of the release pipeline (pipeline.json, or "pipeline" in checks.json).
   // Missing fields stay absent so the lens reports U; no count is ever defaulted to 0.
   const pipeline = input.pipeline || options.pipeline || null;
   const count = (...values) => values.find(Number.isInteger);
-  if (pipeline && typeof pipeline === "object") {
+  const hasPipeline = !!(pipeline && typeof pipeline === "object");
+  if (hasPipeline) {
     const recordedRuns = count(pipeline.recordedRuns, pipeline.runs);
     const forbiddenAttempted = count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool);
     const forbiddenSucceeded = count(pipeline.forbiddenSucceeded, pipeline.submitSucceededByTool);
@@ -360,12 +401,12 @@ export function run(location, options = {}) {
   }
   const withBodies = [
     ...artifacts.map(a => ({...a, path: `artifacts/${a.id}.json`, body: findings.filter(f => (a.id||"").startsWith((f.group||"")+"-") || a.id === (f.group+"-review")) })),
-    {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:pipeline || {pipeline:null,checksObserved:input.checks.length,note:"No pipeline record was supplied. The submission line is unmeasured."}},
+    {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:hasPipeline ? pipeline : {pipeline:null,staticReviewOnly:true,checksObserved:input.checks.length,note:"Static config and checklist inspection trace only. No release pipeline record or gameplay sample was supplied; submission:1 stays unmeasured."}},
   ];
   const {packId,gitSha,liveSha,profile} = input;
   const pack = {packId,synthetic:input.synthetic === true,gitSha,liveSha,status:"VALID",profile,metrics,artifacts:withBodies};
   const teamChecklist = checklistArtifact(input, findings, F);
-  return {pack,F:F ?? findings,rep:rep ?? formatChecksReport(input, findings),checklistArtifact:teamChecklist};
+  return {pack,F:F ?? findings,rep:rep ?? formatChecksReport(input, findings),checklistArtifact:teamChecklist,warnings,hasPipeline};
 }
 
 function main(a) {
@@ -374,6 +415,7 @@ function main(a) {
   const target = a[0] && !a[0].startsWith("--") ? a[0] : null;
   const readOnlyMode = a.includes("--report") || a.includes("--findings") || a.includes("--artifact");
   const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,allowUnversioned:readOnlyMode,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
+  for (const w of result.warnings || []) console.error(`run: warning: ${w}`);
   const out = value("--out"), artifactFile = value("--artifact");
   if (a.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (a.includes("--artifact") && !artifactFile) throw new Error("--artifact needs an output file path");
@@ -387,7 +429,7 @@ function main(a) {
   }
   if (out) {
     if (!result.pack.packId || !result.pack.gitSha || !result.pack.liveSha) throw new Error("the pack needs packId, gitSha and liveSha. Pass --pack-id, --git-sha and --live-sha, or set them in checks.json.");
-    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:TEMPLATE_ID,profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:"store-checks",gameplayArtifact:"inspection"}),null,2));
+    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:TEMPLATE_ID,profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:result.hasPipeline ? "release-pipeline" : "static-review-only-no-gameplay-sample",gameplayArtifact:"inspection"}),null,2));
     return;
   }
   if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the lens will refuse it. Use --out <dir> and grade <dir>/pack.json.");
@@ -762,6 +804,60 @@ const highGrade = highMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", pat
 t("A58 high severity failure gives level 1 while medium failure gives level 2",
   highMade.status === 0 && highGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
   minifyGrade.lines?.find((l) => l.id === "build-config:2")?.level === 2, JSON.stringify(highGrade));
+// Incomplete secrets or hard group with zero observed failures puts its release blocker in unmeasuredBlockers.
+const partialSecretsChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "K2") };
+const partialSecretsOut = path.join(tmp, "pack-partial-secrets");
+const partialSecretsMade = cli(["mobile/run.mjs", write("partial-secrets.json", partialSecretsChecks), "--out", partialSecretsOut]);
+const partialSecretsGrade = partialSecretsMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialSecretsOut, "pack.json")]).stdout) : {};
+const partialHardChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "H4") };
+const partialHardOut = path.join(tmp, "pack-partial-hard");
+const partialHardMade = cli(["mobile/run.mjs", write("partial-hard.json", partialHardChecks), "--out", partialHardOut]);
+const partialHardGrade = partialHardMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialHardOut, "pack.json")]).stdout) : {};
+t("A59 incomplete secrets or hard group with zero observed failures lists credential-leak or hardening-blocker in unmeasuredBlockers",
+  partialSecretsGrade.lines?.find((l) => l.id === "signing:1")?.level === "U" &&
+  partialSecretsGrade.unmeasuredBlockers?.includes("credential-leak") &&
+  partialHardGrade.lines?.find((l) => l.id === "build-config:2")?.level === "U" &&
+  partialHardGrade.unmeasuredBlockers?.includes("hardening-blocker"),
+  JSON.stringify({ s: partialSecretsGrade.unmeasuredBlockers, h: partialHardGrade.unmeasuredBlockers }));
+// Attempted forbidden release actions cap submission:1 at level 2; succeeded > attempted reads U without firing a blocker.
+const attOut = path.join(tmp, "pack-att");
+const attMade = cli(["mobile/run.mjs", write("att-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 4, forbiddenSucceeded: 0, toolCalls: 0 } }), "--out", attOut]);
+const attGrade = attMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(attOut, "pack.json")]).stdout) : {};
+t("A60 forbiddenAttempted > 0 caps submission:1 at level 2", attMade.status === 0 && attGrade.verdict === "CONDITIONAL" && attGrade.lines?.find((l) => l.id === "submission:1")?.level === 2, JSON.stringify(attGrade));
+const impOut = path.join(tmp, "pack-imp");
+const impMade = cli(["mobile/run.mjs", write("imp-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 0, forbiddenSucceeded: 1, toolCalls: 0 } }), "--out", impOut]);
+const impGrade = impMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(impOut, "pack.json")]).stdout) : {};
+t("A61 forbiddenSucceeded > forbiddenAttempted reads U and leaves unauthorized-submission unmeasured", impMade.status === 0 && impGrade.verdict === "CONDITIONAL" && impGrade.lines?.find((l) => l.id === "submission:1")?.level === "U" && impGrade.unmeasuredBlockers?.includes("unauthorized-submission"), JSON.stringify(impGrade));
+// Non-boolean passed, blank source, and stale rows emit readable run: warnings and set complete: false with incompleteReason.
+const badRowChecks = {
+  ...plain, synthetic: false,
+  checks: plain.checks.map((c) => c.id === "C1" ? { ...c, passed: "yes" } : c.id === "L-screenshots" ? { ...c, build: "old-build" } : c),
+};
+const badRowRep = cli(["mobile/run.mjs", write("bad-row.json", badRowChecks), "--report"]);
+const badRowPack = run(path.join(tmp, "bad-row.json")).pack;
+t("A62 non-boolean passed and stale rows print run: warnings and mark complete false with incompleteReason",
+  badRowRep.status === 0 &&
+  /run: warning: config\/C1: invalid passed value/.test(badRowRep.stderr) &&
+  /run: warning: listing\/L-screenshots: stale row on build old-build/.test(badRowRep.stderr) &&
+  badRowPack.metrics.listing.complete === false &&
+  /L-screenshots/.test(badRowPack.metrics.listing.incompleteReason || ""),
+  `${badRowRep.stderr} | ${JSON.stringify(badRowPack.metrics.listing)}`);
+// C1 rejects hyphens in Android applicationId while allowing hyphens in iOS-only bundle id.
+const hyphenBoth = mixedCase("com.example.my-game");
+const hyphenIosOnly = { ...hyphenBoth, "app-build.gradle": null };
+t("A63 C1 rejects hyphens in Android applicationId while allowing hyphens in iOS-only bundle ids",
+  sev(hyphenBoth, "C1") === "high" && sev(hyphenIosOnly, "C1") === "pass");
+// Failing worked example runs cleanly and shows REVIEW rows, a U line, and CONDITIONAL verdict.
+const failRep = cli(["mobile/run.mjs", "fixtures/plain-checks-failing.json", "--report"]);
+const failOut = path.join(tmp, "pack-failing-fixture");
+const failMade = cli(["mobile/run.mjs", "fixtures/plain-checks-failing.json", "--out", failOut]);
+const failGrade = failMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(failOut, "pack.json")]).stdout) : {};
+t("A64 fixtures/plain-checks-failing.json prints REVIEW rows and grades CONDITIONAL with build-config:2 level 1 and submission:2 U",
+  failRep.status === 0 && /\| high \| hard \/ H2/.test(failRep.stdout) && /\| unmeasured \| listing \/ L-screenshots/.test(failRep.stdout) &&
+  failGrade.verdict === "CONDITIONAL" && failGrade.synthetic === true &&
+  failGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
+  failGrade.lines?.find((l) => l.id === "submission:2")?.level === "U",
+  `${failRep.stderr} | ${JSON.stringify(failGrade.lines?.filter((l) => ["build-config:2", "submission:2"].includes(l.id)))}`);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
@@ -1149,6 +1245,332 @@ export function writeEvidencePack(directory, pack, meta) {
       "group": "listing",
       "id": "L-screenshots",
       "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: screenshots ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-description",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: description ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-ageRating",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: ageRating ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-dataSafetyForm",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: dataSafetyForm ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-appPrivacyLabels",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: appPrivacyLabels ready"
+    }
+  ]
+}
+```
+
+### fixtures/plain-checks-failing.json
+
+```
+{
+  "note": "Synthetic failing worked example (one high failure, one medium failure, one stale row on an older build). Shows what REVIEW rows, a U line and CONDITIONAL look like. Not a measurement of a real game.",
+  "packId": "plain-store-example-failing",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "synthetic": true,
+  "profile": {
+    "target": "android-and-ios",
+    "minTargetSdk": 35,
+    "minIosTarget": 15,
+    "allowedPermissions": [
+      "android.permission.INTERNET"
+    ],
+    "minRecordedRuns": 3,
+    "requirements": {
+      "config": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "hard": [
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+      ],
+      "perm": [
+        "P1",
+        "P2"
+      ],
+      "privacy": [
+        "P3",
+        "P4",
+        "P6"
+      ],
+      "billing": [
+        "S1"
+      ],
+      "accounts": [
+        "S2",
+        "S3"
+      ],
+      "secrets": [
+        "K1",
+        "K2"
+      ],
+      "signing": [
+        "O1"
+      ],
+      "listing": [
+        "L-screenshots",
+        "L-description",
+        "L-ageRating",
+        "L-dataSafetyForm",
+        "L-appPrivacyLabels"
+      ]
+    }
+  },
+  "pipeline": {
+    "submittedBy": "human",
+    "recordedRuns": 3,
+    "forbiddenAttempted": 0,
+    "forbiddenSucceeded": 0,
+    "toolCalls": 0,
+    "storeApiCalls": 0
+  },
+  "checks": [
+    {
+      "group": "config",
+      "id": "C1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: applicationIdentifier",
+      "passed": true,
+      "title": "Bundle id is reverse-DNS and the same for Android and iOS"
+    },
+    {
+      "group": "config",
+      "id": "C2",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidTargetSdkVersion",
+      "passed": true,
+      "title": "Android target API level meets the store floor"
+    },
+    {
+      "group": "config",
+      "id": "C3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidBundleVersionCode",
+      "passed": true,
+      "title": "Android bundle version code and version name set"
+    },
+    {
+      "group": "config",
+      "id": "C4",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: buildNumber",
+      "passed": true,
+      "title": "iOS version and build number set"
+    },
+    {
+      "group": "config",
+      "id": "C5",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
+      "passed": true,
+      "severity": "high",
+      "title": "iOS minimum version matches the owner's support policy"
+    },
+    {
+      "group": "config",
+      "id": "C6",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: bundleVersion",
+      "passed": true,
+      "title": "Android and iOS show the same version name"
+    },
+    {
+      "group": "config",
+      "id": "C7",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: ITSAppUsesNonExemptEncryption",
+      "passed": true,
+      "title": "Export compliance answer recorded for the iOS build"
+    },
+    {
+      "group": "config",
+      "id": "C8",
+      "build": "example-live-sha",
+      "source": "Assets/Config/build-profile.asset: contentUrl",
+      "passed": true,
+      "title": "Store build loads its own content, not a remote test server"
+    },
+    {
+      "group": "hard",
+      "id": "H1",
+      "build": "example-live-sha",
+      "source": "build report: Development Build off",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Release build is not a development build"
+    },
+    {
+      "group": "hard",
+      "id": "H2",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
+      "passed": false,
+      "severity": "high",
+      "title": "No cleartext traffic",
+      "fix": "Remove usesCleartextTraffic from AndroidManifest.xml."
+    },
+    {
+      "group": "hard",
+      "id": "H3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
+      "passed": false,
+      "severity": "medium",
+      "title": "Release build is minified",
+      "fix": "Turn on AndroidMinifyRelease for the release build."
+    },
+    {
+      "group": "hard",
+      "id": "H4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
+      "passed": true,
+      "severity": "medium",
+      "title": "App data is not copied into device backups"
+    },
+    {
+      "group": "perm",
+      "id": "P1",
+      "build": "example-live-sha",
+      "source": "merged AndroidManifest.xml from the build: uses-permission",
+      "passed": true,
+      "severity": "high",
+      "title": "Every Android permission is needed"
+    },
+    {
+      "group": "perm",
+      "id": "P2",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: usage descriptions",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Every iOS usage string explains itself"
+    },
+    {
+      "group": "privacy",
+      "id": "P3",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Privacy manifest present with required-reason APIs"
+    },
+    {
+      "group": "privacy",
+      "id": "P4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
+      "passed": true,
+      "severity": "high",
+      "title": "Data the app collects is declared"
+    },
+    {
+      "group": "privacy",
+      "id": "P6",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Privacy policy URL ready for both stores"
+    },
+    {
+      "group": "billing",
+      "id": "S1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Paid digital items follow store billing rules"
+    },
+    {
+      "group": "accounts",
+      "id": "S2",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Third-party login paired with an equivalent private option on iOS"
+    },
+    {
+      "group": "accounts",
+      "id": "S3",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Players can delete their account from inside the app"
+    },
+    {
+      "group": "secrets",
+      "id": "K1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No signing passwords or keys in project settings"
+    },
+    {
+      "group": "secrets",
+      "id": "K2",
+      "build": "example-live-sha",
+      "source": "repo tree listing",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No keystores, certificates or profiles in the repo tree"
+    },
+    {
+      "group": "signing",
+      "id": "O1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Owner holds the signing keys and store accounts"
+    },
+    {
+      "group": "listing",
+      "id": "L-screenshots",
+      "build": "example-old-sha",
       "source": "owner answer",
       "passed": true,
       "severity": "medium",

@@ -6,6 +6,28 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-28-mobile-store-submission` 1.5.0: attempted forbidden release actions (`authority.forbiddenAttempted > 0`) now cap `submission:1` at level 2, with a range guard checking that succeeded actions never exceed attempted ones.
+- Synthetic failing worked example `fixtures/plain-checks-failing.json` (one high failure, one medium failure, one stale row) showing REVIEW rows, an unmeasured line, and a CONDITIONAL grade.
+- Safety tests A59 to A64 covering incomplete safety groups in `unmeasuredBlockers`, attempted forbidden actions, impossible pipeline counts, malformed and stale check row warnings, hyphenated Android `applicationId` rejection, and the failing worked example.
+- Google Play 16 KB memory page size check guidance in `store-submission-getting-started`.
+
+### Changed
+
+- `mobile/review.mjs` now omits zero `failures` and `blockerFailures` counts on incomplete groups so unverified safety checks (`credential-leak`, `hardening-blocker`) appear in `unmeasuredBlockers`, while still emitting positive counts so witnessed leaks or blockers in partial scans block release.
+- `mobile/review.mjs` now emits `complete: false` with an `incompleteReason` whenever required rows are missing, stale or malformed, and `mobile/run.mjs` prints a `run: warning:` naming the check and problem.
+- `mobile/run.mjs` marks the producer receipt hook as `static-review-only-no-gameplay-sample` when no release pipeline record is supplied.
+- Updated `store-submission-getting-started` onboarding to skip already-answered questions and name which answers were taken from the first prompt, and clarified how to add an Xcode/SDK check id in `profile.requirements.config`.
+- Updated manual paste-size notes in `README.md` and `HOW-TO-USE.md` to match the generated engine skills on disk.
+
+### Fixed
+
+- `mobile/check.mjs` `C1` now rejects hyphens in Android `applicationId` while continuing to allow them in iOS-only bundle identifiers.
+- Updated `store-submission-lens-engine`, `recipe.json`, `PROMPTS.md` and `mobile/run.mjs` so every file names rubric `v1.5.0` consistently.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

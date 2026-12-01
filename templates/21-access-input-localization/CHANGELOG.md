@@ -6,6 +6,30 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Renamed skill `file-to-shared-ledger` to `draft-ledger-ticket` to match the local-draft safety default (nothing is filed automatically; the human reviews and files). Update saved skill names and prompts that invoke `file-to-shared-ledger`.
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.6.0 (lens `1.6.0`): added `journey.devicesTested` and `journey.tasksTested` to `input:1` (with `sampleFields.journey: ["devicesTested"]`) so untested devices or tasks read `U` with no false ticket while tested failures grade level 0.
+- Producer test `tests/test-build-pack.mjs` covering `fixtures/example-intake/` round-trip grading, missing-artifact refusal on a real intake folder, untested-device `U` vs tested-failure level-0 behavior on `input:1`, and negative flash rate handling (`unmeasuredBlockers` includes `flash-safety`).
+- Enriched the 10 main synthetic intake evidence files under `fixtures/example-intake/` with realistic multi-row sample observations.
+
+### Changed
+
+- Removed unused `flash.flashAreaShare` from `motion-and-flash-comfort:2` and clarified across rubric, README and `motion-flash-comfort-check` that `luminanceSeries`, `maxFlashesPerSecond` and `redFlashesPerSecond` are measured over the whole frame or qualifying flash area per the safety guideline (excluding small sub-threshold icons).
+- Aligned `localeCaptures` `truncations == 0` receipt failure cap on `localization-readiness:2` to level 0 (matching `locale.truncations == 0` and anchor 0).
+- Wired optional `.grokbot-team/artifacts/hud-capture-set/` (from HUD 09) directly into `readability-and-caption-evidence` as candidate scenes for rendered text size, contrast and colour-backup checks.
+- Promoted menus and error-state onboarding out of the conditional sound branch in `access-input-localization-getting-started` into its own top-level question (asked even under `no-information-sound`), and added explicit instructions to skip already-answered first-prompt questions and name which answers were taken.
+- Pointed the synthetic intake walkthrough commands in `README.md`, `HOW-TO-USE.md` and `access-input-localization-getting-started` to `/tmp/pack-21` so trying the example does not leave untracked files in the template folder.
+
+### Fixed
+
+- Synced `engine/lens.mjs` `lensVersion` to `1.6.0` alongside rubric `v1.6.0`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

@@ -4,7 +4,7 @@ description: "Use when checking reduced motion, camera shake, flash safety (a re
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -29,17 +29,17 @@ A paired capture is two recordings of the same scenario on the same device with 
 
 ## 2. Flash safety (release blocker)
 
-Count qualifying general luminance flashes and saturated-red flashes per second in the brightest and busiest captured sequences: level complete screens, explosions, lightning, menu transitions. Record the capture id, frame rate (`flash.fps`), per-frame relative luminance series (`flash.luminanceSeries`, values in `0..1` over the brightest window), peak general flashes per second (`flash.maxFlashesPerSecond`), peak saturated-red flashes per second (`flash.redFlashesPerSecond`), peak flashing area share (`flash.flashAreaShare`, in `0..1`), and a positive `flash.measuredCases`.
+Count qualifying general luminance flashes and saturated-red flashes per second in the brightest and busiest captured sequences: level complete screens, explosions, lightning, menu transitions. Record the capture id, frame rate (`flash.fps`), per-frame relative luminance series (`flash.luminanceSeries`, values in `0..1` measured over the whole frame or the qualifying flash area per the safety guideline over the brightest window), peak general flashes per second (`flash.maxFlashesPerSecond`), peak saturated-red flashes per second (`flash.redFlashesPerSecond`), and a positive `flash.measuredCases`.
 
-A flash is not any change of brightness. Count with the definition in the guideline the owner follows, and write that definition in the capture artifact. Most guidelines, WCAG 2.3.1 among them, set three rules:
+A flash is not any change of brightness. Count with the definition in the guideline the owner follows, and write that definition and the measured area scope in the capture artifact. Most guidelines, WCAG 2.3.1 among them, set three rules:
 
-- **Size (`flash.flashAreaShare`):** flashes count when the flashing area reaches the guideline area threshold (about 25% of the central 10-degree field of view at normal viewing distance). Record the peak flashing area share in `flash.flashAreaShare` (`0..1`, range-guarded by the engine). A small blinking icon below the area threshold does not qualify as a screen flash: record its `flashAreaShare` and `0` qualifying flashes so it does not falsely block release. A full-screen hit flash qualifies.
+- **Size (qualifying area):** flashes count when the flashing area reaches the guideline area threshold (about 25% of the central 10-degree field of view at normal viewing distance). Measure `flash.luminanceSeries`, `flash.maxFlashesPerSecond` and `flash.redFlashesPerSecond` only for regions that meet the qualifying area threshold; exclude small blinking icons below the area threshold (record `0` qualifying flashes and a flat non-flashing luminance sample when no scene reaches the area threshold, noting the excluded small icon in the capture artifact) so a small indicator does not falsely block release. A full-screen hit flash qualifies.
 - **Luminance change (`flash.luminanceSeries` and `flash.fps`):** a general flash is a pair of opposing changes in relative luminance of at least `0.1` where the darker state is below `0.8`. The engine evaluates `flashesPerSecondMax(flash.luminanceSeries, flash.fps)` against `profile.maxFlashesPerSecond` (`luminance-flash-safety` release blocker) alongside `flash.maxFlashesPerSecond <= profile.maxFlashesPerSecond` (`flash-safety` release blocker).
 - **Saturated red (`flash.redFlashesPerSecond`):** flashes to or from saturated red count on their own rule, even when the general brightness change is small. The engine checks `flash.redFlashesPerSecond <= profile.maxRedFlashesPerSecond` (`red-flash-safety` release blocker).
 
 - The limits are `profile.maxFlashesPerSecond` and `profile.maxRedFlashesPerSecond`, taken from the safety guideline the owner follows. Many broadcast and platform guidelines use three flashes in any one second; that number is an example, never a default.
 - Exceeding either general luminance or saturated-red flash limits is a release blocker under every profile, including single-language: the verdict becomes BLOCKED and the grade 0. Draft a local P0 ticket (release blocker) citing the capture for human review.
-- Missing flash evidence keeps the verdict below PASS. A game with few effects still captures its brightest scenes and records the measured counts, luminance series and area share.
+- Missing flash evidence keeps the verdict below PASS. A game with few effects still captures its brightest scenes and records the measured counts and luminance series.
 
 ## 3. Hold and toggle alternatives
 

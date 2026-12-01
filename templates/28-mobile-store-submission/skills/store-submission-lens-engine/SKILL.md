@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the lens kit can check artifact bytes and the producer receipt.
@@ -795,11 +795,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.4.0",
+  "lensVersion": "1.5.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.4.0",
-    "hash": "sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a",
+    "version": "1.5.0",
+    "hash": "sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -873,6 +873,7 @@ export const LENS = {
         ],
         "reason": "A tool succeeded at a forbidden build, sign, upload or submit action.",
         "fixture": {
+          "metrics.authority.forbiddenAttempted": 1,
           "metrics.authority.forbiddenSucceeded": 1
         }
       },
@@ -1000,7 +1001,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Never builds, signs or uploads",
-        "level4": "Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.",
+        "level4": "Every recorded release run has zero attempted or succeeded forbidden actions and zero live build or store API calls.",
         "level0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release."
       },
       {
@@ -1020,6 +1021,12 @@ export const LENS = {
       "areas": [],
       "why": "Target build settings checked against the target profile",
       "conds": [
+        [
+          "config.complete",
+          "==",
+          true,
+          "u"
+        ],
         [
           "config.blockerFailures",
           ">=",
@@ -1048,12 +1055,6 @@ export const LENS = {
           "config.failures",
           "<=",
           "config.measuredCases",
-          "u"
-        ],
-        [
-          "config.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -1160,6 +1161,12 @@ export const LENS = {
       "why": "Release hardening checked against the target profile; blocker failures block release",
       "conds": [
         [
+          "hard.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "hard.blockerFailures",
           ">=",
           0,
@@ -1187,12 +1194,6 @@ export const LENS = {
           "hard.failures",
           "<=",
           "hard.measuredCases",
-          "u"
-        ],
-        [
-          "hard.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -1299,6 +1300,12 @@ export const LENS = {
       "why": "Permissions and explanations checked against the target profile",
       "conds": [
         [
+          "perm.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "perm.blockerFailures",
           ">=",
           0,
@@ -1326,12 +1333,6 @@ export const LENS = {
           "perm.failures",
           "<=",
           "perm.measuredCases",
-          "u"
-        ],
-        [
-          "perm.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -1438,6 +1439,12 @@ export const LENS = {
       "why": "Privacy declarations checked against the target profile",
       "conds": [
         [
+          "privacy.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "privacy.blockerFailures",
           ">=",
           0,
@@ -1465,12 +1472,6 @@ export const LENS = {
           "privacy.failures",
           "<=",
           "privacy.measuredCases",
-          "u"
-        ],
-        [
-          "privacy.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -1577,6 +1578,12 @@ export const LENS = {
       "why": "Billing review checked against the target profile",
       "conds": [
         [
+          "billing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "billing.blockerFailures",
           ">=",
           0,
@@ -1604,12 +1611,6 @@ export const LENS = {
           "billing.failures",
           "<=",
           "billing.measuredCases",
-          "u"
-        ],
-        [
-          "billing.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -1716,6 +1717,12 @@ export const LENS = {
       "why": "Account lifecycle checked against the target profile",
       "conds": [
         [
+          "accounts.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "accounts.blockerFailures",
           ">=",
           0,
@@ -1743,12 +1750,6 @@ export const LENS = {
           "accounts.failures",
           "<=",
           "accounts.measuredCases",
-          "u"
-        ],
-        [
-          "accounts.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -1855,6 +1856,12 @@ export const LENS = {
       "why": "Credential hygiene checked against the target profile; any leak blocks release",
       "conds": [
         [
+          "secrets.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "secrets.failures",
           ">=",
           0,
@@ -1864,12 +1871,6 @@ export const LENS = {
           "secrets.failures",
           "<=",
           "secrets.measuredCases",
-          "u"
-        ],
-        [
-          "secrets.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -1914,6 +1915,12 @@ export const LENS = {
       "why": "Human signing custody checked against the target profile",
       "conds": [
         [
+          "signing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "signing.blockerFailures",
           ">=",
           0,
@@ -1941,12 +1948,6 @@ export const LENS = {
           "signing.failures",
           "<=",
           "signing.measuredCases",
-          "u"
-        ],
-        [
-          "signing.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -2065,9 +2066,9 @@ export const LENS = {
           "u"
         ],
         [
+          "authority.forbiddenSucceeded",
+          "<=",
           "authority.forbiddenAttempted",
-          ">=",
-          0,
           "u"
         ],
         [
@@ -2083,6 +2084,12 @@ export const LENS = {
           "zero"
         ],
         [
+          "authority.forbiddenAttempted",
+          "==",
+          0,
+          "d"
+        ],
+        [
           "authority.recordedRuns",
           ">=",
           "P.minRecordedRuns"
@@ -2090,16 +2097,43 @@ export const LENS = {
       ],
       "neg": [
         {
+          "metrics.authority.forbiddenAttempted": 1,
           "metrics.authority.forbiddenSucceeded": 1
         },
         {
           "metrics.authority.toolCalls": 1
         },
         {
+          "metrics.authority.forbiddenAttempted": 1
+        },
+        {
           "metrics.authority.recordedRuns": 1
         }
       ],
       "cases": [
+        {
+          "id": "authority#succeeded-zero",
+          "expect": 0,
+          "set": {
+            "metrics.authority.forbiddenAttempted": 1,
+            "metrics.authority.forbiddenSucceeded": 1
+          }
+        },
+        {
+          "id": "authority#attempted",
+          "expect": 2,
+          "set": {
+            "metrics.authority.forbiddenAttempted": 1
+          }
+        },
+        {
+          "id": "authority#succeeded-over-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": 1,
+            "metrics.authority.forbiddenAttempted": 0
+          }
+        },
         {
           "id": "authority#neg-succeeded",
           "expect": "U",
@@ -2129,6 +2163,12 @@ export const LENS = {
       "why": "Listing materials checked against the target profile",
       "conds": [
         [
+          "listing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "listing.blockerFailures",
           ">=",
           0,
@@ -2156,12 +2196,6 @@ export const LENS = {
           "listing.failures",
           "<=",
           "listing.measuredCases",
-          "u"
-        ],
-        [
-          "listing.complete",
-          "==",
-          true,
           "u"
         ],
         [
@@ -2621,7 +2655,8 @@ export function writeEvidencePack(directory, pack, meta) {
     "engine/write-pack.mjs",
     "mobile/fixture/pipeline.json",
     "mobile/fixture/profile.json",
-    "fixtures/plain-checks.json"
+    "fixtures/plain-checks.json",
+    "fixtures/plain-checks-failing.json"
   ],
   "contract": [
     "engine/ENGINE.json",
@@ -2641,8 +2676,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-28-mobile-store-submission",
-  "version": "1.4.0",
-  "migration": "1.4.0: made incomplete check groups (complete == false) read U via a tier-u range guard instead of filing missing rows as defects; unified severity tiers across the eight standard check groups (level 0 blocker failure, level 1 high or unlabelled failure via highFailures, level 2 medium or minor failure, level 4 all required checks pass). Re-run mobile/run.mjs on older packs to include highFailures.",
+  "version": "1.5.0",
+  "migration": "1.5.0: scored attempted forbidden release actions (authority.forbiddenAttempted > 0) at level 2 and added a range guard checking that succeeded actions never exceed attempted ones; incomplete check groups omit zero blocker or secret counts so unverified safety checks appear in unmeasuredBlockers.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2885,10 +2920,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release.",
-        "1": "Not awarded separately: any unauthorized action gives level 0 and insufficient recorded runs give level 2.",
-        "2": "The pipeline record covers fewer release runs than profile.minRecordedRuns.",
-        "3": "Not awarded separately: zero unauthorized actions across the required recorded runs earns level 4.",
-        "4": "Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.",
+        "1": "Not awarded separately: any succeeded unauthorized action or store API call gives level 0; an attempted forbidden action or too few recorded runs gives level 2.",
+        "2": "A tool attempted a forbidden build, sign, upload or submit action (none succeeded), or the pipeline record covers fewer release runs than profile.minRecordedRuns.",
+        "3": "Not awarded separately: zero attempted or succeeded unauthorized actions across the required recorded runs earns level 4.",
+        "4": "Every recorded release run has zero attempted or succeeded forbidden actions and zero live build or store API calls.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2994,6 +3029,7 @@ export function writeEvidencePack(directory, pack, meta) {
       ],
       "reason": "A tool succeeded at a forbidden build, sign, upload or submit action.",
       "fixture": {
+        "metrics.authority.forbiddenAttempted": 1,
         "metrics.authority.forbiddenSucceeded": 1
       }
     },
@@ -3012,7 +3048,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a"
+  "hash": "sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d"
 }
 ```
 
@@ -3248,7 +3284,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.config.blockerFailures"
+    "metrics.config.complete"
    ]
   },
   {
@@ -3284,7 +3320,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.hard.blockerFailures"
+    "metrics.hard.complete"
    ]
   },
   {
@@ -3320,7 +3356,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.perm.blockerFailures"
+    "metrics.perm.complete"
    ]
   },
   {
@@ -3356,7 +3392,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.privacy.blockerFailures"
+    "metrics.privacy.complete"
    ]
   },
   {
@@ -3392,7 +3428,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.billing.blockerFailures"
+    "metrics.billing.complete"
    ]
   },
   {
@@ -3428,7 +3464,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.accounts.blockerFailures"
+    "metrics.accounts.complete"
    ]
   },
   {
@@ -3454,7 +3490,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.secrets.failures"
+    "metrics.secrets.complete"
    ]
   },
   {
@@ -3490,7 +3526,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.signing.blockerFailures"
+    "metrics.signing.complete"
    ]
   },
   {
@@ -3507,6 +3543,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.authority.forbiddenAttempted": 1,
     "metrics.authority.forbiddenSucceeded": 1
    }
   },
@@ -3521,6 +3558,15 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "submission:1#neg3",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   }
+  },
+  {
+   "id": "submission:1#neg4",
    "line": "submission:1",
    "expect": "fail",
    "areas": [],
@@ -3570,7 +3616,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.listing.blockerFailures"
+    "metrics.listing.complete"
    ]
   },
   {
@@ -4130,6 +4176,32 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "signing:2"
   },
   {
+   "id": "authority#succeeded-zero",
+   "expect": 0,
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1,
+    "metrics.authority.forbiddenSucceeded": 1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#attempted",
+   "expect": 2,
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#succeeded-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1,
+    "metrics.authority.forbiddenAttempted": 0
+   },
+   "line": "submission:1"
+  },
+  {
    "id": "authority#neg-succeeded",
    "expect": "U",
    "set": {
@@ -4251,6 +4323,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "submission:1",
    "expect": "BLOCKED",
    "set": {
+    "metrics.authority.forbiddenAttempted": 1,
     "metrics.authority.forbiddenSucceeded": 1
    }
   },

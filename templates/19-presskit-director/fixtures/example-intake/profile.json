@@ -96,27 +96,33 @@
     "featureEvidence": [
       {
         "id": "single-player-campaign",
-        "feature": "single-player-campaign"
+        "feature": "single-player-campaign",
+        "evidence": "cap-feature-campaign"
       },
       {
         "id": "controller-support",
-        "feature": "controller-support"
+        "feature": "controller-support",
+        "evidence": "cap-feature-controller"
       },
       {
         "id": "rebindable-keys",
-        "feature": "rebindable-keys"
+        "feature": "rebindable-keys",
+        "evidence": "cap-feature-rebind"
       },
       {
         "id": "photo-mode",
-        "feature": "photo-mode"
+        "feature": "photo-mode",
+        "evidence": "cap-feature-photomode"
       },
       {
         "id": "cloud-saves",
-        "feature": "cloud-saves"
+        "feature": "cloud-saves",
+        "evidence": "cap-feature-cloudsaves"
       },
       {
         "id": "achievements",
-        "feature": "achievements"
+        "feature": "achievements",
+        "evidence": "cap-feature-achievements"
       }
     ]
   },

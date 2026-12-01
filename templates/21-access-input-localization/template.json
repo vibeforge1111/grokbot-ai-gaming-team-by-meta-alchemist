@@ -5,7 +5,7 @@
   "slug": "21-access-input-localization",
   "name": "Access, Input and Localization QA",
   "shortName": "Access",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.",
   "stage": "Polish, Ship",
@@ -22,7 +22,7 @@
     "readability-and-caption-evidence",
     "motion-flash-comfort-check",
     "string-inventory-and-pseudo-locale",
-    "file-to-shared-ledger",
+    "draft-ledger-ticket",
     "access-input-localization-lens-engine"
   ],
   "routines": [
@@ -31,8 +31,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-21-access-input-localization",
-    "version": "1.5.0",
-    "hash": "sha256:6aa434c27e922d54e009d1ee814d982e190c9cd5e0fa2b84cfce4bc1f481aae7"
+    "version": "1.6.0",
+    "hash": "sha256:5a3878a59911b48677030969dc0a538ba09f6ae8c836cdeabde7133aaa81d3d2"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

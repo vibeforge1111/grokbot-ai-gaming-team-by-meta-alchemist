@@ -2,5 +2,42 @@
   "id": "art-firstScreen",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic capture placeholder for firstScreen. Replace with your build's real capture file."
+  "note": "Synthetic store page first-screen viewport capture summary.",
+  "rows": [
+    {
+      "destination": "steam",
+      "viewport": "desktop",
+      "widthPx": 1440,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "steam",
+      "viewport": "phone",
+      "widthPx": 390,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "itch.io",
+      "viewport": "desktop",
+      "widthPx": 1440,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "itch.io",
+      "viewport": "phone",
+      "widthPx": 390,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "web-landing",
+      "viewport": "phone",
+      "widthPx": 390,
+      "hookAboveFold": true,
+      "freshBuild": true
+    }
+  ]
 }

@@ -1,11 +1,11 @@
-# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.6.0
+# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.6.0: aligned hookPreviews visible cap with firstScreen.hookVisibleByViewport at level 2 (eliminating the overlapping anchor between levels 1 and 2); added level-2 intermediate bands on share-metadata:1, icons-and-install:1, icons-and-install:2, media:1 and media:2 so partial misses score level 2 instead of level 0; replaced placeholder gameProfile with owner-configured (pack.profile). Existing 1.5.0 packs grade with the same fields.
+1.7.0: changed missing viewport coverage on entrance-and-copy:1 (firstScreen.viewports covers profile.viewports) so uncaptured viewports read U instead of scoring level 2 with a ticket; bound each featureEvidence receipt row to its approved per-feature capture artifact (evidence == case.evidence) so one store-page screenshot cannot stand in for every advertised feature; narrowed presskit/scan.mjs metadata leaks to sensitive data (paths, hostnames, secrets, emails, GPS, author/owner tags, hidden system files) while reporting routine tool tags as non-blocking metadataNotes. Add evidence ids to profile.cases.featureEvidence when upgrading 1.6.0 packs.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:7633dd3dc560748a41d372ebd48f0d52c1fba6a3ab0132012946e3afe3795205` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:c6140343863d666d15ce74155a48b4c1bbf1b23ae14c60e2d99d437e681d9f18` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.
 - Evidence: Use media from the reviewed build, decoded delivery files, destination previews and rights records.
@@ -32,7 +32,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ## Release blockers
 
-- The presskit archive scan found a secret, private path, internal metadata or player name. (`presskit-and-obligations:1`).
+- The presskit archive scan found a secret, private path, internal hostname, hidden system file, or sensitive metadata (such as GPS, email, author/owner info or a private path in image or PDF metadata). (`presskit-and-obligations:1`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -53,10 +53,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: First screen is not captured from a fresh build.
 - **1**: An approved hookPreviews receipt fails a viewport or previewVersion match.
-- **2**: Captured viewports miss profile.viewports, a hook is below the fold (in metrics or hookPreviews), or visibility entries do not match viewport count.
+- **2**: A hook is below the fold (in metrics or hookPreviews), or visibility entries do not match viewport count.
 - **3**: Not awarded separately: fresh captures on every viewport with passing hookPreviews earn level 4.
 - **4**: Fresh build capture of each store page first screen on every approved viewport, with all hookPreviews cases passing.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: an approved viewport in profile.viewports was not captured, or required evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Inspect hook visibility for each named viewport in a local or approved preview.
 
@@ -71,19 +71,20 @@ Cover every combination of viewport from profile.viewports.
 ### entrance-and-copy:2 Storefront hook copy
 
 - **0**: Storefront copy, tags or badges claim at least one feature without current build evidence.
-- **1**: An approved featureEvidence receipt mismatches its feature name or reports verified false.
+- **1**: An approved featureEvidence receipt mismatches its feature name, cites the wrong capture artifact, or reports verified false.
 - **2**: Not awarded separately: unverified feature claims give level 0 and featureEvidence receipt failures give level 1.
 - **3**: Not awarded separately: every advertised feature backed by a passing featureEvidence receipt earns level 4.
 - **4**: Every advertised feature has current build evidence and all approved featureEvidence cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Bind each advertised feature claim to a current-build capture artifact.
+Bind each advertised feature claim to its own approved current-build capture artifact.
 
 Match each case in `profile.cases.featureEvidence` with one row in `receipts.featureEvidence` by id. Each row needs liveSha and a static artifact ID. Required fields are feature (text), evidence (artifact:capture), verified (bool).
 
 The row count must match `metrics.copy.features`.
 
 - `feature == case.feature` caps the line at 1 on failure.
+- `evidence == case.evidence` caps the line at 1 on failure.
 - `verified == true` caps the line at 1 on failure.
 
 ### share-metadata:1 Page metadata on pages you control
@@ -165,7 +166,7 @@ The row count must match `metrics.storeArtFormats.formatsChecked`.
 
 ### presskit-and-obligations:1 Presskit completeness
 
-- **0**: The presskit archive scan finds a leak, private path or metadata hit; blocks release.
+- **0**: The presskit archive scan finds a leak (secret, private path, internal hostname, hidden system file, or sensitive metadata such as GPS, email or author/owner info); blocks release.
 - **1**: An approved archiveReview receipt has a stale digest or did not scan every archive member.
 - **2**: The presskit is missing one or more items required by profile.requiredPresskit.
 - **3**: Not awarded separately: complete presskit with clean post-packaging archive scan earns level 4.

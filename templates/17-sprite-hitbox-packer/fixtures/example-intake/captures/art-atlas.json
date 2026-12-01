@@ -2,5 +2,42 @@
   "id": "art-atlas",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic capture placeholder for atlas. Replace with your build's real capture file."
+  "note": "Synthetic atlas border bleed inspection summary across devices, sizes, filters and mip levels.",
+  "rows": [
+    {
+      "device": "desktop",
+      "sizePx": 16,
+      "filter": "nearest",
+      "mip": 0,
+      "bleedPixels": 0
+    },
+    {
+      "device": "desktop",
+      "sizePx": 32,
+      "filter": "linear",
+      "mip": 0,
+      "bleedPixels": 0
+    },
+    {
+      "device": "desktop",
+      "sizePx": 64,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+    },
+    {
+      "device": "phone",
+      "sizePx": 16,
+      "filter": "nearest",
+      "mip": 0,
+      "bleedPixels": 0
+    },
+    {
+      "device": "phone",
+      "sizePx": 32,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+    }
+  ]
 }

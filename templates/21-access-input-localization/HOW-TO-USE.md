@@ -43,7 +43,8 @@ cd templates/21-access-input-localization
 node engine/lens.mjs fixtures/good-pack.json                     # worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs                            # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                                # rubric, recipe embed and text checks
-node engine/build-pack.mjs fixtures/example-intake --out pack-example && node engine/lens.mjs pack-example/pack.json  # synthetic intake walkthrough
+node tests/test-build-pack.mjs                                   # intake build-pack round-trip, untested-input and flash guard checks
+node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-21 && node engine/lens.mjs /tmp/pack-21/pack.json  # synthetic intake walkthrough
 node engine/build-pack.mjs <intake-folder> --out pack-dir        # assemble your real pack and producer receipt
 node engine/lens.mjs pack-dir/pack.json                          # grade your build
 ```
@@ -57,12 +58,12 @@ node engine/lens.mjs pack-dir/pack.json                          # grade your bu
 | [`readability-and-caption-evidence`](skills/readability-and-caption-evidence/SKILL.md) | You measure text size and contrast over real scenes, check meaning without colour, match required sounds to on-time captions, and check menus and error messages. | `readability:1`, `readability:2`, `captions-and-assistive-info:1`, `captions-and-assistive-info:2` |
 | [`motion-flash-comfort-check`](skills/motion-flash-comfort-check/SKILL.md) | You check reduced motion, camera shake, flash safety (a release blocker) and hold or toggle alternatives with paired captures. | `motion-and-flash-comfort:1`, `motion-and-flash-comfort:2` |
 | [`string-inventory-and-pseudo-locale`](skills/string-inventory-and-pseudo-locale/SKILL.md) | You build the inventory of player-facing text and the guard against new hard-coded text (single-language games too), and, once a second language is planned, run pseudo-locale and supported-locale captures. | `localization-readiness:1`, `localization-readiness:2` |
-| [`file-to-shared-ledger`](skills/file-to-shared-ledger/SKILL.md) | You turn a confirmed finding into a local ticket draft, or a proposed change to an existing ticket, for the human to review and file. | none (drafts findings) |
+| [`draft-ledger-ticket`](skills/draft-ledger-ticket/SKILL.md) | You turn a confirmed finding into a local ticket draft, or a proposed change to an existing ticket, for the human to review and file. | none (drafts findings) |
 | [`access-input-localization-lens-engine`](skills/access-input-localization-lens-engine/SKILL.md) | Use when you need to grade an Access, Input and Localization QA evidence pack: write the engine files from this skill and run them. | all (grading) |
 
 ## Rubric
 
-`gbf-21-access-input-localization` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-21-access-input-localization` v1.6.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | In plain words |
 |---|---|---|---|---|
@@ -73,7 +74,7 @@ node engine/lens.mjs pack-dir/pack.json                          # grade your bu
 | `captions-and-assistive-info:1` | Caption event log | 10 | trace | Every sound the player needs has the right caption, on time, checked event by event. N/A under `no-information-sound`. |
 | `captions-and-assistive-info:2` | Menus and error messages | 10 | capture | Every menu in `profile.menus` works with every supported input (`menuChecks` receipts), and every approved error message says what went wrong and what to do next (`errorChecks` receipts). Worth 20 points under `no-information-sound`. |
 | `motion-and-flash-comfort:1` | Reduced motion respected everywhere | 10 | capture | Every declared motion scenario has a reduction option that visibly applies in paired captures with the setting off and on. N/A under `no-motion-effects`. |
-| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | 10 | capture | General luminance flashes (rate and luminance series at `fps`) and saturated-red flashes stay within your safety limits (release blockers under every profile), flash area share is recorded, and every hold action has a toggle or alternative. Worth 20 points under `no-motion-effects`. |
+| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | 10 | capture | General luminance flashes (rate and luminance series at `fps`, measured over the whole frame or qualifying flash area) and saturated-red flashes stay within your safety limits (release blockers under every profile), and every hold action has a toggle or alternative. Worth 20 points under `no-motion-effects`. |
 | `localization-readiness:1` | String inventory | 10 | static | Every player-facing string is listed, and a build guard rejects new hard-coded text. Worth 20 points under the single-language profile. |
 | `localization-readiness:2` | Locale tests (N/A under the single-language profile) | 10 | capture | Pseudo-locale and supported-locale captures show no cut-off text or missing glyphs. N/A under the single-language profile. |
 
@@ -118,7 +119,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

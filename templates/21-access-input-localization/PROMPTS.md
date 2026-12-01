@@ -63,10 +63,10 @@ Grade <pack.json> with the access-input-localization-lens-engine skill. Lead wit
   Use the string-inventory-and-pseudo-locale skill on <source folder or string table> for build <build id>. This release ships in <one language | these languages>. Build the string inventory, test the hard-coded string guard with a disposable planted string, and run locale captures only if more than one language is in scope. Tell me which rubric lines this moves and what is still unmeasured.
   ```
 
-- **file-to-shared-ledger**: turn a confirmed finding into a local ticket draft for you to review and file.
+- **draft-ledger-ticket**: turn a confirmed finding into a local ticket draft for you to review and file.
 
   ```
-  Use the file-to-shared-ledger skill on <finding or grade record> for build <build id>. Check my tracker export <file> for an existing ticket with the same root cause, signature and build, then write a local draft (new ticket or proposed change) with the pack and artifact ids. Do not file it.
+  Use the draft-ledger-ticket skill on <finding or grade record> for build <build id>. Check my tracker export <file> for an existing ticket with the same root cause, signature and build, then write a local draft (new ticket or proposed change) with the pack and artifact ids. Do not file it.
   ```
 
 ## 4. Polish loop prompt

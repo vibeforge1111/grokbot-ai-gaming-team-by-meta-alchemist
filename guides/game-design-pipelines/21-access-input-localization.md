@@ -28,9 +28,9 @@ Template folder: [templates/21-access-input-localization](../../templates/21-acc
 2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 3. **input-navigation-and-device-switch-audit:** check that every supported input finishes every required journey task, and that remapping, button prompts, disconnects and menu focus recover.
 4. **readability-and-caption-evidence:** measure text size and contrast over real scenes, check meaning without colour, match each required sound to an on-time caption, and verify every menu across supported inputs (`menuChecks`) and error messages (`errorChecks`).
-5. **motion-flash-comfort-check:** check reduced motion in paired captures, check general luminance flashes (rate and luminance series at `fps`) and saturated-red flashes against your safety limits (release blockers under every profile) with flash area share recorded, and check hold or toggle alternatives.
+5. **motion-flash-comfort-check:** check reduced motion in paired captures, check general luminance flashes (rate and luminance series at `fps`, measured over the whole frame or qualifying flash area) and saturated-red flashes against your safety limits (release blockers under every profile), and check hold or toggle alternatives.
 6. **string-inventory-and-pseudo-locale:** build the string inventory and the guard against new hard-coded text (single-language games too); run locale captures once a second language is in scope.
-7. **file-to-shared-ledger:** turn confirmed findings into local ticket drafts for the human to review and file.
+7. **draft-ledger-ticket:** turn confirmed findings into local ticket drafts for the human to review and file.
 8. **Grade:** build your real pack with `node engine/build-pack.mjs <intake-folder> --out pack-dir`, then grade `node engine/lens.mjs pack-dir/pack.json`. Lead with verdict, grade and coverage. If the verdict is BLOCKED, say why first.
 9. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines at level 3 or above.
 

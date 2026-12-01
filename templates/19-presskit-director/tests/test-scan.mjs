@@ -8,6 +8,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { scanPresskit } from "../presskit/scan.mjs";
+import { LENS } from "../engine/lens.mjs";
+import { grade } from "../engine/lens-kit.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gbf19-scan-"));
@@ -65,36 +67,40 @@ function makeZip(entries) {
 }
 
 try {
-  // 1. Clean folder passes with zero metadata and content hits.
-  const cleanDir = path.join(tmp, "clean");
+  // 1. Clean folder with routine PNG Software tag passes clean (reported as metadataNotes, not a blocking leak), and target is basename only.
+  const cleanDir = path.join(tmp, "clean-presskit");
   fs.mkdirSync(cleanDir);
   fs.writeFileSync(path.join(cleanDir, "factsheet.md"), "# Synthetic Game\nPlatforms: PC, mobile.\n");
-  fs.writeFileSync(path.join(cleanDir, "logo.png"), makePng());
+  fs.writeFileSync(path.join(cleanDir, "logo.png"), makePng("Software\0Aseprite"));
   const clean = scanPresskit(cleanDir, { reviewer: "qa-lead" });
   assert.equal(clean.archiveScanClean, true);
+  assert.equal(clean.target, "clean-presskit");
+  assert.ok(!clean.target.includes(path.sep), "target must never expose a local machine path");
   assert.equal(clean.members, 2);
   assert.equal(clean.scanned, 2);
   assert.equal(clean.metadataHits, 0);
+  assert.equal(clean.metadataNotes, 1);
   assert.equal(clean.contentHits, 0);
   assert.equal(clean.finalDigest, clean.scannedDigest);
+  assert.equal(clean.digestMatches, true);
   assert.match(clean.finalDigest, /^[a-f0-9]{64}$/);
   assert.equal(clean.reviewer, "qa-lead");
 
-  // 2. Folder with private path, private key header and PNG tEXt metadata fails and never repeats the secret.
+  // 2. Folder with private path, private key header and sensitive PNG Author/path metadata fails and never repeats the secret.
   const leakyDir = path.join(tmp, "leaky");
   fs.mkdirSync(leakyDir);
   const fakePath = "/" + "Users" + "/devname/secret-project";
   const fakeKey = "-----BEGIN " + "PRIVATE KEY-----\nSYNTHETIC_SECRET_VALUE\n";
   fs.writeFileSync(path.join(leakyDir, "notes.txt"), `Built at ${fakePath}\n${fakeKey}`);
-  fs.writeFileSync(path.join(leakyDir, "shot.png"), makePng("Software\0CaptureTool"));
+  fs.writeFileSync(path.join(leakyDir, "shot.png"), makePng(`Author\0devname at ${fakePath}`));
   const leaky = scanPresskit(leakyDir);
   assert.equal(leaky.archiveScanClean, false);
-  assert.equal(leaky.metadataHits, 1);
+  assert.ok(leaky.metadataHits >= 2);
   assert.ok(leaky.contentHits >= 2);
   assert.ok(!JSON.stringify(leaky).includes("SYNTHETIC_SECRET_VALUE"));
   assert.ok(!JSON.stringify(leaky).includes("devname"));
 
-  // 3. Real ZIP archive: clean and leaky both scan accurately with SHA-256 digest of archive bytes.
+  // 3. Real ZIP archive: clean, leaky, and rebuilt-after-scan (--expect-digest) stale digest failure.
   const cleanZip = path.join(tmp, "presskit-clean.zip");
   fs.writeFileSync(cleanZip, makeZip([
     { name: "factsheet.txt", data: Buffer.from("Synthetic presskit factsheet\n") },
@@ -102,8 +108,27 @@ try {
   ]));
   const zipClean = scanPresskit(cleanZip);
   assert.equal(zipClean.mode, "zip");
+  assert.equal(zipClean.target, "presskit-clean.zip");
   assert.equal(zipClean.archiveScanClean, true);
   assert.equal(zipClean.members, 2);
+
+  // Rebuild archive after scan and check --expect-digest catches the stale digest and grades level 1.
+  const rebuiltZip = path.join(tmp, "presskit-rebuilt.zip");
+  fs.writeFileSync(rebuiltZip, makeZip([
+    { name: "factsheet.txt", data: Buffer.from("Synthetic presskit factsheet v2\n") },
+    { name: "shot.png", data: makePng() },
+  ]));
+  const staleRes = spawnSync(process.execPath, ["presskit/scan.mjs", rebuiltZip, "--expect-digest", zipClean.finalDigest], { cwd: here, encoding: "utf8" });
+  assert.equal(staleRes.status, 0, staleRes.stderr);
+  const staleScan = JSON.parse(staleRes.stdout);
+  assert.equal(staleScan.digestMatches, false);
+  assert.equal(staleScan.scannedDigest, zipClean.finalDigest);
+  assert.notEqual(staleScan.finalDigest, staleScan.scannedDigest);
+  const good = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "good-pack.json"), "utf8"));
+  good.receipts.archiveReview[0].finalDigest = staleScan.finalDigest;
+  good.receipts.archiveReview[0].scannedDigest = staleScan.scannedDigest;
+  const staleGrade = grade(LENS, good);
+  assert.equal(staleGrade.lines.find((l) => l.id === "presskit-and-obligations:1")?.level, 1);
 
   const leakyZip = path.join(tmp, "presskit-leaky.zip");
   fs.writeFileSync(leakyZip, makeZip([
@@ -127,7 +152,14 @@ try {
   assert.equal(badRes.status, 1);
   assert.match(badRes.stderr, /^scan: not a valid ZIP archive/);
 
-  console.log(JSON.stringify({ status: "PASS", suite: "gbf-19 presskit scan", checks: 4 }));
+  // 5. presskit/scan.mjs is embedded byte for byte inside presskit-zip-zero-leak-compiler/SKILL.md and recipe.json.
+  const scanSrc = fs.readFileSync(path.join(here, "presskit", "scan.mjs"), "utf8").trim();
+  const skillMd = fs.readFileSync(path.join(here, "skills", "presskit-zip-zero-leak-compiler", "SKILL.md"), "utf8");
+  const recipeSkill = JSON.parse(fs.readFileSync(path.join(here, "recipe.json"), "utf8")).skills.find((s) => s.name === "presskit-zip-zero-leak-compiler");
+  assert.ok(skillMd.includes(scanSrc), "presskit-zip-zero-leak-compiler SKILL.md must embed presskit/scan.mjs byte for byte");
+  assert.ok(recipeSkill.content.includes(scanSrc), "recipe.json must embed presskit/scan.mjs byte for byte");
+
+  console.log(JSON.stringify({ status: "PASS", suite: "gbf-19 presskit scan", checks: 5 }));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

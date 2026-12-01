@@ -32,7 +32,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
 
-Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/` and `fixtures/` into your repo so the agent can run the engine. See [INSTALL.md](../../INSTALL.md).
+Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/`, `fixtures/` and `presskit/` into your repo so the agent can run the engine and the read-only leak scanner (or let the agent write `presskit/scan.mjs` from `presskit-zip-zero-leak-compiler`). See [INSTALL.md](../../INSTALL.md).
 
 ## First grade in two minutes
 
@@ -45,6 +45,7 @@ node presskit/scan.mjs <presskit-folder-or-zip>                        # read-on
 node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                                      # rubric, recipe embed and text checks
 node tests/test-scan.mjs                                               # presskit leak scanner tests
+node tests/test-build-pack.mjs                                         # producer round trip and missing-file refusal
 node engine/build-pack.mjs <intake-folder> --out pack-dir              # assemble your real pack and producer receipt
 node engine/lens.mjs pack-dir/pack.json                                # grade your build
 ```
@@ -61,7 +62,7 @@ node engine/lens.mjs pack-dir/pack.json                                # grade y
 
 ## Rubric
 
-`gbf-19-store-presskit-director` v1.6.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
+`gbf-19-store-presskit-director` v1.7.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -119,7 +120,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -2,8 +2,8 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Read-only presskit archive and folder leak scanner. Zero dependencies, Node 18+.
 // Lists archive members, inspects image and document metadata, and flags private paths,
-// keys, tokens and internal hostnames without ever repeating secret values.
-// Usage: node presskit/scan.mjs <folder-or-zip> [--reviewer <label>]
+// keys, tokens, internal hostnames, GPS, emails and author/owner tags without repeating secret values.
+// Usage: node presskit/scan.mjs <folder-or-zip> [--reviewer <label>] [--expect-digest <sha256>]
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,9 +20,24 @@ const CONTENT_RULES = [
   ["assigned-secret", new RegExp("\\b(api[_-]?key|secret|token|passw(?:or)?d|bearer)\\b[\"']?\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-./+]{16,}[\"']", "i")],
 ];
 
+const SENSITIVE_META_RULES = [
+  ...CONTENT_RULES,
+  ["email-address", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/],
+  ["gps-location", /\bGPS(?:Latitude|Longitude|Position|Altitude|Info|MapDatum)\b/i],
+  ["author-or-owner", /(?:^|[\0\r\n<:/])(Author|Artist|Owner|CameraOwnerName|BodySerialNumber|Username|Computer|Host|Machine|dc:creator)\b/i],
+];
+
 const SYSTEM_MEMBER = /(^|\/)(\.DS_Store|Thumbs\.db|__MACOSX|\.git|\.env(\.|$))/i;
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
+
+function classifyMetadataPayload(prefix, text) {
+  const leaks = [];
+  for (const [rule, re] of SENSITIVE_META_RULES) {
+    if (re.test(text)) leaks.push(`${prefix}-${rule}`);
+  }
+  return leaks.length ? { kind: "metadata", rules: leaks } : { kind: "note", rules: [prefix] };
+}
 
 function readZipMembers(buf) {
   // Locate End of Central Directory record (0x06054b50) from the end of the buffer.
@@ -83,58 +98,88 @@ function readDirectoryMembers(rootDir) {
 }
 
 function scanPngMetadata(buf) {
-  const hits = [];
-  if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504e47 || buf.readUInt32BE(4) !== 0x0d0a1a0a) return hits;
+  const items = [];
+  if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504e47 || buf.readUInt32BE(4) !== 0x0d0a1a0a) return items;
   let pos = 8;
   while (pos + 12 <= buf.length) {
     const len = buf.readUInt32BE(pos);
     const type = buf.subarray(pos + 4, pos + 8).toString("ascii");
     if (pos + 12 + len > buf.length) break;
-    if (["tEXt", "iTXt", "zTXt", "eXIf"].includes(type)) hits.push(`png-${type.toLowerCase()}-metadata`);
+    if (["tEXt", "iTXt", "zTXt", "eXIf"].includes(type)) {
+      const payload = buf.subarray(pos + 8, pos + 8 + len);
+      let decoded = payload.toString("latin1");
+      if (type === "zTXt") {
+        const sep = payload.indexOf(0);
+        if (sep >= 0 && sep + 2 <= payload.length) {
+          try {
+            const key = payload.subarray(0, sep).toString("latin1");
+            const val = zlib.inflateSync(payload.subarray(sep + 2)).toString("latin1");
+            decoded = `${key}\0${val}`;
+          } catch { /* inspect raw latin1 fallback */ }
+        }
+      }
+      const res = classifyMetadataPayload(`png-${type.toLowerCase()}`, decoded);
+      for (const rule of res.rules) items.push({ kind: res.kind, rule });
+    }
     pos += 12 + len;
     if (type === "IEND") break;
   }
-  return hits;
+  return items;
 }
 
 function scanJpegMetadata(buf) {
-  const hits = [];
-  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return hits;
+  const items = [];
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return items;
   let pos = 2;
   while (pos + 4 <= buf.length && buf[pos] === 0xff) {
     const marker = buf[pos + 1];
     if (marker === 0xda || marker === 0xd9) break;
     const len = buf.readUInt16BE(pos + 2);
     if (len < 2 || pos + 2 + len > buf.length) break;
-    if (marker === 0xe1) hits.push("jpeg-exif-or-xmp");
-    else if (marker === 0xed) hits.push("jpeg-iptc-metadata");
-    else if (marker === 0xfe) hits.push("jpeg-comment-metadata");
+    const payload = buf.subarray(pos + 4, pos + 2 + len).toString("latin1");
+    if (marker === 0xe1 || marker === 0xed || marker === 0xfe) {
+      const prefix = marker === 0xe1 ? "jpeg-app1" : marker === 0xed ? "jpeg-iptc" : "jpeg-comment";
+      const res = classifyMetadataPayload(prefix, payload);
+      for (const rule of res.rules) items.push({ kind: res.kind, rule });
+    }
     pos += 2 + len;
   }
-  return hits;
+  return items;
 }
 
 function scanPdfMetadata(buf) {
-  const hits = [];
-  if (buf.length < 5 || buf.subarray(0, 5).toString("ascii") !== "%PDF-") return hits;
+  const items = [];
+  if (buf.length < 5 || buf.subarray(0, 5).toString("ascii") !== "%PDF-") return items;
   const text = buf.toString("latin1");
-  if (/\/(Author|Creator|Producer)\s*\([^)]{1,}\)/.test(text)) hits.push("pdf-info-metadata");
-  if (/<x:xmpmeta\b/i.test(text)) hits.push("pdf-xmp-metadata");
-  return hits;
+  const infoMatches = [...text.matchAll(/\/(Author|Creator|Producer)\s*\(([^)]{1,200})\)/g)];
+  for (const m of infoMatches) {
+    const res = classifyMetadataPayload("pdf-info", `/${m[1]} (${m[2]})`);
+    for (const rule of res.rules) items.push({ kind: res.kind, rule });
+  }
+  const xmp = text.match(/<x:xmpmeta\b[\s\S]*?<\/x:xmpmeta>/i);
+  if (xmp) {
+    const res = classifyMetadataPayload("pdf-xmp", xmp[0]);
+    for (const rule of res.rules) items.push({ kind: res.kind, rule });
+  }
+  return items;
 }
 
 function scanMember(name, data) {
   const findings = [];
   if (SYSTEM_MEMBER.test(name)) findings.push({ member: name, kind: "metadata", rule: "hidden-or-system-file" });
-  for (const rule of [...scanPngMetadata(data), ...scanJpegMetadata(data), ...scanPdfMetadata(data)]) {
-    findings.push({ member: name, kind: "metadata", rule });
+  for (const hit of [...scanPngMetadata(data), ...scanJpegMetadata(data), ...scanPdfMetadata(data)]) {
+    findings.push({ member: name, kind: hit.kind, rule: hit.rule });
   }
   // Scan readable text (and embedded ASCII strings in SVG/HTML/JSON/TXT/MD/PDF) for private paths and secrets.
   const isTextLike = !data.includes(0) || /\.(txt|md|json|html|htm|svg|xml|csv|yml|yaml|pdf)$/i.test(name);
   if (isTextLike) {
     const text = data.toString("utf8");
-    if (/\.(svg|html?|xml)$/i.test(name) && /<!--[\s\S]*?-->/.test(text)) {
-      findings.push({ member: name, kind: "metadata", rule: "markup-comment-metadata" });
+    if (/\.(svg|html?|xml)$/i.test(name)) {
+      const comments = text.match(/<!--[\s\S]*?-->/g) || [];
+      for (const comment of comments) {
+        const res = classifyMetadataPayload("markup-comment", comment);
+        for (const rule of res.rules) findings.push({ member: name, kind: res.kind, rule });
+      }
     }
     for (const [rule, re] of CONTENT_RULES) {
       if (re.test(text)) findings.push({ member: name, kind: "content", rule });
@@ -145,7 +190,10 @@ function scanMember(name, data) {
 
 export function scanPresskit(targetPath, options = {}) {
   if (!targetPath || !fs.existsSync(targetPath)) {
-    throw new Error(`${targetPath || "<path>"} does not exist. Pass a presskit folder or .zip archive.`);
+    throw new Error(`${path.basename(String(targetPath || "<path>"))} does not exist. Pass a presskit folder or .zip archive.`);
+  }
+  if (options.expectDigest !== undefined && !/^[a-f0-9]{64}$/i.test(String(options.expectDigest))) {
+    throw new Error("--expect-digest must be a 64-character hexadecimal SHA-256 digest.");
   }
   const stat = fs.statSync(targetPath);
   let mode, finalDigest, members;
@@ -160,38 +208,45 @@ export function scanPresskit(targetPath, options = {}) {
     finalDigest = sha256(buf);
     members = readZipMembers(buf);
   } else {
-    throw new Error(`${targetPath} must be a folder or a .zip archive.`);
+    throw new Error(`${path.basename(targetPath)} must be a folder or a .zip archive.`);
   }
-  if (!members.length) throw new Error(`${targetPath} has zero files to scan.`);
-  const findings = [];
-  for (const m of members) findings.push(...scanMember(m.name, m.data));
+  if (!members.length) throw new Error(`${path.basename(targetPath)} has zero files to scan.`);
+  const allFindings = [];
+  for (const m of members) allFindings.push(...scanMember(m.name, m.data));
+  const findings = allFindings.filter((f) => f.kind !== "note");
+  const notes = allFindings.filter((f) => f.kind === "note");
   const metadataHits = findings.filter((f) => f.kind === "metadata").length;
   const contentHits = findings.filter((f) => f.kind === "content").length;
+  const scannedDigest = options.expectDigest ? String(options.expectDigest).toLowerCase() : finalDigest;
   return {
-    target: targetPath,
+    target: path.basename(path.resolve(targetPath)),
     mode,
     finalDigest,
-    scannedDigest: finalDigest,
+    scannedDigest,
+    digestMatches: finalDigest === scannedDigest,
     members: members.length,
     scanned: members.length,
     metadataHits,
     contentHits,
+    metadataNotes: notes.length,
     archiveScanClean: metadataHits === 0 && contentHits === 0,
     reviewer: options.reviewer || "presskit-scan",
     memberList: members.map((m) => m.name),
     findings,
+    ...(notes.length ? { notes } : {}),
   };
 }
 
 function main(args) {
-  const takes = new Set(["--reviewer"]);
+  const takes = new Set(["--reviewer", "--expect-digest"]);
   const target = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i - 1]));
   if (!target) {
-    console.error("usage: node presskit/scan.mjs <folder-or-zip> [--reviewer <label>]");
+    console.error("usage: node presskit/scan.mjs <folder-or-zip> [--reviewer <label>] [--expect-digest <sha256>]");
     process.exit(2);
   }
   const reviewer = args.includes("--reviewer") ? args[args.indexOf("--reviewer") + 1] : undefined;
-  const report = scanPresskit(target, { reviewer });
+  const expectDigest = args.includes("--expect-digest") ? args[args.indexOf("--expect-digest") + 1] : undefined;
+  const report = scanPresskit(target, { reviewer, expectDigest });
   console.log(JSON.stringify(report, null, 2));
 }
 

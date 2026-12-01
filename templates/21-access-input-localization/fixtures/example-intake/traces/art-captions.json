@@ -1,6 +1,13 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder evidence file for worked example intake; replace with real build capture.",
+  "note": "Synthetic worked-example caption event trace. Replace with real audio and caption logs.",
   "group": "captions",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "events": [
+    { "id": "arrival", "event": "gate-open", "caption": "[Guide] The gate is open.", "eventMs": 1000, "captionMs": 1035, "textPx": 16, "backgroundPlate": true, "speakerLabelled": true },
+    { "id": "prompt", "event": "low-health-chime", "caption": "[Warning chime] Health is low.", "eventMs": 4200, "captionMs": 4260, "textPx": 16, "backgroundPlate": true, "speakerLabelled": true },
+    { "id": "arrival-end", "event": "gate-open-clear", "captionClearedMs": 3200, "overlap": false },
+    { "id": "prompt-end", "event": "low-health-chime-clear", "captionClearedMs": 6400, "overlap": false },
+    { "id": "summary", "requiredCues": 2, "captionedCues": 2, "maxOffsetMs": 60 }
+  ]
 }

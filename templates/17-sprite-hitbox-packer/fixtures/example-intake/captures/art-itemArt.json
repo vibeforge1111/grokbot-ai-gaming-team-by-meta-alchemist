@@ -2,5 +2,37 @@
   "id": "art-itemArt",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic item readability capture placeholder. Replace with real device captures."
+  "note": "Synthetic item art readability capture sheet at displayed size.",
+  "rows": [
+    {
+      "item": "common-gem",
+      "device": "phone",
+      "displayedPx": 32,
+      "silhouetteClear": true
+    },
+    {
+      "item": "rare-gem",
+      "device": "phone",
+      "displayedPx": 32,
+      "silhouetteClear": true
+    },
+    {
+      "item": "epic-gem",
+      "device": "phone",
+      "displayedPx": 36,
+      "silhouetteClear": true
+    },
+    {
+      "item": "common-gem",
+      "device": "desktop",
+      "displayedPx": 48,
+      "silhouetteClear": true
+    },
+    {
+      "item": "epic-gem",
+      "device": "desktop",
+      "displayedPx": 48,
+      "silhouetteClear": true
+    }
+  ]
 }

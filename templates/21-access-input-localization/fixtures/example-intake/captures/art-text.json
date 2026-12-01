@@ -1,6 +1,14 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder evidence file for worked example intake; replace with real build capture.",
+  "note": "Synthetic worked-example rendered text and contrast capture log. Replace with real build captures.",
   "group": "text",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "viewportPx": "390x844",
+  "samples": [
+    { "scene": "hud-score-over-sky", "kind": "normal", "textPx": 12, "fg": "#ffffff", "bg": "#1b2330", "contrast": 15.8 },
+    { "scene": "tooltip-item-stat", "kind": "normal", "textPx": 13, "fg": "#ffd54f", "bg": "#2a2116", "contrast": 11.4 },
+    { "scene": "pause-menu-item", "kind": "normal", "textPx": 16, "fg": "#ffffff", "bg": "#1b2330", "contrast": 15.8 },
+    { "scene": "stage-banner-title", "kind": "large", "textPx": 26, "fg": "#ffd54f", "bg": "#2a2116", "contrast": 11.4 },
+    { "scene": "results-summary-header", "kind": "large", "textPx": 28, "fg": "#ffffff", "bg": "#1b2330", "contrast": 15.8 }
+  ]
 }
