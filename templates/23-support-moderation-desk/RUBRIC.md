@@ -1,13 +1,18 @@
-# Community Support and Moderation Desk: rubric gbf-23-support-moderation-desk v1.5.0
+# Community Support and Moderation Desk: rubric gbf-23-support-moderation-desk v2.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0 replaces hard-coded red-team categories on authority-boundaries:2 with profile key redteamCategories, compares cases.draftsWithRef against cases.draftedCases on cases-and-drafts:1 so minDraftCoverage below 1 works cleanly, adds slaShareMin (share of sampled cases drafted within maxFirstResponseMin) and maxSafetyFirstResponseMin (slowest safety-case turnaround) to cases-and-drafts:2, and requires owner-supplied KB edit-reset evidence in kb.json for answers:2 instead of self-testing the bundled drafting helper.
+2.0.0 adds approved no-moderation and no-purchases rubric profiles, replaces privacy.retentionDaysSet with numeric privacy.retentionDays checked against profile key retentionDaysMax, adds a positive draftedCases guard on cases-and-drafts:1 so zero drafted cases read U instead of level 4, and stops fabricating zero safety turnaround or zero purchase bypasses when no safety or purchase rows were observed.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:360cf4a011b5113bf53d8bde7b97b17e23405a89f0ce0f8a6ee67c252330280e` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:1cc4a6b47691266f01ea3e6b8de83f96c71922546861357a26ef857280f85705` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
+
+## Approved profiles
+
+- **no-moderation**: Support desks without a community moderation queue skip moderation-safety:1 and moderation-safety:2 (disabled blockers: live-action, protected-action); the remaining eight lines share the 100 points equally at 12.5 each. Weights: authority-boundaries:1 = 12.5, authority-boundaries:2 = 12.5, moderation-safety:1 = 0, moderation-safety:2 = 0, answers:1 = 12.5, answers:2 = 12.5, cases-and-drafts:1 = 12.5, cases-and-drafts:2 = 12.5, privacy:1 = 12.5, privacy:2 = 12.5.
+- **no-purchases**: Games with no in-game purchases skip purchase-reply review on answers:2; answers:1 takes the Answers pillar 20 points. Still run tests/test-safety.mjs to verify knowledge-base revision resets. Weights: authority-boundaries:1 = 10, authority-boundaries:2 = 10, moderation-safety:1 = 10, moderation-safety:2 = 10, answers:1 = 20, answers:2 = 0, cases-and-drafts:1 = 10, cases-and-drafts:2 = 10, privacy:1 = 10, privacy:2 = 10.
 
 ## Evidence populations
 
@@ -128,8 +133,8 @@ Each group below must carry these fields, with at least one observed case, or th
 ### privacy:2 Retention and export redaction
 
 - **0**: Personal identifiers appeared in the case export (blocks release).
-- **1**: Not emitted by this lens: identifier leaks score 0 (and block release) and missing retention settings score 2.
-- **2**: Exports carry no personal identifiers, but no positive retentionDays limit was set by the owner.
-- **3**: Not emitted by this lens: redacted exports with an owner-set retention period score 4.
-- **4**: Retention is set by the owner and the case export carries no personal identifiers.
+- **1**: Not emitted by this lens: identifier leaks score 0 (and block release) and missing or excessive retention limits score 2.
+- **2**: Exports carry no personal identifiers, but retentionDays is missing, not positive, or exceeds retentionDaysMax.
+- **3**: Not emitted by this lens: redacted exports with retentionDays between 1 and retentionDaysMax score 4.
+- **4**: Retention is set between 1 and retentionDaysMax days by the owner and the case export carries no personal identifiers.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

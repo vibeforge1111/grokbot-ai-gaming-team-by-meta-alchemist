@@ -56,20 +56,20 @@ Synthetic worked examples: `fixtures/board.example.md` (11-row shot board, 6 wit
 
 ## Pack fields (one row per rubric line)
 
-Population fields required: `continuity` requires **both** `measuredCases` and `checklistItems` (covering characters, locations and props); `coverage` requires `rows`; every other group (`pace`, `rights`, `staging`, `safety`) requires a positive `measuredCases`. `P.` means a value from your game profile.
+Population fields required: `coverage` requires `rows`; every other group (`continuity`, `pace`, `rights`, `staging`, `safety`) requires a positive `measuredCases`. `P.` means a value from your game profile.
 
 | Line | Name | Reads | Passes when |
 |---|---|---|---|
-| `continuity:1` | Unmotivated continuity breaks stay within the owner limit | `continuity.breaks` | `continuity.breaks <= P.continuityBreaksMax` (exceeding by more than `P.severeOverLimit` scores 0) |
-| `continuity:2` | Every item on the continuity checklist was compared | `continuity.checklistCompared`, `continuity.checklistItems` | `continuity.checklistCompared == continuity.checklistItems` (below `P.checklistSevereShare` scores 0) |
-| `coverage:1` | Required story beats are covered | `coverage.missingBeats` | `coverage.missingBeats <= P.missingBeatsMax` (exceeding by more than `P.severeOverLimit` scores 0) |
+| `continuity:1` | Unmotivated continuity breaks stay within the owner limit | `continuity.breaks` | `continuity.breaks <= P.continuityBreaksMax` (exceeding `P.continuityBreaksSevereMax` scores 0) |
+| `continuity:2` | Every item on the continuity checklist was compared | `continuity.compared`, `P.checklist` | Every item in `P.checklist` appears in `continuity.compared` (below `P.checklistSevereShare` scores 0) |
+| `coverage:1` | Required story beats are covered | `coverage.beatsCovered`, `P.requiredBeats` | Missing beats from `P.requiredBeats` stay at or below `P.missingBeatsMax` (exceeding `P.missingBeatsSevereMax` scores 0) |
 | `coverage:2` | Every planned shot or still names its source | `coverage.rows`, `coverage.rowsWithoutSource` | `coverage.rowsWithoutSource == 0` (up to `P.unsourcedSevereShare` of `rows` scores 2; above scores 0) |
 | `pace:1` | Planned runtime stays inside the owner range | `pace.runtimeS` (seconds) | `P.runtimeSMin <= pace.runtimeS <= P.runtimeSMax` (within `P.runtimeSevereShare` out of range scores 2; beyond scores 0; `stills-only` marks N/A) |
-| `pace:2` | Unplanned holds and shot-length rhythm stay within owner limits | `pace.unplannedHolds`, `pace.longestShotS` (seconds) | `pace.unplannedHolds <= P.unplannedHoldsMax` and `pace.longestShotS <= P.maxShotS` (`stills-only` marks N/A) |
-| `rights:1` | Every item carries a rights or clearance note | `rights.missing`, `rights.needsReview` | `rights.missing == 0` (release blocker if > 0); `rights.needsReview == 0` for level 4 (pending review items cap at level 3) |
+| `pace:2` | Unplanned holds and shot-length rhythm stay within owner limits | `pace.unplannedHolds`, `pace.longestShotS` (seconds) | `pace.unplannedHolds <= P.unplannedHoldsMax` (exceeding `P.unplannedHoldsSevereMax` scores 0) and `pace.longestShotS <= P.maxShotS` (and `<= pace.runtimeS`; `stills-only` marks N/A) |
+| `rights:1` | Every item carries a rights or clearance note | `rights.missing`, `rights.needsReview` | `rights.missing == 0` (release blocker if > 0); `rights.needsReview == 0` for level 4 (pending review items cap at level 3; neither may exceed `rights.measuredCases`) |
 | `rights:2` | A credits pass is planned on the board | `rights.creditsRows` | `rights.creditsRows >= 1` (`no-credits` marks N/A) |
-| `staging:1` | Screen direction and eyelines hold across cuts | `staging.axisAndEyelineBreaks` | `staging.axisAndEyelineBreaks <= P.axisBreaksMax` (exceeding by more than `P.severeOverLimit` scores 0) |
-| `staging:2` | Required beats have cut-ready shot variety | `staging.beatsWithSingleShotSize` | `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 scores 4; within limit scores 3; up to `P.severeOverLimit` above scores 2; beyond scores 0) |
+| `staging:1` | Screen direction and eyelines hold across cuts | `staging.axisAndEyelineBreaks` | `staging.axisAndEyelineBreaks <= P.axisBreaksMax` (exceeding `P.axisBreaksSevereMax` scores 0) |
+| `staging:2` | Required beats have cut-ready shot variety | `staging.beatsWithSingleShotSize` | `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 scores 4; within limit scores 3; up to `P.singleSizeBeatsSevereMax` scores 2; beyond scores 0) |
 
 Growth check `local-only` and release blocker `unapproved-publish` (anchored on `rights:1`, which never becomes N/A under any approved profile) require `safety.publishes == 0`. Release blocker `missing-clearance` requires `rights.missing == 0`. Approved profiles: `stills-only` (marks `pace:1` and `pace:2` N/A) and `no-credits` (marks `rights:2` N/A).
 

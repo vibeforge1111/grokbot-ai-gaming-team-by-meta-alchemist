@@ -14,9 +14,9 @@ Decisions the bot will ask you about, one question at a time:
 
 - Whether `stills-only` or `no-credits` applies in `rubricProfile`.
 - The build you will film (the commit id and the id of the build on screen).
-- The required story beats, and how many may go uncovered.
-- The shortest and longest runtime in seconds, longest shot length (`maxShotS`), and the unplanned hold limit.
-- The characters, locations and props on the continuity checklist (`checklistItems`), plus continuity, screen-direction/eyeline, single-shot-size beat limits, and severity cutoffs (`severeOverLimit`, `checklistSevereShare`, `unsourcedSevereShare`, `runtimeSevereShare`).
+- The required story beats (`requiredBeats`), and how many may go uncovered (`missingBeatsMax`, `missingBeatsSevereMax`).
+- The shortest and longest runtime in seconds, longest shot length (`maxShotS`), and the unplanned hold limits (`unplannedHoldsMax`, `unplannedHoldsSevereMax`).
+- The characters, locations and props on the continuity checklist (`checklist`), plus continuity (`continuityBreaksMax`, `continuityBreaksSevereMax`), screen-direction/eyeline (`axisBreaksMax`, `axisBreaksSevereMax`), single-shot-size beat limits (`singleSizeBeatsMax`, `singleSizeBeatsSevereMax`), and share cutoffs (`checklistSevereShare`, `unsourcedSevereShare`, `runtimeSevereShare`).
 - Where rights notes are kept (every item must carry a clearance note; items still under review are tracked in `rights.needsReview`).
 - Which role reviews local drafts, and which repo-relative folder they go to.
 

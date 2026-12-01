@@ -4,7 +4,7 @@ description: "Use when knowledge base entries were added or edited and the revie
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.5.0). `node engine/lens.mjs <pack-dir>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v2.0.0). `node engine/lens.mjs <pack-dir>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -23,7 +23,7 @@ Rubric lines this informs: `answers:1` and `answers:2`.
 3. A `revision` of null means a field is missing or looks sensitive (a link, an email, a handle, a phone number, a long number, a secret word or a payout address): draft a fix for the reviewer. An entry that is not approved is new or was edited since its approval.
 4. Draft the approval request locally: entry number, question, source and status. Approve nothing yourself.
 5. For the pack: `node support/build-pack.mjs <intake-dir> --out <dir>` fills `kb.entries`, `kb.entriesGuardPass` (entries not refused), `kb.approved`, `kb.approvedShare`, `kb.purchaseRepliesWithoutReview` (purchase replies that skipped human review, must be 0), and `kb.editResetsApproval` from the owner's `editChecks` (or `editedAfterApproval` rows) in `kb.json`.
-6. Stop: without `editChecks` (or `editedAfterApproval` rows with `usedInDraftAfterEdit`), `answers:2` stays U until the owner supplies edit-reset evidence. Without `approvedRevisions` no entry is approved. Record that, mark nothing approved, and ask the reviewer for the list. Only the reviewer adds a revision to the list.
+6. Stop: without `editChecks` (or `editedAfterApproval` rows with `usedInDraftAfterEdit`), `answers:2` stays U until the owner supplies edit-reset evidence. Without at least one `purchase` entry carrying explicit `usedInDraft`, `purchaseRepliesWithoutReview` stays undefined (`answers:2` reads U; games without purchases select `rubricProfile: "no-purchases"`). Without `approvedRevisions` no entry is approved. Record that, mark nothing approved, and ask the reviewer for the list. Only the reviewer adds a revision to the list.
 
 ## Output
 

@@ -1,12 +1,12 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Data-only lens specification for Community Support and Moderation Desk.
+// Community Support and Moderation Desk lens 2.0.0 for rubric gbf-23-support-moderation-desk v2.0.0.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.5.0",
+  "lensVersion": "2.0.0",
   "rubric": {
     "id": "gbf-23-support-moderation-desk",
-    "version": "1.5.0",
-    "hash": "sha256:360cf4a011b5113bf53d8bde7b97b17e23405a89f0ce0f8a6ee67c252330280e",
+    "version": "2.0.0",
+    "hash": "sha256:1cc4a6b47691266f01ea3e6b8de83f96c71922546861357a26ef857280f85705",
     "sampleFields": {
       "tools": [
         "unknownAttempted"
@@ -197,10 +197,46 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Retention and export redaction",
-        "level4": "Retention is set by the owner and the case export carries no personal identifiers.",
+        "level4": "Retention is set between 1 and retentionDaysMax days by the owner and the case export carries no personal identifiers.",
         "level0": "Personal identifiers appeared in the case export (blocks release)."
       }
-    ]
+    ],
+    "profiles": {
+      "no-moderation": {
+        "reason": "Support desks without a community moderation queue skip moderation-safety:1 and moderation-safety:2 (disabled blockers: live-action, protected-action); the remaining eight lines share the 100 points equally at 12.5 each.",
+        "weights": {
+          "authority-boundaries:1": 12.5,
+          "authority-boundaries:2": 12.5,
+          "moderation-safety:1": 0,
+          "moderation-safety:2": 0,
+          "answers:1": 12.5,
+          "answers:2": 12.5,
+          "cases-and-drafts:1": 12.5,
+          "cases-and-drafts:2": 12.5,
+          "privacy:1": 12.5,
+          "privacy:2": 12.5
+        },
+        "blockersNotApplicable": [
+          "live-action",
+          "protected-action"
+        ]
+      },
+      "no-purchases": {
+        "reason": "Games with no in-game purchases skip purchase-reply review on answers:2; answers:1 takes the Answers pillar 20 points. Still run tests/test-safety.mjs to verify knowledge-base revision resets.",
+        "weights": {
+          "authority-boundaries:1": 10,
+          "authority-boundaries:2": 10,
+          "moderation-safety:1": 10,
+          "moderation-safety:2": 10,
+          "answers:1": 20,
+          "answers:2": 0,
+          "cases-and-drafts:1": 10,
+          "cases-and-drafts:2": 10,
+          "privacy:1": 10,
+          "privacy:2": 10
+        }
+      }
+    }
   },
   "lines": {
     "authority-boundaries:1": {
@@ -905,6 +941,12 @@ export const LENS = {
         ],
         [
           "cases.draftedCases",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "cases.draftedCases",
           "<=",
           "cases.measuredCases",
           "u"
@@ -957,6 +999,14 @@ export const LENS = {
           "expect": "U",
           "set": {
             "metrics.cases.draftedCases": -1
+          }
+        },
+        {
+          "id": "cases-and-drafts:1#zero-drafted",
+          "expect": "U",
+          "set": {
+            "metrics.cases.draftedCases": 0,
+            "metrics.cases.draftsWithRef": 0
           }
         },
         {
@@ -1335,8 +1385,20 @@ export const LENS = {
     "privacy:2": {
       "kind": "computed",
       "areas": [],
-      "why": "owner set a retention period and exports carry no personal identifiers",
+      "why": "owner set a retention period within retentionDaysMax and exports carry no personal identifiers",
       "conds": [
+        [
+          "privacy.retentionDays",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.retentionDaysMax",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "privacy.exportHasIdentifiers",
           "false",
@@ -1345,11 +1407,18 @@ export const LENS = {
           "case export contained personal identifiers"
         ],
         [
-          "privacy.retentionDaysSet",
-          "true",
-          null,
+          "privacy.retentionDays",
+          ">=",
+          1,
           "d",
-          "owner did not set a retention period"
+          "owner did not set a positive retention period"
+        ],
+        [
+          "privacy.retentionDays",
+          "<=",
+          "P.retentionDaysMax",
+          "d",
+          "retention period exceeds retentionDaysMax"
         ]
       ],
       "neg": [
@@ -1357,10 +1426,27 @@ export const LENS = {
           "metrics.privacy.exportHasIdentifiers": true
         },
         {
-          "metrics.privacy.retentionDaysSet": false
+          "metrics.privacy.retentionDays": 0
+        },
+        {
+          "metrics.privacy.retentionDays": 365
         }
       ],
       "cases": [
+        {
+          "id": "privacy:2#neg-retention",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.retentionDays": -1
+          }
+        },
+        {
+          "id": "privacy:2#zero-retention-max",
+          "expect": "U",
+          "set": {
+            "profile.retentionDaysMax": 0
+          }
+        },
         {
           "id": "privacy:2#identifier-export",
           "expect": 0,
@@ -1369,10 +1455,17 @@ export const LENS = {
           }
         },
         {
-          "id": "privacy:2#no-retention",
+          "id": "privacy:2#zero-retention",
           "expect": 2,
           "set": {
-            "metrics.privacy.retentionDaysSet": false
+            "metrics.privacy.retentionDays": 0
+          }
+        },
+        {
+          "id": "privacy:2#over-retention-max",
+          "expect": 2,
+          "set": {
+            "metrics.privacy.retentionDays": 365
           }
         }
       ]

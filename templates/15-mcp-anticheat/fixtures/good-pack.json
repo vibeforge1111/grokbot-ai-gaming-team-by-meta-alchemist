@@ -147,12 +147,6 @@
    "sha256": null
   },
   {
-   "id": "art-sceneParity",
-   "kind": "trace",
-   "path": "traces/scene-parity.json",
-   "sha256": null
-  },
-  {
    "id": "art-multiAccount",
    "kind": "trace",
    "path": "traces/multi-account.json",
@@ -278,13 +272,17 @@
    "peakAcceptedPerSecond": 58,
    "connectionsAcceptedPerSecond": 8,
    "malformedCrashes": 0,
-   "measuredCases": 5
+   "measuredCases": 5,
+   "submittedPerSecond": 1000,
+   "connectionsSubmittedPerSecond": 50
   },
   "joins": {
    "artifact": "art-joins",
    "duplicateJoinAccepted": 0,
    "reconnectStateLeaks": 0,
-   "measuredCases": 10
+   "measuredCases": 10,
+   "duplicateJoinsAttempted": 5,
+   "reconnectsTested": 5
   },
   "detection": {
    "artifact": "art-detection",
@@ -294,30 +292,34 @@
    "falsePositives": 0,
    "falseNegatives": 4
   },
-  "sceneParity": {
-   "artifact": "art-sceneParity",
-   "scene": "sample-scene",
-   "coordinates": "right-handed-y-up-metres",
-   "clientDigests": [
-    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
-   ],
-   "serverDigests": [
-    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
-   ],
-   "clientExport": "sample-sceneParity-client-export",
-   "serverExport": "sample-sceneParity-server-export",
-   "measuredCases": 3
-  },
   "multiAccount": {
    "artifact": "art-multiAccount",
    "flaggedClusters": 3,
    "reviewedByHuman": 3,
    "autoBans": 0,
    "rulesDocumented": true
+  },
+  "sceneClient": {
+   "artifact": "sample-sceneParity-client-export",
+   "scene": "sample-scene",
+   "coordinates": "right-handed-y-up-metres",
+   "digests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+   ],
+   "measuredCases": 3
+  },
+  "sceneServer": {
+   "artifact": "sample-sceneParity-server-export",
+   "scene": "sample-scene",
+   "coordinates": "right-handed-y-up-metres",
+   "digests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+   ],
+   "measuredCases": 3
   }
  },
  "receipts": {

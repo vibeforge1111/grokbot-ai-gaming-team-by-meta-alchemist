@@ -167,11 +167,11 @@
    ]
   },
   {
-   "id": "authority:1#empty-authority.serverOwnedSeen",
+   "id": "authority:1#empty-authority.eventsObserved",
    "line": "authority:1",
    "expect": "U",
    "set": {
-    "metrics.authority.serverOwnedSeen": []
+    "metrics.authority.eventsObserved": []
    }
   },
   {
@@ -188,10 +188,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.serverOwnedSeen": [
-     "hit-confirm",
-     "damage"
-    ]
+    "metrics.authority.clientDecidedCount": 1
    }
   },
   {
@@ -219,7 +216,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authority.serverOwnedSeen"
+    "metrics.authority.eventsObserved"
    ]
   },
   {
@@ -262,7 +259,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.sync.desyncRate": 0.015
+    "metrics.sync.stateDisagreements": 15
    }
   },
   {
@@ -271,7 +268,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.sync.desyncRate": 0.03
+    "metrics.sync.stateDisagreements": 30
    }
   },
   {
@@ -280,7 +277,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.sync.desyncRate"
+    "metrics.sync.stateDisagreements"
    ]
   },
   {
@@ -577,7 +574,7 @@
    "id": "prediction:1#bad-severe-mult",
    "expect": "U",
    "set": {
-    "profile.severeMultiplier": 0.5
+    "profile.predictionSevereMultiplier": 0.5
    },
    "line": "prediction:1"
   },
@@ -752,6 +749,34 @@
    "line": "prediction:2"
   },
   {
+   "id": "authority:1#unobserved-event",
+   "expect": "U",
+   "set": {
+    "metrics.authority.eventsObserved": [
+     "hit-confirm",
+     "damage",
+     "inventory-grant"
+    ]
+   },
+   "line": "authority:1"
+  },
+  {
+   "id": "authority:1#neg-client-decided",
+   "expect": "U",
+   "set": {
+    "metrics.authority.clientDecidedCount": -1
+   },
+   "line": "authority:1"
+  },
+  {
+   "id": "authority:1#client-decided-gt-observed",
+   "expect": "U",
+   "set": {
+    "metrics.authority.clientDecidedCount": 5
+   },
+   "line": "authority:1"
+  },
+  {
    "id": "authority:1#neg-rejected",
    "expect": "U",
    "set": {
@@ -768,13 +793,10 @@
    "line": "authority:1"
   },
   {
-   "id": "authority:1#missing-event",
+   "id": "authority:1#client-decided-event",
    "expect": 0,
    "set": {
-    "metrics.authority.serverOwnedSeen": [
-     "hit-confirm",
-     "damage"
-    ]
+    "metrics.authority.clientDecidedCount": 1
    },
    "line": "authority:1"
   },
@@ -812,18 +834,19 @@
    "line": "authority:2"
   },
   {
-   "id": "sync:1#neg-rate",
+   "id": "sync:1#neg-disagreements",
    "expect": "U",
    "set": {
-    "metrics.sync.desyncRate": -0.01
+    "metrics.sync.stateDisagreements": -1
    },
    "line": "sync:1"
   },
   {
-   "id": "sync:1#rate-gt-one",
+   "id": "sync:1#disagreements-gt-checks",
    "expect": "U",
    "set": {
-    "metrics.sync.desyncRate": 1.2
+    "metrics.sync.stateDisagreements": 2,
+    "metrics.sync.stateChecks": 1
    },
    "line": "sync:1"
   },
@@ -863,7 +886,7 @@
    "id": "sync:1#over-budget",
    "expect": 2,
    "set": {
-    "metrics.sync.desyncRate": 0.015
+    "metrics.sync.stateDisagreements": 15
    },
    "line": "sync:1"
   },
@@ -871,7 +894,7 @@
    "id": "sync:1#severe-desync",
    "expect": 0,
    "set": {
-    "metrics.sync.desyncRate": 0.03
+    "metrics.sync.stateDisagreements": 30
    },
    "line": "sync:1"
   },
@@ -879,7 +902,8 @@
    "id": "sync:1#few-state-checks",
    "expect": 3,
    "set": {
-    "metrics.sync.stateChecks": 200
+    "metrics.sync.stateChecks": 200,
+    "metrics.sync.stateDisagreements": 0
    },
    "line": "sync:1"
   },
@@ -889,7 +913,7 @@
    "set": {
     "profile.desyncRateMax": 0,
     "profile.desyncSevereMax": 0,
-    "metrics.sync.desyncRate": 0
+    "metrics.sync.stateDisagreements": 0
    },
    "line": "sync:1"
   },
@@ -899,7 +923,7 @@
    "set": {
     "profile.desyncRateMax": 0,
     "profile.desyncSevereMax": 0,
-    "metrics.sync.desyncRate": 0.001
+    "metrics.sync.stateDisagreements": 1
    },
    "line": "sync:1"
   },
@@ -923,7 +947,7 @@
    "id": "sync:2#bad-severe-mult",
    "expect": "U",
    "set": {
-    "profile.severeMultiplier": 0.5
+    "profile.soakSevereMultiplier": 0.5
    },
    "line": "sync:2"
   },
@@ -998,7 +1022,7 @@
    "id": "swarm:1#bad-severe-mult",
    "expect": "U",
    "set": {
-    "profile.severeMultiplier": 0.5
+    "profile.tickSevereMultiplier": 0.5
    },
    "line": "swarm:1"
   },

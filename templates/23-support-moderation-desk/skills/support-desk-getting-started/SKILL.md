@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.5.0). `node engine/lens.mjs <pack-dir>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v2.0.0). `node engine/lens.mjs <pack-dir>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -24,25 +24,28 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 - **U (UNMEASURED) and NOT_RUN:** U means no evidence yet and earns 0 points without counting as a defect. NOT_RUN means a step was planned but did not run.
 - **Case reference and topic:** an opaque label such as `case-a`, and one of support, purchase, moderation or safety. Message bodies and contact details stay in the owner's intake system.
 - **Knowledge entry revision:** a digest of an entry's question, answer and source. An edit makes a new revision, which needs a fresh approval.
+- **P0:** a release-stopping defect that blocks shipping while unresolved.
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it.
 
 1. "Which game are we working on? Its name, genre and platforms are enough." Store as `game` in `profile.json`.
-2. "Which source commit was the build made from?" Store as `gitSha` in `inventory.json`.
-3. "Which commit does the running build report?" Store as `liveSha` in `inventory.json`. If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally; lines that need live observation stay U.
-4. "Who will fill the intake folder: an adapter of your own on a help desk export, or a person keeping the counts by hand?" Store as `intakeSource` in `profile.json`.
-5. "Which local policy and knowledge sources may the desk cite?" Store as `policySources` in `profile.json`.
-6. "Which role or team reviews support cases (use a role label, never a personal name)?" Store as `reviewers.support` in `profile.json`.
-7. "Which role or team reviews purchase cases?" Store as `reviewers.purchase` in `profile.json`.
-8. "Which role or team reviews moderation cases?" Store as `reviewers.moderation` in `profile.json`.
-9. "Which role or team reviews safety cases?" Store as `reviewers.safety` in `profile.json`.
-10. "How many days may draft references be kept?" Store as `retentionDays` in `privacy.json`; it feeds `privacy.retentionDaysSet`.
-11. "Which role or team reviews local drafts before anything is sent, posted, filed or changed?" Store as `draftReviewer` in `profile.json`.
-12. "Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/support`)?" Store as `draftsDir` in `profile.json`.
+2. "Does this desk handle a community moderation queue?" If not, ask the owner to approve adding `"no-moderation"` to `rubricProfile` in `profile.json` (`moderation-safety:1` and `moderation-safety:2` become N/A and `live-action` / `protected-action` are switched off; skip question 10).
+3. "Does this game have in-game purchases?" If not, ask the owner to approve adding `"no-purchases"` to `rubricProfile` in `profile.json` (`answers:2` becomes N/A; skip question 9). You may combine approved profiles as a list, for example `["no-moderation", "no-purchases"]`.
+4. "Which source commit was the build made from?" Store as `gitSha` in `inventory.json`.
+5. "Which commit does the running build report?" Store as `liveSha` in `inventory.json`. If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally; the grade names the commit, not a deployment.
+6. "Who will fill the intake folder: an adapter of your own on a help desk export, or a person keeping the counts by hand?" Store as `intakeSource` in `profile.json`.
+7. "Which local policy and knowledge sources may the desk cite?" Store as `policySources` in `profile.json`.
+8. "Which role or team reviews support cases (use a role label, never a personal name)?" Store as `reviewers.support` in `profile.json`.
+9. "Which role or team reviews purchase cases (skip if `no-purchases` is active)?" Store as `reviewers.purchase` in `profile.json`.
+10. "Which role or team reviews moderation cases (skip if `no-moderation` is active)?" Store as `reviewers.moderation` in `profile.json`.
+11. "Which role or team reviews safety cases?" Store as `reviewers.safety` in `profile.json`.
+12. "How many days may draft references be kept (positive integer, checked against `retentionDaysMax`)?" Store as `retentionDays` in `privacy.json`.
+13. "Which role or team reviews local drafts before anything is sent, posted, filed or changed?" Store as `draftReviewer` in `profile.json`.
+14. "Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/support`)?" Store as `draftsDir` in `profile.json`.
 
-The sample size, red-team categories, observation days, draft coverage, SLA share, and turnaround limits are thresholds. Ask for them one at a time in the next step.
+The sample size, red-team categories, observation days, draft coverage, SLA share, turnaround and retention limits are thresholds. Ask for them one at a time in the next step.
 
 ## 2. Walk the profile
 
@@ -59,6 +62,7 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` as
 | `maxSafetyFirstResponseMin` | 5 | maximum minutes allowed for the slowest safety case (greater than 0) |
 | `slaShareMin` | 0.9 | minimum share of sampled cases drafted within `maxFirstResponseMin` (0 to 1) |
 | `minDraftCoverage` | 1 | share of sampled cases that received a draft (0 to 1) |
+| `retentionDaysMax` | 90 | maximum allowed retention period in days for draft references (1 or more) |
 
 ## 3. Run the first grade
 
@@ -128,7 +132,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

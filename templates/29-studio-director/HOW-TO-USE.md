@@ -54,7 +54,7 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build your pa
 node engine/lens.mjs <pack-folder>/pack.json                    # grade your build
 ```
 
-The synthetic example prints verdict **PASS** and grade **100/100**. Inspect `fixtures/board.example.md`, `fixtures/work-plan.example.json`, and `fixtures/example-intake/` to see the synthetic shot board and work plan behind those counts.
+The synthetic example prints verdict **PASS** and grade **100/100**. Inspect `fixtures/board.example.md` and `fixtures/work-plan.example.json` (and, in a repository checkout, `fixtures/example-intake/`) to see the synthetic shot board and work plan behind those counts.
 
 ## Skills
 
@@ -70,7 +70,7 @@ The synthetic example prints verdict **PASS** and grade **100/100**. Inspect `fi
 
 1. Agree the profile with the getting-started skill, one question at a time: the build ids, optional `rubricProfile` (`stills-only`, `no-credits`), required beats, runtime range, unplanned hold limit, continuity checklist, staging limits, and who reviews drafts.
 2. Run `node engine/build-pack.mjs --groups`. It lists the files an intake folder needs: `profile.json` and one JSON file per metric group (`continuity.json`, `coverage.json`, `pace.json`, `rights.json`, `staging.json`, `safety.json`).
-3. Fill those files with the three evidence skills, from a shot or stills list and notes you already have. See `fixtures/example-intake/` for a labelled synthetic intake folder.
+3. Fill those files with the three evidence skills, from a shot or stills list and notes you already have. In a repository checkout, see `fixtures/example-intake/` for a labelled synthetic intake folder; for a chat-only install, run `node engine/build-pack.mjs --groups` and follow `fixtures/good-pack.json` and the JSON examples in the evidence skills.
 4. Add one reference file under `captures/` in the intake folder, such as the storyboard frame list. Every group here is a static note, and a receipt needs at least one capture or trace.
 5. Run `node engine/build-pack.mjs <intake> --out <dir>`. It copies your files in as the evidence and writes `pack.json` with a producer receipt.
 6. Run `node engine/lens.mjs <dir>/pack.json`. Lead with verdict, grade and coverage.
@@ -87,8 +87,8 @@ Two failures set verdict to **BLOCKED** and grade to **0** regardless of other l
 ## Decisions only you make
 
 - Whether `stills-only` or `no-credits` applies in `rubricProfile`.
-- Target runtime, longest shot length (`maxShotS`), unplanned hold limit, and required story beats.
-- Which characters, locations and props belong on the continuity checklist (`checklistItems`), plus `continuityBreaksMax`, `axisBreaksMax`, `singleSizeBeatsMax`, and severity cutoffs (`severeOverLimit`, `checklistSevereShare`, `unsourcedSevereShare`, `runtimeSevereShare`).
+- Target runtime, longest shot length (`maxShotS`), unplanned hold limits (`unplannedHoldsMax`, `unplannedHoldsSevereMax`), and required story beats (`requiredBeats`, `missingBeatsMax`, `missingBeatsSevereMax`).
+- Which characters, locations and props belong on the continuity checklist (`checklist`), plus `continuityBreaksMax`, `continuityBreaksSevereMax`, `axisBreaksMax`, `axisBreaksSevereMax`, `singleSizeBeatsMax`, `singleSizeBeatsSevereMax`, `checklistSevereShare`, `unsourcedSevereShare`, and `runtimeSevereShare`.
 - Which intentional cuts (jump cuts, time skips) are accepted as work-plan exceptions.
 - Who signs off rights and clearance, and which role reviews local drafts. The bot never publishes or uploads.
 
@@ -96,7 +96,7 @@ Two failures set verdict to **BLOCKED** and grade to **0** regardless of other l
 
 - **Beat:** one thing the viewer must see or learn.
 - **Continuity break:** between two neighbouring shots in one scene, an unmotivated change in character, location, game state or build. Intentional cuts accepted by the owner are recorded as work-plan exceptions, not breaks.
-- **Continuity checklist (`checklistItems`):** all characters, locations and props the owner wants checked across neighbouring shots in a scene.
+- **Continuity checklist (`checklist`):** all characters, locations and props listed in `profile.json` that the owner wants compared across neighbouring shots in a scene.
 - **Screen-direction or eyeline break:** an unmotivated 180-degree camera axis flip or mismatched character eyeline across a cut.
 - **Coverage:** whether every required story beat has at least one sourced shot or still.
 - **Unplanned hold:** a stretch of the timeline with no shot, still or card assigned, or black/frozen picture the plan does not call for.
@@ -133,7 +133,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.6.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v2.0.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -25,18 +25,18 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/build-pack.mjs`, `engine/wr
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip a question when an earlier answer already settled it.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Skip a question when an earlier answer already settled it.
 
 1. Does your game have a server, or a host player, that decides outcomes such as moves, hits, scores or rewards? If not (a fully offline game), this template does not apply: say so and stop.
-2. Which game are we reviewing?
+2. Which game are we reviewing? Write it as `game`.
 3. Which source commit was the build made from? Write it as `gitSha`.
-4. Which commit does the running test server report? Write it as `liveSha`. If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally; lines that require a running test server stay U until one runs.
-5. Which local or staging server may the tests run against?
+4. Which commit does the running test server report? Write it as `liveSha`. If there is no live deployment yet, capture traces from a local or staging test server, use the commit SHA for both `gitSha` and `liveSha`, and add a short `note` saying it was captured locally; the grade names the commit, not a deployment.
+5. Which local or staging server may the tests run against? Write it as `testServer`.
 6. Do I have your written go-ahead to review that server? I never test against live players or anyone else's server. Without authorization (`authority.authorizedLocal: true`), the `unauthorized-test` release blocker sets verdict to BLOCKED and grade to 0.
-7. Who or what produces the evidence pack: a CI job or a manual capture from that test server?
+7. Who or what produces the evidence pack: a CI job or a manual capture from that test server? Write it as `evidenceSource`.
 8. Are your levels built in one editor and loaded by another, or edited by an agent over MCP?
-9. Only if so: which editors are involved?
-10. Only if so: which coordinate convention (up axis, handedness, unit) does the server use?
+9. Only if so: which editors are involved? Write them as `editors`.
+10. Only if so: which coordinate convention (up axis, handedness, unit) does the server use? Write it as `coordinates`.
 11. Does your game have hidden information that a player must not see (for example behind cover, under fog of war, or an opponent's hand)? If all match state is public, ask the owner to approve the `no-hidden-info` profile. (A game with hidden information but no level geometry, such as an online card game, still grades `exposure-and-abuse:1` and skips the `scene-parity` growth check.)
 12. Does the server judge hits in real time, rewinding time to compensate for lag? If not (for example it judges turns), ask the owner to approve the `turn-based` profile.
 13. Does your game have any input assist, such as aim assist, steering assist or touch snap? If not, ask the owner to approve the `no-input-assist` profile.
@@ -54,7 +54,7 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 25. Only if your game has input assists: how much deviation from each device's target is acceptable in percentage points (suggested starting point to confirm: `5`)? Write it as `maxAssistDeltaPct`.
 26. Only if your game has an automatic detector: what maximum false positive rate on honest sessions do you approve (suggested starting point to confirm: `0.001`)? Write it as `maxFalsePositiveRate`.
 27. Only if your game has an automatic detector: what maximum false negative rate on known-cheat sessions do you approve (suggested starting point to confirm: `0.1`)? Write it as `maxFalseNegativeRate`. The lens checks both the point rate and the 95% Wilson upper bound against these budgets.
-28. Which role or team reviews the local finding drafts, enforcement policy drafts and multi-account review queue (use a role label, never a personal name)?
+28. Which role or team reviews the local finding drafts, enforcement policy drafts and multi-account review queue (use a role label, never a personal name)? Write it as `reviewer`.
 
 Read the chosen `rubricProfile` list back to the owner (for example `"rubricProfile": ["turn-based", "no-input-assist", "no-bots", "no-detector"]` for an online card game) and get their approval before scoring. Each selected line then reads N/A (not U, not a defect), its partner line takes the pillar's 20 points (or a whole N/A pillar's 20 points are shared over the remaining lines), and the verdict can reach PASS.
 
@@ -62,8 +62,8 @@ Before grading a real pack, check that its build and profile match the owner's a
 
 ## 2. What you provide
 
-- An evidence pack (JSON) built with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (run `node engine/build-pack.mjs --groups` to list the intake files, or inspect the labelled synthetic `fixtures/example-intake/` folder). A pack needs `status: "VALID"`, a `liveSha`, a `gitSha`, a `packId`, an `artifacts` list and a verified producer receipt.
-- Metric groups this engine reads (all trace evidence): `authority`, `clamping`, `cadence`, `flood` (every server game); `hiddenInfo` (unless `no-hidden-info`); `lagComp` (unless `turn-based`); `actionParity` (unless `no-bots`); `assist` (unless `no-input-assist`); `joins` (unless `no-sessions`); `detection` (unless `no-detector`); growth checks `sceneParity` (games with level geometry) and `multiAccount` (multi-account review check).
+- An evidence pack (JSON) built with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (run `node engine/build-pack.mjs --groups` to list the intake files; in a repository checkout you can also inspect the labelled synthetic `fixtures/example-intake/` folder, while a chat-only install can follow `--groups` and `fixtures/good-pack.json`). A pack needs `status: "VALID"`, a `liveSha`, a `gitSha`, a `packId`, an `artifacts` list and a verified producer receipt.
+- Metric groups this engine reads (all trace evidence): `authority`, `clamping`, `cadence`, `flood` (every server game); `hiddenInfo` (unless `no-hidden-info`); `lagComp` (unless `turn-based`); `actionParity` (unless `no-bots`); `assist` (unless `no-input-assist`); `joins` (unless `no-sessions`); `detection` (unless `no-detector`); growth checks `sceneClient` and `sceneServer` (games with level geometry) and `multiAccount` (multi-account review check).
 - Profile thresholds and approved case lists (`authorityCases`, `cadenceCases`, plus `parityCases` and `assistDevices` when applicable) in `pack.profile`. A missing threshold makes its line U, never a default.
 
 ## 3. Run the first grade
@@ -109,7 +109,7 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `layout-brief` (optional, ^1.0.0) | 08 World and Biome, 11 Environment | `.grokbot-team/artifacts/layout-brief/` | Continue: the owner names the scene in sceneParity.json (or skips sceneParity for games without level geometry), and the report says "ASSUMPTION: no layout-brief available". |
+| `layout-brief` (optional, ^1.0.0) | 08 World and Biome, 11 Environment | `.grokbot-team/artifacts/layout-brief/` | Continue: the owner names the scene in sceneClient.json and sceneServer.json (or skips them for games without level geometry), and the report says "ASSUMPTION: no layout-brief available". |
 | `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue without it. Start the report with "ASSUMPTION: no tracker-export available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it. Start the report with "ASSUMPTION: no incident-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -128,7 +128,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

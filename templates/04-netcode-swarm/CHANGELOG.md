@@ -6,6 +6,18 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-04-netcode-swarm` bumped to 0.5.0: split `authority:1` into observed required events (`eventsObserved`) and client-decided event count (`clientDecidedCount`) so a required event that never occurred in a short trace reads U instead of level 0; replaced `sync.desyncRate` with `sync.stateDisagreements` so the engine computes the rate from `stateDisagreements / stateChecks` and rejects impossible rates; split `severeMultiplier` into three independent keys (`predictionSevereMultiplier`, `soakSevereMultiplier`, `tickSevereMultiplier`); and kept `swarm:1` (server or host simulation tick budget) active under `peer-to-peer` so every active line carries equal 12.5 weight.
+
+### Changed
+
+- Rebuilt `fixtures/example-intake/traces/session-01.csv` as three realistic multi-minute sessions (one per network profile, ~30 seconds between corrections matching 2 corrections/min, `match-result` emitted once at the end of each session) and listed each scanned file in `static/safety-scan-01.txt`.
+- Updated `netcode-swarm-getting-started` to skip questions already answered in the first prompt, remove the misleading claim that local server traces stay U when `gitSha` equals `liveSha`, and clarify that `fixtures/example-intake/` is repository-only (with `--groups` and skill JSON examples for chat-only installs).
+- Updated `authoritative-prediction-and-interpolation-audit`, `bot-swarm-and-soak-report`, `HOW-TO-USE.md`, and the pipeline guide to match rubric 0.5.0.
+
 ## [0.5.0] - 2026-12-02
 
 ### Breaking

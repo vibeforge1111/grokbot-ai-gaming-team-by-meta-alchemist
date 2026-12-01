@@ -13,7 +13,7 @@ Run the splat-cleaner-getting-started skill. Ask me one question at a time. My s
 Decisions the bot will ask you about, one question at a time:
 
 - The source capture 64-hex SHA-256 digest list (`sourceDigests`).
-- Remaining-floater limits, planted-floater recall target (`injectedRecallMin`), held-out ground-truth fidelity metric, range, minimum, maximum drop and view count (`fidelityMetric`, `fidelityMin`, `fidelityMax`, `fidelityDropMax`, `minHeldOutViews`), and seam break limits.
+- Remaining-floater limits, planted-floater recall target (`injectedRecallMin`), held-out ground-truth fidelity metric, range, minimum, maximum mean and worst-view drops, and view count (`fidelityMetric`, `fidelityMin`, `fidelityMax`, `fidelityDropMax`, `fidelityViewDropMax`, `minHeldOutViews`), and seam break limits.
 - The splat count, memory (`memoryMbMax`), viewer frame-time (`frameBudgetMs`), severe multiplier (`budgetSevereMultiplier`), and minimum frame count (`minFrameSamples`).
 - Whether a walkable proxy is required (or whether `"rubricProfile": "no-proxy"` applies for backdrops), plus `holesMax`, `holesSevereMax`, `walkPassShareMin`, and `walkPassSevereMin`.
 - Where local drafts go (repo-relative path) and which role reviews them.

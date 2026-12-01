@@ -1,0 +1,12 @@
+{
+  "note": "Synthetic server scene export digests for example intake. Not a measurement of any game.",
+  "artifact": "sample-sceneParity-server-export",
+  "scene": "sample-scene",
+  "coordinates": "right-handed-y-up-metres",
+  "digests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+  ],
+  "measuredCases": 3
+}

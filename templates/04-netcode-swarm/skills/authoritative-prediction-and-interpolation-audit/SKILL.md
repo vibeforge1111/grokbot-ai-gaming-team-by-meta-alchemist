@@ -15,7 +15,7 @@ Use this skill to fill `prediction.json` and `authority.json` from owner-supplie
 
 ## You need
 
-- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `severeMultiplier`, `minCorrectionSamples` (unless `lockstep` profile is active), `interpolationOvershootMax` and `bufferUnderrunsMax` (unless `lockstep` or `rollback` profile is active), and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
+- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `predictionSevereMultiplier`, `minCorrectionSamples` (unless `lockstep` profile is active), `interpolationOvershootMax` and `bufferUnderrunsMax` (unless `lockstep` or `rollback` profile is active), and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
 - A raw session trace file placed in `traces/` inside the intake folder (for example `traces/session-01.csv`) from the build being graded (`gitSha` and `liveSha`), with predicted versus confirmed state for the same ticks under every approved network condition.
 - Optional team input: newest file in `.grokbot-team/artifacts/fairness-findings/` from Server Fairness (15). If present, inspect its flagged server-authority gaps. For any flagged event type not yet in `profile.serverOwnedEvents`, propose adding it to `profile.serverOwnedEvents` and get the owner's approval before grading, so `authority:1` enforces it. If absent, start the report with `ASSUMPTION: no fairness-findings available` and continue using `profile.json` alone.
 
@@ -24,7 +24,7 @@ Use this skill to fill `prediction.json` and `authority.json` from owner-supplie
 Skip this section if `rubricProfile` includes `lockstep`.
 
 1. Put the raw trace file under `traces/` (for example `traces/session-01.csv`) and set `"artifact": "session-01"` (the filename without extension) in `prediction.json`.
-2. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's chosen unit (meters, centimeters, pixels, or rollback frames under `rollback`), as one entry in `correctionDistance` (a list of non-negative numbers). Keep raw samples. The lens checks p95 against `predictionErrorMax` and `severeMultiplier`, and requires at least `minCorrectionSamples` entries for full marks.
+2. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's chosen unit (meters, centimeters, pixels, or rollback frames under `rollback`), as one entry in `correctionDistance` (a list of non-negative numbers). Keep raw samples. The lens checks p95 against `predictionErrorMax` and `predictionSevereMultiplier`, and requires at least `minCorrectionSamples` entries for full marks.
 3. Compute the p95 correction distance separately for each network condition in `profilesTested` and record that list as `profileP95s` (same length and order as `profilesTested`). Checking the worst single-condition p95 ensures LAN samples cannot mask poor-network spikes.
 4. Record `correctionsPerMinute`: the non-negative rate of prediction corrections or rollbacks per minute during the captured session.
 5. Record `profilesTested`: the list of network condition labels covered in the trace (matching names in `profile.networkProfiles`).
@@ -56,17 +56,19 @@ The values above are a synthetic example.
 Skip this section if `rubricProfile` includes `peer-to-peer`.
 
 1. Cite the raw session trace file under `traces/` in `"artifact"` (for example `"session-01"`).
-2. For every event type in the owner-approved `profile.serverOwnedEvents` (including any events added after reviewing `fairness-findings`), inspect the trace to confirm whether the server decided the outcome.
-3. Record `serverOwnedSeen`: the list of event types confirmed server-owned in the trace. Any required event from `serverOwnedEvents` missing from this list drops `authority:1` to level 0.
-4. Record `spoofedClaimsTested`: how many tampered or spoofed client event claims were sent in a test build against the server (0 or more).
-5. Record `spoofedClaimsRejected`: how many of those spoofed claims the server rejected (0 to `spoofedClaimsTested`). Rejected can never exceed tested; if a log reports `spoofedClaimsRejected > spoofedClaimsTested`, leave the counts out or let the engine mark `authority:1` U until the log is corrected.
-6. Record `clientTrustedValuables`: how many valuable events (score, currency, item grant, match outcome) were accepted from a client claim without a server check (0 or more). Any count above 0 triggers the `client-trusted-valuable` release blocker (verdict BLOCKED, grade 0).
-7. Record `measuredCases`: how many authority cases were checked (1 or more).
+2. For every event type in the owner-approved `profile.serverOwnedEvents` (including any events added after reviewing `fairness-findings`), inspect the trace to see whether that event occurred and whether the server decided the outcome.
+3. Record `eventsObserved`: the list of required event types from `serverOwnedEvents` that appeared in the trace (whether server-owned or client-decided). If a required event type never occurred in the trace, omit it from `eventsObserved`; `authority:1` will read U rather than falsely scoring a level-0 defect.
+4. Record `clientDecidedCount`: how many of those observed required event types were decided by a client instead of the server (0 to the number of `eventsObserved`). Any count above 0 drops `authority:1` to level 0.
+5. Record `spoofedClaimsTested`: how many tampered or spoofed client event claims were sent in a test build against the server (0 or more).
+6. Record `spoofedClaimsRejected`: how many of those spoofed claims the server rejected (0 to `spoofedClaimsTested`). Rejected can never exceed tested; if a log reports `spoofedClaimsRejected > spoofedClaimsTested`, leave the counts out or let the engine mark `authority:1` U until the log is corrected.
+7. Record `clientTrustedValuables`: how many valuable events (score, currency, item grant, match outcome) were accepted from a client claim without a server check (0 or more). Any count above 0 triggers the `client-trusted-valuable` release blocker (verdict BLOCKED, grade 0).
+8. Record `measuredCases`: how many authority cases were checked (1 or more).
 
 ```json
 {
   "artifact": "session-01",
-  "serverOwnedSeen": ["hit-confirm", "damage", "inventory-grant", "match-result"],
+  "eventsObserved": ["hit-confirm", "damage", "inventory-grant", "match-result"],
+  "clientDecidedCount": 0,
   "spoofedClaimsTested": 4,
   "spoofedClaimsRejected": 4,
   "clientTrustedValuables": 0,

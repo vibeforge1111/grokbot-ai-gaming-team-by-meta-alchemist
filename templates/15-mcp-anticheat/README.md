@@ -18,7 +18,7 @@ For games with a server, compare scene data across engines and review whether th
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the mcp-anticheat-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Its server is <dedicated server, host player or backend service> and tests may run only against <local or staging server>, which I authorize. The build to grade is <URL or path>, and evidence packs come from <CI run or manual capture from that test server>. Ask me which rubric profiles apply (`turn-based`, `no-input-assist`, `no-bots`, `no-hidden-info`, `no-sessions`, `no-detector`).
+Run the mcp-anticheat-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Its server is <dedicated server, host player or backend service> and tests may run only against <local or staging server>, which I authorize. The build to grade is <commit and build id>, and evidence packs come from <CI run or manual capture from that test server>. Ask me which rubric profiles apply (`turn-based`, `no-input-assist`, `no-bots`, `no-hidden-info`, `no-sessions`, `no-detector`).
 ```
 
 **Example output.** From this folder (`templates/15-mcp-anticheat`):
@@ -41,9 +41,9 @@ Who it is for: any game with a server or host player that decides outcomes, such
 
 Defensive only: it reviews your own server's rules on a local or staging copy with your written go-ahead. It never targets players, live servers or other games, never writes or shares cheats, and never bans, mutes or contacts anyone. Suspected cheating and suspected multi-account groups go to a human review queue as local drafts.
 
-Rubric: `gbf-15-mcp-anticheat-director` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-15-mcp-anticheat-director` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
-Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
+Use a CI run or a manual capture for build evidence.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -63,7 +63,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: `zero` conditions at 0, hard (`h`) at 1, normal (`d`) at 2, level-4-only (`4`) at 3. Receipt checks (one row per owner-approved test case) apply the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the line's level according to severity: critical failures cap the line at level 0, severe failures cap it at level 1, standard failures cap it at level 2, and full-marks checks cap it at level 3. Receipt checks (one row per owner-approved test case) apply the caps shown in the rubric. All conditions passing gives 4.
 - Release blockers: `unauthorized-test` (`server-authority:1`) sets verdict to **BLOCKED** and grade to **0** if `authority.authorizedLocal` is false.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -82,8 +82,8 @@ For real packs, supply the producer receipt and local artifact files described i
 | `parity:1` | Same action rules for humans, bots and scripted input | bots or scripted input | `actionParity.humanRules`, `actionParity.botRules`, `actionParity.scriptRules`, `receipts.parityCases` | `humanRules`, `botRules` and `scriptRules` match across all three 64-hex SHA-256 decision-log digests in `receipts.parityCases` |
 | `parity:2` | Input assist matches declared design per device (only with input assists) | input assists on one or more devices | `assist.maxDeviationPct`, `assist.strengthByDevicePct`, `receipts.assistDevices` | `assist.maxDeviationPct <= P.maxAssistDeltaPct`, `len(assist.strengthByDevicePct) >= len(P.assistDevices)`, each declared device matches `case.expectedPct` within `P.maxAssistDeltaPct` |
 | `exposure-and-abuse:1` | Hidden information stays hidden | hidden match state | `hiddenInfo.hiddenStateSent`, `hiddenInfo.relyOnDistanceOnly` | `hiddenInfo.hiddenStateSent == 0`, `hiddenInfo.relyOnDistanceOnly` is false |
-| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | any server game | `flood.peakAcceptedPerSecond`, `flood.connectionsAcceptedPerSecond`, `flood.malformedCrashes` | `flood.malformedCrashes == 0`; `flood.peakAcceptedPerSecond <= P.maxMsgsPerSecond`; `flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond` |
-| `recovery-and-detection:1` | Reconnect and duplicate-join handling | games with live sessions | `joins.duplicateJoinAccepted`, `joins.reconnectStateLeaks` | `joins.duplicateJoinAccepted == 0`; `joins.reconnectStateLeaks == 0` |
+| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | any server game | `flood.submittedPerSecond`, `flood.peakAcceptedPerSecond`, `flood.connectionsSubmittedPerSecond`, `flood.connectionsAcceptedPerSecond`, `flood.malformedCrashes` | Submitted rates exceed `P.maxMsgsPerSecond` and `P.maxConnectionsPerSecond` (so limiters actually engage); `flood.malformedCrashes == 0`; `flood.peakAcceptedPerSecond <= P.maxMsgsPerSecond`; `flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond` |
+| `recovery-and-detection:1` | Reconnect and duplicate-join handling | games with live sessions | `joins.duplicateJoinsAttempted`, `joins.duplicateJoinAccepted`, `joins.reconnectsTested`, `joins.reconnectStateLeaks` | At least one duplicate join and one reconnect tested; `joins.duplicateJoinAccepted == 0`; `joins.reconnectStateLeaks == 0` |
 | `recovery-and-detection:2` | Automatic detection meets its error budgets | an automatic detector | `detection.assistiveInputIncluded`, `detection.falsePositives`, `detection.negativeCases`, `detection.falseNegatives`, `detection.positiveCases` | `detection.assistiveInputIncluded` is true; both point rates and 95% Wilson upper bounds stay at or below `P.maxFalsePositiveRate` and `P.maxFalseNegativeRate` |
 
 ## Words used here
@@ -99,16 +99,16 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `scene-parity` | scene-parity | `sceneParity.clientExport`, `sceneParity.serverExport`, `sceneParity.clientDigests`, `sceneParity.serverDigests` | Distinct export ids (`clientExport != serverExport`), three valid 64-hex SHA-256 digests (`[geometry, rotation, spawn]`) on each side, and `clientDigests == serverDigests` |
+| `scene-parity` | scene-parity | `sceneClient.artifact`, `sceneServer.artifact`, `sceneClient.digests`, `sceneServer.digests` | Both export artifacts exist in `pack.artifacts` with distinct ids (`sceneClient.artifact != sceneServer.artifact`), three valid 64-hex SHA-256 digests (`[geometry, rotation, spawn]`) on each side, and `sceneClient.digests == sceneServer.digests` |
 | `multi-account` | multi-account | `multiAccount.reviewedByHuman`, `multiAccount.flaggedClusters`, `multiAccount.autoBans`, `multiAccount.rulesDocumented` | `multiAccount.reviewedByHuman == multiAccount.flaggedClusters`; `multiAccount.autoBans == 0`; `multiAccount.rulesDocumented` is true |
 
-Games with no level geometry (such as an online card game) leave `sceneParity` out without blocking `exposure-and-abuse:1`. The `multi-account` check covers suspected groups of accounts run by one person in an event, contest, guild or leaderboard; automatic bans must be zero.
+Games with no level geometry (such as an online card game) leave `sceneClient` and `sceneServer` out without blocking `exposure-and-abuse:1`. The `multi-account` check covers suspected groups of accounts run by one person in an event, contest, guild or leaderboard; automatic bans must be zero.
 
 ## Adapt to your game
 
 Use this template when the game has a server or host that decides outcomes. Short examples (illustrative only):
 
-- Online card or turn-based strategy game: check turn ownership, hidden information (opponent's hand, fog of war) and action cadence. Select `"rubricProfile": ["turn-based", "no-input-assist", "no-bots", "no-detector"]` and leave out `sceneParity`. Every applicable line is measured and verdict can reach PASS 100/100.
+- Online card or turn-based strategy game: check turn ownership, hidden information (opponent's hand, fog of war) and action cadence. Select `"rubricProfile": ["turn-based", "no-input-assist", "no-bots", "no-detector"]` and leave out `sceneClient` and `sceneServer`. Every applicable line is measured and verdict can reach PASS 100/100.
 - Racing game: check lap times against what the car can do, checkpoint order, scene parity for track walls, and per-device steering assist.
 - Co-op farming or life sim: check that harvests, trades and gifts are decided by the server, and that two devices on one account cannot join one session.
 - Stateless server-checked leaderboard: check score replay authority, input clamping, rate limits and flood limits; select `["turn-based", "no-input-assist", "no-bots", "no-hidden-info", "no-sessions", "no-detector"]`.

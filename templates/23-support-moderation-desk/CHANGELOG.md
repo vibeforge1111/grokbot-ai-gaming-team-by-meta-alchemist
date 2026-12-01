@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-23-support-moderation-desk` bumped to 2.0.0: replaced boolean `privacy.retentionDaysSet` with numeric `privacy.retentionDays` checked against profile key `retentionDaysMax`, added a positive `cases.draftedCases >= 1` guard on `cases-and-drafts:1` so zero drafted cases read U instead of level 4, and added approved `no-moderation` and `no-purchases` rubric profiles.
+- Split each `draft()` object in `support/drafts.mjs` into player-facing `replyText` and internal `reviewerNote` instead of mixing reviewer instructions into `text`.
+- Stopped fabricating `safetyMaxResponseMin: 0` when a timed sample contains zero `safety` rows (now leaves `safetyMaxResponseMin` undefined with `safetySampleNote: "no-safety-sample"`) and stopped passing `purchaseRepliesWithoutReview: 0` when `kb.json` has zero `purchase` entries (use `rubricProfile: "no-purchases"` for games with no purchases).
+
+### Added
+
+- Exported `containsIdentifier(text)` in `support/drafts.mjs` so `support/build-pack.mjs` scans intake files strictly for personal identifiers (emails, handles, phone numbers, long numeric ids and payout addresses) while keeping link and secret-word checks on KB entries in `containsSensitive(text)`.
+- Exact file and field-path reporting (`build-pack: identifier-like text in <file> <path>`, plus `identifierMatches` in `retention-profile.json`) when the intake identifier scan fires.
+
+### Changed
+
+- Updated `support/build-pack.mjs` with `--out` to reject missing `gitSha` or `liveSha` cleanly before writing a pack.
+- Updated `support-desk-getting-started` to skip questions already answered in the first prompt, define `P0`, ask about `no-moderation`, `no-purchases` and `retentionDaysMax`, and remove the misleading claim that local builds stay U.
+- Renamed the local drafts output file in `support-desk-ticket-intake` and `support-desk-daily-digest` from `drafts/cases.json` to `drafts/drafts.json` to distinguish it from intake `cases.json`.
+- Synced rubric version `v2.0.0` across `support-desk-lens-engine`, all other skills, `PROMPTS.md`, and `recipe.json`.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

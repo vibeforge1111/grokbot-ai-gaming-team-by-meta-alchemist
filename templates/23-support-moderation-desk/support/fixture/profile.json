@@ -18,5 +18,6 @@
   "maxFirstResponseMin": 5,
   "maxSafetyFirstResponseMin": 5,
   "slaShareMin": 0.9,
-  "minDraftCoverage": 1
+  "minDraftCoverage": 1,
+  "retentionDaysMax": 90
 }

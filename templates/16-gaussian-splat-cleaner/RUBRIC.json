@@ -1,7 +1,7 @@
 {
   "id": "gbf-16-gaussian-splat-cleaner",
-  "version": "0.4.0",
-  "migration": "0.4.0: added preCleanupFidelity, fidelityDropMax and fidelityMax on cleanup:2 to catch over-cleaning relative to the uncleaned splat and reject out-of-range SSIM or PSNR values, split minSamples into minHeldOutViews (cleanup:2) and minFrameSamples (budget:2), replaced hard-coded 0.5 severe floor on navigation:2 with walkPassSevereMin, replaced plain-string sourceSha256 on continuity:2 with 64-hex-validated sourceDigests, and classified budget:1 and budget:2 as trace evidence so viewer frame captures satisfy the producer receipt under no-proxy.",
+  "version": "0.5.0",
+  "migration": "0.5.0: added perViewDrops and profile key fidelityViewDropMax on cleanup:2 so localized over-cleaning in a single held-out view is caught even when mean fidelity drop stays within fidelityDropMax, with a consistency check tying perViewDrops to preCleanupFidelity minus heldOutFidelity.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -124,9 +124,9 @@
       "anchors": {
         "0": "Mean fidelity against held-out ground-truth photos fell below fidelityMin (widespread over-cleaning or poor fidelity).",
         "1": "Mean fidelity passed, but at least one held-out camera view fell below fidelityMin.",
-        "2": "Every held-out view met fidelityMin, but mean fidelity dropped more than fidelityDropMax relative to the uncleaned pre-cleanup splat on the same held-out views.",
+        "2": "Every held-out view met fidelityMin, but mean fidelity dropped more than fidelityDropMax or a single held-out view dropped more than fidelityViewDropMax relative to the uncleaned pre-cleanup splat.",
         "3": "Fidelity minimums and drop budget pass, but fewer than minHeldOutViews held-out views were measured.",
-        "4": "Mean and worst held-out view fidelity meet fidelityMin, mean drop against preCleanupFidelity stays within fidelityDropMax, and at least minHeldOutViews views were measured.",
+        "4": "Mean and worst held-out view fidelity meet fidelityMin, mean drop stays within fidelityDropMax, worst single-view drop stays within fidelityViewDropMax, and at least minHeldOutViews views were measured.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -295,5 +295,5 @@
       }
     }
   ],
-  "hash": "sha256:07e61664c5550df7cf4c0b906ab0894bb7cdf075099b162b4fba1ed8a37ba31e"
+  "hash": "sha256:72b4aac89c95195b60ecf0cb07aa94b9f2ef9dd60dc1815fd06c1e13a023fa60"
 }

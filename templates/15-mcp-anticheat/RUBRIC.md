@@ -1,11 +1,11 @@
-# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v1.6.0
+# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v2.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0 to 1.6.0: added action axis (profile.cadenceActions) to cadenceCases so games can test multiple rate rules, aligned parityCases decisionDigest failure cap with scripted-input drift (level 2) while bot drift still scores 0, replaced hard-coded two-device minimum on parity:2 with len(P.assistDevices) so single-device games with input assist can pass, added non-negative and upper-bound checks on detection.falsePositives and detection.falseNegatives, and added connection rate limits to the exposure-and-abuse:2 level 3 anchor.
+1.6.0 to 2.0.0: required flood.submittedPerSecond > maxMsgsPerSecond and flood.connectionsSubmittedPerSecond > maxConnectionsPerSecond on exposure-and-abuse:2 so a flood test that never exceeded the rate limit reads U instead of passing; required joins.duplicateJoinsAttempted >= 1 and joins.reconnectsTested >= 1 on recovery-and-detection:1 so untested duplicate-join or reconnect paths read U; split sceneParity in the scene-parity growth check into sceneClient and sceneServer so both export artifact ids are verified against pack.artifacts.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:fe888f5c7645a1d40abaa51207992f517e334d508241a2759ba85fbe8a4f70b1` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:4d11e6bed49617fe52fe083f39f3a6059956cc94b0895a53946784c279280993` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 - Evidence: Server decision logs and synthetic fixtures support the fairness review. Record the confidence and evidence for each finding.
@@ -163,8 +163,8 @@ Compute `deltaPct` using `absdiff(strengthPct, expectedPct)`.
 - **1**: Not emitted by this lens: malformed crashes score 0 and rate-limit overruns score 2.
 - **2**: Malformed messages caused zero crashes, but peak accepted messages or connections per second exceeded the owner limits.
 - **3**: Not emitted by this lens: surviving malformed packets within the message and connection rate limits scores 4.
-- **4**: Malformed messages cause zero crashes and accepted message and connection rates stay at or below the profile maximums.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **4**: Under submitted message and connection rates that exceed the profile limits, malformed messages cause zero crashes and accepted message and connection rates stay at or below the profile maximums.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or submitted message or connection rate did not exceed the profile limit. Earns 0 points, never filed as a defect.
 
 ### recovery-and-detection:1 Reconnect and duplicate-join handling
 
@@ -172,8 +172,8 @@ Compute `deltaPct` using `absdiff(strengthPct, expectedPct)`.
 - **1**: Not emitted by this lens: duplicate joins score 0 and reconnect state leaks score 2.
 - **2**: Duplicate joins were blocked, but reconnecting leaked or duplicated session state.
 - **3**: Not emitted by this lens: clean duplicate-join and reconnect handling scores 4.
-- **4**: Duplicate joins are rejected and reconnects preserve state without leaks or duplication.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **4**: Tested duplicate joins are rejected and tested reconnects preserve state without leaks or duplication.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or zero duplicate-join or reconnect attempts were tested. Earns 0 points, never filed as a defect.
 
 ### recovery-and-detection:2 Automatic detection meets its error budgets
 

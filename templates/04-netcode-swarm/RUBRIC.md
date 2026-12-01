@@ -1,11 +1,11 @@
-# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.4.0
+# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.4.0: added rollback profile (prediction:2 N/A, prediction:1 accepts rollback frames or owner world units), marked swarm:1 N/A under peer-to-peer, replaced hard-coded zero underruns on prediction:2 with profile key bufferUnderrunsMax, split minSamples into minCorrectionSamples and minTickSamples, and noted peer-to-peer's disabled blocker in plain words.
+0.5.0: split authority:1 into observed required events (eventsObserved) and client-decided count (clientDecidedCount) so an unobserved event reads U instead of level 0; replaced sync.desyncRate with sync.stateDisagreements (rate computed as stateDisagreements divided by stateChecks); split severeMultiplier into predictionSevereMultiplier, soakSevereMultiplier and tickSevereMultiplier; kept swarm:1 (server or host simulation tick budget) active under peer-to-peer so all eight active lines carry equal 12.5 weight.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:abd173cf32686d8b709557b63ac4ed2d4b4029da70813efacc83d7eb235b2072` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:36743c71f7771d8ac48f6f432960f96a595273186e20203ff15dd635a146c6d3` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -13,7 +13,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 - **lockstep**: Deterministic lockstep games do not run client-side state prediction or entity interpolation. Weights: prediction:1 = 0, prediction:2 = 0, authority:1 = 12.5, authority:2 = 12.5, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 12.5, swarm:2 = 12.5, safety:1 = 12.5, safety:2 = 12.5.
 - **rollback**: Rollback netcode games run local prediction and frame rollbacks without remote entity interpolation; prediction:1 grades rollback depth in frames (or owner units) and prediction:2 is not applicable. Weights: prediction:1 = 20, prediction:2 = 0, authority:1 = 10, authority:2 = 10, sync:1 = 10, sync:2 = 10, swarm:1 = 10, swarm:2 = 10, safety:1 = 10, safety:2 = 10.
-- **peer-to-peer**: Peer-to-peer sessions without an authoritative game server skip server-authority and server tick-budget checks (disabled blocker: client-trusted-valuable). Weights: prediction:1 = 12.5, prediction:2 = 12.5, authority:1 = 0, authority:2 = 0, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 0, swarm:2 = 25, safety:1 = 12.5, safety:2 = 12.5.
+- **peer-to-peer**: Peer-to-peer sessions without an authoritative game server skip server-authority checks (disabled blocker: client-trusted-valuable). Combine with no-bot-swarm when the game also has no bot swarm. Weights: prediction:1 = 12.5, prediction:2 = 12.5, authority:1 = 0, authority:2 = 0, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 12.5, swarm:2 = 12.5, safety:1 = 12.5, safety:2 = 12.5.
 - **no-bot-swarm**: Multiplayer games without a headless bot swarm skip bot-swarm load and flagging checks. Weights: prediction:1 = 12.5, prediction:2 = 12.5, authority:1 = 12.5, authority:2 = 12.5, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 0, swarm:2 = 0, safety:1 = 12.5, safety:2 = 12.5.
 
 ## Evidence populations
@@ -36,7 +36,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Authority | authority:2 | No valuable event is trusted from the client alone | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line authority:2 |
 | Sync | sync:1 | Desync rate stays inside the soak budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line sync:1 |
 | Sync | sync:2 | The soak lasts at least the owner-set duration | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line sync:2 |
-| Swarm | swarm:1 | Server stays within tick budget under bot-swarm load | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line swarm:1 |
+| Swarm | swarm:1 | Server or host simulation stays within tick budget under bot-swarm load | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line swarm:1 |
 | Swarm | swarm:2 | Bots are flagged and never counted as players | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line swarm:2 |
 | Safety | safety:1 | Traces do not contain personal data | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:1 |
 | Safety | safety:2 | The run does not write to a live server | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:2 |
@@ -45,9 +45,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### prediction:1 Prediction corrections stay inside the owner budget
 
-- **0**: Overall or worst network-condition p95 correction distance (or rollback depth) exceeds the owner-set severe multiplier times the budget.
+- **0**: Overall or worst network-condition p95 correction distance (or rollback depth) exceeds predictionSevereMultiplier times the budget.
 - **1**: Correction rate per minute exceeds the owner-set maximum.
-- **2**: Overall or worst network-condition p95 correction distance (or rollback depth) exceeds the budget (within the severe multiplier) or not every approved network condition was sampled.
+- **2**: Overall or worst network-condition p95 correction distance (or rollback depth) exceeds the budget (within predictionSevereMultiplier) or not every approved network condition was sampled.
 - **3**: Correction distance, per-profile p95, rate and network conditions pass, but fewer than the owner-set minimum correction samples (minCorrectionSamples) were recorded.
 - **4**: Overall and per-profile p95 correction distance (or rollback depth) and corrections per minute stay inside budget across at least minCorrectionSamples covering every approved network condition.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -63,12 +63,12 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### authority:1 Required events are server-owned and spoofed claims are rejected
 
-- **0**: One or more required event types in the profile are missing from the trace or decided by a client.
-- **1**: All required events are server-owned in normal play, but at least one spoofed client claim was accepted.
-- **2**: All required events are server-owned in normal play, but zero spoofed client claims were tested.
+- **0**: One or more required event types in the profile were decided by a client instead of the server.
+- **1**: All observed required events are server-owned in normal play, but at least one spoofed client claim was accepted.
+- **2**: All observed required events are server-owned in normal play, but zero spoofed client claims were tested.
 - **3**: Not emitted by this lens: passing all three authority checks scores 4.
-- **4**: Every required event type in the profile is server-owned and every tested spoofed client claim was rejected.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **4**: Every required event type in the profile was observed as server-owned and every tested spoofed client claim was rejected.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or a required event type did not appear in the trace. Earns 0 points, never filed as a defect.
 
 ### authority:2 No valuable event is trusted from the client alone
 
@@ -90,20 +90,20 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### sync:2 The soak lasts at least the owner-set duration
 
-- **0**: The soak lasted less than 1 divided by the owner-set severe multiplier of the required duration.
+- **0**: The soak lasted less than 1 divided by soakSevereMultiplier of the required duration.
 - **1**: Not emitted by this lens: partial soaks score 2 and very short soaks score 0.
 - **2**: The soak ran past the severe floor, but ended below the owner-set minimum duration.
 - **3**: Not emitted by this lens: reaching the minimum duration scores 4.
 - **4**: Soak length meets or exceeds the owner-set minimum, in minutes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### swarm:1 Server stays within tick budget under bot-swarm load
+### swarm:1 Server or host simulation stays within tick budget under bot-swarm load
 
-- **0**: Server p95 tick time exceeds the owner-set severe multiplier times the tick budget under bot-swarm load.
+- **0**: Server or host simulation p95 tick time exceeds tickSevereMultiplier times the tick budget under bot-swarm load.
 - **1**: Peak concurrent bot connections fell below the owner-set minimum.
-- **2**: Server p95 or p99 tick time exceeded the budget (within the severe multiplier) or fewer than the required bot scenarios completed.
+- **2**: Server or host simulation p95 or p99 tick time exceeded the budget (within tickSevereMultiplier) or fewer than the required bot scenarios completed.
 - **3**: Tick budgets, connections and completed scenarios pass, but fewer than the owner-set minimum tick samples (minTickSamples) were recorded.
-- **4**: Server p95 and p99 tick times stay within budget across at least minTickSamples at target peak connections and completed scenarios.
+- **4**: Server or host simulation p95 and p99 tick times stay within budget across at least minTickSamples at target peak connections and completed scenarios.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### swarm:2 Bots are flagged and never counted as players

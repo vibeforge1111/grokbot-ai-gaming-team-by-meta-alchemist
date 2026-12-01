@@ -6,6 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-16-gaussian-splat-cleaner` bumped to 0.5.0: added `cleanup.perViewDrops` and profile key `fidelityViewDropMax` on `cleanup:2` so localized over-cleaning in any single held-out view is caught even when the mean drop stays within `fidelityDropMax`, with a consistency check tying `perViewDrops` to `preCleanupFidelity` minus `heldOutFidelity`.
+
+### Changed
+
+- Removed the stale unreferenced `fixtures/example-intake/traces/cleaner-log.txt` and expanded `fixtures/example-intake/traces/navigation-trace.json` to 20 synthetic walk-test route rows matching `navigation.json`.
+- Updated `splat-source-safety` stop condition to omit only `sourceOverwrites` (keeping `piiLeaks` when scanned) instead of dropping both safety lines to U.
+- Updated `splat-cleaner-getting-started` to skip questions already answered in the first prompt, ask for `fidelityViewDropMax`, and clarify that `fixtures/example-intake/` is repository-only.
+- Aligned the `HOW-TO-USE.md` and pipeline guide handoff lines with the generated team table (listing Economy (06), Trailer (10) and Patch Notes (20) for `change-list`).
+
 ## [0.5.0] - 2026-12-02
 
 ### Breaking

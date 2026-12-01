@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-15-mcp-anticheat-director` bumped to 2.0.0: required `flood.submittedPerSecond > maxMsgsPerSecond` and `flood.connectionsSubmittedPerSecond > maxConnectionsPerSecond` on `exposure-and-abuse:2` so tests that never exceeded the rate limit read U instead of passing; required `joins.duplicateJoinsAttempted >= 1` and `joins.reconnectsTested >= 1` on `recovery-and-detection:1` so untested duplicate-join or reconnect paths read U; and split `sceneParity` in the `scene-parity` growth check into `sceneClient` and `sceneServer` so both export artifact ids are verified against `pack.artifacts`.
+
+### Added
+
+- Additional receipt failure fixtures on `authorityCases` (wrong scenario, non-isolated run) and `assistDevices` (wrong expected percentage, negative and over-100 assist strength) plus `scene-parity` fixtures for missing client or server export artifacts.
+- Expanded `fixtures/example-intake/traces/art-joins.json` to 10 synthetic duplicate-join and reconnect sample rows.
+
+### Changed
+
+- Updated `mcp-anticheat-getting-started` to skip questions already answered in the first prompt, name `profile.json` destination keys (`game`, `testServer`, `evidenceSource`, `editors`, `coordinates`, `reviewer`), clarify local/staging capture wording, and note that `fixtures/example-intake/` is repository-only.
+- Updated `PROMPTS.md` first prompt to ask for `<commit and build id>` instead of `<URL or path>`.
+- Added Blender handedness (`right handed`) in `cross-editor-scene-parity`, removed the off-topic Playtest 02 sentence from `README.md`, `HOW-TO-USE.md` and the pipeline guide, and replaced internal condition-tier codes in `README.md` with plain words.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

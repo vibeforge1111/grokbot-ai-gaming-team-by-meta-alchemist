@@ -1,12 +1,13 @@
 {
   "note": "Synthetic example authority summary derived from traces/session-01.csv. Not a measurement of any game.",
   "artifact": "session-01",
-  "serverOwnedSeen": [
+  "eventsObserved": [
     "hit-confirm",
     "damage",
     "inventory-grant",
     "match-result"
   ],
+  "clientDecidedCount": 0,
   "spoofedClaimsTested": 4,
   "spoofedClaimsRejected": 4,
   "clientTrustedValuables": 0,

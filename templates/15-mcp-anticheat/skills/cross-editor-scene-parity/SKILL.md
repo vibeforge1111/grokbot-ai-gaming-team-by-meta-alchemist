@@ -4,7 +4,7 @@ description: "The Scene Parity half of this template, for games with a server an
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.6.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v2.0.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -21,16 +21,16 @@ MCP (Model Context Protocol) is a common way to connect an AI agent to an editor
 ## Inputs
 
 - Independent client and server scene export files for the build being graded (`gitSha` and `liveSha`).
-- Coordinate conventions (up axis, forward axis, handedness, unit) for each editor in `profile.json`.
+- Coordinate conventions (up axis, forward axis, handedness, unit) for each editor in `profile.json` (`editors`, `coordinates`).
 - Optional team input: newest `.grokbot-team/artifacts/layout-brief/` from Environment Design (11) or World and Biome (08) naming the scenes to check. If absent, note `ASSUMPTION: no layout-brief available` and use the scene list from the owner.
 
 ## Method
 
-1. Write down each source editor's convention once, in your game profile: up axis, forward axis, handedness, unit. Common ones: Blender is Z up in metres; Unreal is Z up, left handed, centimetres; Unity is Y up, left handed, metres; Godot and Three.js are Y up, right handed, metres. A 2D engine usually has Y down in pixels.
+1. Write down each source editor's convention once, in your game profile (`coordinates`): up axis, forward axis, handedness, unit. Common ones: Blender is Z up, right handed, in metres; Unreal is Z up, left handed, centimetres; Unity is Y up, left handed, metres; Godot and Three.js are Y up, right handed, metres. A 2D engine usually has Y down in pixels.
 2. Choose one target coordinate system and convert position, orientation, scale and units with a tested transform for each editor. Round to a fixed precision before hashing so float noise does not change the hash.
 3. Build the server collision set from the same exported file the client loads, never from a hand-kept copy.
 4. Hash each independently loaded collision set, sorted by ID. Include position, normalized rotation with a canonical quaternion sign, scale, collider shape and geometry, spawn transforms and tags. Compare the client and server digests. Any mismatch fails the `scene-parity` growth check.
-5. Put both export files under `traces/` in the intake folder and write `sceneParity.json` with `scene`, `coordinates`, `clientDigests` (`[geometrySha256, rotationSha256, spawnSha256]`, each a 64-hex SHA-256 digest), `serverDigests` (`[geometrySha256, rotationSha256, spawnSha256]`), `clientExport`, `serverExport` (distinct export artifact ids or labels), and `measuredCases`. The `scene-parity` growth check verifies that all six digests are valid 64-hex SHA-256 values, that `clientExport != serverExport`, and that `clientDigests` matches `serverDigests`.
+5. Put both export files under `traces/` in the intake folder and write two group files: `sceneClient.json` (with `"artifact"` set to the client export file id, `scene`, `coordinates`, `digests`: `[geometrySha256, rotationSha256, spawnSha256]`, and `measuredCases`) and `sceneServer.json` (with `"artifact"` set to the separate server export file id, `scene`, `coordinates`, `digests`, and `measuredCases`). The `scene-parity` growth check verifies that both export artifacts exist in `pack.artifacts` with distinct ids (`sceneClient.artifact != sceneServer.artifact`), that all six digests are valid 64-hex SHA-256 values, and that `sceneClient.digests` matches `sceneServer.digests`.
 6. Confirm that server visibility filtering (interest management) uses the same scene geometry and record `hiddenInfo.hiddenStateSent` and `hiddenInfo.relyOnDistanceOnly` for `exposure-and-abuse:1`.
 
 ## Short examples (synthetic, for illustration only)
@@ -40,11 +40,11 @@ MCP (Model Context Protocol) is a common way to connect an AI agent to an editor
 - Turn-based strategy game: line-of-sight blockers for fog of war; the server must not send units hidden behind a cliff.
 - 3D arena game: cover props and spawn points exported from Blender through an MCP-driven agent and loaded by an authoritative server.
 
-A game with no level geometry (for example an online card game) skips this skill and leaves `sceneParity.json` out of the intake folder. Its `exposure-and-abuse:1` line still grades `hiddenInfo` cleanly without needing scene digests.
+A game with no level geometry (for example an online card game) skips this skill and leaves `sceneClient.json` and `sceneServer.json` out of the intake folder. Its `exposure-and-abuse:1` line still grades `hiddenInfo` cleanly without needing scene digests.
 
 ## What you hand back
 
-- `sceneParity.json` for the intake folder (feeds the `scene-parity` growth check).
+- `sceneClient.json` and `sceneServer.json` (plus the two raw export files under `traces/`) for the intake folder (feeds the `scene-parity` growth check).
 - One item in `.grokbot-team/artifacts/fairness-findings/<UTC date>-fairness.json` for any geometry, rotation or spawn mismatch (`rule`, `authority`, `finding`, `severity`, `packId`), plus a local ticket draft for human review.
 
 ## Negative fixture
@@ -55,12 +55,12 @@ Rotate one exported prop by 90 degrees in the client copy only and confirm the h
 
 - Converting position but not rotation or scale.
 - Hashing unsorted lists, so the same scene gives different hashes.
-- Reusing one file as both `clientExport` and `serverExport` (the check requires distinct export ids).
+- Reusing one file as both `sceneClient.artifact` and `sceneServer.artifact` (the check requires two distinct artifact files present in `pack.artifacts`).
 - Editor plugins (MCP bridges) that write straight into the scene: treat their output as untrusted until the parity hash passes.
 
 ## When to stop
 
-- The owner has not provided separate client and server exports for the build being graded: record `NOT_RUN` and leave `sceneParity.json` out.
+- The owner has not provided separate client and server exports for the build being graded: record `NOT_RUN` and leave `sceneClient.json` and `sceneServer.json` out.
 - The source editor's coordinate conventions (up axis, handedness, unit) are unknown: ask the owner before hashing.
 - A live production server is the only target: stop; never read from or write to live servers.
 

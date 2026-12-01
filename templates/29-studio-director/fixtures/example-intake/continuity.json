@@ -1,7 +1,11 @@
 {
-  "note": "Synthetic example continuity notes. Not a measurement of any game.",
+  "note": "Synthetic example continuity counts from fixtures/board.example.md (6 within-scene pairs, 4 checklist items). Not a measurement of any game.",
   "breaks": 0,
-  "measuredCases": 6,
-  "checklistItems": 4,
-  "checklistCompared": 4
+  "compared": [
+    "Explorer",
+    "Guide",
+    "Lantern",
+    "Gate Courtyard"
+  ],
+  "measuredCases": 6
 }

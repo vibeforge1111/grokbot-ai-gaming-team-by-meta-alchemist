@@ -1,5 +1,95 @@
 {
-  "note": "Synthetic reference storyboard capture list. Not a measurement of any game.",
+  "note": "Synthetic reference storyboard capture list covering all 11 rows of fixtures/board.example.md. Not a measurement of any game.",
+  "synthetic": true,
   "board": "fixtures/board.example.md",
-  "shots": ["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10"]
+  "shots": [
+    {
+      "id": "S01",
+      "beat": "B1",
+      "scene": "Scene 1",
+      "size": "Wide",
+      "seconds": 5,
+      "source": "capture:cap-001"
+    },
+    {
+      "id": "S02",
+      "beat": "B1",
+      "scene": "Scene 1",
+      "size": "Medium",
+      "seconds": 3,
+      "source": "capture:cap-002"
+    },
+    {
+      "id": "S03",
+      "beat": "B2",
+      "scene": "Scene 1",
+      "size": "Medium",
+      "seconds": 4,
+      "source": "capture:cap-003"
+    },
+    {
+      "id": "S04",
+      "beat": "B2",
+      "scene": "Scene 1",
+      "size": "Close",
+      "seconds": 4,
+      "source": "capture:cap-004"
+    },
+    {
+      "id": "S05",
+      "beat": "B3",
+      "scene": "Scene 2",
+      "size": "Wide",
+      "seconds": 5,
+      "source": "capture:cap-005"
+    },
+    {
+      "id": "S06",
+      "beat": "B3",
+      "scene": "Scene 2",
+      "size": "Medium",
+      "seconds": 4,
+      "source": "capture:cap-006"
+    },
+    {
+      "id": "S07",
+      "beat": "B4",
+      "scene": "Scene 3",
+      "size": "Wide",
+      "seconds": 6,
+      "source": "capture:cap-007"
+    },
+    {
+      "id": "S08",
+      "beat": "B4",
+      "scene": "Scene 3",
+      "size": "Close",
+      "seconds": 5,
+      "source": "capture:cap-008"
+    },
+    {
+      "id": "S09",
+      "beat": "B5",
+      "scene": "Scene 4",
+      "size": "Wide",
+      "seconds": 3,
+      "source": "still:title-wide-01.png"
+    },
+    {
+      "id": "S10",
+      "beat": "B5",
+      "scene": "Scene 4",
+      "size": "Close",
+      "seconds": 2,
+      "source": "still:title-close-01.png"
+    },
+    {
+      "id": "S11",
+      "beat": "Credits",
+      "scene": "Credits",
+      "size": "Card",
+      "seconds": 4,
+      "source": "still:credits-card-01.png"
+    }
+  ]
 }

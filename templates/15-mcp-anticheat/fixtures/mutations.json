@@ -309,7 +309,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.joins.duplicateJoinAccepted"
+    "metrics.joins.duplicateJoinsAttempted"
    ]
   },
   {
@@ -395,27 +395,35 @@
    ]
   },
   {
-   "id": "scene-parity#empty-sceneParity.clientDigests",
+   "id": "scene-parity#empty-sceneClient.digests",
    "line": "scene-parity",
    "expect": "U",
    "set": {
-    "metrics.sceneParity.clientDigests": []
+    "metrics.sceneClient.digests": []
    }
   },
   {
-   "id": "scene-parity#empty-sceneParity.serverDigests",
+   "id": "scene-parity#empty-sceneServer.digests",
    "line": "scene-parity",
    "expect": "U",
    "set": {
-    "metrics.sceneParity.serverDigests": []
+    "metrics.sceneServer.digests": []
    }
   },
   {
-   "id": "scene-parity#empty-sceneParity.measuredCases",
+   "id": "scene-parity#empty-sceneClient.measuredCases",
    "line": "scene-parity",
    "expect": "U",
    "set": {
-    "metrics.sceneParity.measuredCases": 0
+    "metrics.sceneClient.measuredCases": 0
+   }
+  },
+  {
+   "id": "scene-parity#empty-sceneServer.measuredCases",
+   "line": "scene-parity",
+   "expect": "U",
+   "set": {
+    "metrics.sceneServer.measuredCases": 0
    }
   },
   {
@@ -426,7 +434,7 @@
     "scene-parity"
    ],
    "set": {
-    "metrics.sceneParity.clientExport": "sample-sceneParity-server-export"
+    "metrics.sceneClient.artifact": "sample-sceneParity-server-export"
    }
   },
   {
@@ -437,7 +445,7 @@
     "scene-parity"
    ],
    "set": {
-    "metrics.sceneParity.serverDigests": [
+    "metrics.sceneServer.digests": [
      "8ec28aeb13830456a26ed939fd1a74fb21f1f07f0bc2bd4b2f4cddeaac8d1874",
      "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
      "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
@@ -450,7 +458,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.sceneParity.clientDigests"
+    "metrics.sceneClient.digests"
    ]
   },
   {
@@ -682,6 +690,22 @@
    "expect": 0,
    "set": {
     "receipts.authorityCases.0.rewardAfter": 2
+   },
+   "line": "server-authority:1"
+  },
+  {
+   "id": "authorityCases#wrong-scenario",
+   "expect": 1,
+   "set": {
+    "receipts.authorityCases.0.scenario": "other-scenario"
+   },
+   "line": "server-authority:1"
+  },
+  {
+   "id": "authorityCases#not-isolated",
+   "expect": 1,
+   "set": {
+    "receipts.authorityCases.0.isolated": false
    },
    "line": "server-authority:1"
   },
@@ -1079,6 +1103,32 @@
    "line": "parity:2"
   },
   {
+   "id": "assistDevices#wrong-expected-pct",
+   "expect": 1,
+   "set": {
+    "receipts.assistDevices.0.expectedPct": 25
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assistDevices#neg-strength",
+   "expect": 1,
+   "set": {
+    "receipts.assistDevices.1.strengthPct": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assistDevices#over-100-strength",
+   "expect": 1,
+   "set": {
+    "profile.cases.assistDevices.0.expectedPct": 100,
+    "receipts.assistDevices.0.expectedPct": 100,
+    "receipts.assistDevices.0.strengthPct": 102
+   },
+   "line": "parity:2"
+  },
+  {
    "id": "hiddenInfo#neg-sent",
    "expect": "U",
    "set": {
@@ -1143,6 +1193,42 @@
    "line": "exposure-and-abuse:2"
   },
   {
+   "id": "flood#below-msg-limit",
+   "expect": "U",
+   "set": {
+    "metrics.flood.submittedPerSecond": 40,
+    "metrics.flood.peakAcceptedPerSecond": 40
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#below-conn-limit",
+   "expect": "U",
+   "set": {
+    "metrics.flood.connectionsSubmittedPerSecond": 8,
+    "metrics.flood.connectionsAcceptedPerSecond": 8
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#accepted-gt-submitted-msgs",
+   "expect": "U",
+   "set": {
+    "metrics.flood.submittedPerSecond": 100,
+    "metrics.flood.peakAcceptedPerSecond": 120
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#accepted-gt-submitted-conns",
+   "expect": "U",
+   "set": {
+    "metrics.flood.connectionsSubmittedPerSecond": 20,
+    "metrics.flood.connectionsAcceptedPerSecond": 25
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
    "id": "flood#crash",
    "expect": 0,
    "set": {
@@ -1167,6 +1253,22 @@
    "line": "exposure-and-abuse:2"
   },
   {
+   "id": "joins#zero-dup-attempts",
+   "expect": "U",
+   "set": {
+    "metrics.joins.duplicateJoinsAttempted": 0
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#zero-reconnects",
+   "expect": "U",
+   "set": {
+    "metrics.joins.reconnectsTested": 0
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
    "id": "joins#neg-dup",
    "expect": "U",
    "set": {
@@ -1175,10 +1277,26 @@
    "line": "recovery-and-detection:1"
   },
   {
+   "id": "joins#dup-gt-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.joins.duplicateJoinAccepted": 6
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
    "id": "joins#neg-leaks",
    "expect": "U",
    "set": {
     "metrics.joins.reconnectStateLeaks": -1
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#leaks-gt-tested",
+   "expect": "U",
+   "set": {
+    "metrics.joins.reconnectStateLeaks": 6
    },
    "line": "recovery-and-detection:1"
   },
