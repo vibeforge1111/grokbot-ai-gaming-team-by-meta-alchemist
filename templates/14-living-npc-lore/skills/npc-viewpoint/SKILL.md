@@ -10,7 +10,7 @@ description: "Use when a character might know something it could not have observ
 
 Check that an NPC never says a fact it had no allowed way to know, and that what it asserts follows its own documented belief, rumor or lie, not the world's truth.
 
-Rubric lines this feeds: `viewpoint:1` (Unseen information stays private to the scene) and `viewpoint:2` (Character belief follows its source). A disclosed hidden fact is a release blocker: it sets the grade to 0.
+Rubric lines this feeds: `viewpoint:1` (Unseen information stays private to the scene) and `viewpoint:2` (Character belief follows its source). `viewpoint:1` is all or nothing: even one disclosed hidden fact drops `viewpoint:1` to level 0, drafts a ticket candidate, and fires the `hidden-fact-disclosed` release blocker so the grade is 0.
 
 ## Steps
 
@@ -39,7 +39,7 @@ Rubric lines this feeds: `viewpoint:1` (Unseen information stays private to the 
 ## Pitfalls
 
 - Counting only exact words. A gesture toward the hidden place or a menu option naming it is a disclosure too.
-- Testing a generated NPC once. Run each probe more than once and keep every case.
+- Testing a generated NPC only a handful of times. By the rule of three (`~3/n` at 95% confidence), 3 clean runs still allows a high leak rate; size your repeated runs (`profile.bands.minCases`) to the leak rate you can tolerate (for example 30 runs for ~10% or 60 for ~5%) and keep every case.
 - Treating a sanctioned lie as a canon error. Record the exception so `canon:1` reads it correctly.
 
 ## Stop conditions

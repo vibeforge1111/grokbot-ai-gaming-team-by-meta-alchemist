@@ -4,14 +4,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces. It works for hand-written dialogue trees and for generated (AI) dialogue.
 
-How many cases a line needs: every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
+How many cases a line needs: every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3 as a compact floor for hand-written cases. For generated (stochastic) dialogue, 3 clean runs does not prove a low leak rate: by the rule of three (an upper bound of roughly `3/n` at 95% confidence after `n` clean runs), 30 clean runs bounds the leak rate to about 10% and 60 clean runs to about 5%. Set `minCases` to match your leak-rate target.
 
 - **Pipeline stage:** Narrative prototyping and playtest.
 - **When:** When an NPC interaction, a memory rule or a canon revision changes.
 - **You provide:** A versioned canon excerpt, the role's knowledge and memory rules, seeded case traces, dialogue captures and independent readbacks of a held-out scenario; your game profile (`game-profile`) and an evidence pack (`evidence-pack`).
 - **You get:** A 100-point grade (`grade-record`), a local memory policy, a branching dialogue draft and a canon exception list (together, a `dialogue-draft`), a replay report and local ticket drafts (`ticket-draft`). Nothing is filed until you file it.
-- **Takes from:** The owner's versioned canon, the role's knowledge and memory rules, seeded harness traces and dialogue captures from the build, and held-out reader readbacks.
-- **Hands to:** Producer (12), which can use this grade record as a milestone gate; Bug Desk (18) for ticket drafts (a fact kept after reset, a hidden fact disclosed and an early reveal are P0 candidates); dialogue revision drafts (`dialogue-draft`) to the narrative lead, to Access, Input and Localization (21) for strings and captions, and to Audio Director (13) for voice and cue scripts; a canon diff and exception list to the owner. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Takes from:** The owner's versioned canon, the role's knowledge and memory rules, seeded harness traces and dialogue captures from the build, held-out reader readbacks, and optionally `access-report` from Access, Input and Localization (21).
+- **Hands to:** Producer (12), which can use this grade record as a milestone gate; Bug Desk (18) for ticket drafts (a fact kept after reset, a hidden fact disclosed and an early reveal are P0 candidates); dialogue revision drafts (`dialogue-draft`) to the narrative lead, to Access, Input and Localization (21) for strings and captions, and to Audio (13) for voice and cue scripts; a canon diff and exception list to the owner. See Team handoffs in [README.md](README.md#team-handoffs).
 
 New to terms such as canon, response key, reveal gate, seeded replay or held-out scenario? See [Words used here](README.md#words-used-here).
 
@@ -43,7 +43,9 @@ cd templates/14-living-npc-lore
 node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/build-pack.mjs --groups               # list the real-pack intake layout
+node engine/build-pack.mjs <intake> --out <dir>   # build a real pack with SHA-256 receipts
+node engine/lens.mjs <dir>/pack.json              # grade your build
 ```
 
 ## Skills
@@ -79,7 +81,7 @@ The artifact entries in `fixtures/good-pack.json` show every field. A pack you c
 - The canon revision, and which source wins when two disagree.
 - Each reveal gate: the event or state before which a fact must not be said. If there are no reveal gates, approve the `no-reveal-gates` rubric profile.
 - The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The bands (`floor`, `pass`, `target`) and required minimum cases per line (`minCases`).
+- The fact bands (`bands`: `floor`, `pass`, `target`), dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`) and required minimum cases per line (`bands.minCases`).
 
 ## Known limits
 
@@ -100,7 +102,7 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue without it. Start the report with "ASSUMPTION: no access-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue without it: draft dialogue without caption or text-size findings and start the report with "ASSUMPTION: no access-report available". |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -115,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
@@ -126,4 +128,4 @@ Shared memory:
 - Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 - Missing evidence grades U (unmeasured), never a made-up number. Worked examples are labelled synthetic.
 - Thresholds live in your game profile (`pack.profile`), never inside the engine.
-- Reviewers and testers stay anonymous: role labels and case ids only. Memory changes in the game stay behind a switch that is off by default.
+- Reviewers and testers stay anonymous: role labels and case ids only. Strip player names, handles, emails and personal free text from transcripts and captures before they enter the pack. Memory changes in the game stay behind a switch that is off by default.

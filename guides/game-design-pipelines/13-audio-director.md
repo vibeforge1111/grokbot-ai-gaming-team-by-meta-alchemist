@@ -1,10 +1,10 @@
-# Sound Effects & Adaptive Music Director in your pipeline
+# Sound Effects and Adaptive Music Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.
 
-The short name is Audio Director (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware: an engine mixer, FMOD or Wwise, a custom mixer, or Web Audio in a browser.
+The short name is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware: an engine mixer, FMOD or Wwise, a custom mixer, or Web Audio in a browser.
 
 Template folder: [templates/13-audio-director](../../templates/13-audio-director/). Install and prompts: [HOW-TO-USE.md](../../templates/13-audio-director/HOW-TO-USE.md), [PROMPTS.md](../../templates/13-audio-director/PROMPTS.md).
 
@@ -40,7 +40,7 @@ Template folder: [templates/13-audio-director](../../templates/13-audio-director
 - **Load and start** (20): Load cost and asset streaming; Audio start on first input
 - **Music and mix** (20): Music system; Mix and bus structure
 - **Loudness and voices** (20): Loudness and true-peak limiting; Active voice cap and stealing on the target device
-- **Space and variety** (20): Spatial direction identification; Same-cue repeat rate
+- **Space and variety** (20): Spatial direction identification; Same-cue repeat rate and sample variety
 - **Voice and lifecycle** (20): Spoken lines and captions; Lifecycle (mute, backgrounding, start rules, memory)
 
 A native build whose audio starts before input or a game without music, spoken lines or positional sound selects the matching profiles (`no-input-unlock`, `no-music`, `no-spoken-lines` or `no-spatial-audio`) with the owner's approval before scoring. Each N/A line drops to weight 0, its partner line takes the pillar's 20 points, and the verdict can reach PASS.

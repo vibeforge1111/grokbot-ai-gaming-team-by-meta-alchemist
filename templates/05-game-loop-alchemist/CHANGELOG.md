@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Separate `profile.replayBands` (`floor`, `pass`, `target`) for `replay:1` and `replay:2` (with tier-u ordering guards and negative fixtures) so owners can set realistic voluntary-replay targets without lowering comprehension bands.
+- Explicit `whenMissing` guidance for optional `feel-findings` and `cohort-report` in `template.json`.
+- Suggested starting values (labelled as suggestions the owner confirms or changes) and local-build `liveSha` guidance in `game-loop-alchemist-getting-started` and `README.md`.
+- Contract tests confirming that one forced continuation fails `agency:2` at level 0 with a ticket candidate and release blocker, and that `profile.replayBands` scores replay lines independently of `profile.bands`.
+
+### Changed
+
+- Rubric `gbf-05-game-loop-alchemist` updated to v2.2.0: `agency:2` is now all or nothing (tier zero on any `honored: false` row) so a single forced continuation drops the line to level 0 and drafts a ticket candidate alongside the `forced-continuation` release blocker; `replay:1` and `replay:2` read `profile.replayBands`; unreachable anchors on `agency:2` are labelled.
+
+### Fixed
+
+- `game-loop-alchemist-getting-started` now requires observed counts (`k` of `n` cases) in every report and makes the Node Wilson confidence interval command optional rather than mandatory for chat-only users, and directs portable installs to write all six files listed in `game-loop-alchemist-lens-engine`.
+- Aligned `HOW-TO-USE.md`, `game-loop-alchemist-getting-started`, `README.md` and the pipeline guide with `template.json` so `feel-findings` (01), `cohort-report` (27) and `Playtest (02)` are listed consistently.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

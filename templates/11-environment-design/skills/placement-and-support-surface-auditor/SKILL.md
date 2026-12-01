@@ -4,7 +4,7 @@ description: "Check that placed objects rest on the surface they belong on (floo
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -12,7 +12,7 @@ description: "Check that placed objects rest on the surface they belong on (floo
 
 # Inspect support surfaces
 
-Check that every placed object rests on the surface it belongs on, with no corner floating over an edge and no base sunk into the ground. A support surface is whatever an object should stand on: a floor, a tile, a shelf, a table top, terrain or a road. Your audit writes the `metrics.grounding` group (`objectsChecked`, `rejected` and the static report `artifact` id) for the engine's `grounding` growth check (compared against `profile.maxRejectedPlacements`), which reports beside the 100-point grade and generates a ticket candidate when rejected placements exceed the profile limit. Keep the annotated outlier overlay as supporting context for human review. For numeric foot and base gaps on single props, use `animation-and-weapon-clearance:2` in Prop & Rig Director (03).
+Check that every placed object rests on the surface it belongs on, with no corner floating over an edge and no base sunk into the ground. A support surface is whatever an object should stand on: a floor, a tile, a shelf, a table top, terrain or a road. Your audit writes the `metrics.grounding` group (`objectsChecked`, `rejected` and the static report `artifact` id) for the engine's `grounding` growth check (compared against `profile.maxRejectedPlacements`), which reports beside the 100-point grade and generates a ticket candidate when rejected placements exceed the profile limit. Keep the annotated outlier overlay as supporting context for human review. For numeric foot and base gaps on single props, use `animation-and-weapon-clearance:2` in Prop and Rig (03).
 
 ## 0. Ask first
 

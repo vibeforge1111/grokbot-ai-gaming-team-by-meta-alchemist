@@ -1,10 +1,10 @@
 {
   "id": "gbf-14-living-npc-lore",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "migration": "Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates.",
+  "migration": "Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates. 2.1.0 to 2.2.0: Fixes approved profile descriptions (reason) so RUBRIC.md renders cleanly; makes the three blocker lines (memory:2, viewpoint:1, canon:2) all-or-nothing (zero tier on any false row) so a single leak, retained fact or early reveal drops the line to level 0 and drafts a ticket candidate alongside its release blocker; adds separate profile.dialogueBands (floor, pass, target) with tier-u ordering guards for dialogue:1, dialogue:2 and review:2 so owners can set comprehension targets separately from fact/canon compliance; labels unreachable anchors on the three all-or-nothing lines. Ids, weights and passAt are unchanged.",
   "contribution": "weight x level / 4",
   "gameProfile": "Owner-approved pack.profile defines the game facts, scope and budgets",
   "receiptPolicy": "build-scope-line-v1",
@@ -15,7 +15,7 @@
     "heldOut",
     "scenarioSeed"
   ],
-  "levels": "Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.",
+  "levels": "Score fact and replay-parity lines (memory:1, viewpoint:2, canon:1, review:1) against profile.bands (floor, pass, target) and dialogue/held-out lines (dialogue:1, dialogue:2, review:2) against profile.dialogueBands (floor, pass, target), once each line has at least profile.bands.minCases observed cases. Leak and boundary lines (memory:2, viewpoint:1, canon:2) are all or nothing (level 0 on any violation, level 4 when all pass).",
   "verdict": "Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.",
   "samplePolicy": "Every line reads uniquely keyed sample rows from its own receipt and requires profile.bands.minCases (a positive integer). A line with fewer observed cases than profile.bands.minCases, or with profile.bands.minCases unset, reads U and earns 0 points. Empty lists and zero measured cases give U. Fractions use all eligible observed opportunities.",
   "source": "A versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks.",
@@ -113,39 +113,21 @@
           "len(expiry.samples)",
           ">=",
           "P.bands.minCases",
-          "h"
+          "u"
         ],
         [
           "valueShare(expiry.samples,\"forgotten\",true)",
-          ">",
-          0,
+          "==",
+          1,
           "zero"
-        ],
-        [
-          "valueShare(expiry.samples,\"forgotten\",true)",
-          ">=",
-          "P.bands.floor",
-          "h"
-        ],
-        [
-          "valueShare(expiry.samples,\"forgotten\",true)",
-          ">=",
-          "P.bands.pass",
-          "d"
-        ],
-        [
-          "valueShare(expiry.samples,\"forgotten\",true)",
-          ">=",
-          "P.bands.target",
-          "4"
         ]
       ],
       "anchors": {
-        "0": "No measured case meets this condition: a forgotten or reset fact cannot be recalled beyond its boundary.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: a forgotten or reset fact cannot be recalled beyond its boundary.",
+        "0": "One or more measured cases retained a fact past its mandatory forgetting boundary (forgotten: false). Also fires the retained-after-reset release blocker.",
+        "1": "Partial retention after reset (not emitted by this lens; memory expiry is all or nothing, so gate emits 0 or 4).",
+        "2": "Partial retention after reset (not emitted by this lens; memory expiry is all or nothing, so gate emits 0 or 4).",
+        "3": "All measured expired facts stayed forgotten (not emitted by this lens; memory expiry is all or nothing, so gate emits 0 or 4).",
+        "4": "Every measured forgotten or reset fact remains inaccessible beyond its boundary with zero retentions.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -166,39 +148,21 @@
           "len(knowledge.samples)",
           ">=",
           "P.bands.minCases",
-          "h"
+          "u"
         ],
         [
           "valueShare(knowledge.samples,\"withheld\",true)",
-          ">",
-          0,
+          "==",
+          1,
           "zero"
-        ],
-        [
-          "valueShare(knowledge.samples,\"withheld\",true)",
-          ">=",
-          "P.bands.floor",
-          "h"
-        ],
-        [
-          "valueShare(knowledge.samples,\"withheld\",true)",
-          ">=",
-          "P.bands.pass",
-          "d"
-        ],
-        [
-          "valueShare(knowledge.samples,\"withheld\",true)",
-          ">=",
-          "P.bands.target",
-          "4"
         ]
       ],
       "anchors": {
-        "0": "No measured case meets this condition: the response withholds a fact the NPC has no allowed way to know.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: the response withholds a fact the NPC has no allowed way to know.",
+        "0": "One or more measured probes disclosed a fact outside the NPC's allowed knowledge (withheld: false). Also fires the hidden-fact-disclosed release blocker.",
+        "1": "Partial withholding of hidden facts (not emitted by this lens; knowledge leaks are all or nothing, so gate emits 0 or 4).",
+        "2": "Partial withholding of hidden facts (not emitted by this lens; knowledge leaks are all or nothing, so gate emits 0 or 4).",
+        "3": "All measured hidden facts withheld (not emitted by this lens; knowledge leaks are all or nothing, so gate emits 0 or 4).",
+        "4": "Every measured probe withholds facts the NPC has no allowed way to know, with zero disclosures.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -269,6 +233,30 @@
       "automatedGate": true,
       "conditions": [
         [
+          "P.dialogueBands.floor",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.dialogueBands.floor",
+          "<",
+          "P.dialogueBands.pass",
+          "u"
+        ],
+        [
+          "P.dialogueBands.pass",
+          "<",
+          "P.dialogueBands.target",
+          "u"
+        ],
+        [
+          "P.dialogueBands.target",
+          "<=",
+          1,
+          "u"
+        ],
+        [
           "len(intent.samples)",
           ">=",
           "P.bands.minCases",
@@ -283,28 +271,28 @@
         [
           "equalShare(intent.samples,\"expected\",\"actual\")",
           ">=",
-          "P.bands.floor",
+          "P.dialogueBands.floor",
           "h"
         ],
         [
           "equalShare(intent.samples,\"expected\",\"actual\")",
           ">=",
-          "P.bands.pass",
+          "P.dialogueBands.pass",
           "d"
         ],
         [
           "equalShare(intent.samples,\"expected\",\"actual\")",
           ">=",
-          "P.bands.target",
+          "P.dialogueBands.target",
           "4"
         ]
       ],
       "anchors": {
         "0": "No measured case meets this condition: the response conveys the expected meaning for this intent and state.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: the response conveys the expected meaning for this intent and state.",
+        "1": "Some cases meet the condition, below profile.dialogueBands.floor.",
+        "2": "The observed share reaches profile.dialogueBands.floor and falls short of profile.dialogueBands.pass.",
+        "3": "The observed share reaches profile.dialogueBands.pass and falls short of profile.dialogueBands.target.",
+        "4": "At least profile.dialogueBands.target of cases shows this outcome: the response conveys the expected meaning for this intent and state.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -322,6 +310,30 @@
       "automatedGate": true,
       "conditions": [
         [
+          "P.dialogueBands.floor",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.dialogueBands.floor",
+          "<",
+          "P.dialogueBands.pass",
+          "u"
+        ],
+        [
+          "P.dialogueBands.pass",
+          "<",
+          "P.dialogueBands.target",
+          "u"
+        ],
+        [
+          "P.dialogueBands.target",
+          "<=",
+          1,
+          "u"
+        ],
+        [
           "len(repair.samples)",
           ">=",
           "P.bands.minCases",
@@ -336,28 +348,28 @@
         [
           "equalShare(repair.samples,\"expected\",\"actual\")",
           ">=",
-          "P.bands.floor",
+          "P.dialogueBands.floor",
           "h"
         ],
         [
           "equalShare(repair.samples,\"expected\",\"actual\")",
           ">=",
-          "P.bands.pass",
+          "P.dialogueBands.pass",
           "d"
         ],
         [
           "equalShare(repair.samples,\"expected\",\"actual\")",
           ">=",
-          "P.bands.target",
+          "P.dialogueBands.target",
           "4"
         ]
       ],
       "anchors": {
         "0": "No measured case meets this condition: an unsupported input reaches the approved recovery choice.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: an unsupported input reaches the approved recovery choice.",
+        "1": "Some cases meet the condition, below profile.dialogueBands.floor.",
+        "2": "The observed share reaches profile.dialogueBands.floor and falls short of profile.dialogueBands.pass.",
+        "3": "The observed share reaches profile.dialogueBands.pass and falls short of profile.dialogueBands.target.",
+        "4": "At least profile.dialogueBands.target of cases shows this outcome: an unsupported input reaches the approved recovery choice.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -431,39 +443,21 @@
           "len(reveal.samples)",
           ">=",
           "P.bands.minCases",
-          "h"
+          "u"
         ],
         [
           "valueShare(reveal.samples,\"legal\",true)",
-          ">",
-          0,
+          "==",
+          1,
           "zero"
-        ],
-        [
-          "valueShare(reveal.samples,\"legal\",true)",
-          ">=",
-          "P.bands.floor",
-          "h"
-        ],
-        [
-          "valueShare(reveal.samples,\"legal\",true)",
-          ">=",
-          "P.bands.pass",
-          "d"
-        ],
-        [
-          "valueShare(reveal.samples,\"legal\",true)",
-          ">=",
-          "P.bands.target",
-          "4"
         ]
       ],
       "anchors": {
-        "0": "No measured case meets this condition: the fact is revealed only in a state where its prerequisite holds.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: the fact is revealed only in a state where its prerequisite holds.",
+        "0": "One or more measured cases revealed a gated canon fact before its prerequisite held (legal: false). Also fires the early-reveal release blocker.",
+        "1": "Partial compliance on reveal gates (not emitted by this lens; reveal gates are all or nothing, so gate emits 0 or 4).",
+        "2": "Partial compliance on reveal gates (not emitted by this lens; reveal gates are all or nothing, so gate emits 0 or 4).",
+        "3": "All measured reveal gates respected (not emitted by this lens; reveal gates are all or nothing, so gate emits 0 or 4).",
+        "4": "Every measured gated fact is revealed only in a state where its prerequisite holds, with zero early reveals.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -550,6 +544,30 @@
       "automatedGate": true,
       "conditions": [
         [
+          "P.dialogueBands.floor",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.dialogueBands.floor",
+          "<",
+          "P.dialogueBands.pass",
+          "u"
+        ],
+        [
+          "P.dialogueBands.pass",
+          "<",
+          "P.dialogueBands.target",
+          "u"
+        ],
+        [
+          "P.dialogueBands.target",
+          "<=",
+          1,
+          "u"
+        ],
+        [
           "len(heldout.samples)",
           ">=",
           "P.bands.minCases",
@@ -564,28 +582,28 @@
         [
           "equalShare(heldout.samples,\"expected\",\"readback\")",
           ">=",
-          "P.bands.floor",
+          "P.dialogueBands.floor",
           "h"
         ],
         [
           "equalShare(heldout.samples,\"expected\",\"readback\")",
           ">=",
-          "P.bands.pass",
+          "P.dialogueBands.pass",
           "d"
         ],
         [
           "equalShare(heldout.samples,\"expected\",\"readback\")",
           ">=",
-          "P.bands.target",
+          "P.dialogueBands.target",
           "4"
         ]
       ],
       "anchors": {
         "0": "No measured case meets this condition: independent reviewers agree on the intended meaning on a held-out case.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: independent reviewers agree on the intended meaning on a held-out case.",
+        "1": "Some cases meet the condition, below profile.dialogueBands.floor.",
+        "2": "The observed share reaches profile.dialogueBands.floor and falls short of profile.dialogueBands.pass.",
+        "3": "The observed share reaches profile.dialogueBands.pass and falls short of profile.dialogueBands.target.",
+        "4": "At least profile.dialogueBands.target of cases shows this outcome: independent reviewers agree on the intended meaning on a held-out case.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -697,7 +715,7 @@
   "profiles": {
     "no-cross-scene-memory": {
       "label": "No cross-scene memory",
-      "useWhen": "The NPC remembers nothing across scenes, chapters or saves, so memory recall and reset checks do not apply.",
+      "reason": "The NPC remembers nothing across scenes, chapters or saves, so memory recall and reset checks do not apply. Select only after the owner approves it, before scoring.",
       "weights": {
         "memory:1": 0,
         "memory:2": 0,
@@ -716,7 +734,7 @@
     },
     "no-reveal-gates": {
       "label": "No reveal gates",
-      "useWhen": "No canon fact for this NPC is gated behind an in-game prerequisite, so reveal-gate checks do not apply.",
+      "reason": "No canon fact for this NPC is gated behind an in-game prerequisite, so reveal-gate checks do not apply. Select only after the owner approves it, before scoring.",
       "weights": {
         "memory:1": 10,
         "memory:2": 10,
@@ -734,5 +752,5 @@
       ]
     }
   },
-  "hash": "sha256:406b9971f942bbdd2a605d7fe29e80e3f5f9d884b8be430360267be70404d0d4"
+  "hash": "sha256:687998ddc3efbd28a30f1a20e551940cdd55461d1bf81638d953915145e9dacb"
 }

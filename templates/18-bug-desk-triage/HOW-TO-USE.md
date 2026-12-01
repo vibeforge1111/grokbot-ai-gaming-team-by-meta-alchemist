@@ -1,4 +1,4 @@
-# How to use: Playtest Bug Desk & Repro Triage Director
+# How to use: Playtest Bug Desk and Repro Triage Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -7,8 +7,8 @@ Turn playtest observations into reproducible local issue drafts, group duplicate
 - **Pipeline stage:** Playtest, Live
 - **When:** From the first outside playtest onward, every day.
 - **You provide:** Player reports, crash logs, reproduction evidence from playtests or CI, your tracker export.
-- **You get:** Local ticket drafts with severity and confidence, minimal repros, candidate duplicate groups and closure checks. Nothing is filed until you file it.
-- **Takes from:** Manual or CI playtests, accessibility reviews and service logs where applicable.
+- **You get:** Local ticket drafts with severity (S0 to S3) and confidence, minimal repros, candidate duplicate groups and closure checks. Nothing is filed until you file it.
+- **Takes from:** Read-only `tracker-export` from the owner, local `ticket-draft` files from other templates in the kit, `incident-report` from Live Service (22), `support-case-draft` from Support Desk (23), and manual or CI playtest captures.
 - **Hands to:** The owner, who reviews local drafts, sets priority and updates the tracker. Producer (12) reads the ticket drafts and the grade record. Economy (06), Trailer (10) and Patch Notes (20) read the list of fixes verified on the fixed build (`change-list`).
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
@@ -52,16 +52,16 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
-| [`bug-desk-triage-getting-started`](skills/bug-desk-triage-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Playtest Bug Desk & Repro Triage Director grade. | all (setup) |
+| [`bug-desk-triage-getting-started`](skills/bug-desk-triage-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Playtest Bug Desk and Repro Triage Director grade. | all (setup) |
 | [`duplicate-report-grouping`](skills/duplicate-report-grouping/SKILL.md) | Many crash reports, error logs, player reports or findings from other templates may describe the same bug. It proposes candidate groups for you to confirm and never merges different root causes on its own. | `correct-dedup:1`, `correct-dedup:2` |
 | [`minimal-repro-builder`](skills/minimal-repro-builder/SKILL.md) | A crash, desync or player report needs a replay that fails on the affected build, shrunk to the smallest input that still fails. Also checks that captures show real play and when a flaky bug may leave flaky status. | `reproducibility:1`, `reproducibility:2`, `evidence-completeness:1` |
-| [`severity-and-regression-bisect`](skills/severity-and-regression-bisect/SKILL.md) | You set severity and confidence, keep P0 to the scopes in your profile, send grading mistakes to the audit fix list, and bisect a working repro to the change that caused the bug. | `severity:1`, `severity:2` |
+| [`severity-and-regression-bisect`](skills/severity-and-regression-bisect/SKILL.md) | You set severity (S0 to S3) and confidence, keep P0 priority to the scopes in your profile, send grading mistakes to the audit fix list, and bisect a working repro to the change that caused the bug. | `severity:1`, `severity:2` |
 | [`issue-draft-and-fix-verification`](skills/issue-draft-and-fix-verification/SKILL.md) | You write a reproducible bug report as a local draft for any tracker, record which build players actually run, and check that a fix was verified on the right build by someone other than the fixer. | `closure-quality:1`, `closure-quality:2`, `evidence-completeness:2` |
-| [`bug-desk-triage-lens-engine`](skills/bug-desk-triage-lens-engine/SKILL.md) | Use when you need to grade a Playtest Bug Desk & Repro Triage Director evidence pack: write the engine files from this skill and run them. | all (grading) |
+| [`bug-desk-triage-lens-engine`](skills/bug-desk-triage-lens-engine/SKILL.md) | Use when you need to grade a Playtest Bug Desk and Repro Triage Director evidence pack: write the engine files from this skill and run them. | all (grading) |
 
 ## Rubric
 
-`gbf-18-bug-desk-triage` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-18-bug-desk-triage` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | In plain words |
 |---|---|---|---|---|
@@ -102,8 +102,8 @@ Before acting, look for these inputs:
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue: intake and closure receipts are NOT_RUN and their lines stay unmeasured; write "ASSUMPTION: no tracker-export available" in the report and ask the owner for a read-only export. |
 | `ticket-draft` (optional, ^1.0.0) | 01 Game Feel, 02 Playtest, 03 Prop and Rig, 04 Netcode, 05 Game Loop, 06 Economy, 07 Shader, 08 World and Biome, 09 HUD, 10 Trailer, 11 Environment, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 29 Studio, 30 Clipmaker, 00 Starter | `.grokbot-team/artifacts/ticket-draft/` | Continue: group only crash and player reports, and say cross-template grouping was not measured. |
-| `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it. Start the report with "ASSUMPTION: no incident-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it: triage playtest and tracker reports as usual, and note "ASSUMPTION: no incident-report available" in the report. |
+| `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it: triage playtest and tracker reports as usual, and note "ASSUMPTION: no support-case-draft available" in the report. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

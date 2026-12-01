@@ -4,7 +4,7 @@ description: "Change music with game states using stems (separate layers of one 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -55,7 +55,7 @@ Apply the cosine and sine of the scheduled angle to the two stem gains. For an i
 
 ## 3. Measure the transitions
 
-Record the trigger time, the scheduled time, the actual start and the gain change at the splice. Listen after pausing, resuming, changing output devices and switching state twice in quick succession, including a second change in the middle of a fade. Log each case as one `transitions` receipt row (the row of measured values for that case): `fromState`, `toState`, `interruption`, `scheduleErrorMs` and `gainJumpDb`, with the capture artifact id. This feeds `music-and-mix:1`.
+Record the trigger time, the scheduled time, the actual start, and the RMS level in dB just before and just after the splice (`gainBeforeDb`, `gainAfterDb`). Listen after pausing, resuming, changing output devices and switching state twice in quick succession, including a second change in the middle of a fade. Log each case as one `transitions` receipt row (the row of measured values for that case): `fromState`, `toState`, `interruption`, `scheduleErrorMs`, `gainBeforeDb` and `gainAfterDb`, with the capture artifact id. The engine derives the absolute gain jump `gainJumpDb = absdiff(gainBeforeDb, gainAfterDb)` so both sudden spikes and sudden drops are caught against `profile.maxGainJumpDb`. This feeds `music-and-mix:1`.
 
 If your game also ducks music under dialogue or key sound effects, test those triggers separately from state transitions and record `metrics.ducking` (`triggerCases`, `minDuckDbObserved` and the capture artifact id) against `profile.minDuckDb` for the optional `music-ducking` growth check. If your game has no ducking by design, leave `metrics.ducking` and `profile.minDuckDb` out.
 

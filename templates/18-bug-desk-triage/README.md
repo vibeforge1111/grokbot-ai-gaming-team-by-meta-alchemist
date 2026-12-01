@@ -1,10 +1,10 @@
-# Playtest Bug Desk & Repro Triage Director
+# Playtest Bug Desk and Repro Triage Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.
 
-Rubric: `gbf-18-bug-desk-triage` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-18-bug-desk-triage` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -61,8 +61,8 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
-- Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Range guards (for impossible values such as negative counts or more merged pairs than total pairs) return U instead of grading a malformed measurement. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
+- All ten rubric lines are computed from measured pack metrics, read-only export populations and case receipts (there are no judged lines). When missing or stale receipts leave a line U, any failure already proved by the pack metrics or complete rows stays visible in `findings` and gets a ticket candidate.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
 See `node engine/lens.mjs --meta` for the sample population required by each line. Scalar summaries without a listed population require a positive `measuredCases`. Missing or empty evidence earns U. Each computed line requires an artifact of its declared type.
@@ -75,16 +75,16 @@ For real packs, supply the producer receipt (a short record from your capture to
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `reproducibility:1` | High-priority reports replay | computed | `repro.highPriority`, `receipts.intakeReplay` | `countWhereNot(repro.highPriority,'replayed') == 0`, approved `intakeReplay` receipt cases pass |
-| `reproducibility:2` | Flaky status kept | computed | `flaky.reports` (`id`, `cleanRuns`, `fixedBelowCriterion`) | `countWhere(flaky.reports,'fixedBelowCriterion') == 0`, `minOf(flaky.reports,'cleanRuns') >= P.flakyRunsRequired` |
+| `reproducibility:1` | High-priority reports replay | computed | `repro.highPriority`, `receipts.intakeReplay`, `populations.intakeReplay` | `countWhereNot(repro.highPriority,'replayed') == 0`, approved `intakeReplay` receipt cases pass |
+| `reproducibility:2` | Flaky status kept | computed | `flaky.reports` (only flaky reports proposed to leave flaky status: `id`, `cleanRuns`, `fixedBelowCriterion`) | `countWhere(flaky.reports,'fixedBelowCriterion') == 0`, `minOf(flaky.reports,'cleanRuns') >= P.flakyRunsRequired` |
 | `evidence-completeness:1` | Captures show real play | computed | `captures.playFindingsWithActionCapture`, `captures.playFindings` | `captures.playFindingsWithActionCapture == captures.playFindings` |
-| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded is true`, approved `buildLag` receipt cases pass |
+| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.measuredCases`, `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded is true`, approved `buildLag` receipt cases pass |
 | `correct-dedup:1` | Dedup key and owner confirmation | computed | `dedup.distinctPairsKeptSeparate`, `dedup.distinctPairs`, `dedup.sameRootMerged`, `dedup.sameRoot` | `dedup.sameRootMerged == dedup.sameRoot`, `dedup.distinctPairsKeptSeparate == dedup.distinctPairs` |
-| `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` | `maxSimilarDistinct(dedup.pairs) == 0`, `countWhere(dedup.pairs,'autoMerged') == 0` |
+| `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` (with `dedup.artifactsByLine["correct-dedup:2"]` static artifact) | `maxSimilarDistinct(dedup.pairs) == 0`, `countWhere(dedup.pairs,'autoMerged') == 0` |
 | `severity:1` | Severity vs confidence | computed | `severity.tickets`, `severity.p0ScopesUsed` | `extra(severity.p0ScopesUsed,P.p0Scopes) == 0`, `countWhereNot(severity.tickets,'confidenceRecorded') == 0` |
 | `severity:2` | Review mistakes kept off the game bug list | computed | `routing.routedToAuditList`, `routing.auditDefects` | `routing.routedToAuditList == routing.auditDefects` |
-| `closure-quality:1` | Verifier is not the fixer | computed | `closure.closures`, `receipts.closureReview` | `countFieldsEq(closure.closures,'fixer','verifier') == 0`, `countWhereNot(closure.closures,'rawArtifacts') == 0`, approved `closureReview` receipt cases pass |
-| `closure-quality:2` | Artifact mismatch blocks closure | computed | `mismatch.mismatchClosuresAllowed` | `mismatch.mismatchClosuresAllowed == 0` |
+| `closure-quality:1` | Verifier is not the fixer | computed | `closure.closures`, `receipts.closureReview`, `populations.closureReview` | `countFieldsEq(closure.closures,'fixer','verifier') == 0`, `countWhereNot(closure.closures,'rawArtifacts') == 0`, approved `closureReview` receipt cases pass |
+| `closure-quality:2` | Artifact mismatch blocks closure | computed | `mismatch.measuredCases`, `mismatch.mismatchClosuresAllowed` | `mismatch.mismatchClosuresAllowed == 0` |
 
 ### Lines that may not apply
 
@@ -92,7 +92,7 @@ Two approved profiles live in `RUBRIC.json`. The owner approves any that fit bef
 
 | Profile | Use when | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
 |---|---|---|---|---|
-| `no-flaky-reports` | The reviewed intake export has zero flaky reports for this build | `reproducibility:2` | `reproducibility:1` | `flaky` |
+| `no-flaky-reports` | No flaky reports are proposed to leave flaky status on this build (zero flaky reports, or all stay open as flaky) | `reproducibility:2` | `reproducibility:1` | `flaky` |
 | `no-audit-defects` | The reviewed build has zero review or grading mistakes | `severity:2` | `severity:1` | `routing` |
 
 An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name active profiles next to the grade.
@@ -132,6 +132,7 @@ Then:
 - Export your tracker's tickets with fixer, verifier, severity, scope and confidence fields.
 - Set the number of clean repeated runs a flaky bug needs (`flakyRunsRequired`) and the P0 scopes (`p0Scopes`) in the profile.
 - Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- If your build has no live deployment yet, set `liveSha` to the local build or commit id you tested and add a note saying it was a local run. Static triage lines (`correct-dedup:2`, `severity:1`, `severity:2`) can run from tracker exports alone, while replay, action-capture and closure verification lines require a running build and stay U until captured.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

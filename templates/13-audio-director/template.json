@@ -3,9 +3,9 @@
   "kitVersion": 1,
   "id": "gbf-13-audio-director",
   "slug": "13-audio-director",
-  "name": "Sound Effects & Adaptive Music Director",
+  "name": "Sound Effects and Adaptive Music Director",
   "shortName": "Audio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.",
   "stage": "Polish",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-13-audio-director",
-    "version": "1.4.0",
-    "hash": "sha256:ee6db9d8c124b5becc5e5294e13dd05a01a36602a85d2604d706a68e34f18e7b"
+    "version": "1.5.0",
+    "hash": "sha256:ede9752a123220f553b8e97540ae90b4a2692c09053a63e9c128e0d276952fe6"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -90,7 +90,8 @@
     {
       "artifact": "dialogue-draft",
       "required": false,
-      "schema": "spec/artifacts/dialogue-draft.schema.json"
+      "schema": "spec/artifacts/dialogue-draft.schema.json",
+      "whenMissing": "Continue without it: ask the owner which spoken lines exist (or approve the no-spoken-lines profile), and write \"ASSUMPTION: no dialogue-draft available\" in the report."
     }
   ],
   "memory": {

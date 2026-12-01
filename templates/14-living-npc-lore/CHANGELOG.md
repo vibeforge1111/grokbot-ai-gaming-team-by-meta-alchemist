@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Separate `profile.dialogueBands` (`floor`, `pass`, `target`) with tier-`u` ordering guards for `dialogue:1`, `dialogue:2` and `review:2`, so owners can set realistic dialogue and held-out comprehension targets without relaxing fact or canon compliance on `profile.bands`.
+- Explicit player-text redaction rule across onboarding, dialogue repair, safety defaults and memory facts: strip player names, handles, emails and personal free text before transcripts or captures enter the pack.
+- Rule-of-three sample sizing guidance (`~3/n` at 95% confidence) for generated (stochastic) dialogue, replacing the suggestion that 3 clean runs proves a low leak rate.
+- Explicit `whenMissing` guidance on `access-report` in `template.json`, suggested starting values and local-build `liveSha` guidance in onboarding, and tests covering all-or-nothing leak scoring and `profile.dialogueBands` independence.
+
+### Changed
+
+- Rubric `gbf-14-living-npc-lore` updated to v2.2.0 (lens v2.2.0): `memory:2`, `viewpoint:1` and `canon:2` are now all-or-nothing (`valueShare == 1` on tier `zero`), so even one retained fact, disclosed hidden fact or early reveal drops its line to level 0 and drafts a ticket candidate alongside its release blocker; unreachable anchors (levels 1 to 3) on those three lines are labelled explicitly.
+- Standardized handoff names (`Audio (13)` and optional `access-report` from `Access (21)`) across `template.json`, `README.md`, `HOW-TO-USE.md`, skills and the pipeline guide.
+
+### Fixed
+
+- Renamed `useWhen` to `reason` on approved profiles in `RUBRIC.json` so `RUBRIC.md` prints each profile's real description instead of `undefined`.
+- Fixed the real-pack command sequence in `HOW-TO-USE.md` ("First grade in two minutes") to build via `engine/build-pack.mjs` instead of pointing at a raw JSON file.
+- Updated `living-npc-lore-getting-started` to list all six files from the lens-engine skill.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

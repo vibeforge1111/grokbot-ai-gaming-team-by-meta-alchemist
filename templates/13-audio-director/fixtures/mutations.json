@@ -32,7 +32,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.gesture.device"
+    "metrics.gesture.firstInputHandlerMs"
    ]
   },
   {
@@ -116,7 +116,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.voices.device"
+    "metrics.voices.peakVoices"
    ]
   },
   {
@@ -184,7 +184,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.lifecycle.resumeAfterBackground"
+    "metrics.lifecycle.leakedNodesAfterRepeatedSessions"
    ]
   },
   {
@@ -247,7 +247,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.micFallback.tested"
+    "metrics.micFallback.openTracksAfterStop"
    ]
   },
   {
@@ -292,7 +292,8 @@
       "toState": "browse",
       "interruption": true,
       "scheduleErrorMs": 9,
-      "gainJumpDb": 1.4
+      "gainBeforeDb": -15.5,
+      "gainAfterDb": -16.9
      }
     ]
    }
@@ -395,6 +396,42 @@
    }
   },
   {
+   "id": "load-and-start:1#neg-bytes",
+   "expect": "U",
+   "set": {
+    "metrics.load.coldBytes": -1
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#neg-bytes-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxColdAudioBytes": -1
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#neg-latency",
+   "expect": "U",
+   "set": {
+    "metrics.load.startLatencyMs": [
+     -5,
+     60,
+     80
+    ]
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#neg-latency-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxAudioStartMs": -1
+   },
+   "line": "load-and-start:1"
+  },
+  {
    "id": "load-and-start:1#cold-bytes",
    "expect": 0,
    "set": {
@@ -414,6 +451,26 @@
     ]
    },
    "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:2#neg-handler",
+   "expect": "U",
+   "set": {
+    "metrics.gesture.firstInputHandlerMs": [
+     -1,
+     12,
+     18
+    ]
+   },
+   "line": "load-and-start:2"
+  },
+  {
+   "id": "load-and-start:2#neg-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxFirstInputHandlerMs": -1
+   },
+   "line": "load-and-start:2"
   },
   {
    "id": "load-and-start:2#wrong-device",
@@ -437,6 +494,14 @@
    "line": "load-and-start:2"
   },
   {
+   "id": "music-and-mix:1#neg-jump-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxGainJumpDb": -1
+   },
+   "line": "music-and-mix:1"
+  },
+  {
    "id": "music-and-mix:1#missing-state",
    "expect": 2,
    "set": {
@@ -455,10 +520,18 @@
    "line": "music-and-mix:1"
   },
   {
-   "id": "transitions#gain-jump",
+   "id": "transitions#gain-jump-up",
    "expect": 1,
    "set": {
-    "receipts.transitions.1.gainJumpDb": 5.2
+    "receipts.transitions.1.gainAfterDb": -10
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#gain-drop",
+   "expect": 1,
+   "set": {
+    "receipts.transitions.1.gainAfterDb": -40
    },
    "line": "music-and-mix:1"
   },
@@ -473,6 +546,14 @@
     ]
    },
    "line": "music-and-mix:2"
+  },
+  {
+   "id": "loudness-and-voices:1#neg-tolerance",
+   "expect": "U",
+   "set": {
+    "profile.lufsTolerance": -1
+   },
+   "line": "loudness-and-voices:1"
   },
   {
    "id": "loudness-and-voices:1#true-peak",
@@ -505,6 +586,26 @@
     "receipts.mixedPeak.0.truePeakDb": 1
    },
    "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:2#neg-voices",
+   "expect": "U",
+   "set": {
+    "metrics.voices.peakVoices": [
+     -2,
+     18,
+     24
+    ]
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "loudness-and-voices:2#zero-cap",
+   "expect": "U",
+   "set": {
+    "profile.voiceCap": 0
+   },
+   "line": "loudness-and-voices:2"
   },
   {
    "id": "loudness-and-voices:2#wrong-device",
@@ -543,6 +644,46 @@
    "line": "loudness-and-voices:2"
   },
   {
+   "id": "voiceStress#essential-stolen",
+   "expect": 0,
+   "set": {
+    "receipts.voiceStress.0.essentialStolen": 1
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "space-and-variety:1#neg-correct",
+   "expect": "U",
+   "set": {
+    "metrics.spatial.directionCorrect": -0.5
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#correct-over-trials",
+   "expect": "U",
+   "set": {
+    "metrics.spatial.directionCorrect": 40.5
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#bound-zero",
+   "expect": "U",
+   "set": {
+    "profile.minSpatialDirectionLow": 0
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#bound-over-one",
+   "expect": "U",
+   "set": {
+    "profile.minSpatialDirectionLow": 1.2
+   },
+   "line": "space-and-variety:1"
+  },
+  {
    "id": "space-and-variety:1#low-direction",
    "expect": 0,
    "set": {
@@ -551,12 +692,68 @@
    "line": "space-and-variety:1"
   },
   {
+   "id": "space-and-variety:2#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.variety.sameCuePerSecondMax": -1
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#neg-rate-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxSameCuePerSecond": -1
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#zero-consec",
+   "expect": "U",
+   "set": {
+    "metrics.variety.maxIdenticalConsecutive": 0
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#zero-consec-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxIdenticalConsecutive": 0
+   },
+   "line": "space-and-variety:2"
+  },
+  {
    "id": "space-and-variety:2#cue-storm",
    "expect": 0,
    "set": {
     "metrics.variety.sameCuePerSecondMax": 14
    },
    "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#identical-repeat",
+   "expect": 2,
+   "set": {
+    "metrics.variety.maxIdenticalConsecutive": 3
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "voice-and-lifecycle:1#neg-matching",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedMatching": -1
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "voice-and-lifecycle:1#matching-over-spoken",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedMatching": 5
+   },
+   "line": "voice-and-lifecycle:1"
   },
   {
    "id": "voice-and-lifecycle:1#missing-caption",
@@ -581,6 +778,14 @@
     "receipts.captionEvents.0.offsetMs": 140
    },
    "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "voice-and-lifecycle:2#neg-leaks",
+   "expect": "U",
+   "set": {
+    "metrics.lifecycle.leakedNodesAfterRepeatedSessions": -1
+   },
+   "line": "voice-and-lifecycle:2"
   },
   {
    "id": "voice-and-lifecycle:2#no-resume",

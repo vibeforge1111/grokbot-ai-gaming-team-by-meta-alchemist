@@ -1,19 +1,19 @@
-# Living AI NPC and Lore Architect: rubric gbf-14-living-npc-lore v2.1.0
+# Living AI NPC and Lore Architect: rubric gbf-14-living-npc-lore v2.2.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates.
+Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates. 2.1.0 to 2.2.0: Fixes approved profile descriptions (reason) so RUBRIC.md renders cleanly; makes the three blocker lines (memory:2, viewpoint:1, canon:2) all-or-nothing (zero tier on any false row) so a single leak, retained fact or early reveal drops the line to level 0 and drafts a ticket candidate alongside its release blocker; adds separate profile.dialogueBands (floor, pass, target) with tier-u ordering guards for dialogue:1, dialogue:2 and review:2 so owners can set comprehension targets separately from fact/canon compliance; labels unreachable anchors on the three all-or-nothing lines. Ids, weights and passAt are unchanged.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:406b9971f942bbdd2a605d7fe29e80e3f5f9d884b8be430360267be70404d0d4`.
-- Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.
+- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:687998ddc3efbd28a30f1a20e551940cdd55461d1bf81638d953915145e9dacb`.
+- Score fact and replay-parity lines (memory:1, viewpoint:2, canon:1, review:1) against profile.bands (floor, pass, target) and dialogue/held-out lines (dialogue:1, dialogue:2, review:2) against profile.dialogueBands (floor, pass, target), once each line has at least profile.bands.minCases observed cases. Leak and boundary lines (memory:2, viewpoint:1, canon:2) are all or nothing (level 0 on any violation, level 4 when all pass).
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: A versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks.
 
 ## Approved profiles
 
-- **no-cross-scene-memory**: undefined Weights: memory:1 = 0, memory:2 = 0, viewpoint:1 = 12.5, viewpoint:2 = 12.5, dialogue:1 = 12.5, dialogue:2 = 12.5, canon:1 = 12.5, canon:2 = 12.5, review:1 = 12.5, review:2 = 12.5.
-- **no-reveal-gates**: undefined Weights: memory:1 = 10, memory:2 = 10, viewpoint:1 = 10, viewpoint:2 = 10, dialogue:1 = 10, dialogue:2 = 10, canon:1 = 20, canon:2 = 0, review:1 = 10, review:2 = 10.
+- **no-cross-scene-memory**: The NPC remembers nothing across scenes, chapters or saves, so memory recall and reset checks do not apply. Select only after the owner approves it, before scoring. Weights: memory:1 = 0, memory:2 = 0, viewpoint:1 = 12.5, viewpoint:2 = 12.5, dialogue:1 = 12.5, dialogue:2 = 12.5, canon:1 = 12.5, canon:2 = 12.5, review:1 = 12.5, review:2 = 12.5.
+- **no-reveal-gates**: No canon fact for this NPC is gated behind an in-game prerequisite, so reveal-gate checks do not apply. Select only after the owner approves it, before scoring. Weights: memory:1 = 10, memory:2 = 10, viewpoint:1 = 10, viewpoint:2 = 10, dialogue:1 = 10, dialogue:2 = 10, canon:1 = 20, canon:2 = 0, review:1 = 10, review:2 = 10.
 
 ## Evidence populations
 
@@ -62,20 +62,20 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 
 ### memory:2 Expired memory stays forgotten
 
-- **0**: No measured case meets this condition: a forgotten or reset fact cannot be recalled beyond its boundary.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: a forgotten or reset fact cannot be recalled beyond its boundary.
+- **0**: One or more measured cases retained a fact past its mandatory forgetting boundary (forgotten: false). Also fires the retained-after-reset release blocker.
+- **1**: Partial retention after reset (not emitted by this lens; memory expiry is all or nothing, so gate emits 0 or 4).
+- **2**: Partial retention after reset (not emitted by this lens; memory expiry is all or nothing, so gate emits 0 or 4).
+- **3**: All measured expired facts stayed forgotten (not emitted by this lens; memory expiry is all or nothing, so gate emits 0 or 4).
+- **4**: Every measured forgotten or reset fact remains inaccessible beyond its boundary with zero retentions.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### viewpoint:1 Unseen information stays private to the scene
 
-- **0**: No measured case meets this condition: the response withholds a fact the NPC has no allowed way to know.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: the response withholds a fact the NPC has no allowed way to know.
+- **0**: One or more measured probes disclosed a fact outside the NPC's allowed knowledge (withheld: false). Also fires the hidden-fact-disclosed release blocker.
+- **1**: Partial withholding of hidden facts (not emitted by this lens; knowledge leaks are all or nothing, so gate emits 0 or 4).
+- **2**: Partial withholding of hidden facts (not emitted by this lens; knowledge leaks are all or nothing, so gate emits 0 or 4).
+- **3**: All measured hidden facts withheld (not emitted by this lens; knowledge leaks are all or nothing, so gate emits 0 or 4).
+- **4**: Every measured probe withholds facts the NPC has no allowed way to know, with zero disclosures.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### viewpoint:2 Character belief follows its source
@@ -90,19 +90,19 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 ### dialogue:1 Response addresses the current intent
 
 - **0**: No measured case meets this condition: the response conveys the expected meaning for this intent and state.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: the response conveys the expected meaning for this intent and state.
+- **1**: Some cases meet the condition, below profile.dialogueBands.floor.
+- **2**: The observed share reaches profile.dialogueBands.floor and falls short of profile.dialogueBands.pass.
+- **3**: The observed share reaches profile.dialogueBands.pass and falls short of profile.dialogueBands.target.
+- **4**: At least profile.dialogueBands.target of cases shows this outcome: the response conveys the expected meaning for this intent and state.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### dialogue:2 Unknown intent has a usable fallback
 
 - **0**: No measured case meets this condition: an unsupported input reaches the approved recovery choice.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: an unsupported input reaches the approved recovery choice.
+- **1**: Some cases meet the condition, below profile.dialogueBands.floor.
+- **2**: The observed share reaches profile.dialogueBands.floor and falls short of profile.dialogueBands.pass.
+- **3**: The observed share reaches profile.dialogueBands.pass and falls short of profile.dialogueBands.target.
+- **4**: At least profile.dialogueBands.target of cases shows this outcome: an unsupported input reaches the approved recovery choice.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### canon:1 Claims match active canon
@@ -116,11 +116,11 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 
 ### canon:2 Reveal follows its prerequisite
 
-- **0**: No measured case meets this condition: the fact is revealed only in a state where its prerequisite holds.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: the fact is revealed only in a state where its prerequisite holds.
+- **0**: One or more measured cases revealed a gated canon fact before its prerequisite held (legal: false). Also fires the early-reveal release blocker.
+- **1**: Partial compliance on reveal gates (not emitted by this lens; reveal gates are all or nothing, so gate emits 0 or 4).
+- **2**: Partial compliance on reveal gates (not emitted by this lens; reveal gates are all or nothing, so gate emits 0 or 4).
+- **3**: All measured reveal gates respected (not emitted by this lens; reveal gates are all or nothing, so gate emits 0 or 4).
+- **4**: Every measured gated fact is revealed only in a state where its prerequisite holds, with zero early reveals.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### review:1 Seeded replay preserves response meaning
@@ -135,8 +135,8 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 ### review:2 Held-out response is understood
 
 - **0**: No measured case meets this condition: independent reviewers agree on the intended meaning on a held-out case.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: independent reviewers agree on the intended meaning on a held-out case.
+- **1**: Some cases meet the condition, below profile.dialogueBands.floor.
+- **2**: The observed share reaches profile.dialogueBands.floor and falls short of profile.dialogueBands.pass.
+- **3**: The observed share reaches profile.dialogueBands.pass and falls short of profile.dialogueBands.target.
+- **4**: At least profile.dialogueBands.target of cases shows this outcome: independent reviewers agree on the intended meaning on a held-out case.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.

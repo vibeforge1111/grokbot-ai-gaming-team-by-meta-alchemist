@@ -1,10 +1,29 @@
 # Changelog
 
-All notable changes to Playtest Bug Desk & Repro Triage Director (`gbf-18-bug-desk-triage`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Playtest Bug Desk and Repro Triage Director (`gbf-18-bug-desk-triage`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Tier-u range guards across computed lines and growth checks, with matching negative fixtures expecting `U`.
+- Explicit documentation of `populations.json` (`intakeReplay` and `closureReview` read-only export records and their four fields), `mismatch.measuredCases`, `liveBehind.measuredCases`, and `dedup` `trace + static` artifact wiring in `README.md`, `bug-desk-triage-getting-started` and `issue-draft-and-fix-verification`.
+- Suggested starting values (labelled as suggestions the owner confirms or changes) and local-build `liveSha` guidance in `bug-desk-triage-getting-started` and `README.md`.
+- Explicit `whenMissing` guidance for optional `incident-report` and `support-case-draft` in `template.json`.
+
+### Changed
+
+- Rubric `gbf-18-bug-desk-triage` updated to v1.5.0: scoped `flaky.reports` on `reproducibility:2` strictly to flaky reports proposed to leave flaky status so open flaky reports with fewer clean runs are not penalised; dropped missing raw verification artifacts (`rawArtifacts: false`) and failed `closureReview` replays (`passed: false`) on `closure-quality:1` to level 0 while keeping self-verification (`verifier == fixer`) at level 1 so both anchors 0 and 1 are reachable; separated severity (`S0` to `S3`) from P0 priority scoping in `severity:1`, skills and `good-pack.json`; labelled every anchor that a computed lens cannot emit; regenerated Pixel Pantry template 18 packs and grades.
+- Standardised the template name to "Playtest Bug Desk and Repro Triage Director" across docs and metadata, and listed all real team inputs (`tracker-export`, `ticket-draft`, `incident-report`, `support-case-draft`) in `template.json` `handoffs.takesFrom` and `HOW-TO-USE.md`.
+
+### Fixed
+
+- `bug-desk-triage-getting-started` now directs portable installs to write all six files listed in `bug-desk-triage-lens-engine`, and tells reports to surface measured findings on a U line when receipts are incomplete.
+- Removed judged-line boilerplate from `README.md`, `MEMORY.md` and `PROMPTS.md` since all ten rubric lines are computed, and documented the zero-tier cap and range guards in `README.md`.
 
 ## [1.1.0] - 2026-12-01
 

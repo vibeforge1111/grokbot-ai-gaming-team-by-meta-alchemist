@@ -10,8 +10,8 @@ Set `profile.bands.minCases` before grading. Every line requires `minCases`: a l
 - **When:** After you change the opening, a repeating decision, a retry or setback, or the invitation to play again. Grade a fresh cohort each time.
 - **You provide:** Timestamped first-session traces, anonymous playtest observations, and return opportunities from an observation window that has closed; your game profile (`game-profile`) and an evidence pack (`evidence-pack`).
 - **You get:** A 100-point loop grade (`grade-record`), a local loop map, a pacing diagnosis and an experiment card for the designer and the playtest lead (together, a `loop-report`), and local ticket drafts (`ticket-draft`). Nothing is filed until you file it.
-- **Takes from:** Playtest traces and captures (the evidence pack) from your playtest team, a CI run or a manual capture; the owner's game profile.
-- **Hands to:** Producer (12), which can use this grade record as a milestone gate; Bug Desk (18) for ticket drafts (a forced continuation after a stop request is a P0 candidate); the designer and playtest lead for the loop map, pacing diagnosis and experiment card; through `loop-report`, Game Feel (01) and HUD Designer (09) for cue changes and Economy Director (06) for reward or replay changes; Audio Director (13) for sound cue changes, as a ticket draft. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Takes from:** Playtest traces and captures (the evidence pack) from your playtest team, a CI run or a manual capture; the owner's game profile; optionally `feel-findings` from Game Feel (01) and `cohort-report` from Retention (27).
+- **Hands to:** Producer (12), which can use this grade record as a milestone gate; Bug Desk (18) for ticket drafts (a forced continuation after a stop request is a P0 candidate); the designer and playtest lead for the loop map, pacing diagnosis and experiment card; through `loop-report`, Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09); Audio (13) for sound cue changes, as a ticket draft. See Team handoffs in [README.md](README.md#team-handoffs).
 
 New to terms such as evidence pack, receipt, cohort, bands or U? See [Words used here](README.md#words-used-here).
 
@@ -81,7 +81,7 @@ The artifact entries in `fixtures/good-pack.json` show every field. A pack you c
 - Where the player may stop, and what must happen when they do.
 - Who is in the cohort, and when the observation window for a return closes.
 - The coding keys observers use for goals, consequences and reasons to play again.
-- The bands (`floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
+- The loop bands (`bands`: `floor`, `pass`, `target`), the replay bands (`replayBands`: `floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
 - Whether the approved profiles `no-setback` (`pacing:2` N/A) or `chart-driven-pacing` (`pacing:1` N/A) apply before scoring.
 
 ## Known limits
@@ -101,8 +101,8 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue without it. Start the report with "ASSUMPTION: no feel-findings available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it. Start the report with "ASSUMPTION: no cohort-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue without it, write "ASSUMPTION: no feel-findings available" in the report, and review feedback cues from your own playtest captures. |
+| `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it, write "ASSUMPTION: no cohort-report available" in the report, and use your own closed-window replay rows. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

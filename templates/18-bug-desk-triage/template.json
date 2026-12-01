@@ -3,9 +3,9 @@
   "kitVersion": 1,
   "id": "gbf-18-bug-desk-triage",
   "slug": "18-bug-desk-triage",
-  "name": "Playtest Bug Desk & Repro Triage Director",
+  "name": "Playtest Bug Desk and Repro Triage Director",
   "shortName": "Bug Desk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.",
   "stage": "Playtest, Live",
@@ -30,15 +30,15 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-18-bug-desk-triage",
-    "version": "1.4.0",
-    "hash": "sha256:178d06d6670913d916a71e3c2d7edf6e8b5e9882b0e1df3aa278e18d6d4e8281"
+    "version": "1.5.0",
+    "hash": "sha256:a700eb683f0957b2565404e9666cef20e3d65b0bf5e232f56c560261d43f61d8"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "Manual or CI playtests, accessibility reviews and service logs where applicable.",
+    "takesFrom": "Read-only tracker-export from the owner, local ticket-draft files from other templates in the kit, incident-report from Live Service (22), support-case-draft from Support Desk (23), and manual or CI playtest captures.",
     "handsTo": "The owner, who reviews local drafts, sets priority and updates the tracker. Producer (12) reads the ticket drafts and the grade record. Economy (06), Trailer (10) and Patch Notes (20) read the list of fixes verified on the fixed build."
   },
   "teamSpec": "1.0.0",
@@ -99,12 +99,14 @@
     {
       "artifact": "incident-report",
       "required": false,
-      "schema": "spec/artifacts/incident-report.schema.json"
+      "schema": "spec/artifacts/incident-report.schema.json",
+      "whenMissing": "Continue without it: triage playtest and tracker reports as usual, and note \"ASSUMPTION: no incident-report available\" in the report."
     },
     {
       "artifact": "support-case-draft",
       "required": false,
-      "schema": "spec/artifacts/support-case-draft.schema.json"
+      "schema": "spec/artifacts/support-case-draft.schema.json",
+      "whenMissing": "Continue without it: triage playtest and tracker reports as usual, and note \"ASSUMPTION: no support-case-draft available\" in the report."
     }
   ],
   "memory": {

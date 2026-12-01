@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
+### Added
+
+- Landmark route visibility check on `visual-navigation:1` (`decisionPointsChecked`, `decisionPointsWithVisibleLandmark` against `profile.minLandmarkRouteVisibility`), plus an explicit pixel-size measurement rule in the set-dressing and getting-started skills.
+- Tier-u range guards across all computed lines and the `grounding` growth check, with matching negative fixtures expecting `U`.
+- Suggested starting values (labelled as suggestions the owner confirms or changes), `allowedMaterials` and `maxGap` onboarding keys, and local-build `liveSha` guidance in `environment-design-getting-started`.
+- Explicit `whenMissing` guidance for optional `hud-capture-set` in `template.json`.
+
+### Changed
+
+- Rubric `gbf-11-environment-design` updated to v1.4.0: replaced the dead `occlusionProbe.probesRun > 0` condition on `camera-occlusion:1` with `occlusionProbe.failedProbes == 0` (zero tier), added `locationOverlays.statesObserved` and `landmarks.decisionPointsChecked` to `sampleFields`, and labelled every anchor that a computed lens cannot emit.
+- Updated `fixtures/good-pack.json` sightline cases to use a player-height `player-follow` camera instead of `overview`.
+
+### Fixed
+
+- `environment-design-getting-started` now directs portable installs to write all six files listed in `environment-design-lens-engine`.
+- `environment-set-dressing-and-grounding-director` now points fixed-screen and board games to the `fixed-board` profile instead of leaving route lines U.
+- `README.md` now documents the zero-tier cap and range guards alongside hard, normal and level-4-only caps.
+- Standardised references to Prop and Rig (03) in `HOW-TO-USE.md` and `placement-and-support-surface-auditor`.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added

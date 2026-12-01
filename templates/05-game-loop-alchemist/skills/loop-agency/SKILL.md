@@ -10,7 +10,7 @@ description: "Use when verifying that a different choice leads somewhere differe
 
 Check two things: a different choice from the same starting state leads to a different, intended next beat; and a player who asks to stop at the agreed stop point is not pulled into another cycle.
 
-Rubric lines this feeds: `agency:1` (A choice changes the next beat) and `agency:2` (An explicit stop is honored). A tester forced into another cycle after asking to stop is a release blocker: it sets the grade to 0.
+Rubric lines this feeds: `agency:1` (A choice changes the next beat) and `agency:2` (An explicit stop is honored). Stopping freely is all or nothing: even one witnessed forced continuation (`honored: false`) drops `agency:2` to level 0, drafts a ticket candidate and fires the `forced-continuation` release blocker (verdict BLOCKED, grade 0).
 
 ## Steps
 

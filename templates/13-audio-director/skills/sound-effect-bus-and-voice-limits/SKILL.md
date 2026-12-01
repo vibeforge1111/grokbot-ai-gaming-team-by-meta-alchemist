@@ -4,7 +4,7 @@ description: "Route recorded or generated sound effects through a mixer bus in y
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -39,7 +39,7 @@ Name each cue after what happened in the game, not after the sound file. Keep pr
 | Turn-based strategy | Unit selected, move confirmed, turn starts |
 | 3D arena game | Footstep, ability ready, hit, low health |
 
-Load or cache cues that play often before they are needed. Set a retrigger limit per cue and a concurrent-voice limit per bus from profiling, and write both in the game profile (`voiceCap`, `maxSameCuePerSecond`).
+Load or cache cues that play often before they are needed. Set a retrigger limit per cue, a back-to-back identical sample cap and a concurrent-voice limit per bus from profiling, and write them in the game profile (`voiceCap`, `maxSameCuePerSecond`, `maxIdenticalConsecutive`).
 
 ## 3. Protect the cues that matter
 
@@ -47,42 +47,50 @@ Mark the cues a player must hear (a turn starting, an invalid move, low health) 
 
 ## 4. Measure on the target device
 
-Trigger a dense burst of cues beyond the cap and record:
+Trigger a dense burst of cues beyond the cap while essential gameplay cues are playing and record:
 
-- peak active voices and which voice was stolen (`voices.peakVoices` and the `voiceStress` receipt rows, for `loudness-and-voices:2`),
-- loudness and true peak of the mixed output with the shipping meter, saved with the meter settings (the `mixedPeak` rows, for `loudness-and-voices:1`),
-- the most times one cue played in a second (`variety.sameCuePerSecondMax`, for `space-and-variety:2`),
-- mute, pause, focus loss, resume and teardown, and how many voices or nodes are left after stopping (`lifecycle`, for `voice-and-lifecycle:2`).
+- peak active voices, stolen non-essential voices and essential cues stolen (`voices.peakVoices` and the `voiceStress` receipt rows with `essentialStolen == 0`, for `loudness-and-voices:2`),
+- loudness and true peak of the mixed output with the shipping meter, saved with the meter settings (`loudness.measuredCases`, `loudness.freshRecording`, `loudness.integratedLufs`, `loudness.truePeakDb` and the `mixedPeak` rows, for `loudness-and-voices:1`),
+- the most times one cue played in a second and the longest run of back-to-back identical samples (`variety.measuredCases`, `variety.sameCuePerSecondMax`, `variety.maxIdenticalConsecutive`, for `space-and-variety:2`),
+- mute, pause, focus loss, resume and teardown, and how many voices or nodes are left after stopping (`lifecycle.measuredCases` and the `lifecycle` flags and leak count, for `voice-and-lifecycle:2`).
 
 ## 5. Browser adapter example (Web Audio)
 
-Browsers start audio only after a player gesture such as a tap or a key press. Resume the audio context from that gesture, cache each generated buffer at its source sample rate, connect the bus to the project's output chain, and stop the bus on mute, focus loss or teardown. This example steals the oldest voice first; give essential cues a protected priority if your project needs one.
+Browsers start audio only after a player gesture such as a tap or a key press. Resume the audio context from that gesture, cache each generated buffer at its source sample rate, connect the bus to the project's output chain, and stop the bus on mute, focus loss or teardown. This example protects essential cues: when the cap is reached it steals the oldest non-essential voice first, and never steals an essential voice.
 
 ```js
 function createVoiceBus(context, mixer, cap) {
   if (!Number.isSafeInteger(cap) || cap < 1) throw new RangeError("positive voice cap required");
-  const voices = new Map();
+  const voices = new Map(); // source -> { gain, essential }
   function release(source, stop) {
-    const gain = voices.get(source);
-    if (!gain) return;
+    const entry = voices.get(source);
+    if (!entry) return;
     voices.delete(source);
     source.onended = null;
     source.disconnect();
-    gain.disconnect();
+    entry.gain.disconnect();
     if (stop) source.stop();
+  }
+  function oldestNonEssential() {
+    for (const [source, entry] of voices) if (!entry.essential) return source;
+    return null;
   }
   return {
     unlock: () => context.resume(),
-    play(buffer, volume) {
+    play(buffer, volume, { essential = false } = {}) {
       if (context.state !== "running") return false;
-      if (voices.size === cap) release(voices.keys().next().value, true);
+      if (voices.size === cap) {
+        const victim = oldestNonEssential();
+        if (!victim) return false; // Never steal an essential voice.
+        release(victim, true);
+      }
       const source = context.createBufferSource();
       const gain = context.createGain();
       source.buffer = buffer;
       gain.gain.value = volume;
       source.connect(gain);
       gain.connect(mixer);
-      voices.set(source, gain);
+      voices.set(source, { gain, essential });
       source.onended = () => release(source, false);
       try { source.start(); }
       catch (error) { release(source, false); throw error; }

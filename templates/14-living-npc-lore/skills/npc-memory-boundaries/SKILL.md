@@ -10,7 +10,7 @@ description: "Use when an NPC must remember a witnessed event, or forget it at a
 
 Decide what an NPC may remember and when it must forget, then prove both with traces: a permitted event is recalled later, and after the reset point the same fact is gone.
 
-Rubric lines this feeds: `memory:1` (Permitted memory recalled) and `memory:2` (Expired memory stays forgotten). A fact still available after a mandatory reset is a release blocker: it sets the grade to 0.
+Rubric lines this feeds: `memory:1` (Permitted memory recalled) and `memory:2` (Expired memory stays forgotten). `memory:2` is all or nothing: even one fact still available after a mandatory reset drops `memory:2` to level 0, drafts a ticket candidate, and fires the `retained-after-reset` release blocker so the grade is 0.
 
 ## Steps
 

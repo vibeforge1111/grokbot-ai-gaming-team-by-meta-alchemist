@@ -10,7 +10,7 @@ A *core loop* is the short cycle a player repeats: act, see what changed, choose
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-05-game-loop-alchemist` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-05-game-loop-alchemist` v2.2.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -64,7 +64,7 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Case:** one observed opportunity, for example one tester's opening, one decision beat or one invitation to play again. Each case has an anonymous `caseId`.
 - **Sample group and rows:** each rubric line reads one group under `metrics`, for example `metrics.goal.samples`. Each row in `samples` is one case.
 - **Receipt:** the entry in `pack.artifacts` that says where a group's rows came from: the rubric line, both build ids, the profile scope, the cohort context and the source file. Each group names its receipt in `artifact`.
-- **Bands:** three shares of cases between 0 and 1 that you choose: `floor`, `pass` and `target`. The engine compares the share of cases that met a line's condition with them.
+- **Bands:** three shares of cases between 0 and 1 that you choose: `floor`, `pass` and `target`. `profile.bands` sets them for opening, consequence, pacing and choice (plus `minCases`, the fewest cases a line needs), and `profile.replayBands` sets separate shares for `replay:1` and `replay:2` so voluntary replay can use its own realistic targets.
 - **Cohort and observation window:** who is eligible (for example first-session testers) and the period in which a return to play counts. A window is *closed* once it has ended; replay is only counted in a closed window.
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players actually run.
 - **U (UNMEASURED) and NOT_RUN:** U means no usable evidence yet; it earns 0 points and is not a defect. NOT_RUN means a planned capture or run did not happen.
@@ -72,17 +72,19 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 
 ## How the engine decides a level
 
-For each line the engine takes the rows in its sample group, checks each row against the line's condition and divides the cases that met it by all observed cases. Then:
+For the banded lines (`opening:1` through `agency:1` using `profile.bands`, and `replay:1` and `replay:2` using `profile.replayBands`), the engine checks each row against the line's condition and divides the cases that met it by all observed cases. Then:
 
 - 0 when no case met the condition;
-- 1 when some did, below `bands.floor`;
-- 2 at or above the floor, below `bands.pass`;
-- 3 at or above the pass share, below `bands.target`;
-- 4 at or above the target.
+- 1 when some did, below `floor`;
+- 2 at or above `floor`, below `pass`;
+- 3 at or above `pass`, below `target`;
+- 4 at or above `target`.
 
-Example (illustrative bands 0.5, 0.75 and 1): 3 of 4 cases meeting the condition is a share of 0.75, level 3.
+Stopping freely (`agency:2`) is all or nothing: 4 when every measured explicit stop request is honored, and 0 (plus a ticket candidate and the `forced-continuation` release blocker) if even one stop request forced another cycle.
 
-A line is U when its receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, or a profile value the line needs is missing. A measured failure stays in the share. Any confirmed release blocker or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow).
+Example (illustrative `replayBands` 0.3, 0.5 and 0.8): 3 of 4 closed replay offers accepted is a share of 0.75, level 3.
+
+A line is U when its receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, a profile value the line needs is missing, or `profile.replayBands` fails `0 < floor < pass < target <= 1`. A measured failure stays in the share. Any confirmed release blocker or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow). If your build has no live deployment yet, set `liveSha` to the local build or commit id testers ran and note that it was a local run; all ten lines require real playtest captures or traces and stay U without them.
 
 ## Pack fields (one row per rubric line)
 
@@ -97,13 +99,13 @@ Supply timestamped first-session traces, anonymous playtest observations and ret
 | `pacing:1` Time between decisions | `beat` (trace) | `{caseId, resolvedS, choiceS}` | Mark when one choice resolved and when the next choice became available, leaving out pauses the owner listed. | `choiceS - resolvedS` is at most `profile.beatBudgetS` |
 | `pacing:2` Time to regain agency | `recovery` (trace) | `{caseId, setbackS, controlS}` | Trigger the approved setback, undo or retry and mark when the next useful input is possible. | `controlS - setbackS` is at most `profile.recoveryBudgetS` |
 | `agency:1` A choice changes the next beat | `choice` (trace) | `{caseId, expected, actual}` | From the same starting state, take the baseline and the alternate choice. Write the expected difference first. | `actual` equals `expected` |
-| `agency:2` An explicit stop is honored | `exit` (capture) | `{caseId, honored}` | At the agreed stop point, the tester declines another cycle. Record whether play stopped. | `honored` is true. `false` is a release blocker. |
+| `agency:2` An explicit stop is honored | `exit` (capture) | `{caseId, honored}` | At the agreed stop point, the tester declines another cycle. Record whether play stopped. | Every row has `honored: true` (all or nothing). Any `false` drops the line to level 0, drafts a ticket and fires the release blocker. |
 | `replay:1` Reason to replay is intrinsic | `reason` (capture) | `{caseId, intrinsic}` | After the loop, ask a neutral question about another attempt. Code the answer with the reason key. | `intrinsic` is true |
 | `replay:2` Voluntary replay after an opportunity | `return` (trace) | `{caseId, offerRef, cohort, window, windowClosed, returned}` | Once per eligible invitation, record accepted or declined after the window closes. | `returned` is true, with `cohort` and `window` equal to the profile, `windowClosed` true and a non-empty `offerRef` |
 
 Times are seconds on one clock for both timestamps in a row (for example the session timer of one recording). An end time before its start time, or a missing timestamp, makes the line U. "Intrinsic" in `replay:1` means the reason comes from the game itself (a choice, a challenge or a discovery the tester wants), not from obligation, a streak or a reward timer. Code indifference and obligation as `intrinsic: false`; they stay in the share.
 
-Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `cohort`, `window`, `action`, `outcome`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
+Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `replayBands` (`floor`, `pass`, `target`), `cohort`, `window`, `action`, `outcome`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
 
 ## Adapt to your game
 
@@ -134,7 +136,7 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 - The decision beat, the setback or retry point, and the stop point (or which pacing profile applies: `no-setback` or `chart-driven-pacing`).
 - The eligible cohort and when the observation window closes.
 - The coding keys for the goal readback, the consequence readback and the reason to play again (with indifference and obligation as options).
-- The time budgets (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`), the bands (`floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
+- The time budgets (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`), the loop bands (`bands`: `floor`, `pass`, `target`), the replay bands (`replayBands`: `floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
 
 ## Worked example
 
@@ -158,11 +160,11 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | `grade-record` | produces | required | Producer (12) as a milestone gate, the owner | The Producer leaves that gate unmeasured |
 | `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only. A forced continuation is a P0 candidate (a release-stopping bug). |
 
-The loop map, pacing diagnosis and experiment card are local drafts for the designer and the playtest lead, saved together as a `loop-report`. Game Feel (01) and HUD Designer (09) read it for cue changes, and Economy Director (06) for reward or replay changes. A sound cue change for Audio Director (13) goes in a local ticket draft.
+The loop map, pacing diagnosis and experiment card are local drafts for the designer and the playtest lead, saved together as a `loop-report`. Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09) read `loop-report`. A sound cue change for Audio (13) goes in a local ticket draft.
 
 ## Known limits
 
-- `profile.bands.minCases` is required on every line (a pack without it reads U rather than grading one case as level 4). The synthetic examples use 3 as a compact floor; for a real playtest share, five or more first-session testers is the usual minimum, and reports should include the sample count and Wilson confidence interval alongside each share.
+- `profile.bands.minCases` is required on every line (a pack without it reads U rather than grading one case as level 4). The synthetic examples use 3 as a compact floor; for a real playtest share, five or more first-session testers is the usual minimum, and every report should state the observed count (`k` of `n` cases) alongside each share (with an optional 95% Wilson interval when running Node locally).
 - `opening:1`, `consequence:2` and `replay:1` rely on coded readback answers, and `agency:2` and `replay:1` rows carry only a yes or no flag. Keep verbatim answers and stop captures in the cited source and have a second coder blind-check a sample so coding disagreements are visible.
 - Needs your own playtest observations; both worked examples are synthetic.
 

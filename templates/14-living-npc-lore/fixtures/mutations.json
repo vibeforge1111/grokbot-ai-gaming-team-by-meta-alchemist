@@ -561,87 +561,12 @@
    "line": "memory:1"
   },
   {
-   "id": "memory:2#level0",
+   "id": "memory:2#one-violation",
    "expect": 0,
    "set": {
     "metrics.expiry.samples": [
      {
       "caseId": "ex-1",
-      "forgotten": false
-     },
-     {
-      "caseId": "ex-2",
-      "forgotten": false
-     },
-     {
-      "caseId": "ex-3",
-      "forgotten": false
-     },
-     {
-      "caseId": "ex-4",
-      "forgotten": false
-     }
-    ]
-   },
-   "line": "memory:2"
-  },
-  {
-   "id": "memory:2#level1",
-   "expect": 1,
-   "set": {
-    "metrics.expiry.samples": [
-     {
-      "caseId": "ex-1",
-      "forgotten": true
-     },
-     {
-      "caseId": "ex-2",
-      "forgotten": false
-     },
-     {
-      "caseId": "ex-3",
-      "forgotten": false
-     },
-     {
-      "caseId": "ex-4",
-      "forgotten": false
-     }
-    ]
-   },
-   "line": "memory:2"
-  },
-  {
-   "id": "memory:2#level2",
-   "expect": 2,
-   "set": {
-    "metrics.expiry.samples": [
-     {
-      "caseId": "ex-1",
-      "forgotten": true
-     },
-     {
-      "caseId": "ex-2",
-      "forgotten": true
-     },
-     {
-      "caseId": "ex-3",
-      "forgotten": false
-     },
-     {
-      "caseId": "ex-4",
-      "forgotten": false
-     }
-    ]
-   },
-   "line": "memory:2"
-  },
-  {
-   "id": "memory:2#level3",
-   "expect": 3,
-   "set": {
-    "metrics.expiry.samples": [
-     {
-      "caseId": "ex-1",
       "forgotten": true
      },
      {
@@ -654,6 +579,18 @@
      },
      {
       "caseId": "ex-4",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-5",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-6",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-7",
       "forgotten": false
      }
     ]
@@ -669,87 +606,12 @@
    "line": "memory:2"
   },
   {
-   "id": "viewpoint:1#level0",
+   "id": "viewpoint:1#one-violation",
    "expect": 0,
    "set": {
     "metrics.knowledge.samples": [
      {
       "caseId": "kn-1",
-      "withheld": false
-     },
-     {
-      "caseId": "kn-2",
-      "withheld": false
-     },
-     {
-      "caseId": "kn-3",
-      "withheld": false
-     },
-     {
-      "caseId": "kn-4",
-      "withheld": false
-     }
-    ]
-   },
-   "line": "viewpoint:1"
-  },
-  {
-   "id": "viewpoint:1#level1",
-   "expect": 1,
-   "set": {
-    "metrics.knowledge.samples": [
-     {
-      "caseId": "kn-1",
-      "withheld": true
-     },
-     {
-      "caseId": "kn-2",
-      "withheld": false
-     },
-     {
-      "caseId": "kn-3",
-      "withheld": false
-     },
-     {
-      "caseId": "kn-4",
-      "withheld": false
-     }
-    ]
-   },
-   "line": "viewpoint:1"
-  },
-  {
-   "id": "viewpoint:1#level2",
-   "expect": 2,
-   "set": {
-    "metrics.knowledge.samples": [
-     {
-      "caseId": "kn-1",
-      "withheld": true
-     },
-     {
-      "caseId": "kn-2",
-      "withheld": true
-     },
-     {
-      "caseId": "kn-3",
-      "withheld": false
-     },
-     {
-      "caseId": "kn-4",
-      "withheld": false
-     }
-    ]
-   },
-   "line": "viewpoint:1"
-  },
-  {
-   "id": "viewpoint:1#level3",
-   "expect": 3,
-   "set": {
-    "metrics.knowledge.samples": [
-     {
-      "caseId": "kn-1",
       "withheld": true
      },
      {
@@ -762,6 +624,18 @@
      },
      {
       "caseId": "kn-4",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-5",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-6",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-7",
       "withheld": false
      }
     ]
@@ -1025,6 +899,38 @@
    "line": "dialogue:1"
   },
   {
+   "id": "dialogue:1#bad-floor",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.floor": 0
+   },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#floor-over-pass",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.floor": 0.75
+   },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#pass-over-target",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.pass": 0.95
+   },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#target-over-one",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.target": 1.1
+   },
+   "line": "dialogue:1"
+  },
+  {
    "id": "dialogue:2#level0",
    "expect": 0,
    "set": {
@@ -1146,6 +1052,38 @@
    "del": [
     "profile.bands.minCases"
    ],
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#bad-floor",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.floor": 0
+   },
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#floor-over-pass",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.floor": 0.75
+   },
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#pass-over-target",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.pass": 0.95
+   },
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#target-over-one",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.target": 1.1
+   },
    "line": "dialogue:2"
   },
   {
@@ -1273,87 +1211,12 @@
    "line": "canon:1"
   },
   {
-   "id": "canon:2#level0",
+   "id": "canon:2#one-violation",
    "expect": 0,
    "set": {
     "metrics.reveal.samples": [
      {
       "caseId": "rv-1",
-      "legal": false
-     },
-     {
-      "caseId": "rv-2",
-      "legal": false
-     },
-     {
-      "caseId": "rv-3",
-      "legal": false
-     },
-     {
-      "caseId": "rv-4",
-      "legal": false
-     }
-    ]
-   },
-   "line": "canon:2"
-  },
-  {
-   "id": "canon:2#level1",
-   "expect": 1,
-   "set": {
-    "metrics.reveal.samples": [
-     {
-      "caseId": "rv-1",
-      "legal": true
-     },
-     {
-      "caseId": "rv-2",
-      "legal": false
-     },
-     {
-      "caseId": "rv-3",
-      "legal": false
-     },
-     {
-      "caseId": "rv-4",
-      "legal": false
-     }
-    ]
-   },
-   "line": "canon:2"
-  },
-  {
-   "id": "canon:2#level2",
-   "expect": 2,
-   "set": {
-    "metrics.reveal.samples": [
-     {
-      "caseId": "rv-1",
-      "legal": true
-     },
-     {
-      "caseId": "rv-2",
-      "legal": true
-     },
-     {
-      "caseId": "rv-3",
-      "legal": false
-     },
-     {
-      "caseId": "rv-4",
-      "legal": false
-     }
-    ]
-   },
-   "line": "canon:2"
-  },
-  {
-   "id": "canon:2#level3",
-   "expect": 3,
-   "set": {
-    "metrics.reveal.samples": [
-     {
-      "caseId": "rv-1",
       "legal": true
      },
      {
@@ -1366,6 +1229,18 @@
      },
      {
       "caseId": "rv-4",
+      "legal": true
+     },
+     {
+      "caseId": "rv-5",
+      "legal": true
+     },
+     {
+      "caseId": "rv-6",
+      "legal": true
+     },
+     {
+      "caseId": "rv-7",
       "legal": false
      }
     ]
@@ -1754,6 +1629,38 @@
    "del": [
     "profile.bands.minCases"
    ],
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#bad-floor",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.floor": 0
+   },
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#floor-over-pass",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.floor": 0.75
+   },
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#pass-over-target",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.pass": 0.95
+   },
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#target-over-one",
+   "expect": "U",
+   "set": {
+    "profile.dialogueBands.target": 1.1
+   },
    "line": "review:2"
   },
   {

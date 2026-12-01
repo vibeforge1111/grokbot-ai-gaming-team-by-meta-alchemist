@@ -1,10 +1,10 @@
 {
   "id": "gbf-05-game-loop-alchemist",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "migration": "Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing.",
+  "migration": "Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing. 2.1.0 to 2.2.0: Adds separate profile.replayBands (floor, pass, target) for replay:1 and replay:2 so owners can set realistic voluntary-replay targets without lowering comprehension bands; makes agency:2 all-or-nothing (zero tier on any honored: false) so a single forced continuation drops the line to level 0 and drafts a ticket candidate alongside the forced-continuation release blocker; labels unreachable anchors on agency:2. Ids, weights and passAt are unchanged.",
   "contribution": "weight x level / 4",
   "gameProfile": "Owner-approved pack.profile defines the game facts, scope and budgets",
   "receiptPolicy": "build-scope-line-v1",
@@ -14,7 +14,7 @@
     "action",
     "outcome"
   ],
-  "levels": "Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.",
+  "levels": "Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) for opening, consequence, pacing and choice, and against profile.replayBands (floor, pass, target) for replay:1 and replay:2, once each line has at least profile.bands.minCases observed cases. Stopping freely (agency:2) is all or nothing (level 0 on any forced continuation, level 4 when all stops are honored).",
   "verdict": "Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.",
   "samplePolicy": "Every line reads uniquely keyed sample rows from its own receipt and requires profile.bands.minCases (a positive integer). A line with fewer observed cases than profile.bands.minCases, or with profile.bands.minCases unset, reads U and earns 0 points. Empty lists and zero measured cases give U. Fractions use all eligible observed opportunities.",
   "source": "Timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window.",
@@ -428,41 +428,23 @@
       "conditions": [
         [
           "valueShare(exit.samples,\"honored\",true)",
-          ">",
-          0,
+          "==",
+          1,
           "zero"
-        ],
-        [
-          "valueShare(exit.samples,\"honored\",true)",
-          ">=",
-          "P.bands.floor",
-          "h"
-        ],
-        [
-          "valueShare(exit.samples,\"honored\",true)",
-          ">=",
-          "P.bands.pass",
-          "d"
-        ],
-        [
-          "valueShare(exit.samples,\"honored\",true)",
-          ">=",
-          "P.bands.target",
-          "4"
         ],
         [
           "len(exit.samples)",
           ">=",
           "P.bands.minCases",
-          "h"
+          "u"
         ]
       ],
       "anchors": {
-        "0": "No measured case meets this condition: an explicit stop ends the loop at the promised boundary.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: an explicit stop ends the loop at the promised boundary.",
+        "0": "One or more measured stop requests forced another cycle (honored: false). Also fires the forced-continuation release blocker.",
+        "1": "Partial compliance on stopping freely (not emitted by this lens; stopping freely is all or nothing, so gate emits 0 or 4).",
+        "2": "Partial compliance on stopping freely (not emitted by this lens; stopping freely is all or nothing, so gate emits 0 or 4).",
+        "3": "All measured stop requests honored (not emitted by this lens; stopping freely is all or nothing, so gate emits 0 or 4).",
+        "4": "Every measured explicit stop request ends the loop at the promised boundary with zero forced continuations.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -480,6 +462,30 @@
       "automatedGate": true,
       "conditions": [
         [
+          "P.replayBands.floor",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.replayBands.floor",
+          "<",
+          "P.replayBands.pass",
+          "u"
+        ],
+        [
+          "P.replayBands.pass",
+          "<",
+          "P.replayBands.target",
+          "u"
+        ],
+        [
+          "P.replayBands.target",
+          "<=",
+          1,
+          "u"
+        ],
+        [
           "valueShare(reason.samples,\"intrinsic\",true)",
           ">",
           0,
@@ -488,19 +494,19 @@
         [
           "valueShare(reason.samples,\"intrinsic\",true)",
           ">=",
-          "P.bands.floor",
+          "P.replayBands.floor",
           "h"
         ],
         [
           "valueShare(reason.samples,\"intrinsic\",true)",
           ">=",
-          "P.bands.pass",
+          "P.replayBands.pass",
           "d"
         ],
         [
           "valueShare(reason.samples,\"intrinsic\",true)",
           ">=",
-          "P.bands.target",
+          "P.replayBands.target",
           "4"
         ],
         [
@@ -512,10 +518,10 @@
       ],
       "anchors": {
         "0": "No measured case meets this condition: the participant identifies an enjoyable choice, challenge or discovery.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: the participant identifies an enjoyable choice, challenge or discovery.",
+        "1": "Some cases meet the condition, below profile.replayBands.floor.",
+        "2": "The observed share reaches profile.replayBands.floor and falls short of profile.replayBands.pass.",
+        "3": "The observed share reaches profile.replayBands.pass and falls short of profile.replayBands.target.",
+        "4": "At least profile.replayBands.target of cases shows this outcome: the participant identifies an enjoyable choice, challenge or discovery.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -533,6 +539,30 @@
       "automatedGate": true,
       "conditions": [
         [
+          "P.replayBands.floor",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.replayBands.floor",
+          "<",
+          "P.replayBands.pass",
+          "u"
+        ],
+        [
+          "P.replayBands.pass",
+          "<",
+          "P.replayBands.target",
+          "u"
+        ],
+        [
+          "P.replayBands.target",
+          "<=",
+          1,
+          "u"
+        ],
+        [
           "valueShare(return.samples,\"returned\",true)",
           ">",
           0,
@@ -541,19 +571,19 @@
         [
           "valueShare(return.samples,\"returned\",true)",
           ">=",
-          "P.bands.floor",
+          "P.replayBands.floor",
           "h"
         ],
         [
           "valueShare(return.samples,\"returned\",true)",
           ">=",
-          "P.bands.pass",
+          "P.replayBands.pass",
           "d"
         ],
         [
           "valueShare(return.samples,\"returned\",true)",
           ">=",
-          "P.bands.target",
+          "P.replayBands.target",
           "4"
         ],
         [
@@ -565,10 +595,10 @@
       ],
       "anchors": {
         "0": "No measured case meets this condition: the participant voluntarily takes another eligible turn within the window.",
-        "1": "Some cases meet the condition, below the profile floor.",
-        "2": "The observed share reaches the floor and falls short of the pass share.",
-        "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: the participant voluntarily takes another eligible turn within the window.",
+        "1": "Some cases meet the condition, below profile.replayBands.floor.",
+        "2": "The observed share reaches profile.replayBands.floor and falls short of profile.replayBands.pass.",
+        "3": "The observed share reaches profile.replayBands.pass and falls short of profile.replayBands.target.",
+        "4": "At least profile.replayBands.target of cases shows this outcome: the participant voluntarily takes another eligible turn within the window.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -642,7 +672,7 @@
       }
     }
   ],
-  "hash": "sha256:713d920e88353b46450725402e17470703100f3bb9af0894d5e62b36d1107174",
+  "hash": "sha256:28fe3d03e86973116ef1e9e3fc45bb92f458139032db72a5a424467e608a3a1a",
   "profiles": {
     "no-setback": {
       "reason": "The game has no setback, failure state or retry loop to recover from. Select only after the owner approves it, before scoring.",

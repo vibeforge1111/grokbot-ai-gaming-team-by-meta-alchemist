@@ -161,3 +161,35 @@ test("approved pacing profiles mark not-applicable lines N/A and allow PASS", ()
   assert.equal(r2.grade, 100);
   assert.equal(r2.lines.find(l => l.id === "pacing:1").level, "NA");
 });
+
+test("one forced continuation fails agency:2 at level 0, drafts a ticket and blocks release", () => {
+  const pack = fresh();
+  pack.metrics.exit.samples = [
+    { caseId: "exit-1", honored: true },
+    { caseId: "exit-2", honored: true },
+    { caseId: "exit-3", honored: true },
+    { caseId: "exit-4", honored: true },
+    { caseId: "exit-5", honored: false }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.verdict, "BLOCKED");
+  assert.equal(result.grade, 0);
+  assert.equal(result.lines.find(l => l.id === "agency:2").level, 0);
+  assert.ok(result.tickets.some(t => t.lineId === "agency:2"));
+  assert.ok(result.blocking.some(b => b.id === "forced-continuation"));
+});
+
+test("profile.replayBands scores replay lines independently of profile.bands", () => {
+  const pack = fresh();
+  pack.profile.replayBands = { floor: 0.2, pass: 0.4, target: 0.6 };
+  pack.metrics.reason.samples = [
+    { caseId: "r-1", intrinsic: true },
+    { caseId: "r-2", intrinsic: true },
+    { caseId: "r-3", intrinsic: false },
+    { caseId: "r-4", intrinsic: false },
+    { caseId: "r-5", intrinsic: false }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.lines.find(l => l.id === "replay:1").level, 3);
+  assert.equal(result.verdict, "PASS");
+});
