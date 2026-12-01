@@ -490,6 +490,14 @@
    "id": "evidence-completeness:1#menu-only",
    "expect": 0,
    "set": {
+    "metrics.captures.playFindingsWithActionCapture": 0
+   },
+   "line": "evidence-completeness:1"
+  },
+  {
+   "id": "evidence-completeness:1#partial-captures",
+   "expect": 2,
+   "set": {
     "metrics.captures.playFindingsWithActionCapture": 3
    },
    "line": "evidence-completeness:1"
@@ -613,9 +621,24 @@
    "expect": 0,
    "set": {
     "metrics.severity.p0ScopesUsed": [
-     "payments",
      "ui"
     ]
+   },
+   "line": "severity:1"
+  },
+  {
+   "id": "severity:1#p0-summary-omission",
+   "expect": 1,
+   "set": {
+    "metrics.severity.tickets.1.priority": "P0"
+   },
+   "line": "severity:1"
+  },
+  {
+   "id": "severity:1#missing-severity",
+   "expect": 2,
+   "set": {
+    "metrics.severity.tickets.0.severity": ""
    },
    "line": "severity:1"
   },
@@ -648,6 +671,14 @@
    "expect": 0,
    "set": {
     "metrics.routing.routedToAuditList": 0
+   },
+   "line": "severity:2"
+  },
+  {
+   "id": "severity:2#partial-audit-routing",
+   "expect": 2,
+   "set": {
+    "metrics.routing.routedToAuditList": 1
    },
    "line": "severity:2"
   },

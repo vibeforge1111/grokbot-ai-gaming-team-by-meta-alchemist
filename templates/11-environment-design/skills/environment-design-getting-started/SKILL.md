@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -43,8 +43,9 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 | `minLandmarkRouteVisibility` | Minimum share (0 to 1) of checked route decision points where at least one orienting landmark is visible from the player camera. On a fixed board, the board view is one decision point. | `0.85` (85% of decision points) |
 | `landmarkDevice` | The device or screen class where landmark size is checked, usually the smallest one you support. | `"phone"` or your smallest target device |
 | `overlayStates` | The game states where location overlays are observed and must not cover anything critical. | Your critical states, for example `["boss-fight", "timed-jump"]` |
-| `maxOccludedCueFrames` | How many frames a needed cue may be hidden by scenery along a test route. | `0` frames for action cues (or your tolerance) |
-| `devices`, `maxArtDeltaE` | The devices compared for colour consistency, and the largest CIE Lab colour difference (`deltaE`) allowed between matched material samples across them; about 2 is barely visible. | Your supported devices; `maxArtDeltaE: 8` |
+| `captureFps` | Frame rate (frames per second) used for occlusion captures and sightline traces so frame budgets mean a consistent duration. | `60` fps (match your capture tool) |
+| `maxOccludedCueFrames`, `hardOccludedCueFrames` | Worst single-route frame count a needed cue may be hidden by scenery at `captureFps`: `maxOccludedCueFrames` is the pass budget (exceeding it drops to level 2) and `hardOccludedCueFrames` is the severe ceiling (exceeding it drops to level 0). | `maxOccludedCueFrames: 0`, `hardOccludedCueFrames: 4` |
+| `devices`, `maxArtDeltaE`, `hardArtDeltaE` | The devices compared for colour consistency, the pass limit (`maxArtDeltaE`) and severe ceiling (`hardArtDeltaE`) for CIE Lab colour difference (`deltaE`) between matched material samples across them; about 2 is barely visible. | Your supported devices; `maxArtDeltaE: 8`, `hardArtDeltaE: 20` |
 | `allowedMaterials`, `maxGap`, `maxRejectedPlacements` | Rules for the optional `grounding` support-surface check: which surface material tags may hold placed objects, the largest allowed contact gap (in world units) between an object base and its support surface, and how many rejected placements are tolerated. | Your valid ground/floor tags; `maxGap: 0.02` world units; `maxRejectedPlacements: 0` |
 
 Read every selected profile back to the owner (`no-location-overlays`, `fixed-board`, `single-display`, or any combination) and, once they approve, set `"rubricProfile": [...]` in `pack.profile` before scoring. Name the active profiles next to the grade. Any line not covered by an approved profile stays U when unmeasured and keeps the verdict CONDITIONAL; say so in the report.
@@ -53,9 +54,9 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An evidence pack (JSON) with `status: "VALID"`, a `liveSha` (the build that was running when you captured; if there is no live deployment yet, use the local commit id and note that it was a local run), a `gitSha` (the source commit) and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from. Without a running build, only static checks such as `grounding` can run; capture and trace lines stay U.
+- An evidence pack (JSON) built with `engine/build-pack.mjs` from an intake folder (an intake `profile.json` holding your game profile thresholds plus build IDs, one `<group>.json` per metric group, `case-receipts.json`, `judgements.json`, and real evidence files under `captures/`, `traces/`, `static/` or `config/`). A valid pack needs `status: "VALID"`, a `liveSha` (the build that was running when you captured; if there is no live deployment yet, use the local commit id and note that it was a local run), a `gitSha` (the source commit), a `packId` and an `artifacts` list. Every metric group names the artifact id it came from. Static `grounding` checks can audit scene files offline as a local pre-build check, while sealing a real pack with `engine/build-pack.mjs` requires at least one `capture` or `trace` artifact alongside it; capture and trace lines stay U until captured from a running build.
 - Metric groups this engine reads: `landmarks` (capture), `locationOverlays` (trace; the location overlays), `occlusionProbe` (trace), `occlusion` (capture), `consistency` (capture), and the optional `grounding` growth check (static support-surface audit).
-- Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
+- Profile thresholds in `pack.profile` (written from your intake `profile.json`). A missing threshold makes its line U, never a default. Keep intake `profile.json` (your inputs to the producer) distinct from the sealed `pack.profile`, and keep case receipts (`case-receipts.json` / `pack.receipts`) distinct from the producer receipt (`producerReceipt`).
 - Judgements for the five visual lines (`scene-composition:1`, `scene-composition:2`, `traversal-affordance:1`, `traversal-affordance:2`, `environment-consistency:1`): `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }`. The judge is a named person or panel, and every evidence id must be a capture in the pack.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With approved profiles (`no-location-overlays`, `fixed-board`, `single-display`), leave their matching groups out; those lines read N/A.
 
@@ -123,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

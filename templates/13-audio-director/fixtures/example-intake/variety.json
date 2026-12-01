@@ -1,0 +1,6 @@
+{
+  "artifact": "art-variety",
+  "sameCuePerSecondMax": 3,
+  "maxIdenticalConsecutive": 1,
+  "measuredCases": 1
+}

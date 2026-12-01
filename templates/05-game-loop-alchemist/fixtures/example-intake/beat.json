@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-beat",
+  "samples": [
+    {
+      "caseId": "beat-p1",
+      "resolvedS": 12,
+      "choiceS": 18
+    },
+    {
+      "caseId": "beat-p2",
+      "resolvedS": 10,
+      "choiceS": 17
+    },
+    {
+      "caseId": "beat-p3",
+      "resolvedS": 16,
+      "choiceS": 24
+    }
+  ]
+}

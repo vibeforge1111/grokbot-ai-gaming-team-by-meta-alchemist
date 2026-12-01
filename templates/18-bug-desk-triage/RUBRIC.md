@@ -1,13 +1,13 @@
-# Playtest Bug Desk and Repro Triage Director: rubric gbf-18-bug-desk-triage v1.5.0
+# Playtest Bug Desk and Repro Triage Director: rubric gbf-18-bug-desk-triage v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: The severity anchor names the project-defined P0 scopes used by the engine. Scoring and fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. 1.1.4 to 1.1.5: Links intake, replays and independent closures to cases and derives the lag-cap requirement from build IDs. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged). 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (matchLinesWithActionCapture to playFindingsWithActionCapture; matchLines to playFindings; routedToGrowth to routedToLinkOwner; share-attribution-intake to share-link-intake). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0. 1.3.0 to 1.4.0: Replaces scalar flaky counters and the always-true flakyReports >= 0 check on reproducibility:2 with per-report rows flaky.reports ({id, cleanRuns, fixedBelowCriterion}); adds owner-selected profiles no-flaky-reports and no-audit-defects; writes concrete per-line level 0 to 4 anchors and tightens condition tiers. 1.4.0 to 1.5.0: Scopes flaky.reports on reproducibility:2 strictly to flaky reports proposed to leave flaky status so open flaky reports with fewer than flakyRunsRequired clean runs are not penalised; drops missing raw verification artifacts (rawArtifacts: false) and failed closureReview replays (passed: false) on closure-quality:1 to level 0 while keeping self-verification (verifier == fixer) at level 1 so both anchors 0 and 1 are reachable; clarifies severity (S0 to S3) separately from P0 priority scoping on severity:1; adds tier-u range guards across computed lines; labels every anchor that a computed lens cannot emit. Ids, weights and passAt are unchanged.
+1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: The severity anchor names the project-defined P0 scopes used by the engine. Scoring and fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. 1.1.4 to 1.1.5: Links intake, replays and independent closures to cases and derives the lag-cap requirement from build IDs. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged). 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (matchLinesWithActionCapture to playFindingsWithActionCapture; matchLines to playFindings; routedToGrowth to routedToLinkOwner; share-attribution-intake to share-link-intake). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0. 1.3.0 to 1.4.0: Replaces scalar flaky counters and the always-true flakyReports >= 0 check on reproducibility:2 with per-report rows flaky.reports ({id, cleanRuns, fixedBelowCriterion}); adds owner-selected profiles no-flaky-reports and no-audit-defects; writes concrete per-line level 0 to 4 anchors and tightens condition tiers. 1.4.0 to 1.5.0: Scopes flaky.reports on reproducibility:2 strictly to flaky reports proposed to leave flaky status so open flaky reports with fewer than flakyRunsRequired clean runs are not penalised; drops missing raw verification artifacts (rawArtifacts: false) and failed closureReview replays (passed: false) on closure-quality:1 to level 0 while keeping self-verification (verifier == fixer) at level 1 so both anchors 0 and 1 are reachable; clarifies severity (S0 to S3) separately from P0 priority scoping on severity:1; adds tier-u range guards across computed lines; labels every anchor that a computed lens cannot emit. Ids, weights and passAt are unchanged. 1.5.0 to 1.6.0: Adds countWhereNot(severity.tickets, 'severity') == 0 (default tier) and P0-ticket summary consistency ratio(len(severity.p0ScopesUsed), len(severity.tickets)) == valueShare(severity.tickets, 'priority', 'P0') (hard tier) to severity:1 so missing severity fields and omitted P0 tickets are caught; adds partial-compliance level 2 tiers to evidence-completeness:1 (some play findings lack action captures vs zero action captures at level 0) and severity:2 (some audit mistakes leaked onto the bug list vs zero routed to the audit list at level 0). Ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:a700eb683f0957b2565404e9666cef20e3d65b0bf5e232f56c560261d43f61d8`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:cf79a176c57ec3577adf8b9abf0329db03f3fbd9bbaf70d443d7cc318a6ecc1e`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Issue records, replay attempts, build identifiers and independent verification evidence.
@@ -78,10 +78,10 @@ Match case field `ticket` to `id` in `metrics.repro.highPriority`.
 
 ### evidence-completeness:1 Captures show real play
 
-- **0**: One or more findings about play rely on menu or loading logs instead of a capture of real play.
-- **1**: Multiple play findings lack action captures (not emitted by this lens; gate emits 0 or 4).
-- **2**: Most play findings carry action captures, with isolated menu-only exceptions (not emitted by this lens; gate emits 0 or 4).
-- **3**: Every finding about play carries an action capture (not emitted by this lens; passing the check scores 4).
+- **0**: No finding about play carries a capture of real play (captures.playFindingsWithActionCapture == 0).
+- **1**: Most play findings lack action captures (not emitted by this lens; gate emits 0, 2 or 4).
+- **2**: Some play findings carry action captures, but at least one still relies on menu or loading logs.
+- **3**: Every finding about play carries an action capture (not emitted by this lens; passing all conditions scores 4).
 - **4**: Every finding about play carries a capture of real action sequences; menu-only logs never pass a play finding.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -128,18 +128,18 @@ Compute `tip` using `last(sourceHistory)`.
 ### severity:1 Severity vs confidence
 
 - **0**: P0 priority was assigned to a scope outside profile.p0Scopes.
-- **1**: Severity (S0 to S3) and P0 priority scoping violate profile rules across multiple tickets (not emitted by this lens; gate emits 0, 2 or 4).
-- **2**: P0 scopes follow profile.p0Scopes, but at least one ticket omitted its separate confidence field.
+- **1**: severity.p0ScopesUsed disagrees with the number of priority P0 tickets in severity.tickets.
+- **2**: P0 scopes match profile.p0Scopes and severity.tickets, but at least one ticket omitted its severity (S0 to S3) or confidence field.
 - **3**: Severity and confidence are recorded separately and P0 priority stays within profile.p0Scopes (not emitted by this lens; passing all checks scores 4).
-- **4**: Every ticket records severity (S0 to S3) and confidence separately and P0 priority is restricted to profile.p0Scopes.
+- **4**: Every ticket records caseId, severity (S0 to S3) and confidence separately, severity.p0ScopesUsed matches every P0 ticket, and P0 priority is restricted to profile.p0Scopes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### severity:2 Review mistakes kept off the game bug list
 
-- **0**: One or more review or grading mistakes were filed onto the game bug list instead of the audit fix list.
-- **1**: Audit mistakes are routinely mixed with game bugs (not emitted by this lens; gate emits 0 or 4).
-- **2**: Most audit mistakes route cleanly, with isolated exceptions (not emitted by this lens; gate emits 0 or 4).
-- **3**: Every audit defect routes to the review fix list (not emitted by this lens; passing the check scores 4).
+- **0**: No review or grading mistakes were routed to the audit fix list (routing.routedToAuditList == 0).
+- **1**: Most audit mistakes are filed onto the game bug list (not emitted by this lens; gate emits 0, 2 or 4).
+- **2**: Some review mistakes reached the audit fix list, but at least one was still filed onto the game bug list.
+- **3**: Every audit defect routes to the review fix list (not emitted by this lens; passing all conditions scores 4).
 - **4**: Every review or grading mistake routes to the audit fix list rather than the game bug list.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 

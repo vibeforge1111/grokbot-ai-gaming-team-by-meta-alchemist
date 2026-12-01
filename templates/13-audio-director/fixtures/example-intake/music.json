@@ -1,0 +1,11 @@
+{
+  "artifact": "art-music",
+  "statesSpecified": [
+    "browse",
+    "build"
+  ],
+  "statesObserved": [
+    "browse",
+    "build"
+  ]
+}

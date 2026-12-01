@@ -1,0 +1,66 @@
+{
+  "packId": "example-13-intake",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "device": "handheld",
+  "maxColdAudioBytes": 6000000,
+  "maxAudioStartMs": 150,
+  "maxFirstInputHandlerMs": 50,
+  "targetLufs": -16,
+  "lufsTolerance": 2,
+  "maxTruePeakDb": -1,
+  "maxSameCuePerSecond": 6,
+  "maxIdenticalConsecutive": 1,
+  "minCueSeparationDb": 6,
+  "audioDevice": "handheld",
+  "voiceCap": 32,
+  "maxScheduleErrorMs": 12,
+  "maxGainJumpDb": 2,
+  "minDuckDb": 5,
+  "maxCaptionOffsetMs": 80,
+  "cases": {
+    "transitions": [
+      {
+        "id": "start",
+        "fromState": "browse",
+        "toState": "build",
+        "interruption": false,
+        "expectedGainChangeDb": 2.5
+      },
+      {
+        "id": "interrupt",
+        "fromState": "build",
+        "toState": "browse",
+        "interruption": true,
+        "expectedGainChangeDb": -2.5
+      }
+    ],
+    "voiceStress": [
+      {
+        "id": "overlap"
+      }
+    ],
+    "captionEvents": [
+      {
+        "id": "arrival",
+        "cue": "arrival",
+        "caption": "[Guide] The gate is open."
+      },
+      {
+        "id": "selection",
+        "cue": "selection",
+        "caption": "[Guide] Choose a path."
+      }
+    ],
+    "mixedPeak": [
+      {
+        "id": "mixed"
+      }
+    ]
+  },
+  "minSpatialDirectionLow": 0.8,
+  "hardCueSeparationDb": 0,
+  "directionChoices": 4,
+  "hardSpatialDirectionLow": 0.55
+}

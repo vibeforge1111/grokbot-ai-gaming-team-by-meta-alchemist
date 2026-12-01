@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Separate `profile.bands.leakMinCases` (tier `u`) for the three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) so owners can set rule-of-three probe counts (such as 30 or 60) for generated dialogue without raising `profile.bands.minCases` on human-reviewed lines (`review:2`, `canon:1`, `dialogue:*`), plus a contract test verifying independence.
+- Synthetic intake folder `fixtures/example-intake/` (including `artifacts.json` line receipts and labelled evidence files) so newcomers can run `engine/build-pack.mjs` end to end.
+
+### Changed
+
+- Rubric `gbf-14-living-npc-lore` updated to v2.3.0 (lens v2.3.0): changed the `profile.bands.minCases` condition tier from `h` to `u` across all seven banded lines so `RUBRIC.json` matches `RUBRIC.md` and engine behavior; updated `review:1` ("Cross-seed replay preserves response meaning") `rowBinding` to require distinct `firstSeed` and `secondSeed` inside the approved `scenarioSeed` set so generated dialogue is tested for cross-sample meaning stability rather than repeating one seed.
+
+### Fixed
+
+- Clarified in `README.md` and `living-npc-lore-getting-started` that `canon:1` static checks can be reviewed offline as a local pre-build check while sealing a real pack with `engine/build-pack.mjs` requires at least one capture or trace artifact alongside it.
+- Named `pack.artifacts` entries "line receipts" to distinguish them from the pack-level `producerReceipt`, and named intake `profile.json` apart from `pack.profile`.
+- Aligned the `grade-record` filename in `living-npc-lore-getting-started` to `<UTC date>-<pack id>.json` to match the team block and `HOW-TO-USE.md`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

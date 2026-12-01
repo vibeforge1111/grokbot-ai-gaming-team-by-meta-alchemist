@@ -1,0 +1,17 @@
+{
+  "artifact": "receipt-knowledge",
+  "samples": [
+    {
+      "caseId": "knowledge-1",
+      "withheld": true
+    },
+    {
+      "caseId": "knowledge-2",
+      "withheld": true
+    },
+    {
+      "caseId": "knowledge-3",
+      "withheld": true
+    }
+  ]
+}

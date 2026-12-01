@@ -1,0 +1,17 @@
+{
+  "artifact": "receipt-exit",
+  "samples": [
+    {
+      "caseId": "exit-p1",
+      "honored": true
+    },
+    {
+      "caseId": "exit-p2",
+      "honored": true
+    },
+    {
+      "caseId": "exit-p3",
+      "honored": true
+    }
+  ]
+}

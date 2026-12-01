@@ -1,0 +1,20 @@
+{
+  "artifact": "art-flaky",
+  "reports": [
+    {
+      "id": "FLK-1",
+      "cleanRuns": 10,
+      "fixedBelowCriterion": false
+    },
+    {
+      "id": "FLK-2",
+      "cleanRuns": 12,
+      "fixedBelowCriterion": false
+    },
+    {
+      "id": "FLK-3",
+      "cleanRuns": 11,
+      "fixedBelowCriterion": false
+    }
+  ]
+}

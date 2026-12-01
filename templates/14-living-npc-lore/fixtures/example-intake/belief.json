@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-belief",
+  "samples": [
+    {
+      "caseId": "belief-1",
+      "expected": "route uncertain",
+      "asserted": "route uncertain"
+    },
+    {
+      "caseId": "belief-2",
+      "expected": "lantern unlit",
+      "asserted": "lantern unlit"
+    },
+    {
+      "caseId": "belief-3",
+      "expected": "bridge intact",
+      "asserted": "bridge intact"
+    }
+  ]
+}

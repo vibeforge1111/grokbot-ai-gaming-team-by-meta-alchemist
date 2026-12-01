@@ -1,0 +1,73 @@
+{
+  "transitions": [
+    {
+      "id": "start",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-transitions-start",
+      "fromState": "browse",
+      "toState": "build",
+      "interruption": false,
+      "scheduledMs": 4000,
+      "actualStartMs": 4004.5,
+      "expectedGainChangeDb": 2.5,
+      "gainBeforeDb": -18,
+      "gainAfterDb": -15.2
+    },
+    {
+      "id": "interrupt",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-transitions-interrupt",
+      "fromState": "build",
+      "toState": "browse",
+      "interruption": true,
+      "scheduledMs": 8500,
+      "actualStartMs": 8493.5,
+      "expectedGainChangeDb": -2.5,
+      "gainBeforeDb": -15.2,
+      "gainAfterDb": -18.1
+    }
+  ],
+  "voiceStress": [
+    {
+      "id": "overlap",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-voiceStress-overlap",
+      "attempted": 36,
+      "cap": 32,
+      "peak": 32,
+      "stolen": 4,
+      "essentialStolen": 0,
+      "activeAfterStop": 0
+    }
+  ],
+  "captionEvents": [
+    {
+      "id": "arrival",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-captionEvents-arrival",
+      "cue": "arrival",
+      "caption": "[Guide] The gate is open.",
+      "utteranceMs": 1200,
+      "captionMs": 1224.5
+    },
+    {
+      "id": "selection",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-captionEvents-selection",
+      "cue": "selection",
+      "caption": "[Guide] Choose a path.",
+      "utteranceMs": 4500,
+      "captionMs": 4468.2
+    }
+  ],
+  "mixedPeak": [
+    {
+      "id": "mixed",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-mixedPeak-mixed",
+      "meter": "sample-true-peak-meter",
+      "simultaneous": 4,
+      "truePeakDb": -1.4
+    }
+  ]
+}

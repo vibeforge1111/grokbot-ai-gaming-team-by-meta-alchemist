@@ -1,0 +1,17 @@
+{
+  "artifact": "receipt-reason",
+  "samples": [
+    {
+      "caseId": "reason-p1",
+      "intrinsic": true
+    },
+    {
+      "caseId": "reason-p2",
+      "intrinsic": true
+    },
+    {
+      "caseId": "reason-p3",
+      "intrinsic": true
+    }
+  ]
+}

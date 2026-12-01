@@ -1,0 +1,29 @@
+{
+  "artifact": "receipt-return",
+  "samples": [
+    {
+      "caseId": "offer-board-p1",
+      "offerRef": "offer-board-p1",
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "windowClosed": true,
+      "returned": true
+    },
+    {
+      "caseId": "offer-board-p2",
+      "offerRef": "offer-board-p2",
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "windowClosed": true,
+      "returned": true
+    },
+    {
+      "caseId": "offer-board-p3",
+      "offerRef": "offer-board-p3",
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "windowClosed": true,
+      "returned": true
+    }
+  ]
+}

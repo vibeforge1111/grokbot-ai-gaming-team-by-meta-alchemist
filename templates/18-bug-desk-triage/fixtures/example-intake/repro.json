@@ -1,0 +1,13 @@
+{
+  "artifact": "art-repro",
+  "highPriority": [
+    {
+      "id": "B-1",
+      "replayed": true
+    },
+    {
+      "id": "B-2",
+      "replayed": true
+    }
+  ]
+}

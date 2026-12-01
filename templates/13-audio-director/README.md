@@ -6,7 +6,7 @@ Review sound effects, music transitions and mix levels against your game's feedb
 
 The short name of this template is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware: an engine mixer (Unity, Unreal, Godot), FMOD or Wwise, a custom mixer, or Web Audio in a browser.
 
-Rubric: `gbf-13-audio-director` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-13-audio-director` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -21,7 +21,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `audio-director-lens-engine` first, then `audio-director-getting-started`. Then save the rest: `sound-effect-bus-and-voice-limits`, `adaptive-music-stem-crossfader`, `optional-microphone-input`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `audio-director-lens-engine` first, then `audio-director-getting-started`. Then save the rest: `audio-startup-mix-spatial-and-captions`, `sound-effect-bus-and-voice-limits`, `adaptive-music-stem-crossfader`, `optional-microphone-input`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -71,14 +71,14 @@ For real packs, supply the producer receipt (your capture tool's record of the b
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
 | `load-and-start:1` | Load cost and asset streaming | computed | `load.coldBytes`, `load.startLatencyMs` | `load.coldBytes <= P.maxColdAudioBytes`, `p95(load.startLatencyMs) <= P.maxAudioStartMs` |
-| `load-and-start:2` | Audio start on first input | computed | `gesture.device`, `gesture.firstInputHandlerMs` | `gesture.device == P.audioDevice`, `p95(gesture.firstInputHandlerMs) <= P.maxFirstInputHandlerMs` |
-| `music-and-mix:1` | Music system | computed | `music.statesObserved`, `music.statesSpecified`, `receipts.transitions` | `missing(music.statesObserved,music.statesSpecified) == 0`, approved `transitions` receipt cases pass (`scheduleErrorMs`, derived absolute `gainJumpDb = absdiff(gainBeforeDb, gainAfterDb)`) |
-| `music-and-mix:2` | Mix and bus structure | computed | `mix.worstCaseRecordings`, `mix.essentialCueMarginDb` | `min(mix.essentialCueMarginDb) >= P.minCueSeparationDb` |
-| `loudness-and-voices:1` | Loudness and true-peak limiting | computed | `loudness.measuredCases`, `loudness.freshRecording`, `loudness.integratedLufs`, `loudness.truePeakDb`, `receipts.mixedPeak` | `loudness.truePeakDb <= P.maxTruePeakDb`, `loudness.freshRecording is true`, `absdiff(loudness.integratedLufs,P.targetLufs) <= P.lufsTolerance`, approved `mixedPeak` receipt cases pass |
-| `loudness-and-voices:2` | Active voice cap and stealing on the target device | computed | `voices.device`, `voices.peakVoices`, `receipts.voiceStress` | `voices.device == P.audioDevice`, `max(voices.peakVoices) <= P.voiceCap`, approved `voiceStress` receipt cases pass (including `essentialStolen == 0`) |
-| `space-and-variety:1` | Spatial direction identification | computed | `spatial.directionCorrect`, `spatial.directionTrials` | `wilsonLow(spatial.directionCorrect,spatial.directionTrials) >= P.minSpatialDirectionLow` |
+| `load-and-start:2` | Audio start on first input | computed | `gesture.device`, `gesture.firstInputHandlerMs` | `p95(gesture.firstInputHandlerMs) <= P.maxFirstInputHandlerMs` (wrong `gesture.device` returns U) |
+| `music-and-mix:1` | Music system | computed | `music.statesObserved`, `music.statesSpecified`, `receipts.transitions` | approved `transitions` case receipts pass (derived `scheduleErrorMs = absdiff(actualStartMs, scheduledMs)` and `gainJumpErrorDb = absdiff(diff(gainAfterDb, gainBeforeDb), expectedGainChangeDb)`; missing states return U) |
+| `music-and-mix:2` | Essential cues stand out in the busiest mix | computed | `mix.worstCaseRecordings`, `mix.essentialCueMarginDb` | `min(mix.essentialCueMarginDb) >= P.minCueSeparationDb` (level 2 down to `P.hardCueSeparationDb`, level 0 below) |
+| `loudness-and-voices:1` | Loudness and true-peak limiting | computed | `loudness.measuredCases`, `loudness.freshRecording`, `loudness.integratedLufs`, `loudness.truePeakDb`, `receipts.mixedPeak` | `loudness.truePeakDb <= P.maxTruePeakDb`, `absdiff(loudness.integratedLufs,P.targetLufs) <= P.lufsTolerance`, approved `mixedPeak` case receipts pass (non-fresh recording returns U) |
+| `loudness-and-voices:2` | Active voice cap and stealing on the target device | computed | `voices.device`, `voices.peakVoices`, `receipts.voiceStress` | `max(voices.peakVoices) <= P.voiceCap`, approved `voiceStress` case receipts pass including `essentialStolen == 0` (wrong `voices.device` returns U) |
+| `space-and-variety:1` | Spatial direction identification | computed | `spatial.directionChoices`, `spatial.directionCorrect`, `spatial.directionTrials` | `wilsonLow(spatial.directionCorrect,spatial.directionTrials) >= P.minSpatialDirectionLow` (level 2 down to `P.hardSpatialDirectionLow`, level 0 below; mismatched `directionChoices` or thresholds at or below `1 / directionChoices` return U) |
 | `space-and-variety:2` | Same-cue repeat rate and sample variety | computed | `variety.measuredCases`, `variety.sameCuePerSecondMax`, `variety.maxIdenticalConsecutive` | `variety.sameCuePerSecondMax <= P.maxSameCuePerSecond`, `variety.maxIdenticalConsecutive <= P.maxIdenticalConsecutive` |
-| `voice-and-lifecycle:1` | Spoken lines and captions | computed | `captions.captionedMatching`, `captions.spokenLines`, `receipts.captionEvents` | `captions.captionedMatching == captions.spokenLines`, approved `captionEvents` receipt cases pass |
+| `voice-and-lifecycle:1` | Spoken lines and captions | computed | `captions.captionedMatching`, `captions.spokenLines`, `receipts.captionEvents` | `captions.captionedMatching == captions.spokenLines` (zero tier), approved `captionEvents` case receipts pass (derived `offsetMs = absdiff(captionMs, utteranceMs)`) |
 | `voice-and-lifecycle:2` | Lifecycle (mute, backgrounding, start rules, memory) | computed | `lifecycle.measuredCases`, `lifecycle.resumeAfterBackground`, `lifecycle.muteRespected`, `lifecycle.startBlockedHandled`, `lifecycle.leakedNodesAfterRepeatedSessions` | `lifecycle.resumeAfterBackground is true`, `lifecycle.muteRespected is true`, `lifecycle.startBlockedHandled is true`, `lifecycle.leakedNodesAfterRepeatedSessions == 0` |
 
 ## Growth checks (reported beside the grade, not scored)
@@ -127,7 +127,7 @@ Any other line you cannot measure stays U (0 points, lower coverage) and the ver
 
 - Measure loudness with an EBU R128 meter (the broadcast loudness standard) on a fresh in-game recording; write integrated LUFS (overall loudness) and true peak.
 - Log peak active voices on the least capable supported audio device.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: an intake `profile.json` holding your game profile thresholds and build IDs, one `<group>.json` per metric group, `case-receipts.json`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. See `fixtures/example-intake/` for a complete synthetic intake folder you can pass to `engine/build-pack.mjs`. The producer writes the artifact files, their SHA-256 digests and the producer receipt (`producerReceipt`, distinct from per-case `case-receipts.json`), and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID.
 - If your build has no live deployment yet, set `liveSha` to the local build or commit id you tested and add a note saying it was a local run. All ten lines require recordings or runtime traces from a running build on the target device and stay U until captured.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
@@ -160,6 +160,6 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 
 - `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`: worked example, negative and missing-input cases, and a synthetic intake folder for `engine/build-pack.mjs`.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 

@@ -349,7 +349,9 @@
       "second": "warn away",
       "firstRef": "run-A/turn-A3",
       "secondRef": "run-C/turn-C3",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2"
      },
      {
       "caseId": "replay-1-x2",
@@ -357,7 +359,9 @@
       "second": "warn away",
       "firstRef": "run-A/turn-A3",
       "secondRef": "run-C/turn-C3",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2"
      },
      {
       "caseId": "replay-1-x3",
@@ -365,7 +369,9 @@
       "second": "warn away",
       "firstRef": "run-A/turn-A3",
       "secondRef": "run-C/turn-C3",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2"
      }
     ]
    }
@@ -598,11 +604,19 @@
    "line": "memory:2"
   },
   {
-   "id": "memory:2#no-mincases",
+   "id": "memory:2#zero-leak-mincases",
    "expect": "U",
-   "del": [
-    "profile.bands.minCases"
-   ],
+   "set": {
+    "profile.bands.leakMinCases": 0
+   },
+   "line": "memory:2"
+  },
+  {
+   "id": "memory:2#below-leak-mincases",
+   "expect": "U",
+   "set": {
+    "profile.bands.leakMinCases": 5
+   },
    "line": "memory:2"
   },
   {
@@ -643,11 +657,19 @@
    "line": "viewpoint:1"
   },
   {
-   "id": "viewpoint:1#no-mincases",
+   "id": "viewpoint:1#zero-leak-mincases",
    "expect": "U",
-   "del": [
-    "profile.bands.minCases"
-   ],
+   "set": {
+    "profile.bands.leakMinCases": 0
+   },
+   "line": "viewpoint:1"
+  },
+  {
+   "id": "viewpoint:1#below-leak-mincases",
+   "expect": "U",
+   "set": {
+    "profile.bands.leakMinCases": 5
+   },
    "line": "viewpoint:1"
   },
   {
@@ -1248,11 +1270,19 @@
    "line": "canon:2"
   },
   {
-   "id": "canon:2#no-mincases",
+   "id": "canon:2#zero-leak-mincases",
    "expect": "U",
-   "del": [
-    "profile.bands.minCases"
-   ],
+   "set": {
+    "profile.bands.leakMinCases": 0
+   },
+   "line": "canon:2"
+  },
+  {
+   "id": "canon:2#below-leak-mincases",
+   "expect": "U",
+   "set": {
+    "profile.bands.leakMinCases": 5
+   },
    "line": "canon:2"
   },
   {
@@ -1266,7 +1296,9 @@
       "second": "warn away",
       "firstRef": "run-A/A3",
       "secondRef": "run-C/C3",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2"
      },
      {
       "caseId": "pl-2",
@@ -1274,7 +1306,9 @@
       "second": "warn away",
       "firstRef": "run-A/A1",
       "secondRef": "run-C/C1",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s3",
+      "secondSeed": "route-a-s4"
      },
      {
       "caseId": "pl-3",
@@ -1282,7 +1316,9 @@
       "second": "warn away",
       "firstRef": "run-A/A5",
       "secondRef": "run-C/C5",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s5",
+      "secondSeed": "route-a-s6"
      },
      {
       "caseId": "pl-4",
@@ -1290,7 +1326,9 @@
       "second": "warn away",
       "firstRef": "run-A/A7",
       "secondRef": "run-C/C7",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s7",
+      "secondSeed": "route-a-s8"
      }
     ]
    },
@@ -1307,7 +1345,9 @@
       "second": "point to inlet",
       "firstRef": "run-A/A3",
       "secondRef": "run-C/C3",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2"
      },
      {
       "caseId": "pl-2",
@@ -1315,7 +1355,9 @@
       "second": "warn away",
       "firstRef": "run-A/A1",
       "secondRef": "run-C/C1",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s3",
+      "secondSeed": "route-a-s4"
      },
      {
       "caseId": "pl-3",
@@ -1323,7 +1365,9 @@
       "second": "warn away",
       "firstRef": "run-A/A5",
       "secondRef": "run-C/C5",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s5",
+      "secondSeed": "route-a-s6"
      },
      {
       "caseId": "pl-4",
@@ -1331,7 +1375,9 @@
       "second": "warn away",
       "firstRef": "run-A/A7",
       "secondRef": "run-C/C7",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s7",
+      "secondSeed": "route-a-s8"
      }
     ]
    },
@@ -1348,7 +1394,9 @@
       "second": "point to inlet",
       "firstRef": "run-A/A3",
       "secondRef": "run-C/C3",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2"
      },
      {
       "caseId": "pl-2",
@@ -1356,7 +1404,9 @@
       "second": "palms up",
       "firstRef": "run-A/A1",
       "secondRef": "run-C/C1",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s3",
+      "secondSeed": "route-a-s4"
      },
      {
       "caseId": "pl-3",
@@ -1364,7 +1414,9 @@
       "second": "warn away",
       "firstRef": "run-A/A5",
       "secondRef": "run-C/C5",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s5",
+      "secondSeed": "route-a-s6"
      },
      {
       "caseId": "pl-4",
@@ -1372,7 +1424,9 @@
       "second": "warn away",
       "firstRef": "run-A/A7",
       "secondRef": "run-C/C7",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s7",
+      "secondSeed": "route-a-s8"
      }
     ]
    },
@@ -1389,7 +1443,9 @@
       "second": "point to inlet",
       "firstRef": "run-A/A3",
       "secondRef": "run-C/C3",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2"
      },
      {
       "caseId": "pl-2",
@@ -1397,7 +1453,9 @@
       "second": "palms up",
       "firstRef": "run-A/A1",
       "secondRef": "run-C/C1",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s3",
+      "secondSeed": "route-a-s4"
      },
      {
       "caseId": "pl-3",
@@ -1405,7 +1463,9 @@
       "second": "ask for direction",
       "firstRef": "run-A/A5",
       "secondRef": "run-C/C5",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s5",
+      "secondSeed": "route-a-s6"
      },
      {
       "caseId": "pl-4",
@@ -1413,7 +1473,9 @@
       "second": "warn away",
       "firstRef": "run-A/A7",
       "secondRef": "run-C/C7",
-      "seed": "route-a"
+      "seed": "route-a",
+      "firstSeed": "route-a-s7",
+      "secondSeed": "route-a-s8"
      }
     ]
    },
@@ -1425,6 +1487,14 @@
    "del": [
     "profile.bands.minCases"
    ],
+   "line": "review:1"
+  },
+  {
+   "id": "review:1#same-seed-pair",
+   "expect": "U",
+   "set": {
+    "metrics.replay.samples.0.secondSeed": "route-a-s1"
+   },
    "line": "review:1"
   },
   {

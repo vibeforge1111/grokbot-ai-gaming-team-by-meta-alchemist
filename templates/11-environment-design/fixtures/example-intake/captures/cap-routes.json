@@ -1,0 +1,6 @@
+{
+  "id": "cap-routes",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+}

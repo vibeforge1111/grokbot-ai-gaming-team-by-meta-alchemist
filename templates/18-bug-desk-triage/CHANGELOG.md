@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Synthetic intake folder `fixtures/example-intake/` (including `populations.json`, `case-receipts.json` and labelled evidence files) so newcomers can run `engine/build-pack.mjs` end to end.
+- Statistical flaky-exit guidance (`ceil(ln(0.05) / ln(1 - p))` from measured failure rate `p = reproduced / attempts`, keeping `profile.flakyRunsRequired` as the minimum floor) in `bug-desk-triage-getting-started` and `minimal-repro-builder`.
+
+### Changed
+
+- Rubric `gbf-18-bug-desk-triage` updated to v1.6.0: added `countWhereNot(severity.tickets,'severity') == 0` (default tier) and P0 summary consistency `ratio(len(severity.p0ScopesUsed), len(severity.tickets)) == valueShare(severity.tickets,'priority','P0')` (hard tier) to `severity:1` so missing severity fields and omitted P0 tickets are caught; added partial-compliance level 2 tiers to `evidence-completeness:1` and `severity:2` so partial lapses separate from total failure (level 0); added `caseId` to `severity.tickets` in `fixtures/good-pack.json` and regenerated Pixel Pantry template 18 packs and grades.
+
+### Fixed
+
+- Fixed `issue-draft-and-fix-verification` negative fixture note from `level 0` to `level 1` for self-verification (`verifier == fixer`) to match `RUBRIC.md` and `engine/lens.mjs`.
+- Removed the leftover `"match"` terminology sentence from `README.md` and `bug-desk-triage-getting-started`.
+- Synced `no-flaky-reports` wording in `HOW-TO-USE.md` and `MEMORY.md` to include "or all stay open as flaky".
+- Clarified in `README.md` and `bug-desk-triage-getting-started` that sealing a real pack with `engine/build-pack.mjs` needs at least one trace or capture artifact alongside static triage checks, noted citing `traces/` files in `sla.json` and `crashIntake.json`, and named intake `profile.json` and case receipts apart from `pack.profile` and `producerReceipt`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

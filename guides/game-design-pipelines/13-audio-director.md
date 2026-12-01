@@ -29,16 +29,17 @@ Template folder: [templates/13-audio-director](../../templates/13-audio-director
 
 1. **Set up once:** run `audio-director-getting-started`; answer its questions one at a time; write the answers into your game profile. It also asks which rubric profiles apply (`no-input-unlock`, `no-music`, `no-spoken-lines`, `no-spatial-audio`); you approve them before scoring and they go in `rubricProfile` in the game profile.
 2. **Get a pack:** use your CI run, a test harness or a manual capture of this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
-3. **sound-effect-bus-and-voice-limits:** Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware.
-4. **adaptive-music-stem-crossfader** (when music changes with the game): test transition timing, level jumps, ducking and interrupted transitions.
-5. **optional-microphone-input** (only if the game uses the microphone): keep it off by default, ask the player's consent, never record or send audio, and always offer an equal non-microphone control.
-6. **Grade:** `node engine/lens.mjs <pack.json>` from the template folder. Lead with verdict, grade and coverage, and name the rubric profiles used and the lines that do not apply to your game.
-7. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines above level 3.
+3. **audio-startup-mix-spatial-and-captions:** Measure cold load and first-input unlock latency, essential-cue margin in the busiest mix, spatial direction identification trials and spoken-line caption timing on target hardware.
+4. **sound-effect-bus-and-voice-limits:** Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware.
+5. **adaptive-music-stem-crossfader** (when music changes with the game): test transition timing, expected gain changes, ducking and interrupted transitions.
+6. **optional-microphone-input** (only if the game uses the microphone): keep it off by default, ask the player's consent, never record or send audio, and always offer an equal non-microphone control.
+7. **Grade:** `node engine/lens.mjs <pack.json>` from the template folder. Lead with verdict, grade and coverage, and name the rubric profiles used and the lines that do not apply to your game.
+8. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines above level 3.
 
 ## Rubric pillars
 
 - **Load and start** (20): Load cost and asset streaming; Audio start on first input
-- **Music and mix** (20): Music system; Mix and bus structure
+- **Music and mix** (20): Music system; Essential cues stand out in the busiest mix
 - **Loudness and voices** (20): Loudness and true-peak limiting; Active voice cap and stealing on the target device
 - **Space and variety** (20): Spatial direction identification; Same-cue repeat rate and sample variety
 - **Voice and lifecycle** (20): Spoken lines and captions; Lifecycle (mute, backgrounding, start rules, memory)

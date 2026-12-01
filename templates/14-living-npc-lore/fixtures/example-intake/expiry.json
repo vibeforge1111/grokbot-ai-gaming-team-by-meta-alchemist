@@ -1,0 +1,17 @@
+{
+  "artifact": "receipt-expiry",
+  "samples": [
+    {
+      "caseId": "expiry-1",
+      "forgotten": true
+    },
+    {
+      "caseId": "expiry-2",
+      "forgotten": true
+    },
+    {
+      "caseId": "expiry-3",
+      "forgotten": true
+    }
+  ]
+}

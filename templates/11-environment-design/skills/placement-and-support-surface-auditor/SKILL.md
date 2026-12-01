@@ -4,7 +4,7 @@ description: "Check that placed objects rest on the surface they belong on (floo
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -61,7 +61,7 @@ function assessFootprint(samples, expectedCount, allowedMaterials, maxGap) {
 }
 ```
 
-Export a support grid, an annotated overlay of the outliers, a rejection reason per object ID, and the `metrics.grounding` summary (`{ artifact, objectsChecked, rejected }`) for the engine's `grounding` growth check. Use a synthetic or local scene for the worked example.
+Export a support grid, an annotated overlay of the outliers, a rejection reason per object ID, and the `metrics.grounding` summary (`{ artifact, objectsChecked, rejected }`) for the engine's `grounding` growth check. Here `objectsChecked` is the total number of audited objects, and `rejected` is the count of objects for which `assessFootprint` returned `status: "FAIL"` (objects with at least one rejected cell, never the raw count of per-cell failure entries, because one cell can fail both material and contact gap). Use a synthetic or local scene for the worked example.
 
 ## 3. Negative fixture
 

@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-02
+
+### Added
+
+- Synthetic intake folder `fixtures/example-intake/` with labelled placeholder evidence files so newcomers can run `engine/build-pack.mjs` end to end.
+- Profile keys `captureFps`, `hardOccludedCueFrames` and `hardArtDeltaE` in `RUBRIC.json`, `fixtures/good-pack.json` and onboarding so occlusion frame budgets bind to a capture rate and both `camera-occlusion:2` and `environment-consistency:2` separate minor breaches (level 2) from severe breaches (level 0).
+- Synthetic `allowedMaterials` and `maxGap` keys in `fixtures/good-pack.json` so the worked example matches the onboarding table.
+
+### Changed
+
+- Rubric `gbf-11-environment-design` updated to v1.5.0: wrong `landmarks.device`, unobserved `overlayStates`, wrong `occlusion.captureFps` and omitted `consistency.devices` now return `U` (tier-u validity guards) instead of level 1 defects; `camera-occlusion:2` renamed from "Occlusion overlays" to "Cues hidden by scenery"; `sightlines` case receipts now record and check `captureFps`.
+
+### Fixed
+
+- Clarified in `sightline-silhouette-and-value-composition-gate` and `environment-design-getting-started` that `occlusion.occludedCueFrames` is the worst single-route count at `profile.captureFps`, not a sum across routes.
+- Clarified in `placement-and-support-surface-auditor` that `metrics.grounding.rejected` counts failed objects, not per-cell failure entries.
+- Clarified in `README.md` and `environment-design-getting-started` that sealing a real pack with `engine/build-pack.mjs` needs at least one capture or trace artifact alongside static `grounding` checks, and named intake `profile.json` and case receipts apart from `pack.profile` and `producerReceipt`.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added

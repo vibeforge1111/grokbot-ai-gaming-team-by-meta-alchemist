@@ -184,6 +184,7 @@
       "seed": "sample-seed",
       "route": "exit",
       "camera": "player-follow",
+      "captureFps": 60,
       "expectedVisible": true,
       "rayVisible": true,
       "cueOccludedFrames": 0
@@ -248,6 +249,14 @@
    "line": "visual-navigation:1"
   },
   {
+   "id": "visual-navigation:1#wrong-device",
+   "expect": "U",
+   "set": {
+    "metrics.landmarks.device": "desktop"
+   },
+   "line": "visual-navigation:1"
+  },
+  {
    "id": "visual-navigation:1#zero-px",
    "expect": 0,
    "set": {
@@ -260,14 +269,6 @@
    "expect": 0,
    "set": {
     "metrics.landmarks.decisionPointsWithVisibleLandmark": 0
-   },
-   "line": "visual-navigation:1"
-  },
-  {
-   "id": "visual-navigation:1#wrong-device",
-   "expect": 1,
-   "set": {
-    "metrics.landmarks.device": "desktop"
    },
    "line": "visual-navigation:1"
   },
@@ -296,20 +297,20 @@
    "line": "visual-navigation:2"
   },
   {
-   "id": "visual-navigation:2#unexpected-overlay",
-   "expect": 0,
-   "set": {
-    "metrics.locationOverlays.unexpectedOverlays": 1
-   },
-   "line": "visual-navigation:2"
-  },
-  {
    "id": "visual-navigation:2#missing-state",
-   "expect": 1,
+   "expect": "U",
    "set": {
     "metrics.locationOverlays.statesObserved": [
      "boss-fight"
     ]
+   },
+   "line": "visual-navigation:2"
+  },
+  {
+   "id": "visual-navigation:2#unexpected-overlay",
+   "expect": 0,
+   "set": {
+    "metrics.locationOverlays.unexpectedOverlays": 1
    },
    "line": "visual-navigation:2"
   },
@@ -346,6 +347,14 @@
    "line": "camera-occlusion:1"
   },
   {
+   "id": "sightlines#wrong-fps",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.captureFps": 30
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
    "id": "sightlines#hidden-cue",
    "expect": 1,
    "set": {
@@ -378,6 +387,39 @@
    "line": "camera-occlusion:2"
   },
   {
+   "id": "camera-occlusion:2#hard-below-max",
+   "expect": "U",
+   "set": {
+    "profile.maxOccludedCueFrames": 6
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#bad-fps-profile",
+   "expect": "U",
+   "set": {
+    "profile.captureFps": 0,
+    "metrics.occlusion.captureFps": 0
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#wrong-fps",
+   "expect": "U",
+   "set": {
+    "metrics.occlusion.captureFps": 30
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#minor-occlusion",
+   "expect": 2,
+   "set": {
+    "metrics.occlusion.occludedCueFrames": 2
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
    "id": "camera-occlusion:2#hidden-cue",
    "expect": 0,
    "set": {
@@ -394,8 +436,16 @@
    "line": "environment-consistency:2"
   },
   {
+   "id": "environment-consistency:2#hard-below-max",
+   "expect": "U",
+   "set": {
+    "profile.hardArtDeltaE": 4
+   },
+   "line": "environment-consistency:2"
+  },
+  {
    "id": "environment-consistency:2#missing-device",
-   "expect": 1,
+   "expect": "U",
    "set": {
     "metrics.consistency.devices": [
      "desktop"
@@ -406,6 +456,19 @@
   {
    "id": "environment-consistency:2#deltae-exceeded",
    "expect": 2,
+   "set": {
+    "metrics.consistency.pairs": [
+     [
+      "#5b7f4a",
+      "#749658"
+     ]
+    ]
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#deltae-severe",
+   "expect": 0,
    "set": {
     "metrics.consistency.pairs": [
      [

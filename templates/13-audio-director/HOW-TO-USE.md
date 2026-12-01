@@ -53,6 +53,7 @@ node engine/lens.mjs <dir>/pack.json                # your build
 | Skill | Use it when |
 |---|---|
 | [`audio-director-getting-started`](skills/audio-director-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Sound Effects and Adaptive Music Director grade. |
+| [`audio-startup-mix-spatial-and-captions`](skills/audio-startup-mix-spatial-and-captions/SKILL.md) | Measure audio cold load and first-input unlock latency, essential-cue mix separation, spatial direction identification trials and spoken-line caption timing on target hardware. |
 | [`sound-effect-bus-and-voice-limits`](skills/sound-effect-bus-and-voice-limits/SKILL.md) | Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware. |
 | [`adaptive-music-stem-crossfader`](skills/adaptive-music-stem-crossfader/SKILL.md) | Change music with game states using stems (separate layers of one piece) or whole cues, then test transition timing, level jumps, ducking and interrupted transitions in any engine. |
 | [`optional-microphone-input`](skills/optional-microphone-input/SKILL.md) | Design optional sound-driven controls that use the microphone only after the owner and the player opt in, never record or send audio, and always offer an equal non-microphone control. |
@@ -60,14 +61,14 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 ## Rubric
 
-`gbf-13-audio-director` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-13-audio-director` v1.6.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
 | `load-and-start:1` | Load cost and asset streaming | 10 | trace |
 | `load-and-start:2` | Audio start on first input | 10 | trace |
 | `music-and-mix:1` | Music system | 10 | capture |
-| `music-and-mix:2` | Mix and bus structure | 10 | capture |
+| `music-and-mix:2` | Essential cues stand out in the busiest mix | 10 | capture |
 | `loudness-and-voices:1` | Loudness and true-peak limiting | 10 | capture |
 | `loudness-and-voices:2` | Active voice cap and stealing on the target device | 10 | trace |
 | `space-and-variety:1` | Spatial direction identification | 10 | capture |
@@ -116,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -27,13 +27,15 @@
      "id": "start",
      "fromState": "browse",
      "toState": "build",
-     "interruption": false
+     "interruption": false,
+     "expectedGainChangeDb": 2.5
     },
     {
      "id": "interrupt",
      "fromState": "build",
      "toState": "browse",
-     "interruption": true
+     "interruption": true,
+     "expectedGainChangeDb": -2.5
     }
    ],
    "voiceStress": [
@@ -59,7 +61,10 @@
     }
    ]
   },
-  "minSpatialDirectionLow": 0.8
+  "minSpatialDirectionLow": 0.8,
+  "hardCueSeparationDb": 0,
+  "directionChoices": 4,
+  "hardSpatialDirectionLow": 0.55
  },
  "artifacts": [
   {
@@ -204,7 +209,7 @@
    "artifact": "art-loudness",
    "freshRecording": true,
    "integratedLufs": -15.4,
-   "truePeakDb": -1.6,
+   "truePeakDb": -2.1,
    "measuredCases": 1
   },
   "voices": {
@@ -220,7 +225,8 @@
   "spatial": {
    "artifact": "art-spatial",
    "directionCorrect": 38,
-   "directionTrials": 40
+   "directionTrials": 40,
+   "directionChoices": 4
   },
   "variety": {
    "artifact": "art-variety",
@@ -267,9 +273,11 @@
     "fromState": "browse",
     "toState": "build",
     "interruption": false,
-    "scheduleErrorMs": 4,
-    "gainBeforeDb": -16,
-    "gainAfterDb": -15.5
+    "scheduledMs": 4000,
+    "actualStartMs": 4004.5,
+    "expectedGainChangeDb": 2.5,
+    "gainBeforeDb": -18,
+    "gainAfterDb": -15.2
    },
    {
     "id": "interrupt",
@@ -278,9 +286,11 @@
     "fromState": "build",
     "toState": "browse",
     "interruption": true,
-    "scheduleErrorMs": 9,
-    "gainBeforeDb": -15.5,
-    "gainAfterDb": -16.9
+    "scheduledMs": 8500,
+    "actualStartMs": 8493.5,
+    "expectedGainChangeDb": -2.5,
+    "gainBeforeDb": -15.2,
+    "gainAfterDb": -18.1
    }
   ],
   "voiceStress": [
@@ -303,7 +313,8 @@
     "artifact": "sample-captionEvents-arrival",
     "cue": "arrival",
     "caption": "[Guide] The gate is open.",
-    "offsetMs": 24
+    "utteranceMs": 1200,
+    "captionMs": 1224.5
    },
    {
     "id": "selection",
@@ -311,7 +322,8 @@
     "artifact": "sample-captionEvents-selection",
     "cue": "selection",
     "caption": "[Guide] Choose a path.",
-    "offsetMs": 38
+    "utteranceMs": 4500,
+    "captionMs": 4468.2
    }
   ],
   "mixedPeak": [
@@ -321,7 +333,7 @@
     "artifact": "sample-mixedPeak-mixed",
     "meter": "sample-true-peak-meter",
     "simultaneous": 4,
-    "truePeakDb": -2
+    "truePeakDb": -1.4
    }
   ]
  }

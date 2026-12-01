@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-recall",
+  "samples": [
+    {
+      "caseId": "recall-1",
+      "expected": "heard signal",
+      "recalled": "heard signal"
+    },
+    {
+      "caseId": "recall-2",
+      "expected": "saw lantern lit",
+      "recalled": "saw lantern lit"
+    },
+    {
+      "caseId": "recall-3",
+      "expected": "took east path",
+      "recalled": "took east path"
+    }
+  ]
+}

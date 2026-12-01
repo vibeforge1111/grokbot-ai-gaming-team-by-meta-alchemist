@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces. It works for hand-written dialogue trees and for generated (AI) dialogue.
 
-How many cases a line needs: every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3 as a compact floor for hand-written cases. For generated (stochastic) dialogue, 3 clean runs does not prove a low leak rate: by the rule of three (an upper bound of roughly `3/n` at 95% confidence after `n` clean runs), 30 clean runs bounds the leak rate to about 10% and 60 clean runs to about 5%. Set `minCases` to match your leak-rate target.
+How many cases a line needs: banded lines require `profile.bands.minCases` (a positive integer) and the three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) require `profile.bands.leakMinCases` (a positive integer). A line with fewer observed cases than its required minimum, or with that minimum unset, reads U and earns 0 points, even if the cases present would have passed. Separating `minCases` from `leakMinCases` lets you keep a practical floor on human-reviewed lines (`review:2`, `canon:1`, `dialogue:*`) while setting a higher rule-of-three probe count (`~3/n` at 95% confidence: 30 runs for ~10%, 60 for ~5%) on automated leak probes for generated dialogue. The synthetic example uses 3 for both as a compact floor.
 
 - **Pipeline stage:** Narrative prototyping and playtest.
 - **When:** When an NPC interaction, a memory rule or a canon revision changes.
@@ -44,7 +44,7 @@ node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, n
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
 node engine/build-pack.mjs --groups               # list the real-pack intake layout
-node engine/build-pack.mjs <intake> --out <dir>   # build a real pack with SHA-256 receipts
+node engine/build-pack.mjs <intake> --out <dir>   # build a real pack with producer receipt
 node engine/lens.mjs <dir>/pack.json              # grade your build
 ```
 
@@ -68,11 +68,11 @@ node engine/lens.mjs <dir>/pack.json              # grade your build
    - `profile.json`: your profile, plus `gitSha`, `liveSha` and `scope` (and `openP0` if a release-stopping bug is open).
    - One `<group>.json` per metric group, with the rows you collected. Each names its evidence file in `"artifact"`.
    - Your evidence files under `captures/`, `traces/`, `static/` or `config/`. The file name without its extension is the artifact id.
-   - `artifacts.json`: one entry per evidence file, `{ "id", "lineId", "gitSha", "liveSha", "scope", "source", "context" }`. This template binds each receipt to one build, one scope and one rubric line, so these fields must match `profile.json`. `context` holds the receipt fields the rubric names (role, canonRevision, responseChannel, heldOut and scenarioSeed), with the same values as the profile.
-4. Run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing.
+   - `artifacts.json`: one entry per evidence file, `{ "id", "lineId", "gitSha", "liveSha", "scope", "source", "context" }`. This template binds each line receipt (in `pack.artifacts`) to one build, one scope and one rubric line, so these fields must match intake `profile.json` (which becomes `pack.profile`). `context` holds the receipt fields the rubric names (role, canonRevision, responseChannel, heldOut and scenarioSeed), with the same values as the profile. See `fixtures/example-intake/` for a complete synthetic intake folder you can pass to `engine/build-pack.mjs`.
+4. Run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes the artifact files, their SHA-256 digests and the pack-level producer receipt (`producerReceipt`), and it refuses a real pack whose evidence files are missing.
 5. Run `node engine/lens.mjs <pack-folder>/pack.json`. If the files or digests do not match, it reports INVALID and a null grade.
 
-The artifact entries in `fixtures/good-pack.json` show every field. A pack you copy and edit by hand, without a receipt, grades INVALID. Keep the worked example labelled synthetic, and never copy a synthetic row into a real pack.
+The artifact entries in `fixtures/good-pack.json` show every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID. Keep the worked example labelled synthetic, and never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 
@@ -81,11 +81,11 @@ The artifact entries in `fixtures/good-pack.json` show every field. A pack you c
 - The canon revision, and which source wins when two disagree.
 - Each reveal gate: the event or state before which a fact must not be said. If there are no reveal gates, approve the `no-reveal-gates` rubric profile.
 - The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The fact bands (`bands`: `floor`, `pass`, `target`), dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`) and required minimum cases per line (`bands.minCases`).
+- The fact bands (`bands`: `floor`, `pass`, `target`), dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`), required minimum cases for banded lines (`bands.minCases`) and required minimum probe cases for leak and boundary lines (`bands.leakMinCases`).
 
 ## Known limits
 
-- `profile.bands.minCases` is required on every line: omitting it leaves every line unmeasured (U) and earning 0 points.
+- Banded lines require `profile.bands.minCases` and leak/boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) require `profile.bands.leakMinCases`: omitting a required minimum leaves those lines unmeasured (U) and earning 0 points.
 - `review:2` requires at least two independent anonymous reviewers per held-out turn to agree on the meaning key.
 - One channel, seed and held-out scenario per pack.
 - Needs your own transcripts and traces; the worked example is synthetic.
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

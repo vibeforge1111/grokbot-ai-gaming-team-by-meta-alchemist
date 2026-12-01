@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-choice",
+  "samples": [
+    {
+      "caseId": "choice-p1",
+      "expected": "alternate route",
+      "actual": "alternate route"
+    },
+    {
+      "caseId": "choice-p2",
+      "expected": "alternate route",
+      "actual": "alternate route"
+    },
+    {
+      "caseId": "choice-p3",
+      "expected": "alternate route",
+      "actual": "alternate route"
+    }
+  ]
+}

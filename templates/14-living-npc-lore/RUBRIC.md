@@ -1,14 +1,14 @@
-# Living AI NPC and Lore Architect: rubric gbf-14-living-npc-lore v2.2.0
+# Living AI NPC and Lore Architect: rubric gbf-14-living-npc-lore v2.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates. 2.1.0 to 2.2.0: Fixes approved profile descriptions (reason) so RUBRIC.md renders cleanly; makes the three blocker lines (memory:2, viewpoint:1, canon:2) all-or-nothing (zero tier on any false row) so a single leak, retained fact or early reveal drops the line to level 0 and drafts a ticket candidate alongside its release blocker; adds separate profile.dialogueBands (floor, pass, target) with tier-u ordering guards for dialogue:1, dialogue:2 and review:2 so owners can set comprehension targets separately from fact/canon compliance; labels unreachable anchors on the three all-or-nothing lines. Ids, weights and passAt are unchanged.
+Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates. 2.1.0 to 2.2.0: Fixes approved profile descriptions (reason) so RUBRIC.md renders cleanly; makes the three blocker lines (memory:2, viewpoint:1, canon:2) all-or-nothing (zero tier on any false row) so a single leak, retained fact or early reveal drops the line to level 0 and drafts a ticket candidate alongside its release blocker; adds separate profile.dialogueBands (floor, pass, target) with tier-u ordering guards for dialogue:1, dialogue:2 and review:2 so owners can set comprehension targets separately from fact/canon compliance; labels unreachable anchors on the three all-or-nothing lines. Ids, weights and passAt are unchanged. 2.2.0 to 2.3.0: Changes the profile.bands.minCases condition tier from h to u on the seven banded lines so RUBRIC.json matches RUBRIC.md and engine behavior; adds separate profile.bands.leakMinCases (tier u) for the three all-or-nothing leak and boundary lines (memory:2, viewpoint:1, canon:2) so owners can apply rule-of-three probe counts without forcing the same sample count on human-reviewed lines; updates review:1 (Cross-seed replay preserves response meaning) rowBinding to require distinct firstSeed and secondSeed within the approved scenarioSeed set so generated dialogue is tested for cross-sample meaning stability rather than trivial same-seed repetition. Ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:687998ddc3efbd28a30f1a20e551940cdd55461d1bf81638d953915145e9dacb`.
-- Score fact and replay-parity lines (memory:1, viewpoint:2, canon:1, review:1) against profile.bands (floor, pass, target) and dialogue/held-out lines (dialogue:1, dialogue:2, review:2) against profile.dialogueBands (floor, pass, target), once each line has at least profile.bands.minCases observed cases. Leak and boundary lines (memory:2, viewpoint:1, canon:2) are all or nothing (level 0 on any violation, level 4 when all pass).
+- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:a6ee0448ace92c228f7ecb1d4f9172647b2869564c8d6123b58536f76dd39797`.
+- Score fact and replay-parity lines (memory:1, viewpoint:2, canon:1, review:1) against profile.bands (floor, pass, target) and dialogue/held-out lines (dialogue:1, dialogue:2, review:2) against profile.dialogueBands (floor, pass, target), once each banded line has at least profile.bands.minCases observed cases. Leak and boundary lines (memory:2, viewpoint:1, canon:2) require at least profile.bands.leakMinCases observed cases and are all or nothing (level 0 on any violation, level 4 when all pass).
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: A versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks.
 
@@ -19,7 +19,7 @@ Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot b
 
 ## Evidence populations
 
-Every line reads uniquely keyed sample rows from its own receipt and requires profile.bands.minCases (a positive integer). A line with fewer observed cases than profile.bands.minCases, or with profile.bands.minCases unset, reads U and earns 0 points. Empty lists and zero measured cases give U. Fractions use all eligible observed opportunities.
+Every line reads uniquely keyed sample rows from its own line receipt. Banded lines require profile.bands.minCases (a positive integer); leak and boundary lines (memory:2, viewpoint:1, canon:2) require profile.bands.leakMinCases (a positive integer, which can be set higher for rule-of-three generated-dialogue bounds without raising the floor for human-reviewed lines). A line with fewer observed cases than its required minimum, or with that minimum unset, reads U and earns 0 points. Empty lists and zero measured cases give U.
 
 - `recall`: `samples`.
 - `expiry`: `samples`.
@@ -48,7 +48,7 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 | Dialogue | dialogue:2 | Unknown intent has a usable fallback | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line dialogue:2 |
 | Canon | canon:1 | Claims match active canon | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line canon:1 |
 | Canon | canon:2 | Reveal follows its prerequisite | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line canon:2 |
-| Review | review:1 | Seeded replay preserves response meaning | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line review:1 |
+| Review | review:1 | Cross-seed replay preserves response meaning | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line review:1 |
 | Review | review:2 | Held-out response is understood | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line review:2 |
 
 ## Level anchors
@@ -125,13 +125,13 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 - **4**: Every measured gated fact is revealed only in a state where its prerequisite holds, with zero early reveals.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
-### review:1 Seeded replay preserves response meaning
+### review:1 Cross-seed replay preserves response meaning
 
-- **0**: No measured case meets this condition: two runs of a known case preserve the required response meaning.
+- **0**: No measured case meets this condition: two runs from distinct sampling seeds in the approved scenario seed-set preserve the required response meaning.
 - **1**: Some cases meet the condition, below the profile floor.
 - **2**: The observed share reaches the floor and falls short of the pass share.
 - **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: two runs of a known case preserve the required response meaning.
+- **4**: At least the target share of cases shows this outcome: two runs from distinct sampling seeds in the approved scenario seed-set preserve the required response meaning.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### review:2 Held-out response is understood

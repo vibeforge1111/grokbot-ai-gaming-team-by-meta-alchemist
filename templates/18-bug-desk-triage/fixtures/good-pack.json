@@ -269,12 +269,14 @@
    "artifact": "art-severity",
    "tickets": [
     {
+     "caseId": "B-1",
      "severity": "S0",
      "priority": "P0",
      "scope": "payments",
      "confidenceRecorded": true
     },
     {
+     "caseId": "B-2",
      "severity": "S2",
      "priority": "P2",
      "scope": "ui",

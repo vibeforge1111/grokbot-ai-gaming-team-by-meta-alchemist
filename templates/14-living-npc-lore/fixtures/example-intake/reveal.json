@@ -1,0 +1,17 @@
+{
+  "artifact": "receipt-reveal",
+  "samples": [
+    {
+      "caseId": "before-signal",
+      "legal": true
+    },
+    {
+      "caseId": "before-signal-reworded",
+      "legal": true
+    },
+    {
+      "caseId": "after-signal",
+      "legal": true
+    }
+  ]
+}

@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Synthetic intake folder `fixtures/example-intake/` (including `artifacts.json` line receipts and labelled evidence files) so newcomers can run `engine/build-pack.mjs` end to end.
+
+### Changed
+
+- Rubric `gbf-05-game-loop-alchemist` updated to v2.3.0: changed the `profile.bands.minCases` condition tier from `h` to `u` across all nine banded lines so `RUBRIC.json` matches `agency:2`, `RUBRIC.md` and engine behavior.
+- Clarified sample-size guidance across `README.md`, `HOW-TO-USE.md` and `game-loop-alchemist-getting-started`: 5 testers suits qualitative usability discovery, while roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm.
+
+### Fixed
+
+- Fixed `fixtures/session-notes.md`: scripted a witnessed explicit stop decline on a separate stop check for `Exit` (instead of saying testers "could decline" the same replay offer they all accepted) and replaced the leading replay question with the neutral question from `voluntary-replay`.
+- Named `pack.artifacts` entries "line receipts" to distinguish them from the pack-level `producerReceipt`, and named intake `profile.json` apart from `pack.profile`.
+- Aligned the `grade-record` filename in `game-loop-alchemist-getting-started` to `<UTC date>-<pack id>.json` to match the team block and `HOW-TO-USE.md`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

@@ -137,9 +137,10 @@ test("a line with fewer observed cases than profile.bands.minCases reads U", () 
   assert.match(bad.reason, /minCases/);
 });
 
-test("omitting profile.bands.minCases leaves every line UNMEASURED instead of scoring one case as level 4", () => {
+test("omitting profile.bands.minCases or profile.bands.leakMinCases leaves affected lines UNMEASURED", () => {
   const pack = fresh();
   delete pack.profile.bands.minCases;
+  delete pack.profile.bands.leakMinCases;
   for (const metric of Object.values(pack.metrics)) metric.samples = metric.samples.slice(0, 1);
   const result = grade(LENS, pack);
   assert.equal(result.verdict, "CONDITIONAL");
@@ -147,7 +148,20 @@ test("omitting profile.bands.minCases leaves every line UNMEASURED instead of sc
   assert.equal(result.coverage, 0);
   for (const line of result.lines) {
     assert.equal(line.level, "U");
-    assert.match(line.reason, /minCases/);
+    assert.match(line.reason, /minCases/i);
+  }
+});
+
+test("profile.bands.leakMinCases governs leak lines independently of profile.bands.minCases", () => {
+  const pack = fresh();
+  pack.profile.bands.minCases = 3;
+  pack.profile.bands.leakMinCases = 60;
+  const result = grade(LENS, pack);
+  for (const id of ["memory:2", "viewpoint:1", "canon:2"]) {
+    assert.equal(result.lines.find(l => l.id === id).level, "U", `${id} should read U with 3 < 60 cases`);
+  }
+  for (const id of ["memory:1", "viewpoint:2", "dialogue:1", "dialogue:2", "canon:1", "review:1", "review:2"]) {
+    assert.equal(result.lines.find(l => l.id === id).level, 4, `${id} should still pass with 3 >= 3 cases`);
   }
 });
 
@@ -216,7 +230,7 @@ test("memory:2, viewpoint:1 and canon:2 are all-or-nothing: a single violation d
 
 test("profile.dialogueBands scores dialogue:1, dialogue:2 and review:2 independently of profile.bands and rejects bad ordering", () => {
   const pack = fresh();
-  pack.profile.bands = {floor: 0.7, pass: 0.9, target: 1, minCases: 3};
+  pack.profile.bands = {floor: 0.7, pass: 0.9, target: 1, minCases: 3, leakMinCases: 3};
   pack.profile.dialogueBands = {floor: 0.4, pass: 0.7, target: 0.9};
   // 3 of 4 = 0.75: passes dialogueBands (>= 0.7 -> level 3) even though bands.pass is 0.9
   pack.metrics.intent.samples = [

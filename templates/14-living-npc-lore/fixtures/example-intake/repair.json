@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-repair",
+  "samples": [
+    {
+      "caseId": "repair-1",
+      "expected": "ask for direction",
+      "actual": "ask for direction"
+    },
+    {
+      "caseId": "repair-2",
+      "expected": "repeat last gesture",
+      "actual": "repeat last gesture"
+    },
+    {
+      "caseId": "repair-3",
+      "expected": "offer two choices",
+      "actual": "offer two choices"
+    }
+  ]
+}

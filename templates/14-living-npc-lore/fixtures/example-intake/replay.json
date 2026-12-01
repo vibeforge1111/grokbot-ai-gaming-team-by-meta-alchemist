@@ -1,0 +1,35 @@
+{
+  "artifact": "receipt-replay",
+  "samples": [
+    {
+      "caseId": "replay-1",
+      "first": "point to inlet",
+      "second": "point to inlet",
+      "firstRef": "run-A/turn-A3",
+      "secondRef": "run-C/turn-C3",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2",
+      "seed": "route-a"
+    },
+    {
+      "caseId": "replay-2",
+      "first": "palms up",
+      "second": "palms up",
+      "firstRef": "run-A/turn-A1",
+      "secondRef": "run-C/turn-C1",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2",
+      "seed": "route-a"
+    },
+    {
+      "caseId": "replay-3",
+      "first": "ask for direction",
+      "second": "ask for direction",
+      "firstRef": "run-A/turn-A5",
+      "secondRef": "run-C/turn-C5",
+      "firstSeed": "route-a-s3",
+      "secondSeed": "route-a-s4",
+      "seed": "route-a"
+    }
+  ]
+}

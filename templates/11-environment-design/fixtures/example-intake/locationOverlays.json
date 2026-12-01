@@ -1,0 +1,8 @@
+{
+  "artifact": "art-locationOverlays",
+  "statesObserved": [
+    "boss-fight",
+    "timed-jump"
+  ],
+  "unexpectedOverlays": 0
+}

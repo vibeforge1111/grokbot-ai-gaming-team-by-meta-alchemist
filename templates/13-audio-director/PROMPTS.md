@@ -39,6 +39,12 @@ Every day at <time>, check for a new evidence pack for Sound Effects and Adaptiv
 Grade <pack.json> with the audio-director-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the sounds it names.
 ```
 
+- **audio-startup-mix-spatial-and-captions**: Measure audio cold load and first-input unlock latency, essential-cue mix separation, spatial direction identification trials and spoken-line caption timing on target hardware.
+
+  ```
+  Use the audio-startup-mix-spatial-and-captions skill on <build, file or capture>. Gather evidence for load-and-start, music-and-mix:2, space-and-variety:1 and voice-and-lifecycle:1, then tell me which lines it moves and what is still unmeasured.
+  ```
+
 - **sound-effect-bus-and-voice-limits**: Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware.
 
   ```
