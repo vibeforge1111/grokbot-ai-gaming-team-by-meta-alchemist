@@ -1,5 +1,5 @@
 {
-  "lensVersion": "2.1.0",
+  "lensVersion": "2.2.0",
   "lines": {
     "opening:1": {
       "kind": "computed",
@@ -444,7 +444,7 @@
     },
     "agency:2": {
       "kind": "computed",
-      "why": "Observe a deliberate stop or decline at the agreed boundary and record whether another cycle was forced.",
+      "why": "Observe a deliberate stop or decline at the agreed boundary and record whether another cycle was forced. Stopping freely is all or nothing.",
       "miss": "exit.samples",
       "neg": [
         {
@@ -455,50 +455,15 @@
       ],
       "cases": [
         {
-          "id": "agency:2#level0",
+          "id": "agency:2#one-forced-continuation",
           "expect": 0,
-          "set": {
-            "metrics.exit.samples": [
-              { "caseId": "e-1", "honored": false },
-              { "caseId": "e-2", "honored": false },
-              { "caseId": "e-3", "honored": false },
-              { "caseId": "e-4", "honored": false }
-            ]
-          }
-        },
-        {
-          "id": "agency:2#level1",
-          "expect": 1,
-          "set": {
-            "metrics.exit.samples": [
-              { "caseId": "e-1", "honored": true },
-              { "caseId": "e-2", "honored": false },
-              { "caseId": "e-3", "honored": false },
-              { "caseId": "e-4", "honored": false }
-            ]
-          }
-        },
-        {
-          "id": "agency:2#level2",
-          "expect": 2,
-          "set": {
-            "metrics.exit.samples": [
-              { "caseId": "e-1", "honored": true },
-              { "caseId": "e-2", "honored": true },
-              { "caseId": "e-3", "honored": false },
-              { "caseId": "e-4", "honored": false }
-            ]
-          }
-        },
-        {
-          "id": "agency:2#level3",
-          "expect": 3,
           "set": {
             "metrics.exit.samples": [
               { "caseId": "e-1", "honored": true },
               { "caseId": "e-2", "honored": true },
               { "caseId": "e-3", "honored": true },
-              { "caseId": "e-4", "honored": false }
+              { "caseId": "e-4", "honored": true },
+              { "caseId": "e-5", "honored": false }
             ]
           }
         },
@@ -517,6 +482,10 @@
         }
       ],
       "cases": [
+        { "id": "replay:1#bad-floor", "expect": "U", "set": { "profile.replayBands.floor": 0 } },
+        { "id": "replay:1#floor-over-pass", "expect": "U", "set": { "profile.replayBands.floor": 0.6 } },
+        { "id": "replay:1#pass-over-target", "expect": "U", "set": { "profile.replayBands.pass": 0.9 } },
+        { "id": "replay:1#target-over-one", "expect": "U", "set": { "profile.replayBands.target": 1.1 } },
         {
           "id": "replay:1#level0",
           "expect": 0,
@@ -549,7 +518,8 @@
               { "caseId": "rs-1", "intrinsic": true },
               { "caseId": "rs-2", "intrinsic": true },
               { "caseId": "rs-3", "intrinsic": false },
-              { "caseId": "rs-4", "intrinsic": false }
+              { "caseId": "rs-4", "intrinsic": false },
+              { "caseId": "rs-5", "intrinsic": false }
             ]
           }
         },
@@ -587,6 +557,10 @@
         }
       ],
       "cases": [
+        { "id": "replay:2#bad-floor", "expect": "U", "set": { "profile.replayBands.floor": 0 } },
+        { "id": "replay:2#floor-over-pass", "expect": "U", "set": { "profile.replayBands.floor": 0.6 } },
+        { "id": "replay:2#pass-over-target", "expect": "U", "set": { "profile.replayBands.pass": 0.9 } },
+        { "id": "replay:2#target-over-one", "expect": "U", "set": { "profile.replayBands.target": 1.1 } },
         {
           "id": "replay:2#level0",
           "expect": 0,
@@ -619,7 +593,8 @@
               { "caseId": "ob-1", "offerRef": "ob-1", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
               { "caseId": "ob-2", "offerRef": "ob-2", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
               { "caseId": "ob-3", "offerRef": "ob-3", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
-              { "caseId": "ob-4", "offerRef": "ob-4", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false }
+              { "caseId": "ob-4", "offerRef": "ob-4", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
+              { "caseId": "ob-5", "offerRef": "ob-5", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false }
             ]
           }
         },

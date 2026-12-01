@@ -1,10 +1,10 @@
-# How to use: Sound Effects & Adaptive Music Director
+# How to use: Sound Effects and Adaptive Music Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.
 
-The short name of this template is Audio Director (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware. Microphone input is optional, starts off and needs the player's consent.
+The short name of this template is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware. Microphone input is optional, starts off and needs the player's consent.
 
 - **Pipeline stage:** Polish
 - **When:** When adding sound, or when important actions sound unclear.
@@ -52,15 +52,15 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 | Skill | Use it when |
 |---|---|
-| [`audio-director-getting-started`](skills/audio-director-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Sound Effects & Adaptive Music Director grade. |
+| [`audio-director-getting-started`](skills/audio-director-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Sound Effects and Adaptive Music Director grade. |
 | [`sound-effect-bus-and-voice-limits`](skills/sound-effect-bus-and-voice-limits/SKILL.md) | Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware. |
 | [`adaptive-music-stem-crossfader`](skills/adaptive-music-stem-crossfader/SKILL.md) | Change music with game states using stems (separate layers of one piece) or whole cues, then test transition timing, level jumps, ducking and interrupted transitions in any engine. |
 | [`optional-microphone-input`](skills/optional-microphone-input/SKILL.md) | Design optional sound-driven controls that use the microphone only after the owner and the player opt in, never record or send audio, and always offer an equal non-microphone control. |
-| [`audio-director-lens-engine`](skills/audio-director-lens-engine/SKILL.md) | Use when you need to grade a Sound Effects & Adaptive Music Director evidence pack: write the engine files from this skill and run them. |
+| [`audio-director-lens-engine`](skills/audio-director-lens-engine/SKILL.md) | Use when you need to grade a Sound Effects and Adaptive Music Director evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-13-audio-director` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-13-audio-director` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -71,7 +71,7 @@ node engine/lens.mjs <dir>/pack.json                # your build
 | `loudness-and-voices:1` | Loudness and true-peak limiting | 10 | capture |
 | `loudness-and-voices:2` | Active voice cap and stealing on the target device | 10 | trace |
 | `space-and-variety:1` | Spatial direction identification | 10 | capture |
-| `space-and-variety:2` | Same-cue repeat rate | 10 | capture |
+| `space-and-variety:2` | Same-cue repeat rate and sample variety | 10 | capture |
 | `voice-and-lifecycle:1` | Spoken lines and captions | 10 | trace |
 | `voice-and-lifecycle:2` | Lifecycle (mute, backgrounding, start rules, memory) | 10 | capture |
 
@@ -101,7 +101,7 @@ Before acting, look for these inputs:
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue: list the essential sounds with the owner, and write "ASSUMPTION: no feel-findings available" in the report. |
-| `dialogue-draft` (optional, ^1.0.0) | 14 NPC and Lore | `.grokbot-team/artifacts/dialogue-draft/` | Continue without it. Start the report with "ASSUMPTION: no dialogue-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `dialogue-draft` (optional, ^1.0.0) | 14 NPC and Lore | `.grokbot-team/artifacts/dialogue-draft/` | Continue without it: ask the owner which spoken lines exist (or approve the no-spoken-lines profile), and write "ASSUMPTION: no dialogue-draft available" in the report. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -116,7 +116,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

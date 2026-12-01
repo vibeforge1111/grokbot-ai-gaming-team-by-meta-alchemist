@@ -55,16 +55,16 @@ node engine/lens.mjs <dir>/pack.json                # your build
 | [`environment-set-dressing-and-grounding-director`](skills/environment-set-dressing-and-grounding-director/SKILL.md) | Place decorative detail so players can recognize landmarks, tell usable objects from decoration and read the intended routes, in 2D or 3D. |
 | [`placement-and-support-surface-auditor`](skills/placement-and-support-surface-auditor/SKILL.md) | Check that placed objects rest on the surface they belong on (floor, tile, shelf, terrain) and follow the project's placement rules. |
 | [`sightline-silhouette-and-value-composition-gate`](skills/sightline-silhouette-and-value-composition-gate/SKILL.md) | Check whether important objects and actions stay readable from the cameras and routes players actually use, in 2D, top-down or 3D views. |
-| [`entry-scene-optional-interactions`](skills/entry-scene-optional-interactions/SKILL.md) | Only if your game has a title, menu or hub scene with decorative objects: design optional reactions for them and check that players can still find and use the main action. Shared with Prop & Rig Director (03). |
+| [`entry-scene-optional-interactions`](skills/entry-scene-optional-interactions/SKILL.md) | Only if your game has a title, menu or hub scene with decorative objects: design optional reactions for them and check that players can still find and use the main action. Shared with Prop and Rig (03). |
 | [`environment-design-lens-engine`](skills/environment-design-lens-engine/SKILL.md) | Use when you need to grade an Environment Design Director evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-11-environment-design` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-11-environment-design` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
-| `visual-navigation:1` | Landmarks at the approved minimum display size | 10 | capture |
+| `visual-navigation:1` | Landmarks readable along routes at the approved display size | 10 | capture |
 | `visual-navigation:2` | Location overlays respect critical gameplay | 10 | trace |
 | `scene-composition:1` | Bright, dark and crowded states | 10 | capture |
 | `scene-composition:2` | Prop hierarchy | 10 | capture |
@@ -99,7 +99,7 @@ Before acting, look for these inputs:
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `asset-budget-report` (optional, ^1.0.0) | 03 Prop and Rig | `.grokbot-team/artifacts/asset-budget-report/` | Continue: dress scenes without making budget claims, and write "ASSUMPTION: no asset-budget-report available" in the report. |
-| `hud-capture-set` (optional, ^1.0.0) | 09 HUD | `.grokbot-team/artifacts/hud-capture-set/` | Continue without it. Start the report with "ASSUMPTION: no hud-capture-set available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `hud-capture-set` (optional, ^1.0.0) | 09 HUD | `.grokbot-team/artifacts/hud-capture-set/` | Continue without it: note "ASSUMPTION: no hud-capture-set available" in the report and review sightlines without HUD overlap masks. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -114,7 +114,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

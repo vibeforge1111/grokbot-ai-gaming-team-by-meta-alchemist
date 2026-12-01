@@ -4,7 +4,7 @@ description: "Place decorative detail so players can recognize landmarks, tell u
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -22,7 +22,7 @@ Ask how the player sees the world (2D side view, top-down, isometric, 3D third-p
 - Isometric: check draw order around tall objects and whether objects behind walls stay readable.
 - 3D: check contact points, scale, perspective and what the camera sees at player height.
 
-If the game has no free movement (for example a fixed-screen puzzle or a card game), only the composition parts apply: keep decoration from competing with the pieces the player acts on, and leave the route lines U.
+If the game has no free movement (for example a fixed-screen puzzle or a card game), propose the `fixed-board` profile before scoring so `camera-occlusion:1` and `traversal-affordance:2` read N/A (and their partner lines take each pillar's 20 points). Focus set dressing on keeping decoration from competing with the pieces the player acts on, and treat the board view as one decision point for `visual-navigation:1`.
 
 ## 1. Plan before detail
 
@@ -43,7 +43,7 @@ Fit each object to its support surface and intended material: no floating crates
 
 ## 3. Compare and prove
 
-Compare captures with the approved art reference. For `environment-consistency:2`, sample paired hex colours from the same material, same lighting state and same camera position across every device listed in `profile.devices`, and write them to `metrics.consistency.pairs` along with `metrics.consistency.devices` and the capture artifact id. For `visual-navigation:1`, capture landmarks on `profile.landmarkDevice` and record `metrics.landmarks.landmarksChecked`, `device` and `minOnScreenPx`. For the judged lines, give the named judge annotated captures and record their call as `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }` referencing the level 0 to 4 anchors in `RUBRIC.md`. In a test copy, deliberately lift a grounded object or cover a route cue and verify that the review catches it.
+Compare captures with the approved art reference. For `environment-consistency:2`, sample paired hex colours from the same material, same lighting state and same camera position across every device listed in `profile.devices`, and write them to `metrics.consistency.pairs` along with `metrics.consistency.devices` and the capture artifact id. For `visual-navigation:1`, capture landmarks on `profile.landmarkDevice` from the route decision points (or the board view on a fixed board). Measure `minOnScreenPx` as the smaller of each landmark's visible bounding-box width and height in CSS or logical pixels at the target viewport (excluding parts clipped by the screen edge or occluded behind foreground geometry), and record `metrics.landmarks.landmarksChecked`, `decisionPointsChecked`, `decisionPointsWithVisibleLandmark`, `device` and `minOnScreenPx`. For the judged lines, give the named judge annotated captures and record their call as `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }` referencing the level 0 to 4 anchors in `RUBRIC.md`. In a test copy, deliberately lift a grounded object or cover a route cue and verify that the review catches it.
 
 ## 4. Write the layout brief
 

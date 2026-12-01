@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces.
 
-Every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks for this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
+Every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks for this number. The synthetic example uses 3 as a compact floor for hand-written cases; for generated (stochastic) dialogue, size `minCases` by the rule of three (`~3/n` at 95% confidence, for example 30 clean runs for ~10% or 60 for ~5%).
 
 An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companion, a witness. It works for hand-written dialogue trees and for generated dialogue, and for any response channel: spoken or written lines, a reply menu, a gesture or a sound. Each pack covers one role, one canon revision, one channel, one replay seed and one held-out scenario.
 
@@ -22,8 +22,8 @@ Template folder: [templates/14-living-npc-lore](../../templates/14-living-npc-lo
 
 ## Handoffs
 
-- **Takes from:** The owner (canon, role knowledge, memory and reveal rules); the build's dialogue harness or a manual capture (seeded traces and captures); anonymous reviewers (held-out readbacks).
-- **Hands to:** Producer (12), which can use the grade record as a milestone gate; Bug Desk (18) for ticket drafts, where a fact kept after reset, a hidden fact disclosed and an early reveal are P0 candidates; the narrative lead for dialogue revision drafts (`dialogue-draft`), which also go to Access, Input and Localization (21) for strings and captions and to Audio Director (13) for voice and cue scripts; the owner for the canon diff and exception list.
+- **Takes from:** The owner (canon, role knowledge, memory and reveal rules); the build's dialogue harness or a manual capture (seeded traces and captures); anonymous reviewers (held-out readbacks); optionally `access-report` from Access, Input and Localization (21).
+- **Hands to:** Producer (12), which can use the grade record as a milestone gate; Bug Desk (18) for ticket drafts, where a fact kept after reset, a hidden fact disclosed and an early reveal are P0 candidates; the narrative lead for dialogue revision drafts (`dialogue-draft`), which also go to Access, Input and Localization (21) for strings and captions and to Audio (13) for voice and cue scripts; the owner for the canon diff and exception list.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 

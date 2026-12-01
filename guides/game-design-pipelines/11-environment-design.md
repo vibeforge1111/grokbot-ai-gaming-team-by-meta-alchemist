@@ -36,7 +36,7 @@ Template folder: [templates/11-environment-design](../../templates/11-environmen
 
 ## Rubric pillars
 
-- **Visual navigation** (20): Landmarks at the approved minimum display size; Location overlays respect critical gameplay
+- **Visual navigation** (20): Landmarks readable along routes at the approved display size; Location overlays respect critical gameplay
 - **Scene composition** (20): Bright, dark and crowded states; Prop hierarchy
 - **Camera occlusion** (20): Shared level-design sightline test; Occlusion overlays
 - **Usable objects and routes** (20): Usable objects vs decoration readable (in a game without cover: usable or walkable objects vs decoration); Route clips

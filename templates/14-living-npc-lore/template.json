@@ -5,7 +5,7 @@
   "slug": "14-living-npc-lore",
   "name": "Living AI NPC and Lore Architect",
   "shortName": "NPC and Lore",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces.",
   "stage": "Narrative prototyping and playtest",
@@ -31,8 +31,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-14-living-npc-lore",
-    "version": "2.1.0",
-    "hash": "sha256:406b9971f942bbdd2a605d7fe29e80e3f5f9d884b8be430360267be70404d0d4"
+    "version": "2.2.0",
+    "hash": "sha256:687998ddc3efbd28a30f1a20e551940cdd55461d1bf81638d953915145e9dacb"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -40,7 +40,7 @@
   },
   "handoffs": {
     "takesFrom": "The owner's versioned canon, the role's knowledge and memory rules, seeded harness traces and dialogue captures from the build, held-out panel readbacks, and optionally access-report from Access (21).",
-    "handsTo": "Producer (12) reads the grade record as a milestone gate; Bug Desk (18) reads ticket drafts; Audio Director (13) and Access (21) read dialogue-draft."
+    "handsTo": "Producer (12) reads the grade record as a milestone gate; Bug Desk (18) reads ticket drafts; Audio (13) and Access (21) read dialogue-draft."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -85,7 +85,8 @@
     {
       "artifact": "access-report",
       "required": false,
-      "schema": "spec/artifacts/access-report.schema.json"
+      "schema": "spec/artifacts/access-report.schema.json",
+      "whenMissing": "Continue without it: draft dialogue without caption or text-size findings and start the report with \"ASSUMPTION: no access-report available\"."
     }
   ],
   "memory": {

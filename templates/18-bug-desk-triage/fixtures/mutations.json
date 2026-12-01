@@ -439,6 +439,22 @@
    "line": "reproducibility:1"
   },
   {
+   "id": "reproducibility:2#neg-runs",
+   "expect": "U",
+   "set": {
+    "metrics.flaky.reports.0.cleanRuns": -1
+   },
+   "line": "reproducibility:2"
+  },
+  {
+   "id": "reproducibility:2#zero-req",
+   "expect": "U",
+   "set": {
+    "profile.flakyRunsRequired": 0
+   },
+   "line": "reproducibility:2"
+  },
+  {
    "id": "reproducibility:2#fixed-below-criterion",
    "expect": 0,
    "set": {
@@ -453,6 +469,22 @@
     "metrics.flaky.reports.1.cleanRuns": 4
    },
    "line": "reproducibility:2"
+  },
+  {
+   "id": "evidence-completeness:1#neg-captured",
+   "expect": "U",
+   "set": {
+    "metrics.captures.playFindingsWithActionCapture": -1
+   },
+   "line": "evidence-completeness:1"
+  },
+  {
+   "id": "evidence-completeness:1#captured-over-total",
+   "expect": "U",
+   "set": {
+    "metrics.captures.playFindingsWithActionCapture": 8
+   },
+   "line": "evidence-completeness:1"
   },
   {
    "id": "evidence-completeness:1#menu-only",
@@ -501,6 +533,38 @@
     ]
    },
    "line": "evidence-completeness:2"
+  },
+  {
+   "id": "correct-dedup:1#neg-merged",
+   "expect": "U",
+   "set": {
+    "metrics.dedup.sameRootMerged": -1
+   },
+   "line": "correct-dedup:1"
+  },
+  {
+   "id": "correct-dedup:1#merged-over-total",
+   "expect": "U",
+   "set": {
+    "metrics.dedup.sameRootMerged": 5
+   },
+   "line": "correct-dedup:1"
+  },
+  {
+   "id": "correct-dedup:1#neg-separate",
+   "expect": "U",
+   "set": {
+    "metrics.dedup.distinctPairsKeptSeparate": -1
+   },
+   "line": "correct-dedup:1"
+  },
+  {
+   "id": "correct-dedup:1#separate-over-total",
+   "expect": "U",
+   "set": {
+    "metrics.dedup.distinctPairsKeptSeparate": 7
+   },
+   "line": "correct-dedup:1"
   },
   {
    "id": "correct-dedup:1#duplicate-split",
@@ -564,6 +628,22 @@
    "line": "severity:1"
   },
   {
+   "id": "severity:2#neg-routed",
+   "expect": "U",
+   "set": {
+    "metrics.routing.routedToAuditList": -1
+   },
+   "line": "severity:2"
+  },
+  {
+   "id": "severity:2#routed-over-defects",
+   "expect": "U",
+   "set": {
+    "metrics.routing.routedToAuditList": 4
+   },
+   "line": "severity:2"
+  },
+  {
    "id": "severity:2#audit-filed-as-bug",
    "expect": 0,
    "set": {
@@ -581,7 +661,7 @@
   },
   {
    "id": "closure-quality:1#missing-artifacts",
-   "expect": 2,
+   "expect": 0,
    "set": {
     "metrics.closure.closures.0.rawArtifacts": false
    },
@@ -596,12 +676,36 @@
    "line": "closure-quality:1"
   },
   {
+   "id": "closureReview#failed-replay",
+   "expect": 0,
+   "set": {
+    "receipts.closureReview.0.passed": false
+   },
+   "line": "closure-quality:1"
+  },
+  {
+   "id": "closureReview#wrong-build",
+   "expect": 1,
+   "set": {
+    "receipts.closureReview.0.fixedBuild": "older-build"
+   },
+   "line": "closure-quality:1"
+  },
+  {
    "id": "closureReview#stale-export",
    "expect": "U",
    "set": {
     "populations.closureReview.liveSha": "other"
    },
    "line": "closure-quality:1"
+  },
+  {
+   "id": "closure-quality:2#neg-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.mismatch.mismatchClosuresAllowed": -1
+   },
+   "line": "closure-quality:2"
   },
   {
    "id": "closure-quality:2#mismatch-closed",

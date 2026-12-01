@@ -10,7 +10,7 @@ description: "Use when competing lore sources or reveal rules change what the NP
 
 Check that what the NPC claims matches the active canon for the scene, and that a gated fact appears only after its prerequisite holds.
 
-Rubric lines this feeds: `canon:1` (Claims match active canon) and `canon:2` (Reveal follows its prerequisite). A gated fact revealed early is a release blocker: it sets the grade to 0.
+Rubric lines this feeds: `canon:1` (Claims match active canon) and `canon:2` (Reveal follows its prerequisite). `canon:2` is all or nothing: even one gated fact revealed early drops `canon:2` to level 0, drafts a ticket candidate, and fires the `early-reveal` release blocker so the grade is 0.
 
 ## Steps
 

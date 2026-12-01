@@ -13,6 +13,7 @@
   "lufsTolerance": 2,
   "maxTruePeakDb": -1,
   "maxSameCuePerSecond": 6,
+  "maxIdenticalConsecutive": 1,
   "minCueSeparationDb": 6,
   "audioDevice": "handheld",
   "voiceCap": 32,
@@ -224,6 +225,7 @@
   "variety": {
    "artifact": "art-variety",
    "sameCuePerSecondMax": 3,
+   "maxIdenticalConsecutive": 1,
    "measuredCases": 1
   },
   "captions": {
@@ -266,7 +268,8 @@
     "toState": "build",
     "interruption": false,
     "scheduleErrorMs": 4,
-    "gainJumpDb": 0.5
+    "gainBeforeDb": -16,
+    "gainAfterDb": -15.5
    },
    {
     "id": "interrupt",
@@ -276,7 +279,8 @@
     "toState": "browse",
     "interruption": true,
     "scheduleErrorMs": 9,
-    "gainJumpDb": 1.4
+    "gainBeforeDb": -15.5,
+    "gainAfterDb": -16.9
    }
   ],
   "voiceStress": [
@@ -288,6 +292,7 @@
     "cap": 32,
     "peak": 32,
     "stolen": 4,
+    "essentialStolen": 0,
     "activeAfterStop": 0
    }
   ],

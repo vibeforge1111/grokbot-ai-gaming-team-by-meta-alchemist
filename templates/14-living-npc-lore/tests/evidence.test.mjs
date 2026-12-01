@@ -194,3 +194,45 @@ test("approved not-applicable profiles mark memory or reveal lines N/A, redistri
   assert.equal(rBoth.grade, 100);
   assert.equal(rBoth.coverage, 1);
 });
+
+test("memory:2, viewpoint:1 and canon:2 are all-or-nothing: a single violation drops the line to level 0, drafts a ticket and fires its blocker", () => {
+  const cases = [
+    ["memory:2", "expiry", "forgotten", "retained-after-reset"],
+    ["viewpoint:1", "knowledge", "withheld", "hidden-fact-disclosed"],
+    ["canon:2", "reveal", "legal", "early-reveal"]
+  ];
+  for (const [lineId, group, field, blockerId] of cases) {
+    const pack = fresh();
+    pack.metrics[group].samples = Array.from({length: 7}, (_, i) => ({caseId: `${group}-${i}`, [field]: i < 6}));
+    const result = grade(LENS, pack);
+    const line = result.lines.find(l => l.id === lineId);
+    assert.equal(line.level, 0, `${lineId} must drop to 0 on 1 violation out of 7`);
+    assert.ok(result.tickets.some(t => t.lineId === lineId), `${lineId} must draft a ticket candidate`);
+    assert.equal(result.verdict, "BLOCKED");
+    assert.equal(result.grade, 0);
+    assert.ok(result.blocking.some(b => b.id === blockerId), `${lineId} must fire ${blockerId}`);
+  }
+});
+
+test("profile.dialogueBands scores dialogue:1, dialogue:2 and review:2 independently of profile.bands and rejects bad ordering", () => {
+  const pack = fresh();
+  pack.profile.bands = {floor: 0.7, pass: 0.9, target: 1, minCases: 3};
+  pack.profile.dialogueBands = {floor: 0.4, pass: 0.7, target: 0.9};
+  // 3 of 4 = 0.75: passes dialogueBands (>= 0.7 -> level 3) even though bands.pass is 0.9
+  pack.metrics.intent.samples = [
+    {caseId: "in-1", expected: "point to inlet", actual: "point to inlet"},
+    {caseId: "in-2", expected: "wave to follow", actual: "wave to follow"},
+    {caseId: "in-3", expected: "shake head", actual: "shake head"},
+    {caseId: "in-4", expected: "nod yes", actual: "end exchange"}
+  ];
+  const res = grade(LENS, pack);
+  assert.equal(res.lines.find(l => l.id === "dialogue:1").level, 3);
+  assert.equal(res.verdict, "PASS");
+  // Out-of-order dialogueBands yields U on the three dialogue/held-out lines
+  const bad = fresh();
+  bad.profile.dialogueBands = {floor: 0.8, pass: 0.7, target: 0.9};
+  const badRes = grade(LENS, bad);
+  for (const id of ["dialogue:1", "dialogue:2", "review:2"]) {
+    assert.equal(badRes.lines.find(l => l.id === id).level, "U");
+  }
+});

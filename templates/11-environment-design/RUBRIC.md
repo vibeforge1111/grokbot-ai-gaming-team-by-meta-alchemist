@@ -1,11 +1,11 @@
-# Environment Design Director: rubric gbf-11-environment-design v1.3.0
+# Environment Design Director: rubric gbf-11-environment-design v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Clarified the public rubric wording and evidence descriptions. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. 1.1.4 to 1.1.5: Uses approved overlay states, landmark device and versioned sightline receipts. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles no-location-overlays. 1.2.0 to 1.3.0: Replaces generic level 1 to 3 anchors with concrete per-line anchors; renames environment-consistency:2 to Colour consistency across supported devices to match its deltaE check; adds owner-selected profiles fixed-board and single-display; adds sample field grounding.objectsChecked for the grounding growth check; tightens condition tiers so level 0 is reachable on measured failures and removes always-true population conditions.
+1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Clarified the public rubric wording and evidence descriptions. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. 1.1.4 to 1.1.5: Uses approved overlay states, landmark device and versioned sightline receipts. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles no-location-overlays. 1.2.0 to 1.3.0: Replaces generic level 1 to 3 anchors with concrete per-line anchors; renames environment-consistency:2 to Colour consistency across supported devices to match its deltaE check; adds owner-selected profiles fixed-board and single-display; adds sample field grounding.objectsChecked for the grounding growth check; tightens condition tiers so level 0 is reachable on measured failures and removes always-true population conditions. 1.3.0 to 1.4.0: Adds landmark route visibility (decisionPointsChecked, decisionPointsWithVisibleLandmark against profile.minLandmarkRouteVisibility) to visual-navigation:1; replaces the dead probesRun > 0 condition on camera-occlusion:1 with occlusionProbe.failedProbes == 0 (zero tier); adds locationOverlays.statesObserved and landmarks.decisionPointsChecked to sampleFields; adds tier-u range guards across computed lines; labels every anchor that a computed lens cannot emit. Ids, weights and passAt are unchanged.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:8a4a72cbfc24bfc1f560add41a8273a4d3af670918540f9b9780f188194bd8c1`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:5a961da86a7c3a8cd3f3fa37c54f0cda65027db1bac7ff2219a1b8c451155133`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Route captures, shared sightline probes and the current environment art reference.
@@ -20,7 +20,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.
 
-- `landmarks`: `landmarksChecked`.
+- `landmarks`: `landmarksChecked`, `decisionPointsChecked`.
+- `locationOverlays`: `statesObserved`.
 - `occlusionProbe`: `probesRun`.
 - `occlusion`: `routes`.
 - `consistency`: `devices`.
@@ -28,7 +29,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
-| Visual navigation | visual-navigation:1 | Landmarks at the approved minimum display size | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line visual-navigation:1 |
+| Visual navigation | visual-navigation:1 | Landmarks readable along routes at the approved display size | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line visual-navigation:1 |
 | Visual navigation | visual-navigation:2 | Location overlays respect critical gameplay | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line visual-navigation:2 |
 | Scene composition | scene-composition:1 | Bright, dark and crowded states | 10 | 3 | capture | Judged |
 | Scene composition | scene-composition:2 | Prop hierarchy | 10 | 3 | capture | Judged |
@@ -41,21 +42,21 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ## Level anchors
 
-### visual-navigation:1 Landmarks at the approved minimum display size
+### visual-navigation:1 Landmarks readable along routes at the approved display size
 
-- **0**: A landmark disappears or collapses to 0 px on the approved minimum display size.
+- **0**: A landmark disappears or collapses to 0 px on profile.landmarkDevice, or no checked decision point has a visible orienting landmark.
 - **1**: Landmarks were captured on the wrong device instead of profile.landmarkDevice.
-- **2**: Captured on profile.landmarkDevice, but the smallest landmark falls below profile.minLandmarkPx.
-- **3**: Every checked landmark meets profile.minLandmarkPx on profile.landmarkDevice (computed gate scores 4 when all conditions pass).
-- **4**: Every checked landmark remains at or above profile.minLandmarkPx on profile.landmarkDevice.
+- **2**: Captured on profile.landmarkDevice, but the smallest landmark falls below profile.minLandmarkPx or the share of decision points with a visible landmark falls below profile.minLandmarkRouteVisibility.
+- **3**: Every checked landmark meets profile.minLandmarkPx on profile.landmarkDevice and route visibility meets profile.minLandmarkRouteVisibility (not emitted by this lens; passing all conditions scores 4).
+- **4**: Every checked landmark remains at or above profile.minLandmarkPx on profile.landmarkDevice and the share of decision points with a visible landmark meets profile.minLandmarkRouteVisibility.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### visual-navigation:2 Location overlays respect critical gameplay
 
 - **0**: One or more unexpected location overlays appear during an approved critical state.
 - **1**: One or more states in profile.overlayStates were not observed in the trace.
-- **2**: Overlays stayed off in observed states, but timing or state boundaries remain untested (computed gate emits 0, 1 or 4).
-- **3**: All approved critical states are observed with zero unexpected overlays (computed gate scores 4 when all conditions pass).
+- **2**: Overlays stayed off in observed states, but timing or state boundaries remain untested (not emitted by this lens; gate emits 0, 1 or 4).
+- **3**: All approved critical states are observed with zero unexpected overlays (not emitted by this lens; passing all conditions scores 4).
 - **4**: Every state in profile.overlayStates is observed with zero unexpected overlays.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -79,11 +80,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### camera-occlusion:1 Shared level-design sightline test
 
-- **0**: No shared versioned sightline probe exists, or sightlines fail across the approved routes.
+- **0**: One or more sightline probes failed across the tested routes (occlusionProbe.failedProbes > 0).
 - **1**: At least one approved sightlines receipt fails its schema, route/camera/seed match, ray visibility or maxOccludedCueFrames budget.
-- **2**: Most sightline receipts pass, with minor mismatches still under investigation (computed gate emits 1 or 4).
-- **3**: All approved sightline receipts pass on the current build (computed gate scores 4 when every receipt passes).
-- **4**: The same versioned sightline-v1 trace records world visibility and environment cue occlusion on each approved route, and every approved sightlines case passes.
+- **2**: Most sightline receipts pass, with minor mismatches still under investigation (not emitted by this lens; gate emits 0, 1 or 4).
+- **3**: All approved sightline receipts pass on the current build (not emitted by this lens; passing all conditions and receipts scores 4).
+- **4**: The same versioned sightline-v1 trace records world visibility and environment cue occlusion on each approved route, with zero failed probes and every approved sightlines case passing.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Use a sightline-v1 trace containing the world ray and environment cue result for the same seed, route, camera and build. Both consumers can cite this artifact.
@@ -101,9 +102,9 @@ Match each case in `profile.cases.sightlines` with one row in `receipts.sightlin
 ### camera-occlusion:2 Occlusion overlays
 
 - **0**: Scenery hides a needed cue (target, hazard, goal or opponent) for more frames than profile.maxOccludedCueFrames.
-- **1**: Multiple route captures lose a needed cue behind geometry (computed gate emits 0 or 4).
-- **2**: Main routes stay clear, but edge camera angles still clip a needed cue (computed gate emits 0 or 4).
-- **3**: All test routes stay within profile.maxOccludedCueFrames (computed gate scores 4 when the check passes).
+- **1**: Multiple route captures lose a needed cue behind geometry (not emitted by this lens; gate emits 0 or 4).
+- **2**: Main routes stay clear, but edge camera angles still clip a needed cue (not emitted by this lens; gate emits 0 or 4).
+- **3**: All test routes stay within profile.maxOccludedCueFrames (not emitted by this lens; passing the check scores 4).
 - **4**: Camera obstruction keeps occluded cue frames within profile.maxOccludedCueFrames across all measured test routes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -136,9 +137,9 @@ Match each case in `profile.cases.sightlines` with one row in `receipts.sightlin
 
 ### environment-consistency:2 Colour consistency across supported devices
 
-- **0**: Matched surface colours shift dramatically across supported devices, breaking visual identity.
+- **0**: Matched surface colours shift dramatically across supported devices, breaking visual identity (not emitted by this lens; gate emits 1, 2 or 4).
 - **1**: One or more supported devices in profile.devices were omitted from the colour comparison.
 - **2**: All supported devices were sampled, but at least one matched colour pair exceeds profile.maxArtDeltaE.
-- **3**: Every supported device is sampled and matched colour pairs stay within profile.maxArtDeltaE (computed gate scores 4 when all conditions pass).
+- **3**: Every supported device is sampled and matched colour pairs stay within profile.maxArtDeltaE (not emitted by this lens; passing all conditions scores 4).
 - **4**: All devices in profile.devices are covered and every matched material colour pair stays within profile.maxArtDeltaE.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

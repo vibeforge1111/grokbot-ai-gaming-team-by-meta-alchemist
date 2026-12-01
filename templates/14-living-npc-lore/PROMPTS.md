@@ -18,7 +18,7 @@ Decisions the bot will ask you about, one question at a time:
 - How long a memory lasts and where it resets (or whether `no-cross-scene-memory` applies).
 - The canon revision, the precedence rule and each reveal gate (or whether `no-reveal-gates` applies).
 - The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The bands (`floor`, `pass`, `target`) and required `minCases`, where drafts go and who reviews them.
+- The fact bands (`bands`: `floor`, `pass`, `target`), dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`) and required `minCases`, where drafts go and who reviews them.
 
 ## 2. Routine prompts
 

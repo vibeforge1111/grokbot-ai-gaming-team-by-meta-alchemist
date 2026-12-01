@@ -6,7 +6,7 @@ Review placement, sightlines and visual cues so players can identify landmarks a
 
 It works for any view: a 2D side-scroller, a top-down or isometric map, a 3D third-person or first-person world, a race track or a puzzle board. The bot asks how your game is seen and which tool builds the scenes before it suggests any check. A game with no free movement (such as a fixed puzzle board), no location overlays or only one target display class can approve the matching not-applicable profiles (`fixed-board`, `no-location-overlays`, `single-display`) before scoring so it can still reach PASS.
 
-Rubric: `gbf-11-environment-design` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-11-environment-design` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -54,7 +54,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Range guards (for impossible values such as negative counts or more visible points than checked points) return U instead of grading a malformed measurement. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) have the caps shown in the rubric. All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -68,11 +68,11 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `visual-navigation:1` | Landmarks at the approved minimum display size | computed | `landmarks.landmarksChecked`, `landmarks.minOnScreenPx`, `landmarks.device` | `landmarks.minOnScreenPx > 0`, `landmarks.device == P.landmarkDevice`, `landmarks.minOnScreenPx >= P.minLandmarkPx` |
+| `visual-navigation:1` | Landmarks readable along routes at the approved display size | computed | `landmarks.landmarksChecked`, `landmarks.decisionPointsChecked`, `landmarks.decisionPointsWithVisibleLandmark`, `landmarks.minOnScreenPx`, `landmarks.device` | `landmarks.minOnScreenPx > 0`, `landmarks.decisionPointsWithVisibleLandmark > 0`, `landmarks.device == P.landmarkDevice`, `landmarks.minOnScreenPx >= P.minLandmarkPx`, `ratio(landmarks.decisionPointsWithVisibleLandmark, landmarks.decisionPointsChecked) >= P.minLandmarkRouteVisibility` |
 | `visual-navigation:2` | Location overlays respect critical gameplay | computed | `locationOverlays.statesObserved`, `locationOverlays.unexpectedOverlays` | `locationOverlays.unexpectedOverlays == 0`, `locationOverlays.statesObserved covers P.overlayStates` |
 | `scene-composition:1` | Bright, dark and crowded states | judged | judgements["scene-composition:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
 | `scene-composition:2` | Prop hierarchy | judged | judgements["scene-composition:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
-| `camera-occlusion:1` | Shared level-design sightline test | computed | `occlusionProbe.probesRun`, `receipts.sightlines` | `occlusionProbe.probesRun > 0`, approved receipt cases pass |
+| `camera-occlusion:1` | Shared level-design sightline test | computed | `occlusionProbe.probesRun`, `occlusionProbe.failedProbes`, `receipts.sightlines` | `occlusionProbe.failedProbes == 0`, approved receipt cases pass |
 | `camera-occlusion:2` | Occlusion overlays | computed | `occlusion.routes`, `occlusion.occludedCueFrames` | `occlusion.occludedCueFrames <= P.maxOccludedCueFrames` |
 | `traversal-affordance:1` | Usable objects vs decoration readable | judged | judgements["traversal-affordance:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
 | `traversal-affordance:2` | Route clips | judged | judgements["traversal-affordance:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
@@ -103,6 +103,7 @@ Choose routes, landmarks and critical moments from your own scenes. Examples (pi
 - Use the same sightline probe (a scripted visibility test from the camera to each target along a route) for level geometry and environment art. Cite the versioned `receipts.sightlines` trace for the route and camera. Supply it from your own level tools or CI.
 - Name a judge for every judged line and cite capture ids that exist in the pack.
 - Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- If your build has no live deployment yet, set `liveSha` to the local build or commit id you tested and add a note saying it was a local run. Static grounding checks can run against scene files, while capture and trace lines (`visual-navigation:*`, `scene-composition:*`, `camera-occlusion:*`, `traversal-affordance:*`, `environment-consistency:*`) require a running build and stay U until captured.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

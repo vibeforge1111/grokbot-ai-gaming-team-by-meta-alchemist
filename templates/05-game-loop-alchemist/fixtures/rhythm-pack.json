@@ -15,6 +15,11 @@
       "target": 1,
       "minCases": 3
     },
+    "replayBands": {
+      "floor": 0.3,
+      "pass": 0.5,
+      "target": 0.8
+    },
     "cohort": "first phrase",
     "window": "optional phrase offered before practice closes",
     "action": "tap a response",

@@ -4,7 +4,7 @@ description: "Use when writing a reproducible bug report as a local draft for an
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -27,7 +27,7 @@ Record the affected build, platform, settings, starting state and the expected p
 
 Replay on the affected build and record successes out of attempts. Remove unrelated steps while keeping the same visible failure (see `minimal-repro-builder`). Link the smallest cleaned capture, its build id, and the evidence that shows this is a new issue rather than an existing one (see `duplicate-report-grouping`). Keep player data (names, accounts, emails, chat) out of the draft. Record severity and confidence separately (see `severity-and-regression-bisect`). Leave the draft locally for the human to review and file.
 
-Give each draft these fields, or map them to your own tracker: `id`, `title`, `templateIds` (which bots reported it), `dedupKey`, `severity`, `confidence`, `status`, `buildId`, `packId`, `artifactIds`, `fixer` and `verifier`. If you have the whole kit on disk, `shared/ledger/tickets.example.json` shows one filled in.
+Give each draft these fields, or map them to your own tracker: `id`, `title`, `templateIds` (which bots reported it), `dedupKey`, `severity` (`S0` to `S3`), `priority` (`P0` to `P3`, left for the owner to set), `confidence`, `status`, `buildId`, `packId`, `artifactIds`, `fixer` and `verifier`. If you have the whole kit on disk, `shared/ledger/tickets.example.json` shows one filled in.
 
 ## 2. Record which build players run
 
@@ -40,7 +40,7 @@ Give each draft these fields, or map them to your own tracker: `id`, `title`, `t
 - Write an acceptance check for the fixed build: the replay plus the expected result.
 - Someone other than the fixer runs it. Record `closure.closures`, one row per closed ticket with `ticket`, `fixer`, `verifier` and `rawArtifacts` (true when the capture, trace or log of the passing run is kept).
 - Check the fix on the build under review. Record `receipts.closureReview` rows with `ticket`, `fixer`, `verifier`, `fixedBuild` (must equal the pack's liveSha), `replay` (trace artifact id), `acceptance` and `passed`.
-- A capture or fixture from the wrong build, or an artifact that does not match the claim, blocks closure. `mismatch.mismatchClosuresAllowed` counts closures that went through anyway and must be 0.
+- A capture or fixture from the wrong build, or an artifact that does not match the claim, blocks closure. Record `mismatch.mismatchClosuresAllowed` (closures that went through anyway, which must be 0) alongside a positive integer `mismatch.measuredCases` (how many closures were checked for mismatches).
 - For each closure that passes independent verification on the fixed build, add an item to the local `change-list` file under `.grokbot-team/artifacts/change-list/<UTC date>-<label>.json` (following `spec/artifacts/change-list.schema.json`: envelope fields `artifact: "change-list"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, `build: { gitSha, liveSha }`, and item fields `change`, optional `area`, `buildFrom`, `buildTo: liveSha`, `verified: true`, `ticket`). Economy (06), Trailer (10) and Patch Notes (20) read this file.
 
 ## 4. Intake and closure lists
@@ -55,6 +55,6 @@ Take the intake and closure case ids from a dated read-only `tracker-export`. Ke
 
 ## Negative fixture
 
-Set the verifier equal to the fixer on one closure row. `closure-quality:1` must drop to level 1.
+Set the verifier equal to the fixer on one closure row. `closure-quality:1` must drop to level 0.
 
 Gather evidence for: `node engine/lens.mjs <pack.json>` (see `bug-desk-triage-lens-engine`).

@@ -10,7 +10,7 @@ description: "Use when separating a stated reason to play again from observed re
 
 Keep two questions apart: why a tester says they would play again (`replay:1`), and whether they actually took another turn when invited, counted only after the observation window closes (`replay:2`). "Intrinsic" means the reason comes from the game itself (a choice, a challenge or a discovery the tester wants), not from obligation, a streak or a reward timer.
 
-Rubric lines this feeds: `replay:1` (Reason to replay is intrinsic) and `replay:2` (Voluntary replay after an opportunity).
+Rubric lines this feeds: `replay:1` (Reason to replay is intrinsic) and `replay:2` (Voluntary replay after an opportunity). Both lines are scored against `profile.replayBands` (`floor`, `pass`, `target`) so voluntary replay uses realistic targets independent of the comprehension bands in `profile.bands`.
 
 ## Steps
 

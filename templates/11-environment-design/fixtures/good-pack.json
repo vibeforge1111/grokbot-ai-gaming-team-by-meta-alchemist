@@ -7,6 +7,7 @@
  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "minLandmarkPx": 18,
+  "minLandmarkRouteVisibility": 0.85,
   "maxArtDeltaE": 8,
   "maxOccludedCueFrames": 0,
   "maxRejectedPlacements": 0,
@@ -25,14 +26,14 @@
      "id": "approach",
      "seed": "sample-seed",
      "route": "approach",
-     "camera": "overview",
+     "camera": "player-follow",
      "expectedVisible": true
     },
     {
      "id": "exit",
      "seed": "sample-seed",
      "route": "exit",
-     "camera": "overview",
+     "camera": "player-follow",
      "expectedVisible": true
     }
    ]
@@ -110,6 +111,8 @@
   "landmarks": {
    "artifact": "art-landmarks",
    "landmarksChecked": 9,
+   "decisionPointsChecked": 6,
+   "decisionPointsWithVisibleLandmark": 6,
    "device": "phone",
    "minOnScreenPx": 22
   },
@@ -119,12 +122,12 @@
     "boss-fight",
     "timed-jump"
    ],
-   "unexpectedOverlays": 0,
-   "measuredCases": 2
+   "unexpectedOverlays": 0
   },
   "occlusionProbe": {
    "artifact": "art-occlusionProbe",
-   "probesRun": 240
+   "probesRun": 240,
+   "failedProbes": 0
   },
   "occlusion": {
    "artifact": "art-occlusion",
@@ -205,7 +208,7 @@
     "schema": "sightline-v1",
     "seed": "sample-seed",
     "route": "approach",
-    "camera": "overview",
+    "camera": "player-follow",
     "expectedVisible": true,
     "rayVisible": true,
     "cueOccludedFrames": 0
@@ -217,7 +220,7 @@
     "schema": "sightline-v1",
     "seed": "sample-seed",
     "route": "exit",
-    "camera": "overview",
+    "camera": "player-follow",
     "expectedVisible": true,
     "rayVisible": true,
     "cueOccludedFrames": 0

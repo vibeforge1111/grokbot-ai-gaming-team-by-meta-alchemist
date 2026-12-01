@@ -1,10 +1,33 @@
 # Changelog
 
-All notable changes to Sound Effects & Adaptive Music Director (`gbf-13-audio-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Sound Effects and Adaptive Music Director (`gbf-13-audio-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Essential-cue protection check (`essentialStolen == 0`, cap 0) in `voiceStress` receipts on `loudness-and-voices:2`, plus priority-preserving voice stealing in `sound-effect-bus-and-voice-limits`.
+- Back-to-back identical sample variety check (`variety.maxIdenticalConsecutive <= profile.maxIdenticalConsecutive`) on `space-and-variety:2`.
+- Tier-u range guards across computed lines and growth checks, with matching negative fixtures expecting `U`.
+- Explicit optional microphone profile keys (`micFocusLossRule`, `micNoiseFloorRms`, `micCalibrationWindowMs`, `micSmoothingAlpha`, `micTriggerRms`) in `optional-microphone-input` and `audio-director-getting-started`.
+- Suggested starting values (labelled as suggestions the owner confirms or changes) and local-build `liveSha` guidance in `audio-director-getting-started` and `README.md`.
+- Explicit `whenMissing` guidance for optional `dialogue-draft` in `template.json`.
+
+### Changed
+
+- Rubric `gbf-13-audio-director` updated to v1.5.0: `transitions` receipts now record `gainBeforeDb` and `gainAfterDb` and derive absolute `gainJumpDb = absdiff(gainBeforeDb, gainAfterDb)` so sudden drops as well as spikes are caught; renamed `space-and-variety:2` to "Same-cue repeat rate and sample variety"; labelled every anchor that a computed lens cannot emit (including `music-and-mix:1` level 0).
+- Standardised the template name to "Sound Effects and Adaptive Music Director" (short name "Audio (13)") across docs and metadata.
+
+### Fixed
+
+- Resolved native-build contradiction in `README.md` and `audio-director-getting-started`: native builds now point directly to `no-input-unlock` for `load-and-start:2` and the closest native interruption case for `lifecycle.startBlockedHandled`.
+- Listed `measuredCases` beside `loudness`, `variety` and `lifecycle` in `README.md` and `sound-effect-bus-and-voice-limits`.
+- `audio-director-getting-started` now directs portable installs to write all six files listed in `audio-director-lens-engine`, and tells reports to surface measured findings on a U line when receipts are incomplete.
+- Removed judged-line boilerplate from `README.md`, `MEMORY.md` and `PROMPTS.md` since all ten rubric lines are computed, and documented the zero-tier cap and range guards in `README.md`.
 
 ## [1.1.0] - 2026-12-01
 

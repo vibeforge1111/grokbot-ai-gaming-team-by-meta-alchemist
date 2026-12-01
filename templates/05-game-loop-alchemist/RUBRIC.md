@@ -1,12 +1,12 @@
-# Game Loop Alchemist: rubric gbf-05-game-loop-alchemist v2.1.0
+# Game Loop Alchemist: rubric gbf-05-game-loop-alchemist v2.2.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing.
+Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing. 2.1.0 to 2.2.0: Adds separate profile.replayBands (floor, pass, target) for replay:1 and replay:2 so owners can set realistic voluntary-replay targets without lowering comprehension bands; makes agency:2 all-or-nothing (zero tier on any honored: false) so a single forced continuation drops the line to level 0 and drafts a ticket candidate alongside the forced-continuation release blocker; labels unreachable anchors on agency:2. Ids, weights and passAt are unchanged.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:713d920e88353b46450725402e17470703100f3bb9af0894d5e62b36d1107174`.
-- Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.
+- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:28fe3d03e86973116ef1e9e3fc45bb92f458139032db72a5a424467e608a3a1a`.
+- Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) for opening, consequence, pacing and choice, and against profile.replayBands (floor, pass, target) for replay:1 and replay:2, once each line has at least profile.bands.minCases observed cases. Stopping freely (agency:2) is all or nothing (level 0 on any forced continuation, level 4 when all stops are honored).
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: Timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window.
 
@@ -114,27 +114,27 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 
 ### agency:2 An explicit stop is honored
 
-- **0**: No measured case meets this condition: an explicit stop ends the loop at the promised boundary.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: an explicit stop ends the loop at the promised boundary.
+- **0**: One or more measured stop requests forced another cycle (honored: false). Also fires the forced-continuation release blocker.
+- **1**: Partial compliance on stopping freely (not emitted by this lens; stopping freely is all or nothing, so gate emits 0 or 4).
+- **2**: Partial compliance on stopping freely (not emitted by this lens; stopping freely is all or nothing, so gate emits 0 or 4).
+- **3**: All measured stop requests honored (not emitted by this lens; stopping freely is all or nothing, so gate emits 0 or 4).
+- **4**: Every measured explicit stop request ends the loop at the promised boundary with zero forced continuations.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### replay:1 Reason to replay is intrinsic
 
 - **0**: No measured case meets this condition: the participant identifies an enjoyable choice, challenge or discovery.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: the participant identifies an enjoyable choice, challenge or discovery.
+- **1**: Some cases meet the condition, below profile.replayBands.floor.
+- **2**: The observed share reaches profile.replayBands.floor and falls short of profile.replayBands.pass.
+- **3**: The observed share reaches profile.replayBands.pass and falls short of profile.replayBands.target.
+- **4**: At least profile.replayBands.target of cases shows this outcome: the participant identifies an enjoyable choice, challenge or discovery.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### replay:2 Voluntary replay after an opportunity
 
 - **0**: No measured case meets this condition: the participant voluntarily takes another eligible turn within the window.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: the participant voluntarily takes another eligible turn within the window.
+- **1**: Some cases meet the condition, below profile.replayBands.floor.
+- **2**: The observed share reaches profile.replayBands.floor and falls short of profile.replayBands.pass.
+- **3**: The observed share reaches profile.replayBands.pass and falls short of profile.replayBands.target.
+- **4**: At least profile.replayBands.target of cases shows this outcome: the participant voluntarily takes another eligible turn within the window.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.

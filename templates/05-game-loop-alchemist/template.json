@@ -5,7 +5,7 @@
   "slug": "05-game-loop-alchemist",
   "name": "Game Loop Alchemist",
   "shortName": "Game Loop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop.",
   "stage": "Prototype and playtest",
@@ -31,8 +31,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-05-game-loop-alchemist",
-    "version": "2.1.0",
-    "hash": "sha256:713d920e88353b46450725402e17470703100f3bb9af0894d5e62b36d1107174"
+    "version": "2.2.0",
+    "hash": "sha256:28fe3d03e86973116ef1e9e3fc45bb92f458139032db72a5a424467e608a3a1a"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -86,12 +86,14 @@
     {
       "artifact": "feel-findings",
       "required": false,
-      "schema": "spec/artifacts/feel-findings.schema.json"
+      "schema": "spec/artifacts/feel-findings.schema.json",
+      "whenMissing": "Continue without it, write \"ASSUMPTION: no feel-findings available\" in the report, and review feedback cues from your own playtest captures."
     },
     {
       "artifact": "cohort-report",
       "required": false,
-      "schema": "spec/artifacts/cohort-report.schema.json"
+      "schema": "spec/artifacts/cohort-report.schema.json",
+      "whenMissing": "Continue without it, write \"ASSUMPTION: no cohort-report available\" in the report, and use your own closed-window replay rows."
     }
   ],
   "memory": {

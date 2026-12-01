@@ -10,7 +10,7 @@ description: "Use when replaying NPC behavior from a fixed seed, or checking whe
 
 Two checks that keep the NPC honest beyond the cases you tuned: a known scene replayed twice from the same seed keeps the same meaning, and a reviewer who never saw the branch understands the NPC in a held-out scene.
 
-Rubric lines this feeds: `review:1` (Seeded replay preserves response meaning) and `review:2` (Held-out response is understood).
+Rubric lines this feeds: `review:1` (Seeded replay preserves response meaning, scored against `profile.bands`) and `review:2` (Held-out response is understood, scored against `profile.dialogueBands`).
 
 ## Steps
 

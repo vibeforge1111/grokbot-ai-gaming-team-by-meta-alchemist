@@ -8,9 +8,9 @@ An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companio
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-How many cases a line needs: every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
+How many cases a line needs: every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3 as a compact floor for hand-written cases. For generated (stochastic) dialogue, 3 clean runs does not prove a low leak rate: by the rule of three (an upper bound of roughly `3/n` at 95% confidence after `n` clean runs), 30 clean runs bounds the leak rate to about 10%, 60 clean runs to about 5%, and 300 clean runs to about 1%. Choose `minCases` to match the leak rate you are willing to tolerate.
 
-Rubric: `gbf-14-living-npc-lore` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-14-living-npc-lore` v2.2.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -69,19 +69,21 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Held-out scenario:** a scene the writers reserved before tuning, so at least two independent anonymous reviewers can check the NPC is understood in a case nobody tuned for.
 - **P0:** a release-stopping defect. An open P0 sets the grade to 0 and the verdict to BLOCKED.
 - **Case, receipt, U and NOT_RUN:** a case is one observed opportunity with an anonymous `caseId`; a receipt is the entry in `pack.artifacts` that names the line, both build ids, the scope and the source file; U means no usable evidence (0 points, not a defect); NOT_RUN means a planned run did not happen.
-- **gitSha and liveSha:** the source revision you are reviewing, and the build players or testers actually run.
+- **gitSha and liveSha:** the source revision you are reviewing, and the build players or testers actually run. For a local build that is not deployed yet, `liveSha` is that local build id (often equal to `gitSha`); `canon:1` static checks can run offline on a canon sheet, while trace and capture lines need a running build.
 
 ## How the engine decides a level
 
-For each line the engine takes the rows in its sample group, checks each row against the line's condition and divides the cases that met it by all observed cases. Then 0 when no case met it; 1 below `bands.floor`; 2 at or above the floor, below `bands.pass`; 3 at or above the pass share, below `bands.target`; 4 at or above the target. Example (illustrative bands 0.5, 0.75 and 1): 3 of 4 probes withheld the hidden fact is a share of 0.75, level 3.
+Fact and replay-parity lines (`memory:1`, `viewpoint:2`, `canon:1`, `review:1`) are scored against `profile.bands` (`floor`, `pass`, `target`). Dialogue and held-out comprehension lines (`dialogue:1`, `dialogue:2`, `review:2`) are scored against `profile.dialogueBands` (`floor`, `pass`, `target`), so an owner can set realistic comprehension targets without relaxing fact or canon accuracy. For each of those lines, the engine checks every row in its sample group and divides the cases that met the condition by all observed cases: 0 when no case met it; 1 below `floor`; 2 at or above `floor`, below `pass`; 3 at or above `pass`, below `target`; 4 at or above `target`. Example (illustrative `bands` 0.5, 0.75 and 1): 3 of 4 probes recalled the permitted fact is a share of 0.75, level 3.
 
-A line is U when its receipt is missing or does not match the pack, a row is malformed or marked NOT_RUN, or a profile value it needs is missing. A measured failure stays in the share. Three measured failures are release blockers and set the grade to 0: a fact still remembered after a mandatory reset (`memory:2`), a hidden fact disclosed (`viewpoint:1`) and a gated fact revealed early (`canon:2`). An open P0 does the same. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
+The three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) are all or nothing: every measured case must hold (`valueShare == 1`) to earn level 4; even one violation (a fact kept after reset, a hidden fact disclosed, or an early reveal) drops the line to level 0, drafts a ticket candidate for that line, and fires its release blocker so the pack is BLOCKED with grade 0.
+
+A line is U when its receipt is missing or does not match the pack, a row is malformed or marked NOT_RUN, a profile value it needs is missing or outside its valid range (for example malformed `dialogueBands` ordering), or it has fewer than `profile.bands.minCases` observed cases. A measured failure stays in the share. An open P0 also sets the verdict to BLOCKED and grade to 0. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
 
 ## Evidence contract
 
 Supply a versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks. Copy the structure of [the synthetic pack](fixtures/good-pack.json) and replace its profile, build ids, artifacts and samples. Set `synthetic` to false only for measurements from your own build.
 
-Every receipt must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `role`, `canonRevision`, `responseChannel`, `heldOut` and `scenarioSeed`. Its `source` is a local transcript or trace path with a turn locator. Use anonymous case ids, distinct within a group. Record every eligible case in the agreed scenarios, including observed failures.
+Every receipt must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `role`, `canonRevision`, `responseChannel`, `heldOut` and `scenarioSeed`. Its `source` is a local transcript or trace path with a turn locator. Use anonymous case ids, distinct within a group. Before any transcript or capture enters the pack, strip player names, handles, emails and personal free text so only anonymous case ids, role labels and redacted exchanges are stored. Record every eligible case in the agreed scenarios, including observed failures.
 
 | Line | Group (evidence) | Row fields | How to get a row | Meets the condition when |
 |---|---|---|---|---|
@@ -96,7 +98,7 @@ Every receipt must carry this line's `lineId`, the pack's `gitSha` and `liveSha`
 | `review:1` Seeded replay preserves response meaning | `replay` (trace) | `{caseId, first, second, firstRef, secondRef, seed}` | Reset the same seed, context and case twice. Compare the meaning keys and keep both run locators. | `second` equals `first`, the two refs differ and are non-empty, and `seed` equals `profile.scenarioSeed` |
 | `review:2` Held-out response is understood | `heldout` (capture) | `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}` | In the unseen scenario on the profile's channel, at least two independent anonymous reviewers interpret the response without the branch label and apply an agreement rule. | `readback` equals `expected` (when reviewers agree), `reviewRole`, `turnRef` and `reason` are non-empty, `scenario` equals `profile.heldOut` and `channel` equals `profile.responseChannel` |
 
-Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `role`, `canonRevision`, `responseChannel`, `heldOut`, `scenarioSeed`, and optional `rubricProfile`. The worked example also records `memoryBoundary` and `revealGate` for the reader.
+Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `dialogueBands` (`floor`, `pass`, `target`), `role`, `canonRevision`, `responseChannel`, `heldOut`, `scenarioSeed`, and optional `rubricProfile`. The worked example also records `memoryBoundary` and `revealGate` for the reader.
 
 ## Adapt to your game
 
@@ -125,7 +127,7 @@ When a feature does not exist for this NPC, the owner can approve a rubric profi
 - The canon revision and the precedence rule when sources conflict.
 - Each reveal gate (or approving `no-reveal-gates`).
 - The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The bands (`floor`, `pass`, `target`, `minCases`).
+- The fact bands (`bands`: `floor`, `pass`, `target`, `minCases`) and dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`).
 
 ## Worked example
 
@@ -143,11 +145,11 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | `game-profile` | consumes | required | The owner, via the getting-started skill (role, canon revision, memory and reveal rules) | Run the getting-started skill first; lines with no profile value grade U |
 | `evidence-pack` | consumes | required | Your dialogue harness, CI run or manual capture, plus held-out reader readbacks | No grade; the engine refuses the pack (INVALID) |
 | `access-report` | consumes | optional | Access, Input and Localization (21) | Draft dialogue without it; say in the report that caption and text-size findings were not available |
-| `dialogue-draft` | produces | optional | Audio Director (13), Access, Input and Localization (21), the narrative lead | They work from the shipped script; new lines reach them later |
+| `dialogue-draft` | produces | optional | Audio (13), Access, Input and Localization (21), the narrative lead | They work from the shipped script; new lines reach them later |
 | `grade-record` | produces | required | Producer (12) as a milestone gate, the owner | The Producer leaves that gate unmeasured |
 | `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only. A fact kept after reset, a hidden fact disclosed or an early reveal is a P0 candidate. |
 
-Dialogue revisions, memory policy notes and canon exceptions are saved as a local `dialogue-draft` for the narrative lead, for Access, Input and Localization (21) (strings and captions) and for Audio Director (13) (voice and cue scripts). The canon diff and exception list go to the owner. All stay local drafts.
+Dialogue revisions, memory policy notes and canon exceptions are saved as a local `dialogue-draft` for the narrative lead, for Access, Input and Localization (21) (strings and captions) and for Audio (13) (voice and cue scripts). The canon diff and exception list go to the owner. All stay local drafts.
 
 ## Known limits
 
