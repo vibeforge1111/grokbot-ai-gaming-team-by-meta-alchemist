@@ -20,21 +20,22 @@ Template folder: [templates/22-live-service-trust](../../templates/22-live-servi
 
 ## Handoffs
 
-- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, Bug Desk (18) for the `tracker-export`, and the approved `game-profile`.
+- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, your own `tracker-export`, and the approved `game-profile`.
 - **Hands to:** Bug Desk (18) for local ticket drafts and the `incident-report`; Server Fairness (15) and Support Desk (23) also read the `incident-report`; Store Page (19) and App Store (28) read the `trust-records`; Producer (12) reads the grade. The owner makes every money and legal decision.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process
 
-1. **Set up once:** run `live-service-trust-getting-started`. It asks where progress is kept, which failures the game must survive, whether it sells anything (if not, you approve the `no-store` profile before scoring and it goes in `rubricProfile`), whether players sign in, and who the qualified reviewer is.
-2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
+1. **Set up once:** run `live-service-trust-getting-started`. It asks where progress is kept, which failures the game must survive, whether it sells anything (if not, you approve `no-store` before scoring), whether players sign in (if not, `no-accounts`), whether there is a running service (if not, `no-live-service`), and who the qualified reviewer is. Approved profiles go in `rubricProfile`.
+2. **Get a pack:** Put `profile.json`, `<group>.json`, `case-receipts.json`, `traces/`, `config/` and `static/` in an intake folder (`fixtures/example-intake/` shows an offline synthetic example) and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`.
 3. **persistence-fault-injection (every game that saves):** review the owner's failure tests for each save path and interruption.
-4. **live-ops-incident-drill-and-build-identity:** record which build is really published or running; for a running service, review the owner's health, incident and rollback drill.
-5. **rights-privacy-and-safety-review (every game):** check privacy, retention, age, rights, safety and support records as files. Never gives legal sign-off.
-6. **transaction-idempotency-and-entitlement-audit (only if the game sells something):** reconcile the owner's store sandbox results. The bot never makes a charge, refund or grant.
-7. **file-to-shared-ledger:** draft a local tracker change for human review with the evidence needed to verify it.
-8. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage. Name any measured release blocker first and the rubric profiles used; mark U lines for systems the game does not have as "does not apply".
-9. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines at level 3 or above.
+4. **authorization-and-abuse-boundary-audit (games with accounts or an online service):** review cross-account isolation, illegal state-transition checks, replay resistance and burst/payload caps.
+5. **live-ops-incident-drill-and-build-identity:** record which build is really published or running; for a running service, review the owner's health, incident and rollback drill.
+6. **rights-privacy-and-safety-review (every game):** check privacy, retention, age, rights, safety and support records as files. Never gives legal sign-off.
+7. **transaction-idempotency-and-entitlement-audit (only if the game sells something):** reconcile the owner's store sandbox results, including server-side receipt checks. The bot never makes a charge, refund or grant.
+8. **file-to-shared-ledger:** draft a local tracker change for human review with the evidence needed to verify it.
+9. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage. Name any measured release blocker first and the rubric profiles used; keep U lines as not measured yet unless an approved profile marks them N/A.
+10. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines at level 3 or above.
 
 ## Release blockers
 

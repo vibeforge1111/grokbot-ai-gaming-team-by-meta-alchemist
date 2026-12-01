@@ -4,7 +4,7 @@ description: "Use when a balance change has shipped and you need to compare like
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -34,7 +34,7 @@ Rubric lines this informs: `evidence:1` (post-release prediction check against t
    node engine/lens.mjs pack-current/pack.json
    ```
    Never mix the new build's `observations` into `previous-followup.json`.
-4. Add what the tool cannot see: case counts, windows, sampling intervals, and any change in population or concurrent patches between the two builds.
+4. Add what the tool cannot see: check optional `.grokbot-team/artifacts/cohort-report/` (from Retention, 27) if present alongside case counts, windows, sampling intervals, and any change in player segments or concurrent patches between the two builds. If `cohort-report` is missing, note `ASSUMPTION: no cohort-report available`.
 5. Draft a follow-up naming where the model missed and a likely reason (another change, a different population, or a response that is not proportional, in which case set `"model": "none"` on that parameter for future runs).
 6. Stop: if units, windows or populations differ, say the comparison is not like for like and draw no conclusion. If the profile has no `maxPredictionErrorPct`, ask the owner for it; never pick a tolerance yourself.
 

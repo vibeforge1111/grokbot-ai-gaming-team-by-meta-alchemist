@@ -15,19 +15,20 @@ Use this skill to fill `seed.json` from owner-supplied exports. It works with an
 
 ## You need
 
-- `knownSeedsMin` and `heldOutSeedsMin` in `profile.json`. Stop and ask the owner if either is missing.
+- `knownSeedsMin`, `heldOutSeedsMin` and `minDistinctLayouts` in `profile.json`. Stop and ask the owner if any of these is missing.
 - World exports for each known seed and held-out seed, from the build being graded.
 
 ## Steps (`seed.json`, static)
 
 1. Record `knownRun`: how many known seeds were exported on this build.
 2. Record `heldOutRun`: how many held-out seeds (never tuned against) were exported on this build.
-3. Re-generate every known seed a second time on the same build and the same platform. Hash each chunk (or each tile set) of both exports for every repeated seed and sum the chunks whose hashes differ across all repeated seeds. Record the total chunk mismatches as `mismatches` (it must be 0) and how many known seeds were repeated as `repeatedCount`. Repeating at least one known seed with zero mismatches passes at level 3; repeating at least `knownSeedsMin` known seeds with zero mismatches earns level 4.
-4. Record `measuredCases`: total seeds exported (`knownRun + heldOutRun`).
-5. If the owner targets multiple platforms (for example desktop and console), note whether determinism was checked on one platform only or compared across platforms.
+3. Re-generate every known seed a second time on the same build and the same platform. Hash each chunk (or each tile set) of both exports for every repeated seed and sum the chunks whose hashes differ across all repeated seeds. Record the total chunk mismatches as `mismatches` (it must be 0) and how many known seeds were repeated as `repeatedCount` (cannot exceed `knownRun`). Repeating at least one known seed with zero mismatches passes at level 3; repeating at least `knownSeedsMin` known seeds with zero mismatches earns level 4.
+4. Hash the full layout of every distinct exported seed (`knownRun + heldOutRun`) and count how many unique layout hashes appear. Record that count as `distinctLayouts` (cannot exceed `measuredCases`). Comparing against `minDistinctLayouts` catches generators where different seeds produce the same world.
+5. Record `measuredCases`: total seeds exported (`knownRun + heldOutRun`).
+6. If the owner targets multiple platforms (for example desktop and console), note whether determinism was checked on one platform only or compared across platforms.
 
 ```json
-{ "knownRun": 3, "heldOutRun": 1, "repeatedCount": 3, "mismatches": 0, "measuredCases": 4 }
+{ "knownRun": 3, "heldOutRun": 1, "repeatedCount": 3, "distinctLayouts": 4, "mismatches": 0, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.

@@ -9,7 +9,7 @@ Review progress saves, entitlements and recovery after service failures. Include
 - **When:** Before you store progress or take money, before each update or live event, and after any save or payment incident.
 - **You provide:** Save flows and a recovery plan, owner-run test results from a disposable copy, and your privacy, rights and support records. Sandbox purchase results only if the game sells something.
 - **You get:** Save and recovery findings, a build identity check, a privacy, rights and safety records checklist, an incident summary draft (`incident-report`) and, for games that sell, a purchase reconciliation review (idempotency: a request sent twice acts once).
-- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, Bug Desk (18) for the `tracker-export`, and the approved `game-profile`.
+- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, the owner's tracker export (`tracker-export`), and the approved `game-profile`.
 - **Hands to:** Bug Desk (18) for local ticket drafts and the `incident-report`; Server Fairness (15) and Support Desk (23) also read the `incident-report`; Store Page (19) and App Store (28) read the `trust-records`; Producer (12) reads the grade. The owner makes every money and legal decision.
 
 A game that sells nothing or runs offline still gets save durability, crash and interruption recovery, build identity, privacy, rights, age and support checks. Before scoring, the owner approves whichever profiles fit (`no-store`, `no-accounts`, `no-live-service`) and lists them under `"rubricProfile"` in `pack.profile`: excluded lines read N/A, their points are redistributed by the kit rule, excluded blockers do not apply, and even an offline single-player game can reach PASS when all five remaining lines are measured and pass.
@@ -53,7 +53,8 @@ node engine/lens.mjs <pack-folder>/pack.json                     # your build
 | Skill | Use it when |
 |---|---|
 | [`live-service-trust-getting-started`](skills/live-service-trust-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Live Service, Payments and Trust grade. |
-| [`transaction-idempotency-and-entitlement-audit`](skills/transaction-idempotency-and-entitlement-audit/SKILL.md) | Only if the game sells something: reconcile purchase and entitlement records across retries, duplicates, out-of-order notifications and restores, from the owner's sandbox results. Never makes a charge, refund or grant. |
+| [`transaction-idempotency-and-entitlement-audit`](skills/transaction-idempotency-and-entitlement-audit/SKILL.md) | Only if the game sells something: reconcile purchase and entitlement records across retries, duplicates, out-of-order notifications, forged receipts and restores, from the owner's sandbox results. Never makes a charge, refund or grant. |
+| [`authorization-and-abuse-boundary-audit`](skills/authorization-and-abuse-boundary-audit/SKILL.md) | When players sign in or use online endpoints: verify account isolation, forbidden state transitions, replay rejection and burst rate limiting from owner-run sandbox traces, plus optional store-policy and contest-rules checks. |
 | [`persistence-fault-injection`](skills/persistence-fault-injection/SKILL.md) | Every game that keeps progress: check that each save path keeps acknowledged progress through storage failures, crashes and interruptions, from owner-run tests in a disposable copy. |
 | [`live-ops-incident-drill-and-build-identity`](skills/live-ops-incident-drill-and-build-identity/SKILL.md) | Record which build is really published or running; for a game with a running service, review an owner-run health, incident and rollback drill. |
 | [`rights-privacy-and-safety-review`](skills/rights-privacy-and-safety-review/SKILL.md) | Use when checking that privacy, data retention, age gating, asset and music rights, player safety, moderation and support records exist and are complete. Never gives legal sign-off. |
@@ -62,7 +63,7 @@ node engine/lens.mjs <pack-folder>/pack.json                     # your build
 
 ## Rubric
 
-`gbf-22-live-service-trust` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-22-live-service-trust` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | Needs |
 |---|---|---|---|---|
@@ -90,7 +91,7 @@ Release blockers (verdict BLOCKED, grade 0) stay in force: confirmed paid-item l
 ## Known limits
 
 - Legal sign-off is never given by the agent; it needs a qualified person.
-- The `save-loss` blocker checks `storage.stateLost == 0`; receipt digest mismatches also drop `durability-and-recovery:1` to level 0.
+- The `save-loss` blocker blocks release on `storage.stateLost > 0` and on any `storageOutcomes` receipt row with `stateLost > 0`; a receipt digest mismatch (`recovered != expected`) also drops `durability-and-recovery:1` to level 0.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -124,7 +125,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

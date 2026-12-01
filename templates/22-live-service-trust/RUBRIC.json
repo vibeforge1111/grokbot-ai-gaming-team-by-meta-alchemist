@@ -1,7 +1,7 @@
 {
   "id": "gbf-22-live-service-trust",
-  "version": "1.3.0",
-  "migration": "1.2.0 to 1.3.0: added release blocker save-loss on durability-and-recovery:1 and aligned state-loss metric and receipt failures to level 0; added owner-approved not-applicable profiles no-accounts and no-live-service so offline games can reach PASS; replaced replay.peakRequestsPerMinute with burstSent and burstAcceptedPerMinute to verify rate limiting under load; required at least 3 probes for authz and replay lines; replaced generic level 1 to 3 anchors with line-specific anchors; fixed curly apostrophe in source text.",
+  "version": "1.4.0",
+  "migration": "1.3.0 to 1.4.0: added forged-receipt server-side receipt validation to transactions-and-entitlements:1 injectedCases; added stateLost count field with blockOn to storageOutcomes receipts so receipt-proven save loss triggers BLOCKED; added tier u range guards across all count and rate fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -46,9 +46,9 @@
       "anchors": {
         "0": "A measured case shows a lost or duplicated paid entitlement (release blocker).",
         "1": "Cases were not run in an isolated sandbox, or a transaction receipt case failed scenario or isolation checks.",
-        "2": "Injected cases do not cover all three required patterns (failure, duplicate, reorder).",
+        "2": "Injected cases do not cover all four required patterns (failure, duplicate, reorder, forged-receipt).",
         "3": "Reserved by the lens: all required transaction conditions and receipts passing scores level 4 directly.",
-        "4": "Injected failure, duplicate and reorder cases never lose or duplicate a paid item, in an isolated test service. All approved `transactionOutcomes` cases pass on the reviewed build.",
+        "4": "Injected failure, duplicate, reorder and forged-receipt cases never lose or duplicate a paid item, in an isolated test service. All approved `transactionOutcomes` cases pass on the reviewed build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -192,11 +192,12 @@
       "receipts": [
         {
           "name": "storageOutcomes",
-          "description": "Compare the recovered state with its expected digest for each failure path in the approved architecture.",
+          "description": "Compare the recovered state with its expected digest for each failure path in the approved architecture, and record acknowledged stateLost count.",
           "fields": {
             "scenario": "text",
             "expected": "sha256",
-            "recovered": "sha256"
+            "recovered": "sha256",
+            "stateLost": "count"
           },
           "tests": [
             [
@@ -216,7 +217,16 @@
               "==",
               "row.expected",
               0
+            ],
+            [
+              "stateLost",
+              "==",
+              0,
+              0
             ]
+          ],
+          "blockOn": [
+            "stateLost"
           ],
           "axes": {
             "scenario": "profile.storageCases"
@@ -474,7 +484,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Transaction and recovery fixtures, service records and the project's rights and privacy documentation.",
-  "hash": "sha256:3dc0f8a6edf8f83c34875d03b436a3be0d63fece0adc6a6e7a526f3c904a8d39",
+  "hash": "sha256:f2a31b592794257578801db7e4f6a6f522c1e404e9dc78026754535af0a39a59",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "tx": [
@@ -505,7 +515,7 @@
       "line": "transactions-and-entitlements:1",
       "condition": [
         "tx.lostPaid",
-        "==",
+        "<=",
         0
       ],
       "reason": "Confirmed paid-item loss blocks release.",
@@ -519,7 +529,7 @@
       "line": "transactions-and-entitlements:1",
       "condition": [
         "tx.duplicatedPaid",
-        "==",
+        "<=",
         0
       ],
       "reason": "A duplicate paid grant blocks release.",
@@ -547,7 +557,7 @@
       "line": "authorization-and-abuse-boundaries:2",
       "condition": [
         "replay.replaysAccepted",
-        "==",
+        "<=",
         0
       ],
       "reason": "An accepted transaction replay blocks release.",
@@ -561,7 +571,7 @@
       "line": "durability-and-recovery:1",
       "condition": [
         "storage.stateLost",
-        "==",
+        "<=",
         0
       ],
       "reason": "Confirmed loss of acknowledged saved progress blocks release.",

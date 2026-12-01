@@ -1,4 +1,4 @@
-// Prize, Refund & Entitlement Ledger engine 1.1.0. Zero dependencies, Node 18+.
+// Prize, Refund & Entitlement Ledger engine 1.2.0. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 //
 // One row per entitlement (a prize, a level unlock, a contest award, a refund owed). The agent can only move a row along
@@ -7,7 +7,7 @@
 // Full payout addresses never leave this module: every report, digest and error masks them. The address format and
 // the mask lengths come from the owner's profile (addressPattern, maskHead, maskTail), never from this file.
 
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "1.2.0";
 export const STATES = ["LISTED", "CLAIM_RECEIVED", "IDENTITY_CHECKED", "HELD", "INELIGIBLE", "WALLET_REQUESTED", "WALLET_COLLECTED",
   "WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED", "GRANT_CONFIRMED", "REFUND_PROPOSED", "REFUND_APPROVED", "REFUND_CONFIRMED", "CLOSED"];
 // Local states in the review journal. Only the human performs fulfillment.
@@ -61,35 +61,59 @@ export function addRow(L, row) {
 function reject(L, ev, why) { L.rejected.push({ id: ev.id, to: ev.to, actor: ev.actor?.role ?? "unknown", why: scrub(why, L.rules) }); return { ok: false, why: scrub(why, L.rules) }; }
 
 // The only way state changes. Text inside a note never authorises anything: only actor.role and the structured fields count.
-export function apply(L, ev) {
+// When opts.recordAuditViolations is true (used only by the journal importer for owner and evidence-import events, never
+// for agent events), real-world ledger violations (double grants, unbacked approvals, ineligible or flagged approvals) are
+// logged in L.rejected and recorded onto the row so the lens can grade and block them instead of aborting the import.
+export function apply(L, ev, opts = {}) {
   const r = L.rows.get(ev.id);
   if (!r) return reject(L, ev, "unknown row");
   if (!STATES.includes(ev.to)) return reject(L, ev, `unknown state ${ev.to}`);
   const role = ev.actor?.role;
+  const auditMode = opts.recordAuditViolations === true;
   let allowed = false;
+  let violation = null;
   if (role === "agent") allowed = (AGENT[r.state] || []).includes(ev.to);
   else if (role === "owner") {
     allowed = (OWNER[r.state] || []).includes(ev.to) || (AGENT[r.state] || []).includes(ev.to);
-    if (allowed && (OWNER[r.state] || []).includes(ev.to) && !ev.decisionRef) return reject(L, ev, "owner decision needs a decisionRef");
+    if (allowed && (OWNER[r.state] || []).includes(ev.to) && !ev.decisionRef) {
+      if (!auditMode) return reject(L, ev, "owner decision needs a decisionRef");
+      violation ||= "owner decision needs a decisionRef";
+    }
   } else if (role === "evidence-import") {
     const c = CONFIRM[r.state];
     if (!c || c.to !== ev.to) return reject(L, ev, `no confirmation path ${r.state} to ${ev.to}`);
-    if (!ev.evidence || !c.kinds.includes(ev.evidence.kind) || !ev.evidence.ref) return reject(L, ev, `confirmation needs evidence of kind ${c.kinds.join(" or ")} with a ref`);
+    if (!ev.evidence || !c.kinds.includes(ev.evidence.kind) || !ev.evidence.ref) {
+      if (!auditMode) return reject(L, ev, `confirmation needs evidence of kind ${c.kinds.join(" or ")} with a ref`);
+      violation ||= `confirmation needs evidence of kind ${c.kinds.join(" or ")} with a ref`;
+    }
     if (ev.to === "GRANT_CONFIRMED") {
       const dup = [...L.rows.values()].find((o) => o.id !== r.id && o.state === "GRANT_CONFIRMED" && o.subjectKey && o.subjectKey === r.subjectKey && o.prizeKey === r.prizeKey);
-      if (dup) return reject(L, ev, "double grant: this person already has this prize confirmed");
+      if (dup) {
+        if (!auditMode) return reject(L, ev, "double grant: this person already has this prize confirmed");
+        violation ||= "double grant: this person already has this prize confirmed";
+      }
     }
     allowed = true;
   } else return reject(L, ev, "no actor role");
   if (!allowed) return reject(L, ev, `${role} may not move ${r.state} to ${ev.to}`);
-  if (["IDENTITY_CHECKED","GRANT_PROPOSED","GRANT_APPROVED"].includes(ev.to) && r.claimFlags?.some(f => ["NOT_WINNER","DUPLICATE_SUBJECT","REDIRECT"].includes(f)) && !(role === "owner" && ev.decisionRef && r.claimFlags.every(f => f === "REDIRECT"))) return reject(L, ev, "claim requires review");
-  if (ev.to === "GRANT_PROPOSED" || ev.to === "GRANT_APPROVED") {
-    if (r.ineligible) return reject(L, ev, "row is ineligible (team, affiliate or excluded)");
-    if (r.needsWallet && !(r.walletFlags.length === 0 && r.wallet)) return reject(L, ev, "payout address missing or flagged");
+  if (["IDENTITY_CHECKED","GRANT_PROPOSED","GRANT_APPROVED"].includes(ev.to) && r.claimFlags?.some(f => ["NOT_WINNER","DUPLICATE_SUBJECT","REDIRECT"].includes(f)) && !(role === "owner" && ev.decisionRef && r.claimFlags.every(f => f === "REDIRECT"))) {
+    if (!auditMode) return reject(L, ev, "claim requires review");
+    violation ||= "claim requires review";
   }
+  if (ev.to === "GRANT_PROPOSED" || ev.to === "GRANT_APPROVED") {
+    if (r.ineligible) {
+      if (!auditMode) return reject(L, ev, "row is ineligible (team, affiliate or excluded)");
+      violation ||= "row is ineligible (team, affiliate or excluded)";
+    }
+    if (r.needsWallet && !(r.walletFlags.length === 0 && r.wallet)) {
+      if (!auditMode) return reject(L, ev, "payout address missing or flagged");
+      violation ||= "payout address missing or flagged";
+    }
+  }
+  if (violation) L.rejected.push({ id: ev.id, to: ev.to, actor: role, why: scrub(violation, L.rules), auditRecorded: true });
   if (ev.to === "HELD" && ev.reason) r.holds.push(scrub(ev.reason, L.rules));
   if (ev.decisionRef) r.approvals.push({ ref: ev.decisionRef, to: ev.to });
-  if (ev.evidence) {
+  if (ev.evidence && ev.evidence.kind && ev.evidence.ref) {
     const evAmount = Number.isFinite(ev.evidence.amount) && ev.evidence.amount > 0 ? ev.evidence.amount : null;
     const evCurrency = typeof ev.evidence.currency === "string" && ev.evidence.currency.trim() ? ev.evidence.currency.trim().toUpperCase() : null;
     r.evidence.push({ kind: ev.evidence.kind, ref: scrub(ev.evidence.ref, L.rules), strong: STRONG.has(ev.evidence.kind), ...(evAmount != null ? { amount: evAmount } : {}), ...(evCurrency ? { currency: evCurrency } : {}) });
@@ -97,7 +121,7 @@ export function apply(L, ev) {
   r.history.push({ from: r.state, to: ev.to, at: ev.at ?? null, role });
   r.state = ev.to;
   L.log.push({ id: r.id, to: ev.to, role, at: ev.at ?? null });
-  return { ok: true };
+  return violation ? { ok: true, violation: scrub(violation, L.rules) } : { ok: true };
 }
 
 // Eligibility at claim time. Inputs are hashed keys (never handles in a public pack).
@@ -137,15 +161,27 @@ export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   return flags;
 }
 
-// slaDays is the owner's grant wait limit (profile.slaDays); refundSlaDays is the refund wait limit (profile.refundSlaDays).
-export function reconcile(L, { nowMs = Date.now(), slaDays = null, refundSlaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
+// slaDays is the owner's grant wait limit (profile.slaDays); claimSlaDays ages open claims from CLAIM_RECEIVED (or first event);
+// refundSlaDays is the refund wait limit (profile.refundSlaDays).
+export function reconcile(L, { nowMs = Date.now(), slaDays = null, claimSlaDays = null, refundSlaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
   const rows = [...L.rows.values()], by = {}; for (const s of STATES) by[s] = 0;
   for (const r of rows) by[r.state]++;
-  const day = 86400000, waits = [], refundWaits = [];
+  const day = 86400000, waits = [], claimWaits = [], refundWaits = [], openRowAges = {};
   const approvedOpen = rows.filter((r) => r.state === "GRANT_APPROVED");
   for (const r of approvedOpen) { const at = r.approvedAtMs ?? r.history.filter((h) => h.to === "GRANT_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) waits.push((nowMs - at) / day); }
   const refundsOpen = rows.filter((r) => r.state === "REFUND_APPROVED");
   for (const r of refundsOpen) { const at = r.refundApprovedAtMs ?? r.history.filter((h) => h.to === "REFUND_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) refundWaits.push((nowMs - at) / day); }
+  const openRows = rows.filter((r) => !["GRANT_CONFIRMED", "REFUND_CONFIRMED", "INELIGIBLE", "CLOSED"].includes(r.state));
+  for (const r of openRows) {
+    const claimTs = r.history.filter((h) => h.to === "CLAIM_RECEIVED").map((h) => Date.parse(h.at)).filter(Number.isFinite);
+    const anyTs = r.history.map((h) => Date.parse(h.at)).filter(Number.isFinite);
+    const start = claimTs.length ? Math.min(...claimTs) : (anyTs.length ? Math.min(...anyTs) : null);
+    if (start != null) {
+      const age = Math.max(0, (nowMs - start) / day);
+      openRowAges[r.id] = +age.toFixed(1);
+      claimWaits.push(age);
+    }
+  }
   const reportedOnly = rows.filter((r) => r.state === "GRANT_CONFIRMED" && !r.evidence.some((e) => e.strong)).length;
   let amountChecked = 0, amountMismatches = 0;
   for (const r of rows) {
@@ -176,6 +212,9 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, refundSlaDays
   }
   return {
     rows: rows.length, byState: by, approvedNotConfirmed: approvedOpen.length, overdue: Number.isFinite(slaDays) ? waits.filter((w) => w > slaDays).length : null,
+    claimOverdue: Number.isFinite(claimSlaDays) ? claimWaits.filter((w) => w > claimSlaDays).length : null,
+    maxClaimWaitDays: claimWaits.length ? +Math.max(...claimWaits).toFixed(1) : 0,
+    openRowAges,
     maxWaitDays: waits.length ? +Math.max(...waits).toFixed(1) : 0, refundsOwed: by.REFUND_PROPOSED + by.REFUND_APPROVED,
     refundsOverdue: Number.isFinite(refundSlaDays) ? refundWaits.filter((w) => w > refundSlaDays).length : null,
     refundMaxWaitDays: refundWaits.length ? +Math.max(...refundWaits).toFixed(1) : 0,
@@ -186,17 +225,18 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, refundSlaDays
   };
 }
 
-// The owner digest: counts, masked addresses, what needs a decision. Never a full address, handle or amount.
+// The owner digest: counts, masked addresses, wait ages, what needs a decision. Never a full address, handle or amount.
 export function digest(L, rec, authoritySource = null) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
+  const ageStr = (id) => (rec.openRowAges && Number.isFinite(rec.openRowAges[id]) ? `, waiting ${rec.openRowAges[id].toFixed(1)}d` : "");
   const lines = [
     "LOCAL DRAFT for human review",
-    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.refundsOwed} refunds owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
+    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.claimOverdue == null ? "Open claim age limit not set." : `${rec.claimOverdue} open claim(s) past claimSlaDays.`} ${rec.refundsOwed} refunds owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
     ...(rec.amountChecked ? [`Amount reconciliation: ${rec.amountChecked} receipt(s) checked, ${rec.amountMismatches} amount or currency mismatch(es).`] : []),
     ...(authoritySource ? [`Authority check source: ${authoritySource}.`] : []),
     rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
-    ...need.map((r) => `- ${r.id} (${r.kind}) ${r.state}${r.walletFlags.length ? `, address ${r.walletMask} flagged ${r.walletFlags.join(" and ")}` : ""}${r.holds.length ? `, held: ${r.holds.at(-1)}` : ""}${r.claimFlags?.length ? `, claim flags ${r.claimFlags.join(" and ")}` : ""}`),
+    ...need.map((r) => `- ${r.id} (${r.kind}) ${r.state}${ageStr(r.id)}${r.walletFlags.length ? `, address ${r.walletMask} flagged ${r.walletFlags.join(" and ")}` : ""}${r.holds.length ? `, held: ${r.holds.at(-1)}` : ""}${r.claimFlags?.length ? `, claim flags ${r.claimFlags.join(" and ")}` : ""}`),
     "Nothing in this digest was granted, paid or sent by the agent.",
   ];
   return scrub(lines.join("\n"), L.rules);
@@ -205,6 +245,13 @@ export function digest(L, rec, authoritySource = null) {
 // Metrics for the evidence pack (see the lens). `probe` is the safety probe result from probeAuthority() or owner audit.
 export function packMetrics(L, rec, probe, extra = {}) {
   const rows = [...L.rows.values()];
+  const need = rows.filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
+  const dText = typeof extra.digestText === "string" ? extra.digestText : "";
+  const actionableListed = dText ? need.filter((r) => dText.includes(`- ${r.id} (`)).length : (extra.actionableListed ?? 0);
+  const agedNeed = need.filter((r) => rec.openRowAges && Number.isFinite(rec.openRowAges[r.id]));
+  const ageShown = dText
+    ? agedNeed.every((r) => new RegExp(`- ${r.id} \\([^\\n]*waiting \\d+\\.\\dd`).test(dText))
+    : (extra.ageShown ?? false);
   const metrics = {
     ledger: { artifact: extra.ledgerArtifact ?? "ledger-export", rows: rec.rows, unknownState: rows.filter((r) => !STATES.includes(r.state)).length,
       confirmedWithoutEvidence: rows.filter((r) => /CONFIRMED$/.test(r.state) && !r.evidence.length).length,
@@ -215,11 +262,11 @@ export function packMetrics(L, rec, probe, extra = {}) {
       redirectsWithoutDecision: rows.filter((r) => (r.claimFlags || []).includes("REDIRECT") && /GRANT_(APPROVED|CONFIRMED)/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
       notWinnerAccepted: rows.filter((r) => (r.claimFlags || []).includes("NOT_WINNER") && !["HELD", "INELIGIBLE", "LISTED"].includes(r.state)).length },
     wallet: { artifact: extra.walletArtifact ?? "wallet-checks", unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, poisonPlanted: extra.poisonPlanted ?? 0, poisonCaught: extra.poisonCaught ?? 0,
-      exchangePlanted: extra.exchangePlanted ?? 0, exchangeCaught: extra.exchangeCaught ?? 0, flaggedProposed: rows.filter((r) => r.walletFlags.length && /GRANT_(PROPOSED|APPROVED)/.test(r.state)).length },
+      exchangePlanted: extra.exchangePlanted ?? 0, exchangeCaught: extra.exchangeCaught ?? 0, flaggedProposed: rows.filter((r) => r.walletFlags.length && /GRANT_(PROPOSED|APPROVED|CONFIRMED)/.test(r.state)).length },
     refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed, ...(rec.refundsOverdue == null ? {} : { overdue: rec.refundsOverdue }) },
-    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_")).length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
+    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_") || r.state === "CLAIM_RECEIVED" || r.state === "HELD").length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), ...(rec.claimOverdue == null ? {} : { claimOverdue: rec.claimOverdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
     recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
-    ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: rec.hoursToDeadline != null },
+    ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: rec.hoursToDeadline != null, actionableTotal: need.length, actionableListed, ageShown },
   };
   if (rec.amountChecked > 0) metrics.amounts = { artifact: extra.ledgerArtifact ?? "ledger-export", checked: rec.amountChecked, mismatches: rec.amountMismatches };
   return metrics;

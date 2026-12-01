@@ -1,11 +1,11 @@
-# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.3.0
+# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.2.0 to 1.3.0: added release blocker save-loss on durability-and-recovery:1 and aligned state-loss metric and receipt failures to level 0; added owner-approved not-applicable profiles no-accounts and no-live-service so offline games can reach PASS; replaced replay.peakRequestsPerMinute with burstSent and burstAcceptedPerMinute to verify rate limiting under load; required at least 3 probes for authz and replay lines; replaced generic level 1 to 3 anchors with line-specific anchors; fixed curly apostrophe in source text.
+1.3.0 to 1.4.0: added forged-receipt server-side receipt validation to transactions-and-entitlements:1 injectedCases; added stateLost count field with blockOn to storageOutcomes receipts so receipt-proven save loss triggers BLOCKED; added tier u range guards across all count and rate fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:3dc0f8a6edf8f83c34875d03b436a3be0d63fece0adc6a6e7a526f3c904a8d39`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:f2a31b592794257578801db7e4f6a6f522c1e404e9dc78026754535af0a39a59`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Transaction and recovery fixtures, service records and the project's rights and privacy documentation.
@@ -55,9 +55,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: A measured case shows a lost or duplicated paid entitlement (release blocker).
 - **1**: Cases were not run in an isolated sandbox, or a transaction receipt case failed scenario or isolation checks.
-- **2**: Injected cases do not cover all three required patterns (failure, duplicate, reorder).
+- **2**: Injected cases do not cover all four required patterns (failure, duplicate, reorder, forged-receipt).
 - **3**: Reserved by the lens: all required transaction conditions and receipts passing scores level 4 directly.
-- **4**: Injected failure, duplicate and reorder cases never lose or duplicate a paid item, in an isolated test service. All approved `transactionOutcomes` cases pass on the reviewed build.
+- **4**: Injected failure, duplicate, reorder and forged-receipt cases never lose or duplicate a paid item, in an isolated test service. All approved `transactionOutcomes` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Read authoritative before and after entitlement state from isolated owner-run transactions. Report measured lost or duplicate paid units even if another case was skipped.
@@ -107,15 +107,18 @@ A confirmed failure on lostPaid, duplicatedPaid blocks release, including when a
 - **4**: Each supported storage failure and migration case preserves acknowledged state. All approved `storageOutcomes` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Compare the recovered state with its expected digest for each failure path in the approved architecture.
+Compare the recovered state with its expected digest for each failure path in the approved architecture, and record acknowledged stateLost count.
 
-Match each case in `profile.cases.storageOutcomes` with one row in `receipts.storageOutcomes` by id. Each row needs liveSha and a trace artifact ID. Required fields are scenario (text), expected (sha256), recovered (sha256).
+Match each case in `profile.cases.storageOutcomes` with one row in `receipts.storageOutcomes` by id. Each row needs liveSha and a trace artifact ID. Required fields are scenario (text), expected (sha256), recovered (sha256), stateLost (count).
 
 Cover every combination of scenario from profile.storageCases.
+
+A confirmed failure on stateLost blocks release, including when another case is missing.
 
 - `scenario == case.scenario` caps the line at 1 on failure.
 - `expected == case.expected` caps the line at 1 on failure.
 - `recovered == row.expected` caps the line at 0 on failure.
+- `stateLost == 0` caps the line at 0 on failure.
 
 ### durability-and-recovery:2 Crash, concurrent sessions and deployment interruption
 

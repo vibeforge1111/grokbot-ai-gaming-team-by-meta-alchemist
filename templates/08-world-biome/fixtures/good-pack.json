@@ -8,6 +8,7 @@
   "profile": {
     "knownSeedsMin": 2,
     "heldOutSeedsMin": 1,
+    "minDistinctLayouts": 2,
     "requiredBiomes": [
       "forest",
       "coast",
@@ -65,6 +66,7 @@
       "knownRun": 3,
       "heldOutRun": 1,
       "repeatedCount": 3,
+      "distinctLayouts": 4,
       "mismatches": 0,
       "measuredCases": 4
     },

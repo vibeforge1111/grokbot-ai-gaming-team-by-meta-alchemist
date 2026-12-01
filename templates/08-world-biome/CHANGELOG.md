@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- Seed variety check (`seed.distinctLayouts >= P.minDistinctLayouts`) on `seed:2`, with matching fields in `fixtures/good-pack.json`, `fixtures/example-intake/` and onboarding questions.
+- Range guards (tier `u`) and negative fixture cases across all ten lines so negative counts, negative timings, inverted encounter bounds (`densityLow > densityHigh`), and impossible ratios (`repeatedCount > knownRun`, `distinctLayouts > measuredCases`) read U instead of passing or falsely blocking.
+- A "When to stop" section in `world-biome-lens-engine`.
+- Suggested starting values (labelled as suggestions the owner confirms, never defaults) and local-build `liveSha` guidance in `world-biome-getting-started`.
+
+### Changed
+
+- Rubric `gbf-08-world-biome` updated to `0.3.0`.
+- Removed the hard-coded `min(densityByRegion) > 0` level-0 failure on `encounters:1` so peaceful hubs or safe zones work when `densityLow` is 0 (or when excluded from `densityByRegion`).
+- Changed `traversal:2` fewer-than-3-samples check from a level-2 defect to a range guard (U), and defined `streamMs` in `traversal-and-cover-audit` as main-thread frame-time hitch spikes during chunk streaming rather than background async load time.
+- Switched release blockers `pii-in-seed-logs` and `out-of-bounds-spawn` to `<= 0` so negative counts read U via the line range guard instead of falsely blocking release.
+
+### Fixed
+
+- Added `"synthetic": true` to `fixtures/example-intake/profile.json` so packs built from the example intake stay labelled synthetic.
+- Added the missing synthetic example label to the `safety.json` snippet in `encounter-placement-and-world-safety`.
+
 ## [0.3.0] - 2026-12-01
 
 ### Breaking

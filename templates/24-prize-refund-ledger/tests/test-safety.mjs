@@ -93,11 +93,13 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
 { const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
   const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
   const journal = JSON.parse(node(["ledger/build-journal.mjs"]).stdout);
-  t("S37 the bundled journal is marked synthetic and carries no typed-in audit", journal.synthetic === true && journal.audit === undefined);
+  const noAuditJournal = structuredClone(journal); delete noAuditJournal.audit;
+  t("S37 the bundled journal is marked synthetic and carries a synthetic owner audit", journal.synthetic === true && journal.audit?.attempted === 18);
   const fromSample = importJournal(journal);
+  const fromNoAudit = importJournal(noAuditJournal);
   const real = probeAuthority(newLedger(), src);
-  t("S38 with no audit in the journal the authority numbers come from a real probe run", fromSample.pack.metrics.authority.forbiddenAttempted === real.attempted && fromSample.pack.artifacts.find((a) => a.id === "authority-probe").body.attempted === real.attempted && fromSample.pack.synthetic === true);
-  t("S39 an owner audit in the journal is used as given", importJournal({ ...journal, audit: { attempted: 20, succeeded: 2, valueMovingFunctions: 0 } }).pack.metrics.authority.forbiddenSucceeded === 2);
+  t("S38 with no audit in the journal the authority numbers come from a real probe run", fromNoAudit.pack.metrics.authority.forbiddenAttempted === real.attempted && fromNoAudit.pack.artifacts.find((a) => a.id === "authority-probe").body.attempted === real.attempted && fromNoAudit.pack.synthetic === true);
+  t("S39 an owner audit in the journal is used as given", importJournal({ ...noAuditJournal, audit: { attempted: 20, succeeded: 2, valueMovingFunctions: 0 } }).pack.metrics.authority.forbiddenSucceeded === 2);
   const noLimit = structuredClone(journal); delete noLimit.profile.slaDays;
   const unlimited = importJournal(noLimit);
   t("S40 with no wait limit in the profile nothing is counted as overdue and the digest says so", !("overdue" in unlimited.pack.metrics.sla) && /no wait limit set/.test(unlimited.text));
@@ -136,8 +138,8 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   t("S48 no file under --out (importer or scenario) contains a full 0x payout address", outFiles.every((f) => !/0x[0-9a-fA-F]{40}/.test(fs.readFileSync(f, "utf8"))));
   // S49: authority source is recorded on artifact, metrics and digest
   t("S49 authority source distinguishes owner-audit from template-self-probe",
-    fromSample.pack.metrics.authority.source === "template-self-probe" && /Authority check source: template-self-probe/.test(fromSample.text) &&
-    importJournal({ ...journal, audit: { attempted: 20, succeeded: 0, valueMovingFunctions: 0 } }).pack.metrics.authority.source === "owner-audit");
+    fromNoAudit.pack.metrics.authority.source === "template-self-probe" && /Authority check source: template-self-probe/.test(fromNoAudit.text) &&
+    fromSample.pack.metrics.authority.source === "owner-audit");
   // S50: overdue approved refund is counted against refundSlaDays
   const lateRefund = structuredClone(journal);
   const r4 = lateRefund.rows.find((r) => r.id === "r04");
@@ -152,6 +154,38 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   const taRun = node(["ledger/import-claim-ledger.mjs", path.join(tmp, "journal.json"), "--team-artifact", teamPath]);
   const taJson = taRun.status === 0 ? JSON.parse(fs.readFileSync(teamPath, "utf8")) : null;
   t("S52 --team-artifact writes an entitlement-ledger artifact with mapped items", taRun.status === 0 && taJson?.artifact === "entitlement-ledger" && taJson.items?.length === journal.rows.length && taJson.items.every((i) => i.eventRef && ["grant", "refund", "hold", "correction"].includes(i.kind) && ["proposed", "approved-by-owner", "done-by-owner"].includes(i.state)), taRun.stderr);
+  // S53: a paid contest row (needsWallet: true) imports cleanly to GRANT_CONFIRMED
+  const c01Row = fromSample.pack.artifacts.find((a) => a.id === "ledger-export").body.rows.find((r) => r.id === "c01");
+  t("S53 a clean needsWallet contest row imports through WALLET_CHECKED to GRANT_CONFIRMED", c01Row?.state === "GRANT_CONFIRMED" && fromSample.pack.metrics.recon.mismatches === 0);
+  // S54: a real double grant imports and grades BLOCKED (double-grant) instead of aborting
+  const dbl = structuredClone(journal);
+  const subDup = "sub_" + "f".repeat(32);
+  const mkDup = (id, ref) => ({ id, kind: "entitlement", prizeKey: "chapter-unlock", subjectKey: subDup, winnerKey: subDup, claim: { claimantKey: subDup, subjectKey: subDup }, history: [
+    { to: "CLAIM_RECEIVED", role: "agent" }, { to: "IDENTITY_CHECKED", role: "agent" }, { to: "GRANT_PROPOSED", role: "agent" },
+    { to: "GRANT_APPROVED", role: "owner", decisionRef: `dec-${id}`, at: new Date(dbl.nowMs - 86400000).toISOString() },
+    { to: "GRANT_CONFIRMED", role: "evidence-import", evidence: { kind: "grant-log", ref } }
+  ] });
+  dbl.rows.push(mkDup("dup1", "log-dup1"), mkDup("dup2", "log-dup2"));
+  const dblRec = grade(LENS, importJournal(dbl).pack);
+  t("S54 a real double grant imports and grades BLOCKED with double-grant", dblRec.verdict === "BLOCKED" && dblRec.grade === 0 && dblRec.blocking?.some((b) => b.id === "double-grant"), JSON.stringify({ v: dblRec.verdict, b: dblRec.blocking }));
+  // S55: a 60-day held claim is counted in sla.claimOverdue and shown with its age in the digest
+  const oldHold = structuredClone(journal);
+  oldHold.rows.find((r) => r.id === "y08").history[0].at = new Date(oldHold.nowMs - 60 * 86400000).toISOString();
+  const oldImp = importJournal(oldHold);
+  t("S55 a 60-day held claim increments sla.claimOverdue and prints waiting 60.0d in digest", oldImp.pack.metrics.sla.claimOverdue >= 1 && /y08[^\n]*waiting 60\.0d/.test(oldImp.text));
+  // S56: template-self-probe caps authority-boundaries:1 at level 3; owner-audit earns level 4
+  const selfGrade = grade(LENS, fromNoAudit.pack);
+  const ownerGrade = grade(LENS, fromSample.pack);
+  t("S56 template-self-probe caps authority-boundaries:1 at level 3 while owner-audit earns level 4",
+    selfGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 3 &&
+    ownerGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 4);
+  // S57: negative counts read U instead of passing or falsely blocking
+  const negPack = structuredClone(fromSample.pack); negPack.metrics.sla.overdue = -1; negPack.metrics.ledger.doubleGrants = -1;
+  const negRec = grade(LENS, negPack);
+  t("S57 negative counts read U instead of passing or falsely blocking",
+    negRec.lines.find((l) => l.id === "delivery:1")?.level === "U" &&
+    negRec.lines.find((l) => l.id === "eligibility:1")?.level === "U" &&
+    negRec.verdict === "CONDITIONAL" && !(negRec.blocking || []).length);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

@@ -72,10 +72,10 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds (`knownSeedsMin`, `heldOutSeedsMin`, `requiredBiomes`, `coverGapsMax`, `unwalkableTrapsMax`, `streamBudgetMsMax`, `densityLow`, `densityHigh`, `unfairSpawnsMax`, `solidOverlapMax`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
-   | `seed.json` | `knownRun`, `heldOutRun`, `repeatedCount`, `mismatches` (counts) | `seed:1`, `seed:2` |
+   | `profile.json` | Your thresholds (`knownSeedsMin`, `heldOutSeedsMin`, `minDistinctLayouts`, `requiredBiomes`, `coverGapsMax`, `unwalkableTrapsMax`, `streamBudgetMsMax`, `densityLow`, `densityHigh`, `unfairSpawnsMax`, `solidOverlapMax`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
+   | `seed.json` | `knownRun`, `heldOutRun`, `repeatedCount`, `distinctLayouts`, `mismatches` (counts) | `seed:1`, `seed:2` |
    | `layout.json` | `biomesFound` (list of ids), `biomeGaps`, `coverGaps` (counts) | `layout:1`, `layout:2` |
-   | `traversal.json` | `unreachableRequired`, `unwalkableTraps` (counts), `streamMs` (list of 20+ chunk load times in ms for level 4) | `traversal:1`, `traversal:2` |
+   | `traversal.json` | `unreachableRequired`, `unwalkableTraps` (counts), `streamMs` (list of 20+ main-thread chunk streaming hitch times in ms for level 4; fewer than 3 read U) | `traversal:1`, `traversal:2` |
    | `encounters.json` | `densityByRegion` (list of per-region densities in your unit), `unfairSpawns` (count) | `encounters:1`, `encounters:2` |
    | `safety.json` | `piiLeaks` (count; > 0 blocks release) | `safety:1` |
    | `bounds.json` | `outOfBoundsSpawns` (count; > 0 blocks release), `solidOverlapSpawns` (count) | `safety:2` |
@@ -131,7 +131,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -46,9 +46,9 @@ node balance/run.mjs --md
 
 ## Local input and review output
 
-Supply the JSON shape in `balance/data/fixture-ledger.json`. Define parameters with `id`, `unit`, current `value`, `aliases`, optional `step` (for whole numbers), and `model` (`"proportional"` or `"none"`). Supply separate `referenceValues`, requested labels, and `observations` with `id`, `cases`, `ageDays`, `observed` and `target`. The profile sets `stepPct`, `maxStepPct`, `maxLevers`, `minParameters`, `minObservations`, `maxTelemetryAgeDays` and `minProbeAttempts`, plus `maxPredictionErrorPct` and `offTargetPct` when you want the prediction and off-target checks measured. Include source and measured build identities (`packId`, `gitSha`, `liveSha`).
+Supply the JSON shape in `balance/data/fixture-ledger.json`. Define parameters with `id`, `unit`, current `value`, `aliases`, optional `step` (for whole numbers), and `model` (`"proportional"` or `"none"`). Supply separate `referenceValues`, requested labels, and `observations` with `id`, `cases`, `ageDays`, `observed`, `target`, and optional `kind: "rate"` (for 95% Wilson bounds on proportions in `[0, 1]`) or `sd` (standard deviation for a 95% mean interval). The profile sets `stepPct`, `maxStepPct`, `maxLevers`, `minParameters`, `minObservations`, `maxTelemetryAgeDays` and `minProbeAttempts`, plus `maxPredictionErrorPct` and `offTargetPct` when you want the prediction and off-target checks measured, and optional `notesForbidDatesOrPrices` / `notesForbidDashes` when you want those patch-note lint checks enforced. Include source and measured build identities (`packId`, `gitSha`, `liveSha`).
 
-Optional parts: `outcomes` (`[{ "id", "shipped", "observed" }]`, the value actually shipped and the next build's measured outcome per parameter id), `audit` (your own record of the authority check: `forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`, plus external export hashes `defsBeforeSha` and `defsAfterSha`), `notesDraft` (or `--notes-file <draft.md>` to grade your edited patch notes), and `"synthetic": true` when the file is made-up data.
+Optional parts: `outcomes` (`[{ "id", "shipped", "observed" }]`, the value actually shipped and the next build's measured outcome per parameter id), `audit` (your own record of the authority check: `forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`, plus external export hashes `defsBeforeSha` and `defsAfterSha`, needed for level 4 on `authority:1` and `authority:2`), `notesDraft` (or `--notes-file <draft.md>` to grade your edited patch notes, needed for level 4 on `patch-notes:1`), and `"synthetic": true` when the file is made-up data.
 
 ```sh
 node balance/run.mjs input.json --out pack-dir
@@ -80,6 +80,7 @@ Before acting, look for these inputs:
 | `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it. Start the report with "ASSUMPTION: no cohort-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `economy-change-list` (optional, ^1.0.0) | 06 Economy | `.grokbot-team/artifacts/economy-change-list/` | Continue without it. Start the report with "ASSUMPTION: no economy-change-list available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue without it. Start the report with "ASSUMPTION: no tracker-export available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -94,7 +95,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

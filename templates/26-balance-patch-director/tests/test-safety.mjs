@@ -42,7 +42,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
 { const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
   const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
   const level = (record, id) => record.lines.find(l => l.id === id).level;
-  const real = structuredClone(original); delete real.synthetic; delete real.audit; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
+  const real = structuredClone(original); delete real.synthetic; delete real.audit; delete real.notesDraft; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
   real.profile.minProbeAttempts = 99;
   const noAudit = run(real).pack;
   assert.equal(noAudit.synthetic, false);
@@ -116,9 +116,58 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout);
   assert.equal(record.synthetic, false);
   assert.notEqual(record.verdict, "INVALID", record.reason); // the documented route gives a pack the engine accepts
-  assert.equal(level(record, "authority:1"), 4);
-  assert.equal(level(record, "authority:2"), 4);
+  // Without an owner audit or --notes-file, self-probe / in-memory-fallback / tool-generated-draft cap honestly at level 3.
+  assert.equal(level(record, "authority:1"), 3);
+  assert.equal(level(record, "authority:2"), 3);
+  assert.equal(level(record, "patch-notes:1"), 3);
   assert.equal(level(record, "evidence:1"), 4);
+  // With an owner audit, export hashes and --notes-file, all three reach level 4.
+  const fullOwner = structuredClone(real);
+  fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-1", defsAfterSha: "sha-1" };
+  fs.writeFileSync(path.join(tmp, "owner.json"), JSON.stringify(fullOwner));
+  fs.writeFileSync(path.join(tmp, "clean-notes.md"), "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns. Season ends " + ["2026", "12", "15"].join("-") + ".\n");
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "owner-pack")]).status, 0);
+  const ownerRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "owner-pack", "pack.json")]).stdout);
+  assert.equal(level(ownerRecord, "authority:1"), 4);
+  assert.equal(level(ownerRecord, "authority:2"), 4);
+  // Dates in owner notes pass by default (opt-in via notesForbidDatesOrPrices).
+  assert.equal(level(ownerRecord, "patch-notes:1"), 4);
+  const strictDates = structuredClone(fullOwner); strictDates.profile.notesForbidDatesOrPrices = true;
+  fs.writeFileSync(path.join(tmp, "strict.json"), JSON.stringify(strictDates));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "strict.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "strict-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "strict-pack", "pack.json")]).stdout), "patch-notes:1"), 2);
+  // model: "none" holds intentionally and STILL passes proposals:2 at level 4 in lens.mjs.
+  const noneInput = structuredClone(real); noneInput.parameters[0].model = "none";
+  fs.writeFileSync(path.join(tmp, "none.json"), JSON.stringify(noneInput));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "none.json"), "--out", path.join(tmp, "none-pack")]).status, 0);
+  const noneRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "none-pack", "pack.json")]).stdout);
+  assert.equal(level(noneRecord, "proposals:2"), 4);
+  // Player-facing --notes leaves unchanged/hold parameters out and words changes cleanly.
+  const noneNotes = run(noneInput).notes;
+  assert.doesNotMatch(noneNotes, /No change proposed|Proposed change|round length/i);
+  assert.match(noneNotes, /Hint wait increased from 40 to 44 seconds/);
+  // Confidence intervals: rate target inside 95% Wilson CI holds (heldInNoise); non-rate 0.75 gets no fake Wilson; sd gets 95% CI.
+  const noiseInput = structuredClone(real);
+  noiseInput.parameters = [
+    { id: "smg-dmg", value: 11, unit: "dmg", aliases: ["smg"], model: "proportional" },
+    { id: "session-hrs", value: 1, unit: "hours", aliases: ["session"], model: "proportional" },
+    { id: "ttk-sec", value: 10, unit: "sec", aliases: ["ttk"], model: "proportional" },
+  ];
+  noiseInput.referenceValues = { "smg-dmg": 11, "session-hrs": 1, "ttk-sec": 10 };
+  noiseInput.requests = ["smg", "session", "ttk"];
+  noiseInput.observations = [
+    { id: "smg-dmg", cases: 800, ageDays: 1, observed: 0.47, target: 0.5, kind: "rate" },
+    { id: "session-hrs", cases: 100, ageDays: 1, observed: 0.75, target: 0.9 },
+    { id: "ttk-sec", cases: 100, ageDays: 1, observed: 12.11, target: 12, sd: 1.5 },
+  ];
+  const noiseRes = run(noiseInput);
+  assert.equal(noiseRes.items[0].choice, 0);
+  assert.equal(noiseRes.items[0].heldInNoise, true);
+  assert.match(noiseRes.md, /target lies inside the 95% confidence interval/i);
+  assert.equal(noiseRes.items[1].interval, null); // 0.75 hours without kind:"rate" or sd gets no fake Wilson
+  assert.match(noiseRes.items[2].interval, /^95% CI \[/);
+  assert.equal(noiseRes.pack.metrics.proposals.changesInsideNoise, 0);
+  assert.doesNotMatch(noiseRes.md, /0\.10999999|0\.44649999/); // no float noise
   // --notes-file grades the edited draft instead of the auto-generated draft.
   assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--notes-file", path.join(tmp, "edited-notes.md"), "--out", path.join(tmp, "notes-pack")]).status, 0);
   const notesRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "notes-pack", "pack.json")]).stdout);
@@ -140,7 +189,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.0.0");
+  assert.equal(artifact.producer.version, "2.1.0");
   assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp));
   const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic

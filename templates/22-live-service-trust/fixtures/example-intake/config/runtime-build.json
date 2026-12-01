@@ -1,0 +1,6 @@
+{
+  "note": "Synthetic example published build receipt.",
+  "source": "example-git-sha",
+  "running": "example-live-sha",
+  "configuration": "9b3002ceef661b196c908612edce8972fbff7126deb6e9ffc3d6f94ef557fb6c"
+}

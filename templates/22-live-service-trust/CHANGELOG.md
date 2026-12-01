@@ -6,6 +6,29 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Added
+
+- New skill `authorization-and-abuse-boundary-audit` covering `authorization-and-abuse-boundaries:1` and `:2` (`authz`, `replay`), optional growth checks (`storePolicy`, `contestRules`), and optional `fairness-findings` / `enforcement-policy-draft` inputs from Server Fairness (15).
+- Server-side store receipt validation (`forged-receipt`) to required `tx.injectedCases` and `transactionOutcomes` on `transactions-and-entitlements:1`.
+- Receipt-level save-loss blocking (`stateLost` count field with `blockOn: ["stateLost"]`) on `storageOutcomes` so receipt-proven save loss triggers BLOCKED and grade 0.
+- Tier `u` range guards and fixture cases across all count and rate fields (`tx`, `restore`, `authz`, `replay`, `storage`, `recovery`), and switched count release blockers to `<= 0` so negative counts read U instead of falsely blocking.
+- Labelled synthetic offline intake folder `fixtures/example-intake/` (`synthetic: true`, `["no-store", "no-accounts", "no-live-service"]`) and an intake-folder layout table in `live-service-trust-getting-started`.
+- Steps in `transaction-idempotency-and-entitlement-audit` to read optional `entitlement-ledger` (24) and `economy-change-list` (06).
+- Suggested starting values (labelled suggestions the owner confirms, never defaults) and local-build `liveSha` guidance in `live-service-trust-getting-started`.
+
+### Changed
+
+- Rubric `gbf-22-live-service-trust` updated to `1.4.0`.
+- Updated the First Prompt in `PROMPTS.md` to name all three rubric profiles (`no-store`, `no-accounts`, `no-live-service`).
+- Aligned `live-service-trust-getting-started` and `PROMPTS.md` routine prompt with the audit contract so U lines are never manually labelled "does not apply" outside an owner-approved rubric profile.
+
+### Fixed
+
+- Corrected `tracker-export` source from Bug Desk (18) to the owner's tracker export in `HOW-TO-USE.md` and `template.json`.
+- Included zero-tier caps and tier `u` range guards in `README.md`.
+
 ## [2.0.0] - 2026-12-01
 
 ### Breaking

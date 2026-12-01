@@ -13,12 +13,12 @@ Review progress saves, entitlements and recovery after service failures. Include
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `live-service-trust-lens-engine` first, then `live-service-trust-getting-started`. Then save the rest: `transaction-idempotency-and-entitlement-audit`, `persistence-fault-injection`, `live-ops-incident-drill-and-build-identity`, `rights-privacy-and-safety-review`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `live-service-trust-lens-engine` first, then `live-service-trust-getting-started`. Then save the rest: `transaction-idempotency-and-entitlement-audit`, `authorization-and-abuse-boundary-audit`, `persistence-fault-injection`, `live-ops-incident-drill-and-build-identity`, `rights-privacy-and-safety-review`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the live-service-trust-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. It saves progress <on the device / in the cloud / on a server>, players <do / do not> sign in, and it <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-store` rubric profile applies.
+Run the live-service-trust-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. It saves progress <on the device / in the cloud / on a server>, players <do / do not> sign in, it <has / does not have> a deployed backend, and it <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-store`, `no-accounts`, `no-live-service`).
 ```
 
 **Example output.** From this folder (`templates/22-live-service-trust`):
@@ -47,7 +47,7 @@ Words used here: an evidence pack is one JSON file with the measurements for one
 
 Payments stay with the owner: the owner runs every test purchase in an isolated sandbox; the bot only reviews the results and never makes a charge, refund or grant. Legal sign-off stays with a qualified person.
 
-Rubric: `gbf-22-live-service-trust` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-22-live-service-trust` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -67,7 +67,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3, and range guards (tier `u`) return U with a reason. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -79,7 +79,7 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `transactions-and-entitlements:1` | Failed, duplicate and reordered operations | computed | `tx.isolated`, `tx.injectedCases`, `tx.lostPaid`, `tx.duplicatedPaid`, `receipts.transactionOutcomes` | `tx.isolated` is true, `tx.injectedCases covers ["failure","duplicate","reorder"]`, `tx.lostPaid == 0`, `tx.duplicatedPaid == 0`, approved receipt cases pass |
+| `transactions-and-entitlements:1` | Failed, duplicate and reordered operations | computed | `tx.isolated`, `tx.injectedCases`, `tx.lostPaid`, `tx.duplicatedPaid`, `receipts.transactionOutcomes` | `tx.isolated` is true, `tx.injectedCases covers ["failure","duplicate","reorder","forged-receipt"]`, `tx.lostPaid == 0`, `tx.duplicatedPaid == 0`, approved receipt cases pass |
 | `transactions-and-entitlements:2` | Restore and reconciliation | computed | `tx.lostPaid`, `restore.restored`, `restore.expected`, `restore.displayVsAuthoritativeMismatch` | `tx.lostPaid == 0` (level 0 on failure); `restore.restored == restore.expected` (level 1 on failure, release blocker on shortfall); `restore.displayVsAuthoritativeMismatch == 0` |
 | `authorization-and-abuse-boundaries:1` | Access isolation and state transitions | computed | `authz.forbiddenTransitionsAttempted`, `authz.forbiddenTransitionsSucceeded`, `authz.crossAccountReads` | `authz.forbiddenTransitionsAttempted >= 3`; `authz.forbiddenTransitionsSucceeded == 0` (level 0 on failure); `authz.crossAccountReads == 0` (level 0 on failure) |
 | `authorization-and-abuse-boundaries:2` | Replay resistance and bounded resources | computed | `replay.replaysAttempted`, `replay.replaysAccepted`, `replay.burstSent`, `replay.burstAcceptedPerMinute` | `replay.replaysAttempted >= 3`; `replay.replaysAccepted == 0` (level 0 on failure, release blocker); `replay.burstSent > P.maxRequestsPerMinute`; `replay.burstAcceptedPerMinute <= P.maxRequestsPerMinute` (level 1 on failure) |
@@ -114,7 +114,7 @@ Then:
 - Approved profiles (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)): `no-store` (no real-money sales; drops `tx`, `restore` and payment blockers), `no-accounts` (no accounts or online API; drops `authz`, `replay` and replay blocker), and `no-live-service` (no deployed backend or hosted web service; drops `ops`). The owner approves whichever profiles fit before scoring, and names them next to the grade.
 - Review owner-run failure, duplicate and reorder cases from an approved isolated test service. Use read-only production evidence.
 - Record the qualified reviewer for rights and age; the agent only checks completeness.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, `case-receipts.json`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`; see `fixtures/example-intake/` for a labelled synthetic offline example), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

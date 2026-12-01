@@ -4,9 +4,9 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
-> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
+> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the capture frame-time overhead budget (`maxCaptureOverheadMs`) in your game profile; if target devices need separate budgets, grade one pack per device.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
@@ -23,20 +23,21 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Start every profile value from `fixtures/good-pack.json` and ask the owner to confirm or replace it; the sample values are synthetic examples, never defaults.
 
 1. Which game are we working on?
-2. Which build should we check (a build id or commit)?
+2. Which build should we check (a commit `gitSha` and running build id `liveSha`)? If the build has no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short note in `profile.json`; live capture and spectator checks stay U until a running build is captured.
 3. What produces the evidence pack: a CI job or a manual capture?
 4. How do you update the game: one release with occasional patches, regular updates, or seasons? This sets the rhythm for patch notes. Season wording is used only if you run seasons.
-5. Does your game have built-in recording, replays or clip export? If not (creators capture externally with OBS or system capture), we use the `no-built-in-recording` profile: `capture-reliability:1` and `:2` read N/A and their 20 points are shared over the remaining lines.
-6. Does your game have a streamer mode, or ever show player names, chat or account details on screen? If the answer to both is no, we use the `no-streamer-mode` profile: `creator-controls:1` reads N/A, `creator-controls:2` takes its points and the redaction blockers no longer apply.
-7. Does your game have a spectator mode, a live watch view or a public feed of live play? If not, we use the `no-spectator-mode` profile: the spectator lines read N/A, their 20 points are shared over the other eight lines, and the spectator release blockers no longer apply.
-8. Does your game create share or watch links? If not, we use the `no-share-links` profile: `creator-controls:2` reads N/A and `creator-controls:1` takes the pillar's 20 points.
-9. Only if your game has built-in recording: how much frame time may recording add on each device? This sets `maxCaptureOverheadMs`.
-10. Only if your game has a spectator mode: at which resolutions do creators stream or record your game? This sets `streamResolutions`.
-11. Only if your game has share links: what tag should every link carry, so you can tell where visits come from? This sets `shareTag`.
-12. Only if your game has a spectator or streaming mode: what may a spectator see? This sets the information policy.
-13. Only if your game has a spectator or streaming mode: how long must a feed lag behind live play? This sets `minStreamDelayMs`. The delay has to be long enough that what a viewer sees is no longer useful to a player in the same match. That is usually tens of seconds to a few minutes, not a fraction of a second. The worked example uses 120000 (two minutes) as a sample, not a default.
-14. Which creators or communities already play games like yours? These are starting points for the shortlist.
-15. Who reviews the local drafts: patch notes, outreach messages and findings?
+5. Does your game have built-in recording, replays or clip export? If not (creators capture externally with OBS or system capture), ask the owner up front to approve `no-built-in-recording` in `rubricProfile`: `capture-reliability:1` and `:2` read N/A and their 20 points are shared over the remaining lines.
+6. Does your game have a streamer mode, or ever show player names, chat or account details on screen? If the answer to both is no, ask the owner up front to approve `no-streamer-mode` in `rubricProfile`: `creator-controls:1` reads N/A, `creator-controls:2` takes its points and the redaction blockers no longer apply.
+7. Does your game have a spectator mode, a live watch view or a public feed of live play? If not, ask the owner up front to approve `no-spectator-mode` in `rubricProfile`: the spectator lines read N/A, their 20 points are shared over the other eight lines, and the spectator release blockers no longer apply.
+8. Does your game create share or watch links? If not, ask the owner up front to approve `no-share-links` in `rubricProfile`: `creator-controls:2` reads N/A and `creator-controls:1` takes the pillar's 20 points.
+9. Only if your game has built-in recording: what is the maximum p95 frame production time overhead in milliseconds that recording may add (`maxCaptureOverheadMs`, one scalar budget applied across tested devices, or run separate packs per device)? Suggested starting value to confirm (never a default): 1.5 ms.
+10. Only if your game has built-in recording: how many paired frames (capture off vs on of the same replay) are required for level 4 (`minCaptureFrames`)? Suggested starting value to confirm (never a default): 1800 to 3600 frames (30 to 60 seconds at 60 fps).
+11. Only if your game has a spectator mode: at which resolutions do creators stream or record your game? This sets `streamResolutions` (suggested starting value to confirm: `["1920x1080", "1280x720"]`).
+12. Only if your game has share links: what query key tag should every link carry, so you can tell where visits come from? This sets `shareTag` (suggested starting value to confirm: `"from="`).
+13. Only if your game has a spectator or streaming mode: what may a spectator see? This sets the information policy.
+14. Only if your game has a spectator or streaming mode: how long must a feed lag behind live play? This sets `minStreamDelayMs`. The delay has to be long enough that what a viewer sees is no longer useful to a player in the same match. That is usually tens of seconds to a few minutes, not a fraction of a second. Suggested starting value to confirm (never a default): 120000 ms (two minutes).
+15. Which creators or communities already play games like yours? These are starting points for the shortlist.
+16. Who reviews the local drafts: patch notes, outreach messages and findings?
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-built-in-recording", "no-spectator-mode"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
 
@@ -120,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

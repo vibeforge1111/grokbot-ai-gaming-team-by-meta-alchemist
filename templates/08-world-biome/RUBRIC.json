@@ -1,7 +1,7 @@
 {
   "id": "gbf-08-world-biome",
-  "version": "0.2.0",
-  "migration": "0.2.0: moved held-out seed count to seed:1, required full-set seed repeat for level 4 on seed:2, checked requiredBiomes list on layout:1, added reachability on traversal:1, switched encounters:1 to per-region densityByRegion, replaced redundant build-identity checks on safety:2 with out-of-bounds and solid-overlap spawn safety, added release blockers for personal-data leaks and out-of-bounds spawns, added no-cover, no-encounters and no-streaming profiles, and replaced generic level 1 to 3 anchors. Grades from 0.1.0 and 0.2.0 are not comparable.",
+  "version": "0.3.0",
+  "migration": "0.3.0: added distinctLayouts seed variety check on seed:2, removed the hard-coded zero-encounter failure on encounters:1 so profile.densityLow controls peaceful regions, moved traversal:2 fewer-than-3-samples from a level-2 defect to a range guard (U), defined streamMs as main-thread hitch spikes, and added range guards (tier u) on counts, bounds and timings across all lines. Grades from 0.2.0 and 0.3.0 are not comparable.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -50,7 +50,7 @@
       "evidence": "static",
       "condition": [
         "safety.piiLeaks",
-        "==",
+        "<=",
         0,
         "zero"
       ],
@@ -65,7 +65,7 @@
       "evidence": "trace",
       "condition": [
         "bounds.outOfBoundsSpawns",
-        "==",
+        "<=",
         0,
         "zero"
       ],
@@ -126,16 +126,16 @@
     {
       "id": "seed:2",
       "pillar": "Seed",
-      "name": "Repeated known seeds reproduce the same world",
+      "name": "Repeated known seeds reproduce the same world and different seeds stay distinct",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
         "0": "Re-running a known seed produced one or more chunk or tile mismatches.",
         "1": "No known seed was repeated to test determinism (repeatedCount is 0).",
-        "2": "Not emitted by the lens; determinism failures drop to level 0 or 1.",
-        "3": "At least one known seed repeated with zero mismatches, but fewer than knownSeedsMin were repeated (pass).",
-        "4": "At least knownSeedsMin known seeds were repeated with zero mismatches.",
+        "2": "Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts.",
+        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts, but fewer than knownSeedsMin were repeated (pass).",
+        "4": "At least knownSeedsMin known seeds were repeated with zero mismatches and distinct seeds met minDistinctLayouts.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -212,10 +212,10 @@
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by the lens; streaming budget misses drop to level 1.",
-        "1": "The 95th percentile chunk streaming time exceeds streamBudgetMsMax.",
-        "2": "Fewer than 3 chunk-load samples were captured, too few for a percentile check.",
-        "3": "p95 streaming time is inside streamBudgetMsMax across 3 to 19 samples (pass; 20 or more samples earn level 4).",
-        "4": "p95 streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-load samples.",
+        "1": "The 95th percentile main-thread streaming hitch time exceeds streamBudgetMsMax.",
+        "2": "Not emitted by the lens; fewer than 3 samples read U (too little evidence), and budget misses drop to level 1.",
+        "3": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across 3 to 19 samples (pass; 20 or more samples earn level 4).",
+        "4": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-streaming samples.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -231,9 +231,9 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "At least one generated region has zero encounters (min(densityByRegion) <= 0).",
+        "0": "Not emitted by the lens; out-of-range regions drop to level 1.",
         "1": "At least one region falls below densityLow or exceeds densityHigh.",
-        "2": "Not emitted by the lens; out-of-range regions drop to level 0 or 1.",
+        "2": "Not emitted by the lens; out-of-range regions drop to level 1.",
         "3": "Reserved by the lens: every region inside [densityLow, densityHigh] scores level 4 directly.",
         "4": "Every region's encounter density stays inside the owner-set low and high bounds.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -304,5 +304,5 @@
       }
     }
   ],
-  "hash": "sha256:6e4ba90e6ce57992c53d99ee583da1263b3c2b5b99d6d2c5860592af77560178"
+  "hash": "sha256:500d05bf311e775af3941cccc76193f31a0d65941a5604e8221021c0ddba2d92"
 }

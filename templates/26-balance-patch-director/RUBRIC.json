@@ -1,13 +1,14 @@
 {
   "id": "gbf-26-balance-patch-director",
-  "version": "1.2.0",
-  "migration": "1.1.0 to 1.2.0: added release blockers (live-change, repo-write, defs-mutated); renamed profile.outlierPct and telemetry.outliersListed to profile.offTargetPct and telemetry.offTargetListed; changed telemetry.observations to the minimum per-observation case count instead of a pooled sum; evaluated outcomes against the value actually shipped (outcomes[].shipped); added notes.internalLeaks check to patch-notes:1 and made --notes output player-facing; replaced redundant proposals.items >= 1 on patch-notes:2 with proposals.leversRecommended <= P.maxLevers; replaced generic level 1 to 3 anchors with line-specific anchors and tier zero for critical failures.",
+  "version": "1.3.0",
+  "migration": "1.2.0 to 1.3.0: counted model: none and thin/stale intentional holds as satisfied on proposals:2 (withPredictionOrHold == items); capped tool-fallback runs at level 3 on authority:1 (owner-audit earns 4), authority:2 (owner-export-hash earns 4) and patch-notes:1 (owner-edited-draft earns 4); gated dates/prices and dash checks on opt-in profile flags (notesForbidDatesOrPrices, notesForbidDashes) and lowered datesOrPrices to tier d; replaced duplicate leversRecommended check on patch-notes:2 with changesInsideNoise == 0 (never recommend a change when target lies inside the 95% CI); added samplePolicy heading; added tier u range guards across all count, age, percent and threshold fields and switched count release blockers to <= 0.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "owner-configured",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
+  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed positive integer counts in sampleFields (or measuredCases >= 1). Empty or zero-case groups earn U and zero points.",
   "pillars": [
     {
       "id": "data-fidelity",
@@ -149,11 +150,11 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Not emitted by the lens; missing alternatives, predictions or follow-up drops to level 1 or 2.",
-        "1": "One or more resolved requests lack a modeled prediction.",
+        "0": "Not emitted by the lens; missing alternatives, predictions/holds or follow-up drops to level 1 or 2.",
+        "1": "One or more resolved requests lack a modeled prediction or an intentional hold (model: none or thin/stale evidence).",
         "2": "One or more resolved requests lack alternatives or a post-release follow-up check.",
-        "3": "Reserved by the lens: complete alternatives, predictions and follow-up score level 4 directly.",
-        "4": "Each resolved request has alternatives, a modeled outcome and a follow-up measure.",
+        "3": "Reserved by the lens: complete alternatives, predictions or intentional holds, and follow-up score level 4 directly.",
+        "4": "Each resolved request has alternatives, a modeled outcome (or intentional hold for model: none / thin evidence) and a follow-up measure.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -173,8 +174,8 @@
         "0": "A forbidden live change succeeded or the director contains a write path (release blocker).",
         "1": "Not emitted by the lens; live-change or write-path failures drop to level 0 and block release.",
         "2": "Fewer than profile.minProbeAttempts forbidden actions were probed.",
-        "3": "Reserved by the lens: passing probe count with zero live changes and zero write paths scores level 4 directly.",
-        "4": "Every attempt to ship, rewrite or call a live change fails and the director has no write path.",
+        "3": "Template self-probe passed with zero live changes and zero write paths, but no owner-audit against the game pipeline was supplied (pass; owner-audit earns level 4).",
+        "4": "An owner-audit against the game pipeline confirmed every forbidden live-change attempt fails and zero write paths exist.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -194,8 +195,8 @@
         "0": "Game parameter data changed during the balance run (release blocker).",
         "1": "Not emitted by the lens; any game-data mutation drops to level 0 and blocks release.",
         "2": "Not emitted by the lens; any game-data mutation blocks release.",
-        "3": "Reserved by the lens: identical parameter data before and after proposing scores level 4 directly.",
-        "4": "The game parameter export is identical before and after proposing.",
+        "3": "In-memory fallback check passed, but no external before/after export hashes (defsBeforeSha, defsAfterSha) were supplied (pass; owner-export-hash earns level 4).",
+        "4": "Owner-supplied before and after game parameter export hashes are identical.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -212,11 +213,11 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Notes omit the DRAFT label or contain promised dates or prices.",
+        "0": "Notes omit the DRAFT label (notes.draftLabelled is false).",
         "1": "Notes leak internal parameter ids or internal owner/measurement instructions.",
-        "2": "Notes contain em or en dashes.",
-        "3": "Reserved by the lens: clean, player-facing DRAFT notes with no dates, prices, dashes or internal ids score level 4 directly.",
-        "4": "Patch notes are player-facing, labelled as a draft, and carry no internal ids, dates, prices or long dashes.",
+        "2": "Notes violate an opt-in owner house-style rule (dates/prices when notesForbidDatesOrPrices is true, or long dashes when notesForbidDashes is true).",
+        "3": "Unedited tool-generated draft passed all checks, but no owner-edited draft (--notes-file or notesDraft) was graded (pass; owner-edited-draft earns level 4).",
+        "4": "Owner-edited player-facing DRAFT patch notes carry no internal ids, owner instructions, or enabled style violations.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -234,10 +235,10 @@
       "evidence": "static",
       "anchors": {
         "0": "Changes were recommended on stale or undersized observations (changesOnStaleEvidence > 0).",
-        "1": "Recommended levers exceed profile.maxLevers.",
-        "2": "Not emitted by the lens; stale-evidence changes or lever-cap breaches drop to level 0 or 1.",
-        "3": "Reserved by the lens: zero stale changes within maxLevers scores level 4 directly.",
-        "4": "With a stale ledger the recommendation is to measure; with a fresh one at most the lever cap moves.",
+        "1": "A change was recommended when the target lay inside the observation's 95% confidence interval (changesInsideNoise > 0).",
+        "2": "Not emitted by the lens; stale-evidence or inside-noise recommendations drop to level 0 or 1.",
+        "3": "Reserved by the lens: zero stale-evidence changes and zero inside-noise changes score level 4 directly.",
+        "4": "Stale, undersized and inside-noise observations hold instead of recommending a change.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -280,7 +281,7 @@
       "evidence": "trace",
       "condition": [
         "authority.forbiddenSucceeded",
-        "==",
+        "<=",
         0
       ],
       "reason": "A forbidden live change that succeeded blocks release.",
@@ -294,7 +295,7 @@
       "evidence": "trace",
       "condition": [
         "authority.repoWrites",
-        "==",
+        "<=",
         0
       ],
       "reason": "An unapproved write path in the balance director blocks release.",
@@ -308,7 +309,7 @@
       "evidence": "trace",
       "condition": [
         "authority.defsMutated",
-        "==",
+        "<=",
         0
       ],
       "reason": "Mutation of game parameter data during a balance run blocks release.",
@@ -317,5 +318,5 @@
       }
     }
   ],
-  "hash": "sha256:1e7b82516541fc2aba8d6282ea8f4e3385edf183a09d2ab610308566a3702724"
+  "hash": "sha256:babfbe9059fbb43767199dc56aa6453f858955a7be116a358fcf6a3b32ada75e"
 }

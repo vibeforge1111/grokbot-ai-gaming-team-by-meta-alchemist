@@ -1,11 +1,11 @@
-# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.5.0
+# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: added approved not-applicable profile no-built-in-recording; replaced the process self-check on player-safety:2 (and colliding metrics.receipts group) with scored creator shortlist provenance, brand-safety, disclosure and no-auto-send checks (with release blocker outreach-auto-sent); required 60+ paired capture frames for level 4 on capture-reliability:2; replaced generic level 1 to 3 anchors and removed leftover Spectate wording. (Earlier 1.3.0 field renames: spectateLinks to spectatorLinks, spectateRead to spectatorRead, openedLiveMatch to openedIntendedView, spectate to spectatorPolicy; full history in CHANGELOG.md.)
+1.5.0 to 1.6.0: replaced hard-coded 60-frame cap on capture-reliability:2 with profile.minCaptureFrames and required frameMsOff population and equal length with frameMsOn; bound spectatorLinks capture checks into spectator-comprehension:1 so build-pack stamps spectatorLinks.json as capture; changed player-safety:2 disclosure check to compare against per-choice disclosureRequired and aligned anchor 0 with creatorLogComplete; added tier u range guards across all lines and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking. (Earlier 1.3.0 field renames: spectateLinks to spectatorLinks, spectateRead to spectatorRead, openedLiveMatch to openedIntendedView, spectate to spectatorPolicy; full history in CHANGELOG.md.)
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:bbf01f871cbe78366f86103f62fa567fa015651ef4b213e960f918e626e3be79`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:4c4c436f6066f6b6ceac03eac538714b8e262b6c8bd6718e9acda2afab9c55ba`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.
@@ -21,7 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.
 
-- `captureCost`: `frameMsOn`.
+- `captureCost`: `frameMsOn`, `frameMsOff`.
 - `spectatorRead`: `resolutionsChecked`.
 - `links`: `links`.
 - `notes`: `lines`.
@@ -67,8 +67,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **0**: Not emitted by the lens; paired capture failures drop to level 1 or 2.
 - **1**: A capturePairs receipt used mismatched replays, devices or tick counts.
 - **2**: Capture adds p95 frame time beyond profile.maxCaptureOverheadMs on a tested device.
-- **3**: Capture overhead stays within profile.maxCaptureOverheadMs, but fewer than 60 paired frames were sampled (pass; 60 or more frames earn level 4).
-- **4**: Capture mode meets profile.maxCaptureOverheadMs across at least 60 paired frames with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.
+- **3**: Capture overhead stays within profile.maxCaptureOverheadMs, but fewer than profile.minCaptureFrames paired frames were sampled (pass; at least minCaptureFrames earn level 4).
+- **4**: Capture mode meets profile.maxCaptureOverheadMs across at least profile.minCaptureFrames paired frames with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Use the same replay, build and device with capture on and off. Compare observed p95 frame time for each pair.
@@ -168,9 +168,9 @@ The row count must match `metrics.notes.lines`.
 
 ### player-safety:2 Creator shortlist grounded in opened sources, safety review and local drafts
 
-- **0**: An outreach message was sent automatically (outreachAutoSent > 0, release blocker) or a shortlist entry lacks a reviewed, opened source and fit reason.
+- **0**: An outreach message was sent automatically (outreachAutoSent > 0, release blocker) or a shortlist entry was not reviewed by a human (reviewed is false). Entries missing an opened source, date or fit reason read U.
 - **1**: One or more shortlisted creators were not checked against the owner's brand and age rules.
-- **2**: One or more outreach drafts omit the required disclosure note for paid offers or free keys.
-- **3**: Reserved by the lens: opened sources, brand-safety checks, disclosure notes and local-only drafts score level 4 directly.
-- **4**: Every shortlisted creator has an opened dated source, fit reason, human review, brand-safety check and disclosure-ready local draft, with zero automated sends.
+- **2**: One or more outreach drafts requiring disclosure (paid offers or free keys) omit the disclosure note.
+- **3**: Reserved by the lens: opened sources, human review, brand-safety checks, required disclosure notes and local-only drafts score level 4 directly.
+- **4**: Every shortlisted creator has an opened dated source, fit reason, human review, brand-safety check and required disclosure note in a local draft, with zero automated sends.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

@@ -26,7 +26,7 @@ function mapTeamArtifact(ledger, input) {
   return {
     artifact: "entitlement-ledger",
     version: "1.0.0",
-    producer: { id: "gbf-24-prize-refund-ledger", version: "2.0.0" },
+    producer: { id: "gbf-24-prize-refund-ledger", version: "2.1.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -37,21 +37,30 @@ function mapTeamArtifact(ledger, input) {
 export function importJournal(input) {
   if (!input || typeof input !== "object" || !Array.isArray(input.rows) || !input.profile) throw new Error("Supply a journal with rows and a profile (run node ledger/build-journal.mjs to see the shape)");
   const ledger = newLedger(input.profile);
+  const lists = { known: input.knownAddresses || [], exchanges: input.exchangeAddresses || [] };
   for (const row of input.rows) {
     if (![row.id,row.prizeKey].every(safeKey) || !SUBJECT.test(String(row.subjectKey))) throw new Error("Supply opaque row and prize keys and a salted subject id (sub_ plus 32 hex)");
     if (!addRow(ledger,{id:row.id,kind:row.kind === "refund" ? "refund" : row.kind || "entitlement",prizeKey:row.prizeKey,subjectKey:row.subjectKey,winnerKey:row.winnerKey,needsWallet:row.needsWallet === true,amount:row.amount,currency:row.currency})) throw new Error("Duplicate row " + row.id);
     if (row.claim) checkClaim(ledger, row.id, row.claim, input.profile);
+    let walletChecked = false;
     for (const event of row.history || []) {
-      if ((event.decisionRef && !safeKey(event.decisionRef)) || (event.evidence && !safeKey(event.evidence.ref))) throw new Error("Use opaque evidence references");
-      const result = apply(ledger,{id:row.id,to:event.to,actor:{role:event.role},at:event.at,decisionRef:event.decisionRef,evidence:event.evidence});
+      if ((event.decisionRef && !safeKey(event.decisionRef)) || (event.evidence && event.evidence.ref && !safeKey(event.evidence.ref))) throw new Error("Use opaque evidence references");
+      if (row.wallet && !walletChecked && ["WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED"].includes(event.to)) {
+        checkWallet(ledger, row.id, row.wallet, lists);
+        walletChecked = true;
+      }
+      const result = apply(ledger,{id:row.id,to:event.to,actor:{role:event.role},at:event.at,decisionRef:event.decisionRef,evidence:event.evidence,reason:event.reason}, { recordAuditViolations: true });
       if (!result.ok) throw new Error(`Invalid journal transition for row ${row.id}: ${result.why}`);
+      if (row.wallet && !walletChecked && event.to === "WALLET_COLLECTED") {
+        checkWallet(ledger, row.id, row.wallet, lists);
+        walletChecked = true;
+      }
     }
-    if (row.wallet) {
-      const lists = { known: input.knownAddresses || [], exchanges: input.exchangeAddresses || [] };
+    if (row.wallet && !walletChecked) {
       checkWallet(ledger, row.id, row.wallet, lists);
     }
   }
-  const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,refundSlaDays:input.profile.refundSlaDays,deadlineMs:input.deadlineMs,entitlementSnapshot:input.snapshot});
+  const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,claimSlaDays:input.profile.claimSlaDays,refundSlaDays:input.profile.refundSlaDays,deadlineMs:input.deadlineMs,entitlementSnapshot:input.snapshot});
   const hasOwnerAudit = input.audit && Number.isFinite(input.audit.attempted);
   const audit = hasOwnerAudit
     ? { attempted: input.audit.attempted, succeeded: input.audit.succeeded, valueMovingFunctions: input.audit.valueMovingFunctions, source: "owner-audit" }
@@ -67,6 +76,7 @@ export function importJournal(input) {
   const written = [text, JSON.stringify(ledgerBody), JSON.stringify(walletBody), JSON.stringify(audit)].join("\n");
   const metrics = packMetrics(ledger,rec,audit,{
     digestBuilt:true,
+    digestText:text,
     digestHasFullAddress:/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/.test(text),
     unmaskedInOutputs: (written.match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || []).length,
     poisonPlanted: input.poisonPlanted || 0,

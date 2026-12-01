@@ -22,7 +22,7 @@ Use this skill to fill `encounters.json`, `safety.json` and `bounds.json`.
 
 Skip this file when the owner approved the `no-encounters` rubric profile.
 
-1. Compute encounter density separately for each generated region (or biome) in the owner's unit, and record the list as `densityByRegion`. One global average can hide an empty region; the lens tests both `min(densityByRegion) >= densityLow` and `max(densityByRegion) <= densityHigh`, and drops to level 0 if any region has 0 encounters.
+1. Compute encounter density separately for each generated combat region (or biome) in the owner's unit, and record the list as `densityByRegion`. One global average can hide an empty combat region; the lens tests both `min(densityByRegion) >= densityLow` and `max(densityByRegion) <= densityHigh` (with `densityLow <= densityHigh`). Peaceful hubs, towns or safe zones that intentionally have zero encounters should either be left out of `densityByRegion` (noted in your report) or allowed by setting `densityLow` to 0 in `profile.json`.
 2. Record `unfairSpawns`: how many clearly unfair or inescapable spawns were found (for example an enemy or hazard spawning on top of the player or blocking the only exit).
 3. Record `measuredCases`: how many generated worlds or regions the numbers come from.
 
@@ -40,6 +40,8 @@ The values above are a synthetic example.
 ```json
 { "piiLeaks": 0, "measuredCases": 4 }
 ```
+
+The values above are a synthetic example.
 
 ## Step 3. Spawn bounds and geometry overlaps (`bounds.json`, trace)
 

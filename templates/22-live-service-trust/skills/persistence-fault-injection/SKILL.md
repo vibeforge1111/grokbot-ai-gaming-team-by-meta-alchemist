@@ -4,7 +4,7 @@ description: "For every game that keeps player progress, sold or free: check tha
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -36,7 +36,7 @@ Every game that keeps player progress needs this, whether or not it sells anythi
 
 ## What it feeds in the pack
 
-- `storage`: `cases` (must cover every entry in `storageCases`) and `stateLost` (any `stateLost > 0` is a release blocker that sets verdict BLOCKED and grade 0). For each approved case in `profile.cases.storageOutcomes`, one row in `receipts.storageOutcomes` with the expected and recovered state digests. Feeds `durability-and-recovery:1`.
+- `storage`: `cases` (must cover every entry in `storageCases`) and `stateLost` (any `stateLost > 0` is a release blocker that sets verdict BLOCKED and grade 0). For each approved case in `profile.cases.storageOutcomes`, one row in `receipts.storageOutcomes` with the expected and recovered state digests and `stateLost` count (`stateLost > 0` on a receipt row also blocks release). Feeds `durability-and-recovery:1`.
 - `recovery`: `cases` (must cover every entry in `recoveryCases`) and `unrecovered`, with matching rows in `receipts.recoveryOutcomes`. Feeds `durability-and-recovery:2`. A game with no online service lists only the interruptions it can have, such as a crash.
 
 ## Output

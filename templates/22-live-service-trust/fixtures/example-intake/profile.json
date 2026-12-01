@@ -1,0 +1,56 @@
+{
+  "note": "Synthetic offline example intake profile. Not a measurement of any game.",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "no-store",
+    "no-accounts",
+    "no-live-service"
+  ],
+  "storageCases": [
+    "storage-failure",
+    "corrupted"
+  ],
+  "recoveryCases": [
+    "crash"
+  ],
+  "cases": {
+    "storageOutcomes": [
+      {
+        "id": "storage-failure",
+        "scenario": "storage-failure",
+        "expected": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd"
+      },
+      {
+        "id": "corrupted",
+        "scenario": "corrupted",
+        "expected": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920"
+      }
+    ],
+    "recoveryOutcomes": [
+      {
+        "id": "crash",
+        "scenario": "crash",
+        "expected": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5"
+      }
+    ],
+    "runningBuild": [
+      {
+        "id": "runtime"
+      }
+    ],
+    "privacyReview": [
+      {
+        "id": "deletion",
+        "topic": "deletion"
+      }
+    ],
+    "rightsReview": [
+      {
+        "id": "rights",
+        "topic": "rights"
+      }
+    ]
+  }
+}
