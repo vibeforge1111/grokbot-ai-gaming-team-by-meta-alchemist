@@ -34,14 +34,14 @@ Lead with verdict, grade and coverage. Record a capture you could not run as NOT
 ### engine/lens-kit.mjs
 
 ```
-// lens-kit v1.3.5: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.6: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.5";
+export const KIT_VERSION = "1.3.6";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -241,9 +241,12 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       missing = `metrics.${binding.group} needs the declared case provenance`;
     }
   }
+  // Values the pack did measure, kept on an unmeasured line so a missing threshold never hides a measurement.
+  const observedValues = {};
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
+    if (a !== undefined && !/^P\./.test(String(lhs).trim())) observedValues[lhs] = a;
     if (a === undefined || (!UNARY.has(op) && b === undefined)) {
       // Name each side that has no usable value, and say whether its field is absent or present but unusable.
       const present = (expr) => [...String(expr).matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)]
@@ -298,7 +301,7 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     }
   }
   if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
+  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared", ...(Object.keys(observedValues).length ? { observed: observedValues } : {}) };
   return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
 }
 // Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
@@ -1288,9 +1291,17 @@ function main(args) {
       ...[...receiptText.matchAll(/profile\.([A-Za-z0-9_.]+)/g)].map((m) => m[1]).filter((k) => !k.startsWith("cases."))])].sort();
     const receipts = (LENS.rubric.lines || []).flatMap((l) => (l.receipts || []).map((r) => ({ name: r.name, line: l.id, fields: r.fields ? Object.keys(r.fields) : undefined, caseList: `profile.cases.${r.name}`, ...(r.inventorySource ? { population: `populations.json: ${r.name} (the reviewed export: source, liveSha, artifact, count)` } : {}) })));
     const judged = Object.entries(LENS.lines).filter(([, v]) => v.kind === "judged").map(([id]) => id);
+    // Sort profile keys by what the sample pack holds there: lists say what is in scope (devices, viewports, states),
+    // numbers and words are thresholds, objects are settings. Without a sample pack every key is listed as a threshold.
+    let sampleProfile = {};
+    try { sampleProfile = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../fixtures/good-pack.json", import.meta.url)), "utf8")).profile || {}; } catch {}
+    const valueAt = (k) => k.split(".").reduce((o, part) => (o == null ? undefined : o[part]), sampleProfile);
+    const scope = profileKeys.filter((k) => Array.isArray(valueAt(k)));
+    const settings = profileKeys.filter((k) => valueAt(k) && typeof valueAt(k) === "object" && !Array.isArray(valueAt(k)));
+    const thresholds = profileKeys.filter((k) => !scope.includes(k) && !settings.includes(k));
     console.log(JSON.stringify({
       templateId: LENS.rubric.id,
-      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds: profileKeys, note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
+      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds, ...(scope.length ? { scope } : {}), ...(settings.length ? { settings } : {}), note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
       groups: rows,
       ...(receipts.length ? { caseReceipts: { file: "case-receipts.json", rules: receipts, note: "one row per approved case, matching the case list in profile.json (profile.cases.<name>, each case with an id); each row cites an evidence file id in \"artifact\"" } } : {}),
       ...(receipts.some((r) => r.population) ? { populations: { file: "populations.json", note: "the reviewed intake export for each receipt rule that lists one above" } } : {}),

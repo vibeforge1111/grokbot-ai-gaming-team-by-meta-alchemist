@@ -38,14 +38,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### engine/lens-kit.mjs
 
 ```
-// lens-kit v1.3.5: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.6: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.5";
+export const KIT_VERSION = "1.3.6";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -245,9 +245,12 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       missing = `metrics.${binding.group} needs the declared case provenance`;
     }
   }
+  // Values the pack did measure, kept on an unmeasured line so a missing threshold never hides a measurement.
+  const observedValues = {};
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
+    if (a !== undefined && !/^P\./.test(String(lhs).trim())) observedValues[lhs] = a;
     if (a === undefined || (!UNARY.has(op) && b === undefined)) {
       // Name each side that has no usable value, and say whether its field is absent or present but unusable.
       const present = (expr) => [...String(expr).matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)]
@@ -302,7 +305,7 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     }
   }
   if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
+  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared", ...(Object.keys(observedValues).length ? { observed: observedValues } : {}) };
   return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
 }
 // Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.

@@ -59,6 +59,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - **Tier `u` is a range guard**, for values that cannot be real: a count below zero, a share above one, more passes
   than runs. A value outside it makes the line unmeasured, with the reason, instead of counting as a measured failure.
   Test it with a fixture case that expects `U`.
+- **A measured value is never hidden either.** A line that reads U because a threshold is unset still shows the
+  values the pack measured, under `observed`, so the owner can set the threshold from real numbers.
 - **A measured failure is never hidden.** When missing or stale evidence leaves a line unmeasured, the failures that
   complete evidence did prove are still listed on the line and drafted as tickets.
 
