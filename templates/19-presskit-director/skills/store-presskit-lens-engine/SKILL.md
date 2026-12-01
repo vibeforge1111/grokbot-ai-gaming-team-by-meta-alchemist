@@ -14,6 +14,12 @@ Run `node engine/lens.mjs --meta` for weights, metric fields and required popula
 
 To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
+## When to stop
+
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print the sample grade the README states: stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
+
 ## engine/lens-kit.mjs
 
 ```js
@@ -227,7 +233,14 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${[a === undefined ? lhs : null, !UNARY.has(op) && b === undefined ? rhs : null].filter((x) => x !== null).join(" and ")} not in pack`; continue; }
+    if (a === undefined || (!UNARY.has(op) && b === undefined)) {
+      // Name each side that has no usable value, and say whether its field is absent or present but unusable.
+      const present = (expr) => [...String(expr).matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)]
+        .some((m) => (m[1] ? getPath(profile, m[2]) : getPath(pack.metrics || {}, m[2])) !== undefined);
+      const say = (expr) => `${expr} ${present(expr) ? "is present but not a usable value" : /^P\./.test(String(expr).trim()) ? "is not set in the profile" : "is not in the pack"}`;
+      missing = missing || [a === undefined ? say(lhs) : null, !UNARY.has(op) && b === undefined ? say(rhs) : null].filter((x) => x !== null).join("; ");
+      continue;
+    }
     if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
         (["true", "false"].includes(op) && typeof a !== "boolean") ||
         // An equality between different types (a count written as the string "0") is a malformed field, not a failure.

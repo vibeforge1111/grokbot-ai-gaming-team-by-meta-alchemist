@@ -238,7 +238,14 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${[a === undefined ? lhs : null, !UNARY.has(op) && b === undefined ? rhs : null].filter((x) => x !== null).join(" and ")} not in pack`; continue; }
+    if (a === undefined || (!UNARY.has(op) && b === undefined)) {
+      // Name each side that has no usable value, and say whether its field is absent or present but unusable.
+      const present = (expr) => [...String(expr).matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)]
+        .some((m) => (m[1] ? getPath(profile, m[2]) : getPath(pack.metrics || {}, m[2])) !== undefined);
+      const say = (expr) => `${expr} ${present(expr) ? "is present but not a usable value" : /^P\./.test(String(expr).trim()) ? "is not set in the profile" : "is not in the pack"}`;
+      missing = missing || [a === undefined ? say(lhs) : null, !UNARY.has(op) && b === undefined ? say(rhs) : null].filter((x) => x !== null).join("; ");
+      continue;
+    }
     if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
         (["true", "false"].includes(op) && typeof a !== "boolean") ||
         // An equality between different types (a count written as the string "0") is a malformed field, not a failure.
