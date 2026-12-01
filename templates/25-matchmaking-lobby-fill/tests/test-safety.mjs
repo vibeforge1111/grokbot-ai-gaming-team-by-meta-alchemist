@@ -68,7 +68,7 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   const counts = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "counts")]);
   const countsPack = counts.status === 0 ? JSON.parse(fs.readFileSync(path.join(tmp, "counts", "pack.json"), "utf8")) : {};
   const countsGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "counts", "pack.json")]).stdout || "{}");
-  t("M28 a counts pack claims no privacy result and measures authority with a real probe run labelled template-self-probe", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority?.forbiddenAttempted === probe.forbiddenAttempted && countsPack.metrics?.authority?.source === "template-self-probe" && countsGrade.lines?.find((l) => l.id === "safety-and-privacy:2").level === "U" && countsGrade.verdict !== "INVALID", counts.stderr);
+  t("M28 a counts pack without --audit earns 0 points at 0% coverage (no self-probe credit), and claims no privacy result", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority === undefined && countsGrade.grade === 0 && countsGrade.coverage === 0 && countsGrade.lines?.every((l) => l.level === "U") && countsGrade.verdict !== "INVALID", counts.stderr || JSON.stringify(countsGrade));
   // M29 empty counts capture earns 0 points and 0% coverage (every line U)
   fs.writeFileSync(path.join(tmp, "empty-snaps.json"), "[]");
   const emptyCounts = node(["mm/import-counts.mjs", path.join(tmp, "empty-snaps.json"), "--profile", path.join(tmp, "profile.json"), "--pack-id", "empty-snap-1", "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "empty-counts")]);
@@ -120,6 +120,53 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   for (const d of ["mm", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
   const spaced = node(["mm/scenario.mjs", "--report"], tmp);
   t("M36 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
+  // M37 symlinked absolute path still executes CLI entrypoint for scenario.mjs and import-counts.mjs
+  const symDir = path.join(tmp, "sym-link");
+  fs.symlinkSync(here, symDir);
+  const symScenario = node([path.join(symDir, "mm", "scenario.mjs"), "--report"]);
+  const symCounts = node([path.join(symDir, "mm", "import-counts.mjs"), path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "sym-counts")]);
+  t("M37 symlinked absolute paths run scenario.mjs and import-counts.mjs with output", symScenario.status === 0 && /DRAFT lobby fill proposals/.test(symScenario.stdout) && symCounts.status === 0 && fs.existsSync(path.join(tmp, "sym-counts", "pack.json")), symScenario.stderr || symCounts.stderr);
+  // M38 non-thin region over maxBotShare gets a bot-cap-reduction proposal and passes bot-honesty:2
+  const { grade } = await import("../engine/lens-kit.mjs");
+  const { LENS } = await import("../engine/lens.mjs");
+  const nonThinBotRows = [];
+  for (let h = 0; h < 24; h++) {
+    for (let i = 0; i < 6; i++) nonThinBotRows.push({ seat: S(10000 + h * 20 + i), bot: false, region: "west", hour: h, device: "input-a", waitS: 10 });
+    for (let i = 0; i < 14; i++) nonThinBotRows.push({ seat: S(20000 + h * 20 + i), bot: true, region: "west", hour: h, device: "unknown" });
+    for (let i = 0; i < 8; i++) nonThinBotRows.push({ seat: S(30000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-b", waitS: 12 });
+  }
+  const nonThinRun = run({ packId: "non-thin-bots", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: nonThinBotRows, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const nonThinGrade = grade(LENS, nonThinRun.pack);
+  t("M38 non-thin region over maxBotShare receives bot-cap-reduction proposal in report and passes bot-honesty:2", nonThinRun.plan.proposals.some((p) => p.region === "west" && p.options.some((o) => o.kind === "bot-cap-reduction")) && /## west \(over-bot-cap\)/.test(nonThinRun.rep) && nonThinGrade.lines.find((l) => l.id === "bot-honesty:2").level === 4);
+  // M39 healthy game with 0 thin regions grades PASS (not CONDITIONAL 80) and counts all directional RTT pairs
+  const healthyRows = [];
+  const healthyPublic = { west: {}, east: {} };
+  for (let h = 0; h < 24; h++) {
+    healthyPublic.west[h] = 8; healthyPublic.east[h] = 8;
+    for (let i = 0; i < 4; i++) healthyRows.push({ seat: S(40000 + h * 20 + i), bot: false, region: "west", hour: h, device: "input-a", waitS: 12 });
+    for (let i = 4; i < 8; i++) healthyRows.push({ seat: S(40000 + h * 20 + i), bot: false, region: "west", hour: h, device: "input-b", waitS: 10 });
+    for (let i = 0; i < 4; i++) healthyRows.push({ seat: S(50000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-a", waitS: 11 });
+    for (let i = 4; i < 8; i++) healthyRows.push({ seat: S(50000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-b", waitS: 10 });
+  }
+  const plantedRow = { seat: S(1), bot: false, region: "west", hour: 0, email: "redacted-placeholder" };
+  const healthyRun = run({ packId: "healthy-zero-thin", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const healthyGrade = grade(LENS, healthyRun.pack);
+  t("M39 healthy game with 0 thin regions grades PASS 100 and counts all directional RTT pairs", healthyRun.pack.metrics.merge.thinRegions === 0 && healthyRun.pack.metrics.latency.pairs === 2 && healthyGrade.verdict === "PASS" && healthyGrade.grade === 100, JSON.stringify({ v: healthyGrade.verdict, g: healthyGrade.grade, pairs: healthyRun.pack.metrics.latency.pairs }));
+  // M40 comparison input group waiting 70 s longer fails wait-and-devices:2 at level 0 (two-sided gap)
+  const gapRows = healthyRows.map((row) => row.device === "input-b" ? { ...row, waitS: 82 } : row);
+  const gapRun = run({ packId: "comparison-gap", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: gapRows });
+  const gapGrade = grade(LENS, gapRun.pack);
+  t("M40 comparison group waiting 70s longer fails wait-and-devices:2 at level 0 (two-sided gap)", gapRun.pack.metrics.device.primaryInputWaitGapS >= 70 && gapGrade.lines.find((l) => l.id === "wait-and-devices:2").level === 0);
+  // M41 no-bots, single-input, single-region profiles let a single-region bot-free single-input game reach PASS
+  const soloRows = healthyRows.filter((row) => row.region === "west").map((row) => ({ ...row, device: "input-a" }));
+  const soloRun = run({ packId: "solo-profiles", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, minRegions: 1, windowStartHour: 0, windowEndHour: 23, rubricProfile: ["no-bots", "single-input", "single-region"] }, regions: ["west"], rtt: { west: {} }, events: [...soloRows, plantedRow], planted: 1, plantedIndexes: [soloRows.length], publicCounts: { west: healthyPublic.west }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 } });
+  const soloGrade = grade(LENS, soloRun.pack);
+  t("M41 combined no-bots, single-input and single-region profiles reach PASS 100 with N/A lines", soloGrade.verdict === "PASS" && soloGrade.grade === 100 && ["proposals:1", "proposals:2", "bot-honesty:1", "bot-honesty:2", "wait-and-devices:2"].every((id) => soloGrade.lines.find((l) => l.id === id).level === "NA"), JSON.stringify({ v: soloGrade.verdict, g: soloGrade.grade }));
+  // M42 --team-artifact supports optional --change-day and --mode for Retention (27) handoff
+  const artFile2 = path.join(tmp, "proposal-meta.json");
+  const artRun2 = node(["mm/scenario.mjs", "--team-artifact", artFile2, "--change-day", "day-14", "--mode", "ranked-squads"]);
+  const art2 = artRun2.status === 0 ? JSON.parse(fs.readFileSync(artFile2, "utf8")) : null;
+  t("M42 --team-artifact carries optional changeDay and mode", art2?.changeDay === "day-14" && art2?.mode === "ranked-squads", artRun2.stderr);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

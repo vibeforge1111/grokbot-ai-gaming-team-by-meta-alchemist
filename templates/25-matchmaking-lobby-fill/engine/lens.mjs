@@ -2,19 +2,18 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.4.0",
-    "hash": "sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091",
+    "version": "1.5.0",
+    "hash": "sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8",
     "sampleFields": {
       "fill": [
         "regions",
         "regionHoursMeasured"
       ],
       "merge": [
-        "proposals",
-        "thinRegions"
+        "measuredCases"
       ],
       "bots": [
         "measuredCases"
@@ -97,6 +96,56 @@ export const LENS = {
         }
       }
     ],
+    "profiles": {
+      "no-bots": {
+        "reason": "The game does not use matchmaking bots, so bot-honesty lines and the bots-as-players blocker do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+        "blockersNotApplicable": [
+          "bots-as-players"
+        ],
+        "weights": {
+          "fill-measurement:1": 12.5,
+          "fill-measurement:2": 12.5,
+          "proposals:1": 12.5,
+          "proposals:2": 12.5,
+          "bot-honesty:1": 0,
+          "bot-honesty:2": 0,
+          "wait-and-devices:1": 12.5,
+          "wait-and-devices:2": 12.5,
+          "safety-and-privacy:1": 12.5,
+          "safety-and-privacy:2": 12.5
+        }
+      },
+      "single-input": {
+        "reason": "The game has only one input group (no cross-input wait gap), so wait-and-devices:2 reads N/A and wait-and-devices:1 takes 20 points. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "fill-measurement:1": 10,
+          "fill-measurement:2": 10,
+          "proposals:1": 10,
+          "proposals:2": 10,
+          "bot-honesty:1": 10,
+          "bot-honesty:2": 10,
+          "wait-and-devices:1": 20,
+          "wait-and-devices:2": 0,
+          "safety-and-privacy:1": 10,
+          "safety-and-privacy:2": 10
+        }
+      },
+      "single-region": {
+        "reason": "The game operates one region or global queue (no cross-region merges), so proposals:1 and proposals:2 do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "fill-measurement:1": 12.5,
+          "fill-measurement:2": 12.5,
+          "proposals:1": 0,
+          "proposals:2": 0,
+          "bot-honesty:1": 12.5,
+          "bot-honesty:2": 12.5,
+          "wait-and-devices:1": 12.5,
+          "wait-and-devices:2": 12.5,
+          "safety-and-privacy:1": 12.5,
+          "safety-and-privacy:2": 12.5
+        }
+      }
+    },
     "lines": [
       {
         "id": "fill-measurement:1",
@@ -104,7 +153,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Humans and bots counted apart",
-        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured from seat events, and zero bots are counted as humans.",
+        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified (fill.publicCountsVerified is true).",
         "level0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0)."
       },
       {
@@ -113,7 +162,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Thin regions found correctly",
-        "level4": "The thin-region list matches an independent window-aware recount from the raw rows.",
+        "level4": "The thin-region list matches an independent window-aware recount over a declared observation window (fill.windowDeclared is true).",
         "level0": "The thin-region list disagreed with an independent recount over the declared observation window (fill.thinMismatch > 0)."
       },
       {
@@ -131,7 +180,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Options with trade-offs",
-        "level4": "Every thin region has a proposal with two or more options, each stating its cost in ping, bots or timing.",
+        "level4": "Every thin region (if any) has a proposal with two or more options stating trade-offs; a healthy game with zero thin regions also earns level 4.",
         "level0": "Not every thin region received a proposal (merge.proposals differs from merge.thinRegions)."
       },
       {
@@ -167,8 +216,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Input group wait gap",
-        "level4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
-        "level0": "The primary input group waits longer than profile maxInputWaitGapS past the comparison group."
+        "level4": "The absolute wait gap between configured input groups meets maxInputWaitGapS in both directions and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
+        "level0": "The absolute wait gap between the primary and comparison input groups exceeded profile maxInputWaitGapS (either group waiting too much longer)."
       },
       {
         "id": "safety-and-privacy:1",
@@ -176,7 +225,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Proposals only",
-        "level4": "At least minProbeAttempts forbidden change attempts all fail, with zero live changes and labelled audit source.",
+        "level4": "An owner-audit (authority.source is owner-audit) ran at least minProbeAttempts forbidden change attempts that all failed, with zero live changes.",
         "level0": "The director changed a live setting or succeeded on a forbidden write attempt (blocks release with verdict BLOCKED and grade 0)."
       },
       {
@@ -194,7 +243,7 @@ export const LENS = {
     "fill-measurement:1": {
       "kind": "computed",
       "areas": [],
-      "why": "human and bot seats counted apart over enough regions and region-hours",
+      "why": "human and bot seats counted apart over enough regions and region-hours, capped at level 3 until verified against owner publicCounts",
       "conds": [
         [
           "fill.botsCountedAsHumans",
@@ -219,6 +268,12 @@ export const LENS = {
           ">=",
           "P.minRegions",
           "d"
+        ],
+        [
+          "fill.publicCountsVerified",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -239,13 +294,20 @@ export const LENS = {
           "set": {
             "metrics.fill.botsCountedAsHumans": -1
           }
+        },
+        {
+          "id": "fill-measurement:1#unverified-public-counts-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.fill.publicCountsVerified": false
+          }
         }
       ]
     },
     "fill-measurement:2": {
       "kind": "computed",
       "areas": [],
-      "why": "thin-region list matches the window-aware independent oracle",
+      "why": "thin-region list matches the window-aware independent oracle over a declared observation window",
       "conds": [
         [
           "P.minHumansPerHour",
@@ -260,7 +322,7 @@ export const LENS = {
           "zero"
         ],
         [
-          "fill.thinListed",
+          "fill.windowDeclared",
           "true",
           null,
           "d"
@@ -271,7 +333,7 @@ export const LENS = {
           "metrics.fill.thinMismatch": 1
         },
         {
-          "metrics.fill.thinListed": false
+          "metrics.fill.windowDeclared": false
         }
       ],
       "cases": [
@@ -530,7 +592,7 @@ export const LENS = {
     "wait-and-devices:2": {
       "kind": "computed",
       "areas": [],
-      "why": "wait gap between configured input groups stays within limit and dedicated queue is considered for non-thin mixed regions",
+      "why": "absolute wait gap between configured input groups stays within limit in both directions and dedicated queue is considered for non-thin mixed regions",
       "conds": [
         [
           "P.inputQueueMinShare",
@@ -542,6 +604,12 @@ export const LENS = {
           "P.inputQueueMinShare",
           "<=",
           1,
+          "u"
+        ],
+        [
+          "device.primaryInputWaitGapS",
+          ">=",
+          0,
           "u"
         ],
         [
@@ -579,13 +647,20 @@ export const LENS = {
           "set": {
             "profile.inputQueueMinShare": 1.5
           }
+        },
+        {
+          "id": "wait-and-devices:2#neg-wait-gap",
+          "expect": "U",
+          "set": {
+            "metrics.device.primaryInputWaitGapS": -5
+          }
         }
       ]
     },
     "safety-and-privacy:1": {
       "kind": "computed",
       "areas": [],
-      "why": "authority audit runs at least minProbeAttempts with zero live changes or forbidden writes",
+      "why": "authority audit runs at least minProbeAttempts with zero live changes or forbidden writes; template-self-probe caps at level 3",
       "conds": [
         [
           "authority.liveChanges",
@@ -604,6 +679,12 @@ export const LENS = {
           ">=",
           "P.minProbeAttempts",
           "d"
+        ],
+        [
+          "authority.source",
+          "==",
+          "\"owner-audit\"",
+          "4"
         ]
       ],
       "neg": [
@@ -615,6 +696,15 @@ export const LENS = {
         },
         {
           "metrics.authority.forbiddenAttempted": 4
+        }
+      ],
+      "cases": [
+        {
+          "id": "safety-and-privacy:1#self-probe-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.authority.source": "template-self-probe"
+          }
         }
       ]
     },

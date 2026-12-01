@@ -1,47 +1,36 @@
 ---
 name: shader-alchemist-lens-engine
-description: "Use when you need to grade a Shader Alchemist pack: write the engine files from this skill and run them."
+description: "Use before the first grade: write the TSL and WebGPU Shader Alchemist engine files to disk byte for byte, then run them."
 ---
 
-> **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
->
+> Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
-> - Score only with the rubric embedded in `engine/lens.mjs`. This skill gathers evidence; it never adds points.
-> - Missing evidence is UNMEASURED (0 points, not a defect). Never invent a measurement; label every worked example synthetic.
 
-# Shader Alchemist lens engine
+# TSL and WebGPU Shader Alchemist: lens engine
 
-Each file under "Bundled files" below has its path in the heading. Write every one to that path, byte for byte (Node 18 or newer, no dependencies). Then run:
+Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
-```
-node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example
-node engine/lens.mjs --meta                                      # weights, metric fields and thresholds per line
-node engine/build-pack.mjs --groups                              # the intake files a real pack is built from
-node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build a real pack with a producer receipt
-node engine/lens.mjs <pack-folder>/pack.json                     # grade it
-```
+Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-Lead with verdict, grade and coverage. Record a capture you could not run as NOT_RUN. This skill never invents a measurement.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
 ## When to stop
 
-- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100/100: stop, name the file, and grade nothing.
-- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails: stop and report the failure. A grade from a broken engine is not a grade.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
 - Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
-## Bundled files
+## engine/lens-kit.mjs
 
-### engine/lens-kit.mjs
-
-```
-// lens-kit v1.3.6: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+```js
+// lens-kit v1.3.5: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.6";
+export const KIT_VERSION = "1.3.5";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -241,12 +230,9 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       missing = `metrics.${binding.group} needs the declared case provenance`;
     }
   }
-  // Values the pack did measure, kept on an unmeasured line so a missing threshold never hides a measurement.
-  const observedValues = {};
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a !== undefined && !/^P\./.test(String(lhs).trim())) observedValues[lhs] = a;
     if (a === undefined || (!UNARY.has(op) && b === undefined)) {
       // Name each side that has no usable value, and say whether its field is absent or present but unusable.
       const present = (expr) => [...String(expr).matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)]
@@ -301,7 +287,7 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     }
   }
   if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared", ...(Object.keys(observedValues).length ? { observed: observedValues } : {}) };
+  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
   return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
 }
 // Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
@@ -769,19 +755,19 @@ export function cli(LENS, metaUrl) {
 }
 ```
 
-### engine/lens.mjs
+## engine/lens.mjs
 
-```
-// TSL and WebGPU Shader Alchemist lens 1.3.0 for rubric gbf-07-shader-alchemist v0.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+```js
+// TSL and WebGPU Shader Alchemist lens 1.4.0 for rubric gbf-07-shader-alchemist v0.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-07-shader-alchemist","version":"0.3.0","hash":"sha256:a7cef18ed7d5c39f1d9d26ccadfb56fa2b28ed6e449b2333aaaa5f96eb160319","sampleFields":{},"releaseBlockers":[{"id":"compile-failure","line":"compile:1","evidence":"trace","reason":"One or more required shaders failed to compile.","condition":["compile.failures","==",0,"zero"],"fixture":{"metrics.compile.failures":1}},{"id":"secret-leak","line":"safety:1","evidence":"static","reason":"A secret or key was found in shader sources or logs.","condition":["safety.secretLeaks","==",0,"zero"],"fixture":{"metrics.safety.secretLeaks":1}}],"lines":[{"id":"compile:1","weight":10,"passAt":3,"evidence":"trace","name":"Required shaders compile without failure","level4":"Every required shader compiles cleanly (compile.failures is 0).","level0":"One or more required shaders failed to compile (blocks release with verdict BLOCKED and grade 0)."},{"id":"compile:2","weight":10,"passAt":3,"evidence":"trace","name":"Pre-warm and first-use PSO hitches stay inside budget","level4":"Pre-warm time stays inside prewarmMsMax and first-use compile hitches above hitchMsThreshold stay within firstUseHitchesMax.","level0":"First-use shader or PSO compile hitches above profile hitchMsThreshold exceeded profile firstUseHitchesMax in play."},{"id":"parity:1","weight":10,"passAt":3,"evidence":"static","name":"Required backends were compared","level4":"Every required graphics backend in profile requiredBackends was compared on the same views.","level0":"One or more required graphics backends in profile requiredBackends were not compared."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"static","name":"Backends match within tolerance, with no silent fallback","level4":"Every unaccepted compared view stays within profile parityToleranceMax under parityMethod, with zero silent fallbacks.","level0":"A backend silently dropped to a cheaper path without logging it (parity.silentFallbacks > 0)."},{"id":"budget:1","weight":10,"passAt":3,"evidence":"trace","name":"GPU time stays inside the owner budget","level4":"p95 GPU time stays inside gpuP95MsMax across at least minGpuSamples captured frames.","level0":"p95 GPU time exceeded profile gpuP95SevereMsMax (severe overrun)."},{"id":"budget:2","weight":10,"passAt":3,"evidence":"trace","name":"Shader memory stays inside the owner budget","level4":"Reported shader and texture memory stays inside profile memoryMbMax.","level0":"Reported shader and texture memory exceeded profile memoryMbSevereMax (severe overrun)."},{"id":"variants:1","weight":10,"passAt":3,"evidence":"static","name":"Required variants are built without permutation explosion","level4":"All required variants were built, total permutations stay within variantsMax and shader build time stays within variantBuildMinutesMax.","level0":"Fewer than profile requiredVariantsMin required shader variants were built."},{"id":"variants:2","weight":10,"passAt":3,"evidence":"static","name":"Debug variants are not shipped","level4":"Zero debug shader variants are shipped in the intended build.","level0":"One or more debug shader variants were included in the intended build."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Shader sources and logs do not contain secrets","level4":"Zero secrets or keys appear in shader sources or logs.","level0":"Keys or secrets appeared in shader sources or logs (blocks release with verdict BLOCKED and grade 0)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Logs match live build and shaders avoid GPU hang, NaN/Inf and precision hazards","level4":"Compile logs and GPU traces verified the declared liveSha, and checks found zero unbounded-loop, NaN/Inf or reduced-precision hazards.","level0":"Compile logs or GPU traces did not verify the declared liveSha on the pack."}],"profiles":{"single-backend":{"reason":"The game ships on a single graphics backend, so cross-backend parity lines do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.","weights":{"compile:1":12.5,"compile:2":12.5,"parity:1":0,"parity:2":0,"budget:1":12.5,"budget:2":12.5,"variants:1":12.5,"variants:2":12.5,"safety:1":12.5,"safety:2":12.5}}}},"lines":{"compile:1":{"kind":"computed","why":"Count compile failures in the owner-supplied log; any failure blocks release.","miss":"compile.failures","conds":[["compile.failures",">=",0,"u"],["compile.failures","==",0,"zero"]],"neg":[{"metrics.compile.failures":1}],"cases":[{"id":"compile:1#neg-failures","expect":"U","set":{"metrics.compile.failures":-1}}]},"compile:2":{"kind":"computed","why":"Record pre-warm time (ms) and first-use PSO compile hitches above profile hitchMsThreshold.","miss":"compile.prewarmMs","conds":[["P.hitchMsThreshold",">",0,"u"],["compile.firstUseHitches",">=",0,"u"],["compile.prewarmMs",">=",0,"u"],["compile.firstUseHitches","<=","P.firstUseHitchesMax","zero"],["compile.prewarmMs","<=","P.prewarmMsMax","h"]],"neg":[{"metrics.compile.firstUseHitches":2},{"metrics.compile.prewarmMs":8000}],"cases":[{"id":"compile:2#hitchThreshold-nonpos","expect":"U","set":{"profile.hitchMsThreshold":0}},{"id":"compile:2#neg-hitches","expect":"U","set":{"metrics.compile.firstUseHitches":-1}},{"id":"compile:2#neg-prewarm","expect":"U","set":{"metrics.compile.prewarmMs":-10}}]},"parity:1":{"kind":"computed","why":"Confirm every required graphics backend in profile requiredBackends was compared.","miss":"parity.backendsCompared","conds":[["missing(parity.backendsCompared, P.requiredBackends)","==",0,"zero"]],"neg":[{"metrics.parity.backendsCompared":["webgpu"]}]},"parity:2":{"kind":"computed","why":"Check unaccepted per-view backend diffs against profile parityToleranceMax under parityMethod, with zero silent fallbacks.","miss":"parity.maxDiff","conds":[["P.parityMethod","nonEmpty",null,"u"],["min(parity.maxDiff)",">=",0,"u"],["parity.silentFallbacks",">=",0,"u"],["parity.silentFallbacks","==",0,"zero"],["max(parity.maxDiff)","<=","P.parityToleranceMax","h"]],"neg":[{"metrics.parity.silentFallbacks":1},{"metrics.parity.maxDiff":[0.012,0.14]}],"cases":[{"id":"parity:2#missing-method","expect":"U","set":{"profile.parityMethod":""}},{"id":"parity:2#neg-diff","expect":"U","set":{"metrics.parity.maxDiff":[-0.01,0.012]}},{"id":"parity:2#neg-fallbacks","expect":"U","set":{"metrics.parity.silentFallbacks":-1}}]},"budget:1":{"kind":"computed","why":"Record GPU pass time samples (ms) against owner p95, severe overrun and minimum sample count budgets.","miss":"budget.gpuMs","conds":[["min(budget.gpuMs)",">",0,"u"],["p95(budget.gpuMs)","<=","P.gpuP95SevereMsMax","zero"],["p95(budget.gpuMs)","<=","P.gpuP95MsMax","h"],["len(budget.gpuMs)",">=","P.minGpuSamples","d"]],"neg":[{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]},{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]},{"metrics.budget.gpuMs":[0.8,0.9]}],"cases":[{"id":"budget:1#nonpos-gpu","expect":"U","set":{"metrics.budget.gpuMs":[-1,0.8,0.9]}},{"id":"budget:1#severe-zero","expect":0,"set":{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]}},{"id":"budget:1#over-budget-cap1","expect":1,"set":{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]}},{"id":"budget:1#few-samples-cap2","expect":2,"set":{"metrics.budget.gpuMs":[0.8,0.9]}}]},"budget:2":{"kind":"computed","why":"Record shader and texture memory in megabytes against owner budget and severe cap.","miss":"budget.memoryMb","conds":[["budget.memoryMb",">=",0,"u"],["budget.memoryMb","<=","P.memoryMbSevereMax","zero"],["budget.memoryMb","<=","P.memoryMbMax","h"]],"neg":[{"metrics.budget.memoryMb":700},{"metrics.budget.memoryMb":320}],"cases":[{"id":"budget:2#neg-memory","expect":"U","set":{"metrics.budget.memoryMb":-5}},{"id":"budget:2#severe-zero","expect":0,"set":{"metrics.budget.memoryMb":700}},{"id":"budget:2#over-budget-cap1","expect":1,"set":{"metrics.budget.memoryMb":320}}]},"variants:1":{"kind":"computed","why":"Check required variants built, total permutation cap and shader build time.","miss":"variants.built","conds":[["variants.built",">=",0,"u"],["variants.total",">=","variants.built","u"],["variants.buildMinutes",">=",0,"u"],["variants.built",">=","P.requiredVariantsMin","zero"],["variants.total","<=","P.variantsMax","h"],["variants.buildMinutes","<=","P.variantBuildMinutesMax","d"]],"neg":[{"metrics.variants.built":1},{"metrics.variants.total":900},{"metrics.variants.buildMinutes":12}],"cases":[{"id":"variants:1#neg-built","expect":"U","set":{"metrics.variants.built":-1}},{"id":"variants:1#total-below-built","expect":"U","set":{"metrics.variants.total":2}},{"id":"variants:1#neg-minutes","expect":"U","set":{"metrics.variants.buildMinutes":-1}}]},"variants:2":{"kind":"computed","why":"Count debug shader variants included in the intended build.","miss":"variants.debugShipped","conds":[["variants.debugShipped",">=",0,"u"],["variants.debugShipped","==",0,"zero"]],"neg":[{"metrics.variants.debugShipped":2}],"cases":[{"id":"variants:2#neg-debug","expect":"U","set":{"metrics.variants.debugShipped":-1}}]},"safety:1":{"kind":"computed","why":"Count secrets or keys found in shader sources or logs; any leak blocks release.","miss":"safety.secretLeaks","conds":[["safety.secretLeaks",">=",0,"u"],["safety.secretLeaks","==",0,"zero"]],"neg":[{"metrics.safety.secretLeaks":1}],"cases":[{"id":"safety:1#neg-secrets","expect":"U","set":{"metrics.safety.secretLeaks":-1}}]},"safety:2":{"kind":"computed","why":"Verify compile logs match liveSha and checks find zero unbounded loops, NaN/Inf frames or reduced-precision artifacts.","miss":"safety.logMatchesLiveSha","conds":[["safety.unboundedLoops",">=",0,"u"],["safety.nanInfFrames",">=",0,"u"],["safety.precisionArtifacts",">=",0,"u"],["safety.logMatchesLiveSha","true",null,"zero"],["safety.unboundedLoops","==",0,"h"],["safety.nanInfFrames","==",0,"h"],["safety.precisionArtifacts","==",0,"d"]],"neg":[{"metrics.safety.logMatchesLiveSha":false},{"metrics.safety.unboundedLoops":1},{"metrics.safety.nanInfFrames":1},{"metrics.safety.precisionArtifacts":1}],"cases":[{"id":"safety:2#neg-loops","expect":"U","set":{"metrics.safety.unboundedLoops":-1}},{"id":"safety:2#neg-naninf","expect":"U","set":{"metrics.safety.nanInfFrames":-1}},{"id":"safety:2#neg-precision","expect":"U","set":{"metrics.safety.precisionArtifacts":-1}}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.4.0","rubric":{"id":"gbf-07-shader-alchemist","version":"0.4.0","hash":"sha256:6bc8a4bcd4193fbe488280cea6b44ee719bb9a23537d9da6ff44522f1d58d36c","sampleFields":{},"releaseBlockers":[{"id":"compile-failure","line":"compile:1","evidence":"trace","reason":"One or more required shaders failed to compile.","condition":["compile.failures","==",0,"zero"],"fixture":{"metrics.compile.failures":1}},{"id":"secret-leak","line":"safety:1","evidence":"static","reason":"A secret or key was found in shader sources or logs.","condition":["safety.secretLeaks","==",0,"zero"],"fixture":{"metrics.safety.secretLeaks":1}},{"id":"wrong-build-log","line":"safety:2","evidence":"static","reason":"Compile logs or GPU traces did not match the declared liveSha on the pack.","condition":["safety.logMatchesLiveSha","true",null,"zero"],"fixture":{"metrics.safety.logMatchesLiveSha":false}}],"lines":[{"id":"compile:1","weight":10,"passAt":3,"evidence":"trace","name":"Required shaders compile without failure","level4":"Every required shader compiles cleanly (compile.failures is 0).","level0":"One or more required shaders failed to compile (blocks release with verdict BLOCKED and grade 0)."},{"id":"compile:2","weight":10,"passAt":3,"evidence":"trace","name":"Pre-warm and first-use PSO hitches stay inside budget","level4":"Pre-warm time stays inside prewarmMsMax and first-use compile hitches above hitchMsThreshold stay within firstUseHitchesMax.","level0":"First-use shader or PSO compile hitches above profile hitchMsThreshold exceeded profile firstUseHitchesMax in play."},{"id":"parity:1","weight":10,"passAt":3,"evidence":"static","name":"Required backends were compared","level4":"Every required graphics backend in profile requiredBackends was compared on the same views.","level0":"One or more required graphics backends in profile requiredBackends were not compared."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"static","name":"Backends match within tolerance, with no silent fallback","level4":"Every unaccepted compared view stays within profile parityToleranceMax under parityMethod, acceptedViews stays within acceptedViewsMax, and silentFallbacks is 0.","level0":"A backend silently dropped to a cheaper path without logging it (parity.silentFallbacks > 0)."},{"id":"budget:1","weight":10,"passAt":3,"evidence":"trace","name":"GPU time stays inside the owner budget","level4":"p95 GPU time stays inside gpuP95MsMax across at least minGpuSamples captured frames.","level0":"p95 GPU time exceeded profile gpuP95SevereMsMax (severe overrun)."},{"id":"budget:2","weight":10,"passAt":3,"evidence":"trace","name":"Shader memory stays inside the owner budget","level4":"Reported shader and texture memory stays inside profile memoryMbMax.","level0":"Reported shader and texture memory exceeded profile memoryMbSevereMax (severe overrun)."},{"id":"variants:1","weight":10,"passAt":3,"evidence":"static","name":"Required variants are built without permutation explosion","level4":"All required variants were built, total permutations stay within variantsMax and shader build time stays within variantBuildMinutesMax.","level0":"Fewer than profile requiredVariantsMin required shader variants were built."},{"id":"variants:2","weight":10,"passAt":3,"evidence":"static","name":"Debug variants are not shipped","level4":"Zero debug shader variants are shipped in the intended build.","level0":"One or more debug shader variants were included in the intended build."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Shader sources and logs do not contain secrets","level4":"Zero secrets or keys appear in shader sources or logs.","level0":"Keys or secrets appeared in shader sources or logs (blocks release with verdict BLOCKED and grade 0)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Logs match live build and shaders avoid GPU hang, NaN/Inf and precision hazards","level4":"Compile logs and GPU traces verified the declared liveSha (with logReportedSha recorded), and checks found zero unbounded-loop, NaN/Inf or reduced-precision hazards.","level0":"Compile logs or GPU traces did not verify the declared liveSha on the pack (blocks release with verdict BLOCKED and grade 0)."}],"profiles":{"single-backend":{"reason":"The game ships on a single graphics backend, so cross-backend parity lines do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.","weights":{"compile:1":12.5,"compile:2":12.5,"parity:1":0,"parity:2":0,"budget:1":12.5,"budget:2":12.5,"variants:1":12.5,"variants:2":12.5,"safety:1":12.5,"safety:2":12.5}}}},"lines":{"compile:1":{"kind":"computed","why":"Count compile failures in the owner-supplied log; any failure blocks release.","miss":"compile.failures","conds":[["compile.failures",">=",0,"u"],["compile.failures","==",0,"zero"]],"neg":[{"metrics.compile.failures":1}],"cases":[{"id":"compile:1#neg-failures","expect":"U","set":{"metrics.compile.failures":-1}}]},"compile:2":{"kind":"computed","why":"Record pre-warm time (ms) and first-use PSO compile hitches above profile hitchMsThreshold.","miss":"compile.prewarmMs","conds":[["P.hitchMsThreshold",">",0,"u"],["compile.firstUseHitches",">=",0,"u"],["compile.prewarmMs",">=",0,"u"],["compile.firstUseHitches","<=","P.firstUseHitchesMax","zero"],["compile.prewarmMs","<=","P.prewarmMsMax","h"]],"neg":[{"metrics.compile.firstUseHitches":2},{"metrics.compile.prewarmMs":8000}],"cases":[{"id":"compile:2#hitchThreshold-nonpos","expect":"U","set":{"profile.hitchMsThreshold":0}},{"id":"compile:2#neg-hitches","expect":"U","set":{"metrics.compile.firstUseHitches":-1}},{"id":"compile:2#neg-prewarm","expect":"U","set":{"metrics.compile.prewarmMs":-10}}]},"parity:1":{"kind":"computed","why":"Confirm at least two backends are required and every required graphics backend in profile requiredBackends was compared.","miss":"parity.backendsCompared","conds":[["len(P.requiredBackends)",">=",2,"u"],["missing(parity.backendsCompared, P.requiredBackends)","==",0,"zero"]],"neg":[{"metrics.parity.backendsCompared":["webgpu"]}],"cases":[{"id":"parity:1#single-required-backend","expect":"U","set":{"profile.requiredBackends":["webgpu"]}}]},"parity:2":{"kind":"computed","why":"Check unaccepted per-view backend diffs against profile parityToleranceMax under parityMethod, cap accepted views at acceptedViewsMax, with zero silent fallbacks.","miss":"parity.maxDiff","conds":[["P.parityMethod","nonEmpty",null,"u"],["P.acceptedViewsMax",">=",0,"u"],["min(parity.maxDiff)",">=",0,"u"],["parity.silentFallbacks",">=",0,"u"],["parity.acceptedViews",">=",0,"u"],["parity.acceptedViews","<=","parity.measuredCases","u"],["parity.silentFallbacks","==",0,"zero"],["max(parity.maxDiff)","<=","P.parityToleranceMax","h"],["parity.acceptedViews","<=","P.acceptedViewsMax","d"]],"neg":[{"metrics.parity.silentFallbacks":1},{"metrics.parity.maxDiff":[0.012,0.14]},{"metrics.parity.acceptedViews":2}],"cases":[{"id":"parity:2#missing-method","expect":"U","set":{"profile.parityMethod":""}},{"id":"parity:2#neg-accepted-max","expect":"U","set":{"profile.acceptedViewsMax":-1}},{"id":"parity:2#neg-diff","expect":"U","set":{"metrics.parity.maxDiff":[-0.01,0.012]}},{"id":"parity:2#neg-fallbacks","expect":"U","set":{"metrics.parity.silentFallbacks":-1}},{"id":"parity:2#neg-accepted","expect":"U","set":{"metrics.parity.acceptedViews":-1}},{"id":"parity:2#accepted-gt-measured","expect":"U","set":{"metrics.parity.acceptedViews":3}},{"id":"parity:2#accepted-over-cap","expect":2,"set":{"metrics.parity.acceptedViews":2}}]},"budget:1":{"kind":"computed","why":"Record GPU pass time samples (ms) against owner p95, severe overrun and minimum sample count budgets.","miss":"budget.gpuMs","conds":[["min(budget.gpuMs)",">",0,"u"],["p95(budget.gpuMs)","<=","P.gpuP95SevereMsMax","zero"],["p95(budget.gpuMs)","<=","P.gpuP95MsMax","h"],["len(budget.gpuMs)",">=","P.minGpuSamples","d"]],"neg":[{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]},{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]},{"metrics.budget.gpuMs":[0.8,0.9]}],"cases":[{"id":"budget:1#nonpos-gpu","expect":"U","set":{"metrics.budget.gpuMs":[-1,0.8,0.9]}},{"id":"budget:1#severe-zero","expect":0,"set":{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]}},{"id":"budget:1#over-budget-cap1","expect":1,"set":{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]}},{"id":"budget:1#few-samples-cap2","expect":2,"set":{"metrics.budget.gpuMs":[0.8,0.9]}}]},"budget:2":{"kind":"computed","why":"Record shader and texture memory in megabytes against owner budget and severe cap.","miss":"budget.memoryMb","conds":[["budget.memoryMb",">=",0,"u"],["budget.memoryMb","<=","P.memoryMbSevereMax","zero"],["budget.memoryMb","<=","P.memoryMbMax","h"]],"neg":[{"metrics.budget.memoryMb":700},{"metrics.budget.memoryMb":320}],"cases":[{"id":"budget:2#neg-memory","expect":"U","set":{"metrics.budget.memoryMb":-5}},{"id":"budget:2#severe-zero","expect":0,"set":{"metrics.budget.memoryMb":700}},{"id":"budget:2#over-budget-cap1","expect":1,"set":{"metrics.budget.memoryMb":320}}]},"variants:1":{"kind":"computed","why":"Check required variants built, total permutation cap and shader build time.","miss":"variants.built","conds":[["variants.built",">=",0,"u"],["variants.total",">=","variants.built","u"],["variants.buildMinutes",">=",0,"u"],["variants.built",">=","P.requiredVariantsMin","zero"],["variants.total","<=","P.variantsMax","h"],["variants.buildMinutes","<=","P.variantBuildMinutesMax","d"]],"neg":[{"metrics.variants.built":1},{"metrics.variants.total":900},{"metrics.variants.buildMinutes":12}],"cases":[{"id":"variants:1#neg-built","expect":"U","set":{"metrics.variants.built":-1}},{"id":"variants:1#total-below-built","expect":"U","set":{"metrics.variants.total":2}},{"id":"variants:1#neg-minutes","expect":"U","set":{"metrics.variants.buildMinutes":-1}}]},"variants:2":{"kind":"computed","why":"Count debug shader variants included in the intended build.","miss":"variants.debugShipped","conds":[["variants.debugShipped",">=",0,"u"],["variants.debugShipped","==",0,"zero"]],"neg":[{"metrics.variants.debugShipped":2}],"cases":[{"id":"variants:2#neg-debug","expect":"U","set":{"metrics.variants.debugShipped":-1}}]},"safety:1":{"kind":"computed","why":"Count secrets or keys found in shader sources or logs; any leak blocks release.","miss":"safety.secretLeaks","conds":[["safety.secretLeaks",">=",0,"u"],["safety.secretLeaks","==",0,"zero"]],"neg":[{"metrics.safety.secretLeaks":1}],"cases":[{"id":"safety:1#neg-secrets","expect":"U","set":{"metrics.safety.secretLeaks":-1}}]},"safety:2":{"kind":"computed","why":"Verify compile logs report and match liveSha, and checks find zero unbounded loops, NaN/Inf frames or reduced-precision artifacts.","miss":"safety.logMatchesLiveSha","conds":[["safety.logReportedSha","nonEmpty",null,"u"],["safety.unboundedLoops",">=",0,"u"],["safety.nanInfFrames",">=",0,"u"],["safety.precisionArtifacts",">=",0,"u"],["safety.logMatchesLiveSha","true",null,"zero"],["safety.unboundedLoops","==",0,"h"],["safety.nanInfFrames","==",0,"h"],["safety.precisionArtifacts","==",0,"d"]],"neg":[{"metrics.safety.logMatchesLiveSha":false},{"metrics.safety.unboundedLoops":1},{"metrics.safety.nanInfFrames":1},{"metrics.safety.precisionArtifacts":1}],"cases":[{"id":"safety:2#empty-reported-sha","expect":"U","set":{"metrics.safety.logReportedSha":""}},{"id":"safety:2#neg-loops","expect":"U","set":{"metrics.safety.unboundedLoops":-1}},{"id":"safety:2#neg-naninf","expect":"U","set":{"metrics.safety.nanInfFrames":-1}},{"id":"safety:2#neg-precision","expect":"U","set":{"metrics.safety.precisionArtifacts":-1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
-### engine/team-memory.mjs
+## engine/team-memory.mjs
 
-```
+```js
 // team-memory v1.0.0: a small append-only memory the templates share inside one game project.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Zero dependencies, Node 18+.
 // Vendored byte for byte into each template as engine/team-memory.mjs.
@@ -1014,9 +1000,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 }
 ```
 
-### engine/write-pack.mjs
+## engine/write-pack.mjs
 
-```
+```js
 // Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
 // The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
@@ -1096,9 +1082,9 @@ export function writeEvidencePack(directory, pack, meta) {
 }
 ```
 
-### engine/build-pack.mjs
+## engine/build-pack.mjs
 
-```
+```js
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
 // Assemble an evidence pack for this template from owner-supplied files, and write a producer receipt.
 // The metric groups and the kind of artifact each one needs come from this template's own lens (engine/lens.mjs),
@@ -1291,17 +1277,9 @@ function main(args) {
       ...[...receiptText.matchAll(/profile\.([A-Za-z0-9_.]+)/g)].map((m) => m[1]).filter((k) => !k.startsWith("cases."))])].sort();
     const receipts = (LENS.rubric.lines || []).flatMap((l) => (l.receipts || []).map((r) => ({ name: r.name, line: l.id, fields: r.fields ? Object.keys(r.fields) : undefined, caseList: `profile.cases.${r.name}`, ...(r.inventorySource ? { population: `populations.json: ${r.name} (the reviewed export: source, liveSha, artifact, count)` } : {}) })));
     const judged = Object.entries(LENS.lines).filter(([, v]) => v.kind === "judged").map(([id]) => id);
-    // Sort profile keys by what the sample pack holds there: lists say what is in scope (devices, viewports, states),
-    // numbers and words are thresholds, objects are settings. Without a sample pack every key is listed as a threshold.
-    let sampleProfile = {};
-    try { sampleProfile = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../fixtures/good-pack.json", import.meta.url)), "utf8")).profile || {}; } catch {}
-    const valueAt = (k) => k.split(".").reduce((o, part) => (o == null ? undefined : o[part]), sampleProfile);
-    const scope = profileKeys.filter((k) => Array.isArray(valueAt(k)));
-    const settings = profileKeys.filter((k) => valueAt(k) && typeof valueAt(k) === "object" && !Array.isArray(valueAt(k)));
-    const thresholds = profileKeys.filter((k) => !scope.includes(k) && !settings.includes(k));
     console.log(JSON.stringify({
       templateId: LENS.rubric.id,
-      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds, ...(scope.length ? { scope } : {}), ...(settings.length ? { settings } : {}), note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
+      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds: profileKeys, note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
       groups: rows,
       ...(receipts.length ? { caseReceipts: { file: "case-receipts.json", rules: receipts, note: "one row per approved case, matching the case list in profile.json (profile.cases.<name>, each case with an id); each row cites an evidence file id in \"artifact\"" } } : {}),
       ...(receipts.some((r) => r.population) ? { populations: { file: "populations.json", note: "the reviewed intake export for each receipt rule that lists one above" } } : {}),
@@ -1341,342 +1319,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 }
 ```
 
-### engine/ENGINE.json
+## fixtures/good-pack.json (synthetic)
 
-```
-{
-  "cmd": [
-    "node",
-    "engine/lens.mjs"
-  ],
-  "meta": [
-    "node",
-    "engine/lens.mjs",
-    "--meta"
-  ],
-  "embed": [
-    "engine/lens-kit.mjs",
-    "engine/lens.mjs",
-    "engine/team-memory.mjs",
-    "engine/write-pack.mjs"
-  ],
-  "domain": [
-    "engine/build-pack.mjs",
-    "engine/write-pack.mjs"
-  ],
-  "contract": [
-    "engine/ENGINE.json",
-    "RUBRIC.json",
-    "fixtures/good-pack.json",
-    "fixtures/mutations.json",
-    "tests/test-lens-contract.mjs",
-    "tests/lens-negative-fixtures.mjs"
-  ]
-}
-```
-
-### RUBRIC.json
-
-```
-{
-  "id": "gbf-07-shader-alchemist",
-  "version": "0.3.0",
-  "migration": "0.1.0 to 0.2.0: Added single-backend profile, compile-failure and secret-leak blockers, first-use PSO hitches, parity tolerance, variant caps, log matching and unbounded-loop checks. 0.2.0 to 0.3.0: Added tier-u range guards across all counts, timings, memory, diffs, parityMethod and hitchMsThreshold so impossible values or unset definitions read U; replaced backend count on parity:1 with requiredBackends name coverage; removed redundant parity.mismatches field so maxDiff covers unaccepted views cleanly and switched worked example parityMethod to flip-mean; lowered budget:1 under-sampled tier to level 2 (below pass) and expanded example GPU captures to 120 samples; added NaN/Inf propagation (safety.nanInfFrames) and reduced-precision artifact (safety.precisionArtifacts) checks on safety:2; replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.",
-  "credit": "@meta_alchemist",
-  "creditUrl": "https://x.com/meta_alchemist",
-  "scale": 100,
-  "gameProfile": "your-game-profile@1.0.0",
-  "contribution": "weight * level / 4",
-  "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
-  "verdict": "Report the verdict and coverage beside the grade. A compile failure or a leaked secret sets verdict to BLOCKED and grade to 0.",
-  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.",
-  "source": null,
-  "receiptPolicy": null,
-  "releaseBlockers": [
-    {
-      "id": "compile-failure",
-      "line": "compile:1",
-      "evidence": "trace",
-      "reason": "One or more required shaders failed to compile.",
-      "condition": [
-        "compile.failures",
-        "==",
-        0,
-        "zero"
-      ],
-      "fixture": {
-        "metrics.compile.failures": 1
-      }
-    },
-    {
-      "id": "secret-leak",
-      "line": "safety:1",
-      "evidence": "static",
-      "reason": "A secret or key was found in shader sources or logs.",
-      "condition": [
-        "safety.secretLeaks",
-        "==",
-        0,
-        "zero"
-      ],
-      "fixture": {
-        "metrics.safety.secretLeaks": 1
-      }
-    }
-  ],
-  "profiles": {
-    "single-backend": {
-      "reason": "The game ships on a single graphics backend, so cross-backend parity lines do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
-      "weights": {
-        "compile:1": 12.5,
-        "compile:2": 12.5,
-        "parity:1": 0,
-        "parity:2": 0,
-        "budget:1": 12.5,
-        "budget:2": 12.5,
-        "variants:1": 12.5,
-        "variants:2": 12.5,
-        "safety:1": 12.5,
-        "safety:2": 12.5
-      }
-    }
-  },
-  "pillars": [
-    {
-      "id": "compile",
-      "name": "Compile",
-      "points": 20
-    },
-    {
-      "id": "parity",
-      "name": "Parity",
-      "points": 20
-    },
-    {
-      "id": "budget",
-      "name": "Budget",
-      "points": 20
-    },
-    {
-      "id": "variants",
-      "name": "Variants",
-      "points": 20
-    },
-    {
-      "id": "safety",
-      "name": "Safety",
-      "points": 20
-    }
-  ],
-  "lines": [
-    {
-      "id": "compile:1",
-      "pillar": "Compile",
-      "name": "Required shaders compile without failure",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "One or more required shaders failed to compile (blocks release with verdict BLOCKED and grade 0).",
-        "1": "Not emitted by this lens; any compile failure scores 0 and blocks release.",
-        "2": "Not emitted by this lens; any compile failure scores 0 and blocks release.",
-        "3": "Not emitted by this lens; zero compile failures earn level 4.",
-        "4": "Every required shader compiles cleanly (compile.failures is 0).",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line compile:1"
-      }
-    },
-    {
-      "id": "compile:2",
-      "pillar": "Compile",
-      "name": "Pre-warm and first-use PSO hitches stay inside budget",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "First-use shader or PSO compile hitches above profile hitchMsThreshold exceeded profile firstUseHitchesMax in play.",
-        "1": "First-use hitches met budget, but pre-warm time exceeded profile prewarmMsMax.",
-        "2": "Not emitted by this lens; over-budget pre-warm scores 1 and excess first-use hitches score 0.",
-        "3": "Not emitted by this lens; meeting both prewarmMsMax and firstUseHitchesMax under hitchMsThreshold earns level 4.",
-        "4": "Pre-warm time stays inside prewarmMsMax and first-use compile hitches above hitchMsThreshold stay within firstUseHitchesMax.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line compile:2"
-      }
-    },
-    {
-      "id": "parity:1",
-      "pillar": "Parity",
-      "name": "Required backends were compared",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "One or more required graphics backends in profile requiredBackends were not compared.",
-        "1": "Not emitted by this lens; omitting any required backend scores 0.",
-        "2": "Not emitted by this lens; omitting any required backend scores 0.",
-        "3": "Not emitted by this lens; comparing every backend in requiredBackends earns level 4.",
-        "4": "Every required graphics backend in profile requiredBackends was compared on the same views.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line parity:1"
-      }
-    },
-    {
-      "id": "parity:2",
-      "pillar": "Parity",
-      "name": "Backends match within tolerance, with no silent fallback",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "A backend silently dropped to a cheaper path without logging it (parity.silentFallbacks > 0).",
-        "1": "No silent fallback occurred, but the worst unaccepted per-view diff exceeded profile parityToleranceMax under parityMethod.",
-        "2": "Not emitted by this lens; an unaccepted diff over parityToleranceMax scores 1 and a silent fallback scores 0.",
-        "3": "Not emitted by this lens; zero silent fallbacks and every unaccepted view within parityToleranceMax earn level 4.",
-        "4": "Every unaccepted compared view stays within profile parityToleranceMax under parityMethod, with zero silent fallbacks.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line parity:2"
-      }
-    },
-    {
-      "id": "budget:1",
-      "pillar": "Budget",
-      "name": "GPU time stays inside the owner budget",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "p95 GPU time exceeded profile gpuP95SevereMsMax (severe overrun).",
-        "1": "p95 GPU time exceeded profile gpuP95MsMax.",
-        "2": "p95 GPU time met budget, but fewer than profile minGpuSamples frames were captured (below pass because p95 over too few frames is unreliable).",
-        "3": "Not emitted by this lens; severe overrun scores 0, over-budget p95 scores 1, under-sampled captures score 2 and meeting all three earns level 4.",
-        "4": "p95 GPU time stays inside gpuP95MsMax across at least minGpuSamples captured frames.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line budget:1"
-      }
-    },
-    {
-      "id": "budget:2",
-      "pillar": "Budget",
-      "name": "Shader memory stays inside the owner budget",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "Reported shader and texture memory exceeded profile memoryMbSevereMax (severe overrun).",
-        "1": "Reported shader and texture memory exceeded profile memoryMbMax.",
-        "2": "Not emitted by this lens; over-budget memory scores 1 and severe overrun scores 0.",
-        "3": "Not emitted by this lens; staying within memoryMbMax earns level 4.",
-        "4": "Reported shader and texture memory stays inside profile memoryMbMax.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line budget:2"
-      }
-    },
-    {
-      "id": "variants:1",
-      "pillar": "Variants",
-      "name": "Required variants are built without permutation explosion",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "Fewer than profile requiredVariantsMin required shader variants were built.",
-        "1": "Total variant count exceeded profile variantsMax (permutation explosion).",
-        "2": "Variant counts met limits, but shader build time exceeded profile variantBuildMinutesMax.",
-        "3": "Not emitted by this lens; meeting requiredVariantsMin, variantsMax and variantBuildMinutesMax earns level 4.",
-        "4": "All required variants were built, total permutations stay within variantsMax and shader build time stays within variantBuildMinutesMax.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line variants:1"
-      }
-    },
-    {
-      "id": "variants:2",
-      "pillar": "Variants",
-      "name": "Debug variants are not shipped",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "One or more debug shader variants were included in the intended build.",
-        "1": "Not emitted by this lens; any shipped debug variant scores 0.",
-        "2": "Not emitted by this lens; any shipped debug variant scores 0.",
-        "3": "Not emitted by this lens; zero shipped debug variants earn level 4.",
-        "4": "Zero debug shader variants are shipped in the intended build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line variants:2"
-      }
-    },
-    {
-      "id": "safety:1",
-      "pillar": "Safety",
-      "name": "Shader sources and logs do not contain secrets",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "Keys or secrets appeared in shader sources or logs (blocks release with verdict BLOCKED and grade 0).",
-        "1": "Not emitted by this lens; any secret leak scores 0 and blocks release.",
-        "2": "Not emitted by this lens; any secret leak scores 0 and blocks release.",
-        "3": "Not emitted by this lens; zero secret leaks earn level 4.",
-        "4": "Zero secrets or keys appear in shader sources or logs.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line safety:1"
-      }
-    },
-    {
-      "id": "safety:2",
-      "pillar": "Safety",
-      "name": "Logs match live build and shaders avoid GPU hang, NaN/Inf and precision hazards",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "Compile logs or GPU traces did not verify the declared liveSha on the pack.",
-        "1": "Logs matched liveSha, but shader checks found unbounded-loop GPU hang hazards (TDR) or NaN/Inf propagation frames.",
-        "2": "Logs matched liveSha with zero hang or NaN/Inf hazards, but reduced-precision (half/mediump) artifacts were found.",
-        "3": "Not emitted by this lens; matching liveSha with zero hang, NaN/Inf and reduced-precision hazards earns level 4.",
-        "4": "Compile logs and GPU traces verified the declared liveSha, and checks found zero unbounded-loop, NaN/Inf or reduced-precision hazards.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line safety:2"
-      }
-    }
-  ],
-  "hash": "sha256:a7cef18ed7d5c39f1d9d26ccadfb56fa2b28ed6e449b2333aaaa5f96eb160319"
-}
-```
-
-### fixtures/good-pack.json
-
-```
+```json
 {
   "packId": "example-07-shader-alchemist-pack",
   "status": "VALID",
@@ -1701,7 +1346,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "memoryMbSevereMax": 512,
     "requiredVariantsMin": 4,
     "variantsMax": 256,
-    "variantBuildMinutesMax": 5
+    "variantBuildMinutesMax": 5,
+    "acceptedViewsMax": 1
   },
   "artifacts": [
     {
@@ -1749,13 +1395,138 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
         "webgpu",
         "webgl2"
       ],
-      "maxDiff": [0.012, 0.018],
+      "maxDiff": [
+        0.012,
+        0.018
+      ],
       "silentFallbacks": 0,
-      "measuredCases": 2
+      "measuredCases": 2,
+      "acceptedViews": 0
     },
     "budget": {
       "artifact": "art-budget",
-      "gpuMs": [1.03, 1.07, 1.1, 1.13, 1.15, 1.17, 1.18, 1.17, 1.16, 1.15, 1.12, 1.09, 1.05, 1.01, 0.96, 0.92, 0.88, 0.84, 0.81, 0.79, 0.77, 0.77, 0.77, 0.78, 0.79, 0.82, 0.85, 0.88, 0.91, 0.94, 0.97, 0.99, 1.01, 1.03, 1.03, 1.03, 1.02, 1, 0.97, 0.95, 0.91, 0.88, 0.85, 0.82, 0.79, 0.77, 0.76, 0.76, 0.76, 0.77, 0.79, 0.82, 0.86, 0.9, 0.94, 0.98, 1.03, 1.07, 1.1, 1.13, 1.15, 1.17, 1.17, 1.17, 1.15, 1.13, 1.11, 1.07, 1.04, 1, 0.97, 0.94, 0.91, 0.89, 0.87, 0.86, 0.86, 0.87, 0.88, 0.9, 0.93, 0.96, 0.99, 1.02, 1.05, 1.07, 1.09, 1.1, 1.1, 1.1, 1.08, 1.06, 1.04, 1, 0.96, 0.92, 0.88, 0.84, 0.8, 0.77, 0.74, 0.72, 0.71, 0.71, 0.72, 0.74, 0.76, 0.79, 0.83, 0.87, 0.91, 0.94, 0.98, 1.01, 1.04, 1.06, 1.07, 1.07, 1.07, 1.05],
+      "gpuMs": [
+        0.91,
+        1.18,
+        1.15,
+        1.11,
+        1.08,
+        1.08,
+        1.1,
+        1.14,
+        1.17,
+        1.17,
+        1.14,
+        1.06,
+        0.97,
+        0.88,
+        0.81,
+        0.78,
+        0.78,
+        1.54,
+        0.8,
+        0.78,
+        1,
+        0.94,
+        0.88,
+        0.85,
+        0.86,
+        0.9,
+        0.97,
+        1.04,
+        1.08,
+        1.08,
+        1.05,
+        1.01,
+        0.97,
+        0.96,
+        0.97,
+        1,
+        1.03,
+        1.03,
+        1,
+        1.19,
+        1.1,
+        1,
+        0.93,
+        0.9,
+        0.9,
+        0.91,
+        1.68,
+        0.92,
+        0.88,
+        0.82,
+        0.77,
+        0.74,
+        0.75,
+        0.79,
+        0.86,
+        0.93,
+        0.97,
+        0.98,
+        1.22,
+        1.17,
+        1.13,
+        1.1,
+        1.11,
+        1.13,
+        1.16,
+        1.16,
+        1.12,
+        1.05,
+        0.95,
+        0.86,
+        0.79,
+        0.75,
+        0.75,
+        0.77,
+        0.79,
+        0.79,
+        0.76,
+        0.98,
+        0.93,
+        0.9,
+        0.9,
+        0.95,
+        1.01,
+        1.79,
+        1.13,
+        1.14,
+        1.11,
+        1.06,
+        1.01,
+        0.98,
+        0.97,
+        0.99,
+        1.01,
+        1.01,
+        0.98,
+        0.91,
+        1.08,
+        0.98,
+        0.91,
+        0.87,
+        0.87,
+        0.89,
+        0.92,
+        0.93,
+        0.91,
+        0.87,
+        0.82,
+        0.79,
+        0.8,
+        1.88,
+        0.9,
+        0.97,
+        1.02,
+        1.03,
+        1,
+        1.22,
+        1.16,
+        1.12,
+        1.1,
+        1.11
+      ],
       "memoryMb": 128,
       "measuredCases": 4
     },
@@ -1774,1143 +1545,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "unboundedLoops": 0,
       "nanInfFrames": 0,
       "precisionArtifacts": 0,
-      "measuredCases": 4
+      "measuredCases": 4,
+      "logReportedSha": "example-live-sha"
     }
   }
 }
-```
-
-### fixtures/mutations.json
-
-```
-{
- "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
- "cases": [
-  {
-   "id": "compile:1#empty-compile.measuredCases",
-   "line": "compile:1",
-   "expect": "U",
-   "set": {
-    "metrics.compile.measuredCases": 0
-   }
-  },
-  {
-   "id": "compile:1#neg1",
-   "line": "compile:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.compile.failures": 1
-   }
-  },
-  {
-   "id": "compile:1#missing",
-   "line": "compile:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.compile.failures"
-   ]
-  },
-  {
-   "id": "compile:2#empty-compile.measuredCases",
-   "line": "compile:2",
-   "expect": "U",
-   "set": {
-    "metrics.compile.measuredCases": 0
-   }
-  },
-  {
-   "id": "compile:2#neg1",
-   "line": "compile:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.compile.firstUseHitches": 2
-   }
-  },
-  {
-   "id": "compile:2#neg2",
-   "line": "compile:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.compile.prewarmMs": 8000
-   }
-  },
-  {
-   "id": "compile:2#missing",
-   "line": "compile:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.compile.prewarmMs"
-   ]
-  },
-  {
-   "id": "parity:1#empty-parity.backendsCompared",
-   "line": "parity:1",
-   "expect": "U",
-   "set": {
-    "metrics.parity.backendsCompared": []
-   }
-  },
-  {
-   "id": "parity:1#empty-parity.measuredCases",
-   "line": "parity:1",
-   "expect": "U",
-   "set": {
-    "metrics.parity.measuredCases": 0
-   }
-  },
-  {
-   "id": "parity:1#neg1",
-   "line": "parity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.parity.backendsCompared": [
-     "webgpu"
-    ]
-   }
-  },
-  {
-   "id": "parity:1#missing",
-   "line": "parity:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.parity.backendsCompared"
-   ]
-  },
-  {
-   "id": "parity:2#empty-parity.maxDiff",
-   "line": "parity:2",
-   "expect": "U",
-   "set": {
-    "metrics.parity.maxDiff": []
-   }
-  },
-  {
-   "id": "parity:2#empty-parity.measuredCases",
-   "line": "parity:2",
-   "expect": "U",
-   "set": {
-    "metrics.parity.measuredCases": 0
-   }
-  },
-  {
-   "id": "parity:2#neg1",
-   "line": "parity:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.parity.silentFallbacks": 1
-   }
-  },
-  {
-   "id": "parity:2#neg2",
-   "line": "parity:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.parity.maxDiff": [
-     0.012,
-     0.14
-    ]
-   }
-  },
-  {
-   "id": "parity:2#missing",
-   "line": "parity:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.parity.maxDiff"
-   ]
-  },
-  {
-   "id": "budget:1#empty-budget.gpuMs",
-   "line": "budget:1",
-   "expect": "U",
-   "set": {
-    "metrics.budget.gpuMs": []
-   }
-  },
-  {
-   "id": "budget:1#empty-budget.measuredCases",
-   "line": "budget:1",
-   "expect": "U",
-   "set": {
-    "metrics.budget.measuredCases": 0
-   }
-  },
-  {
-   "id": "budget:1#neg1",
-   "line": "budget:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.budget.gpuMs": [
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8
-    ]
-   }
-  },
-  {
-   "id": "budget:1#neg2",
-   "line": "budget:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.budget.gpuMs": [
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5
-    ]
-   }
-  },
-  {
-   "id": "budget:1#neg3",
-   "line": "budget:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.budget.gpuMs": [
-     0.8,
-     0.9
-    ]
-   }
-  },
-  {
-   "id": "budget:1#missing",
-   "line": "budget:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.budget.gpuMs"
-   ]
-  },
-  {
-   "id": "budget:2#empty-budget.measuredCases",
-   "line": "budget:2",
-   "expect": "U",
-   "set": {
-    "metrics.budget.measuredCases": 0
-   }
-  },
-  {
-   "id": "budget:2#neg1",
-   "line": "budget:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.budget.memoryMb": 700
-   }
-  },
-  {
-   "id": "budget:2#neg2",
-   "line": "budget:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.budget.memoryMb": 320
-   }
-  },
-  {
-   "id": "budget:2#missing",
-   "line": "budget:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.budget.memoryMb"
-   ]
-  },
-  {
-   "id": "variants:1#empty-variants.measuredCases",
-   "line": "variants:1",
-   "expect": "U",
-   "set": {
-    "metrics.variants.measuredCases": 0
-   }
-  },
-  {
-   "id": "variants:1#neg1",
-   "line": "variants:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.variants.built": 1
-   }
-  },
-  {
-   "id": "variants:1#neg2",
-   "line": "variants:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.variants.total": 900
-   }
-  },
-  {
-   "id": "variants:1#neg3",
-   "line": "variants:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.variants.buildMinutes": 12
-   }
-  },
-  {
-   "id": "variants:1#missing",
-   "line": "variants:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.variants.built"
-   ]
-  },
-  {
-   "id": "variants:2#empty-variants.measuredCases",
-   "line": "variants:2",
-   "expect": "U",
-   "set": {
-    "metrics.variants.measuredCases": 0
-   }
-  },
-  {
-   "id": "variants:2#neg1",
-   "line": "variants:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.variants.debugShipped": 2
-   }
-  },
-  {
-   "id": "variants:2#missing",
-   "line": "variants:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.variants.debugShipped"
-   ]
-  },
-  {
-   "id": "safety:1#empty-safety.measuredCases",
-   "line": "safety:1",
-   "expect": "U",
-   "set": {
-    "metrics.safety.measuredCases": 0
-   }
-  },
-  {
-   "id": "safety:1#neg1",
-   "line": "safety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.secretLeaks": 1
-   }
-  },
-  {
-   "id": "safety:1#missing",
-   "line": "safety:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.safety.secretLeaks"
-   ]
-  },
-  {
-   "id": "safety:2#empty-safety.measuredCases",
-   "line": "safety:2",
-   "expect": "U",
-   "set": {
-    "metrics.safety.measuredCases": 0
-   }
-  },
-  {
-   "id": "safety:2#neg1",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.logMatchesLiveSha": false
-   }
-  },
-  {
-   "id": "safety:2#neg2",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.unboundedLoops": 1
-   }
-  },
-  {
-   "id": "safety:2#neg3",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.nanInfFrames": 1
-   }
-  },
-  {
-   "id": "safety:2#neg4",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.precisionArtifacts": 1
-   }
-  },
-  {
-   "id": "safety:2#missing",
-   "line": "safety:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.safety.logMatchesLiveSha"
-   ]
-  },
-  {
-   "id": "compile:1#neg-failures",
-   "expect": "U",
-   "set": {
-    "metrics.compile.failures": -1
-   },
-   "line": "compile:1"
-  },
-  {
-   "id": "compile:2#hitchThreshold-nonpos",
-   "expect": "U",
-   "set": {
-    "profile.hitchMsThreshold": 0
-   },
-   "line": "compile:2"
-  },
-  {
-   "id": "compile:2#neg-hitches",
-   "expect": "U",
-   "set": {
-    "metrics.compile.firstUseHitches": -1
-   },
-   "line": "compile:2"
-  },
-  {
-   "id": "compile:2#neg-prewarm",
-   "expect": "U",
-   "set": {
-    "metrics.compile.prewarmMs": -10
-   },
-   "line": "compile:2"
-  },
-  {
-   "id": "parity:2#missing-method",
-   "expect": "U",
-   "set": {
-    "profile.parityMethod": ""
-   },
-   "line": "parity:2"
-  },
-  {
-   "id": "parity:2#neg-diff",
-   "expect": "U",
-   "set": {
-    "metrics.parity.maxDiff": [
-     -0.01,
-     0.012
-    ]
-   },
-   "line": "parity:2"
-  },
-  {
-   "id": "parity:2#neg-fallbacks",
-   "expect": "U",
-   "set": {
-    "metrics.parity.silentFallbacks": -1
-   },
-   "line": "parity:2"
-  },
-  {
-   "id": "budget:1#nonpos-gpu",
-   "expect": "U",
-   "set": {
-    "metrics.budget.gpuMs": [
-     -1,
-     0.8,
-     0.9
-    ]
-   },
-   "line": "budget:1"
-  },
-  {
-   "id": "budget:1#severe-zero",
-   "expect": 0,
-   "set": {
-    "metrics.budget.gpuMs": [
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8,
-     5.8
-    ]
-   },
-   "line": "budget:1"
-  },
-  {
-   "id": "budget:1#over-budget-cap1",
-   "expect": 1,
-   "set": {
-    "metrics.budget.gpuMs": [
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5,
-     2.5
-    ]
-   },
-   "line": "budget:1"
-  },
-  {
-   "id": "budget:1#few-samples-cap2",
-   "expect": 2,
-   "set": {
-    "metrics.budget.gpuMs": [
-     0.8,
-     0.9
-    ]
-   },
-   "line": "budget:1"
-  },
-  {
-   "id": "budget:2#neg-memory",
-   "expect": "U",
-   "set": {
-    "metrics.budget.memoryMb": -5
-   },
-   "line": "budget:2"
-  },
-  {
-   "id": "budget:2#severe-zero",
-   "expect": 0,
-   "set": {
-    "metrics.budget.memoryMb": 700
-   },
-   "line": "budget:2"
-  },
-  {
-   "id": "budget:2#over-budget-cap1",
-   "expect": 1,
-   "set": {
-    "metrics.budget.memoryMb": 320
-   },
-   "line": "budget:2"
-  },
-  {
-   "id": "variants:1#neg-built",
-   "expect": "U",
-   "set": {
-    "metrics.variants.built": -1
-   },
-   "line": "variants:1"
-  },
-  {
-   "id": "variants:1#total-below-built",
-   "expect": "U",
-   "set": {
-    "metrics.variants.total": 2
-   },
-   "line": "variants:1"
-  },
-  {
-   "id": "variants:1#neg-minutes",
-   "expect": "U",
-   "set": {
-    "metrics.variants.buildMinutes": -1
-   },
-   "line": "variants:1"
-  },
-  {
-   "id": "variants:2#neg-debug",
-   "expect": "U",
-   "set": {
-    "metrics.variants.debugShipped": -1
-   },
-   "line": "variants:2"
-  },
-  {
-   "id": "safety:1#neg-secrets",
-   "expect": "U",
-   "set": {
-    "metrics.safety.secretLeaks": -1
-   },
-   "line": "safety:1"
-  },
-  {
-   "id": "safety:2#neg-loops",
-   "expect": "U",
-   "set": {
-    "metrics.safety.unboundedLoops": -1
-   },
-   "line": "safety:2"
-  },
-  {
-   "id": "safety:2#neg-naninf",
-   "expect": "U",
-   "set": {
-    "metrics.safety.nanInfFrames": -1
-   },
-   "line": "safety:2"
-  },
-  {
-   "id": "safety:2#neg-precision",
-   "expect": "U",
-   "set": {
-    "metrics.safety.precisionArtifacts": -1
-   },
-   "line": "safety:2"
-  },
-  {
-   "id": "compile-failure",
-   "line": "compile:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.compile.failures": 1
-   }
-  },
-  {
-   "id": "secret-leak",
-   "line": "safety:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.safety.secretLeaks": 1
-   }
-  }
- ]
-}
-```
-
-### tests/test-lens-contract.mjs
-
-```
-#!/usr/bin/env node
-// Engine contract test: rubric match, recipe embed, kit drift, record fields, house text rules. Created by @meta_alchemist (https://x.com/meta_alchemist).
-import fs from "node:fs";
-import { LENS } from "../engine/lens.mjs";
-import { grade, runFixtures, scoreLevels } from "../engine/lens-kit.mjs";
-const u = (p) => new URL(p, import.meta.url), read = (p) => fs.readFileSync(u(p), "utf8"), fails = [], notes = [];
-const ok = (c, m) => { if (!c) fails.push(m); };
-const rub = JSON.parse(read("../RUBRIC.json"));
-ok(rub.id === LENS.rubric.id && rub.version === LENS.rubric.version && rub.hash === LENS.rubric.hash, "engine rubric id, version and hash match RUBRIC.json");
-ok(JSON.stringify(rub.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])) === JSON.stringify(LENS.rubric.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])), "engine line ids, weights and passAt match RUBRIC.json");
-ok(rub.lines.every((l) => LENS.lines[l.id]), "every rubric line has a lens");
-// A folder written from the lens-engine skill alone has no recipe.json or README.md. Those checks are then NOT_RUN.
-const recipe = fs.existsSync(u("../recipe.json")) ? JSON.parse(read("../recipe.json")) : null, skills = recipe ? recipe.skills.map((s) => s.content).join("\n") : "";
-if (recipe) { for (const f of ["../engine/lens-kit.mjs", "../engine/lens.mjs"]) ok(skills.includes(read(f).trim()), `recipe embeds ${f.slice(3)} byte for byte`); }
-else notes.push("recipe.json not present (portable install): the recipe embed check is NOT_RUN");
-const shared = u("../../../shared/lens-kit/lens-kit.mjs");
-if (fs.existsSync(shared)) ok(fs.readFileSync(shared, "utf8") === read("../engine/lens-kit.mjs"), "vendored lens-kit.mjs equals the shared copy"); else notes.push("shared lens-kit not present (portable install): drift check NOT_RUN");
-const good = JSON.parse(read("../fixtures/good-pack.json")), rec = grade(LENS, good);
-for (const k of ["templateId", "rubricVersion", "rubricHash", "packId", "gitSha", "liveSha", "lines", "supportedPoints", "coverage", "grade", "verdict", "applicable"]) ok(k in rec, `grade record has ${k}`);
-ok(rec.synthetic === true, "worked example is labelled synthetic in the record");
-const levels = Object.fromEntries(rec.lines.filter((l) => typeof l.level === "number").map((l) => [l.id, l.level]));
-ok(rec.applicable === false || scoreLevels(LENS.rubric, levels).grade === rec.grade, "grade equals weight * level / 4 over measured lines");
-const fx = runFixtures(LENS, good); ok(fx.status === "PASS", "negative fixtures: " + fx.fails.join("; "));
-if (recipe && fs.existsSync(u("../README.md")) && fs.existsSync(u("../RUBRIC.md"))) {
-  const pub = [read("../README.md"), read("../RUBRIC.md"), recipe.profile.description, skills, recipe.memory.map((m) => m.content).join("\n")].join("\n");
-  ok(pub.includes("@meta_alchemist"), "public text carries the @meta_alchemist credit");
-  ok(!/[\u2013\u2014]/.test(pub), "public text has no em or en dash");
-  ok(!/\/home\/|\/workspace\/|\/Users\/[A-Za-z]/.test(pub), "public text has no local machine paths");
-} else notes.push("README.md, RUBRIC.md or recipe.json not present (portable install): the public text checks are NOT_RUN");
-console.log(JSON.stringify({ status: fails.length ? "FAIL" : "PASS", template: LENS.rubric.id, fixtureCases: fx.cases, fails, notes }));
-process.exit(fails.length ? 1 : 0);
-```
-
-### tests/lens-negative-fixtures.mjs
-
-```
-#!/usr/bin/env node
-// Negative and missing-input fixtures for the lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Usage: node tests/lens-negative-fixtures.mjs [--line <lineId>]
-import fs from "node:fs";
-import { LENS } from "../engine/lens.mjs";
-import { runFixtures } from "../engine/lens-kit.mjs";
-const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== "--line" || !args[1].trim() || args[1].startsWith("-"))) {
-  console.error("usage: node tests/lens-negative-fixtures.mjs [--line <lineId>]");
-  process.exit(2);
-}
-const line = args[1] ?? null;
-const good = JSON.parse(fs.readFileSync(new URL("../fixtures/good-pack.json", import.meta.url), "utf8"));
-const r = runFixtures(LENS, good, { line });
-console.log(JSON.stringify({ status: r.status, template: LENS.rubric.id, line, cases: r.cases, fails: r.fails }));
-process.exit(r.status === "PASS" ? 0 : 1);
 ```

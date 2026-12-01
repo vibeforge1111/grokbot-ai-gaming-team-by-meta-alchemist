@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Rubric 1.5.0 adds owner-approved not-applicable profiles `no-bots` (with `bots-as-players` in `blockersNotApplicable`), `single-input`, and `single-region` so games without bots, multiple input groups, or multiple regions can reach PASS cleanly.
+- Added `peakHumansPerHour` and `shareHoursBelowFloor` to `regionSummary()` and `report()`, plus a realistic 24-hour diurnal curve in `mm/scenario.mjs`, so daily cycles are visible separately from window-mean thinness.
+- Added optional `changeDay` and `mode` fields to `teamArtifact()` (and `--change-day` / `--mode` flags on `mm/scenario.mjs`) for the Retention (27) handoff.
+
+### Changed
+
+- Changed `sampleFields.merge` from `["proposals", "thinRegions"]` to `["measuredCases"]` (region count) so healthy games with zero thin regions pass `proposals:1` and `proposals:2` cleanly instead of capping at CONDITIONAL 80.
+- Capped `fill-measurement:1` at level 3 unless owner `publicCounts` are supplied (`fill.publicCountsVerified`), capped `safety-and-privacy:1` at level 3 when `authority.source` is `template-self-probe` instead of `owner-audit`, stopped `mm/import-counts.mjs` from awarding 10 points from a self-probe when `--audit` is omitted, and replaced hard-coded `fill.thinListed` on `fill-measurement:2` with `fill.windowDeclared`.
+- Aligned `RUBRIC.json` `gameProfile` to `your-game-profile@1.0.0`, trimmed unrelated refund/payout/grant/ban boilerplate from `MEMORY.md`, replaced "computed gate" anchor wording with plain "lens" wording, added onboarding yes/no questions for the three N/A profiles, inlined domain tool descriptions in `lobby-fill-domain-engine`, prefixed `mkdir -p drafts &&` in `lobby-fill-weekly-proposals`, and explicitly instructed using fake placeholder values (never real player data) when planting PII rows.
+
+### Fixed
+
+- Fixed `mm/scenario.mjs` and `mm/import-counts.mjs` CLI entrypoints to resolve symlinks with `fs.realpathSync` so running through symlinked absolute paths executes cleanly.
+- Fixed `propose()` in `mm/fill.mjs` to emit `bot-cap-reduction` and `peak-window` proposals for non-thin regions over `maxBotShare` (and show them in `report()` and `teamArtifact()`).
+- Fixed `directionalPairs` in `mm/fill.mjs` to count finite non-negative `rtt` pairs across all evaluated regions rather than only thin regions.
+- Fixed `primaryInputWaitGapS` in `mm/fill.mjs` to measure the two-sided absolute gap (`Math.abs(primaryWaitP50 - comparisonWaitP50)`) with a `>= 0` tier-u range guard.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

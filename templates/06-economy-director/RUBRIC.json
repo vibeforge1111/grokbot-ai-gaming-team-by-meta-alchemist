@@ -1,7 +1,7 @@
 {
   "id": "gbf-06-game-economy-director",
-  "version": "1.5.0",
-  "migration": "1.4.0 to 1.5.0: Promoted source-sink flow (flow.sinkToSourceRatio inside profile sinkToSourceBand) into scored line progression:1 so every game with resources is scored on sources and sinks; added configured-odds check (randomRewards.configuredRate inside the observed 95 percent Wilson interval) on loot-access:1; added simulationRun receipt checks comparing estimateDays against progression.stepDaysEstimate, highDays against horizon, and repetitions against profile minSimulationRuns; added tier-u non-negative and range guards across counts, shares and rates; added meta-diversity growth check (meta.normalizedEntropy >= minChoiceEntropy); added fixtures for every receipt test; replaced computed-gate anchor wording with plain lens wording. Earlier version history is in CHANGELOG.md. Line ids, weights and passAt are unchanged.",
+  "version": "1.6.0",
+  "migration": "1.4.0 to 1.5.0: Promoted source-sink flow into progression:1; added configured-odds Wilson check on loot-access:1; added simulationRun receipt checks; added tier-u guards; added meta-diversity growth check. 1.5.0 to 1.6.0: Added discrepancy count field with blockOn and blockReason to entitlementDrills receipts so a drill quantity disagreement blocks release with verdict BLOCKED and grade 0; divided loot-access:1 Wilson interval width by configuredRate (instead of observed rare/drops) so a broken 0%-drop table fails at level 1 instead of dividing by zero to U; required each progression:1 assumption in assumptionsStated to carry name, value and source (measured or assumed) rather than bare strings; clarified simulationRun lowDays/highDays as the 95 percent confidence interval of the median completion time. Earlier version history is in CHANGELOG.md. Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -46,7 +46,7 @@
       "anchors": {
         "0": "Time to defeat is not labelled as simulated from the build's definitions.",
         "1": "At least one attack's median time to defeat falls outside the game profile's timeToDefeatBandS.",
-        "2": "Not produced by this lens; out-of-band medians score 1 and unlabelled data scores 0.",
+        "2": "Not emitted by this lens; out-of-band medians score 1 and unlabelled data scores 0.",
         "3": "Every attack sits inside timeToDefeatBandS, but the simulated-to-recorded gap exceeds maxModelDeltaS.",
         "4": "Per-attack time-to-defeat distributions simulated from the build's definitions, labelled simulated, inside timeToDefeatBandS and checked against recorded fights within maxModelDeltaS.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -68,8 +68,8 @@
       "anchors": {
         "0": "Multi-attacker damage deviates from the build's combat model by more than maxMultiAttackerErrS (for example an unimplemented damping factor).",
         "1": "One or more approved modelInputs receipts report the wrong damage routing for the build.",
-        "2": "Not produced by this lens; routing mismatches score 1 and model errors score 0.",
-        "3": "Not produced by this lens; passing both the model check and all modelInputs receipts earns level 4.",
+        "2": "Not emitted by this lens; routing mismatches score 1 and model errors score 0.",
+        "3": "Not emitted by this lens; passing both the model check and all modelInputs receipts earns level 4.",
         "4": "Multi-attacker examples follow the implemented cadence and hit model within maxMultiAttackerErrS, and all approved modelInputs cases pass on the reviewed build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -113,7 +113,7 @@
       "anchors": {
         "0": "Random reward rates are claimed without 95 percent probability intervals.",
         "1": "Intervals are reported, but the configured or disclosed drop rate falls outside the observed 95 percent Wilson interval.",
-        "2": "Configured odds match the observed interval, but the relative 95 percent Wilson width exceeds maxRewardRelativeWidth (sample too small for the rare drop rate).",
+        "2": "Configured odds match the observed interval, but the 95 percent Wilson width relative to configuredRate exceeds maxRewardRelativeWidth (sample too small for the rare drop rate).",
         "3": "Not emitted by this lens; matching configured odds within maxRewardRelativeWidth earns level 4.",
         "4": "Reward rates are reported with 95 percent probability intervals whose relative width stays within maxRewardRelativeWidth and whose interval contains randomRewards.configuredRate.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -134,9 +134,9 @@
       "evidence": "trace",
       "anchors": {
         "0": "At least one required progression path is unreachable.",
-        "1": "Not produced by this lens; any unreachable required path scores 0.",
-        "2": "Not produced by this lens; any unreachable required path scores 0.",
-        "3": "Not produced by this lens; zero unreachable required paths earn level 4.",
+        "1": "Not emitted by this lens; any unreachable required path scores 0.",
+        "2": "Not emitted by this lens; any unreachable required path scores 0.",
+        "3": "Not emitted by this lens; zero unreachable required paths earn level 4.",
         "4": "Every required progression path is reachable (reachability.unreachable is 0).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -155,11 +155,11 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Completion time estimate states fewer assumptions than profile minAssumptions.",
+        "0": "Completion time estimate states fewer sourced assumptions (each with name, value and source) than profile minAssumptions.",
         "1": "An approved simulationRun receipt has an inverted range, disagrees with progression.stepDaysEstimate, or exceeds its horizon.",
         "2": "Estimated days exceed maxProgressStepDays, simulation repetitions fall below minSimulationRuns, or flow.sinkToSourceRatio falls outside sinkToSourceBand.",
         "3": "Not emitted by this lens; stated assumptions, on-target timing, balanced source-sink flow and passing simulationRun receipts earn level 4.",
-        "4": "Estimates state at least minAssumptions, stay within maxProgressStepDays, flow.sinkToSourceRatio stays inside sinkToSourceBand, and every approved simulationRun receipt passes with at least minSimulationRuns runs.",
+        "4": "Estimates state at least minAssumptions sourced assumptions (name, value, source), stay within maxProgressStepDays, flow.sinkToSourceRatio stays inside sinkToSourceBand, and every approved simulationRun receipt passes with at least minSimulationRuns runs.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -171,7 +171,7 @@
       "receipts": [
         {
           "name": "simulationRun",
-          "description": "Save the seeded cohort, action schedule, horizon and model inputs with replicate count and estimated interval.",
+          "description": "Save the seeded cohort, action schedule, horizon and model inputs with replicate count and the 95 percent confidence interval of the median completion time (lowDays, estimateDays, highDays).",
           "fields": {
             "cohort": "text",
             "seed": "text",
@@ -227,8 +227,8 @@
       "anchors": {
         "0": "Save paths record different progress counts for the same seeded run.",
         "1": "An approved storageReplay receipt fails to match the expected path, seed, operation digest or terminal state digest.",
-        "2": "Not produced by this lens; replay mismatches score 1 and save-count divergences score 0.",
-        "3": "Not produced by this lens; matching save counts and passing storageReplay receipts earn level 4.",
+        "2": "Not emitted by this lens; replay mismatches score 1 and save-count divergences score 0.",
+        "3": "Not emitted by this lens; matching save counts and passing storageReplay receipts earn level 4.",
         "4": "Each supported save path counts progress identically, and all approved storageReplay cases pass on the reviewed build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -286,9 +286,9 @@
       "evidence": "trace",
       "anchors": {
         "0": "A retried reward claim double-counted a reward on at least one save path.",
-        "1": "Not produced by this lens; any duplicate grant scores 0 and too few retries score 2.",
+        "1": "Not emitted by this lens; any duplicate grant scores 0 and too few retries score 2.",
         "2": "Zero duplicate grants were seen, but fewer than profile minRetries retries were simulated.",
-        "3": "Not produced by this lens; zero duplicate grants across at least minRetries retries earn level 4.",
+        "3": "Not emitted by this lens; zero duplicate grants across at least minRetries retries earn level 4.",
         "4": "Reward counting stays idempotent (zero duplicate grants) on every supported save path across at least minRetries retries.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -308,9 +308,9 @@
       "evidence": "static",
       "anchors": {
         "0": "Paid advantage is claimed or denied without stated play and period assumptions.",
-        "1": "Not produced by this lens; missing assumptions score 0 and a low free share scores 2.",
+        "1": "Not emitted by this lens; missing assumptions score 0 and a low free share scores 2.",
         "2": "Assumptions are stated, but the free-to-paid item ratio falls below profile minFreeShareOfPaid.",
-        "3": "Not produced by this lens; stated assumptions and a ratio meeting minFreeShareOfPaid earn level 4.",
+        "3": "Not emitted by this lens; stated assumptions and a ratio meeting minFreeShareOfPaid earn level 4.",
         "4": "Free and paid paths are compared with stated assumptions, and the free share meets or exceeds minFreeShareOfPaid.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -331,8 +331,8 @@
       "anchors": {
         "0": "A failed or duplicate payment granted an item, a paid item was lost, or an isolated entitlement drill disagreed with the expected quantity (blocks release).",
         "1": "Fewer than profile minFailurePathTests sandbox drills ran, or an entitlement drill was not isolated.",
-        "2": "Not produced by this lens; incomplete or non-isolated drills score 1 and payment grant or loss errors score 0 and block release.",
-        "3": "Not produced by this lens; at least minFailurePathTests isolated drills with zero grant or loss errors earn level 4.",
+        "2": "Not emitted by this lens; incomplete or non-isolated drills score 1 and payment grant or loss errors score 0 and block release.",
+        "3": "Not emitted by this lens; at least minFailurePathTests isolated drills with zero grant or loss errors earn level 4.",
         "4": "At least minFailurePathTests isolated sandbox failure-path drills prove failed, duplicate and rolled-back payments never grant or lose an item.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -345,12 +345,20 @@
       "receipts": [
         {
           "name": "entitlementDrills",
-          "description": "Use owner-run isolated cases. Compare authoritative state with expected post-retry and post-rollback quantities.",
+          "description": "Use owner-run isolated cases. Compare authoritative state with expected post-retry and post-rollback quantities; record discrepancy = |observed - expected| (any non-zero discrepancy blocks release).",
           "fields": {
             "isolated": "bool",
             "expected": "count",
             "observed": "count",
+            "discrepancy": "count",
             "snapshot": "artifact:trace"
+          },
+          "derive": {
+            "absDelta": [
+              "absdiff",
+              "observed",
+              "expected"
+            ]
           },
           "tests": [
             [
@@ -364,8 +372,24 @@
               "==",
               "row.expected",
               0
+            ],
+            [
+              "discrepancy",
+              "==",
+              "row.absDelta",
+              0
+            ],
+            [
+              "discrepancy",
+              "==",
+              0,
+              0
             ]
-          ]
+          ],
+          "blockOn": [
+            "discrepancy"
+          ],
+          "blockReason": "An isolated entitlement drill observed a different quantity than expected (failed/duplicate payment grant or lost paid item)."
         }
       ]
     },
@@ -378,9 +402,9 @@
       "evidence": "trace",
       "anchors": {
         "0": "Displayed player balance diverged from authoritative saved or server state.",
-        "1": "Not produced by this lens; any balance mismatch scores 0 and too few operations score 2.",
+        "1": "Not emitted by this lens; any balance mismatch scores 0 and too few operations score 2.",
         "2": "Zero mismatches were observed, but fewer than profile minBalanceOperations operations were checked.",
-        "3": "Not produced by this lens; zero mismatches across at least minBalanceOperations operations earn level 4.",
+        "3": "Not emitted by this lens; zero mismatches across at least minBalanceOperations operations earn level 4.",
         "4": "Displayed balances match authoritative saved or server state across at least minBalanceOperations earn or spend operations.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -394,7 +418,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured payment release blocker sets verdict to BLOCKED and grade to 0.",
   "source": "Resource definitions, session logs, simulated distributions and reconciliation tests from your game.",
-  "hash": "sha256:96b8eea9112d2b69973477dc8c9310d5e46c2d2df52086c38699cd6dea55add2",
+  "hash": "sha256:b02ea3ad1fadb40776accd6c22e08da40479d14d25d7d406c4d6dd09f17ee853",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "timeToDefeat": [

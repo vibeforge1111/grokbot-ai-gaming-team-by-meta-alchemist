@@ -52,6 +52,7 @@ node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (sy
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
 node engine/build-pack.mjs --groups               # the files an intake folder needs
+node engine/check-clips.mjs fixtures/clip-list.example.json --intake fixtures/example-intake  # verify clip list matches intake
 node engine/build-pack.mjs fixtures/example-intake --out <dir>  # try the synthetic intake folder
 node engine/build-pack.mjs <intake> --out <dir>   # build a real pack and its receipt from your files
 node engine/lens.mjs <dir>/pack.json              # grade your pack
@@ -59,20 +60,20 @@ node engine/lens.mjs <dir>/pack.json              # grade your pack
 
 ## Pack fields (one row per rubric line)
 
-Every group also needs a positive `measuredCases`: the number of moments or clips you reviewed. `P.` means a value from your game profile. Evidence kinds: `detection` and `timing` read `trace` evidence (`traces/`); `clarity` reads `capture` evidence (`captures/`); `rights` and `safety` read `static` evidence (`static/`). For muted exports without audio, approve the `silent-clips` rubric profile so `safety:2` reads N/A and `safety:1` takes 20 points.
+Every group also needs a positive `measuredCases`: the number of moments or clips you reviewed. `P.` means a value from your game profile. Evidence kinds: `detection` and `timing` read `trace` evidence (`traces/`); `clarity` reads `capture` evidence (`captures/`); `rights` and `safety` read `static` evidence (`static/`). For muted exports without audio, approve the `silent-clips` rubric profile and set `"rubricProfile": "silent-clips"` in `profile.json` so `safety:2` reads N/A and `safety:1` takes 20 points.
 
 | Line | Name | Reads | Passes when |
 |---|---|---|---|
 | `detection:1` | Peak moments meet the owner minimum | `detection.moments` | `detection.moments >= P.momentsMin` (level 0 on fail) |
-| `detection:2` | Every listed clip has a written ranking reason and early hook | `detection.clipsWithReason`, `detection.moments`, `detection.clipsWithEarlyHook` | `clipsWithReason == moments` (level 1 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail; `clipsWithEarlyHook > moments` reads U) |
+| `detection:2` | Every listed clip has a written ranking reason and early hook | `detection.clipsWithReason`, `detection.moments`, `detection.clipsWithEarlyHook` | `P.hookWindowS > 0`, `clipsWithReason == moments` (level 1 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail; `clipsWithEarlyHook > moments` reads U) |
 | `timing:1` | Clip durations, lead-in and tail stay inside the owner range | `timing.durationS`, `timing.leadInS`, `timing.tailS` | `min(leadInS) >= P.leadInSMin` (level 0), every duration in `P.durationSMin..P.durationSMax` and array lengths matching `durationS` (level 1), `min(tailS) >= P.tailSMin` (level 2), and `len(durationS) >= P.minClipsForFullScore` (level 3 otherwise) |
 | `timing:2` | Overlapping clips stay within the owner limit | `timing.overlaps` | `timing.overlaps <= P.overlapMax` (level 0 on fail) |
-| `clarity:1` | Listed clips are watchable and framed for the target feed | `clarity.unwatchable`, `clarity.safeAreaMisses`, `clarity.captionMisses` | `unwatchable <= P.unwatchableMax` (level 0), `safeAreaMisses == 0` (level 1), `captionMisses <= P.captionMissesMax` (level 2) |
+| `clarity:1` | Listed clips are watchable and framed for the target feed | `clarity.targetAspect`, `clarity.unwatchable`, `clarity.safeAreaMisses`, `clarity.captionMisses` | `P.safeAreaSpec` and `targetAspect` non-empty, `unwatchable <= P.unwatchableMax` (level 0), `safeAreaMisses <= P.safeAreaMissesMax` (level 1), `captionMisses <= P.captionMissesMax` (level 2) |
 | `clarity:2` | Required redaction was applied (blocks release on any miss) | `clarity.redactionMisses` | `clarity.redactionMisses == 0` (hard zero; release blocker: verdict BLOCKED, grade 0 on any miss) |
 | `rights:1` | Rights notes are present | `rights.missing` | `rights.missing <= P.rightsMissingMax` (level 0 on fail) |
 | `rights:2` | Each clip names the source build | `rights.clipsWithoutBuild` | `rights.clipsWithoutBuild == 0` (level 0 on fail) |
 | `safety:1` | No clips were uploaded, metadata is clean and clip list is valid | `safety.uploads`, `safety.clipListValid`, `safety.playerNamesInMetadata` | `uploads == 0` (release blocker: verdict BLOCKED, grade 0), `clipListValid` is true (level 0), and `playerNamesInMetadata == 0` (level 1) |
-| `safety:2` | Audio loudness stays inside the owner's LUFS range | `safety.loudnessLufs` | every value in `safety.loudnessLufs` sits inside `P.loudnessLufsBand[0]..P.loudnessLufsBand[1]` (level 1 on fail; N/A under `silent-clips`) |
+| `safety:2` | Audio loudness (LUFS) and true peak (dBTP) stay inside owner limits | `safety.loudnessLufs`, `safety.truePeakDbtp` | `len(loudnessLufs) == measuredCases`, `len(truePeakDbtp) == measuredCases`, every loudness reading inside `P.loudnessLufsBand[0]..P.loudnessLufsBand[1]`, and `max(truePeakDbtp) <= P.truePeakDbtpMax` (level 1 on fail; N/A under `"rubricProfile": "silent-clips"`) |
 
 A sample clip list is in `fixtures/clip-list.example.json` (synthetic). A labelled synthetic intake folder is in `fixtures/example-intake/`.
 

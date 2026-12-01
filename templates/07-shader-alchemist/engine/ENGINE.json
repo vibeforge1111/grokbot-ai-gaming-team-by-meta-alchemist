@@ -1,29 +1,22 @@
 {
-  "cmd": [
-    "node",
-    "engine/lens.mjs"
-  ],
-  "meta": [
-    "node",
-    "engine/lens.mjs",
-    "--meta"
-  ],
-  "embed": [
-    "engine/lens-kit.mjs",
-    "engine/lens.mjs",
-    "engine/team-memory.mjs",
-    "engine/write-pack.mjs"
-  ],
-  "domain": [
-    "engine/build-pack.mjs",
-    "engine/write-pack.mjs"
-  ],
-  "contract": [
-    "engine/ENGINE.json",
-    "RUBRIC.json",
-    "fixtures/good-pack.json",
-    "fixtures/mutations.json",
-    "tests/test-lens-contract.mjs",
-    "tests/lens-negative-fixtures.mjs"
-  ]
+ "cmd": [
+  "node",
+  "engine/lens.mjs"
+ ],
+ "meta": [
+  "node",
+  "engine/lens.mjs",
+  "--meta"
+ ],
+ "build": [
+  "node",
+  "engine/build-pack.mjs"
+ ],
+ "embed": [
+  "engine/lens-kit.mjs",
+  "engine/lens.mjs",
+  "engine/team-memory.mjs",
+  "engine/write-pack.mjs",
+  "engine/build-pack.mjs"
+ ]
 }

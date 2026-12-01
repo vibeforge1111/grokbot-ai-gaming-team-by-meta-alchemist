@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.4.0 adds `profile.hookWindowS` (`detection:2`), `profile.safeAreaSpec`, `clarity.targetAspect` and `profile.safeAreaMissesMax` (`clarity:1`, replacing hard-coded `safeAreaMisses == 0`), per-clip true peak (`safety.truePeakDbtp <= profile.truePeakDbtpMax`) and array-length alignment (`len(loudnessLufs) == safety.measuredCases`, `len(truePeakDbtp) == safety.measuredCases`) on `safety:2`.
+- Added zero-dependency `engine/check-clips.mjs` (embedded in `clip-list-safety-and-identity` and tested in `tests/test-check-clips.mjs`) to validate `clip-list` shape, timecodes, overlaps, `build` ids, rights notes and metadata PII and derive or cross-check intake metrics directly.
+- Replaced the 1-line placeholder in `fixtures/example-intake/captures/clip-review-01.txt` with a realistic per-clip review log covering framing, captions, redaction, short-term LUFS and true peak dBTP.
+
+### Changed
+
+- Split the stacked silent-clips onboarding row in `game-clipmaker-getting-started` into single questions and added onboarding questions for `hookWindowS`, `safeAreaSpec`, `safeAreaMissesMax` and `truePeakDbtpMax`.
+- Marked `trigger` clearly as an optional Clipmaker extension on `clip-list` items (aligned with `spec/artifacts/clip-list.schema.json`), named `node scripts/check-artifact.mjs` alongside portable `engine/check-clips.mjs`, and updated `fixtures/clip-list.example.json` producer version to `0.5.0`.
+- Renamed template root avatar file from `profile.json` to `bot-profile.json`, defined LUFS and dBTP in `HOW-TO-USE.md`, and named `"rubricProfile": "silent-clips"` explicitly in `README.md` and `HOW-TO-USE.md`.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

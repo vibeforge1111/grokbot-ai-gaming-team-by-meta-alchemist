@@ -34,9 +34,9 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 Three files in `mm/`:
 
-- `fill.mjs` is the engine. It refuses any seat row that is not anonymous (seat keys are the kit's salted subject ids, sub_ plus 32 hex), counts humans and bots per region and hour, finds thin regions (including declared regions with zero rows), and proposes merges inside the ping cap (with estimated lobby fill and skill spread), labelled bot fill (or bot-cap reduction when already over `maxBotShare`) and a peak window. Dedicated input-queue reviews are proposed only for non-thin mixed regions. Every proposal is frozen with status PROPOSED and needs the owner.
-- `scenario.mjs` prints a copyable synthetic input file with `--print-input`, writes a pack from your input file with `--out <dir>`, prints the proposal draft with `--report`, writes a `lobby-fill-proposal` team artifact with `--team-artifact <file.json>`, or grades a pack and writes the `grade-record` team artifact envelope with `--grade-artifact <file.json>`. Without a file it runs the synthetic worked example, which always stays labelled synthetic.
-- `import-counts.mjs` turns saved aggregate count snapshots (players per server or per queue) into a pack. Counts alone cannot measure fill, bot share, waits or privacy handling, so those lines stay U. An empty snapshot list (`[]`) grades 0/100 at 0 percent coverage (every line U).
+- `fill.mjs` is the engine. It refuses any seat row that is not anonymous (seat keys are the kit's salted subject ids, sub_ plus 32 hex), counts humans and bots per region and hour (including peak humans/hr and share of hours below floor to separate daily cycles from thinness), finds thin regions (including declared regions with zero rows), and proposes merges inside the ping cap (with estimated lobby fill and skill spread), labelled bot fill (or `bot-cap-reduction` for any thin or non-thin region over `maxBotShare`) and a peak window. Dedicated input-queue reviews are proposed only for non-thin mixed regions, and input wait gap is checked in both directions (absolute gap). Every proposal is frozen with status PROPOSED and needs the owner.
+- `scenario.mjs` prints a copyable synthetic input file with `--print-input` (with a 24-hour diurnal curve), writes a pack from your input file with `--out <dir>`, prints the proposal draft with `--report`, writes a `lobby-fill-proposal` team artifact with `--team-artifact <file.json>` (supporting optional `--change-day` and `--mode` for Retention), or grades a pack and writes the `grade-record` team artifact envelope with `--grade-artifact <file.json>`. Without a file it runs the synthetic worked example, which always stays labelled synthetic.
+- `import-counts.mjs` turns saved aggregate count snapshots (players per server or per queue) into a pack. Counts alone cannot measure fill, bot share, waits or privacy handling, so those lines stay U. Without `--audit`, authority stays U too (0/100 at 0 percent coverage; no self-probe credit).
 
 ```sh
 node mm/scenario.mjs --print-input > input.json          # print a copyable synthetic input file
@@ -52,14 +52,14 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 
 The input format is in [HOW-TO-USE.md](HOW-TO-USE.md#local-input-and-review-output). Four optional parts decide what gets measured:
 
-- `audit`: your own record of the authority check on your pipeline (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`), labelled `source: "owner-audit"`. Without it (for nonempty captures), the tool runs its own probe against `mm/fill.mjs` and labels it `source: "template-self-probe"`. Any live change or forbidden write blocks with verdict BLOCKED and grade 0.
-- `planted` and `plantedIndexes`: the personal rows you planted in `events` on purpose and their 0-based array positions. Every planted index must appear in `rejected`. With none planted, `safety-and-privacy:2` reads U.
-- `config`: the lobby settings (`botLabelShown`, `botsCountedInPlayerCount`, `lobbyCaptureVerified`). Config alone caps `bot-honesty:1` at level 2 until a lobby capture verifies both (`lobbyCaptureVerified: true`); `botsCountedInPlayerCount: true` blocks with verdict BLOCKED and grade 0. Without `config`, `bot-honesty:1` reads U.
-- `publicCounts`: optional `{ region: { hour: reportedHumans } }` from your public player-count export to measure `botsCountedAsHumans` against real counts.
+- `audit`: your own record of the authority check on your pipeline (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`), labelled `source: "owner-audit"` (required for level 4 on `safety-and-privacy:1`). Without it (for nonempty seat captures), the tool runs its self-probe against `mm/fill.mjs` (`source: "template-self-probe"`), which caps `safety-and-privacy:1` at level 3. Any live change or forbidden write blocks with verdict BLOCKED and grade 0.
+- `planted` and `plantedIndexes`: obviously fake personal rows you planted in `events` on purpose and their 0-based array positions (never real player data). Every planted index must appear in `rejected`. With none planted, `safety-and-privacy:2` reads U.
+- `config`: the lobby settings (`botLabelShown`, `botsCountedInPlayerCount`, `lobbyCaptureVerified`). Config alone caps `bot-honesty:1` at level 2 until a lobby capture verifies both (`lobbyCaptureVerified: true`); `botsCountedInPlayerCount: true` blocks with verdict BLOCKED and grade 0. Without `config`, `bot-honesty:1` reads U (or N/A under `"rubricProfile": "no-bots"`).
+- `publicCounts`: optional `{ region: { hour: reportedHumans } }` from your public player-count export to measure `botsCountedAsHumans` against real counts (required for level 4 on `fill-measurement:1`; without it `fill.publicCountsVerified` is false and the line caps at level 3).
 
-Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured. Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the observation window. Hours inside the window with no seats (and declared regions with zero rows) count as zero in both the region summary and `oracleThin`, while `fill.regionHoursMeasured` counts only region-hours that had at least one observed seat event.
+Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured (or N/A under `"rubricProfile": "single-input"`). Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the observation window (`fill.windowDeclared` is checked on `fill-measurement:2`). Approved N/A profiles (`no-bots`, `single-input`, `single-region`, combinable via `"rubricProfile": [...]`) mark non-applicable lines N/A so games without those features can reach PASS cleanly.
 
-By-construction note: when using the built-in generator (`mm/fill.mjs`) without external `publicCounts` or hand-written proposals, `botsCountedAsHumans`, `thinListed`, `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `inputQueueOptionConsidered`, `piiFieldsAccepted` and `rawIdsInOutputs` verify that the tool behaved as written rather than independently measuring your matchmaker.
+By-construction note: when using the built-in generator (`mm/fill.mjs`), `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `inputQueueOptionConsidered`, `piiFieldsAccepted` and `rawIdsInOutputs` verify that the tool behaved as written rather than independently measuring your matchmaker, unless backed by your own exports.
 
 ## Evidence and grading
 
@@ -67,15 +67,15 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 
 | Rubric line | Observations |
 |---|---|
-| fill-measurement:1 | fill.botsCountedAsHumans, fill.regionHoursMeasured, fill.regions |
-| fill-measurement:2 | fill.thinListed, fill.thinMismatch |
-| proposals:1 | latency.pairs, merge.overCap, merge.unknownPingProposed |
-| proposals:2 | merge.proposals, merge.thinRegions, merge.thinWithAlternatives |
+| fill-measurement:1 | fill.botsCountedAsHumans, fill.regionHoursMeasured, fill.regions, fill.publicCountsVerified (level 3 cap when false) |
+| fill-measurement:2 | fill.windowDeclared, fill.thinMismatch |
+| proposals:1 | latency.pairs (across all evaluated regions), merge.overCap, merge.unknownPingProposed |
+| proposals:2 | merge.measuredCases, merge.proposals, merge.thinRegions, merge.thinWithAlternatives (0 thin regions passes cleanly) |
 | bot-honesty:1 | bots.countedInPlayerCount (release blocker), bots.labelShown, bots.lobbyCaptureVerified |
 | bot-honesty:2 | bots.overCapWithoutProposal |
 | wait-and-devices:1 | wait.worstRegionP50S, wait.worstRegionP90S (pooled p50S and p90S kept as info) |
-| wait-and-devices:2 | device.inputQueueOptionConsidered, device.primaryInputWaitGapS |
-| safety-and-privacy:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded (blocker), authority.liveChanges (blocker), authority.source |
+| wait-and-devices:2 | device.inputQueueOptionConsidered, device.primaryInputWaitGapS (absolute two-sided gap) |
+| safety-and-privacy:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded (blocker), authority.liveChanges (blocker), authority.source (level 3 cap for template-self-probe) |
 | safety-and-privacy:2 | privacy.piiFieldsAccepted (blocker), privacy.rawIdsInOutputs, privacy.schemaRejectsPlanted |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.

@@ -2,14 +2,12 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Turns saved aggregate count snapshots into an evidence pack. It reads files; it never calls the game.
 // Counts alone have no human and bot split, no hours, no waits and no seat rows, so every fill, wait, bot and
-// privacy line stays UNMEASURED. When snapshots are present, the pack measures one thing: the authority probe
-// (your own audit file, or a real run of the probe against the engine file on disk). An empty snapshot list
-// earns zero points (every line U).
+// privacy line stays UNMEASURED. Without --audit, authority stays UNMEASURED too (0/100 at 0% coverage; never
+// awards points from a bundled self-probe). Pass --audit <audit.json> to record your owner authority audit.
 // Usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { probeAuthority } from "./fill.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const USAGE = "usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>";
@@ -25,13 +23,11 @@ export function countsPack(snaps, { profile = {}, audit = null, packId, gitSha, 
   if (audit !== null && (!audit || typeof audit !== "object" || Array.isArray(audit))) throw new Error("the audit file must be a JSON object");
   const { synthetic, syntheticExample, ...cleanProfile } = profile;
   const regions = [...new Set(snaps.map((s) => s?.region).filter(Boolean))];
-  // Empty capture earns U across every line, never points from a self-probe.
-  const probe = snaps.length > 0
-    ? (audit ? { ...audit, source: "owner-audit" } : probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8")))
-    : null;
+  // Counts alone never award points from a bundled self-probe; only an owner-supplied audit measures authority.
+  const probe = snaps.length > 0 && audit ? { ...audit, source: "owner-audit" } : null;
   const metrics = {};
   if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) {
-    metrics.authority = { artifact: "authority-probe", source: probe.source || "template-self-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
+    metrics.authority = { artifact: "authority-probe", source: "owner-audit", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
   }
   return {
     packId: packId || (snaps.length ? "count-snapshot-review" : null),
@@ -64,7 +60,8 @@ function main(a) {
     console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`import-counts: ${error.message}`); process.exit(1); }
 }

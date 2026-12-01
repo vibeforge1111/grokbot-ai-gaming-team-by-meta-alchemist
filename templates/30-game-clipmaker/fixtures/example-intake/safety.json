@@ -10,5 +10,12 @@
     -15,
     -13.6
   ],
-  "measuredCases": 5
+  "measuredCases": 5,
+  "truePeakDbtp": [
+    -1.4,
+    -1.2,
+    -1.8,
+    -1.5,
+    -1.1
+  ]
 }

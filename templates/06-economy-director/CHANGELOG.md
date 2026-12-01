@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric 1.6.0 adds a `discrepancy` count field with `blockOn` and `blockReason` to `entitlementDrills` receipts so a payment drill disagreement sets verdict BLOCKED and grade 0, backed by a BLOCKED fixture.
+- Added zero-dependency multi-tier drop-table checker `engine/check-odds.mjs` (embedded in `resource-sources-and-sinks-model` and tested in `tests/test-check-odds.mjs`) to verify every tier in a chest or pack table against its 95 percent Wilson interval and emit the worst failing or rarest tier for `randomRewards.json`.
+- Added an onboarding step in `economy-director-getting-started` to build `profile.cases` (`simulationRun`, `storageReplay`, `entitlementDrills`, `modelInputs`) one active system at a time.
+- Replaced one-line example files under `fixtures/example-intake/` with realistic synthetic reachability walk, 40-run seeded simulation log, source-sink config, retry trace and balance reconciliation trace.
+
+### Changed
+
+- Changed `loot-access:1` relative Wilson width denominator from `rare / drops` to `randomRewards.configuredRate` so a broken 0-percent drop table (`rare: 0`) fails cleanly at level 1 instead of dividing by zero to U, with a negative fixture.
+- Required `progression.assumptionsStated` entries on `progression:1` to carry `name`, `value` and `source` (`measured` or `assumed`) so bare label strings fail at level 0.
+- Defined `simulationRun` `lowDays` to `highDays` consistently as the 95 percent confidence interval of the median completion time (which shrinks with more replicates), keeping the 10th to 90th percentile spread of individual player outcomes reported separately.
+
 ### Fixed
 
 - The example intake names a labelled synthetic capture or trace file for each group whose lines need one. A group file holds written-down numbers, so the kit now treats it as static evidence only.
@@ -22,7 +37,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 - Added `engine/build-pack.mjs` and `engine/write-pack.mjs` build steps across `HOW-TO-USE.md`, `README.md` and `economy-director-getting-started`.
 - Replaced vague run-count advice in `monte-carlo-meta-balancer` with `profile.minSimulationRuns` and a 95 percent interval half-width stop rule, and changed `simulation` NOT_RUN guidance to `{"status": "NOT_RUN"}` so drafts validate cleanly against `economy-change-list.schema.json`.
-- Clarified in `README.md` that unscored store growth checks still appear as `U` under `no-store` without affecting coverage or PASS; added level-0 cap note to `README.md:67`; updated `PROMPTS.md` and the weekly routine to cite all four approved profiles and report N/A separately from U; trimmed verbose pre-release migration text from `RUBRIC.json`; removed unused "Focus fire" glossary entry from `combat-timing-auditor`; and guarded `RUBRIC.json` reads in `tests/test-lens-contract.mjs` for portable installs.
+- Clarified in `README.md` that unscored store growth checks still appear as `U` under `no-store` without affecting coverage or PASS; added level-0 cap note to `README.md`; updated `PROMPTS.md` and the weekly routine to cite all four approved profiles and report N/A separately from U; trimmed verbose pre-release migration text from `RUBRIC.json`; removed unused "Focus fire" glossary entry from `combat-timing-auditor`; and guarded `RUBRIC.json` reads in `tests/test-lens-contract.mjs` for portable installs.
 
 ## [1.1.0] - 2026-12-01
 

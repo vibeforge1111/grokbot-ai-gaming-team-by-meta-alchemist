@@ -1,7 +1,7 @@
 {
   "id": "gbf-30-game-clipmaker",
-  "version": "0.3.0",
-  "migration": "0.1.0 to 0.2.0: Added privacy and upload release blockers, ranking reasons, opening hooks, lead-in, safe areas, captions, source-build counts, metadata scan and loudness checks. 0.2.0 to 0.3.0: Added tier-u non-negative and consistency range guards (including clipsWithEarlyHook <= moments); added timing.leadInS and timing.tailS length alignment and tailSMin check on timing:1; replaced self-reported audioLoudnessOutOfRange with per-clip safety.loudnessLufs checked against profile loudnessLufsBand; moved clipListValid to safety:1 and added the silent-clips rubric profile marking safety:2 N/A for muted exports; changed clarity:1, clarity:2 and unredacted-player-data evidence kind to capture (the reviewed clip exports); replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.",
+  "version": "0.4.0",
+  "migration": "0.1.0 to 0.2.0: Added privacy and upload release blockers, ranking reasons, opening hooks, lead-in, safe areas, captions, source-build counts, metadata scan and loudness checks. 0.2.0 to 0.3.0: Added tier-u non-negative and consistency range guards (including clipsWithEarlyHook <= moments); added timing.leadInS and timing.tailS length alignment and tailSMin check on timing:1; replaced self-reported audioLoudnessOutOfRange with per-clip safety.loudnessLufs checked against profile loudnessLufsBand; moved clipListValid to safety:1 and added the silent-clips rubric profile marking safety:2 N/A for muted exports; changed clarity:1, clarity:2 and unredacted-player-data evidence kind to capture (the reviewed clip exports); replaced computed-gate anchor wording with plain lens wording. 0.3.0 to 0.4.0: Added profile.hookWindowS guard on detection:2 so opening hooks are counted against a repeatable window; added profile.safeAreaSpec, clarity.targetAspect and profile.safeAreaMissesMax on clarity:1 (removing hard-coded safeAreaMisses == 0); updated safety:2 to check per-clip short-term or integrated loudness array length against safety.measuredCases and added per-clip true peak (safety.truePeakDbtp <= profile.truePeakDbtpMax). Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -102,9 +102,9 @@
       "anchors": {
         "0": "Not emitted by this lens; missing ranking reasons score 1 and weak opening hooks score 2.",
         "1": "One or more listed clips lack a written ranking reason (clipsWithReason differs from moments).",
-        "2": "Every clip has a ranking reason, but fewer than profile earlyHookMin clips land a clear hook in the opening seconds.",
+        "2": "Every clip has a ranking reason, but fewer than profile earlyHookMin clips land a clear hook within profile hookWindowS seconds.",
         "3": "Not emitted by this lens; giving every clip a written reason and meeting earlyHookMin earns level 4.",
-        "4": "Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear opening hook.",
+        "4": "Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear visual hook within profile hookWindowS seconds.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -161,10 +161,10 @@
       "evidence": "capture",
       "anchors": {
         "0": "Unwatchable clips exceed profile unwatchableMax.",
-        "1": "All clips are watchable, but at least one fails the target aspect-ratio and safe-area check (safeAreaMisses > 0).",
+        "1": "All clips are watchable, but safe-area misses under profile safeAreaSpec exceeded profile safeAreaMissesMax.",
         "2": "Watchability and safe areas pass, but clips missing captions for sound-off feeds exceed profile captionMissesMax.",
         "3": "Not emitted by this lens; passing watchability, safe areas and captions earns level 4.",
-        "4": "Unwatchable clips stay within unwatchableMax, safe-area misses are zero and sound-off caption misses stay within captionMissesMax.",
+        "4": "Unwatchable clips stay within unwatchableMax, safe-area misses under profile safeAreaSpec stay within safeAreaMissesMax, and sound-off caption misses stay within captionMissesMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -255,16 +255,16 @@
     {
       "id": "safety:2",
       "pillar": "Safety",
-      "name": "Audio loudness stays inside the owner's LUFS range",
+      "name": "Audio loudness (LUFS) and true peak (dBTP) stay inside owner limits",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.",
-        "1": "One or more clips sit outside the owner's audio loudness range (profile loudnessLufsBand).",
-        "2": "Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.",
-        "3": "Not emitted by this lens; keeping every clip inside loudnessLufsBand earns level 4.",
-        "4": "Every clip's integrated audio loudness (safety.loudnessLufs) sits inside profile loudnessLufsBand.",
+        "0": "Not emitted by this lens; any clip outside loudnessLufsBand, above truePeakDbtpMax, or missing per-clip readings scores 1.",
+        "1": "One or more clips sit outside profile loudnessLufsBand, exceed profile truePeakDbtpMax, or safety.loudnessLufs/truePeakDbtp length disagrees with safety.measuredCases.",
+        "2": "Not emitted by this lens; any loudness, true-peak or array-length failure scores 1.",
+        "3": "Not emitted by this lens; keeping every clip inside loudnessLufsBand and truePeakDbtpMax with full per-clip readings earns level 4.",
+        "4": "Every clip has a measured loudness reading inside profile loudnessLufsBand and true peak at or below profile truePeakDbtpMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -273,7 +273,7 @@
       }
     }
   ],
-  "hash": "sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b",
+  "hash": "sha256:2461693c611c3b46b73762fff0b32a44a3ac74f1b8ed787e353b537e6c6febb9",
   "profiles": {
     "silent-clips": {
       "reason": "Clips are exported without audio (silent previews or muted loops), so audio loudness is not scored. Select only after the owner approves it, before scoring.",

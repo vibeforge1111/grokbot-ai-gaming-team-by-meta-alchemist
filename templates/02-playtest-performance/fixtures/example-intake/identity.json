@@ -1,4 +1,5 @@
 {
+  "artifact": "identity-check",
   "traceReportedSha": "example-live-sha",
   "traceMatchesLiveSha": true,
   "captureConditionsRecorded": true,

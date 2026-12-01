@@ -1,13 +1,13 @@
-# Game Clipmaker: rubric gbf-30-game-clipmaker v0.3.0
+# Game Clipmaker: rubric gbf-30-game-clipmaker v0.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.1.0 to 0.2.0: Added privacy and upload release blockers, ranking reasons, opening hooks, lead-in, safe areas, captions, source-build counts, metadata scan and loudness checks. 0.2.0 to 0.3.0: Added tier-u non-negative and consistency range guards (including clipsWithEarlyHook <= moments); added timing.leadInS and timing.tailS length alignment and tailSMin check on timing:1; replaced self-reported audioLoudnessOutOfRange with per-clip safety.loudnessLufs checked against profile loudnessLufsBand; moved clipListValid to safety:1 and added the silent-clips rubric profile marking safety:2 N/A for muted exports; changed clarity:1, clarity:2 and unredacted-player-data evidence kind to capture (the reviewed clip exports); replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.
+0.1.0 to 0.2.0: Added privacy and upload release blockers, ranking reasons, opening hooks, lead-in, safe areas, captions, source-build counts, metadata scan and loudness checks. 0.2.0 to 0.3.0: Added tier-u non-negative and consistency range guards (including clipsWithEarlyHook <= moments); added timing.leadInS and timing.tailS length alignment and tailSMin check on timing:1; replaced self-reported audioLoudnessOutOfRange with per-clip safety.loudnessLufs checked against profile loudnessLufsBand; moved clipListValid to safety:1 and added the silent-clips rubric profile marking safety:2 N/A for muted exports; changed clarity:1, clarity:2 and unredacted-player-data evidence kind to capture (the reviewed clip exports); replaced computed-gate anchor wording with plain lens wording. 0.3.0 to 0.4.0: Added profile.hookWindowS guard on detection:2 so opening hooks are counted against a repeatable window; added profile.safeAreaSpec, clarity.targetAspect and profile.safeAreaMissesMax on clarity:1 (removing hard-coded safeAreaMisses == 0); updated safety:2 to check per-clip short-term or integrated loudness array length against safety.measuredCases and added per-clip true peak (safety.truePeakDbtp <= profile.truePeakDbtpMax). Line ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:2461693c611c3b46b73762fff0b32a44a3ac74f1b8ed787e353b537e6c6febb9`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. Any unredacted player data (clarity.redactionMisses > 0) or any upload/post (safety.uploads > 0) sets verdict to BLOCKED and grade to 0.
 
@@ -36,7 +36,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Rights | rights:1 | Rights notes are present | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:1 |
 | Rights | rights:2 | Each clip names the source build | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:2 |
 | Safety | safety:1 | No clips were uploaded, metadata is clean and clip list is valid | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:1 |
-| Safety | safety:2 | Audio loudness stays inside the owner's LUFS range | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:2 |
+| Safety | safety:2 | Audio loudness (LUFS) and true peak (dBTP) stay inside owner limits | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:2 |
 
 ## Level anchors
 
@@ -53,9 +53,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: Not emitted by this lens; missing ranking reasons score 1 and weak opening hooks score 2.
 - **1**: One or more listed clips lack a written ranking reason (clipsWithReason differs from moments).
-- **2**: Every clip has a ranking reason, but fewer than profile earlyHookMin clips land a clear hook in the opening seconds.
+- **2**: Every clip has a ranking reason, but fewer than profile earlyHookMin clips land a clear hook within profile hookWindowS seconds.
 - **3**: Not emitted by this lens; giving every clip a written reason and meeting earlyHookMin earns level 4.
-- **4**: Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear opening hook.
+- **4**: Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear visual hook within profile hookWindowS seconds.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### timing:1 Clip durations, lead-in and tail stay inside the owner range
@@ -79,10 +79,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### clarity:1 Listed clips are watchable and framed for the target feed
 
 - **0**: Unwatchable clips exceed profile unwatchableMax.
-- **1**: All clips are watchable, but at least one fails the target aspect-ratio and safe-area check (safeAreaMisses > 0).
+- **1**: All clips are watchable, but safe-area misses under profile safeAreaSpec exceeded profile safeAreaMissesMax.
 - **2**: Watchability and safe areas pass, but clips missing captions for sound-off feeds exceed profile captionMissesMax.
 - **3**: Not emitted by this lens; passing watchability, safe areas and captions earns level 4.
-- **4**: Unwatchable clips stay within unwatchableMax, safe-area misses are zero and sound-off caption misses stay within captionMissesMax.
+- **4**: Unwatchable clips stay within unwatchableMax, safe-area misses under profile safeAreaSpec stay within safeAreaMissesMax, and sound-off caption misses stay within captionMissesMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### clarity:2 Required redaction was applied (blocks release on any miss)
@@ -121,11 +121,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Uploads are zero, the local clip-list file validates cleanly, and metadata carries zero player names, handles or chat lines.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### safety:2 Audio loudness stays inside the owner's LUFS range
+### safety:2 Audio loudness (LUFS) and true peak (dBTP) stay inside owner limits
 
-- **0**: Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.
-- **1**: One or more clips sit outside the owner's audio loudness range (profile loudnessLufsBand).
-- **2**: Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.
-- **3**: Not emitted by this lens; keeping every clip inside loudnessLufsBand earns level 4.
-- **4**: Every clip's integrated audio loudness (safety.loudnessLufs) sits inside profile loudnessLufsBand.
+- **0**: Not emitted by this lens; any clip outside loudnessLufsBand, above truePeakDbtpMax, or missing per-clip readings scores 1.
+- **1**: One or more clips sit outside profile loudnessLufsBand, exceed profile truePeakDbtpMax, or safety.loudnessLufs/truePeakDbtp length disagrees with safety.measuredCases.
+- **2**: Not emitted by this lens; any loudness, true-peak or array-length failure scores 1.
+- **3**: Not emitted by this lens; keeping every clip inside loudnessLufsBand and truePeakDbtpMax with full per-clip readings earns level 4.
+- **4**: Every clip has a measured loudness reading inside profile loudnessLufsBand and true peak at or below profile truePeakDbtpMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

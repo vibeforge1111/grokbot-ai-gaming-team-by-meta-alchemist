@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.4.0 adds release blockers `crash-free-below-budget` (`stability:1`) and `wrong-build-trace` (`coverage:2`) so crashing builds or wrong-build traces return verdict BLOCKED and grade 0 instead of earning credit on other lines.
+- Added `engine/prepare-intake.mjs` (embedded in `frame-time-and-pacing-capture` and tested in `tests/test-prepare-intake.mjs`) to derive `primaryFrameMs` and `frameDeltaMs` from raw present-interval or timestamp CSV traces and verify `traceReportedSha` against `profile.liveSha` before packing.
+- Added `profile.openingJourney` and `profile.coreJourney` (`nonEmpty` guards on `journeys:1` and `journeys:2`) so journey definitions travel in `profile.json` across weekly runs.
+- Added realistic synthetic raw evidence files in `fixtures/example-intake/` (including a 1,800-row `traces/present-frames.csv`) and a synthetic failing intake `fixtures/example-failing-intake/` showing a failing `performance:1` line and drafted ticket.
+
+### Changed
+
+- Redefined `performance:1` `primaryFrameMs` as per-frame present intervals (such as PresentMon `MsBetweenPresents` or browser rAF intervals), derived capture duration directly from `sum(primaryFrameMs) / 60000` (removing self-reported `captureMinutes`), and added a tier-u guard requiring `len(frameDeltaMs) == len(primaryFrameMs) - 1`.
+- Renamed template root avatar file from `profile.json` to `bot-profile.json`, defined `bands` (`profile.bands.minCases`) in `HOW-TO-USE.md`, named `"rubricProfile": "single-device"` explicitly in `README.md` and `HOW-TO-USE.md`, and replaced "computed gate" anchor wording with plain "lens" wording.
+
 ### Fixed
 
 - The example intake names a labelled synthetic capture or trace file for each group whose lines need one. A group file holds written-down numbers, so the kit now treats it as static evidence only.

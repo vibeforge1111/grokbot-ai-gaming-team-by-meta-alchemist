@@ -15,7 +15,7 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Skip any question the owner already answered in their first message; confirm it briefly instead. Write each answer into the intake folder's `profile.json` (not the bot avatar `profile.json` at the template root) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or replace; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Skip any question the owner already answered in their first message; confirm it briefly instead. Write each answer into the intake folder's `profile.json` (your game profile, separate from the template root's `bot-profile.json` avatar file) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or replace; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
 
 1. Which game are we reviewing?
 2. Which engine does it use?
@@ -26,19 +26,20 @@ Ask one question, wait for the answer, then ask the next. Skip any question the 
 7. If two or more backends ship, which graphics backends must give matching results (suggested starting list: `["webgpu", "webgl2"]`)? Write the list of backend names as `requiredBackends`.
 8. If two or more backends ship, which image comparison method will you use (suggested starting value: `"flip-mean"` or `"pct-pixels-over-delta"`; perceptual or pixel-share metrics are far less brittle across rasterization backends than single-pixel max-channel diff)? Write it as `parityMethod`.
 9. Under `parityMethod`, what is the maximum allowed difference on any unaccepted compared view (suggested starting value: `0.05` for `flip-mean`)? Write it as `parityToleranceMax`.
-10. How long may shader pre-warm take, in milliseconds (suggested starting value: `2000` ms)? Write it as `prewarmMsMax`.
-11. What frame-time threshold in milliseconds counts as a first-use shader or PSO compile hitch (suggested starting value: `33.34` ms, twice a 60 Hz frame)? Write it as `hitchMsThreshold`.
-12. How many first-use shader or PSO compile hitches above `hitchMsThreshold` are allowed during a scripted pass over every required shader (suggested starting value: `0`)? Write it as `firstUseHitchesMax`.
-13. What is the 95th percentile GPU time budget per frame for the passes that use these shaders, in milliseconds (suggested starting value: `2` ms)? Write it as `gpuP95MsMax`.
-14. Above what 95th percentile GPU time is the overrun severe (level 0; suggested starting value: `4` ms, twice `gpuP95MsMax`)? Write it as `gpuP95SevereMsMax`.
-15. How many GPU frame-time samples are required for a reliable p95 (suggested starting value: `120` frames; at least 100 frames so p95 is not just the slowest frame; fewer than `minGpuSamples` caps `budget:1` at level 2, below pass)? Write it as `minGpuSamples`.
-16. What is the memory budget for these shaders and the textures and buffers they allocate, in megabytes (suggested starting value: `256` MB)? Write it as `memoryMbMax`.
-17. Above what shader memory figure is the overrun severe (level 0; suggested starting value: `512` MB, twice `memoryMbMax`)? Write it as `memoryMbSevereMax`.
-18. How many required variants (feature or quality permutations) must be built (suggested starting value: `4`)? Write it as `requiredVariantsMin`.
-19. What is the upper cap on total compiled shader variants to prevent permutation explosion (suggested starting value: `256`)? Write it as `variantsMax`.
-20. What is the maximum allowed shader build time, in minutes (suggested starting value: `5`)? Write it as `variantBuildMinutesMax`.
-21. Who reviews the local finding drafts?
-22. Where should the local drafts be saved?
+10. If two or more backends ship, how many compared views may the owner explicitly accept as benign differences before `parity:2` drops below pass (suggested starting value: `1`)? Write it as `acceptedViewsMax`.
+11. How long may shader pre-warm take, in milliseconds (suggested starting value: `2000` ms)? Write it as `prewarmMsMax`.
+12. What frame-time threshold in milliseconds counts as a first-use shader or PSO compile hitch (suggested starting value: `33.34` ms, twice a 60 Hz frame)? Write it as `hitchMsThreshold`.
+13. How many first-use shader or PSO compile hitches above `hitchMsThreshold` are allowed during a scripted pass over every required shader (suggested starting value: `0`)? Write it as `firstUseHitchesMax`.
+14. What is the 95th percentile GPU time budget per frame for the passes that use these shaders, in milliseconds (suggested starting value: `2` ms)? Write it as `gpuP95MsMax`.
+15. Above what 95th percentile GPU time is the overrun severe (level 0; suggested starting value: `4` ms, twice `gpuP95MsMax`)? Write it as `gpuP95SevereMsMax`.
+16. How many GPU frame-time samples are required for a reliable p95 (suggested starting value: `120` frames; at least 100 frames so p95 is not just the slowest frame; fewer than `minGpuSamples` caps `budget:1` at level 2, below pass)? Write it as `minGpuSamples`.
+17. What is the memory budget for these shaders and the textures and buffers they allocate, in megabytes (suggested starting value: `256` MB)? Write it as `memoryMbMax`.
+18. Above what shader memory figure is the overrun severe (level 0; suggested starting value: `512` MB, twice `memoryMbMax`)? Write it as `memoryMbSevereMax`.
+19. How many required variants (feature or quality permutations) must be built (suggested starting value: `4`)? Write it as `requiredVariantsMin`.
+20. What is the upper cap on total compiled shader variants to prevent permutation explosion (suggested starting value: `256`)? Write it as `variantsMax`.
+21. What is the maximum allowed shader build time, in minutes (suggested starting value: `5`)? Write it as `variantBuildMinutesMax`.
+22. Who reviews the local finding drafts?
+23. Where should the local drafts be saved?
 
 ## 2. Collect the evidence
 
@@ -61,6 +62,7 @@ If the engine files are not on disk yet, write them from the `shader-alchemist-l
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                           # synthetic worked example
+node engine/check-intake.mjs <intake-folder>                           # scan evidence files for secrets and check logReportedSha
 node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # your files, with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                           # your build
 ```
@@ -101,7 +103,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

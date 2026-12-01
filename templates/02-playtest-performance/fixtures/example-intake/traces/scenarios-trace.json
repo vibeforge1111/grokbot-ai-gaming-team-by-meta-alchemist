@@ -1,5 +1,0 @@
-{
-  "synthetic": true,
-  "note": "Synthetic example trace behind scenarios.json. In a real pack this is the raw trace file the numbers were read from.",
-  "group": "scenarios"
-}

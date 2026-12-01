@@ -84,7 +84,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.fill.thinListed": false
+    "metrics.fill.windowDeclared": false
    }
   },
   {
@@ -97,19 +97,11 @@
    ]
   },
   {
-   "id": "proposals:1#empty-merge.proposals",
+   "id": "proposals:1#empty-merge.measuredCases",
    "line": "proposals:1",
    "expect": "U",
    "set": {
-    "metrics.merge.proposals": 0
-   }
-  },
-  {
-   "id": "proposals:1#empty-merge.thinRegions",
-   "line": "proposals:1",
-   "expect": "U",
-   "set": {
-    "metrics.merge.thinRegions": 0
+    "metrics.merge.measuredCases": 0
    }
   },
   {
@@ -157,19 +149,11 @@
    ]
   },
   {
-   "id": "proposals:2#empty-merge.proposals",
+   "id": "proposals:2#empty-merge.measuredCases",
    "line": "proposals:2",
    "expect": "U",
    "set": {
-    "metrics.merge.proposals": 0
-   }
-  },
-  {
-   "id": "proposals:2#empty-merge.thinRegions",
-   "line": "proposals:2",
-   "expect": "U",
-   "set": {
-    "metrics.merge.thinRegions": 0
+    "metrics.merge.measuredCases": 0
    }
   },
   {
@@ -436,6 +420,14 @@
    "line": "fill-measurement:1"
   },
   {
+   "id": "fill-measurement:1#unverified-public-counts-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.fill.publicCountsVerified": false
+   },
+   "line": "fill-measurement:1"
+  },
+  {
    "id": "fill-measurement:2#minHumansPerHour-nonpositive",
    "expect": "U",
    "set": {
@@ -514,6 +506,22 @@
     "profile.inputQueueMinShare": 1.5
    },
    "line": "wait-and-devices:2"
+  },
+  {
+   "id": "wait-and-devices:2#neg-wait-gap",
+   "expect": "U",
+   "set": {
+    "metrics.device.primaryInputWaitGapS": -5
+   },
+   "line": "wait-and-devices:2"
+  },
+  {
+   "id": "safety-and-privacy:1#self-probe-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.authority.source": "template-self-probe"
+   },
+   "line": "safety-and-privacy:1"
   },
   {
    "id": "live-change",

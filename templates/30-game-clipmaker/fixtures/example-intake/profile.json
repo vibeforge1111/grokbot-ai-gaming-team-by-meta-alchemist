@@ -18,5 +18,9 @@
   "loudnessLufsBand": [
     -16,
     -12
-  ]
+  ],
+  "hookWindowS": 2.5,
+  "safeAreaSpec": "9:16 vertical, top 15% and bottom 20% clear",
+  "safeAreaMissesMax": 0,
+  "truePeakDbtpMax": -1
 }

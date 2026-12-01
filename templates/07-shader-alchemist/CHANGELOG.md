@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.4.0 adds a `wrong-build-log` release blocker on `safety:2` so logs from another build block the pack instead of earning credit on other lines.
+- Added `safety.logReportedSha` (`nonEmpty` guard on `safety:2`), `len(requiredBackends) >= 2` guard on `parity:1`, and `parity.acceptedViews` capped by `profile.acceptedViewsMax` (level 2 on exceed) on `parity:2`.
+- Added `engine/check-intake.mjs` (embedded in `shader-safety-and-log-check` and tested in `tests/test-check-intake.mjs`) to scan every intake evidence file for secret patterns and verify `logReportedSha` against `profile.liveSha` before packing.
+- Added realistic synthetic raw evidence files in `fixtures/example-intake/` (`traces/compile-log.txt`, `static/parity-report.md`, `traces/gpu-profile.csv`, `static/variants-manifest.txt`, `static/safety-scan.txt`) and GPU frame samples with realistic variation and brief spikes.
+
+### Changed
+
+- Renamed template root avatar file from `profile.json` to `bot-profile.json` so `profile.json` refers only to the owner's intake game profile.
+- Updated `cross-backend-shader-parity-gate` with concrete silent-fallback detection (requested vs granted backend, adapter and feature level) and guidance on keeping `maxDiff` nonempty (`[0]`) when every view is explicitly accepted within `acceptedViewsMax`.
+- Standardized `budget.measuredCases` to profiler capture sessions, updated `shader-safety-and-log-check` summary and `HOW-TO-USE.md` to list NaN/Inf and reduced-precision checks, and defined `flip-mean` and `pct-pixels-over-delta` in `HOW-TO-USE.md`.
+
 ### Fixed
 
 - The example intake names a labelled synthetic capture or trace file for each group whose lines need one. A group file holds written-down numbers, so the kit now treats it as static evidence only.

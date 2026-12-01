@@ -1,0 +1,4 @@
+# Synthetic stability and heap trace (not a measurement of any real game)
+build_live_sha=example-live-sha
+sessions=5 crashes=0 unexplained_errors=0
+heap_post_cleanup_mb=80,80,79,79,78

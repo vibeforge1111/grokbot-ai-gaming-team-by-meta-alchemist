@@ -1,10 +1,35 @@
 {
   "synthetic": true,
-  "resources": [
-    "coins",
-    "seeds",
-    "energy"
+  "note": "Synthetic farming-sim source and sink definitions. Not a real game.",
+  "buildLiveSha": "example-live-sha",
+  "currency": "coins",
+  "sources": [
+    {
+      "id": "crop-harvest",
+      "trigger": "daily-harvest",
+      "amount": 120
+    },
+    {
+      "id": "forage-bundle",
+      "trigger": "daily-loop",
+      "amount": 35
+    }
   ],
-  "goal": "barn-upgrade",
-  "targetDays": 14
+  "sinks": [
+    {
+      "id": "seed-restock",
+      "trigger": "daily-plant",
+      "amount": 55
+    },
+    {
+      "id": "tool-repair",
+      "trigger": "daily-use",
+      "amount": 25
+    },
+    {
+      "id": "barn-upgrade-tier-2",
+      "trigger": "milestone-goal",
+      "amount": 900
+    }
+  ]
 }

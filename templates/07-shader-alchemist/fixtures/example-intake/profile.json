@@ -20,5 +20,6 @@
   "memoryMbSevereMax": 512,
   "requiredVariantsMin": 4,
   "variantsMax": 256,
-  "variantBuildMinutesMax": 5
+  "variantBuildMinutesMax": 5,
+  "acceptedViewsMax": 1
 }

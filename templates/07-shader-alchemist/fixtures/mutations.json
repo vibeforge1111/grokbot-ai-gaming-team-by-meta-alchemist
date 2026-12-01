@@ -136,6 +136,15 @@
    }
   },
   {
+   "id": "parity:2#neg3",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.parity.acceptedViews": 2
+   }
+  },
+  {
    "id": "parity:2#missing",
    "line": "parity:2",
    "expect": "U",
@@ -658,10 +667,28 @@
    "line": "compile:2"
   },
   {
+   "id": "parity:1#single-required-backend",
+   "expect": "U",
+   "set": {
+    "profile.requiredBackends": [
+     "webgpu"
+    ]
+   },
+   "line": "parity:1"
+  },
+  {
    "id": "parity:2#missing-method",
    "expect": "U",
    "set": {
     "profile.parityMethod": ""
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-accepted-max",
+   "expect": "U",
+   "set": {
+    "profile.acceptedViewsMax": -1
    },
    "line": "parity:2"
   },
@@ -681,6 +708,30 @@
    "expect": "U",
    "set": {
     "metrics.parity.silentFallbacks": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-accepted",
+   "expect": "U",
+   "set": {
+    "metrics.parity.acceptedViews": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#accepted-gt-measured",
+   "expect": "U",
+   "set": {
+    "metrics.parity.acceptedViews": 3
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#accepted-over-cap",
+   "expect": 2,
+   "set": {
+    "metrics.parity.acceptedViews": 2
    },
    "line": "parity:2"
   },
@@ -1030,6 +1081,14 @@
    "line": "safety:1"
   },
   {
+   "id": "safety:2#empty-reported-sha",
+   "expect": "U",
+   "set": {
+    "metrics.safety.logReportedSha": ""
+   },
+   "line": "safety:2"
+  },
+  {
    "id": "safety:2#neg-loops",
    "expect": "U",
    "set": {
@@ -1067,6 +1126,14 @@
    "expect": "BLOCKED",
    "set": {
     "metrics.safety.secretLeaks": 1
+   }
+  },
+  {
+   "id": "wrong-build-log",
+   "line": "safety:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.logMatchesLiveSha": false
    }
   }
  ]

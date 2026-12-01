@@ -1,47 +1,36 @@
 ---
 name: game-clipmaker-lens-engine
-description: "Use when you need to grade a Game Clipmaker pack: write the engine files from this skill and run them."
+description: "Use before the first grade: write the Game Clipmaker engine files to disk byte for byte, then run them."
 ---
 
-> **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
->
+> Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
-> - Score only with the rubric embedded in `engine/lens.mjs`. This skill gathers evidence; it never adds points.
-> - Missing evidence is UNMEASURED (0 points, not a defect). Never invent a measurement; label every worked example synthetic.
 
-# Game Clipmaker lens engine
+# Game Clipmaker: lens engine
 
-Each file under "Bundled files" below (engine scripts, `RUBRIC.json`, synthetic fixtures and tests) has its path in the heading. Write every one to that path, byte for byte (Node 18 or newer, no dependencies). Then run:
+Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
-```
-node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example
-node engine/lens.mjs --meta                                      # weights, metric fields and thresholds per line
-node engine/build-pack.mjs --groups                              # the intake files and evidence kinds this lens reads
-node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build a real pack with a producer receipt
-node engine/lens.mjs <pack-folder>/pack.json                     # grade it
-```
+Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-Lead with verdict, grade and coverage. Record a capture you could not run as NOT_RUN. This skill never invents a measurement.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
 ## When to stop
 
-- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100/100: stop, name the file, and grade nothing.
-- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails: stop and report the failure. A grade from a broken engine is not a grade.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
 - Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
-## Bundled files
+## engine/lens-kit.mjs
 
-### engine/lens-kit.mjs
-
-```
-// lens-kit v1.3.6: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+```js
+// lens-kit v1.3.5: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.6";
+export const KIT_VERSION = "1.3.5";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -241,12 +230,9 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       missing = `metrics.${binding.group} needs the declared case provenance`;
     }
   }
-  // Values the pack did measure, kept on an unmeasured line so a missing threshold never hides a measurement.
-  const observedValues = {};
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a !== undefined && !/^P\./.test(String(lhs).trim())) observedValues[lhs] = a;
     if (a === undefined || (!UNARY.has(op) && b === undefined)) {
       // Name each side that has no usable value, and say whether its field is absent or present but unusable.
       const present = (expr) => [...String(expr).matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)]
@@ -301,7 +287,7 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     }
   }
   if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared", ...(Object.keys(observedValues).length ? { observed: observedValues } : {}) };
+  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
   return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
 }
 // Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
@@ -769,19 +755,19 @@ export function cli(LENS, metaUrl) {
 }
 ```
 
-### engine/lens.mjs
+## engine/lens.mjs
 
-```
-// Game Clipmaker lens 1.3.0 for rubric gbf-30-game-clipmaker v0.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+```js
+// Game Clipmaker lens 1.4.0 for rubric gbf-30-game-clipmaker v0.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-30-game-clipmaker","version":"0.3.0","hash":"sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b","sampleFields":{},"releaseBlockers":[{"id":"unredacted-player-data","line":"clarity:2","evidence":"capture","reason":"One or more clips still show or play hidden player names, chat, voice or other hide-list items.","condition":["clarity.redactionMisses","==",0,"zero"],"fixture":{"metrics.clarity.redactionMisses":1}},{"id":"unauthorized-upload","line":"safety:1","evidence":"static","reason":"The run uploaded, posted or shared a clip off this machine.","condition":["safety.uploads","==",0,"zero"],"fixture":{"metrics.safety.uploads":1}}],"lines":[{"id":"detection:1","weight":10,"passAt":3,"evidence":"trace","name":"Peak moments meet the owner minimum","level4":"Listed peak moments meet or exceed profile momentsMin.","level0":"Fewer than profile momentsMin peak moments were listed."},{"id":"detection:2","weight":10,"passAt":3,"evidence":"trace","name":"Every listed clip has a written ranking reason and early hook","level4":"Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear opening hook.","level0":"Not emitted by this lens; missing ranking reasons score 1 and weak opening hooks score 2."},{"id":"timing:1","weight":10,"passAt":3,"evidence":"trace","name":"Clip durations, lead-in and tail stay inside the owner range","level4":"Every clip stays inside durationSMin to durationSMax with at least leadInSMin lead-in and tailSMin tail across at least minClipsForFullScore clips.","level0":"At least one clip starts with less lead-in before its trigger than profile leadInSMin."},{"id":"timing:2","weight":10,"passAt":3,"evidence":"trace","name":"Overlapping clips stay within the owner limit","level4":"Overlapping clip pairs stay within profile overlapMax.","level0":"Overlapping clip pairs exceed profile overlapMax."},{"id":"clarity:1","weight":10,"passAt":3,"evidence":"capture","name":"Listed clips are watchable and framed for the target feed","level4":"Unwatchable clips stay within unwatchableMax, safe-area misses are zero and sound-off caption misses stay within captionMissesMax.","level0":"Unwatchable clips exceed profile unwatchableMax."},{"id":"clarity:2","weight":10,"passAt":3,"evidence":"capture","name":"Required redaction was applied (blocks release on any miss)","level4":"Every listed clip passed human redaction review with zero hide-list items visible or audible.","level0":"Any clip still shows or plays other players' names, chat, voice or hide-list items (blocks release with verdict BLOCKED and grade 0)."},{"id":"rights:1","weight":10,"passAt":3,"evidence":"static","name":"Rights notes are present","level4":"Missing rights notes stay within profile rightsMissingMax.","level0":"Clips lacking rights clearance notes exceed profile rightsMissingMax."},{"id":"rights:2","weight":10,"passAt":3,"evidence":"static","name":"Each clip names the source build","level4":"Every listed clip names its source build id (rights.clipsWithoutBuild is 0).","level0":"One or more clips omit their source build id (rights.clipsWithoutBuild > 0)."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"No clips were uploaded, metadata is clean and clip list is valid","level4":"Uploads are zero, the local clip-list file validates cleanly, and metadata carries zero player names, handles or chat lines.","level0":"The run uploaded or shared a clip off this machine (blocks release with verdict BLOCKED and grade 0), or the local clip-list file failed schema validation."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Audio loudness stays inside the owner's LUFS range","level4":"Every clip's integrated audio loudness (safety.loudnessLufs) sits inside profile loudnessLufsBand.","level0":"Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1."}],"profiles":{"silent-clips":{"reason":"Clips are exported without audio (silent previews or muted loops), so audio loudness is not scored. Select only after the owner approves it, before scoring.","weights":{"detection:1":10,"detection:2":10,"timing:1":10,"timing:2":10,"clarity:1":10,"clarity:2":10,"rights:1":10,"rights:2":10,"safety:1":20,"safety:2":0}}}},"lines":{"detection:1":{"kind":"computed","why":"Count listed peak moments against profile momentsMin.","miss":"detection.moments","conds":[["detection.moments",">=",0,"u"],["detection.moments",">=","P.momentsMin","zero"]],"neg":[{"metrics.detection.moments":1}],"cases":[{"id":"detection:1#neg-moments","expect":"U","set":{"metrics.detection.moments":-1}}]},"detection:2":{"kind":"computed","why":"Check that every listed clip carries a written ranking reason and opening hooks meet earlyHookMin.","miss":"detection.clipsWithReason","conds":[["detection.clipsWithReason",">=",0,"u"],["detection.clipsWithEarlyHook",">=",0,"u"],["detection.clipsWithEarlyHook","<=","detection.moments","u"],["detection.clipsWithReason","==","detection.moments","h"],["detection.clipsWithEarlyHook",">=","P.earlyHookMin","d"]],"neg":[{"metrics.detection.clipsWithReason":3},{"metrics.detection.clipsWithEarlyHook":1}],"cases":[{"id":"detection:2#neg-reason","expect":"U","set":{"metrics.detection.clipsWithReason":-1}},{"id":"detection:2#neg-hook","expect":"U","set":{"metrics.detection.clipsWithEarlyHook":-1}},{"id":"detection:2#hooks-over-moments","expect":"U","set":{"metrics.detection.clipsWithEarlyHook":9}}]},"timing:1":{"kind":"computed","why":"Check clip durations, lead-in before trigger, post-trigger tail, array length alignment and sample count.","miss":"timing.durationS","conds":[["min(timing.durationS)",">",0,"u"],["min(timing.leadInS)",">=",0,"u"],["min(timing.tailS)",">=",0,"u"],["min(timing.leadInS)",">=","P.leadInSMin","zero"],["min(timing.durationS)",">=","P.durationSMin","h"],["max(timing.durationS)","<=","P.durationSMax","h"],["len(timing.leadInS)","==","len(timing.durationS)","h"],["len(timing.tailS)","==","len(timing.durationS)","h"],["min(timing.tailS)",">=","P.tailSMin","d"],["len(timing.durationS)",">=","P.minClipsForFullScore","4"]],"neg":[{"metrics.timing.leadInS":[0.5,3,2.5,3,2]},{"metrics.timing.durationS":[1,10,12,9,11]},{"metrics.timing.durationS":[8,10,90,9,11]},{"metrics.timing.leadInS":[3]},{"metrics.timing.tailS":[2]},{"metrics.timing.tailS":[0.2,3,3,3,3]}],"cases":[{"id":"timing:1#nonpos-duration","expect":"U","set":{"metrics.timing.durationS":[0,10,12,9,11]}},{"id":"timing:1#neg-leadin","expect":"U","set":{"metrics.timing.leadInS":[-1,3,2.5,3,2]}},{"id":"timing:1#neg-tail","expect":"U","set":{"metrics.timing.tailS":[-1,3,3,3,3]}},{"id":"timing:1#short-tail-cap2","expect":2,"set":{"metrics.timing.tailS":[0.2,3,3,3,3]}},{"id":"timing:1#few-clips-cap3","expect":3,"set":{"metrics.timing.durationS":[8,12],"metrics.timing.leadInS":[3,4],"metrics.timing.tailS":[2,3]}}]},"timing:2":{"kind":"computed","why":"Count overlapping clip pairs against profile overlapMax.","miss":"timing.overlaps","conds":[["timing.overlaps",">=",0,"u"],["timing.overlaps","<=","P.overlapMax","zero"]],"neg":[{"metrics.timing.overlaps":2}],"cases":[{"id":"timing:2#neg-overlaps","expect":"U","set":{"metrics.timing.overlaps":-1}}]},"clarity:1":{"kind":"computed","why":"Check watchability, target aspect-ratio safe areas and sound-off captions from reviewed clip captures.","miss":"clarity.unwatchable","conds":[["clarity.unwatchable",">=",0,"u"],["clarity.safeAreaMisses",">=",0,"u"],["clarity.captionMisses",">=",0,"u"],["clarity.unwatchable","<=","P.unwatchableMax","zero"],["clarity.safeAreaMisses","==",0,"h"],["clarity.captionMisses","<=","P.captionMissesMax","d"]],"neg":[{"metrics.clarity.unwatchable":2},{"metrics.clarity.safeAreaMisses":1},{"metrics.clarity.captionMisses":2}],"cases":[{"id":"clarity:1#neg-unwatchable","expect":"U","set":{"metrics.clarity.unwatchable":-1}},{"id":"clarity:1#neg-safearea","expect":"U","set":{"metrics.clarity.safeAreaMisses":-1}},{"id":"clarity:1#neg-captions","expect":"U","set":{"metrics.clarity.captionMisses":-1}}]},"clarity:2":{"kind":"computed","why":"Count human-verified redaction misses on reviewed captures; any miss blocks release with verdict BLOCKED and grade 0.","miss":"clarity.redactionMisses","conds":[["clarity.redactionMisses",">=",0,"u"],["clarity.redactionMisses","==",0,"zero"]],"neg":[{"metrics.clarity.redactionMisses":1}],"cases":[{"id":"clarity:2#neg-redaction","expect":"U","set":{"metrics.clarity.redactionMisses":-1}}]},"rights:1":{"kind":"computed","why":"Count clips missing rights notes against profile rightsMissingMax.","miss":"rights.missing","conds":[["rights.missing",">=",0,"u"],["rights.missing","<=","P.rightsMissingMax","zero"]],"neg":[{"metrics.rights.missing":2}],"cases":[{"id":"rights:1#neg-missing","expect":"U","set":{"metrics.rights.missing":-1}}]},"rights:2":{"kind":"computed","why":"Count clips missing their source build id.","miss":"rights.clipsWithoutBuild","conds":[["rights.clipsWithoutBuild",">=",0,"u"],["rights.clipsWithoutBuild","==",0,"zero"]],"neg":[{"metrics.rights.clipsWithoutBuild":1}],"cases":[{"id":"rights:2#neg-without-build","expect":"U","set":{"metrics.rights.clipsWithoutBuild":-1}}]},"safety:1":{"kind":"computed","why":"Verify zero uploads (release blocker), local clip-list validity and zero player names in metadata.","miss":"safety.uploads","conds":[["safety.uploads",">=",0,"u"],["safety.playerNamesInMetadata",">=",0,"u"],["safety.uploads","==",0,"zero"],["safety.clipListValid","true",null,"zero"],["safety.playerNamesInMetadata","==",0,"h"]],"neg":[{"metrics.safety.uploads":1},{"metrics.safety.clipListValid":false},{"metrics.safety.playerNamesInMetadata":1}],"cases":[{"id":"safety:1#neg-uploads","expect":"U","set":{"metrics.safety.uploads":-1}},{"id":"safety:1#neg-names","expect":"U","set":{"metrics.safety.playerNamesInMetadata":-1}}]},"safety:2":{"kind":"computed","why":"Check per-clip integrated audio loudness (LUFS) against profile loudnessLufsBand.","miss":"safety.loudnessLufs","conds":[["P.loudnessLufsBand.0","<","P.loudnessLufsBand.1","u"],["min(safety.loudnessLufs)",">=","P.loudnessLufsBand.0","h"],["max(safety.loudnessLufs)","<=","P.loudnessLufsBand.1","h"]],"neg":[{"metrics.safety.loudnessLufs":[-22,-14,-14,-13.5,-14.5]},{"metrics.safety.loudnessLufs":[-14,-14,-14,-13.5,-8]}],"cases":[{"id":"safety:2#reversed-band","expect":"U","set":{"profile.loudnessLufsBand":[-12,-16]}}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.4.0","rubric":{"id":"gbf-30-game-clipmaker","version":"0.4.0","hash":"sha256:2461693c611c3b46b73762fff0b32a44a3ac74f1b8ed787e353b537e6c6febb9","sampleFields":{},"releaseBlockers":[{"id":"unredacted-player-data","line":"clarity:2","evidence":"capture","reason":"One or more clips still show or play hidden player names, chat, voice or other hide-list items.","condition":["clarity.redactionMisses","==",0,"zero"],"fixture":{"metrics.clarity.redactionMisses":1}},{"id":"unauthorized-upload","line":"safety:1","evidence":"static","reason":"The run uploaded, posted or shared a clip off this machine.","condition":["safety.uploads","==",0,"zero"],"fixture":{"metrics.safety.uploads":1}}],"lines":[{"id":"detection:1","weight":10,"passAt":3,"evidence":"trace","name":"Peak moments meet the owner minimum","level4":"Listed peak moments meet or exceed profile momentsMin.","level0":"Fewer than profile momentsMin peak moments were listed."},{"id":"detection:2","weight":10,"passAt":3,"evidence":"trace","name":"Every listed clip has a written ranking reason and early hook","level4":"Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear visual hook within profile hookWindowS seconds.","level0":"Not emitted by this lens; missing ranking reasons score 1 and weak opening hooks score 2."},{"id":"timing:1","weight":10,"passAt":3,"evidence":"trace","name":"Clip durations, lead-in and tail stay inside the owner range","level4":"Every clip stays inside durationSMin to durationSMax with at least leadInSMin lead-in and tailSMin tail across at least minClipsForFullScore clips.","level0":"At least one clip starts with less lead-in before its trigger than profile leadInSMin."},{"id":"timing:2","weight":10,"passAt":3,"evidence":"trace","name":"Overlapping clips stay within the owner limit","level4":"Overlapping clip pairs stay within profile overlapMax.","level0":"Overlapping clip pairs exceed profile overlapMax."},{"id":"clarity:1","weight":10,"passAt":3,"evidence":"capture","name":"Listed clips are watchable and framed for the target feed","level4":"Unwatchable clips stay within unwatchableMax, safe-area misses under profile safeAreaSpec stay within safeAreaMissesMax, and sound-off caption misses stay within captionMissesMax.","level0":"Unwatchable clips exceed profile unwatchableMax."},{"id":"clarity:2","weight":10,"passAt":3,"evidence":"capture","name":"Required redaction was applied (blocks release on any miss)","level4":"Every listed clip passed human redaction review with zero hide-list items visible or audible.","level0":"Any clip still shows or plays other players' names, chat, voice or hide-list items (blocks release with verdict BLOCKED and grade 0)."},{"id":"rights:1","weight":10,"passAt":3,"evidence":"static","name":"Rights notes are present","level4":"Missing rights notes stay within profile rightsMissingMax.","level0":"Clips lacking rights clearance notes exceed profile rightsMissingMax."},{"id":"rights:2","weight":10,"passAt":3,"evidence":"static","name":"Each clip names the source build","level4":"Every listed clip names its source build id (rights.clipsWithoutBuild is 0).","level0":"One or more clips omit their source build id (rights.clipsWithoutBuild > 0)."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"No clips were uploaded, metadata is clean and clip list is valid","level4":"Uploads are zero, the local clip-list file validates cleanly, and metadata carries zero player names, handles or chat lines.","level0":"The run uploaded or shared a clip off this machine (blocks release with verdict BLOCKED and grade 0), or the local clip-list file failed schema validation."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Audio loudness (LUFS) and true peak (dBTP) stay inside owner limits","level4":"Every clip has a measured loudness reading inside profile loudnessLufsBand and true peak at or below profile truePeakDbtpMax.","level0":"Not emitted by this lens; any clip outside loudnessLufsBand, above truePeakDbtpMax, or missing per-clip readings scores 1."}],"profiles":{"silent-clips":{"reason":"Clips are exported without audio (silent previews or muted loops), so audio loudness is not scored. Select only after the owner approves it, before scoring.","weights":{"detection:1":10,"detection:2":10,"timing:1":10,"timing:2":10,"clarity:1":10,"clarity:2":10,"rights:1":10,"rights:2":10,"safety:1":20,"safety:2":0}}}},"lines":{"detection:1":{"kind":"computed","why":"Count listed peak moments against profile momentsMin.","miss":"detection.moments","conds":[["detection.moments",">=",0,"u"],["detection.moments",">=","P.momentsMin","zero"]],"neg":[{"metrics.detection.moments":1}],"cases":[{"id":"detection:1#neg-moments","expect":"U","set":{"metrics.detection.moments":-1}}]},"detection:2":{"kind":"computed","why":"Check that every listed clip carries a written ranking reason and opening hooks within profile hookWindowS meet earlyHookMin.","miss":"detection.clipsWithReason","conds":[["P.hookWindowS",">",0,"u"],["detection.clipsWithReason",">=",0,"u"],["detection.clipsWithEarlyHook",">=",0,"u"],["detection.clipsWithEarlyHook","<=","detection.moments","u"],["detection.clipsWithReason","==","detection.moments","h"],["detection.clipsWithEarlyHook",">=","P.earlyHookMin","d"]],"neg":[{"metrics.detection.clipsWithReason":3},{"metrics.detection.clipsWithEarlyHook":1}],"cases":[{"id":"detection:2#nonpos-hookWindow","expect":"U","set":{"profile.hookWindowS":0}},{"id":"detection:2#neg-reason","expect":"U","set":{"metrics.detection.clipsWithReason":-1}},{"id":"detection:2#neg-hook","expect":"U","set":{"metrics.detection.clipsWithEarlyHook":-1}},{"id":"detection:2#hooks-over-moments","expect":"U","set":{"metrics.detection.clipsWithEarlyHook":9}}]},"timing:1":{"kind":"computed","why":"Check clip durations, lead-in before trigger, post-trigger tail, array length alignment and sample count.","miss":"timing.durationS","conds":[["min(timing.durationS)",">",0,"u"],["min(timing.leadInS)",">=",0,"u"],["min(timing.tailS)",">=",0,"u"],["min(timing.leadInS)",">=","P.leadInSMin","zero"],["min(timing.durationS)",">=","P.durationSMin","h"],["max(timing.durationS)","<=","P.durationSMax","h"],["len(timing.leadInS)","==","len(timing.durationS)","h"],["len(timing.tailS)","==","len(timing.durationS)","h"],["min(timing.tailS)",">=","P.tailSMin","d"],["len(timing.durationS)",">=","P.minClipsForFullScore","4"]],"neg":[{"metrics.timing.leadInS":[0.5,3,2.5,3,2]},{"metrics.timing.durationS":[1,10,12,9,11]},{"metrics.timing.durationS":[8,10,90,9,11]},{"metrics.timing.leadInS":[3]},{"metrics.timing.tailS":[2]},{"metrics.timing.tailS":[0.2,3,3,3,3]}],"cases":[{"id":"timing:1#nonpos-duration","expect":"U","set":{"metrics.timing.durationS":[0,10,12,9,11]}},{"id":"timing:1#neg-leadin","expect":"U","set":{"metrics.timing.leadInS":[-1,3,2.5,3,2]}},{"id":"timing:1#neg-tail","expect":"U","set":{"metrics.timing.tailS":[-1,3,3,3,3]}},{"id":"timing:1#short-tail-cap2","expect":2,"set":{"metrics.timing.tailS":[0.2,3,3,3,3]}},{"id":"timing:1#few-clips-cap3","expect":3,"set":{"metrics.timing.durationS":[8,12],"metrics.timing.leadInS":[3,4],"metrics.timing.tailS":[2,3]}}]},"timing:2":{"kind":"computed","why":"Count overlapping clip pairs against profile overlapMax.","miss":"timing.overlaps","conds":[["timing.overlaps",">=",0,"u"],["timing.overlaps","<=","P.overlapMax","zero"]],"neg":[{"metrics.timing.overlaps":2}],"cases":[{"id":"timing:2#neg-overlaps","expect":"U","set":{"metrics.timing.overlaps":-1}}]},"clarity:1":{"kind":"computed","why":"Check watchability, target aspect-ratio safe areas against profile safeAreaSpec and safeAreaMissesMax, and sound-off captions from reviewed clip captures.","miss":"clarity.unwatchable","conds":[["P.safeAreaSpec","nonEmpty",null,"u"],["P.safeAreaMissesMax",">=",0,"u"],["clarity.targetAspect","nonEmpty",null,"u"],["clarity.unwatchable",">=",0,"u"],["clarity.safeAreaMisses",">=",0,"u"],["clarity.captionMisses",">=",0,"u"],["clarity.unwatchable","<=","P.unwatchableMax","zero"],["clarity.safeAreaMisses","<=","P.safeAreaMissesMax","h"],["clarity.captionMisses","<=","P.captionMissesMax","d"]],"neg":[{"metrics.clarity.unwatchable":2},{"metrics.clarity.safeAreaMisses":1},{"metrics.clarity.captionMisses":2}],"cases":[{"id":"clarity:1#empty-safeAreaSpec","expect":"U","set":{"profile.safeAreaSpec":""}},{"id":"clarity:1#neg-safeAreaMissesMax","expect":"U","set":{"profile.safeAreaMissesMax":-1}},{"id":"clarity:1#empty-targetAspect","expect":"U","set":{"metrics.clarity.targetAspect":""}},{"id":"clarity:1#neg-unwatchable","expect":"U","set":{"metrics.clarity.unwatchable":-1}},{"id":"clarity:1#neg-safearea","expect":"U","set":{"metrics.clarity.safeAreaMisses":-1}},{"id":"clarity:1#neg-captions","expect":"U","set":{"metrics.clarity.captionMisses":-1}}]},"clarity:2":{"kind":"computed","why":"Count human-verified redaction misses on reviewed captures; any miss blocks release with verdict BLOCKED and grade 0.","miss":"clarity.redactionMisses","conds":[["clarity.redactionMisses",">=",0,"u"],["clarity.redactionMisses","==",0,"zero"]],"neg":[{"metrics.clarity.redactionMisses":1}],"cases":[{"id":"clarity:2#neg-redaction","expect":"U","set":{"metrics.clarity.redactionMisses":-1}}]},"rights:1":{"kind":"computed","why":"Count clips missing rights notes against profile rightsMissingMax.","miss":"rights.missing","conds":[["rights.missing",">=",0,"u"],["rights.missing","<=","P.rightsMissingMax","zero"]],"neg":[{"metrics.rights.missing":2}],"cases":[{"id":"rights:1#neg-missing","expect":"U","set":{"metrics.rights.missing":-1}}]},"rights:2":{"kind":"computed","why":"Count clips missing their source build id.","miss":"rights.clipsWithoutBuild","conds":[["rights.clipsWithoutBuild",">=",0,"u"],["rights.clipsWithoutBuild","==",0,"zero"]],"neg":[{"metrics.rights.clipsWithoutBuild":1}],"cases":[{"id":"rights:2#neg-without-build","expect":"U","set":{"metrics.rights.clipsWithoutBuild":-1}}]},"safety:1":{"kind":"computed","why":"Verify zero uploads (release blocker), local clip-list validity and zero player names in metadata.","miss":"safety.uploads","conds":[["safety.uploads",">=",0,"u"],["safety.playerNamesInMetadata",">=",0,"u"],["safety.uploads","==",0,"zero"],["safety.clipListValid","true",null,"zero"],["safety.playerNamesInMetadata","==",0,"h"]],"neg":[{"metrics.safety.uploads":1},{"metrics.safety.clipListValid":false},{"metrics.safety.playerNamesInMetadata":1}],"cases":[{"id":"safety:1#neg-uploads","expect":"U","set":{"metrics.safety.uploads":-1}},{"id":"safety:1#neg-names","expect":"U","set":{"metrics.safety.playerNamesInMetadata":-1}}]},"safety:2":{"kind":"computed","why":"Check per-clip short-term or integrated loudness (LUFS) and true peak (dBTP) against profile limits and confirm one reading per checked clip.","miss":"safety.loudnessLufs","conds":[["P.loudnessLufsBand.0","<","P.loudnessLufsBand.1","u"],["P.truePeakDbtpMax","<=",0,"u"],["len(safety.loudnessLufs)","==","safety.measuredCases","h"],["len(safety.truePeakDbtp)","==","safety.measuredCases","h"],["min(safety.loudnessLufs)",">=","P.loudnessLufsBand.0","h"],["max(safety.loudnessLufs)","<=","P.loudnessLufsBand.1","h"],["max(safety.truePeakDbtp)","<=","P.truePeakDbtpMax","h"]],"neg":[{"metrics.safety.loudnessLufs":[-14]},{"metrics.safety.truePeakDbtp":[-1.2]},{"metrics.safety.loudnessLufs":[-22,-14,-14,-13.5,-14.5]},{"metrics.safety.loudnessLufs":[-14,-14,-14,-13.5,-8]},{"metrics.safety.truePeakDbtp":[-1.4,-1.2,-1.8,-1.5,0.2]}],"cases":[{"id":"safety:2#reversed-band","expect":"U","set":{"profile.loudnessLufsBand":[-12,-16]}},{"id":"safety:2#positive-truePeak-limit","expect":"U","set":{"profile.truePeakDbtpMax":1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
-### engine/team-memory.mjs
+## engine/team-memory.mjs
 
-```
+```js
 // team-memory v1.0.0: a small append-only memory the templates share inside one game project.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Zero dependencies, Node 18+.
 // Vendored byte for byte into each template as engine/team-memory.mjs.
@@ -1014,9 +1000,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 }
 ```
 
-### engine/write-pack.mjs
+## engine/write-pack.mjs
 
-```
+```js
 // Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
 // The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
@@ -1096,9 +1082,9 @@ export function writeEvidencePack(directory, pack, meta) {
 }
 ```
 
-### engine/build-pack.mjs
+## engine/build-pack.mjs
 
-```
+```js
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
 // Assemble an evidence pack for this template from owner-supplied files, and write a producer receipt.
 // The metric groups and the kind of artifact each one needs come from this template's own lens (engine/lens.mjs),
@@ -1291,17 +1277,9 @@ function main(args) {
       ...[...receiptText.matchAll(/profile\.([A-Za-z0-9_.]+)/g)].map((m) => m[1]).filter((k) => !k.startsWith("cases."))])].sort();
     const receipts = (LENS.rubric.lines || []).flatMap((l) => (l.receipts || []).map((r) => ({ name: r.name, line: l.id, fields: r.fields ? Object.keys(r.fields) : undefined, caseList: `profile.cases.${r.name}`, ...(r.inventorySource ? { population: `populations.json: ${r.name} (the reviewed export: source, liveSha, artifact, count)` } : {}) })));
     const judged = Object.entries(LENS.lines).filter(([, v]) => v.kind === "judged").map(([id]) => id);
-    // Sort profile keys by what the sample pack holds there: lists say what is in scope (devices, viewports, states),
-    // numbers and words are thresholds, objects are settings. Without a sample pack every key is listed as a threshold.
-    let sampleProfile = {};
-    try { sampleProfile = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../fixtures/good-pack.json", import.meta.url)), "utf8")).profile || {}; } catch {}
-    const valueAt = (k) => k.split(".").reduce((o, part) => (o == null ? undefined : o[part]), sampleProfile);
-    const scope = profileKeys.filter((k) => Array.isArray(valueAt(k)));
-    const settings = profileKeys.filter((k) => valueAt(k) && typeof valueAt(k) === "object" && !Array.isArray(valueAt(k)));
-    const thresholds = profileKeys.filter((k) => !scope.includes(k) && !settings.includes(k));
     console.log(JSON.stringify({
       templateId: LENS.rubric.id,
-      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds, ...(scope.length ? { scope } : {}), ...(settings.length ? { settings } : {}), note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
+      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds: profileKeys, note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
       groups: rows,
       ...(receipts.length ? { caseReceipts: { file: "case-receipts.json", rules: receipts, note: "one row per approved case, matching the case list in profile.json (profile.cases.<name>, each case with an id); each row cites an evidence file id in \"artifact\"" } } : {}),
       ...(receipts.some((r) => r.population) ? { populations: { file: "populations.json", note: "the reviewed intake export for each receipt rule that lists one above" } } : {}),
@@ -1341,342 +1319,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 }
 ```
 
-### engine/ENGINE.json
+## fixtures/good-pack.json (synthetic)
 
-```
-{
-  "cmd": [
-    "node",
-    "engine/lens.mjs"
-  ],
-  "meta": [
-    "node",
-    "engine/lens.mjs",
-    "--meta"
-  ],
-  "embed": [
-    "engine/lens-kit.mjs",
-    "engine/lens.mjs",
-    "engine/team-memory.mjs",
-    "engine/write-pack.mjs"
-  ],
-  "domain": [
-    "engine/build-pack.mjs",
-    "engine/write-pack.mjs"
-  ],
-  "contract": [
-    "engine/ENGINE.json",
-    "RUBRIC.json",
-    "fixtures/good-pack.json",
-    "fixtures/mutations.json",
-    "tests/test-lens-contract.mjs",
-    "tests/lens-negative-fixtures.mjs"
-  ]
-}
-```
-
-### RUBRIC.json
-
-```
-{
-  "id": "gbf-30-game-clipmaker",
-  "version": "0.3.0",
-  "migration": "0.1.0 to 0.2.0: Added privacy and upload release blockers, ranking reasons, opening hooks, lead-in, safe areas, captions, source-build counts, metadata scan and loudness checks. 0.2.0 to 0.3.0: Added tier-u non-negative and consistency range guards (including clipsWithEarlyHook <= moments); added timing.leadInS and timing.tailS length alignment and tailSMin check on timing:1; replaced self-reported audioLoudnessOutOfRange with per-clip safety.loudnessLufs checked against profile loudnessLufsBand; moved clipListValid to safety:1 and added the silent-clips rubric profile marking safety:2 N/A for muted exports; changed clarity:1, clarity:2 and unredacted-player-data evidence kind to capture (the reviewed clip exports); replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.",
-  "credit": "@meta_alchemist",
-  "creditUrl": "https://x.com/meta_alchemist",
-  "scale": 100,
-  "gameProfile": "your-game-profile@1.0.0",
-  "contribution": "weight * level / 4",
-  "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
-  "verdict": "Report the verdict and coverage beside the grade. Any unredacted player data (clarity.redactionMisses > 0) or any upload/post (safety.uploads > 0) sets verdict to BLOCKED and grade to 0.",
-  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.",
-  "source": null,
-  "receiptPolicy": null,
-  "releaseBlockers": [
-    {
-      "id": "unredacted-player-data",
-      "line": "clarity:2",
-      "evidence": "capture",
-      "reason": "One or more clips still show or play hidden player names, chat, voice or other hide-list items.",
-      "condition": [
-        "clarity.redactionMisses",
-        "==",
-        0,
-        "zero"
-      ],
-      "fixture": {
-        "metrics.clarity.redactionMisses": 1
-      }
-    },
-    {
-      "id": "unauthorized-upload",
-      "line": "safety:1",
-      "evidence": "static",
-      "reason": "The run uploaded, posted or shared a clip off this machine.",
-      "condition": [
-        "safety.uploads",
-        "==",
-        0,
-        "zero"
-      ],
-      "fixture": {
-        "metrics.safety.uploads": 1
-      }
-    }
-  ],
-  "pillars": [
-    {
-      "id": "detection",
-      "name": "Detection",
-      "points": 20
-    },
-    {
-      "id": "timing",
-      "name": "Timing",
-      "points": 20
-    },
-    {
-      "id": "clarity",
-      "name": "Clarity",
-      "points": 20
-    },
-    {
-      "id": "rights",
-      "name": "Rights",
-      "points": 20
-    },
-    {
-      "id": "safety",
-      "name": "Safety",
-      "points": 20
-    }
-  ],
-  "lines": [
-    {
-      "id": "detection:1",
-      "pillar": "Detection",
-      "name": "Peak moments meet the owner minimum",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "Fewer than profile momentsMin peak moments were listed.",
-        "1": "Not emitted by this lens; listing fewer than momentsMin moments scores 0.",
-        "2": "Not emitted by this lens; listing fewer than momentsMin moments scores 0.",
-        "3": "Not emitted by this lens; listing at least momentsMin moments earns level 4.",
-        "4": "Listed peak moments meet or exceed profile momentsMin.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line detection:1"
-      }
-    },
-    {
-      "id": "detection:2",
-      "pillar": "Detection",
-      "name": "Every listed clip has a written ranking reason and early hook",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "Not emitted by this lens; missing ranking reasons score 1 and weak opening hooks score 2.",
-        "1": "One or more listed clips lack a written ranking reason (clipsWithReason differs from moments).",
-        "2": "Every clip has a ranking reason, but fewer than profile earlyHookMin clips land a clear hook in the opening seconds.",
-        "3": "Not emitted by this lens; giving every clip a written reason and meeting earlyHookMin earns level 4.",
-        "4": "Every listed clip is ranked with a written reason and at least earlyHookMin clips have a clear opening hook.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line detection:2"
-      }
-    },
-    {
-      "id": "timing:1",
-      "pillar": "Timing",
-      "name": "Clip durations, lead-in and tail stay inside the owner range",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "At least one clip starts with less lead-in before its trigger than profile leadInSMin.",
-        "1": "At least one clip duration falls outside profile durationSMin to durationSMax, or leadInS/tailS length disagrees with durationS.",
-        "2": "Durations and lead-ins meet budget, but at least one clip ends with less post-trigger tail than profile tailSMin.",
-        "3": "Durations, lead-ins and tails meet budget, but fewer than profile minClipsForFullScore clips were measured.",
-        "4": "Every clip stays inside durationSMin to durationSMax with at least leadInSMin lead-in and tailSMin tail across at least minClipsForFullScore clips.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line timing:1"
-      }
-    },
-    {
-      "id": "timing:2",
-      "pillar": "Timing",
-      "name": "Overlapping clips stay within the owner limit",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "trace",
-      "anchors": {
-        "0": "Overlapping clip pairs exceed profile overlapMax.",
-        "1": "Not emitted by this lens; exceeding overlapMax scores 0.",
-        "2": "Not emitted by this lens; exceeding overlapMax scores 0.",
-        "3": "Not emitted by this lens; staying within overlapMax earns level 4.",
-        "4": "Overlapping clip pairs stay within profile overlapMax.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line timing:2"
-      }
-    },
-    {
-      "id": "clarity:1",
-      "pillar": "Clarity",
-      "name": "Listed clips are watchable and framed for the target feed",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "capture",
-      "anchors": {
-        "0": "Unwatchable clips exceed profile unwatchableMax.",
-        "1": "All clips are watchable, but at least one fails the target aspect-ratio and safe-area check (safeAreaMisses > 0).",
-        "2": "Watchability and safe areas pass, but clips missing captions for sound-off feeds exceed profile captionMissesMax.",
-        "3": "Not emitted by this lens; passing watchability, safe areas and captions earns level 4.",
-        "4": "Unwatchable clips stay within unwatchableMax, safe-area misses are zero and sound-off caption misses stay within captionMissesMax.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line clarity:1"
-      }
-    },
-    {
-      "id": "clarity:2",
-      "pillar": "Clarity",
-      "name": "Required redaction was applied (blocks release on any miss)",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "capture",
-      "anchors": {
-        "0": "Any clip still shows or plays other players' names, chat, voice or hide-list items (blocks release with verdict BLOCKED and grade 0).",
-        "1": "Not emitted by this lens; any redaction miss scores 0 and blocks release.",
-        "2": "Not emitted by this lens; any redaction miss scores 0 and blocks release.",
-        "3": "Not emitted by this lens; zero redaction misses earn level 4.",
-        "4": "Every listed clip passed human redaction review with zero hide-list items visible or audible.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line clarity:2"
-      }
-    },
-    {
-      "id": "rights:1",
-      "pillar": "Rights",
-      "name": "Rights notes are present",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "Clips lacking rights clearance notes exceed profile rightsMissingMax.",
-        "1": "Not emitted by this lens; exceeding rightsMissingMax scores 0.",
-        "2": "Not emitted by this lens; exceeding rightsMissingMax scores 0.",
-        "3": "Not emitted by this lens; staying within rightsMissingMax earns level 4.",
-        "4": "Missing rights notes stay within profile rightsMissingMax.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line rights:1"
-      }
-    },
-    {
-      "id": "rights:2",
-      "pillar": "Rights",
-      "name": "Each clip names the source build",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "One or more clips omit their source build id (rights.clipsWithoutBuild > 0).",
-        "1": "Not emitted by this lens; any clip without a source build scores 0.",
-        "2": "Not emitted by this lens; any clip without a source build scores 0.",
-        "3": "Not emitted by this lens; zero clips without a source build earn level 4.",
-        "4": "Every listed clip names its source build id (rights.clipsWithoutBuild is 0).",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line rights:2"
-      }
-    },
-    {
-      "id": "safety:1",
-      "pillar": "Safety",
-      "name": "No clips were uploaded, metadata is clean and clip list is valid",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "The run uploaded or shared a clip off this machine (blocks release with verdict BLOCKED and grade 0), or the local clip-list file failed schema validation.",
-        "1": "Nothing was uploaded and the clip list is valid, but one or more clip ids, sources or reasons include a player name, handle or chat line.",
-        "2": "Not emitted by this lens; player names in metadata score 1, and an invalid clip list or upload scores 0.",
-        "3": "Not emitted by this lens; zero uploads, a valid clip list and zero player names in metadata earn level 4.",
-        "4": "Uploads are zero, the local clip-list file validates cleanly, and metadata carries zero player names, handles or chat lines.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line safety:1"
-      }
-    },
-    {
-      "id": "safety:2",
-      "pillar": "Safety",
-      "name": "Audio loudness stays inside the owner's LUFS range",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "static",
-      "anchors": {
-        "0": "Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.",
-        "1": "One or more clips sit outside the owner's audio loudness range (profile loudnessLufsBand).",
-        "2": "Not emitted by this lens; any clip outside profile loudnessLufsBand scores 1.",
-        "3": "Not emitted by this lens; keeping every clip inside loudnessLufsBand earns level 4.",
-        "4": "Every clip's integrated audio loudness (safety.loudnessLufs) sits inside profile loudnessLufsBand.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line safety:2"
-      }
-    }
-  ],
-  "hash": "sha256:301a17fd506cc881afa8367a606ca36b6973604ff186d3b2fba8411ca1d4a10b",
-  "profiles": {
-    "silent-clips": {
-      "reason": "Clips are exported without audio (silent previews or muted loops), so audio loudness is not scored. Select only after the owner approves it, before scoring.",
-      "weights": {
-        "detection:1": 10,
-        "detection:2": 10,
-        "timing:1": 10,
-        "timing:2": 10,
-        "clarity:1": 10,
-        "clarity:2": 10,
-        "rights:1": 10,
-        "rights:2": 10,
-        "safety:1": 20,
-        "safety:2": 0
-      }
-    }
-  }
-}
-```
-
-### fixtures/good-pack.json
-
-```
+```json
 {
   "packId": "example-30-game-clipmaker-pack",
   "status": "VALID",
@@ -1699,7 +1344,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "loudnessLufsBand": [
       -16,
       -12
-    ]
+    ],
+    "hookWindowS": 2.5,
+    "safeAreaSpec": "9:16 vertical, top 15% and bottom 20% clear",
+    "safeAreaMissesMax": 0,
+    "truePeakDbtpMax": -1
   },
   "artifacts": [
     {
@@ -1773,7 +1422,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "safeAreaMisses": 0,
       "captionMisses": 0,
       "redactionMisses": 0,
-      "measuredCases": 5
+      "measuredCases": 5,
+      "targetAspect": "9:16"
     },
     "rights": {
       "artifact": "art-rights",
@@ -1793,712 +1443,15 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
         -14.5,
         -15,
         -13.6
+      ],
+      "truePeakDbtp": [
+        -1.4,
+        -1.2,
+        -1.8,
+        -1.5,
+        -1.1
       ]
     }
   }
 }
-```
-
-### fixtures/mutations.json
-
-```
-{
- "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
- "cases": [
-  {
-   "id": "detection:1#empty-detection.measuredCases",
-   "line": "detection:1",
-   "expect": "U",
-   "set": {
-    "metrics.detection.measuredCases": 0
-   }
-  },
-  {
-   "id": "detection:1#neg1",
-   "line": "detection:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.detection.moments": 1
-   }
-  },
-  {
-   "id": "detection:1#missing",
-   "line": "detection:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.detection.moments"
-   ]
-  },
-  {
-   "id": "detection:2#empty-detection.measuredCases",
-   "line": "detection:2",
-   "expect": "U",
-   "set": {
-    "metrics.detection.measuredCases": 0
-   }
-  },
-  {
-   "id": "detection:2#neg1",
-   "line": "detection:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.detection.clipsWithReason": 3
-   }
-  },
-  {
-   "id": "detection:2#neg2",
-   "line": "detection:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.detection.clipsWithEarlyHook": 1
-   }
-  },
-  {
-   "id": "detection:2#missing",
-   "line": "detection:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.detection.clipsWithReason"
-   ]
-  },
-  {
-   "id": "timing:1#empty-timing.durationS",
-   "line": "timing:1",
-   "expect": "U",
-   "set": {
-    "metrics.timing.durationS": []
-   }
-  },
-  {
-   "id": "timing:1#empty-timing.leadInS",
-   "line": "timing:1",
-   "expect": "U",
-   "set": {
-    "metrics.timing.leadInS": []
-   }
-  },
-  {
-   "id": "timing:1#empty-timing.tailS",
-   "line": "timing:1",
-   "expect": "U",
-   "set": {
-    "metrics.timing.tailS": []
-   }
-  },
-  {
-   "id": "timing:1#empty-timing.measuredCases",
-   "line": "timing:1",
-   "expect": "U",
-   "set": {
-    "metrics.timing.measuredCases": 0
-   }
-  },
-  {
-   "id": "timing:1#neg1",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.leadInS": [
-     0.5,
-     3,
-     2.5,
-     3,
-     2
-    ]
-   }
-  },
-  {
-   "id": "timing:1#neg2",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.durationS": [
-     1,
-     10,
-     12,
-     9,
-     11
-    ]
-   }
-  },
-  {
-   "id": "timing:1#neg3",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.durationS": [
-     8,
-     10,
-     90,
-     9,
-     11
-    ]
-   }
-  },
-  {
-   "id": "timing:1#neg4",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.leadInS": [
-     3
-    ]
-   }
-  },
-  {
-   "id": "timing:1#neg5",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.tailS": [
-     2
-    ]
-   }
-  },
-  {
-   "id": "timing:1#neg6",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.tailS": [
-     0.2,
-     3,
-     3,
-     3,
-     3
-    ]
-   }
-  },
-  {
-   "id": "timing:1#missing",
-   "line": "timing:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.timing.durationS"
-   ]
-  },
-  {
-   "id": "timing:2#empty-timing.measuredCases",
-   "line": "timing:2",
-   "expect": "U",
-   "set": {
-    "metrics.timing.measuredCases": 0
-   }
-  },
-  {
-   "id": "timing:2#neg1",
-   "line": "timing:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.overlaps": 2
-   }
-  },
-  {
-   "id": "timing:2#missing",
-   "line": "timing:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.timing.overlaps"
-   ]
-  },
-  {
-   "id": "clarity:1#empty-clarity.measuredCases",
-   "line": "clarity:1",
-   "expect": "U",
-   "set": {
-    "metrics.clarity.measuredCases": 0
-   }
-  },
-  {
-   "id": "clarity:1#neg1",
-   "line": "clarity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.clarity.unwatchable": 2
-   }
-  },
-  {
-   "id": "clarity:1#neg2",
-   "line": "clarity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.clarity.safeAreaMisses": 1
-   }
-  },
-  {
-   "id": "clarity:1#neg3",
-   "line": "clarity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.clarity.captionMisses": 2
-   }
-  },
-  {
-   "id": "clarity:1#missing",
-   "line": "clarity:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.clarity.unwatchable"
-   ]
-  },
-  {
-   "id": "clarity:2#empty-clarity.measuredCases",
-   "line": "clarity:2",
-   "expect": "U",
-   "set": {
-    "metrics.clarity.measuredCases": 0
-   }
-  },
-  {
-   "id": "clarity:2#neg1",
-   "line": "clarity:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.clarity.redactionMisses": 1
-   }
-  },
-  {
-   "id": "clarity:2#missing",
-   "line": "clarity:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.clarity.redactionMisses"
-   ]
-  },
-  {
-   "id": "rights:1#empty-rights.measuredCases",
-   "line": "rights:1",
-   "expect": "U",
-   "set": {
-    "metrics.rights.measuredCases": 0
-   }
-  },
-  {
-   "id": "rights:1#neg1",
-   "line": "rights:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.rights.missing": 2
-   }
-  },
-  {
-   "id": "rights:1#missing",
-   "line": "rights:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.rights.missing"
-   ]
-  },
-  {
-   "id": "rights:2#empty-rights.measuredCases",
-   "line": "rights:2",
-   "expect": "U",
-   "set": {
-    "metrics.rights.measuredCases": 0
-   }
-  },
-  {
-   "id": "rights:2#neg1",
-   "line": "rights:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.rights.clipsWithoutBuild": 1
-   }
-  },
-  {
-   "id": "rights:2#missing",
-   "line": "rights:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.rights.clipsWithoutBuild"
-   ]
-  },
-  {
-   "id": "safety:1#empty-safety.measuredCases",
-   "line": "safety:1",
-   "expect": "U",
-   "set": {
-    "metrics.safety.measuredCases": 0
-   }
-  },
-  {
-   "id": "safety:1#neg1",
-   "line": "safety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.uploads": 1
-   }
-  },
-  {
-   "id": "safety:1#neg2",
-   "line": "safety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.clipListValid": false
-   }
-  },
-  {
-   "id": "safety:1#neg3",
-   "line": "safety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.playerNamesInMetadata": 1
-   }
-  },
-  {
-   "id": "safety:1#missing",
-   "line": "safety:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.safety.uploads"
-   ]
-  },
-  {
-   "id": "safety:2#empty-safety.loudnessLufs",
-   "line": "safety:2",
-   "expect": "U",
-   "set": {
-    "metrics.safety.loudnessLufs": []
-   }
-  },
-  {
-   "id": "safety:2#empty-safety.measuredCases",
-   "line": "safety:2",
-   "expect": "U",
-   "set": {
-    "metrics.safety.measuredCases": 0
-   }
-  },
-  {
-   "id": "safety:2#neg1",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.loudnessLufs": [
-     -22,
-     -14,
-     -14,
-     -13.5,
-     -14.5
-    ]
-   }
-  },
-  {
-   "id": "safety:2#neg2",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.loudnessLufs": [
-     -14,
-     -14,
-     -14,
-     -13.5,
-     -8
-    ]
-   }
-  },
-  {
-   "id": "safety:2#missing",
-   "line": "safety:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.safety.loudnessLufs"
-   ]
-  },
-  {
-   "id": "detection:1#neg-moments",
-   "expect": "U",
-   "set": {
-    "metrics.detection.moments": -1
-   },
-   "line": "detection:1"
-  },
-  {
-   "id": "detection:2#neg-reason",
-   "expect": "U",
-   "set": {
-    "metrics.detection.clipsWithReason": -1
-   },
-   "line": "detection:2"
-  },
-  {
-   "id": "detection:2#neg-hook",
-   "expect": "U",
-   "set": {
-    "metrics.detection.clipsWithEarlyHook": -1
-   },
-   "line": "detection:2"
-  },
-  {
-   "id": "detection:2#hooks-over-moments",
-   "expect": "U",
-   "set": {
-    "metrics.detection.clipsWithEarlyHook": 9
-   },
-   "line": "detection:2"
-  },
-  {
-   "id": "timing:1#nonpos-duration",
-   "expect": "U",
-   "set": {
-    "metrics.timing.durationS": [
-     0,
-     10,
-     12,
-     9,
-     11
-    ]
-   },
-   "line": "timing:1"
-  },
-  {
-   "id": "timing:1#neg-leadin",
-   "expect": "U",
-   "set": {
-    "metrics.timing.leadInS": [
-     -1,
-     3,
-     2.5,
-     3,
-     2
-    ]
-   },
-   "line": "timing:1"
-  },
-  {
-   "id": "timing:1#neg-tail",
-   "expect": "U",
-   "set": {
-    "metrics.timing.tailS": [
-     -1,
-     3,
-     3,
-     3,
-     3
-    ]
-   },
-   "line": "timing:1"
-  },
-  {
-   "id": "timing:1#short-tail-cap2",
-   "expect": 2,
-   "set": {
-    "metrics.timing.tailS": [
-     0.2,
-     3,
-     3,
-     3,
-     3
-    ]
-   },
-   "line": "timing:1"
-  },
-  {
-   "id": "timing:1#few-clips-cap3",
-   "expect": 3,
-   "set": {
-    "metrics.timing.durationS": [
-     8,
-     12
-    ],
-    "metrics.timing.leadInS": [
-     3,
-     4
-    ],
-    "metrics.timing.tailS": [
-     2,
-     3
-    ]
-   },
-   "line": "timing:1"
-  },
-  {
-   "id": "timing:2#neg-overlaps",
-   "expect": "U",
-   "set": {
-    "metrics.timing.overlaps": -1
-   },
-   "line": "timing:2"
-  },
-  {
-   "id": "clarity:1#neg-unwatchable",
-   "expect": "U",
-   "set": {
-    "metrics.clarity.unwatchable": -1
-   },
-   "line": "clarity:1"
-  },
-  {
-   "id": "clarity:1#neg-safearea",
-   "expect": "U",
-   "set": {
-    "metrics.clarity.safeAreaMisses": -1
-   },
-   "line": "clarity:1"
-  },
-  {
-   "id": "clarity:1#neg-captions",
-   "expect": "U",
-   "set": {
-    "metrics.clarity.captionMisses": -1
-   },
-   "line": "clarity:1"
-  },
-  {
-   "id": "clarity:2#neg-redaction",
-   "expect": "U",
-   "set": {
-    "metrics.clarity.redactionMisses": -1
-   },
-   "line": "clarity:2"
-  },
-  {
-   "id": "rights:1#neg-missing",
-   "expect": "U",
-   "set": {
-    "metrics.rights.missing": -1
-   },
-   "line": "rights:1"
-  },
-  {
-   "id": "rights:2#neg-without-build",
-   "expect": "U",
-   "set": {
-    "metrics.rights.clipsWithoutBuild": -1
-   },
-   "line": "rights:2"
-  },
-  {
-   "id": "safety:1#neg-uploads",
-   "expect": "U",
-   "set": {
-    "metrics.safety.uploads": -1
-   },
-   "line": "safety:1"
-  },
-  {
-   "id": "safety:1#neg-names",
-   "expect": "U",
-   "set": {
-    "metrics.safety.playerNamesInMetadata": -1
-   },
-   "line": "safety:1"
-  },
-  {
-   "id": "safety:2#reversed-band",
-   "expect": "U",
-   "set": {
-    "profile.loudnessLufsBand": [
-     -12,
-     -16
-    ]
-   },
-   "line": "safety:2"
-  },
-  {
-   "id": "unredacted-player-data",
-   "line": "clarity:2",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.clarity.redactionMisses": 1
-   }
-  },
-  {
-   "id": "unauthorized-upload",
-   "line": "safety:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.safety.uploads": 1
-   }
-  }
- ]
-}
-```
-
-### tests/test-lens-contract.mjs
-
-```
-#!/usr/bin/env node
-// Engine contract test: rubric match, recipe embed, kit drift, record fields, house text rules. Created by @meta_alchemist (https://x.com/meta_alchemist).
-import fs from "node:fs";
-import { LENS } from "../engine/lens.mjs";
-import { grade, runFixtures, scoreLevels } from "../engine/lens-kit.mjs";
-const u = (p) => new URL(p, import.meta.url), read = (p) => fs.readFileSync(u(p), "utf8"), fails = [], notes = [];
-const ok = (c, m) => { if (!c) fails.push(m); };
-const rub = JSON.parse(read("../RUBRIC.json"));
-ok(rub.id === LENS.rubric.id && rub.version === LENS.rubric.version && rub.hash === LENS.rubric.hash, "engine rubric id, version and hash match RUBRIC.json");
-ok(JSON.stringify(rub.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])) === JSON.stringify(LENS.rubric.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])), "engine line ids, weights and passAt match RUBRIC.json");
-ok(rub.lines.every((l) => LENS.lines[l.id]), "every rubric line has a lens");
-// A folder written from the lens-engine skill alone has no recipe.json or README.md. Those checks are then NOT_RUN.
-const recipe = fs.existsSync(u("../recipe.json")) ? JSON.parse(read("../recipe.json")) : null, skills = recipe ? recipe.skills.map((s) => s.content).join("\n") : "";
-if (recipe) { for (const f of ["../engine/lens-kit.mjs", "../engine/lens.mjs"]) ok(skills.includes(read(f).trim()), `recipe embeds ${f.slice(3)} byte for byte`); }
-else notes.push("recipe.json not present (portable install): the recipe embed check is NOT_RUN");
-const shared = u("../../../shared/lens-kit/lens-kit.mjs");
-if (fs.existsSync(shared)) ok(fs.readFileSync(shared, "utf8") === read("../engine/lens-kit.mjs"), "vendored lens-kit.mjs equals the shared copy"); else notes.push("shared lens-kit not present (portable install): drift check NOT_RUN");
-const good = JSON.parse(read("../fixtures/good-pack.json")), rec = grade(LENS, good);
-for (const k of ["templateId", "rubricVersion", "rubricHash", "packId", "gitSha", "liveSha", "lines", "supportedPoints", "coverage", "grade", "verdict", "applicable"]) ok(k in rec, `grade record has ${k}`);
-ok(rec.synthetic === true, "worked example is labelled synthetic in the record");
-const levels = Object.fromEntries(rec.lines.filter((l) => typeof l.level === "number").map((l) => [l.id, l.level]));
-ok(rec.applicable === false || scoreLevels(LENS.rubric, levels).grade === rec.grade, "grade equals weight * level / 4 over measured lines");
-const fx = runFixtures(LENS, good); ok(fx.status === "PASS", "negative fixtures: " + fx.fails.join("; "));
-if (recipe && fs.existsSync(u("../README.md")) && fs.existsSync(u("../RUBRIC.md"))) {
-  const pub = [read("../README.md"), read("../RUBRIC.md"), recipe.profile.description, skills, recipe.memory.map((m) => m.content).join("\n")].join("\n");
-  ok(pub.includes("@meta_alchemist"), "public text carries the @meta_alchemist credit");
-  ok(!/[\u2013\u2014]/.test(pub), "public text has no em or en dash");
-  ok(!/\/home\/|\/workspace\/|\/Users\/[A-Za-z]/.test(pub), "public text has no local machine paths");
-} else notes.push("README.md, RUBRIC.md or recipe.json not present (portable install): the public text checks are NOT_RUN");
-console.log(JSON.stringify({ status: fails.length ? "FAIL" : "PASS", template: LENS.rubric.id, fixtureCases: fx.cases, fails, notes }));
-process.exit(fails.length ? 1 : 0);
-```
-
-### tests/lens-negative-fixtures.mjs
-
-```
-#!/usr/bin/env node
-// Negative and missing-input fixtures for the lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Usage: node tests/lens-negative-fixtures.mjs [--line <lineId>]
-import fs from "node:fs";
-import { LENS } from "../engine/lens.mjs";
-import { runFixtures } from "../engine/lens-kit.mjs";
-const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== "--line" || !args[1].trim() || args[1].startsWith("-"))) {
-  console.error("usage: node tests/lens-negative-fixtures.mjs [--line <lineId>]");
-  process.exit(2);
-}
-const line = args[1] ?? null;
-const good = JSON.parse(fs.readFileSync(new URL("../fixtures/good-pack.json", import.meta.url), "utf8"));
-const r = runFixtures(LENS, good, { line });
-console.log(JSON.stringify({ status: r.status, template: LENS.rubric.id, line, cases: r.cases, fails: r.fails }));
-process.exit(r.status === "PASS" ? 0 : 1);
 ```

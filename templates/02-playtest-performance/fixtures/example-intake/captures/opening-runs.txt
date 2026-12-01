@@ -1,0 +1,5 @@
+# Synthetic opening journey capture log (not a measurement of any real game)
+build_live_sha=example-live-sha
+run_1: launch=0.0s playable=8.0s completed=true
+run_2: launch=0.0s playable=9.0s completed=true
+run_3: launch=0.0s playable=10.0s completed=true

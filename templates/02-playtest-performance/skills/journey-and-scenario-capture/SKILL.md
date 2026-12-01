@@ -63,7 +63,7 @@ The values above are a synthetic example.
 1. In `coverage.json`, record `viewportsRun` (the list of viewport names actually run), `knownSeedsRun` and `heldOutSeedsRun` (counts), and `measuredCases` (runs completed).
 2. In `identity.json`, record:
    - `traceReportedSha`: the exact commit or build string printed inside the captured trace (a non-empty string; if blank or omitted, `coverage:2` reads U).
-   - `traceMatchesLiveSha`: `true` only after the owner confirms that `traceReportedSha` matches `profile.liveSha` (`false` if any trace disagreed or came from another build). Note: the lens records this owner confirmation; it does not parse raw trace files itself.
+   - `traceMatchesLiveSha`: `true` only when `traceReportedSha` equals `profile.liveSha` (`false` if any trace disagreed or came from another build; a mismatch is a release blocker `wrong-build-trace`, setting verdict BLOCKED and grade 0). Run `node engine/prepare-intake.mjs <intake-folder>` to verify `traceReportedSha === profile.liveSha` automatically before packing.
    - `captureConditionsRecorded`: `true` only when capture length, vertical sync state and power mode are written into the capture notes.
    - `measuredCases`: how many captured sessions were checked against `liveSha` and capture conditions.
 

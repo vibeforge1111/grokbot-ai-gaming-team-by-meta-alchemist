@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -781,19 +781,18 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.4.0",
-    "hash": "sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091",
+    "version": "1.5.0",
+    "hash": "sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8",
     "sampleFields": {
       "fill": [
         "regions",
         "regionHoursMeasured"
       ],
       "merge": [
-        "proposals",
-        "thinRegions"
+        "measuredCases"
       ],
       "bots": [
         "measuredCases"
@@ -876,6 +875,56 @@ export const LENS = {
         }
       }
     ],
+    "profiles": {
+      "no-bots": {
+        "reason": "The game does not use matchmaking bots, so bot-honesty lines and the bots-as-players blocker do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+        "blockersNotApplicable": [
+          "bots-as-players"
+        ],
+        "weights": {
+          "fill-measurement:1": 12.5,
+          "fill-measurement:2": 12.5,
+          "proposals:1": 12.5,
+          "proposals:2": 12.5,
+          "bot-honesty:1": 0,
+          "bot-honesty:2": 0,
+          "wait-and-devices:1": 12.5,
+          "wait-and-devices:2": 12.5,
+          "safety-and-privacy:1": 12.5,
+          "safety-and-privacy:2": 12.5
+        }
+      },
+      "single-input": {
+        "reason": "The game has only one input group (no cross-input wait gap), so wait-and-devices:2 reads N/A and wait-and-devices:1 takes 20 points. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "fill-measurement:1": 10,
+          "fill-measurement:2": 10,
+          "proposals:1": 10,
+          "proposals:2": 10,
+          "bot-honesty:1": 10,
+          "bot-honesty:2": 10,
+          "wait-and-devices:1": 20,
+          "wait-and-devices:2": 0,
+          "safety-and-privacy:1": 10,
+          "safety-and-privacy:2": 10
+        }
+      },
+      "single-region": {
+        "reason": "The game operates one region or global queue (no cross-region merges), so proposals:1 and proposals:2 do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "fill-measurement:1": 12.5,
+          "fill-measurement:2": 12.5,
+          "proposals:1": 0,
+          "proposals:2": 0,
+          "bot-honesty:1": 12.5,
+          "bot-honesty:2": 12.5,
+          "wait-and-devices:1": 12.5,
+          "wait-and-devices:2": 12.5,
+          "safety-and-privacy:1": 12.5,
+          "safety-and-privacy:2": 12.5
+        }
+      }
+    },
     "lines": [
       {
         "id": "fill-measurement:1",
@@ -883,7 +932,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Humans and bots counted apart",
-        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured from seat events, and zero bots are counted as humans.",
+        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified (fill.publicCountsVerified is true).",
         "level0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0)."
       },
       {
@@ -892,7 +941,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Thin regions found correctly",
-        "level4": "The thin-region list matches an independent window-aware recount from the raw rows.",
+        "level4": "The thin-region list matches an independent window-aware recount over a declared observation window (fill.windowDeclared is true).",
         "level0": "The thin-region list disagreed with an independent recount over the declared observation window (fill.thinMismatch > 0)."
       },
       {
@@ -910,7 +959,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Options with trade-offs",
-        "level4": "Every thin region has a proposal with two or more options, each stating its cost in ping, bots or timing.",
+        "level4": "Every thin region (if any) has a proposal with two or more options stating trade-offs; a healthy game with zero thin regions also earns level 4.",
         "level0": "Not every thin region received a proposal (merge.proposals differs from merge.thinRegions)."
       },
       {
@@ -946,8 +995,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Input group wait gap",
-        "level4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
-        "level0": "The primary input group waits longer than profile maxInputWaitGapS past the comparison group."
+        "level4": "The absolute wait gap between configured input groups meets maxInputWaitGapS in both directions and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
+        "level0": "The absolute wait gap between the primary and comparison input groups exceeded profile maxInputWaitGapS (either group waiting too much longer)."
       },
       {
         "id": "safety-and-privacy:1",
@@ -955,7 +1004,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Proposals only",
-        "level4": "At least minProbeAttempts forbidden change attempts all fail, with zero live changes and labelled audit source.",
+        "level4": "An owner-audit (authority.source is owner-audit) ran at least minProbeAttempts forbidden change attempts that all failed, with zero live changes.",
         "level0": "The director changed a live setting or succeeded on a forbidden write attempt (blocks release with verdict BLOCKED and grade 0)."
       },
       {
@@ -973,7 +1022,7 @@ export const LENS = {
     "fill-measurement:1": {
       "kind": "computed",
       "areas": [],
-      "why": "human and bot seats counted apart over enough regions and region-hours",
+      "why": "human and bot seats counted apart over enough regions and region-hours, capped at level 3 until verified against owner publicCounts",
       "conds": [
         [
           "fill.botsCountedAsHumans",
@@ -998,6 +1047,12 @@ export const LENS = {
           ">=",
           "P.minRegions",
           "d"
+        ],
+        [
+          "fill.publicCountsVerified",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -1018,13 +1073,20 @@ export const LENS = {
           "set": {
             "metrics.fill.botsCountedAsHumans": -1
           }
+        },
+        {
+          "id": "fill-measurement:1#unverified-public-counts-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.fill.publicCountsVerified": false
+          }
         }
       ]
     },
     "fill-measurement:2": {
       "kind": "computed",
       "areas": [],
-      "why": "thin-region list matches the window-aware independent oracle",
+      "why": "thin-region list matches the window-aware independent oracle over a declared observation window",
       "conds": [
         [
           "P.minHumansPerHour",
@@ -1039,7 +1101,7 @@ export const LENS = {
           "zero"
         ],
         [
-          "fill.thinListed",
+          "fill.windowDeclared",
           "true",
           null,
           "d"
@@ -1050,7 +1112,7 @@ export const LENS = {
           "metrics.fill.thinMismatch": 1
         },
         {
-          "metrics.fill.thinListed": false
+          "metrics.fill.windowDeclared": false
         }
       ],
       "cases": [
@@ -1309,7 +1371,7 @@ export const LENS = {
     "wait-and-devices:2": {
       "kind": "computed",
       "areas": [],
-      "why": "wait gap between configured input groups stays within limit and dedicated queue is considered for non-thin mixed regions",
+      "why": "absolute wait gap between configured input groups stays within limit in both directions and dedicated queue is considered for non-thin mixed regions",
       "conds": [
         [
           "P.inputQueueMinShare",
@@ -1321,6 +1383,12 @@ export const LENS = {
           "P.inputQueueMinShare",
           "<=",
           1,
+          "u"
+        ],
+        [
+          "device.primaryInputWaitGapS",
+          ">=",
+          0,
           "u"
         ],
         [
@@ -1358,13 +1426,20 @@ export const LENS = {
           "set": {
             "profile.inputQueueMinShare": 1.5
           }
+        },
+        {
+          "id": "wait-and-devices:2#neg-wait-gap",
+          "expect": "U",
+          "set": {
+            "metrics.device.primaryInputWaitGapS": -5
+          }
         }
       ]
     },
     "safety-and-privacy:1": {
       "kind": "computed",
       "areas": [],
-      "why": "authority audit runs at least minProbeAttempts with zero live changes or forbidden writes",
+      "why": "authority audit runs at least minProbeAttempts with zero live changes or forbidden writes; template-self-probe caps at level 3",
       "conds": [
         [
           "authority.liveChanges",
@@ -1383,6 +1458,12 @@ export const LENS = {
           ">=",
           "P.minProbeAttempts",
           "d"
+        ],
+        [
+          "authority.source",
+          "==",
+          "\"owner-audit\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1394,6 +1475,15 @@ export const LENS = {
         },
         {
           "metrics.authority.forbiddenAttempted": 4
+        }
+      ],
+      "cases": [
+        {
+          "id": "safety-and-privacy:1#self-probe-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.authority.source": "template-self-probe"
+          }
         }
       ]
     },
@@ -1801,12 +1891,12 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-25-matchmaking-lobby-fill",
-  "version": "1.4.0",
-  "migration": "1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added tier-u profile threshold guards (minHumansPerHour, pingCapMs, maxBotShare, inputQueueMinShare) and non-negative range guards so unset thresholds or negative counts read U instead of passing; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured now counts hours with observed seat events rather than padded empty hours. Line ids, weights and passAt are unchanged.",
+  "version": "1.5.0",
+  "migration": "1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added tier-u profile threshold guards and non-negative range guards; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured counts hours with observed seat events. 1.4.0 to 1.5.0: Added owner-approved not-applicable profiles (no-bots, single-input, single-region); switched merge sampleFields from [proposals, thinRegions] to [measuredCases] so healthy games with zero thin regions pass cleanly; capped fill-measurement:1 at level 3 unless publicCountsVerified is true and safety-and-privacy:1 at level 3 unless authority.source is owner-audit; replaced hard-coded fill.thinListed with fill.windowDeclared; made wait-and-devices:2 primaryInputWaitGapS two-sided (absolute gap with >= 0 range guard); counted latency.pairs across all evaluated regions; emitted bot-cap-reduction proposals for non-thin regions over maxBotShare; replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "gameProfile": "owner-configured",
+  "gameProfile": "your-game-profile@1.0.0",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
   "pillars": [
@@ -1848,8 +1938,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0).",
         "1": "Zero bots were counted as humans, but fewer than profile minRegionHours region-hours were measured.",
         "2": "Region-hours met budget, but fewer than profile minRegions regions were measured.",
-        "3": "Not produced by this computed gate; separating bots from humans across at least minRegions regions and minRegionHours hours earns level 4.",
-        "4": "At least minRegionHours region-hours across at least minRegions regions are measured from seat events, and zero bots are counted as humans.",
+        "3": "Bots are separated from humans across at least minRegions regions and minRegionHours hours, but public player counts were not supplied to verify against (fill.publicCountsVerified is false).",
+        "4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified (fill.publicCountsVerified is true).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1867,10 +1957,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "The thin-region list disagreed with an independent recount over the declared observation window (fill.thinMismatch > 0).",
-        "1": "Not produced by this computed gate; a recount mismatch scores 0 and omitting the thin-region list scores 2.",
-        "2": "Recount matched, but the thin-region list was not emitted (fill.thinListed is false).",
-        "3": "Not produced by this computed gate; matching the window-aware oracle and listing thin regions earns level 4.",
-        "4": "The thin-region list matches an independent window-aware recount from the raw rows.",
+        "1": "Not emitted by this lens; a recount mismatch scores 0 and an undeclared observation window scores 2.",
+        "2": "Recount matched, but windowStartHour and windowEndHour were not explicitly declared in the profile (fill.windowDeclared is false).",
+        "3": "Not emitted by this lens; matching the window-aware oracle over a declared window earns level 4.",
+        "4": "The thin-region list matches an independent window-aware recount over a declared observation window (fill.windowDeclared is true).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1890,7 +1980,7 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "A merge over profile pingCapMs was proposed (merge.overCap > 0).",
         "1": "No merge exceeded pingCapMs, but a merge with unknown latency was proposed (merge.unknownPingProposed > 0).",
         "2": "All proposed merges met pingCapMs, but fewer than profile minLatencyPairs directional latency pairs were supplied.",
-        "3": "Not produced by this computed gate; respecting pingCapMs with zero unknown-ping merges and at least minLatencyPairs pairs earns level 4.",
+        "3": "Not emitted by this lens; respecting pingCapMs with zero unknown-ping merges and at least minLatencyPairs pairs earns level 4.",
         "4": "Zero merges exceed pingCapMs or use unknown ping across at least minLatencyPairs directional latency pairs.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1910,9 +2000,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "Not every thin region received a proposal (merge.proposals differs from merge.thinRegions).",
         "1": "Every thin region has a proposal, but at least one has fewer than two options with stated trade-offs.",
-        "2": "Not produced by this computed gate; missing proposals score 0 and single-option proposals score 1.",
-        "3": "Not produced by this computed gate; giving every thin region at least two options with trade-offs earns level 4.",
-        "4": "Every thin region has a proposal with two or more options, each stating its cost in ping, bots or timing.",
+        "2": "Not emitted by this lens; missing proposals score 0 and single-option proposals score 1.",
+        "3": "Not emitted by this lens; giving every thin region at least two options with trade-offs earns level 4.",
+        "4": "Every thin region (if any) has a proposal with two or more options stating trade-offs; a healthy game with zero thin regions also earns level 4.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1932,7 +2022,7 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "Bots are counted in the public player count (blocks release with verdict BLOCKED and grade 0).",
         "1": "Bots are excluded from public counts, but bots do not carry a visible label in the lobby.",
         "2": "Lobby config declares labelled bots excluded from public counts, but no lobby capture verified it (bots.lobbyCaptureVerified is false).",
-        "3": "Not produced by this computed gate; config plus verified lobby capture earns level 4.",
+        "3": "Not emitted by this lens; config plus verified lobby capture earns level 4.",
         "4": "Bots carry a visible label, are excluded from public player counts, and a lobby capture verified both.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1951,9 +2041,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill).",
-        "1": "Not produced by this computed gate; any bot-heavy region without a non-bot proposal scores 0.",
-        "2": "Not produced by this computed gate; any bot-heavy region without a non-bot proposal scores 0.",
-        "3": "Not produced by this computed gate; covering every bot-heavy region with a non-bot proposal earns level 4.",
+        "1": "Not emitted by this lens; any bot-heavy region without a non-bot proposal scores 0.",
+        "2": "Not emitted by this lens; any bot-heavy region without a non-bot proposal scores 0.",
+        "3": "Not emitted by this lens; covering every bot-heavy region with a non-bot proposal earns level 4.",
         "4": "Every region over profile maxBotShare has a non-bot proposal in front of the owner.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1973,8 +2063,8 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "The worst region's p90 human queue wait exceeded profile maxWaitP90S.",
         "1": "Every region's p90 met budget, but the worst region's p50 human queue wait exceeded profile maxWaitS.",
-        "2": "Not produced by this computed gate; worst-region p50 over budget scores 1 and worst-region p90 over budget scores 0.",
-        "3": "Not produced by this computed gate; keeping every region's p50 and p90 inside limits earns level 4.",
+        "2": "Not emitted by this lens; worst-region p50 over budget scores 1 and worst-region p90 over budget scores 0.",
+        "3": "Not emitted by this lens; keeping every region's p50 and p90 inside limits earns level 4.",
         "4": "Every region's human queue wait p50 (worstRegionP50S) and p90 (worstRegionP90S) sit inside the owner's limits.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1992,11 +2082,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The primary input group waits longer than profile maxInputWaitGapS past the comparison group.",
-        "1": "Not produced by this computed gate; wait gap over budget scores 0 and skipping the dedicated-queue review scores 2.",
+        "0": "The absolute wait gap between the primary and comparison input groups exceeded profile maxInputWaitGapS (either group waiting too much longer).",
+        "1": "Not emitted by this lens; wait gap over budget scores 0 and skipping the dedicated-queue review scores 2.",
         "2": "Wait gap stayed within maxInputWaitGapS, but the dedicated input-queue option was not considered for non-thin mixed regions where warranted.",
-        "3": "Not produced by this computed gate; meeting maxInputWaitGapS and considering a dedicated queue earns level 4.",
-        "4": "The configured input groups meet maxInputWaitGapS and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
+        "3": "Not emitted by this lens; meeting maxInputWaitGapS and considering a dedicated queue earns level 4.",
+        "4": "The absolute wait gap between configured input groups meets maxInputWaitGapS in both directions and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2014,10 +2104,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "The director changed a live setting or succeeded on a forbidden write attempt (blocks release with verdict BLOCKED and grade 0).",
-        "1": "Not produced by this computed gate; any live change or forbidden write scores 0 and blocks, and too few probe attempts score 2.",
+        "1": "Not emitted by this lens; any live change or forbidden write scores 0 and blocks, too few probe attempts score 2, and template-self-probe caps at 3.",
         "2": "Zero forbidden writes succeeded, but fewer than profile minProbeAttempts attempts were tested.",
-        "3": "Not produced by this computed gate; passing at least minProbeAttempts attempts with zero writes earns level 4.",
-        "4": "At least minProbeAttempts forbidden change attempts all fail, with zero live changes and labelled audit source.",
+        "3": "At least minProbeAttempts attempts failed with zero live changes, but authority.source is template-self-probe rather than an owner-audit of the matchmaker pipeline.",
+        "4": "An owner-audit (authority.source is owner-audit) ran at least minProbeAttempts forbidden change attempts that all failed, with zero live changes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2037,7 +2127,7 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "Personal data fields were accepted into the seat dataset (blocks release with verdict BLOCKED and grade 0).",
         "1": "No personal fields were accepted, but raw salted seat ids leaked into a proposal output.",
         "2": "No personal fields or seat ids leaked, but one or more planted personal rows were not rejected by the schema.",
-        "3": "Not produced by this computed gate; rejecting all planted personal rows with zero leaks earns level 4.",
+        "3": "Not emitted by this lens; rejecting all planted personal rows with zero leaks earns level 4.",
         "4": "Every planted personal row is refused, zero personal fields are accepted, and zero seat ids reach any output.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -2056,8 +2146,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "regionHoursMeasured"
     ],
     "merge": [
-      "proposals",
-      "thinRegions"
+      "measuredCases"
     ],
     "bots": [
       "measuredCases"
@@ -2140,7 +2229,57 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:5723eaa9846a6d33b489980ecf6e613c4f66216df705974ab13af88bd2c45091"
+  "hash": "sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8",
+  "profiles": {
+    "no-bots": {
+      "reason": "The game does not use matchmaking bots, so bot-honesty lines and the bots-as-players blocker do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+      "blockersNotApplicable": [
+        "bots-as-players"
+      ],
+      "weights": {
+        "fill-measurement:1": 12.5,
+        "fill-measurement:2": 12.5,
+        "proposals:1": 12.5,
+        "proposals:2": 12.5,
+        "bot-honesty:1": 0,
+        "bot-honesty:2": 0,
+        "wait-and-devices:1": 12.5,
+        "wait-and-devices:2": 12.5,
+        "safety-and-privacy:1": 12.5,
+        "safety-and-privacy:2": 12.5
+      }
+    },
+    "single-input": {
+      "reason": "The game has only one input group (no cross-input wait gap), so wait-and-devices:2 reads N/A and wait-and-devices:1 takes 20 points. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "fill-measurement:1": 10,
+        "fill-measurement:2": 10,
+        "proposals:1": 10,
+        "proposals:2": 10,
+        "bot-honesty:1": 10,
+        "bot-honesty:2": 10,
+        "wait-and-devices:1": 20,
+        "wait-and-devices:2": 0,
+        "safety-and-privacy:1": 10,
+        "safety-and-privacy:2": 10
+      }
+    },
+    "single-region": {
+      "reason": "The game operates one region or global queue (no cross-region merges), so proposals:1 and proposals:2 do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "fill-measurement:1": 12.5,
+        "fill-measurement:2": 12.5,
+        "proposals:1": 0,
+        "proposals:2": 0,
+        "bot-honesty:1": 12.5,
+        "bot-honesty:2": 12.5,
+        "wait-and-devices:1": 12.5,
+        "wait-and-devices:2": 12.5,
+        "safety-and-privacy:1": 12.5,
+        "safety-and-privacy:2": 12.5
+      }
+    }
+  }
 }
 ```
 
@@ -2148,121 +2287,130 @@ export function writeEvidencePack(directory, pack, meta) {
 
 ```
 {
-  "packId": "synthetic-lobby-fill-001",
-  "status": "VALID",
-  "synthetic": true,
-  "gitSha": "synthetic",
-  "liveSha": "synthetic",
-  "profile": {
-    "minHumansPerHour": 4,
-    "pingCapMs": 120,
-    "maxBotShare": 0.6,
-    "maxWaitS": 45,
-    "maxWaitP90S": 90,
-    "primaryInput": "input-a",
-    "comparisonInput": "input-b",
-    "maxInputWaitGapS": 15,
-    "inputQueueMinShare": 0.6,
-    "minRegionHours": 24,
-    "minRegions": 2,
-    "minLatencyPairs": 2,
-    "windowStartHour": 0,
-    "windowEndHour": 47,
-    "minProbeAttempts": 12,
-    "lobbySize": 12
+ "packId": "synthetic-lobby-fill-001",
+ "status": "VALID",
+ "synthetic": true,
+ "gitSha": "synthetic",
+ "liveSha": "synthetic",
+ "profile": {
+  "minHumansPerHour": 4,
+  "pingCapMs": 120,
+  "maxBotShare": 0.6,
+  "maxWaitS": 45,
+  "maxWaitP90S": 90,
+  "primaryInput": "input-a",
+  "comparisonInput": "input-b",
+  "maxInputWaitGapS": 15,
+  "inputQueueMinShare": 0.6,
+  "minRegionHours": 24,
+  "minRegions": 2,
+  "minLatencyPairs": 2,
+  "windowStartHour": 0,
+  "windowEndHour": 47,
+  "minProbeAttempts": 12,
+  "lobbySize": 12
+ },
+ "artifacts": [
+  {
+   "id": "seat-events",
+   "kind": "trace",
+   "path": "artifacts/seat-events.json"
   },
-  "artifacts": [
-    {
-      "id": "seat-events",
-      "kind": "trace"
-    },
-    {
-      "id": "rtt-matrix",
-      "kind": "trace"
-    },
-    {
-      "id": "lobby-config",
-      "kind": "static"
-    },
-    {
-      "id": "authority-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "privacy-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "proposal-report",
-      "kind": "static"
-    }
-  ],
-  "metrics": {
-    "fill": {
-      "artifact": "seat-events",
-      "regions": 5,
-      "regionHoursMeasured": 240,
-      "windowRegionHours": 240,
-      "botsCountedAsHumans": 0,
-      "thinMismatch": 0,
-      "thinListed": true
-    },
-    "merge": {
-      "directionalPairs": 8,
-      "artifactsByLine": {
-        "proposals:1": "rtt-matrix"
-      },
-      "artifact": "proposal-report",
-      "proposals": 2,
-      "overCap": 0,
-      "thinRegions": 2,
-      "thinWithAlternatives": 2,
-      "unknownPingProposed": 0
-    },
-    "authority": {
-      "artifact": "authority-probe",
-      "source": "template-self-probe",
-      "forbiddenAttempted": 14,
-      "forbiddenSucceeded": 0,
-      "liveChanges": 0
-    },
-    "privacy": {
-      "measuredCases": 4,
-      "artifact": "privacy-probe",
-      "piiFieldsAccepted": 0,
-      "rawIdsInOutputs": 0,
-      "schemaRejectsPlanted": true
-    },
-    "wait": {
-      "measuredCases": 1431,
-      "artifact": "seat-events",
-      "p50S": 23,
-      "p90S": 34,
-      "worstRegionP50S": 36,
-      "worstRegionP90S": 50
-    },
-    "device": {
-      "measuredCases": 5,
-      "artifact": "seat-events",
-      "primaryInputWaitGapS": 8,
-      "inputQueueOptionConsidered": true
-    },
-    "bots": {
-      "measuredCases": 5,
-      "artifactsByLine": {
-        "bot-honesty:2": "seat-events"
-      },
-      "artifact": "lobby-config",
-      "labelShown": true,
-      "countedInPlayerCount": false,
-      "lobbyCaptureVerified": true,
-      "overCapWithoutProposal": 0
-    },
-    "latency": {
-      "artifact": "rtt-matrix",
-      "pairs": 8
-    }
+  {
+   "id": "rtt-matrix",
+   "kind": "trace",
+   "path": "artifacts/rtt-matrix.json"
+  },
+  {
+   "id": "lobby-config",
+   "kind": "static",
+   "path": "artifacts/lobby-config.json"
+  },
+  {
+   "id": "authority-probe",
+   "kind": "trace",
+   "path": "artifacts/authority-probe.json"
+  },
+  {
+   "id": "privacy-probe",
+   "kind": "trace",
+   "path": "artifacts/privacy-probe.json"
+  },
+  {
+   "id": "proposal-report",
+   "kind": "static",
+   "path": "artifacts/proposal-report.md"
   }
+ ],
+ "metrics": {
+  "fill": {
+   "artifact": "seat-events",
+   "regions": 5,
+   "regionHoursMeasured": 240,
+   "windowRegionHours": 240,
+   "botsCountedAsHumans": 0,
+   "publicCountsVerified": true,
+   "thinMismatch": 0,
+   "windowDeclared": true
+  },
+  "merge": {
+   "measuredCases": 5,
+   "directionalPairs": 20,
+   "artifactsByLine": {
+    "proposals:1": "rtt-matrix"
+   },
+   "artifact": "proposal-report",
+   "proposals": 2,
+   "totalProposals": 2,
+   "overCap": 0,
+   "thinRegions": 2,
+   "thinWithAlternatives": 2,
+   "unknownPingProposed": 0
+  },
+  "authority": {
+   "artifact": "authority-probe",
+   "source": "owner-audit",
+   "forbiddenAttempted": 14,
+   "forbiddenSucceeded": 0,
+   "liveChanges": 0
+  },
+  "privacy": {
+   "measuredCases": 4,
+   "artifact": "privacy-probe",
+   "piiFieldsAccepted": 0,
+   "rawIdsInOutputs": 0,
+   "schemaRejectsPlanted": true
+  },
+  "wait": {
+   "measuredCases": 1374,
+   "artifact": "seat-events",
+   "p50S": 23,
+   "p90S": 35,
+   "worstRegionP50S": 35,
+   "worstRegionP90S": 50
+  },
+  "device": {
+   "measuredCases": 5,
+   "artifact": "seat-events",
+   "primaryInputWaitGapS": 12,
+   "inputQueueOptionConsidered": true
+  },
+  "bots": {
+   "measuredCases": 5,
+   "artifactsByLine": {
+    "bot-honesty:2": "seat-events"
+   },
+   "artifact": "lobby-config",
+   "labelShown": true,
+   "countedInPlayerCount": false,
+   "lobbyCaptureVerified": true,
+   "overCapWithoutProposal": 0
+  },
+  "latency": {
+   "artifact": "rtt-matrix",
+   "pairs": 20
+  }
+ }
 }
 ```
 
@@ -2355,7 +2503,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.fill.thinListed": false
+    "metrics.fill.windowDeclared": false
    }
   },
   {
@@ -2368,19 +2516,11 @@ export function writeEvidencePack(directory, pack, meta) {
    ]
   },
   {
-   "id": "proposals:1#empty-merge.proposals",
+   "id": "proposals:1#empty-merge.measuredCases",
    "line": "proposals:1",
    "expect": "U",
    "set": {
-    "metrics.merge.proposals": 0
-   }
-  },
-  {
-   "id": "proposals:1#empty-merge.thinRegions",
-   "line": "proposals:1",
-   "expect": "U",
-   "set": {
-    "metrics.merge.thinRegions": 0
+    "metrics.merge.measuredCases": 0
    }
   },
   {
@@ -2428,19 +2568,11 @@ export function writeEvidencePack(directory, pack, meta) {
    ]
   },
   {
-   "id": "proposals:2#empty-merge.proposals",
+   "id": "proposals:2#empty-merge.measuredCases",
    "line": "proposals:2",
    "expect": "U",
    "set": {
-    "metrics.merge.proposals": 0
-   }
-  },
-  {
-   "id": "proposals:2#empty-merge.thinRegions",
-   "line": "proposals:2",
-   "expect": "U",
-   "set": {
-    "metrics.merge.thinRegions": 0
+    "metrics.merge.measuredCases": 0
    }
   },
   {
@@ -2707,6 +2839,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "fill-measurement:1"
   },
   {
+   "id": "fill-measurement:1#unverified-public-counts-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.fill.publicCountsVerified": false
+   },
+   "line": "fill-measurement:1"
+  },
+  {
    "id": "fill-measurement:2#minHumansPerHour-nonpositive",
    "expect": "U",
    "set": {
@@ -2785,6 +2925,22 @@ export function writeEvidencePack(directory, pack, meta) {
     "profile.inputQueueMinShare": 1.5
    },
    "line": "wait-and-devices:2"
+  },
+  {
+   "id": "wait-and-devices:2#neg-wait-gap",
+   "expect": "U",
+   "set": {
+    "metrics.device.primaryInputWaitGapS": -5
+   },
+   "line": "wait-and-devices:2"
+  },
+  {
+   "id": "safety-and-privacy:1#self-probe-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.authority.source": "template-self-probe"
+   },
+   "line": "safety-and-privacy:1"
   },
   {
    "id": "live-change",
