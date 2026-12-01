@@ -5,7 +5,7 @@
   "slug": "10-trailer-director",
   "name": "Stream-to-Devlog & Trailer Cut Director",
   "shortName": "Trailer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.",
   "stage": "Ship, Live",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-10-trailer-cut-director",
-    "version": "1.4.0",
-    "hash": "sha256:0e4d60954b0f8d8e2858cb8c749bfd44542fd27b52eb31c060169b047d94626e"
+    "version": "1.5.0",
+    "hash": "sha256:cc481c81a02c2122af77deb4e85601ce47da3bbf2f1aff5615c5ab045e876598"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

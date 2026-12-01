@@ -4,7 +4,7 @@ description: "Check that aim assist, ledge grabs, snap-to-tile and other input h
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -23,7 +23,7 @@ Write each assist or window into the game profile notes with its trigger, its li
 | Genre | Assist or forgiveness to check | "Landed as intended" means |
 |---|---|---|
 | 2D platformer | Coyote time, jump buffer, ledge grab | The jump or grab happens inside the window and never outside it |
-| 3D arena game | Aim assist on pad and touch | The attack lands on the intended target, with the same assist strength on each control |
+| 3D arena game | Aim assist on pad and touch | The attack lands on the intended target, with comparable hit outcomes across controls even when raw assist strength differs per device |
 | Mobile puzzle game | A drag that snaps to a tile | The piece lands on the tile the player touched, never a neighbour |
 | Racing game | Steering or braking assist | The car follows the line the player steered, at the assist level the setting promises |
 | Turn-based strategy | Cursor snapping to units or tiles | The selected unit or tile is the one under the cursor or finger |
@@ -37,7 +37,7 @@ If your game has height differences, test targets above, below and next to an ob
 
 ## 3. Record the evidence
 
-- **Directional aiming, selection or steering** (shooting, throwing, a golf or pool shot, a slingshot puzzle): record one p95 aim error in degrees per control in `targeting.errorDegP95` (p95 is the value 95 percent of samples stay under), whether the assist is written down for players in `targeting.assistDocumented`, the assisted device names in `targeting.assistDevices` (covering `profile.assistedDevices`), and the measured assist strength for each assisted device in `targeting.assistStrengths`. The engine checks that the spread (`max - min`) across `targeting.assistStrengths` stays within `profile.assistParityTolerance`. This works for any combination of assisted controls (for example touch and gamepad, mouse and gamepad, or a single assisted device). These feed `control-intent:2`.
+- **Directional aiming, selection or steering** (shooting, throwing, a golf or pool shot, a slingshot puzzle): record one p95 aim error in degrees per control in `targeting.errorDegP95` (p95 is the value 95 percent of samples stay under), whether the assist rules and per-device tuning are written down for players in `targeting.assistDocumented`, the assisted device names in `targeting.assistDevices` (covering `profile.assistedDevices`), and the measured target-acquisition or hit rate (0 to 1) for each assisted device in `targeting.assistHitRates` (one entry per device in `profile.assistedDevices`). Keep raw per-device assist strength values as documentation (for example in `targeting.assistStrengthNotes`), because touch and gamepad normally use different assist strengths to equalise real player outcomes. The engine checks that the outcome spread (`max - min`) across `targeting.assistHitRates` stays within `profile.assistParityTolerance`. These feed `control-intent:2`.
 - **No aimed, selected or steered input:** the owner can approve the `no-aiming` profile before scoring (`"rubricProfile": ["no-aiming"]` in the game profile). `control-intent:2` then reads N/A, not U and not a defect, `control-intent:1` takes the pillar's 20 points, and the `targeting` group can be left out. Without that approval, leave `targeting` out and the line stays U. Never fill it with made-up values.
 - **Jump buffers and held input** feed `response:2`; see `game-feel-audit`.
 - Window and snapping results that have no metric field go in the report as notes and local ticket drafts, never as invented metric values.

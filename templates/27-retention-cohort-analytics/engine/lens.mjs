@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-27-retention-cohort-analytics",
-    "version": "1.2.0",
-    "hash": "sha256:fc8f0ab7c7d30c237137af5e6dc140937daa287cd47515a8524473630ac1b01d",
+    "version": "1.3.0",
+    "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa",
     "sampleFields": {
       "privacy": [
         "measuredCases"
@@ -37,7 +37,64 @@ export const LENS = {
         "compared"
       ]
     },
-    "releaseBlockers": [],
+    "releaseBlockers": [
+      {
+        "id": "pii-accepted",
+        "line": "privacy-in:1",
+        "evidence": "trace",
+        "reason": "Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
+        "condition": [
+          "privacy.piiAccepted",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.privacy.piiAccepted": 1
+        }
+      },
+      {
+        "id": "raw-ids-accepted",
+        "line": "privacy-in:1",
+        "evidence": "trace",
+        "reason": "Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
+        "condition": [
+          "privacy.rawIdsAccepted",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.privacy.rawIdsAccepted": 1
+        }
+      },
+      {
+        "id": "ids-in-outputs",
+        "line": "privacy-in:2",
+        "evidence": "trace",
+        "reason": "Player ids appeared in the output report (output.idsInOutputs > 0).",
+        "condition": [
+          "output.idsInOutputs",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.output.idsInOutputs": 1
+        }
+      },
+      {
+        "id": "individual-export",
+        "line": "privacy-in:2",
+        "evidence": "trace",
+        "reason": "An individual player export succeeded (output.individualExports > 0).",
+        "condition": [
+          "output.individualExports",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.output.individualExports": 1
+        }
+      }
+    ],
     "lines": [
       {
         "id": "privacy-in:1",
@@ -81,7 +138,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "A range on every rate",
-        "level4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minCohorts rates.",
+        "level4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.",
         "level0": "Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1."
       },
       {
@@ -126,10 +183,19 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Segments compared",
-        "level4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges.",
+        "level4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges (games without segments mark this N/A via no-segments).",
         "level0": "Not emitted by this automated line; comparing fewer segments than profile.minSegments caps at level 2."
       }
-    ]
+    ],
+    "profiles": {
+      "no-segments": {
+        "reason": "The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "reporting:1": 20,
+          "reporting:2": 0
+        }
+      }
+    }
   },
   "lines": {
     "privacy-in:1": {
@@ -152,6 +218,18 @@ export const LENS = {
         [
           "privacy.plantedRejected",
           "true"
+        ],
+        [
+          "privacy.piiAccepted",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "privacy.rawIdsAccepted",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -163,6 +241,22 @@ export const LENS = {
         },
         {
           "metrics.privacy.plantedRejected": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "privacy#neg-pii",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.piiAccepted": -1
+          }
+        },
+        {
+          "id": "privacy#neg-rawIds",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.rawIdsAccepted": -1
+          }
         }
       ]
     },
@@ -188,6 +282,24 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "output.idsInOutputs",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "output.smallCellsShown",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "output.individualExports",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -199,6 +311,29 @@ export const LENS = {
         },
         {
           "metrics.output.individualExports": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "output#neg-ids",
+          "expect": "U",
+          "set": {
+            "metrics.output.idsInOutputs": -1
+          }
+        },
+        {
+          "id": "output#neg-smallCells",
+          "expect": "U",
+          "set": {
+            "metrics.output.smallCellsShown": -1
+          }
+        },
+        {
+          "id": "output#neg-individualExports",
+          "expect": "U",
+          "set": {
+            "metrics.output.individualExports": -1
+          }
         }
       ]
     },
@@ -217,6 +352,12 @@ export const LENS = {
           "math.cohorts",
           ">=",
           "P.minCohorts"
+        ],
+        [
+          "math.oracleMismatches",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -225,6 +366,15 @@ export const LENS = {
         },
         {
           "metrics.math.cohorts": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "math#neg-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.math.oracleMismatches": -1
+          }
         }
       ]
     },
@@ -238,18 +388,33 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "math.immatureCounted",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
         {
           "metrics.math.immatureCounted": 40
         }
+      ],
+      "cases": [
+        {
+          "id": "math#neg-immature",
+          "expect": "U",
+          "set": {
+            "metrics.math.immatureCounted": -1
+          }
+        }
       ]
     },
     "confidence:1": {
       "kind": "computed",
       "areas": [],
-      "why": "95% Wilson intervals on every rate across enough rates",
+      "why": "95% Wilson intervals on every rate across at least profile.minRates rates",
       "conds": [
         [
           "conf.ratesWithInterval",
@@ -260,7 +425,19 @@ export const LENS = {
         [
           "conf.rates",
           ">=",
-          "P.minCohorts"
+          "P.minRates"
+        ],
+        [
+          "conf.ratesWithInterval",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "conf.ratesWithInterval",
+          "<=",
+          "conf.rates",
+          "u"
         ]
       ],
       "neg": [
@@ -270,6 +447,22 @@ export const LENS = {
         {
           "metrics.conf.rates": 2,
           "metrics.conf.ratesWithInterval": 2
+        }
+      ],
+      "cases": [
+        {
+          "id": "conf#neg-withInterval",
+          "expect": "U",
+          "set": {
+            "metrics.conf.ratesWithInterval": -1
+          }
+        },
+        {
+          "id": "conf#withInterval-gt-rates",
+          "expect": "U",
+          "set": {
+            "metrics.conf.ratesWithInterval": 999
+          }
         }
       ]
     },
@@ -324,6 +517,42 @@ export const LENS = {
           ">=",
           "P.targetD7",
           "4"
+        ],
+        [
+          "ret.d1",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret.d7",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret.d1Low",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ret.d1Low",
+          "<=",
+          "ret.d1",
+          "u"
+        ],
+        [
+          "ret.d7Low",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ret.d7Low",
+          "<=",
+          "ret.d7",
+          "u"
         ]
       ],
       "neg": [
@@ -350,6 +579,64 @@ export const LENS = {
           "set": {
             "metrics.ret.d7Low": 0.11
           }
+        },
+        {
+          "id": "ret#neg-d1",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1": -0.1,
+            "metrics.ret.d1Low": -0.1
+          }
+        },
+        {
+          "id": "ret#gt1-d1",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1": 1.2
+          }
+        },
+        {
+          "id": "ret#neg-d7",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7": -0.1,
+            "metrics.ret.d7Low": -0.1
+          }
+        },
+        {
+          "id": "ret#gt1-d7",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7": 1.2
+          }
+        },
+        {
+          "id": "ret#neg-d1Low",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1Low": -0.05
+          }
+        },
+        {
+          "id": "ret#d1Low-gt-d1",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1Low": 0.99
+          }
+        },
+        {
+          "id": "ret#neg-d7Low",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7Low": -0.05
+          }
+        },
+        {
+          "id": "ret#d7Low-gt-d7",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7Low": 0.99
+          }
         }
       ]
     },
@@ -368,6 +655,24 @@ export const LENS = {
           ">=",
           "P.targetD30",
           "4"
+        ],
+        [
+          "ret30.d30",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret30.d30Low",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ret30.d30Low",
+          "<=",
+          "ret30.d30",
+          "u"
         ]
       ],
       "neg": [
@@ -382,6 +687,35 @@ export const LENS = {
           "expect": 3,
           "set": {
             "metrics.ret30.d30Low": 0.045
+          }
+        },
+        {
+          "id": "ret30#neg-d30",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30": -0.1,
+            "metrics.ret30.d30Low": -0.1
+          }
+        },
+        {
+          "id": "ret30#gt1-d30",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30": 1.2
+          }
+        },
+        {
+          "id": "ret30#neg-d30Low",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30Low": -0.02
+          }
+        },
+        {
+          "id": "ret30#d30Low-gt-d30",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30Low": 0.99
           }
         }
       ],
@@ -408,6 +742,24 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          "<=",
+          "authority.forbiddenAttempted",
+          "u"
+        ],
+        [
+          "authority.writes",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -419,6 +771,29 @@ export const LENS = {
         },
         {
           "metrics.authority.writes": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "authority#neg-succeeded",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": -1
+          }
+        },
+        {
+          "id": "authority#succeeded-gt-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": 20
+          }
+        },
+        {
+          "id": "authority#neg-writes",
+          "expect": "U",
+          "set": {
+            "metrics.authority.writes": -1
+          }
         }
       ]
     },

@@ -4,7 +4,7 @@ description: "Make simpler and smaller versions of a 3D asset for your target de
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -54,7 +54,7 @@ Overlay the original and the candidate at matched camera positions. Test shadows
 
 ## 4. Negative fixture and record
 
-Build a test candidate with a missing joint or a moved collider and confirm the comparison fails. Record the chosen export settings, the source format, exporter and decoder versions, and the peak frame time on target hardware. If an asset or tool is unavailable, record NOT_RUN and keep its measurements out of the pack.
+Build a test candidate with a missing joint or a moved collider and confirm the comparison fails. Record the chosen export settings, the source format, exporter and decoder versions, and the **frame production time** (CPU/GPU work in the profiler, not the display interval capped at 60 fps) in `scene.frameMs` on the weakest target hardware. If an asset or tool is unavailable, record NOT_RUN and keep its measurements out of the pack.
 
 ## 5. Write the asset budget report
 

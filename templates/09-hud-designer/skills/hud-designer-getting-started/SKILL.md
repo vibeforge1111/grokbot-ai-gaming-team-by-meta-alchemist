@@ -4,9 +4,9 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
-> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
+> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
@@ -20,40 +20,49 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Never stack questions in one message. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set.
+Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Each threshold question below includes a plain suggested starting value that you must confirm or replace; a suggested value is never a default, and any threshold left unset makes its line grade U until you set it.
 
-1. Which game are we reviewing? Tell me its genre, engine and platforms.
-2. Which build should I grade? A build id or commit is enough.
+1. Which game are we reviewing (name, genre, engine and target platforms)?
+2. Which build should I grade? Give a commit (`gitSha`) and a running build id (`liveSha`); if there is no live deployment yet, use the commit for both and add a note saying so (capture and trace lines still need a running local build).
 3. Where will the evidence come from: a CI run, a test harness or a manual capture?
-4. Which screens or moments must always be readable? For example planning, a dialogue, the inventory, the map, the results screen, or a boss fight if your game has one. (`states`)
-5. Which screen sizes and orientations do you support, for example a 1280x720 desktop window, phone portrait and phone landscape? (`viewports`) If the game runs in one orientation and aspect ratio only, we use the `fixed-orientation` profile.
-6. Which non-touch navigation inputs (keyboard, gamepad) do you support, and on which viewports? (`navInputs`, `navViewports`) Does any supported device use touch? If no device uses touch, we use `no-touch`; if every device is touch only with no keyboard or gamepad navigation, we use `touch-only`.
-7. Which HUD actions must every navigation input in `navInputs` reach on `navViewports`, for example select and dismiss? (`hudControls`)
-8. Which size unit and reference height will you measure text and touch targets in (for example `dp`, `pt`, or `px` at a named reference height such as 720p or 1080p)? (`sizeUnit`, `referenceHeightPx`) What is the smallest text size you accept in that unit? (`minTextPx`)
-9. If you support touch, what is the smallest touch target you accept in that same unit (for example 44 pt on iOS or 48 dp on Android)? (`minTouchTargetPx`)
-10. What contrast must text, icons and focus outlines reach? (`minContrast` and a minimum per element in `cases.elementContrast`; `contrastElements` lists the element kinds)
-11. Which two UI palettes should I check for colour blindness, for example your default HUD palette and an alternate or high-contrast theme? The engine simulates protan, deutan and tritan views on each palette separately.
-12. How different must colours within each palette stay under simulated colour blindness? This is measured as CIE76 deltaE, where a bigger number means more different. (`minCvdDeltaE`)
-13. How many milliseconds per frame may the UI use on your weakest device? (`uiBudgetMs`)
-14. How much of the screen may the HUD cover at the busiest moment, in percent? (`maxHudCoverPct`)
-15. Does the game have player-facing text? If none at all, we use `no-text` and `single-language`. If it has text, will it be translated? If one language only, we use `single-language`. If translated, how much longer than your source language should pseudo-localized test text be, for example 1.4 for 40 percent longer? (`pseudoLocExpansion`)
-16. Who reviews the local finding drafts?
+4. Which screens or moments must always be readable, for example planning, dialogue, inventory, map, results or busiest play? (`states`)
+5. Which screen sizes and orientations do you support, for example `desktop-1280`, `phone-portrait` and `phone-landscape`? (`viewports`)
+6. Does the game run in one orientation and aspect ratio only? If yes, approve the `fixed-orientation` profile so `responsive-behaviour:2` reads N/A.
+7. Does any supported device use touch? If no device uses touch, approve `no-touch` (`operability:2` reads N/A).
+8. If devices use touch, is every supported device touch only with no keyboard or gamepad navigation? If yes, approve `touch-only` (`operability:1` reads N/A). Pick at most one of `no-touch` and `touch-only` for a playable game.
+9. If keyboard or gamepad navigation is supported, which non-touch navigation inputs should `operability:1` test, for example `keyboard` and `pad`? (`navInputs`)
+10. On which viewports do those non-touch navigation inputs apply, for example `desktop-1280`? (`navViewports`)
+11. Which HUD actions must every navigation input in `navInputs` reach on `navViewports`, for example `select` and `dismiss`? (`hudControls`)
+12. Does the game have any player-facing text? If none at all, approve `no-text` (`information-priority:2`, `responsive-behaviour:1` and `measured-ui-cost:2` read N/A).
+13. If the game has player-facing text, will it ship in more than one language? If one language only, approve `single-language` (`measured-ui-cost:2` reads N/A).
+14. Which size unit and reference height will you measure text and touch targets in, for example `dp` or `pt` (or `px` at 720p or 1080p)? (`sizeUnit`, `referenceHeightPx`)
+15. If `no-text` is not active, what is the smallest rendered text size you accept in that unit? Suggested starting value to confirm: `14` dp at 720p (or `16` dp for TV/couch play). (`minTextPx`)
+16. If `no-touch` is not active, what is the smallest touch target you accept in that same unit? Suggested starting value to confirm: `44` pt on iOS or `48` dp on Android. (`minTouchTargetPx`)
+17. What minimum WCAG contrast ratio must normal text reach in `contrast.pairs` and text rows of `elementContrast`? Suggested starting value to confirm: `4.5`. (`minContrast`)
+18. What minimum WCAG contrast ratio must non-text UI graphics and focus indicators reach in `elementContrast`? Suggested starting value to confirm: `3.0`. (`contrastElements` and `cases.elementContrast`)
+19. Which two UI palettes should I check for colour blindness, for example your default HUD palette and an alternate or high-contrast theme? The engine simulates protan, deutan and tritan views on each palette separately.
+20. How different must colours within each palette stay under simulated colour blindness (CIE76 deltaE, larger means more separation)? Suggested starting value to confirm: `12`. (`minCvdDeltaE`)
+21. How many milliseconds of UI frame production time per frame (p95) may the HUD use on your weakest supported device? Suggested starting value to confirm: `2` ms for a 60 fps build. (`uiBudgetMs`; never mix fast and slow devices in one `uiCost.uiMs` array)
+22. How much of the screen may the HUD cover at the busiest moment, in percent? Suggested starting value to confirm: `20`. (`maxHudCoverPct`)
+23. In a 2-second timed glance test, what share of fresh reviewers must name your must-read HUD items first? Suggested starting value to confirm: `0.85`. (`minGlancePassRate`)
+24. If `single-language` and `no-text` are not active, what pseudo-localized text expansion factor must layouts survive? Suggested starting value to confirm: `1.4` (40 percent longer). (`pseudoLocExpansion`)
+25. Who reviews the local finding drafts?
 
-Write the answers into the game profile (`pack.profile`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers and its state names (taken from an action game) are synthetic examples, never defaults. The engine compares `minTextPx` and `minTouchTargetPx` as plain numbers in your declared `sizeUnit`. Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-touch", "single-language"]`.
+Write the answers into the game profile (`pack.profile`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers and its state names (taken from an action game) are synthetic examples, never defaults. The engine compares `minTextPx` and `minTouchTargetPx` as plain numbers in your declared `sizeUnit`. Read every profile you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-touch", "single-language"]`.
 
 ### Lines that may not apply to your game
 
-Five lines have an approved profile in `RUBRIC.json`. With the owner's approval, set the profile in `pack.profile.rubricProfile`; that line then reads N/A (not U, not a defect), its partner line takes the pillar's 20 points, and the verdict can reach PASS:
+Five lines have an approved profile in `RUBRIC.json`. With the owner's approval, set the profile in `pack.profile.rubricProfile`; each N/A line reads N/A (not U, not a defect), its partner line takes the pillar's 20 points, and the verdict can reach PASS:
 
-| Profile | Use when the game has | Line that reads N/A | Example |
+| Profile | Use when the game has | Lines that read N/A | Example |
 |---|---|---|---|
 | `no-touch` | No supported device that uses touch | `operability:2` (`touch` can be left out) | A desktop or console game |
 | `touch-only` | Touch on every supported device, with no keyboard or gamepad navigation | `operability:1` (`focus` can be left out) | A phone-only game |
 | `fixed-orientation` | One orientation and aspect ratio only | `responsive-behaviour:2` (`orientation` can be left out) | A game shipped in landscape only |
-| `single-language` | One language at release | `measured-ui-cost:2` (`expansion` can be left out) | A game with no translation planned |
-| `no-text` | No player-facing text at all | `information-priority:2` (`strings` can be left out) | An icon-only or wordless game |
+| `single-language` | One language at release | `measured-ui-cost:2` (`expansion` can be left out; UI frame cost takes 20 points) | A game with no translation planned |
+| `no-text` | No player-facing text at all | `information-priority:2`, `responsive-behaviour:1`, `measured-ui-cost:2` (`strings`, `text` and `expansion` can be left out) | An icon-only or wordless game |
 
-Pick at most one of `no-touch` and `touch-only`. When more locales enter scope, drop `single-language` and test text expansion.
+For a playable game, pick at most one of `no-touch` and `touch-only`. Note that the shared engine accepts combining both (it treats the whole Operability pillar as N/A and redistributes its 20 points across the remaining pillars), so confirm with the owner before scoring that both were not selected by mistake. When more locales enter scope, drop `single-language` and test text expansion.
 
 If you do not ship on phones, put your smallest supported screen (a handheld or the smallest window) in `text.minPxSmallViewport` and name that screen in the profile notes. The line id `readable-combat-states` covers readable game states in any genre.
 
@@ -87,10 +96,10 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 ## 5. Skills in this template
 
-- `live-hud-updates-and-cost`: Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on each target device, in any engine.
+- `live-hud-updates-and-cost`: Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on your weakest supported device, in any engine.
 - `event-cues-and-recaps`: Show players what just happened and where: a direction cue for an off-screen event, or a short recap after a fail, a turn or a choice. Combat cues such as hit direction are one optional case.
-- `wcag-luminance-and-ui-frame-gate`: Measure text and icon contrast (the WCAG contrast ratio), colour-blind palette separation, touch target bounds and UI frame cost from real gameplay captures.
-- `localization-and-layout-check`: Audit the player-facing string inventory, run pseudo-localized text expansion, and measure rendered text sizes, orientations and safe areas across every supported screen.
+- `wcag-luminance-and-ui-frame-gate`: Measure text and icon contrast (the WCAG contrast ratio), colour-blind palette separation, touch target bounds and UI frame production cost from real gameplay captures.
+- `localization-and-layout-check`: Audit the player-facing string inventory, pseudo-localized text expansion, rendered text sizes, orientations, safe areas and keyboard or gamepad focus (`actionBounds`) across supported screens.
 - `first-30s-onboarding-and-friction-killer`: Observe a new player's first task, run a timed HUD glance test and list first-session friction where discovery, controls or feedback interrupt progress.
 - `hud-designer-lens-engine`: the engine source and how to run it.
 
@@ -131,7 +140,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

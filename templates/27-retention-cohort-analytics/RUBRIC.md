@@ -1,13 +1,17 @@
-# Retention and Cohort Analytics: rubric gbf-27-retention-cohort-analytics v1.2.0
+# Retention and Cohort Analytics: rubric gbf-27-retention-cohort-analytics v1.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.1.0 to 1.2.0: removes output.dashes from reporting:1 so the authority line grades only authority checks; adds 95% Wilson lower-bound checks (ret.d1Low, ret.d7Low, ret30.d30Low) to retention:1 and retention:2 so point estimates whose range straddles a target score level 3 and lower bounds meeting targets score level 4; replaces generic level 1 to 3 anchors with per-line anchors; adds an Evidence populations policy note.
+1.2.0 to 1.3.0: adds privacy release blockers (pii-accepted, raw-ids-accepted, ids-in-outputs, individual-export) so any leaked id, individual export or accepted personal row returns BLOCKED with grade 0; adds the no-segments profile for single-platform games without segment codes; changes confidence:1 to compare conf.rates against profile.minRates instead of profile.minCohorts; adds tier-u range guards across numeric lines.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:fc8f0ab7c7d30c237137af5e6dc140937daa287cd47515a8524473630ac1b01d`.
+- Game profile: owner-configured. Hash: `sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
-- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
+- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured privacy release blocker blocks release with grade 0.
+
+## Approved profiles
+
+- **no-segments**: The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring. Weights: reporting:1 = 20, reporting:2 = 0.
 
 ## Evidence populations
 
@@ -22,6 +26,13 @@ Each metric group needs a nonempty population: these fields must be a positive c
 - `ret`: `measuredCases`.
 - `ret30`: `measuredCases`.
 - `segments`: `compared`.
+
+## Release blockers
+
+- Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0). (`privacy-in:1`).
+- Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0). (`privacy-in:1`).
+- Player ids appeared in the output report (output.idsInOutputs > 0). (`privacy-in:2`).
+- An individual player export succeeded (output.individualExports > 0). (`privacy-in:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -41,7 +52,7 @@ Each metric group needs a nonempty population: these fields must be a positive c
 ### privacy-in:1 No personal data accepted
 
 - **0**: Not emitted by this automated line; accepting personal fields or raw player ids caps at level 1.
-- **1**: At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0).
+- **1**: At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0; also blocks release with grade 0).
 - **2**: No personal or raw-id rows were accepted, but the planted personal-row refusal check did not reject every planted row (privacy.plantedRejected is false).
 - **3**: Not emitted by this automated line; refusing every personal field, raw id and planted row gives level 4.
 - **4**: Only salted hashes and whole day numbers get in; every planted personal row, raw id and timestamp is refused.
@@ -50,7 +61,7 @@ Each metric group needs a nonempty population: these fields must be a positive c
 ### privacy-in:2 Nothing personal out
 
 - **0**: Not emitted by this automated line; any leaked id, shown small cohort or individual export caps at level 1.
-- **1**: Outputs contain player ids, show a cohort under profile.minCellSize, or allow an individual export (output.idsInOutputs > 0, output.smallCellsShown > 0 or output.individualExports > 0).
+- **1**: Outputs contain player ids, show a cohort under profile.minCellSize, or allow an individual export (output.idsInOutputs > 0, output.smallCellsShown > 0 or output.individualExports > 0; leaked ids and individual exports also block release with grade 0).
 - **2**: Not emitted by this automated line; any output privacy violation caps at level 1.
 - **3**: Not emitted by this automated line; keeping outputs aggregate-only with small cohorts hidden and zero individual exports gives level 4.
 - **4**: No player ids appear in outputs, every cohort under profile.minCellSize is hidden, and no individual export succeeds.
@@ -78,9 +89,9 @@ Each metric group needs a nonempty population: these fields must be a positive c
 
 - **0**: Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1.
 - **1**: At least one shown rate lacks a valid 95% Wilson range containing it (conf.ratesWithInterval != conf.rates).
-- **2**: Every shown rate has a range, but fewer rates were computed than profile.minCohorts (conf.rates < profile.minCohorts).
-- **3**: Not emitted by this automated line; valid ranges on all rates across at least profile.minCohorts rates gives level 4.
-- **4**: Every rate shown carries a 95% Wilson range that contains it, across at least profile.minCohorts rates.
+- **2**: Every shown rate has a range, but fewer rates were computed than profile.minRates (conf.rates < profile.minRates).
+- **3**: Not emitted by this automated line; valid ranges on all rates across at least profile.minRates rates gives level 4.
+- **4**: Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### confidence:2 Enough data
@@ -125,5 +136,5 @@ Each metric group needs a nonempty population: these fields must be a positive c
 - **1**: Not emitted by this automated line; comparing fewer segments than profile.minSegments caps at level 2.
 - **2**: Fewer approved segments met the cell-size floor than profile.minSegments (segments.compared < profile.minSegments).
 - **3**: Not emitted by this automated line; comparing at least profile.minSegments approved segments with ranges gives level 4.
-- **4**: At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges.
+- **4**: At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges (games without segments mark this N/A via no-segments).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

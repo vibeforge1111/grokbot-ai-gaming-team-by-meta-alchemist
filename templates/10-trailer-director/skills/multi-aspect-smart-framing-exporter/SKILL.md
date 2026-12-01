@@ -4,7 +4,7 @@ description: "Use when reframing gameplay for each approved delivery format (wid
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-cut-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-cut-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -15,7 +15,7 @@ description: "Use when reframing gameplay for each approved delivery format (wid
 Turn one edit into each format the owner approved, keep what matters inside safe areas, then export and decode every cut.
 
 ## Formats: one list, owned by the profile
-The profile's `deliveryCuts` list is the only promise of formats. Each cut in it needs a matching `profile.cases.decodedCuts` entry (width, height, frame rate, codec). Offer a format only after the owner adds it to both. Common shapes, as examples:
+The profile's `deliveryCuts` list is the only promise of formats. Each cut in it needs a matching `profile.cases.decodedCuts` entry (`width`, `height`, `fps`, `codec`, `maxLengthS`, `targetLufs`, `lufsTolerance`, `maxTruePeakDb`). Offer a format only after the owner adds it to both. Common shapes, as examples:
 - Wide 16:9: trailers, store pages, video sites.
 - Vertical 9:16: short-video apps and phone stories.
 - Square 1:1 or portrait 4:5: social feeds.
@@ -34,7 +34,7 @@ The rubric grades the main wide cut under `readable-story:2` (judged). `composit
 4. Inspect entrance and exit frames, fast subject changes and static UI. When a crop loses the action, pick another shot, a designed layout or letterboxing.
 5. Check safe areas on every cut in `profile.deliveryCuts` with platform button overlays shown: count any caption, title or essential UI clipped at frame edges (`safeAreas.clippedCaptionsOrUi`) or colliding with platform buttons (`safeAreas.platformOverlayCollisions`), and list checked cuts in `safeAreas.cutsChecked` (`technical-export:2`).
 6. If your game shows no HUD, read `hudContextKept` as "the essential on-screen information survives the crop" (a score, a timer, dialogue text). If there is none at all, say so in the framing artifact and let the reviewer confirm it.
-7. Export at the intended sizes and decode every requested cut with a separate decoder (`ffprobe` or similar). Record `exports.rendered`, `exports.lengthS`, `exports.independentDecodeOk`, `exports.avSyncMs` and one `receipts.decodedCuts` row per cut. If no decoder is available, mark the step NOT_RUN.
+7. Export at the intended sizes and decode every requested cut with a separate decoder (`ffprobe` or similar), plus an EBU R128 loudness pass on each decoded file. Record `exports.rendered`, `exports.lengthS`, `exports.independentDecodeOk`, `exports.avSyncMs` and one `receipts.decodedCuts` row per cut (with `width`, `height`, `fps`, `codec`, `lengthS`, `integratedLufs`, `targetLufs`, `truePeakDb`, `decoder` and `rights`). If no decoder is available, mark the step NOT_RUN.
 8. Optional tool recovery check (`export-recovery` growth check): in a disposable export job, interrupt one render, then resume or restart it, and record `recovery.interruptionsInjected` and `recovery.corruptedOutputs`.
 9. Music rights (enforced as the `unlicensed-music` release blocker unless the owner approved `no-music`): link the track-by-track rights record in the `rights` field of `decodedCuts` and record `licensing.tracks` and `licensing.licensedTracks`. An unlicensed track blocks release with grade 0.
 

@@ -1,7 +1,7 @@
 {
   "id": "gbf-09-hud-ui-designer",
-  "version": "1.3.0",
-  "migration": "1.2.0 to 1.3.0: operability:1 actionBounds uses profile.navInputs and profile.navViewports so mixed desktop and touch games do not test impossible pairs; adds the no-text profile for textless games; replaces generic level 1 to 3 anchors with per-line anchors matching the engine's condition tiers.",
+  "version": "1.4.0",
+  "migration": "1.3.0 to 1.4.0: no-text also marks responsive-behaviour:1 and measured-ui-cost:2 N/A so wordless games can reach PASS; renames the measured-ui-cost pillar to UI cost and text expansion; rewrites unreachable level 0 anchors with Not emitted wording; adds tier-u range guards for negative counts and out-of-range measurements.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -31,7 +31,7 @@
     },
     {
       "id": "measured-ui-cost",
-      "name": "Measured UI cost",
+      "name": "UI cost and text expansion",
       "points": 20
     }
   ],
@@ -277,7 +277,7 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Touch targets are untappable or far below the profile minimum (this single-threshold check emits level 2 for any target below profile.minTouchTargetPx).",
+        "0": "Not emitted by this single-threshold line; any target below profile.minTouchTargetPx gives level 2.",
         "1": "Not emitted by this single-threshold line; any target below profile.minTouchTargetPx gives level 2.",
         "2": "At least one measured touch target in touch.targetPx is smaller than profile.minTouchTargetPx in the profile's declared size unit.",
         "3": "Not emitted by this single-threshold line; meeting profile.minTouchTargetPx on every target gives level 4.",
@@ -299,7 +299,7 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Rendered text is unreadable across layouts (this line emits level 1 when large-layout text fails and level 2 when only small-layout text fails).",
+        "0": "Not emitted by this automated line; failing large-layout text gives level 1 and failing small-layout text gives level 2.",
         "1": "Rendered text on the large layout (text.minPxLargeViewport) falls below profile.minTextPx.",
         "2": "Large-layout text passes, but rendered text on the small layout (text.minPxSmallViewport) falls below profile.minTextPx.",
         "3": "Not emitted by this automated line; meeting profile.minTextPx on both layouts gives level 4.",
@@ -337,13 +337,13 @@
     },
     {
       "id": "measured-ui-cost:1",
-      "pillar": "Measured UI cost",
+      "pillar": "UI cost and text expansion",
       "name": "UI frame cost",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "UI frame time severely exceeds the device allocation (this single-threshold check emits level 2 whenever p95 exceeds profile.uiBudgetMs).",
+        "0": "Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2.",
         "1": "Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2.",
         "2": "Measured UI p95 frame time (p95(uiCost.uiMs)) exceeds profile.uiBudgetMs.",
         "3": "Not emitted by this single-threshold line; staying within profile.uiBudgetMs gives level 4.",
@@ -359,7 +359,7 @@
     },
     {
       "id": "measured-ui-cost:2",
-      "pillar": "Measured UI cost",
+      "pillar": "UI cost and text expansion",
       "name": "Text expansion",
       "weight": 10,
       "passAt": 3,
@@ -382,7 +382,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Screen captures, input checks and UI timing traces from the profiled build and devices.",
-  "hash": "sha256:f006b5dbee863ef43cf7970e5e228815f2480bf6c84f5f8bc092e1d02cb3afc3",
+  "hash": "sha256:097c81fb93bd25b3005c3bfb0b46a1bde544c056b14c725022c8d815fa97a336",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "priority": [
@@ -430,17 +430,21 @@
       }
     },
     "single-language": {
-      "reason": "The release ships one language, so text expansion is not tested. Select only after the owner approves it, before scoring.",
+      "reason": "The release ships one language, so text expansion is not tested and UI frame cost takes the UI cost and text expansion pillar's 20 points. Select only after the owner approves it, before scoring.",
       "weights": {
         "measured-ui-cost:1": 20,
         "measured-ui-cost:2": 0
       }
     },
     "no-text": {
-      "reason": "The game has no player-facing text, so there is no string inventory to check. Select only after the owner approves it, before scoring.",
+      "reason": "The game has no player-facing text, so string inventory, minimum rendered text size and text expansion do not apply. Select only after the owner approves it, before scoring.",
       "weights": {
         "information-priority:1": 20,
-        "information-priority:2": 0
+        "information-priority:2": 0,
+        "responsive-behaviour:1": 0,
+        "responsive-behaviour:2": 20,
+        "measured-ui-cost:1": 20,
+        "measured-ui-cost:2": 0
       }
     }
   }

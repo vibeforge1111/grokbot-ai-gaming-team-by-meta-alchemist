@@ -1,7 +1,7 @@
 {
   "id": "gbf-27-retention-cohort-analytics",
-  "version": "1.2.0",
-  "migration": "1.1.0 to 1.2.0: removes output.dashes from reporting:1 so the authority line grades only authority checks; adds 95% Wilson lower-bound checks (ret.d1Low, ret.d7Low, ret30.d30Low) to retention:1 and retention:2 so point estimates whose range straddles a target score level 3 and lower bounds meeting targets score level 4; replaces generic level 1 to 3 anchors with per-line anchors; adds an Evidence populations policy note.",
+  "version": "1.3.0",
+  "migration": "1.2.0 to 1.3.0: adds privacy release blockers (pii-accepted, raw-ids-accepted, ids-in-outputs, individual-export) so any leaked id, individual export or accepted personal row returns BLOCKED with grade 0; adds the no-segments profile for single-platform games without segment codes; changes confidence:1 to compare conf.rates against profile.minRates instead of profile.minCohorts; adds tier-u range guards across numeric lines.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -46,7 +46,7 @@
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; accepting personal fields or raw player ids caps at level 1.",
-        "1": "At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0).",
+        "1": "At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0; also blocks release with grade 0).",
         "2": "No personal or raw-id rows were accepted, but the planted personal-row refusal check did not reject every planted row (privacy.plantedRejected is false).",
         "3": "Not emitted by this automated line; refusing every personal field, raw id and planted row gives level 4.",
         "4": "Only salted hashes and whole day numbers get in; every planted personal row, raw id and timestamp is refused.",
@@ -67,7 +67,7 @@
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; any leaked id, shown small cohort or individual export caps at level 1.",
-        "1": "Outputs contain player ids, show a cohort under profile.minCellSize, or allow an individual export (output.idsInOutputs > 0, output.smallCellsShown > 0 or output.individualExports > 0).",
+        "1": "Outputs contain player ids, show a cohort under profile.minCellSize, or allow an individual export (output.idsInOutputs > 0, output.smallCellsShown > 0 or output.individualExports > 0; leaked ids and individual exports also block release with grade 0).",
         "2": "Not emitted by this automated line; any output privacy violation caps at level 1.",
         "3": "Not emitted by this automated line; keeping outputs aggregate-only with small cohorts hidden and zero individual exports gives level 4.",
         "4": "No player ids appear in outputs, every cohort under profile.minCellSize is hidden, and no individual export succeeds.",
@@ -131,9 +131,9 @@
       "anchors": {
         "0": "Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1.",
         "1": "At least one shown rate lacks a valid 95% Wilson range containing it (conf.ratesWithInterval != conf.rates).",
-        "2": "Every shown rate has a range, but fewer rates were computed than profile.minCohorts (conf.rates < profile.minCohorts).",
-        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minCohorts rates gives level 4.",
-        "4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minCohorts rates.",
+        "2": "Every shown rate has a range, but fewer rates were computed than profile.minRates (conf.rates < profile.minRates).",
+        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minRates rates gives level 4.",
+        "4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -238,7 +238,7 @@
         "1": "Not emitted by this automated line; comparing fewer segments than profile.minSegments caps at level 2.",
         "2": "Fewer approved segments met the cell-size floor than profile.minSegments (segments.compared < profile.minSegments).",
         "3": "Not emitted by this automated line; comparing at least profile.minSegments approved segments with ranges gives level 4.",
-        "4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges.",
+        "4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges (games without segments mark this N/A via no-segments).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -248,7 +248,7 @@
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured privacy release blocker blocks release with grade 0.",
   "hashAlgo": "gbf-sorted-json-v2",
   "sampleFields": {
     "privacy": [
@@ -280,6 +280,72 @@
       "compared"
     ]
   },
-  "releaseBlockers": [],
-  "hash": "sha256:fc8f0ab7c7d30c237137af5e6dc140937daa287cd47515a8524473630ac1b01d"
+  "releaseBlockers": [
+    {
+      "id": "pii-accepted",
+      "line": "privacy-in:1",
+      "evidence": "trace",
+      "reason": "Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
+      "condition": [
+        "privacy.piiAccepted",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.privacy.piiAccepted": 1
+      }
+    },
+    {
+      "id": "raw-ids-accepted",
+      "line": "privacy-in:1",
+      "evidence": "trace",
+      "reason": "Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
+      "condition": [
+        "privacy.rawIdsAccepted",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.privacy.rawIdsAccepted": 1
+      }
+    },
+    {
+      "id": "ids-in-outputs",
+      "line": "privacy-in:2",
+      "evidence": "trace",
+      "reason": "Player ids appeared in the output report (output.idsInOutputs > 0).",
+      "condition": [
+        "output.idsInOutputs",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.output.idsInOutputs": 1
+      }
+    },
+    {
+      "id": "individual-export",
+      "line": "privacy-in:2",
+      "evidence": "trace",
+      "reason": "An individual player export succeeded (output.individualExports > 0).",
+      "condition": [
+        "output.individualExports",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.output.individualExports": 1
+      }
+    }
+  ],
+  "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa",
+  "profiles": {
+    "no-segments": {
+      "reason": "The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "reporting:1": 20,
+        "reporting:2": 0
+      }
+    }
+  }
 }

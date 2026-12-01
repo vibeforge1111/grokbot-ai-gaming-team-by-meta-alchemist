@@ -173,6 +173,30 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.hitFeedback.visualByDevice": [
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "id": "readable-feedback:1#neg4",
+   "line": "readable-feedback:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hitFeedback.audioByDevice": [
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "id": "readable-feedback:1#neg5",
+   "line": "readable-feedback:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.hitFeedback.cueLatencyMs": [
      16,
      18,
@@ -296,11 +320,11 @@
    }
   },
   {
-   "id": "control-intent:2#empty-targeting.assistStrengths",
+   "id": "control-intent:2#empty-targeting.assistHitRates",
    "line": "control-intent:2",
    "expect": "U",
    "set": {
-    "metrics.targeting.assistStrengths": []
+    "metrics.targeting.assistHitRates": []
    }
   },
   {
@@ -350,9 +374,22 @@
     "input-devices"
    ],
    "set": {
-    "metrics.targeting.assistStrengths": [
-     0.2,
-     0.45
+    "metrics.targeting.assistHitRates": [
+     0.84
+    ]
+   }
+  },
+  {
+   "id": "control-intent:2#neg5",
+   "line": "control-intent:2",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
+    "metrics.targeting.assistHitRates": [
+     0.92,
+     0.72
     ]
    }
   },
@@ -1021,10 +1058,49 @@
    "line": "response:1"
   },
   {
+   "id": "response:2#neg-drift",
+   "expect": "U",
+   "set": {
+    "metrics.heldInput.heldRateDeltaPct": [
+     -1,
+     1.4,
+     2.1
+    ]
+   },
+   "line": "response:2"
+  },
+  {
+   "id": "readable-feedback:1#neg-cueLatency",
+   "expect": "U",
+   "set": {
+    "metrics.hitFeedback.cueLatencyMs": [
+     -5,
+     18,
+     33
+    ]
+   },
+   "line": "readable-feedback:1"
+  },
+  {
    "id": "readyEmissions#double",
    "expect": 0,
    "set": {
     "receipts.readyEmissions.0.emits": 2
+   },
+   "line": "readable-feedback:2"
+  },
+  {
+   "id": "readable-feedback:2#neg-emitCount",
+   "expect": "U",
+   "set": {
+    "metrics.readyCue.emitCounts": [
+     -1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
    },
    "line": "readable-feedback:2"
   },
@@ -1035,6 +1111,72 @@
     "receipts.inputTasks.0.completed": false
    },
    "line": "control-intent:1"
+  },
+  {
+   "id": "control-intent:2#neg-errorDeg",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.errorDegP95": [
+     -0.5,
+     1.4,
+     1.6
+    ]
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "control-intent:2#neg-hitRate",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.assistHitRates": [
+     -0.1,
+     0.81
+    ]
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "control-intent:2#gt1-hitRate",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.assistHitRates": [
+     1.2,
+     0.81
+    ]
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "camera-comfort:1#neg-offscreen",
+   "expect": "U",
+   "set": {
+    "metrics.camera.hazardsOffscreen": -1
+   },
+   "line": "camera-comfort:1"
+  },
+  {
+   "id": "camera-comfort:1#neg-ratio",
+   "expect": "U",
+   "set": {
+    "metrics.camera.edgeHazardVisibleRatio": -0.1
+   },
+   "line": "camera-comfort:1"
+  },
+  {
+   "id": "camera-comfort:1#gt1-ratio",
+   "expect": "U",
+   "set": {
+    "metrics.camera.edgeHazardVisibleRatio": 1.1
+   },
+   "line": "camera-comfort:1"
+  },
+  {
+   "id": "camera-comfort:2#neg-shake",
+   "expect": "U",
+   "set": {
+    "metrics.reducedMotion.shakePxWhenReduced": -1
+   },
+   "line": "camera-comfort:2"
   },
   {
    "id": "pairedTiming#unequal-run",
@@ -1051,6 +1193,14 @@
     "receipts.pairedTiming.0.offSeed": "another"
    },
    "line": "parity:1"
+  },
+  {
+   "id": "parity:2#neg-outOfContract",
+   "expect": "U",
+   "set": {
+    "metrics.style.outOfContractEffects": -1
+   },
+   "line": "parity:2"
   }
  ]
 }

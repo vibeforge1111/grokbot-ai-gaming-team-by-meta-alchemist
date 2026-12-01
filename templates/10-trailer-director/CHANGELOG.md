@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Per-cut length, integrated loudness and true-peak checks (`lengthS`, `integratedLufs`, `targetLufs`, `truePeakDb` against `case.maxLengthS`, `case.targetLufs`, `case.lufsTolerance` and `case.maxTruePeakDb`) on `decodedCuts` receipts so wide and vertical cuts can enforce different platform limits.
+- Tier-u range guards across all numeric rubric lines and growth checks (negative counts, checked claims above claims made, scanned frames above total frames, zero length, negative sync drift), each backed by a negative fixture expecting U.
+- Suggested starting values (labelled as suggestions the owner confirms, never defaults) in `trailer-director-getting-started`.
+
+### Changed
+
+- Rubric `gbf-10-trailer-cut-director` updated from 1.4.0 to 1.5.0: `authentic-gameplay:2` now checks `claims.claimsChecked == claims.claimsMade` instead of a fixed minimum floor (`minClaimsChecked`); `no-music` profile declares explicit unchanged weight on `technical-export:1` so `RUBRIC.md` renders cleanly without an empty weights list.
+- Split all stacked questions in `trailer-director-getting-started` into single questions asked one at a time.
+- Fixed `README.md` to document zero-tier (`level 0`) condition caps and corrected the `accessible-delivery:2` row to match the rubric (`sound.checkedOnDecodedFile` level 0 on failure, `sound.truePeakDb` level 1 on failure).
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

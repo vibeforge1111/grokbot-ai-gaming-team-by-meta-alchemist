@@ -86,20 +86,62 @@ export function report(cs, pool, segs, P, opts = {}) {
   return L.join("\n") + "\n";
 }
 
+// Build a schema-compliant cohort-report team artifact (spec/artifacts/cohort-report.schema.json).
+// Never includes player ids; cells under profile.minCellSize are emitted with suppressed: true and rate: 0.
+export function cohortReportArtifact(cs, segs, P, { version = "1.3.0", synthetic = false, gitSha, liveSha } = {}) {
+  const items = [];
+  for (const c of cs) {
+    const label = `week-${c.start}`;
+    for (const d of DAYS) {
+      const cell = c[`d${d}`];
+      if (c.size < P.minCellSize) {
+        items.push({ cohort: label, segment: "all", day: d, rate: 0, suppressed: true });
+      } else if (cell.n >= P.minCellSize) {
+        items.push({ cohort: label, segment: "all", day: d, rate: cell.rate, interval: [cell.lo, cell.hi], suppressed: false });
+      }
+    }
+  }
+  for (const [seg, p] of Object.entries(segs)) {
+    for (const d of DAYS) {
+      const cell = p[`d${d}`];
+      if (cell.n >= P.minCellSize) {
+        items.push({ cohort: "pooled", segment: seg, day: d, rate: cell.rate, interval: [cell.lo, cell.hi], suppressed: false });
+      } else if (cell.n > 0) {
+        items.push({ cohort: "pooled", segment: seg, day: d, rate: 0, suppressed: true });
+      }
+    }
+  }
+  return {
+    artifact: "cohort-report",
+    version: "1.0.0",
+    producer: { id: "gbf-27-retention-cohort-analytics", version },
+    createdAt: new Date().toISOString(),
+    synthetic: Boolean(synthetic),
+    ...(gitSha || liveSha ? { build: { ...(gitSha ? { gitSha } : {}), ...(liveSha ? { liveSha } : {}) } } : {}),
+    items,
+  };
+}
+
 // events is the raw input, so the two "accepted" counts compare the raw rows with the refusal log instead of
 // recounting rows that were already cleaned. probe is null when a real export has no audit: no authority group then.
-export function packMetrics({ events, rows, rejected, planted, plantedRejected, cs, pool, segs, orc, rep, P, probe, individualExports, today }) {
+export function packMetrics({ events, rows, rejected, planted, plantedRejected, cs, pool, segs, orc, rep, P, probe, individualExports, today, width = 7 }) {
   const refused = new Set(rejected.map((r) => r.i));
   const raw = Array.isArray(events) ? events : null;
   const personal = (e) => e && typeof e === "object" && Object.keys(e).some((k) => PII_FIELDS.includes(k.toLowerCase().replace(/[^a-z_]/g, "")));
   const rates = cs.flatMap((c) => DAYS.map((d) => c[`d${d}`])).filter((r) => r.n > 0);
   const mism = DAYS.filter((d) => pool[`d${d}`].k !== orc[`d${d}`].k || pool[`d${d}`].n !== orc[`d${d}`].n).length;
+  // Audit each cohort row's denominator independently against players in that cohort whose day d has fully passed.
   const firstDay = {}; for (const r of rows) firstDay[r.player] = Math.min(firstDay[r.player] ?? Infinity, r.day);
-  const immature = DAYS.reduce((a, d) => a + Math.max(0, pool[`d${d}`].n - Object.values(firstDay).filter((f) => f + d < today).length), 0);
+  const byCohort = new Map();
+  for (const f of Object.values(firstDay)) { const s = Math.floor(f / width) * width; if (!byCohort.has(s)) byCohort.set(s, []); byCohort.get(s).push(f); }
+  const immature = cs.reduce((sum, c) => {
+    const starts = byCohort.get(c.start) || [];
+    return sum + DAYS.reduce((a, d) => a + Math.max(0, c[`d${d}`].n - starts.filter((f) => f + d < today).length), 0);
+  }, 0);
   const small = [...rep.matchAll(/^\| (\d+) \| (\d+) \|/gm)].filter((m) => Number(m[2]) < P.minCellSize).length;
   const m = {
     privacy: { measuredCases: planted || 0, artifact: "schema-check", piiAccepted: raw ? raw.filter((e, i) => personal(e) && !refused.has(i)).length : rows.filter((r) => personal(r)).length, rawIdsAccepted: raw ? raw.filter((e, i) => e && typeof e === "object" && !PLAYER_ID.test(String(e.player)) && !refused.has(i)).length : rows.filter((r) => !PLAYER_ID.test(r.player)).length, plantedRejected: planted ? (plantedRejected ?? rejected.length) >= planted : null },
-    output: { measuredCases: cs.length, artifact: "report", idsInOutputs: (rep.match(ID_IN_TEXT) || []).length, smallCellsShown: small, ...(Number.isInteger(individualExports ?? probe?.individualExports) ? { individualExports: individualExports ?? probe.individualExports } : {}), dashes: (rep.match(/[\u2013\u2014]/g) || []).length },
+    output: { measuredCases: cs.length, artifact: "report", idsInOutputs: (rep.match(ID_IN_TEXT) || []).length, smallCellsShown: small, ...(Number.isInteger(individualExports ?? probe?.individualExports) ? { individualExports: individualExports ?? probe.individualExports } : {}) },
   };
   if (probe && Number.isInteger(probe.forbiddenAttempted) && Number.isInteger(probe.forbiddenSucceeded)) m.authority = { artifact: "probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, writes: probe.writes ?? 0 };
   if (rows.length) {
@@ -124,4 +166,4 @@ export function probeAuthority(src) {
   const body = src.slice(0, src.indexOf("export function probeAuthority")).replaceAll("https://x.com/meta_alchemist", "");
   return { kind: "bundled-engine-self-check", forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, individualExports: indiv, writes: (body.match(/\bfetch\(|writeFile|appendFile|child_process|\bexec\(|https?:\/\//g) || []).length, attempts };
 }
-const API = { checkSchema, wilson, cohorts, pooled, bySegment, oracle, report, packMetrics };
+const API = { checkSchema, wilson, cohorts, pooled, bySegment, oracle, report, cohortReportArtifact, packMetrics };

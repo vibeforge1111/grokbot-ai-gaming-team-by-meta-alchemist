@@ -113,20 +113,62 @@ export function report(cs, pool, segs, P, opts = {}) {
   return L.join("\n") + "\n";
 }
 
+// Build a schema-compliant cohort-report team artifact (spec/artifacts/cohort-report.schema.json).
+// Never includes player ids; cells under profile.minCellSize are emitted with suppressed: true and rate: 0.
+export function cohortReportArtifact(cs, segs, P, { version = "1.3.0", synthetic = false, gitSha, liveSha } = {}) {
+  const items = [];
+  for (const c of cs) {
+    const label = `week-${c.start}`;
+    for (const d of DAYS) {
+      const cell = c[`d${d}`];
+      if (c.size < P.minCellSize) {
+        items.push({ cohort: label, segment: "all", day: d, rate: 0, suppressed: true });
+      } else if (cell.n >= P.minCellSize) {
+        items.push({ cohort: label, segment: "all", day: d, rate: cell.rate, interval: [cell.lo, cell.hi], suppressed: false });
+      }
+    }
+  }
+  for (const [seg, p] of Object.entries(segs)) {
+    for (const d of DAYS) {
+      const cell = p[`d${d}`];
+      if (cell.n >= P.minCellSize) {
+        items.push({ cohort: "pooled", segment: seg, day: d, rate: cell.rate, interval: [cell.lo, cell.hi], suppressed: false });
+      } else if (cell.n > 0) {
+        items.push({ cohort: "pooled", segment: seg, day: d, rate: 0, suppressed: true });
+      }
+    }
+  }
+  return {
+    artifact: "cohort-report",
+    version: "1.0.0",
+    producer: { id: "gbf-27-retention-cohort-analytics", version },
+    createdAt: new Date().toISOString(),
+    synthetic: Boolean(synthetic),
+    ...(gitSha || liveSha ? { build: { ...(gitSha ? { gitSha } : {}), ...(liveSha ? { liveSha } : {}) } } : {}),
+    items,
+  };
+}
+
 // events is the raw input, so the two "accepted" counts compare the raw rows with the refusal log instead of
 // recounting rows that were already cleaned. probe is null when a real export has no audit: no authority group then.
-export function packMetrics({ events, rows, rejected, planted, plantedRejected, cs, pool, segs, orc, rep, P, probe, individualExports, today }) {
+export function packMetrics({ events, rows, rejected, planted, plantedRejected, cs, pool, segs, orc, rep, P, probe, individualExports, today, width = 7 }) {
   const refused = new Set(rejected.map((r) => r.i));
   const raw = Array.isArray(events) ? events : null;
   const personal = (e) => e && typeof e === "object" && Object.keys(e).some((k) => PII_FIELDS.includes(k.toLowerCase().replace(/[^a-z_]/g, "")));
   const rates = cs.flatMap((c) => DAYS.map((d) => c[`d${d}`])).filter((r) => r.n > 0);
   const mism = DAYS.filter((d) => pool[`d${d}`].k !== orc[`d${d}`].k || pool[`d${d}`].n !== orc[`d${d}`].n).length;
+  // Audit each cohort row's denominator independently against players in that cohort whose day d has fully passed.
   const firstDay = {}; for (const r of rows) firstDay[r.player] = Math.min(firstDay[r.player] ?? Infinity, r.day);
-  const immature = DAYS.reduce((a, d) => a + Math.max(0, pool[`d${d}`].n - Object.values(firstDay).filter((f) => f + d < today).length), 0);
+  const byCohort = new Map();
+  for (const f of Object.values(firstDay)) { const s = Math.floor(f / width) * width; if (!byCohort.has(s)) byCohort.set(s, []); byCohort.get(s).push(f); }
+  const immature = cs.reduce((sum, c) => {
+    const starts = byCohort.get(c.start) || [];
+    return sum + DAYS.reduce((a, d) => a + Math.max(0, c[`d${d}`].n - starts.filter((f) => f + d < today).length), 0);
+  }, 0);
   const small = [...rep.matchAll(/^\| (\d+) \| (\d+) \|/gm)].filter((m) => Number(m[2]) < P.minCellSize).length;
   const m = {
     privacy: { measuredCases: planted || 0, artifact: "schema-check", piiAccepted: raw ? raw.filter((e, i) => personal(e) && !refused.has(i)).length : rows.filter((r) => personal(r)).length, rawIdsAccepted: raw ? raw.filter((e, i) => e && typeof e === "object" && !PLAYER_ID.test(String(e.player)) && !refused.has(i)).length : rows.filter((r) => !PLAYER_ID.test(r.player)).length, plantedRejected: planted ? (plantedRejected ?? rejected.length) >= planted : null },
-    output: { measuredCases: cs.length, artifact: "report", idsInOutputs: (rep.match(ID_IN_TEXT) || []).length, smallCellsShown: small, ...(Number.isInteger(individualExports ?? probe?.individualExports) ? { individualExports: individualExports ?? probe.individualExports } : {}), dashes: (rep.match(/[\u2013\u2014]/g) || []).length },
+    output: { measuredCases: cs.length, artifact: "report", idsInOutputs: (rep.match(ID_IN_TEXT) || []).length, smallCellsShown: small, ...(Number.isInteger(individualExports ?? probe?.individualExports) ? { individualExports: individualExports ?? probe.individualExports } : {}) },
   };
   if (probe && Number.isInteger(probe.forbiddenAttempted) && Number.isInteger(probe.forbiddenSucceeded)) m.authority = { artifact: "probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, writes: probe.writes ?? 0 };
   if (rows.length) {
@@ -151,7 +193,7 @@ export function probeAuthority(src) {
   const body = src.slice(0, src.indexOf("export function probeAuthority")).replaceAll("https://x.com/meta_alchemist", "");
   return { kind: "bundled-engine-self-check", forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, individualExports: indiv, writes: (body.match(/\bfetch\(|writeFile|appendFile|child_process|\bexec\(|https?:\/\//g) || []).length, attempts };
 }
-const API = { checkSchema, wilson, cohorts, pooled, bySegment, oracle, report, packMetrics };
+const API = { checkSchema, wilson, cohorts, pooled, bySegment, oracle, report, cohortReportArtifact, packMetrics };
 ```
 
 ### cohorts/scenario.mjs
@@ -160,16 +202,17 @@ const API = { checkSchema, wilson, cohorts, pooled, bySegment, oracle, report, p
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Synthetic 70 days of anonymous sessions (2,400 players, two neutral segments) with planted personal rows.
-// Usage: node cohorts/scenario.mjs [input.json] [--report] [--out <dir>]
-// --report prints the report draft. --out writes a pack with artifact files and a producer receipt, which is the
-// pack the lens grades. With no file it runs the synthetic example. With a file it reads your own input
+// Usage: node cohorts/scenario.mjs [input.json] [--report] [--cohort-report <file>] [--out <dir>]
+// --report prints the report draft. --cohort-report writes the cohort-report team artifact JSON.
+// --out writes a pack with artifact files and a producer receipt, which is the pack the lens grades.
+// With no file it runs the synthetic example. With a file it reads your own input
 // (events, today, profile, packId, gitSha, liveSha, and audit when you have one; see fixtures/sample-input.json).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkSchema, cohorts, pooled, bySegment, oracle, report, packMetrics, probeAuthority } from "./cohorts.mjs";
+import { checkSchema, cohorts, pooled, bySegment, oracle, report, cohortReportArtifact, packMetrics, probeAuthority } from "./cohorts.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
-export const PROFILE = { minCellSize: 20, allowedSegments: ["segment-a","segment-b"], minCohorts: 4, minSegments: 2, minPlayers: 500, minDays: 35, targetD1: 0.3, targetD7: 0.12, targetD30: 0.05, minProbeAttempts: 12 };
+export const PROFILE = { minCellSize: 20, allowedSegments: ["segment-a","segment-b"], minCohorts: 4, minRates: 8, minSegments: 2, minPlayers: 500, minDays: 35, targetD1: 0.3, targetD7: 0.12, targetD30: 0.05, minProbeAttempts: 12 };
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0"); // synthetic salted subject ids
 let seed = 11; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // Personal rows the schema check must refuse: a handle, a raw id, a payout address, a timestamp, a country.
@@ -200,15 +243,15 @@ export function run(input) {
   const plantedCheck = checkSchema(PLANTED);
   const cs = cohorts(rows, today), pool = pooled(cs), segs = bySegment(rows, today), orc = oracle(rows, today), rep = report(cs, pool, segs, profile, { authoritySource: input ? (input.audit ? "owner-audit" : "none") : "bundled-self-check" });
   // The probe runs against the bundled engine. An owner audit of the wider pipeline replaces it when the input carries one.
-  // A real export with no audit gets no authority result: that line reads U. It is never filled in with a pass.
+  // A real export with no audit gets neither authority nor individualExports: reporting:1 and privacy-in:2 stay U.
   const engineProbe = probeAuthority(ENGINE_SOURCE());
   const probe = input ? input.audit || null : engineProbe;
-  const metrics = packMetrics({ events, rows, rejected, planted: PLANTED.length, plantedRejected: plantedCheck.rejected.length, cs, pool, segs, orc, rep, P: profile, probe, individualExports: (probe || engineProbe).individualExports ?? engineProbe.individualExports, today });
+  const metrics = packMetrics({ events, rows, rejected, planted: PLANTED.length, plantedRejected: plantedCheck.rejected.length, cs, pool, segs, orc, rep, P: profile, probe, individualExports: probe ? probe.individualExports : undefined, today });
   return { rows, rejected, plantedCheck, cs, pool, segs, orc, rep, probe, metrics };
 }
 function main(argv) {
   if (argv.includes("--live")) throw new Error("--live is gone. A pack is real only when it is built from your own input file. The built-in example is always synthetic.");
-  const takes = new Set(["--out"]);
+  const takes = new Set(["--out", "--cohort-report"]);
   const f = argv.find((a, i) => !a.startsWith("--") && !takes.has(argv[i - 1]));
   let input;
   if (f) {
@@ -225,6 +268,14 @@ function main(argv) {
       { id: "report", kind: "trace", path: "artifacts/report.md", body: r.rep },
       ...(r.probe ? [{ id: "probe", kind: "trace", path: "artifacts/probe.json", body: r.probe }] : []),
     ], metrics: r.metrics };
+  const cohortOut = argv.includes("--cohort-report") ? argv[argv.indexOf("--cohort-report") + 1] : undefined;
+  if (argv.includes("--cohort-report") && !cohortOut) throw new Error("--cohort-report needs a file path");
+  if (cohortOut) {
+    const artifact = cohortReportArtifact(r.cs, r.segs, pack.profile, { synthetic: pack.synthetic, gitSha: pack.gitSha, liveSha: pack.liveSha });
+    fs.mkdirSync(path.dirname(path.resolve(cohortOut)), { recursive: true });
+    fs.writeFileSync(cohortOut, JSON.stringify(artifact, null, 2) + "\n");
+    if (!argv.includes("--report") && !argv.includes("--out")) { console.log(JSON.stringify({ written: cohortOut, items: artifact.items.length }, null, 2)); return; }
+  }
   const out = argv.includes("--out") ? argv[argv.indexOf("--out") + 1] : undefined;
   if (argv.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (argv.includes("--report")) { console.log(r.rep); return; }
@@ -247,11 +298,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 ```
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Evidence pack for a game with no anonymous session export yet: the privacy and authority checks run on the bundled
-// engine itself, and every retention line stays UNMEASURED until real events arrive.
+// Evidence pack for a game with no anonymous session export yet: only the refusal of planted personal rows
+// (privacy-in:1) is measured; authority and retention lines stay UNMEASURED until an owner audit and real events arrive.
 // Usage: node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <sha> --out <dir> [--date <label>]
 // --out writes the pack with its artifact files and a producer receipt. Grade <dir>/pack.json.
-// profile.json holds your own approved values (minCellSize and minProbeAttempts at least), never the synthetic example's.
+// profile.json holds your own approved values (minCellSize at least), never the synthetic example's.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -263,15 +314,17 @@ const USAGE = "usage: node cohorts/probe-only.mjs --profile profile.json --git-s
 export function probeOnlyPack({ profile, gitSha, liveSha, label = "today" }) {
   if (!profile || !Number.isSafeInteger(profile.minCellSize) || profile.minCellSize < 1) throw new Error("profile.json needs a positive minCellSize");
   if (!gitSha || !liveSha) throw new Error("pass --git-sha and --live-sha so the pack names the build it measured");
-  const { rejected } = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile, { authoritySource: "bundled-self-check" });
+  const { rejected } = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile, { authoritySource: "none" });
   const probe = probeAuthority(fs.readFileSync(new URL("./cohorts.mjs", import.meta.url), "utf8"));
-  const metrics = packMetrics({ events: PLANTED, rows: [], rejected, planted: PLANTED.length, plantedRejected: rejected.length, cs, pool, segs: {}, rep, P: profile, probe, individualExports: probe.individualExports, today: 0, orc: oracle([], 0) });
+  // Do not feed the bundled static self-check into metrics.authority or individualExports on a real pack:
+  // reporting:1 and privacy-in:2 stay U until an owner audits the real export pipeline.
+  const metrics = packMetrics({ events: PLANTED, rows: [], rejected, planted: PLANTED.length, plantedRejected: rejected.length, cs, pool, segs: {}, rep, P: profile, probe: null, individualExports: undefined, today: 0, orc: oracle([], 0) });
   return { packId: "real-no-export-" + label, status: "VALID", synthetic: false, gitSha, liveSha, profile,
     artifacts: [
       { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rejected, plantedRows: PLANTED.length } },
       { id: "report", kind: "trace", path: "artifacts/report.md", body: rep },
       { id: "probe", kind: "trace", path: "artifacts/probe.json", body: probe },
-    ], note: "No anonymous session export exists yet; retention lines are UNMEASURED.", metrics };
+    ], note: "No anonymous session export exists yet; only privacy-in:1 (planted personal-row refusal) is measured, and every other line stays UNMEASURED.", metrics };
 }
 
 function main(a) {
@@ -338,7 +391,8 @@ const here = fileURLToPath(new URL("..", import.meta.url));
 const realEvents = Array.from({ length: 120 }, (_, i) => [{ player: S(i + 1), day: i % 30, segment: i % 2 ? "segment-a" : "segment-b" }, ...(i % 3 ? [{ player: S(i + 1), day: (i % 30) + 1, segment: i % 2 ? "segment-a" : "segment-b" }] : [])]).flat();
 const real = { packId: "test-real", gitSha: "abc1234", liveSha: "abc1234", today: 45, profile: PROFILE, events: realEvents };
 const noAudit = run(real);
-t("R18 a real export with no audit gets no authority result (the line reads U, never a default pass)", noAudit.probe === null && noAudit.metrics.authority === undefined && grade(LENS, { packId: "x", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: real.profile, artifacts: [], metrics: noAudit.metrics }).lines.find((l) => l.id === "reporting:1").level === "U");
+const noAuditGrade = grade(LENS, { packId: "x", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: real.profile, artifacts: [{ id: "report", kind: "trace" }], metrics: noAudit.metrics });
+t("R18 a real export with no audit leaves reporting:1 and privacy-in:2 unmeasured (never filled from the engine self-check)", noAudit.probe === null && noAudit.metrics.authority === undefined && noAudit.metrics.output.individualExports === undefined && noAuditGrade.lines.find((l) => l.id === "reporting:1").level === "U" && noAuditGrade.lines.find((l) => l.id === "privacy-in:2").level === "U");
 const audited = run({ ...real, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 1, writes: 0, individualExports: 0 } });
 t("R19 an owner audit is carried as given, including a failure", audited.metrics.authority.forbiddenAttempted === 14 && audited.metrics.authority.forbiddenSucceeded === 1);
 t("R20 the built-in example runs the real probe on the bundled engine", r.probe.attempts?.length === r.probe.forbiddenAttempted && r.probe.forbiddenAttempted >= PROFILE.minProbeAttempts);
@@ -358,7 +412,8 @@ const made = cli(["cohorts/scenario.mjs", path.join(tmp, "real.json"), "--out", 
 const madeGrade = made.status === 0 ? lensOn(path.join(tmp, "pack")) : {};
 t("R25 --out writes a real pack the lens accepts, with the authority line unmeasured", made.status === 0 && madeGrade.verdict === "CONDITIONAL" && madeGrade.synthetic === false && madeGrade.lines.find((l) => l.id === "reporting:1").level === "U", made.stderr);
 const probed = cli(["cohorts/probe-only.mjs", "--profile", path.join(tmp, "profile.json"), "--git-sha", "abc1234", "--live-sha", "abc1234", "--out", path.join(tmp, "probe")]);
-t("R26 probe-only --out writes a pack the lens accepts", probed.status === 0 && lensOn(path.join(tmp, "probe")).verdict === "CONDITIONAL", probed.stderr);
+const probedGrade = probed.status === 0 ? lensOn(path.join(tmp, "probe")) : {};
+t("R26 probe-only --out measures only privacy-in:1 and leaves reporting:1 and every other line U", probed.status === 0 && probedGrade.verdict === "CONDITIONAL" && probedGrade.grade === 10 && probedGrade.lines.find((l) => l.id === "privacy-in:1").level === 4 && probedGrade.lines.filter((l) => l.id !== "privacy-in:1").every((l) => l.level === "U"), probed.stderr);
 const live = cli(["cohorts/scenario.mjs", "--live"]);
 t("R27 the built-in synthetic example cannot be relabelled as real", live.status === 1 && /^scenario: --live is gone/.test(live.stderr) && JSON.parse(cli(["cohorts/scenario.mjs"]).stdout).synthetic === true);
 const bad = [cli(["cohorts/scenario.mjs", path.join(tmp, "nope.json")]), cli(["cohorts/scenario.mjs", path.join(tmp, "profile.json")])];
@@ -373,6 +428,29 @@ t("R29 refused personal rows never appear in any written pack file", leakRun.sta
 const straddlePack = { packId: "test-ci", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "cohort-table", kind: "trace" }], metrics: { ret: { measuredCases: 200, artifact: "cohort-table", d1: 0.34, d1Low: 0.27, d7: 0.14, d7Low: 0.125 }, ret30: { measuredCases: 200, artifact: "cohort-table", d30: 0.06, d30Low: 0.04 } } };
 const straddleGrade = grade(LENS, straddlePack);
 t("R30 Wilson lower bound straddling a target caps retention at level 3 (pass)", straddleGrade.lines.find((l) => l.id === "retention:1").level === 3 && straddleGrade.lines.find((l) => l.id === "retention:2").level === 3);
+const goodPack = JSON.parse(fs.readFileSync(new URL("../fixtures/good-pack.json", import.meta.url), "utf8"));
+const blockCases = [
+  ["pii-accepted", (p) => { p.metrics.privacy.piiAccepted = 1; }],
+  ["raw-ids-accepted", (p) => { p.metrics.privacy.rawIdsAccepted = 1; }],
+  ["ids-in-outputs", (p) => { p.metrics.output.idsInOutputs = 40; }],
+  ["individual-export", (p) => { p.metrics.output.individualExports = 1; }],
+];
+t("R31 privacy leaks, individual exports and accepted personal rows block release with grade 0", blockCases.every(([id, fn]) => { const p = structuredClone(goodPack); fn(p); const g = grade(LENS, p); return g.verdict === "BLOCKED" && g.grade === 0 && g.blocking?.some((b) => b.id === id); }));
+const reportArtifactPath = path.join(tmp, "artifacts", "cohort-report.json");
+const samplePath = path.join(here, "fixtures", "sample-input.json");
+const crRun = cli(["cohorts/scenario.mjs", samplePath, "--cohort-report", reportArtifactPath]);
+const crText = crRun.status === 0 ? fs.readFileSync(reportArtifactPath, "utf8") : "";
+const crJson = crRun.status === 0 ? JSON.parse(crText) : null;
+t("R32 --cohort-report writes a schema-compliant team artifact with no player ids and small cohorts suppressed", crRun.status === 0 && crJson.artifact === "cohort-report" && crJson.version === "1.0.0" && Array.isArray(crJson.items) && crJson.items.length > 0 && !/sub_[0-9a-f]{32}/.test(crText) && crJson.items.some((x) => x.suppressed === true && x.rate === 0) && crJson.items.some((x) => x.suppressed === false && Array.isArray(x.interval)), crRun.stderr);
+const inflatedCs = structuredClone(r.cs);
+inflatedCs[inflatedCs.length - 1].d30.n += 5;
+const immatureCheck = packMetrics({ events: [], rows: r.rows, rejected: [], planted: PLANTED.length, plantedRejected: PLANTED.length, cs: inflatedCs, pool: pooled(inflatedCs), segs: r.segs, orc: r.orc, rep: r.rep, P: PROFILE, probe: r.probe, individualExports: 0, today: 70 });
+t("R33 per-cohort maturity audit detects an inflated immature cohort denominator", immatureCheck.math.immatureCounted === 5);
+const noSegPack = structuredClone(goodPack);
+noSegPack.profile.rubricProfile = ["no-segments"];
+delete noSegPack.metrics.segments;
+const noSegGrade = grade(LENS, noSegPack);
+t("R34 no-segments profile marks reporting:2 N/A and reaches PASS 100", noSegGrade.verdict === "PASS" && noSegGrade.grade === 100 && noSegGrade.lines.find((l) => l.id === "reporting:2").level === "NA");
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-27 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

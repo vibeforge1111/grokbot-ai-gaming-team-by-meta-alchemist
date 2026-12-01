@@ -1,11 +1,11 @@
-# HUD and Game UI Designer: rubric gbf-09-hud-ui-designer v1.3.0
+# HUD and Game UI Designer: rubric gbf-09-hud-ui-designer v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.2.0 to 1.3.0: operability:1 actionBounds uses profile.navInputs and profile.navViewports so mixed desktop and touch games do not test impossible pairs; adds the no-text profile for textless games; replaces generic level 1 to 3 anchors with per-line anchors matching the engine's condition tiers.
+1.3.0 to 1.4.0: no-text also marks responsive-behaviour:1 and measured-ui-cost:2 N/A so wordless games can reach PASS; renames the measured-ui-cost pillar to UI cost and text expansion; rewrites unreachable level 0 anchors with Not emitted wording; adds tier-u range guards for negative counts and out-of-range measurements.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:f006b5dbee863ef43cf7970e5e228815f2480bf6c84f5f8bc092e1d02cb3afc3`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:097c81fb93bd25b3005c3bfb0b46a1bde544c056b14c725022c8d815fa97a336`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Screen captures, input checks and UI timing traces from the profiled build and devices.
@@ -15,8 +15,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 - **no-touch**: No supported device uses touch. Select only after the owner approves it, before scoring. Weights: operability:1 = 20, operability:2 = 0.
 - **touch-only**: Every supported device is touch only, with no keyboard or gamepad navigation. Select only after the owner approves it, before scoring. Weights: operability:1 = 0, operability:2 = 20.
 - **fixed-orientation**: The game runs in one orientation and aspect ratio only. Select only after the owner approves it, before scoring. Weights: responsive-behaviour:1 = 20, responsive-behaviour:2 = 0.
-- **single-language**: The release ships one language, so text expansion is not tested. Select only after the owner approves it, before scoring. Weights: measured-ui-cost:1 = 20, measured-ui-cost:2 = 0.
-- **no-text**: The game has no player-facing text, so there is no string inventory to check. Select only after the owner approves it, before scoring. Weights: information-priority:1 = 20, information-priority:2 = 0.
+- **single-language**: The release ships one language, so text expansion is not tested and UI frame cost takes the UI cost and text expansion pillar's 20 points. Select only after the owner approves it, before scoring. Weights: measured-ui-cost:1 = 20, measured-ui-cost:2 = 0.
+- **no-text**: The game has no player-facing text, so string inventory, minimum rendered text size and text expansion do not apply. Select only after the owner approves it, before scoring. Weights: information-priority:1 = 20, information-priority:2 = 0, responsive-behaviour:1 = 0, responsive-behaviour:2 = 20, measured-ui-cost:1 = 20, measured-ui-cost:2 = 0.
 
 ## Evidence populations
 
@@ -40,8 +40,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Operability | operability:2 | Touch targets | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line operability:2 |
 | Responsive behaviour | responsive-behaviour:1 | Minimum rendered text size | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line responsive-behaviour:1 |
 | Responsive behaviour | responsive-behaviour:2 | Supported orientations and aspect ratios | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line responsive-behaviour:2 |
-| Measured UI cost | measured-ui-cost:1 | UI frame cost | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line measured-ui-cost:1 |
-| Measured UI cost | measured-ui-cost:2 | Text expansion | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line measured-ui-cost:2 |
+| UI cost and text expansion | measured-ui-cost:1 | UI frame cost | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line measured-ui-cost:1 |
+| UI cost and text expansion | measured-ui-cost:2 | Text expansion | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line measured-ui-cost:2 |
 
 ## Level anchors
 
@@ -120,7 +120,7 @@ Cover every combination of control from profile.hudControls, input from profile.
 
 ### operability:2 Touch targets
 
-- **0**: Touch targets are untappable or far below the profile minimum (this single-threshold check emits level 2 for any target below profile.minTouchTargetPx).
+- **0**: Not emitted by this single-threshold line; any target below profile.minTouchTargetPx gives level 2.
 - **1**: Not emitted by this single-threshold line; any target below profile.minTouchTargetPx gives level 2.
 - **2**: At least one measured touch target in touch.targetPx is smaller than profile.minTouchTargetPx in the profile's declared size unit.
 - **3**: Not emitted by this single-threshold line; meeting profile.minTouchTargetPx on every target gives level 4.
@@ -129,7 +129,7 @@ Cover every combination of control from profile.hudControls, input from profile.
 
 ### responsive-behaviour:1 Minimum rendered text size
 
-- **0**: Rendered text is unreadable across layouts (this line emits level 1 when large-layout text fails and level 2 when only small-layout text fails).
+- **0**: Not emitted by this automated line; failing large-layout text gives level 1 and failing small-layout text gives level 2.
 - **1**: Rendered text on the large layout (text.minPxLargeViewport) falls below profile.minTextPx.
 - **2**: Large-layout text passes, but rendered text on the small layout (text.minPxSmallViewport) falls below profile.minTextPx.
 - **3**: Not emitted by this automated line; meeting profile.minTextPx on both layouts gives level 4.
@@ -147,7 +147,7 @@ Cover every combination of control from profile.hudControls, input from profile.
 
 ### measured-ui-cost:1 UI frame cost
 
-- **0**: UI frame time severely exceeds the device allocation (this single-threshold check emits level 2 whenever p95 exceeds profile.uiBudgetMs).
+- **0**: Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2.
 - **1**: Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2.
 - **2**: Measured UI p95 frame time (p95(uiCost.uiMs)) exceeds profile.uiBudgetMs.
 - **3**: Not emitted by this single-threshold line; staying within profile.uiBudgetMs gives level 4.

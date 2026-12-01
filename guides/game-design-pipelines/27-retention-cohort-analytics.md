@@ -24,9 +24,9 @@ Template folder: [templates/27-retention-cohort-analytics](../../templates/27-re
 
 ## Recommended process
 
-1. **Set up once:** run `retention-cohorts-getting-started` and answer its questions one at a time. Agree how a segment is assigned, when a reporting day ends, and what targets and minimum cell size apply.
-2. **Export check:** run `retention-cohorts-export-check` on your local export before you grade it. Strip and salt personal data before export.
-3. **Report:** run `retention-cohorts-weekly-report` (`node cohorts/scenario.mjs input.json --report` and `--out pack-dir`), or `retention-cohorts-release-compare` when you have two mature windows to compare (using the newest `balance-patch-draft` or `lobby-fill-proposal` if present to pick the windows; the side-by-side comparison is manual).
-4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs pack-dir/pack.json`.
+1. **Set up once:** run `retention-cohorts-getting-started` and answer its questions one at a time. Agree how a segment is assigned (or use the `no-segments` profile for a single-segment game), when a reporting day ends, and what targets, `minRates` and minimum cell size apply.
+2. **Export check:** run `retention-cohorts-export-check` on your local export before you grade it. Strip and salt personal data before export. Any accepted personal data, raw id, id in output or individual export is a release blocker (`BLOCKED`).
+3. **Report:** run `retention-cohorts-weekly-report` (`node cohorts/scenario.mjs input.json --report`, `--cohort-report <file>` for `.grokbot-team/artifacts/cohort-report/`, and `--out pack-dir`), or `retention-cohorts-release-compare` when you have two mature windows to compare (using the newest `balance-patch-draft` or `lobby-fill-proposal` if present to pick the windows; the side-by-side comparison is manual).
+4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs pack-dir/pack.json`. Without an owner `audit` block in the input, both `reporting:1` and `privacy-in:2` stay U.
 5. **File locally:** you decide what is sent or filed.
 

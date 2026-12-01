@@ -51,16 +51,16 @@ node engine/lens.mjs your-pack.json               # your build
 | Skill | Use it when |
 |---|---|
 | [`hud-designer-getting-started`](skills/hud-designer-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first HUD and Game UI Designer grade. |
-| [`live-hud-updates-and-cost`](skills/live-hud-updates-and-cost/SKILL.md) | Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on each target device, in any engine. |
+| [`live-hud-updates-and-cost`](skills/live-hud-updates-and-cost/SKILL.md) | Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on your weakest supported device, in any engine. |
 | [`event-cues-and-recaps`](skills/event-cues-and-recaps/SKILL.md) | Show players what just happened and where: a direction cue for an off-screen event, or a short recap after a fail, a turn or a choice. Combat cues such as hit direction are one optional case. |
-| [`wcag-luminance-and-ui-frame-gate`](skills/wcag-luminance-and-ui-frame-gate/SKILL.md) | Measure text and icon contrast (the WCAG contrast ratio), colour-blind palette separation, touch target bounds and UI frame cost from real gameplay captures. |
-| [`localization-and-layout-check`](skills/localization-and-layout-check/SKILL.md) | Audit the player-facing string inventory, run pseudo-localized text expansion, and measure rendered text sizes, orientations and safe areas across every supported screen. |
+| [`wcag-luminance-and-ui-frame-gate`](skills/wcag-luminance-and-ui-frame-gate/SKILL.md) | Measure text and icon contrast (the WCAG contrast ratio), colour-blind palette separation, touch target bounds and UI frame production cost from real gameplay captures. |
+| [`localization-and-layout-check`](skills/localization-and-layout-check/SKILL.md) | Audit the player-facing string inventory, pseudo-localized text expansion, rendered text sizes, orientations, safe areas and keyboard or gamepad focus (`actionBounds`) across supported screens. |
 | [`first-30s-onboarding-and-friction-killer`](skills/first-30s-onboarding-and-friction-killer/SKILL.md) | Observe a new player's first task, run a timed HUD glance test and list first-session friction where discovery, controls or feedback interrupt progress. |
 | [`hud-designer-lens-engine`](skills/hud-designer-lens-engine/SKILL.md) | Use when you need to grade a HUD and Game UI Designer evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-09-hud-ui-designer` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-09-hud-ui-designer` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -77,15 +77,15 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Decisions only you make
 
-- The size unit and reference height (`sizeUnit`, `referenceHeightPx`), the smallest text size, the smallest touch target (if you support touch) and how many milliseconds per frame the UI may use on each device.
+- The size unit and reference height (`sizeUnit`, `referenceHeightPx`), the smallest text size (`minTextPx`), the smallest touch target if you support touch (`minTouchTargetPx`), and how many milliseconds of UI frame production time per frame the UI may use on your weakest supported device (`uiBudgetMs`, or one pack per device when budgets differ).
 - Which navigation inputs and viewports apply to `operability:1` (`navInputs`, `navViewports`).
-- The contrast each element must reach, and which two palettes to check for colour blindness.
+- The contrast each element must reach (`minContrast` and `cases.elementContrast`), which two palettes to check for colour blindness (`minCvdDeltaE`), max HUD screen cover (`maxHudCoverPct`), and the timed glance-test pass rate (`minGlancePassRate`).
 - Which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`, `no-text`), approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Known limits
 
-- Contrast and colour-blindness inputs must come from captures of your build; the worked example is synthetic.
-- Five approved profiles mark a line not applicable: `no-touch` (`operability:2`), `touch-only` (`operability:1`), `fixed-orientation` (`responsive-behaviour:2`), `single-language` (`measured-ui-cost:2`) and `no-text` (`information-priority:2`). The owner approves them before scoring and sets `rubricProfile` in the game profile. The line then reads N/A, its partner line takes the pillar's 20 points, and the verdict can reach PASS.
+- Contrast and colour-blindness inputs must come from captures of your build; the worked example is synthetic. The engine checks `contrast.source == "pack-screenshots"`, and the reviewer confirms every colour came from real screenshots.
+- Five approved profiles mark lines not applicable: `no-touch` (`operability:2`), `touch-only` (`operability:1`), `fixed-orientation` (`responsive-behaviour:2`), `single-language` (`measured-ui-cost:2`) and `no-text` (`information-priority:2`, `responsive-behaviour:1` and `measured-ui-cost:2`). The owner approves them before scoring and sets `rubricProfile` in the game profile. Each N/A line reads N/A, its partner line takes the pillar's 20 points, and the verdict can reach PASS. For a playable game, pick at most one of `no-touch` and `touch-only`.
 - The first-session friction list is an advisory report for the owner and is not directly scored by a rubric line; visual hierarchy is tracked beside the grade by the `hud-hierarchy` growth check.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
+### Added
+
+- Tier-u range guards across all numeric rubric lines and growth checks (WCAG contrast 1 to 21, positive pixel height, non-negative counts, penetration, gaps, frame times and IoU 0 to 1), each backed by a negative fixture expecting U.
+- Explicit WCAG relative-luminance ratio definition for `minSilhouetteContrast`, rendered bounding-box height definition for `minSilhouettePx`, frame production time definition for `scene.frameMs`, and suggested starting values (labelled as suggestions the owner confirms) in `prop-rig-getting-started`.
+- "When to stop" and "What you hand back" sections in `entry-scene-optional-interactions`.
+
+### Changed
+
+- Rubric `gbf-03-procedural-rig-crafter` updated from 1.4.0 to 1.5.0: `animation-and-weapon-clearance:1` now caps fewer than `profile.minimumPoses` at level 1 (fail) instead of level 3 (pass); `animation-and-weapon-clearance:2` caps metric-vs-receipt slope mismatches at level 1 instead of level 3 while a missing slope in both metrics and receipts grades U; rewrote unreachable level 0 and level 3 anchors clearly with "Not emitted" wording.
+- Lowered worked example global floor `minColliderIoU` to `0.65` (matching the lowest proxy type in `minColliderIoUByType`) and documented that `minColliderIoU` must be less than or equal to the minimum value in `minColliderIoUByType` so box and capsule proxies are never overridden.
+- Split all stacked questions in `prop-rig-getting-started` into single questions asked one at a time.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added

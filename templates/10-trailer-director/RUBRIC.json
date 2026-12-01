@@ -1,7 +1,7 @@
 {
   "id": "gbf-10-trailer-cut-director",
-  "version": "1.4.0",
-  "migration": "1.3.0 to 1.4.0: adds wide-only, no-captions-needed and no-music profiles; adds release blockers for unlicensed music and unredacted sensitive data; upgrades readable-story:1 to check opening hook timing and end-card items alongside editDecisions; supports labelled older-build comparison shots for devlogs in authentic-gameplay:1 and editDecisions; replaces technical-export:2 with safe-area and platform-overlay checks (moving interrupted-export recovery to the export-recovery growth check); replaces generic level 1 to 3 anchors with per-line anchors.",
+  "version": "1.5.0",
+  "migration": "1.4.0 to 1.5.0: decodedCuts receipts now check per-cut lengthS, integratedLufs (via lufsDelta against case.targetLufs and case.lufsTolerance) and truePeakDb against each delivery platform limits; authentic-gameplay:2 checks claims.claimsChecked == claims.claimsMade instead of a fixed floor; no-music profile sets explicit unchanged weight on technical-export:1 so RUBRIC.md prints cleanly; adds tier-u range guards for negative counts and out-of-range measurements.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -67,10 +67,10 @@
       "evidence": "static",
       "anchors": {
         "0": "A shot, caption or title implies gameplay or a feature absent from the build (claims.unavailableImplied > 0).",
-        "1": "Not emitted by this automated line; implying an unavailable feature gives level 0 and checking fewer than profile.minClaimsChecked claims gives level 2.",
-        "2": "No unavailable feature was flagged, but claims.claimsChecked is below profile.minClaimsChecked.",
-        "3": "Not emitted by this automated line; auditing at least profile.minClaimsChecked claims with zero unavailable features implied gives level 4.",
-        "4": "Every claim in the cut is checked against the build and none implies unavailable gameplay.",
+        "1": "Not emitted by this automated line; implying an unavailable feature gives level 0 and leaving any claim in claims.claimsMade unchecked gives level 2.",
+        "2": "No unavailable feature was flagged, but not every claim in the cut was checked (claims.claimsChecked != claims.claimsMade).",
+        "3": "Not emitted by this automated line; auditing every claim in claims.claimsMade with zero unavailable features implied gives level 4.",
+        "4": "Every claim made in the cut (claims.claimsChecked == claims.claimsMade) is audited against the build and none implies unavailable gameplay.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -265,10 +265,10 @@
       "evidence": "capture",
       "anchors": {
         "0": "No real rendered export exists (exports.rendered is false).",
-        "1": "An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps or codec checks.",
-        "2": "Exports decode cleanly, but length exceeds profile.maxLengthS or audio-video sync drift exceeds profile.maxAvSyncMs.",
+        "1": "An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps, codec, targetLufs identity or per-cut truePeakDb checks.",
+        "2": "Exports decode cleanly, but length exceeds profile.maxLengthS or a cut case.maxLengthS, per-cut loudness exceeds case.lufsTolerance, or audio-video sync drift exceeds profile.maxAvSyncMs.",
         "3": "Not emitted by this automated line; passing render, decode, length, sync and all decodedCuts cases gives level 4.",
-        "4": "Every approved delivery cut renders and decodes independently at its target width, height, fps and codec within profile.maxLengthS and profile.maxAvSyncMs.",
+        "4": "Every approved delivery cut renders and decodes independently at its target width, height, fps, codec, per-cut maxLengthS, per-cut loudness and true-peak limits, within profile.maxAvSyncMs.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -280,12 +280,16 @@
       "receipts": [
         {
           "name": "decodedCuts",
-          "description": "Compare independent decoder output against each required delivery format, including dimensions, frame rate and encoding.",
+          "description": "Compare independent decoder output against each required delivery format, including dimensions, frame rate, encoding, per-cut length, integrated loudness and true peak.",
           "fields": {
             "width": "positive",
             "height": "positive",
             "fps": "number",
             "codec": "text",
+            "lengthS": "number",
+            "integratedLufs": "number",
+            "targetLufs": "number",
+            "truePeakDb": "number",
             "decoder": "text",
             "rights": "artifact:static"
           },
@@ -313,10 +317,41 @@
               "==",
               "case.codec",
               1
+            ],
+            [
+              "lengthS",
+              "<=",
+              "case.maxLengthS",
+              2
+            ],
+            [
+              "targetLufs",
+              "==",
+              "case.targetLufs",
+              1
+            ],
+            [
+              "lufsDelta",
+              "<=",
+              "case.lufsTolerance",
+              2
+            ],
+            [
+              "truePeakDb",
+              "<=",
+              "case.maxTruePeakDb",
+              1
             ]
           ],
           "axes": {
             "id": "profile.deliveryCuts"
+          },
+          "derive": {
+            "lufsDelta": [
+              "absdiff",
+              "integratedLufs",
+              "targetLufs"
+            ]
           }
         }
       ]
@@ -430,14 +465,14 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.",
   "source": "Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.",
-  "hash": "sha256:0e4d60954b0f8d8e2858cb8c749bfd44542fd27b52eb31c060169b047d94626e",
+  "hash": "sha256:cc481c81a02c2122af77deb4e85601ce47da3bbf2f1aff5615c5ab045e876598",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "shots": [
       "total"
     ],
     "claims": [
-      "claimsChecked"
+      "claimsMade"
     ],
     "edl": [
       "decisionsRecorded"
@@ -508,8 +543,10 @@
       }
     },
     "no-music": {
-      "reason": "The cut contains no music tracks, so the unlicensed-music release blocker does not apply. Select only after the owner approves it, before scoring.",
-      "weights": {},
+      "reason": "The cut contains no music tracks, so the unlicensed-music release blocker does not apply (all line weights stay unchanged). Select only after the owner approves it, before scoring.",
+      "weights": {
+        "technical-export:1": 10
+      },
       "blockersNotApplicable": [
         "unlicensed-music"
       ]

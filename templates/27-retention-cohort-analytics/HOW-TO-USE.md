@@ -37,10 +37,11 @@ Run the `retention-cohorts-getting-started` skill. It asks one question at a tim
 1. Which game is this?
 2. Which build should it look at first?
 3. Who or what produces the session export?
-4. What counts as a session, and when does a reporting day end?
-5. The smallest cohort a report may show, the segment codes, and the D1, D7 and D30 targets, one at a time.
-6. Which build and acquisition window belong in each comparison?
-7. Has anyone audited the export pipeline? Without an audit the authority line stays unmeasured.
+4. What counts as a session?
+5. When does a reporting day end?
+6. What is the smallest cohort a report may show (`minCellSize`), the minimum cohorts/rates/days/players, whether the game compares segments (or uses the `no-segments` rubric profile), the segment codes, and the D1, D7 and D30 targets (asked one question at a time)?
+7. Which build and acquisition window belong in each comparison?
+8. Has anyone audited the export pipeline? Without an audit both `reporting:1` and `privacy-in:2` stay unmeasured (U).
 
 Then it checks the install and grades the synthetic worked example:
 
@@ -51,11 +52,11 @@ node cohorts/scenario.mjs --report
 node cohorts/scenario.mjs fixtures/sample-input.json --report
 ```
 
-For your own export, write the pack with `node cohorts/scenario.mjs input.json --out pack-dir` and grade `pack-dir/pack.json`. A real pack printed to the screen has no producer receipt, and the lens refuses it.
+For your own export, write the pack with `node cohorts/scenario.mjs input.json --out pack-dir` and grade `pack-dir/pack.json`. Pass `--cohort-report <file>` to write a schema-checked `cohort-report` 1.0.0 JSON artifact for `.grokbot-team/artifacts/cohort-report/`. A real pack printed to the screen has no producer receipt, and the lens refuses it.
 
 ## Local input and review output
 
-Supply packId, gitSha, liveSha, profile, events and today as JSON. `fixtures/sample-input.json` is a synthetic example of the shape. Add an `audit` block (forbiddenAttempted, forbiddenSucceeded, writes, individualExports) only from a real audit of the export pipeline; without it the authority line reads U. Events contain a salted player key (sub_ plus 32 lowercase hex), a whole day number and optional session kind and approved segment code. Provide no raw identity lookup. today is the first unfinished day.
+Supply `packId`, `gitSha`, `liveSha`, `profile`, `events` and `today` as JSON. `fixtures/sample-input.json` is a synthetic example of the shape. Set `profile.minRates` (the minimum matured rate count required on `confidence:1`) alongside `minCohorts`, `minDays`, `minPlayers`, `minCellSize`, `allowedSegments`, `minSegments` and the retention targets. If your game has only one segment, add `rubricProfiles: ["no-segments"]` to the pack so `reporting:2` becomes N/A and its weight moves to `reporting:1`. Add an `audit` block (`forbiddenAttempted`, `forbiddenSucceeded`, `writes`, `individualExports`) only from a real audit of the export pipeline; without it both `reporting:1` and `privacy-in:2` read U. Privacy failures (`piiAccepted > 0`, `rawIdsAccepted > 0`, `idsInOutputs > 0`, `individualExports > 0`) trigger release blockers and produce verdict `BLOCKED`. Events contain a salted player key (`sub_` plus 32 lowercase hex), a whole day number and optional session kind and approved segment code. Provide no raw identity lookup. `today` is the first unfinished day.
 
 You get an evidence pack and a local report of D1, D7 and D30 by first-play week with ranges, small cohorts hidden. No player list or individual export exists.
 
@@ -91,7 +92,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

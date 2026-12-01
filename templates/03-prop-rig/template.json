@@ -5,7 +5,7 @@
   "slug": "03-prop-rig",
   "name": "Prop & Rig Director",
   "shortName": "Prop and Rig",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "status": "shipping",
   "summary": "Build and optimize props and rigs for your runtime. Compare their appearance, animation and collision shapes with your art and performance targets.",
   "stage": "Production",
@@ -30,8 +30,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-03-procedural-rig-crafter",
-    "version": "1.4.0",
-    "hash": "sha256:3234bcc3a965c390cf53a100b5b24aed7d0cac20bb869259f737528bd0ebd313"
+    "version": "1.5.0",
+    "hash": "sha256:7402128c84b4112d76f14a46437c2285708bd4e61e2bfa6e728c265b560308f1"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
