@@ -1,11 +1,11 @@
-# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v1.4.0
+# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 1.4.0: moved sceneParity from exposure-and-abuse:1 to a dedicated scene-parity growth check so games without level geometry can still grade hidden information; added owner-selected not-applicable profiles no-bots, no-detector, no-hidden-info and no-sessions; changed parity:2 and assistDevices receipts to check per-device expectedPct targets within maxAssistDeltaPct instead of cross-device equality; added cadenceCases per-case receipt to cadence-and-timing:1; replaced exact float equality on detection fpRate/fnRate with direct count ratios plus 95% Wilson upper bounds; renamed recovery-and-detection:2 to 'Automatic detection meets its error budgets'; added unauthorized-test release blocker on server-authority:1; replaced generic level 1 to 3 anchors with plain line-specific anchors.
+1.4.0 to 1.5.0: enforced both over-rate and valid cases on cadenceCases via rateType axis (profile.cadenceRateTypes), added flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond on exposure-and-abuse:2 to cover connection abuse, added parityCases receipts verifying 64-hex SHA-256 decision-log digests across human, bot and script paths on parity:1, tightened scene-parity growth check to validate 64-hex SHA-256 digests, and added tier-u range guards across count, rate, rewind and assist fields so impossible values read U.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:b0df9d2191e62885a01192b6e787a37fda03a59e8d907404e626a5f007d0d490`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:950617b5562fe8a6b4f70f4fe4d1d5bfe3527608fcb045da1e4efaada50007f7`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 - Evidence: Server decision logs and synthetic fixtures support the fairness review. Record the confidence and evidence for each finding.
@@ -92,6 +92,8 @@ Verify individual over-rate and valid-rate test cases so a server cannot pass by
 
 Match each case in `profile.cases.cadenceCases` with one row in `receipts.cadenceCases` by id. Each row needs liveSha and a trace artifact ID. Required fields are action (text), rateType (text), decision (text).
 
+Cover every combination of rateType from profile.cadenceRateTypes.
+
 - `action == case.action` caps the line at 1 on failure.
 - `rateType == case.rateType` caps the line at 1 on failure.
 - `decision == case.expected` caps the line at 0 on failure.
@@ -107,12 +109,21 @@ Match each case in `profile.cases.cadenceCases` with one row in `receipts.cadenc
 
 ### parity:1 Same action rules for humans, bots and scripted input
 
-- **0**: Bots follow a different action rule set than human players.
-- **1**: Not emitted by this lens: bot rule drift scores 0 and scripted-input drift scores 2.
-- **2**: Bots match human action rules, but scripted input follows a different rule set.
+- **0**: Bots or scripted input produced a different server decision-log SHA-256 digest than human input on the same action script.
+- **1**: A parityCases receipt mismatched its approved inputPath label.
+- **2**: Bot rules matched humans, but scripted input followed a different action-rule digest.
 - **3**: Not emitted by this lens: identical rules across humans, bots and scripts scores 4.
-- **4**: Humans, bots and scripted input follow the exact same server action rules.
+- **4**: Humans, bots and scripted input produce matching 64-hex SHA-256 server decision-log digests on the same action script across all approved `parityCases` receipts.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+
+Run one shared action script through human, bot and scripted input paths and compare 64-hex SHA-256 server decision-log digests.
+
+Match each case in `profile.cases.parityCases` with one row in `receipts.parityCases` by id. Each row needs liveSha and a trace artifact ID. Required fields are inputPath (text), scriptCases (positive), decisionDigest (sha256).
+
+Cover every combination of inputPath from profile.parityPaths.
+
+- `inputPath == case.inputPath` caps the line at 1 on failure.
+- `decisionDigest == pack.metrics.actionParity.humanRules` caps the line at 0 on failure.
 
 ### parity:2 Input assist matches declared design per device (only with input assists)
 
@@ -150,9 +161,9 @@ Compute `deltaPct` using `absdiff(strengthPct, expectedPct)`.
 
 - **0**: One or more malformed messages crashed or wedged the server.
 - **1**: Not emitted by this lens: malformed crashes score 0 and rate-limit overruns score 2.
-- **2**: Malformed messages caused zero crashes, but peak accepted messages per second exceeded the owner's rate limit.
+- **2**: Malformed messages caused zero crashes, but peak accepted messages or connections per second exceeded the owner limits.
 - **3**: Not emitted by this lens: surviving malformed packets within the message rate limit scores 4.
-- **4**: Malformed messages cause zero crashes and accepted message rates stay at or below the profile maximum.
+- **4**: Malformed messages cause zero crashes and accepted message and connection rates stay at or below the profile maximums.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### recovery-and-detection:1 Reconnect and duplicate-join handling

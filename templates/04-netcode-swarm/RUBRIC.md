@@ -1,11 +1,11 @@
-# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.2.0
+# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.2.0: renamed prediction.errorMs to correctionDistance in the owner's world unit, added correctionsPerMinute and networkProfiles coverage, added interpolation buffer underruns, replaced authorityOwnedMin with serverOwnedEvents list and spoofed-claim rejection, upgraded swarm:1 to measure server p95 tick time and peak bot connections alongside completed scenarios, dropped redundant identity booleans from safety:2, added lockstep, peer-to-peer and no-bot-swarm profiles, added release blockers for client-trusted valuables, personal-data leaks and live-server writes, and replaced generic level 1 to 3 anchors with line-specific anchors matching reachable engine tiers.
+0.3.0: moved severity multipliers and minimum sample sizes into the game profile (severeMultiplier, minSamples, desyncSevereMax, minStateChecks, serverTickP99MaxMs), replaced ratio division in sync:1 with profile limits so desyncRateMax 0 works for deterministic lockstep, added per-network-profile worst p95 (profileP95s) so LAN samples cannot mask poor-network spikes, added stateChecks as the sync population and p99 server tick check on swarm:1, switched swarm.botsFlagged to the typed boolean check, and added tier-u range guards so negative or impossible counts read U instead of false failures or blockers.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:e7615eb062709560294c788c65060f68aa4c3f785d329442b910f8873a0818b3`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:a3ba84e190ff8d149cfa170e29315301abd6e5e3b9c2042698e8fa8a36654e33`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -19,6 +19,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.
 
+- `sync`: `stateChecks`.
 
 ## Release blockers
 
@@ -43,11 +44,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### prediction:1 Prediction corrections stay inside the owner budget
 
-- **0**: p95 correction distance exceeds twice the owner-set budget across sampled ticks.
+- **0**: Overall or worst network-condition p95 correction distance exceeds the owner-set severe multiplier times the budget.
 - **1**: Correction rate per minute exceeds the owner-set maximum.
-- **2**: p95 correction distance exceeds the budget (up to twice the limit) or not every approved network condition was sampled.
-- **3**: Correction distance, rate and network conditions pass, but fewer than three correction samples were recorded.
-- **4**: p95 correction distance and corrections per minute stay inside budget across three or more samples covering every approved network condition.
+- **2**: Overall or worst network-condition p95 correction distance exceeds the budget (within the severe multiplier) or not every approved network condition was sampled.
+- **3**: Correction distance, per-profile p95, rate and network conditions pass, but fewer than the owner-set minimum correction samples were recorded.
+- **4**: Overall and per-profile p95 correction distance and corrections per minute stay inside budget across the owner-set minimum samples covering every approved network condition.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### prediction:2 Interpolation stays within overshoot limit without buffer underruns
@@ -79,29 +80,29 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### sync:1 Desync rate stays inside the soak budget
 
-- **0**: Desync rate exceeds twice the owner-set soak budget.
+- **0**: Desync rate exceeds the owner-set severe soak limit.
 - **1**: Not emitted by this lens: minor budget overruns score 2 and severe overruns score 0.
-- **2**: Desync rate exceeds the owner-set budget, up to twice the limit.
-- **3**: Not emitted by this lens: meeting the desync budget scores 4.
-- **4**: Desync rate is at or below the owner-set maximum.
+- **2**: Desync rate exceeds the owner-set soak budget, up to the severe limit.
+- **3**: Desync rate stays within budget, but fewer state checks ran than the owner minimum for full marks.
+- **4**: Desync rate is at or below the owner-set maximum across at least the owner-set minimum state checks.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### sync:2 The soak lasts at least the owner-set duration
 
-- **0**: The soak lasted less than half of the owner-set minimum duration.
+- **0**: The soak lasted less than 1 divided by the owner-set severe multiplier of the required duration.
 - **1**: Not emitted by this lens: partial soaks score 2 and very short soaks score 0.
-- **2**: The soak ran for at least half the required duration, but ended below the owner-set minimum.
+- **2**: The soak ran past the severe floor, but ended below the owner-set minimum duration.
 - **3**: Not emitted by this lens: reaching the minimum duration scores 4.
 - **4**: Soak length meets or exceeds the owner-set minimum, in minutes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### swarm:1 Server stays within tick budget under bot-swarm load
 
-- **0**: Server p95 tick time exceeds 1.5x the tick budget under bot-swarm load.
+- **0**: Server p95 tick time exceeds the owner-set severe multiplier times the tick budget under bot-swarm load.
 - **1**: Peak concurrent bot connections fell below the owner-set minimum.
-- **2**: Server p95 tick time exceeded the budget (up to 1.5x) or fewer than the required bot scenarios completed.
-- **3**: Tick budget, connections and completed scenarios pass, but fewer than three tick samples were recorded.
-- **4**: Server p95 tick time stays within budget across three or more samples at target peak connections and completed scenarios.
+- **2**: Server p95 or p99 tick time exceeded the budget (within the severe multiplier) or fewer than the required bot scenarios completed.
+- **3**: Tick budgets, connections and completed scenarios pass, but fewer than the owner-set minimum tick samples were recorded.
+- **4**: Server p95 and p99 tick times stay within budget across the owner-set minimum samples at target peak connections and completed scenarios.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### swarm:2 Bots are flagged and never counted as players

@@ -33,7 +33,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`splat-cleaner-lens-engine`](skills/splat-cleaner-lens-engine/SKILL.md) skill, then the [`splat-cleaner-getting-started`](skills/splat-cleaner-getting-started/SKILL.md) skill, then `floater-and-seam-cleanup-review`, `splat-proxy-and-budget-check`, and `splat-source-safety-and-identity`.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`splat-cleaner-lens-engine`](skills/splat-cleaner-lens-engine/SKILL.md) skill, then the [`splat-cleaner-getting-started`](skills/splat-cleaner-getting-started/SKILL.md) skill, then `floater-and-seam-cleanup-review`, `splat-proxy-and-budget-check`, and `splat-source-safety`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the splat-cleaner-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
@@ -59,23 +59,23 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
 | [`splat-cleaner-getting-started`](skills/splat-cleaner-getting-started/SKILL.md) | First run with a new owner: agree the game profile and optional `no-proxy` rubric profile one question at a time, then run the first grade. | all (setup) |
-| [`floater-and-seam-cleanup-review`](skills/floater-and-seam-cleanup-review/SKILL.md) | You have a before and after splat, held-out view fidelity scores, and a cleanup report listing floaters, injected-outlier checks, seams and source lineage. | `cleanup:1`, `cleanup:2`, `continuity:1`, `continuity:2` |
+| [`floater-and-seam-cleanup-review`](skills/floater-and-seam-cleanup-review/SKILL.md) | You have a before and after splat, planted-floater recall counts, held-out ground-truth photo fidelity scores, seams and source lineage. | `cleanup:1`, `cleanup:2`, `continuity:1`, `continuity:2` |
 | [`splat-proxy-and-budget-check`](skills/splat-proxy-and-budget-check/SKILL.md) | You have splat count, memory and viewer frame-time measurements, and either proxy walk tests or a `no-proxy` cleaner log under `traces/`. | `budget:1`, `budget:2`, `navigation:1`, `navigation:2` |
-| [`splat-source-safety-and-identity`](skills/splat-source-safety-and-identity/SKILL.md) | You are verifying that the source capture is untouched and capture metadata holds no personal data. | `safety:1`, `safety:2` |
+| [`splat-source-safety`](skills/splat-source-safety/SKILL.md) | You are verifying that the source capture is untouched and capture metadata holds no personal data. | `safety:1`, `safety:2` |
 | [`splat-cleaner-lens-engine`](skills/splat-cleaner-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: `sourceSha256`, floater kNN rule (`floaterK`, `floaterMult`), `floatersLeftMax`, `fidelityMin`, `seamBreaksMax`, `splatCountMax`, `memoryMbMax`, `frameBudgetMs`, and either `holesMax` + `walkPassShareMin` or `"rubricProfile": "no-proxy"`.
-2. Keep the source capture read only and record its SHA-256 hash. Run the owner's cleaner and gather the cleaned file, held-out view fidelity scores, memory and frame-time logs, and proxy walk tests. You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder including `traces/cleaner-log.txt`) to see the exact file shapes.
+1. Agree the profile with the getting-started skill: `sourceSha256`, `floatersLeftMax`, `floatersSevereMax`, `injectedRecallMin`, `fidelityMetric` (`psnr` or `ssim`), `fidelityMin`, `seamBreaksMax`, `seamBreaksSevereMax`, `splatCountMax`, `memoryMbMax`, `frameBudgetMs`, `budgetSevereMultiplier`, `minSamples`, and either `holesMax` + `holesSevereMax` + `walkPassShareMin` or `"rubricProfile": "no-proxy"`.
+2. Keep the source capture read only and record its SHA-256 hash. Run the owner's cleaner (including a planted-floater recall check on a copy of the capture) and gather the cleaned file, held-out ground-truth photo fidelity scores, memory and frame-time logs, and proxy walk tests. You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder with `"synthetic": true` and `traces/cleaner-log.txt`) to see the exact file shapes.
 3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds, `sourceSha256`, optional `"rubricProfile": "no-proxy"`, plus `gitSha` and `liveSha` | all |
-   | `cleanup.json` | `floatersLeft`, `probePoints`, `injectedIndices`, `heldOutFidelity` (list of scores on held-out views) | `cleanup:1`, `cleanup:2` |
+   | `profile.json` | Your thresholds, `sourceSha256`, `fidelityMetric`, optional `"rubricProfile": "no-proxy"`, plus `gitSha` and `liveSha` | all |
+   | `cleanup.json` | `floatersLeft`, `injectedTotal`, `injectedRemoved`, `fidelityMetric`, `heldOutFidelity` (list of scores against held-out ground-truth photos) | `cleanup:1`, `cleanup:2` |
    | `continuity.json` | `seamBreaks`, `sourceSha256` (64-hex digest matching `profile.sourceSha256`) | `continuity:1`, `continuity:2` |
-   | `budget.json` | `splatCount`, `memoryMb`, `frameMs` (list of viewer frame times in ms) | `budget:1`, `budget:2` |
+   | `budget.json` | `splatCount`, `memoryMb`, `frameMs` (list of viewer frame production times in ms) | `budget:1`, `budget:2` |
    | `navigation.json` | `holes`, `walkTestsRun`, `walkTestsPassed` (omit under `no-proxy`) | `navigation:1`, `navigation:2` |
    | `safety.json` | `sourceOverwrites`, `piiLeaks` (counts) | `safety:1`, `safety:2` |
 
@@ -94,20 +94,21 @@ Two safety failures set verdict to **BLOCKED** and grade to **0** regardless of 
 
 ## Decisions only you make
 
-- The floater outlier rule (`floaterK`, `floaterMult`), `floatersLeftMax`, held-out fidelity minimum (`fidelityMin`) and `seamBreaksMax`.
-- The splat count, memory (`memoryMbMax`) and viewer frame-time (`frameBudgetMs`) budgets.
-- Whether a walkable proxy is required (or whether `"rubricProfile": "no-proxy"` applies for backdrops), plus `holesMax` and `walkPassShareMin`.
+- The remaining-floater limits (`floatersLeftMax`, `floatersSevereMax`), planted-floater recall target (`injectedRecallMin`), held-out ground-truth fidelity metric and minimum (`fidelityMetric`, `fidelityMin`), and seam limits (`seamBreaksMax`, `seamBreaksSevereMax`).
+- The splat count, memory (`memoryMbMax`), viewer frame production time (`frameBudgetMs`), severe multiplier (`budgetSevereMultiplier`), and minimum sample count (`minSamples`).
+- Whether a walkable proxy is required (or whether `"rubricProfile": "no-proxy"` applies for backdrops), plus `holesMax`, `holesSevereMax`, and `walkPassShareMin`.
 - Where the source capture is kept. This bot must never overwrite it.
 - Who reviews the local drafts. The bot never files them.
 
 ## Words used here
 
-- **Floater:** a splat or fragment sitting off the intended surface, measured by a k-nearest-neighbor rule and checked with known injected outliers.
-- **Held-out view fidelity:** image fidelity (for example PSNR or SSIM) measured against the untouched source on camera views held out from cleanup tuning, so aggressive pruning cannot pass by deleting real surfaces.
+- **Floater:** a stray splat or fragment sitting off the intended surface. Planted-floater recall tests the owner's own cleaner by planting known outliers into a copy of the capture and measuring the share removed.
+- **Held-out view fidelity:** image fidelity (`psnr` or `ssim`) measured against held-out ground-truth reference photos (images withheld from training and cleanup tuning, never the noisy uncleaned splat), so aggressive pruning cannot pass by deleting real surfaces.
+- **Producer receipt:** a digest record written by `engine/build-pack.mjs` binding the artifact manifest, profile and observations to local file bytes so tampered or unstamped real packs grade INVALID.
 - **Proxy:** a coarser mesh or volume used for navigation or collision, verified with walk tests.
-- **Source capture:** the original splat or scan, identified by its SHA-256 digest (`sourceSha256`). Cleanup writes a new file; the source stays untouched.
+- **Source capture:** the original splat or scan, identified by its 64-hex SHA-256 digest (`sourceSha256`). Cleanup writes a new file; the source stays untouched.
 - **Git SHA and live SHA:** the commit the cleaned capture is stored under, and the commit of the build that loads it. Both go in `profile.json` so a grade always names the build it measured.
-- **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
+- **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`, or `walkTestsRun` for `navigation`). Zero or missing means the group reads U.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -137,7 +138,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -1,18 +1,14 @@
 {
   "note": "Synthetic example cleanup report. Not a measurement of any game.",
   "floatersLeft": 0,
-  "probePoints": [
-    [0, 0, 0],
-    [0.1, 0, 0],
-    [0, 0.1, 0],
-    [0, 0, 0.1],
-    [0.1, 0.1, 0],
-    [0.1, 0, 0.1],
-    [0, 0.1, 0.1],
-    [0.1, 0.1, 0.1],
-    [50, 50, 50]
+  "injectedTotal": 20,
+  "injectedRemoved": 20,
+  "fidelityMetric": "psnr",
+  "heldOutFidelity": [
+    28.4,
+    29.1,
+    27.8,
+    28.9
   ],
-  "injectedIndices": [8],
-  "heldOutFidelity": [28.4, 29.1, 27.8, 28.9],
   "measuredCases": 4
 }

@@ -33,7 +33,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authority.authorizedLocal"
+    "metrics.authority.rejected"
    ]
   },
   {
@@ -140,7 +140,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.actionParity.botRules": "r2"
+    "metrics.actionParity.botRules": "1111111111111111111111111111111111111111111111111111111111111111"
    }
   },
   {
@@ -149,7 +149,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.actionParity.scriptRules": "r2"
+    "metrics.actionParity.scriptRules": "1111111111111111111111111111111111111111111111111111111111111111"
    }
   },
   {
@@ -257,6 +257,15 @@
    "areas": [],
    "set": {
     "metrics.flood.peakAcceptedPerSecond": 120
+   }
+  },
+  {
+   "id": "exposure-and-abuse:2#neg3",
+   "line": "exposure-and-abuse:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flood.connectionsAcceptedPerSecond": 25
    }
   },
   {
@@ -386,6 +395,22 @@
    ]
   },
   {
+   "id": "scene-parity#empty-sceneParity.clientDigests",
+   "line": "scene-parity",
+   "expect": "U",
+   "set": {
+    "metrics.sceneParity.clientDigests": []
+   }
+  },
+  {
+   "id": "scene-parity#empty-sceneParity.serverDigests",
+   "line": "scene-parity",
+   "expect": "U",
+   "set": {
+    "metrics.sceneParity.serverDigests": []
+   }
+  },
+  {
    "id": "scene-parity#empty-sceneParity.measuredCases",
    "line": "scene-parity",
    "expect": "U",
@@ -412,29 +437,11 @@
     "scene-parity"
    ],
    "set": {
-    "metrics.sceneParity.serverGeometry": "8ec28aeb13830456a26ed939fd1a74fb21f1f07f0bc2bd4b2f4cddeaac8d1874"
-   }
-  },
-  {
-   "id": "scene-parity#neg3",
-   "line": "scene-parity",
-   "expect": "fail",
-   "areas": [
-    "scene-parity"
-   ],
-   "set": {
-    "metrics.sceneParity.clientRotation": "f42546d5ecdd452509808b2d6d0413b5a738c70a793b99ccf8ed6f423aac83d3"
-   }
-  },
-  {
-   "id": "scene-parity#neg4",
-   "line": "scene-parity",
-   "expect": "fail",
-   "areas": [
-    "scene-parity"
-   ],
-   "set": {
-    "metrics.sceneParity.clientSpawn": "2ec51a80f6f515e86c912b638ce3c6fd14a89f4625502a97d822cf9977dead6b"
+    "metrics.sceneParity.serverDigests": [
+     "8ec28aeb13830456a26ed939fd1a74fb21f1f07f0bc2bd4b2f4cddeaac8d1874",
+     "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+     "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+    ]
    }
   },
   {
@@ -443,7 +450,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.sceneParity.clientGeometry"
+    "metrics.sceneParity.clientDigests"
    ]
   },
   {
@@ -565,6 +572,47 @@
    }
   },
   {
+   "line": "parity:1",
+   "expect": "U",
+   "id": "parityCases#missing-row",
+   "set": {
+    "receipts.parityCases": [
+     {
+      "id": "bot",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-parityCases-bot",
+      "inputPath": "bot",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+     },
+     {
+      "id": "script",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-parityCases-script",
+      "inputPath": "script",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+     }
+    ]
+   }
+  },
+  {
+   "line": "parity:1",
+   "expect": "U",
+   "id": "parityCases#stale",
+   "set": {
+    "receipts.parityCases.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "parity:1",
+   "expect": "U",
+   "id": "parityCases#artifact",
+   "set": {
+    "receipts.parityCases.0.artifact": "unknown-artifact"
+   }
+  },
+  {
    "line": "parity:2",
    "expect": "U",
    "id": "assistDevices#missing-row",
@@ -598,6 +646,22 @@
    }
   },
   {
+   "id": "authority#neg-rejected",
+   "expect": "U",
+   "set": {
+    "metrics.authority.rejected": -1
+   },
+   "line": "server-authority:1"
+  },
+  {
+   "id": "authority#rejected-gt-impossible",
+   "expect": "U",
+   "set": {
+    "metrics.authority.rejected": 3
+   },
+   "line": "server-authority:1"
+  },
+  {
    "id": "authority#unauthorized",
    "expect": 0,
    "set": {
@@ -622,12 +686,72 @@
    "line": "server-authority:1"
   },
   {
+   "id": "clamping#neg-clamped",
+   "expect": "U",
+   "set": {
+    "metrics.clamping.clamped": -1
+   },
+   "line": "server-authority:2"
+  },
+  {
+   "id": "clamping#clamped-gt-inputs",
+   "expect": "U",
+   "set": {
+    "metrics.clamping.clamped": 30
+   },
+   "line": "server-authority:2"
+  },
+  {
    "id": "clamping#unclamped",
    "expect": 0,
    "set": {
     "metrics.clamping.clamped": 20
    },
    "line": "server-authority:2"
+  },
+  {
+   "id": "cadence#neg-enforced",
+   "expect": "U",
+   "set": {
+    "metrics.cadence.enforced": -1
+   },
+   "line": "cadence-and-timing:1"
+  },
+  {
+   "id": "cadence#enforced-gt-attempts",
+   "expect": "U",
+   "set": {
+    "metrics.cadence.enforced": 35
+   },
+   "line": "cadence-and-timing:1"
+  },
+  {
+   "id": "cadenceCases#missing-valid-axis",
+   "expect": "U",
+   "set": {
+    "profile.cadenceRateTypes": [
+     "over-rate"
+    ],
+    "profile.cases.cadenceCases": [
+     {
+      "id": "over-rate-burst",
+      "action": "primary-action",
+      "rateType": "over-rate",
+      "expected": "throttle"
+     }
+    ],
+    "receipts.cadenceCases": [
+     {
+      "id": "over-rate-burst",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-over-rate-burst",
+      "action": "primary-action",
+      "rateType": "over-rate",
+      "decision": "throttle"
+     }
+    ]
+   },
+   "line": "cadence-and-timing:1"
   },
   {
    "id": "cadenceCases#over-rate-allowed",
@@ -644,6 +768,32 @@
     "receipts.cadenceCases.1.decision": "throttle"
    },
    "line": "cadence-and-timing:1"
+  },
+  {
+   "id": "lagComp#neg-rewind",
+   "expect": "U",
+   "set": {
+    "metrics.lagComp.rewindMsObserved": [
+     -500
+    ]
+   },
+   "line": "cadence-and-timing:2"
+  },
+  {
+   "id": "lagComp#neg-policy",
+   "expect": "U",
+   "set": {
+    "metrics.lagComp.declaredPolicyMs": -10
+   },
+   "line": "cadence-and-timing:2"
+  },
+  {
+   "id": "lagComp#neg-max",
+   "expect": "U",
+   "set": {
+    "profile.lagCompMaxMs": -10
+   },
+   "line": "cadence-and-timing:2"
   },
   {
    "id": "lagComp#exceeds-declared",
@@ -669,10 +819,65 @@
    "line": "cadence-and-timing:2"
   },
   {
+   "id": "parityCases#missing-path",
+   "expect": "U",
+   "set": {
+    "profile.parityPaths": [
+     "human",
+     "bot"
+    ],
+    "profile.cases.parityCases": [
+     {
+      "id": "human",
+      "inputPath": "human"
+     },
+     {
+      "id": "bot",
+      "inputPath": "bot"
+     }
+    ],
+    "receipts.parityCases": [
+     {
+      "id": "human",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-parityCases-human",
+      "inputPath": "human",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+     },
+     {
+      "id": "bot",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-parityCases-bot",
+      "inputPath": "bot",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+     }
+    ]
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "parityCases#non-sha256",
+   "expect": "U",
+   "set": {
+    "receipts.parityCases.0.decisionDigest": "not-a-sha256"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "parityCases#bot-digest-drift",
+   "expect": 0,
+   "set": {
+    "receipts.parityCases.1.decisionDigest": "1111111111111111111111111111111111111111111111111111111111111111"
+   },
+   "line": "parity:1"
+  },
+  {
    "id": "actionParity#bot-rules",
    "expect": 0,
    "set": {
-    "metrics.actionParity.botRules": "r2"
+    "metrics.actionParity.botRules": "1111111111111111111111111111111111111111111111111111111111111111"
    },
    "line": "parity:1"
   },
@@ -680,9 +885,63 @@
    "id": "actionParity#script-rules",
    "expect": 2,
    "set": {
-    "metrics.actionParity.scriptRules": "r2"
+    "metrics.actionParity.scriptRules": "1111111111111111111111111111111111111111111111111111111111111111"
    },
    "line": "parity:1"
+  },
+  {
+   "id": "assist#neg-dev",
+   "expect": "U",
+   "set": {
+    "metrics.assist.maxDeviationPct": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assist#dev-gt-100",
+   "expect": "U",
+   "set": {
+    "metrics.assist.maxDeviationPct": 105
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assist#neg-strength",
+   "expect": "U",
+   "set": {
+    "metrics.assist.strengthByDevicePct": [
+     -5,
+     0
+    ]
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assist#strength-gt-100",
+   "expect": "U",
+   "set": {
+    "metrics.assist.strengthByDevicePct": [
+     120,
+     0
+    ]
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assist#neg-delta-max",
+   "expect": "U",
+   "set": {
+    "profile.maxAssistDeltaPct": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assist#delta-max-gt-100",
+   "expect": "U",
+   "set": {
+    "profile.maxAssistDeltaPct": 120
+   },
+   "line": "parity:2"
   },
   {
    "id": "assistDevices#mislabelled",
@@ -701,6 +960,14 @@
    "line": "parity:2"
   },
   {
+   "id": "hiddenInfo#neg-sent",
+   "expect": "U",
+   "set": {
+    "metrics.hiddenInfo.hiddenStateSent": -1
+   },
+   "line": "exposure-and-abuse:1"
+  },
+  {
    "id": "hiddenInfo#leaked-state",
    "expect": 0,
    "set": {
@@ -715,6 +982,46 @@
     "metrics.hiddenInfo.relyOnDistanceOnly": true
    },
    "line": "exposure-and-abuse:1"
+  },
+  {
+   "id": "flood#neg-crashes",
+   "expect": "U",
+   "set": {
+    "metrics.flood.malformedCrashes": -1
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#neg-msgs",
+   "expect": "U",
+   "set": {
+    "metrics.flood.peakAcceptedPerSecond": -1
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#neg-conns",
+   "expect": "U",
+   "set": {
+    "metrics.flood.connectionsAcceptedPerSecond": -1
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#zero-msg-max",
+   "expect": "U",
+   "set": {
+    "profile.maxMsgsPerSecond": 0
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#zero-conn-max",
+   "expect": "U",
+   "set": {
+    "profile.maxConnectionsPerSecond": 0
+   },
+   "line": "exposure-and-abuse:2"
   },
   {
    "id": "flood#crash",
@@ -733,6 +1040,30 @@
    "line": "exposure-and-abuse:2"
   },
   {
+   "id": "flood#over-conn-rate",
+   "expect": 2,
+   "set": {
+    "metrics.flood.connectionsAcceptedPerSecond": 25
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "joins#neg-dup",
+   "expect": "U",
+   "set": {
+    "metrics.joins.duplicateJoinAccepted": -1
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#neg-leaks",
+   "expect": "U",
+   "set": {
+    "metrics.joins.reconnectStateLeaks": -1
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
    "id": "joins#duplicate-join",
    "expect": 0,
    "set": {
@@ -747,6 +1078,70 @@
     "metrics.joins.reconnectStateLeaks": 1
    },
    "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "detection#neg-fp",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falsePositives": -1
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#fp-gt-neg",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falsePositives": 4001
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#neg-fn",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falseNegatives": -1
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#fn-gt-pos",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falseNegatives": 101
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#neg-fp-max",
+   "expect": "U",
+   "set": {
+    "profile.maxFalsePositiveRate": -0.01
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#fp-max-gt-1",
+   "expect": "U",
+   "set": {
+    "profile.maxFalsePositiveRate": 1.2
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#neg-fn-max",
+   "expect": "U",
+   "set": {
+    "profile.maxFalseNegativeRate": -0.01
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#fn-max-gt-1",
+   "expect": "U",
+   "set": {
+    "profile.maxFalseNegativeRate": 1.2
+   },
+   "line": "recovery-and-detection:2"
   },
   {
    "id": "detection#no-assistive",

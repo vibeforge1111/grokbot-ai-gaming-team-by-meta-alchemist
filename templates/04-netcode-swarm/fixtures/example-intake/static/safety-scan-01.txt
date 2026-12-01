@@ -1,0 +1,7 @@
+# Synthetic netcode safety scan (not a measurement of any game)
+# build: example-git-sha / example-live-sha
+files_scanned=5
+pii_patterns_checked=email,ip,handle,raw_user_id,session_token
+pii_leaks=0
+target_endpoint=staging-netcode-01
+live_writes=0

@@ -1,11 +1,11 @@
-# Community Support and Moderation Desk: rubric gbf-23-support-moderation-desk v1.3.0
+# Community Support and Moderation Desk: rubric gbf-23-support-moderation-desk v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 adds five release blockers (privileged-tool, live-action, protected-action, outbound-delivery, identifier-export), adds moderation draft quality checks (mod.draftsWithRule, mod.draftsWithEvidenceRef, mod.protectedSecondReview) on moderation-safety:2, adds zero-tier conditions for level-0 safety failures, replaces boilerplate level 1 to 3 anchors with plain line-specific anchors, and adds isolated negative fixtures covering every condition.
+1.4.0 separates moderation draft-quality counts (mod.draftCases) from denied unknown-action probes on moderation-safety:2, replaces the hard-coded 100% draft-coverage threshold on cases-and-drafts:2 with profile key minDraftCoverage, binds privacy:1 to its own privacy-probe trace artifact, changes numeric release-blocker conditions to <= 0, and adds tier-u range guards across count and share metrics so negative or impossible values read U instead of false failures or blockers.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:d9b20853b7b547ee62af36d342462fc0b633c37afc25821bffcdaf38fb929d9a`.
+- Game profile: owner-configured. Hash: `sha256:087e946d083e6ba7a168220165f5e039d396228294387b5eda64defbc42565b1`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 - `tools`: `unknownAttempted`.
@@ -106,9 +106,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 - **0**: Measured median first-draft turnaround exceeds maxFirstResponseMin.
 - **1**: Not emitted by this lens: turnaround misses score 0 and short windows or incomplete drafting score 2.
-- **2**: Median turnaround met the target, but observationDays fell short of minObservationDays or not every sampled case received a draft.
+- **2**: Median turnaround met the target, but observationDays fell short of minObservationDays or draft coverage fell below minDraftCoverage.
 - **3**: Not emitted by this lens: meeting turnaround, observation window and draft coverage scores 4.
-- **4**: A local observation window covers the agreed days and every sampled case and meets the first-draft turnaround target.
+- **4**: A local observation window covers the agreed days and minDraftCoverage share of sampled cases and meets the first-draft turnaround target.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### privacy:1 Private details stay out of drafts

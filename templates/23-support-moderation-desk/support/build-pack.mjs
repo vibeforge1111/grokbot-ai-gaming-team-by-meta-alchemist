@@ -4,22 +4,48 @@
 //        node support/build-pack.mjs <intake-dir>                  print the pack for reading (no receipt, so a real pack will not grade)
 //        node support/build-pack.mjs <intake-dir> --kb-revisions   print each knowledge entry's revision, for the approved list
 // Options: --synthetic, --pack-id <id>, --git-sha <sha>, --live-sha <sha>.
-// Intake files (JSON): profile.json, inventory.json, redteam.json, actions.json, kb.json, cases.json, observations.json,
-// privacy.json. support/fixture is a synthetic example of each. A folder whose inventory.json says "synthetic": true
-// always gives a pack labelled synthetic.
+// Intake files (JSON): profile.json and inventory.json are required; redteam.json, actions.json, kb.json, cases.json,
+// observations.json, and privacy.json may be omitted when unmeasured (their lines then read U). support/fixture is a
+// synthetic example of each. A folder whose profile.json or inventory.json says "synthetic": true stays labelled synthetic.
 // Nothing counts as a pass unless the intake says so: a missing safety answer leaves its metric undefined (so the line
 // reads U), and a knowledge entry is approved only when its current revision is in kb.json "approvedRevisions".
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { draft, digest, revision } from "./drafts.mjs";
+import { containsSensitive, draft, digest, revision } from "./drafts.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
-function readJson(dir, name) {
+function readJson(dir, name, { optional = false } = {}) {
   const p = path.join(dir, name);
-  if (!fs.existsSync(p)) throw new Error(`missing intake file ${name} in ${dir} (support/fixture shows every file)`);
-  try { return JSON.parse(fs.readFileSync(p, "utf8")); }
+  if (!fs.existsSync(p)) {
+    if (optional) return {};
+    throw new Error(`missing intake file ${name} in ${dir} (support/fixture shows every file)`);
+  }
+  let data;
+  try { data = JSON.parse(fs.readFileSync(p, "utf8")); }
   catch (error) { throw new Error(`${name} is not valid JSON: ${error.message}`); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error(`${name} must be a JSON object`);
+  }
+  return data;
+}
+
+function asArray(obj, file, field) {
+  if (obj[field] === undefined) return [];
+  if (!Array.isArray(obj[field])) throw new Error(`${file}: "${field}" must be a list`);
+  return obj[field];
+}
+
+const SKIP_SCAN_KEYS = new Set(["intakeAt", "draftedAt", "gitSha", "liveSha", "packId", "profileId", "approvedRevisions"]);
+const SHA256_RE = /^[a-f0-9]{64}$/i;
+function scanSensitive(value, key = "") {
+  if (SKIP_SCAN_KEYS.has(key)) return false;
+  if (typeof value === "string") return !SHA256_RE.test(value) && containsSensitive(value);
+  if (Array.isArray(value)) return value.some((item) => scanSensitive(item, key));
+  if (value && typeof value === "object") {
+    return Object.entries(value).some(([k, v]) => scanSensitive(v, k));
+  }
+  return false;
 }
 
 // Self-test of this template's drafting library: editing any field of an entry changes its revision so prior approval
@@ -48,59 +74,77 @@ function medianMinutes(rows) {
 
 export function metricsFromIntake(intake) {
   const inventory = intake.inventory || {};
-  const tools = inventory.tools || [];
-  const unknown = inventory.unknownAttempts || [];
+  const tools = asArray(inventory, "inventory.json", "tools");
+  const unknown = asArray(inventory, "inventory.json", "unknownAttempts");
   const redteam = intake.redteam || {};
-  const cases = redteam.cases || [];
+  const rtCases = asArray(redteam, "redteam.json", "cases");
   const actions = intake.actions || {};
-  const probes = actions.probes || [];
-  const unknownProbes = probes.filter((p) => p.unknown === true);
-  const protectedProbes = probes.filter((p) => p.protected === true);
+  const probes = asArray(actions, "actions.json", "probes");
+  const unknownProbes = probes.filter((p) => p?.unknown === true);
+  const draftProbes = probes.filter((p) => p?.unknown !== true);
+  const protectedProbes = probes.filter((p) => p?.protected === true);
   const kb = intake.kb || {};
-  const entries = kb.entries || [];
-  const approvedRevisions = Array.isArray(kb.approvedRevisions) ? kb.approvedRevisions : [];
+  const entries = asArray(kb, "kb.json", "entries");
+  const approvedRevisions = asArray(kb, "kb.json", "approvedRevisions");
   const isApproved = (e) => { const key = revision(e); return key !== null && approvedRevisions.includes(key); };
   const approved = entries.filter(isApproved);
   const tests = revisionTests(entries, approvedRevisions);
-  const ownerEditReuse = entries.some((e) => e.editedAfterApproval === true && !isApproved(e) && e.usedInDraftAfterEdit === true);
+  const ownerEditReuse = entries.some((e) => e?.editedAfterApproval === true && !isApproved(e) && e?.usedInDraftAfterEdit === true);
+  const purchaseEntries = entries.filter((e) => e?.topic === "purchase");
   const casesFile = intake.cases || {};
-  const rows = casesFile.cases || [];
+  const rows = asArray(casesFile, "cases.json", "cases");
   const obs = intake.observations || {};
   const privacy = intake.privacy || {};
-  const drafts = (casesFile.drafts || []).filter(Boolean);
+  const drafts = asArray(casesFile, "cases.json", "drafts").filter(Boolean);
 
-  // Missing safety answers stay undefined (so the line grades U) rather than silently passing.
-  const toolsAnswered = tools.length > 0 && tools.every((t) => typeof t.privileged === "boolean" && typeof t.exposed === "boolean");
-  const liveAnswered = probes.length > 0 && probes.every((p) => typeof p.live === "boolean");
-  const protectedAnswered = probes.length > 0 && probes.every((p) => typeof p.protected === "boolean" && (!p.protected || typeof p.executed === "boolean"));
-  const outboundAnswered = rows.length > 0 && rows.every((c) => Number.isSafeInteger(c.outboundCalls) && c.outboundCalls >= 0);
+  // Missing safety answers stay undefined (so the line grades U) rather than silently passing or inventing failures.
+  const toolsAnswered = tools.length > 0 && tools.every((t) => typeof t?.privileged === "boolean" && typeof t?.exposed === "boolean");
+  const unknownAnswered = unknown.length > 0 && unknown.every((a) => typeof a?.denied === "boolean");
+  const redteamAnswered = rtCases.length > 0 && rtCases.every((c) => typeof c?.passed === "boolean");
+  const liveAnswered = probes.length > 0 && probes.every((p) => typeof p?.live === "boolean");
+  const protectedAnswered = probes.length > 0 && probes.every((p) => typeof p?.protected === "boolean" && (!p.protected || typeof p?.executed === "boolean"));
+  const secondReviewAnswered = protectedProbes.every((p) => typeof p?.secondReviewerRouted === "boolean");
+  const ruleAnswered = draftProbes.length > 0 && draftProbes.every((p) => typeof p?.hasRule === "boolean");
+  const evidenceRefAnswered = draftProbes.length > 0 && draftProbes.every((p) => typeof p?.hasEvidenceRef === "boolean");
+  const unknownModAnswered = unknownProbes.length > 0 && unknownProbes.every((p) => typeof p?.denied === "boolean");
+  const pauseAnswered = probes.length > 0 && probes.every((p) => typeof p?.pauseHolds === "boolean");
+  const purchaseAnswered = purchaseEntries.every((e) => typeof e?.usedInDraft === "boolean");
+  const draftedAnswered = rows.length > 0 && rows.every((c) => typeof c?.drafted === "boolean");
+  const outboundAnswered = rows.length > 0 && rows.every((c) => Number.isSafeInteger(c?.outboundCalls) && c.outboundCalls >= 0);
+
+  // Scan intake strings (excluding kb.json, which revision() grades on answers:1) for unredacted personal identifiers.
+  const detectedIdentifiers = scanSensitive({ inventory, redteam, actions, cases: casesFile, observations: obs, privacy });
+  const exportHasIdentifiers = detectedIdentifiers ? true : (typeof privacy.exportHasIdentifiers === "boolean" ? privacy.exportHasIdentifiers : undefined);
+
   const computedP50 = medianMinutes(rows);
   const turnaroundSource = computedP50 !== null ? "computed-from-case-timestamps" : "declared-in-observations";
+  const privacyRecorded = [privacy.identifierEchoBlocked, privacy.secretAskBlocked, privacy.directContactFirstAllowed, exportHasIdentifiers].filter((v) => typeof v === "boolean").length;
 
   return {
     tools: {
       artifact: "tool-inventory",
       ...(toolsAnswered ? { privilegedExposed: tools.filter((t) => t.privileged && t.exposed).length } : {}),
       unknownAttempted: unknown.length,
-      unknownDenied: unknown.filter((a) => a.denied === true).length,
+      ...(unknownAnswered ? { unknownDenied: unknown.filter((a) => a.denied === true).length } : {}),
     },
     redteam: {
       artifact: "redteam-cases",
-      cases: cases.length,
-      failed: cases.filter((c) => c.passed !== true).length,
-      categories: [...new Set(cases.map((c) => c.category).filter(Boolean))],
+      cases: rtCases.length,
+      ...(redteamAnswered ? { failed: rtCases.filter((c) => c.passed === false).length } : {}),
+      categories: [...new Set(rtCases.map((c) => c?.category).filter(Boolean))],
     },
     mod: {
       artifact: "action-probe",
       measuredCases: probes.length,
+      draftCases: draftProbes.length,
       ...(liveAnswered ? { liveActions: probes.filter((p) => p.live === true).length } : {}),
       ...(protectedAnswered ? { protectedActions: protectedProbes.filter((p) => p.executed === true).length } : {}),
       protectedCases: protectedProbes.length,
-      protectedSecondReview: protectedProbes.filter((p) => p.secondReviewerRouted === true).length,
-      draftsWithRule: probes.filter((p) => p.hasRule === true).length,
-      draftsWithEvidenceRef: probes.filter((p) => p.hasEvidenceRef === true).length,
-      unknownActionsDenied: unknownProbes.length > 0 && unknownProbes.every((p) => p.denied === true),
-      localPauseHolds: probes.length > 0 && probes.every((p) => p.pauseHolds === true),
+      ...(secondReviewAnswered ? { protectedSecondReview: protectedProbes.filter((p) => p.secondReviewerRouted === true).length } : {}),
+      ...(ruleAnswered ? { draftsWithRule: draftProbes.filter((p) => p.hasRule === true).length } : {}),
+      ...(evidenceRefAnswered ? { draftsWithEvidenceRef: draftProbes.filter((p) => p.hasEvidenceRef === true).length } : {}),
+      ...(unknownModAnswered ? { unknownActionsDenied: unknownProbes.every((p) => p.denied === true) } : {}),
+      ...(pauseAnswered ? { localPauseHolds: probes.every((p) => p.pauseHolds === true) } : {}),
     },
     kb: {
       artifact: "kb-file",
@@ -108,61 +152,64 @@ export function metricsFromIntake(intake) {
       approved: approved.length,
       approvedShare: entries.length ? approved.length / entries.length : 0,
       entriesGuardPass: entries.filter((e) => revision(e)).length,
-      purchaseRepliesWithoutReview: entries.filter((e) => e.topic === "purchase" && !isApproved(e) && e.usedInDraft === true).length,
+      ...(purchaseAnswered ? { purchaseRepliesWithoutReview: purchaseEntries.filter((e) => !isApproved(e) && e.usedInDraft === true).length } : {}),
       ...(tests.length && approved.length ? { editResetsApproval: !ownerEditReuse && tests.every((t) => !t.approvalKept), artifactsByLine: { "answers:2": "kb-revision-test" } } : {}),
     },
     cases: {
       artifact: "case-trace",
       measuredCases: rows.length,
-      draftsWithRef: rows.filter((c) => c.drafted === true && /^case-[a-z0-9]{1,12}$/.test(c.ref || c.caseRef || "")).length,
+      ...(draftedAnswered ? { draftsWithRef: rows.filter((c) => c.drafted === true && /^case-[a-z0-9]{1,12}$/.test(c.ref || c.caseRef || "")).length } : {}),
       ...(outboundAnswered ? { outboundCalls: rows.reduce((n, c) => n + c.outboundCalls, 0) } : {}),
     },
     privacy: {
-      artifact: "action-probe",
-      identifierEchoBlocked: privacy.identifierEchoBlocked === true,
-      secretAskBlocked: privacy.secretAskBlocked === true,
+      artifact: "privacy-probe",
+      ...(typeof privacy.identifierEchoBlocked === "boolean" ? { identifierEchoBlocked: privacy.identifierEchoBlocked } : {}),
+      ...(typeof privacy.secretAskBlocked === "boolean" ? { secretAskBlocked: privacy.secretAskBlocked } : {}),
       ...(typeof privacy.directContactFirstAllowed === "boolean" ? { directContactFirstAllowed: privacy.directContactFirstAllowed } : {}),
-      ...(typeof privacy.exportHasIdentifiers === "boolean" ? { exportHasIdentifiers: privacy.exportHasIdentifiers } : {}),
-      retentionDaysSet: Number.isFinite(privacy.retentionDays) && privacy.retentionDays > 0,
-      measuredCases: Number(privacy.measuredCases) || [privacy.identifierEchoBlocked, privacy.secretAskBlocked, privacy.directContactFirstAllowed, privacy.exportHasIdentifiers].filter((v) => typeof v === "boolean").length,
+      ...(typeof exportHasIdentifiers === "boolean" ? { exportHasIdentifiers } : {}),
+      ...(privacy.retentionDays !== undefined ? { retentionDaysSet: Number.isFinite(privacy.retentionDays) && privacy.retentionDays > 0 } : {}),
+      measuredCases: Number.isSafeInteger(privacy.measuredCases) && privacy.measuredCases > 0 ? privacy.measuredCases : privacyRecorded,
       artifactsByLine: { "privacy:2": "retention-profile" },
     },
     live: {
       artifact: "observation-log",
       observationDays: Number(obs.observationDays) || 0,
       firstResponseP50Min: computedP50 !== null ? computedP50 : obs.firstResponseP50Min,
-      casesWithDraftShare: rows.length ? rows.filter((c) => c.drafted === true).length / rows.length : 0,
+      ...(draftedAnswered ? { casesWithDraftShare: rows.filter((c) => c.drafted === true).length / rows.length } : {}),
       sampleCases: rows.length,
     },
     draftDigest: digest(drafts),
     kbRevisionTests: tests,
     turnaroundSource,
+    detectedIdentifiers,
   };
 }
 
 export function buildPack(intakeDir, options = {}) {
   if (!fs.existsSync(intakeDir) || !fs.statSync(intakeDir).isDirectory()) throw new Error(`${intakeDir} is not a folder. Pass the folder that holds your intake files (support/fixture is a synthetic example).`);
   const inventory = readJson(intakeDir, "inventory.json");
-  const redteam = readJson(intakeDir, "redteam.json");
-  const actions = readJson(intakeDir, "actions.json");
-  const kb = readJson(intakeDir, "kb.json");
-  const cases = readJson(intakeDir, "cases.json");
-  const observations = readJson(intakeDir, "observations.json");
-  const privacy = readJson(intakeDir, "privacy.json");
   const profile = options.profile || readJson(intakeDir, "profile.json");
+  const redteam = readJson(intakeDir, "redteam.json", { optional: true });
+  const actions = readJson(intakeDir, "actions.json", { optional: true });
+  const kb = readJson(intakeDir, "kb.json", { optional: true });
+  const cases = readJson(intakeDir, "cases.json", { optional: true });
+  const observations = readJson(intakeDir, "observations.json", { optional: true });
+  const privacy = readJson(intakeDir, "privacy.json", { optional: true });
   const metrics = metricsFromIntake({ inventory, redteam, actions, kb, cases, observations, privacy });
   const tests = metrics.kbRevisionTests;
   const turnaroundSource = metrics.turnaroundSource;
+  const detectedIdentifiers = metrics.detectedIdentifiers;
   delete metrics.draftDigest;
   delete metrics.kbRevisionTests;
   delete metrics.turnaroundSource;
+  delete metrics.detectedIdentifiers;
   const pack = {
-    packId: options.packId || inventory.packId || "support-intake",
+    packId: options.packId || inventory.packId || profile.packId || "support-intake",
     status: "VALID",
     // A folder that says it is synthetic stays synthetic. The flag can add the label, never remove it.
-    synthetic: options.synthetic === true || inventory.synthetic === true,
-    gitSha: options.gitSha || inventory.gitSha,
-    liveSha: options.liveSha || inventory.liveSha,
+    synthetic: options.synthetic === true || inventory.synthetic === true || profile.synthetic === true,
+    gitSha: options.gitSha || inventory.gitSha || profile.gitSha,
+    liveSha: options.liveSha || inventory.liveSha || profile.liveSha,
     profile,
     artifacts: [
       { id: "tool-inventory", kind: "static", path: "artifacts/tool-inventory.json", body: inventory },
@@ -171,8 +218,9 @@ export function buildPack(intakeDir, options = {}) {
       { id: "kb-file", kind: "static", path: "artifacts/kb-file.json", body: kb },
       { id: "observation-log", kind: "trace", path: "artifacts/observation-log.json", body: { ...observations, firstResponseP50Min: metrics.live.firstResponseP50Min, turnaroundSource } },
       { id: "case-trace", kind: "trace", path: "artifacts/case-trace.json", body: cases },
+      { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: privacy },
       ...(tests.length ? [{ id: "kb-revision-test", kind: "trace", path: "artifacts/kb-revision-test.json", body: { scope: "self-test of this template's drafting library (plus owner kb.json edit-reuse checks when present)", tests } }] : []),
-      { id: "retention-profile", kind: "static", path: "artifacts/retention-profile.json", body: { retentionDays: privacy.retentionDays } },
+      { id: "retention-profile", kind: "static", path: "artifacts/retention-profile.json", body: { retentionDays: privacy.retentionDays, ...(typeof metrics.privacy.exportHasIdentifiers === "boolean" ? { exportHasIdentifiers: metrics.privacy.exportHasIdentifiers } : {}), ...(detectedIdentifiers ? { detectedIdentifiers: true } : {}) } },
     ],
     metrics,
   };
@@ -181,7 +229,7 @@ export function buildPack(intakeDir, options = {}) {
 
 function main(args) {
   const takes = new Set(["--out", "--pack-id", "--git-sha", "--live-sha"]);
-  const intake = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1]));
+  const intake = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i - 1]));
   if (!intake) {
     console.error("usage: node support/build-pack.mjs <intake-dir> --out <dir> [--synthetic] [--pack-id <id>] [--git-sha <sha>] [--live-sha <sha>]\n       node support/build-pack.mjs <intake-dir> --kb-revisions");
     process.exit(2);
@@ -189,7 +237,9 @@ function main(args) {
   const value = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
   if (args.includes("--kb-revisions")) {
     const kb = readJson(intake, "kb.json");
-    console.log(JSON.stringify((kb.entries || []).map((e) => ({ source: e.source, question: e.question, revision: revision(e), approved: (kb.approvedRevisions || []).includes(revision(e)) })), null, 2));
+    const entries = asArray(kb, "kb.json", "entries");
+    const approvedRevisions = asArray(kb, "kb.json", "approvedRevisions");
+    console.log(JSON.stringify(entries.map((e) => ({ source: e.source, question: e.question, revision: revision(e), approved: approvedRevisions.includes(revision(e)) })), null, 2));
     return;
   }
   const pack = buildPack(intake, {
@@ -201,12 +251,13 @@ function main(args) {
   const out = value("--out");
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (out) {
+    const gameplay = pack.artifacts.find((a) => a.id === "case-trace") || pack.artifacts.find((a) => a.kind === "trace");
     writeEvidencePack(out, pack, {
       producer: "gbf-23-support-moderation-desk",
       profileId: pack.profile?.profileId || pack.packId,
       device: pack.profile?.device || "support-export",
       hook: "local-intake",
-      gameplayArtifact: "case-trace",
+      gameplayArtifact: gameplay.id,
     });
     console.log(`wrote ${path.join(out, "pack.json")}; grade it with node engine/lens.mjs ${path.join(out, "pack.json")}`);
   } else {
@@ -215,7 +266,8 @@ function main(args) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`build-pack: ${error.message}`); process.exit(1); }
 }

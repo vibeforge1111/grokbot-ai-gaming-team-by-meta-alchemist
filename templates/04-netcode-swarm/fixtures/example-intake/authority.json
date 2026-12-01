@@ -1,5 +1,6 @@
 {
-  "note": "Synthetic example authority trace. Not a measurement of any game.",
+  "note": "Synthetic example authority summary derived from traces/session-01.csv. Not a measurement of any game.",
+  "artifact": "session-01",
   "serverOwnedSeen": [
     "hit-confirm",
     "damage",

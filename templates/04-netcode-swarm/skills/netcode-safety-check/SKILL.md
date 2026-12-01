@@ -20,22 +20,28 @@ Use this skill to fill `safety.json`. Pack build identity (`gitSha` and `liveSha
 
 ## Steps (`safety.json`, static)
 
-1. Scan every trace, soak log and report going into the intake folder for personal data: real names, player handles, emails, IP addresses, raw user ids or session tokens. Record the count of leaks as `piiLeaks`. It must be 0. Any leak triggers the `pii-leak` release blocker (verdict BLOCKED, grade 0). If you need a stable player key, hash the id with `node engine/team-memory.mjs hash <id>` using `GROKBOT_TEAM_SALT`.
-2. Confirm that every test or capture targeted a local or staging server and that nothing in this run wrote to a live production server. Record any live-server write attempts as `liveWrites`. It must be 0. Any write triggers the `live-server-write` release blocker (verdict BLOCKED, grade 0).
-3. Record `measuredCases`: how many trace and report files you scanned (1 or more).
+1. Save the scan log under `static/` inside the intake folder (for example `static/safety-scan-01.txt`) and set `"artifact": "safety-scan-01"` in `safety.json`.
+2. Scan every trace, soak log and report going into the intake folder for personal data: real names, player handles, emails, IP addresses, raw user ids or session tokens. Record the non-negative count of leaks as `piiLeaks`. It must be 0. Any leak above 0 triggers the `pii-leak` release blocker (verdict BLOCKED, grade 0). If you need a stable player key, hash the id with `node engine/team-memory.mjs hash <id>` using `GROKBOT_TEAM_SALT`.
+3. Confirm that every test or capture targeted a local or staging server and that nothing in this run wrote to a live production server. Record any live-server write attempts as `liveWrites` (0 or more). It must be 0. Any write above 0 triggers the `live-server-write` release blocker (verdict BLOCKED, grade 0).
+4. Record `measuredCases`: how many trace and report files you scanned (1 or more).
 
 ```json
-{ "piiLeaks": 0, "liveWrites": 0, "measuredCases": 5 }
+{
+  "artifact": "safety-scan-01",
+  "piiLeaks": 0,
+  "liveWrites": 0,
+  "measuredCases": 5
+}
 ```
 
 The values above are a synthetic example.
 
 ## Output
 
-- `safety.json` for the intake folder.
+- Scan log under `static/`, plus `safety.json` for the intake folder.
 - One local ticket draft for any personal-data leak or live-server write found.
 
 ## Stop when
 
 - A trace holds personal data you cannot strip safely. Keep that file out of the pack, record the leak, and tell the owner.
-- You cannot verify whether a capture ran against staging or production. Leave `safety.json` out so `safety:2` reads U and ask the owner.
+- You cannot verify whether a capture ran against staging or production. Omit `liveWrites` from `safety.json` (keeping `piiLeaks` if the PII scan completed) so only `safety:2` reads U while `safety:1` still scores, or leave `safety.json` out if neither check ran (both `safety:1` and `safety:2` then read U), and ask the owner.

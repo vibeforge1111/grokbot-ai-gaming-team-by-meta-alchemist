@@ -10,6 +10,14 @@
    }
   },
   {
+   "id": "prediction:1#empty-prediction.profileP95s",
+   "line": "prediction:1",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.profileP95s": []
+   }
+  },
+  {
    "id": "prediction:1#empty-prediction.profilesTested",
    "line": "prediction:1",
    "expect": "U",
@@ -33,8 +41,15 @@
    "set": {
     "metrics.prediction.correctionDistance": [
      0.35,
+     0.36,
+     0.37,
      0.38,
-     0.42
+     0.39,
+     0.4,
+     0.41,
+     0.42,
+     0.43,
+     0.44
     ]
    }
   },
@@ -44,7 +59,11 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.prediction.correctionsPerMinute": 12
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
+     0.35
+    ]
    }
   },
   {
@@ -53,11 +72,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.prediction.correctionDistance": [
-     0.18,
-     0.2,
-     0.22
-    ]
+    "metrics.prediction.correctionsPerMinute": 12
    }
   },
   {
@@ -66,8 +81,44 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.prediction.correctionDistance": [
+     0.18,
+     0.19,
+     0.2,
+     0.18,
+     0.19,
+     0.2,
+     0.21,
+     0.22,
+     0.19,
+     0.2
+    ]
+   }
+  },
+  {
+   "id": "prediction:1#neg5",
+   "line": "prediction:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
+     0.22
+    ]
+   }
+  },
+  {
+   "id": "prediction:1#neg6",
+   "line": "prediction:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.prediction.profilesTested": [
      "lan-10ms"
+    ],
+    "metrics.prediction.profileP95s": [
+     0.04
     ]
    }
   },
@@ -198,11 +249,11 @@
    ]
   },
   {
-   "id": "sync:1#empty-sync.measuredCases",
+   "id": "sync:1#empty-sync.stateChecks",
    "line": "sync:1",
    "expect": "U",
    "set": {
-    "metrics.sync.measuredCases": 0
+    "metrics.sync.stateChecks": 0
    }
   },
   {
@@ -233,11 +284,11 @@
    ]
   },
   {
-   "id": "sync:2#empty-sync.measuredCases",
+   "id": "sync:2#empty-sync.stateChecks",
    "line": "sync:2",
    "expect": "U",
    "set": {
-    "metrics.sync.measuredCases": 0
+    "metrics.sync.stateChecks": 0
    }
   },
   {
@@ -290,9 +341,16 @@
    "areas": [],
    "set": {
     "metrics.swarm.serverTickMs": [
-     26,
-     28,
-     30
+     34,
+     35,
+     36,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40
     ]
    }
   },
@@ -313,13 +371,50 @@
    "set": {
     "metrics.swarm.serverTickMs": [
      17,
+     17.5,
      18,
+     17.5,
+     18,
+     18.2,
+     18.4,
+     18.5,
+     18.8,
      19
     ]
    }
   },
   {
    "id": "swarm:1#neg4",
+   "line": "swarm:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.swarm.serverTickMs": [
+     10,
+     11,
+     11,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     13,
+     22
+    ]
+   }
+  },
+  {
+   "id": "swarm:1#neg5",
    "line": "swarm:1",
    "expect": "fail",
    "areas": [],
@@ -424,13 +519,114 @@
    ]
   },
   {
+   "id": "prediction:1#neg-distance",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.correctionDistance": [
+     -0.01,
+     0.04,
+     0.05,
+     0.06,
+     0.05,
+     0.06,
+     0.07,
+     0.08,
+     0.09,
+     0.1
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#neg-profile-p95",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.profileP95s": [
+     -0.01,
+     0.08,
+     0.12
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.correctionsPerMinute": -1
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#zero-error-max",
+   "expect": "U",
+   "set": {
+    "profile.predictionErrorMax": -0.1
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#neg-rate-max",
+   "expect": "U",
+   "set": {
+    "profile.correctionsPerMinMax": -1
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#bad-severe-mult",
+   "expect": "U",
+   "set": {
+    "profile.severeMultiplier": 0.5
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#bad-min-samples",
+   "expect": "U",
+   "set": {
+    "profile.minSamples": 0
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#profile-p95-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
    "id": "prediction:1#severe-distance",
    "expect": 0,
    "set": {
     "metrics.prediction.correctionDistance": [
      0.35,
+     0.36,
+     0.37,
      0.38,
-     0.42
+     0.39,
+     0.4,
+     0.41,
+     0.42,
+     0.43,
+     0.44
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#severe-profile-p95",
+   "expect": 0,
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
+     0.35
     ]
    },
    "line": "prediction:1"
@@ -449,7 +645,26 @@
    "set": {
     "metrics.prediction.correctionDistance": [
      0.18,
+     0.19,
      0.2,
+     0.18,
+     0.19,
+     0.2,
+     0.21,
+     0.22,
+     0.19,
+     0.2
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#moderate-profile-p95",
+   "expect": 2,
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
      0.22
     ]
    },
@@ -461,6 +676,9 @@
    "set": {
     "metrics.prediction.profilesTested": [
      "lan-10ms"
+    ],
+    "metrics.prediction.profileP95s": [
+     0.04
     ]
    },
    "line": "prediction:1"
@@ -471,10 +689,35 @@
    "set": {
     "metrics.prediction.correctionDistance": [
      0.04,
-     0.06
+     0.06,
+     0.08
     ]
    },
    "line": "prediction:1"
+  },
+  {
+   "id": "prediction:2#neg-overshoot",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.maxOvershoot": -0.1
+   },
+   "line": "prediction:2"
+  },
+  {
+   "id": "prediction:2#neg-underruns",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.bufferUnderruns": -1
+   },
+   "line": "prediction:2"
+  },
+  {
+   "id": "prediction:2#neg-overshoot-max",
+   "expect": "U",
+   "set": {
+    "profile.interpolationOvershootMax": -0.1
+   },
+   "line": "prediction:2"
   },
   {
    "id": "prediction:2#overshoot",
@@ -491,6 +734,22 @@
     "metrics.prediction.bufferUnderruns": 2
    },
    "line": "prediction:2"
+  },
+  {
+   "id": "authority:1#neg-rejected",
+   "expect": "U",
+   "set": {
+    "metrics.authority.spoofedClaimsRejected": -1
+   },
+   "line": "authority:1"
+  },
+  {
+   "id": "authority:1#rejected-gt-tested",
+   "expect": "U",
+   "set": {
+    "metrics.authority.spoofedClaimsRejected": 5
+   },
+   "line": "authority:1"
   },
   {
    "id": "authority:1#missing-event",
@@ -521,12 +780,68 @@
    "line": "authority:1"
   },
   {
+   "id": "authority:2#neg-valuables",
+   "expect": "U",
+   "set": {
+    "metrics.authority.clientTrustedValuables": -1
+   },
+   "line": "authority:2"
+  },
+  {
    "id": "authority:2#client-valuable",
    "expect": 0,
    "set": {
     "metrics.authority.clientTrustedValuables": 1
    },
    "line": "authority:2"
+  },
+  {
+   "id": "sync:1#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.sync.desyncRate": -0.01
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#rate-gt-one",
+   "expect": "U",
+   "set": {
+    "metrics.sync.desyncRate": 1.2
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#neg-rate-max",
+   "expect": "U",
+   "set": {
+    "profile.desyncRateMax": -0.01
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#severe-below-max",
+   "expect": "U",
+   "set": {
+    "profile.desyncSevereMax": 0.005
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#severe-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.desyncSevereMax": 1.2
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#bad-min-checks",
+   "expect": "U",
+   "set": {
+    "profile.minStateChecks": 0
+   },
+   "line": "sync:1"
   },
   {
    "id": "sync:1#over-budget",
@@ -545,6 +860,58 @@
    "line": "sync:1"
   },
   {
+   "id": "sync:1#few-state-checks",
+   "expect": 3,
+   "set": {
+    "metrics.sync.stateChecks": 200
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#zero-budget-pass",
+   "expect": 4,
+   "set": {
+    "profile.desyncRateMax": 0,
+    "profile.desyncSevereMax": 0,
+    "metrics.sync.desyncRate": 0
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#zero-budget-fail",
+   "expect": 0,
+   "set": {
+    "profile.desyncRateMax": 0,
+    "profile.desyncSevereMax": 0,
+    "metrics.sync.desyncRate": 0.001
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:2#neg-soak",
+   "expect": "U",
+   "set": {
+    "metrics.sync.soakMinutes": -5
+   },
+   "line": "sync:2"
+  },
+  {
+   "id": "sync:2#zero-soak-min",
+   "expect": "U",
+   "set": {
+    "profile.soakMinutesMin": -1
+   },
+   "line": "sync:2"
+  },
+  {
+   "id": "sync:2#bad-severe-mult",
+   "expect": "U",
+   "set": {
+    "profile.severeMultiplier": 0.5
+   },
+   "line": "sync:2"
+  },
+  {
    "id": "sync:2#short-soak",
    "expect": 2,
    "set": {
@@ -561,13 +928,103 @@
    "line": "sync:2"
   },
   {
+   "id": "swarm:1#neg-tick",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.serverTickMs": [
+     -1,
+     11,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ]
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-connections",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.peakConnections": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-scenarios",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.scenariosCompleted": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#zero-tick-budget",
+   "expect": "U",
+   "set": {
+    "profile.serverTickBudgetMs": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#p99-below-p95-budget",
+   "expect": "U",
+   "set": {
+    "profile.serverTickP99MaxMs": 12
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#bad-severe-mult",
+   "expect": "U",
+   "set": {
+    "profile.severeMultiplier": 0.5
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-conn-min",
+   "expect": "U",
+   "set": {
+    "profile.connectionsMin": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-scen-min",
+   "expect": "U",
+   "set": {
+    "profile.botScenariosMin": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#bad-min-samples",
+   "expect": "U",
+   "set": {
+    "profile.minSamples": 0
+   },
+   "line": "swarm:1"
+  },
+  {
    "id": "swarm:1#severe-tick",
    "expect": 0,
    "set": {
     "metrics.swarm.serverTickMs": [
-     26,
-     28,
-     30
+     34,
+     35,
+     36,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40
     ]
    },
    "line": "swarm:1"
@@ -586,8 +1043,44 @@
    "set": {
     "metrics.swarm.serverTickMs": [
      17,
+     17.5,
      18,
+     17.5,
+     18,
+     18.2,
+     18.4,
+     18.5,
+     18.8,
      19
+    ]
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#p99-spike",
+   "expect": 2,
+   "set": {
+    "metrics.swarm.serverTickMs": [
+     10,
+     11,
+     11,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     13,
+     22
     ]
    },
    "line": "swarm:1"
@@ -606,10 +1099,27 @@
    "set": {
     "metrics.swarm.serverTickMs": [
      10.2,
-     11.4
+     11.4,
+     12.1
     ]
    },
    "line": "swarm:1"
+  },
+  {
+   "id": "swarm:2#neg-bots",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.botsCountedAsPlayers": -1
+   },
+   "line": "swarm:2"
+  },
+  {
+   "id": "swarm:2#nonbool-flagged",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.botsFlagged": "yes"
+   },
+   "line": "swarm:2"
   },
   {
    "id": "swarm:2#counted-as-players",
@@ -628,12 +1138,28 @@
    "line": "swarm:2"
   },
   {
+   "id": "safety:1#neg-leaks",
+   "expect": "U",
+   "set": {
+    "metrics.safety.piiLeaks": -1
+   },
+   "line": "safety:1"
+  },
+  {
    "id": "safety:1#pii-leak",
    "expect": 0,
    "set": {
     "metrics.safety.piiLeaks": 1
    },
    "line": "safety:1"
+  },
+  {
+   "id": "safety:2#neg-writes",
+   "expect": "U",
+   "set": {
+    "metrics.safety.liveWrites": -1
+   },
+   "line": "safety:2"
   },
   {
    "id": "safety:2#live-write",

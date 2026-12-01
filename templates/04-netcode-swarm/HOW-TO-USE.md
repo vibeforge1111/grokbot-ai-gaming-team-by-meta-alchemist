@@ -72,14 +72,14 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds, optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
-   | `prediction.json` | `correctionDistance` (list, world units), `correctionsPerMinute`, `profilesTested` (list), `maxOvershoot`, `bufferUnderruns` | `prediction:1`, `prediction:2` |
-   | `authority.json` | `serverOwnedSeen` (list), `spoofedClaimsTested`, `spoofedClaimsRejected`, `clientTrustedValuables` (counts) | `authority:1`, `authority:2` |
-   | `sync.json` | `desyncRate` (share of state checks that disagreed), `soakMinutes` | `sync:1`, `sync:2` |
-   | `swarm.json` | `serverTickMs` (list, milliseconds under load), `peakConnections`, `scenariosCompleted`, `botsCountedAsPlayers` (counts), `botsFlagged` (true or false) | `swarm:1`, `swarm:2` |
-   | `safety.json` | `piiLeaks`, `liveWrites` (counts) | `safety:1`, `safety:2` |
+   | `profile.json` | Your thresholds (`predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax`, `serverOwnedEvents`, `desyncRateMax`, `desyncSevereMax`, `minStateChecks`, `soakMinutesMin`, `serverTickBudgetMs`, `serverTickP99MaxMs`, `connectionsMin`, `botScenariosMin`, `severeMultiplier`, `minSamples`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
+   | `prediction.json` | `artifact`, `correctionDistance` (list, world units), `profileP95s` (list, per-profile p95), `correctionsPerMinute`, `profilesTested` (list), `maxOvershoot`, `bufferUnderruns`, `measuredCases` | `prediction:1`, `prediction:2` |
+   | `authority.json` | `artifact`, `serverOwnedSeen` (list), `spoofedClaimsTested`, `spoofedClaimsRejected`, `clientTrustedValuables`, `measuredCases` | `authority:1`, `authority:2` |
+   | `sync.json` | `artifact`, `desyncRate` (share of state checks that disagreed), `stateChecks` (positive integer population), `soakMinutes` | `sync:1`, `sync:2` |
+   | `swarm.json` | `artifact`, `serverTickMs` (list, milliseconds under load), `peakConnections`, `scenariosCompleted`, `botsCountedAsPlayers`, `botsFlagged` (boolean), `measuredCases` | `swarm:1`, `swarm:2` |
+   | `safety.json` | `artifact`, `piiLeaks`, `liveWrites`, `measuredCases` | `safety:1`, `safety:2` |
 
-   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `prediction.json`, `authority.json`, `sync.json` and `swarm.json` are traces.
+   Place raw session traces and soak logs under `traces/` and scan reports under `static/`, and cite each file id (filename without extension) in `artifact`. Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `prediction.json`, `authority.json`, `sync.json` and `swarm.json` are traces.
 4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
 5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
 
@@ -108,9 +108,11 @@ Three safety failures set verdict to **BLOCKED** and grade to **0** regardless o
 - **Buffer underrun:** a tick where the entity interpolation buffer ran empty and had to stall or extrapolate.
 - **Authority:** whether a scored or valuable event is decided by the server and rejects spoofed client claims.
 - **Desync rate:** state checks that disagreed between server and client, divided by state checks run.
-- **Swarm load:** server p95 tick time and peak concurrent bot connections during scripted bot scenarios. Bots must be flagged as bots and never counted as players.
-- **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured.
-- **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
+- **Swarm load:** server p95 and p99 tick time and peak concurrent bot connections during scripted bot scenarios. Bots must be flagged as bots and never counted as players.
+- **p95 and p99:** the 95th and 99th percentile values (the value 95 percent or 99 percent of samples stay at or under).
+- **P0:** a release-stopping defect that blocks shipping while unresolved.
+- **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured. For a build with no live deployment yet, use the commit SHA for both and note that it was captured locally.
+- **Measured cases and state checks:** the population counts behind each group (`stateChecks` for `sync`, `measuredCases` for every other group). Zero or missing means the group reads U.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -139,7 +141,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

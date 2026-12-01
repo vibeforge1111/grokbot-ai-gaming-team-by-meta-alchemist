@@ -50,11 +50,11 @@ Use this skill to write the shot board and to fill `continuity.json`, `coverage.
 ## How the lens reads it
 
 - `continuity:1`: `continuity.breaks <= P.continuityBreaksMax` (exceeding by more than 2 drops to level 0).
-- `continuity:2`: `continuity.charactersCompared == continuity.charactersOnChecklist` (under half drops to level 0).
+- `continuity:2`: `continuity.charactersCompared == continuity.charactersOnChecklist` (both count all items on the continuity checklist: characters, locations and props; under half drops to level 0).
 - `coverage:1`: `coverage.missingBeats <= P.missingBeatsMax` (exceeding by more than 2 drops to level 0).
-- `coverage:2`: `coverage.rowsWithoutSource == 0` (more than 2 drops to level 0).
+- `coverage:2`: `coverage.rowsWithoutSource == 0` (up to 20 percent of `coverage.rows` scores 2; over 20 percent drops to level 0).
 - `staging:1`: `staging.axisAndEyelineBreaks <= P.axisBreaksMax` (exceeding by more than 2 drops to level 0).
-- `staging:2`: `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 gives level 4; within limit gives level 3; above limit gives level 2).
+- `staging:2`: `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 gives level 4; within limit gives level 3; 1 or 2 above limit gives level 2; more than 2 above limit drops to level 0).
 
 ## What this hands on
 

@@ -1,9 +1,13 @@
 {
-  "note": "Synthetic example swarm trace. Not a measurement of any game.",
-  "serverTickMs": [10.2, 11.4, 12.1, 11.8, 12.6],
+  "note": "Synthetic example swarm summary derived from traces/soak-01.log. Not a measurement of any game.",
+  "artifact": "soak-01",
+  "serverTickMs": [
+    10.2, 11.0, 11.4, 11.8, 12.1, 12.3, 12.6, 11.9, 12.4, 12.8,
+    13.1, 12.5, 13.4, 12.9, 13.6, 13.2, 13.8, 14.0, 14.2, 14.8
+  ],
   "peakConnections": 40,
   "scenariosCompleted": 5,
   "botsCountedAsPlayers": 0,
   "botsFlagged": true,
-  "measuredCases": 5
+  "measuredCases": 20
 }

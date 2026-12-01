@@ -1,11 +1,11 @@
-# Gaussian Splat Cleaner: rubric gbf-16-gaussian-splat-cleaner v0.2.0
+# Gaussian Splat Cleaner: rubric gbf-16-gaussian-splat-cleaner v0.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.2.0: replaced self-reported booleans with measurable checks: cleanup:2 now checks held-out camera view fidelity against fidelityMin to catch over-cleaning; continuity:2 checks sourceSha256 against profile.sourceSha256; budget:2 checks memoryMb and p95 frameMs against target budgets; navigation:2 checks walk-test pass share against walkPassShareMin; cleanup:1 adds injected outlier detection via knnOutliers and graded floater margins; renamed cleanup:1, continuity:1 and navigation:1 to match owner limits; hard-coded safety.sourceOverwrites == 0 and dropped redundant identity booleans from safety:2; added no-proxy rubric profile; added release blockers for source overwrites and personal-data leaks; replaced generic level 1 to 3 anchors with plain line-specific anchors.
+0.3.0: replaced toy probePoints outlier check and unused floaterK/floaterMult keys with owner-cleaner planted-floater recall (injectedRemoved / injectedTotal >= injectedRecallMin), added fidelityMetric binding (psnr or ssim) against held-out ground-truth photos on cleanup:2, moved severity margins and minimum sample sizes into the game profile (floatersSevereMax, seamBreaksSevereMax, holesSevereMax, budgetSevereMultiplier, minSamples), changed numeric release blockers to <= 0, and added tier-u range guards across all count, share and budget fields so impossible values read U.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:9dfc7cf440692c7f5cde5bcb655b7ebc101ea847d5dfb28692a45ac5b252b4d8`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:cabb9567911156d7e4037942c8f382360531fcfe75538d1e58843c39c2720fe1`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -26,7 +26,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
-| Cleanup | cleanup:1 | Remaining floaters stay within the owner limit and injected outliers are caught | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:1 |
+| Cleanup | cleanup:1 | Remaining floaters stay within limit and cleaner removes planted floaters | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:1 |
 | Cleanup | cleanup:2 | Held-out view fidelity stays above the owner minimum (no over-cleaning) | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:2 |
 | Continuity | continuity:1 | Seam or surface breaks stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:1 |
 | Continuity | continuity:2 | The cleaned file records the source capture's SHA-256 digest | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:2 |
@@ -39,31 +39,31 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ## Level anchors
 
-### cleanup:1 Remaining floaters stay within the owner limit and injected outliers are caught
+### cleanup:1 Remaining floaters stay within limit and cleaner removes planted floaters
 
-- **0**: Remaining floaters exceed the owner limit by more than 5.
-- **1**: The outlier detector failed to catch known injected floaters in the probe check.
-- **2**: Injected floaters were caught, but remaining floaters exceed the owner limit by 1 to 5.
-- **3**: Not emitted by this lens: passing both floater limit and injected-outlier checks scores 4.
-- **4**: Remaining floaters stay at or below the owner limit and every injected outlier is caught.
+- **0**: Remaining floaters exceed the owner-set severe limit (floatersSevereMax).
+- **1**: The owner cleaner removed a smaller share of planted floaters than injectedRecallMin.
+- **2**: Planted-floater recall passed, but remaining floaters exceed floatersLeftMax (within floatersSevereMax).
+- **3**: Not emitted by this lens: passing both remaining-floater and planted-floater recall checks scores 4.
+- **4**: Remaining floaters stay at or below floatersLeftMax and planted-floater recall meets or exceeds injectedRecallMin.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### cleanup:2 Held-out view fidelity stays above the owner minimum (no over-cleaning)
 
-- **0**: Mean fidelity across held-out camera views fell below the owner minimum (widespread over-cleaning).
-- **1**: Mean fidelity passed, but at least one held-out camera view fell below the owner minimum.
+- **0**: Mean fidelity against held-out ground-truth photos fell below fidelityMin (widespread over-cleaning).
+- **1**: Mean fidelity passed, but at least one held-out camera view fell below fidelityMin.
 - **2**: Not emitted by this lens: single-view drops score 1 and mean drops score 0.
-- **3**: All measured views met fidelityMin, but fewer than three held-out camera views were measured.
-- **4**: Mean and worst held-out view fidelity stay at or above fidelityMin across three or more camera views.
+- **3**: All measured views met fidelityMin, but fewer than minSamples held-out views were measured.
+- **4**: Mean and worst held-out view fidelity (matching profile fidelityMetric) stay at or above fidelityMin across at least minSamples camera views.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### continuity:1 Seam or surface breaks stay within the owner limit
 
-- **0**: Visible seam or surface breaks exceed the owner limit by more than 3.
+- **0**: Visible seam or surface breaks exceed the owner-set severe limit (seamBreaksSevereMax).
 - **1**: Not emitted by this lens: minor limit overruns score 2 and severe overruns score 0.
-- **2**: Visible seam or surface breaks exceed the owner limit by 1 to 3.
+- **2**: Visible seam or surface breaks exceed seamBreaksMax (within seamBreaksSevereMax).
 - **3**: Not emitted by this lens: meeting the seam break limit scores 4.
-- **4**: Seam or surface breaks stay at or below the owner limit.
+- **4**: Seam or surface breaks stay at or below seamBreaksMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### continuity:2 The cleaned file records the source capture's SHA-256 digest
@@ -77,29 +77,29 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### budget:1 Splat count stays inside the owner budget
 
-- **0**: Splat count exceeds 1.5x the owner budget.
+- **0**: Splat count exceeds budgetSevereMultiplier times the owner budget.
 - **1**: Not emitted by this lens: moderate overruns score 2 and severe overruns score 0.
-- **2**: Splat count exceeds the owner budget, up to 1.5x the limit.
+- **2**: Splat count exceeds splatCountMax (within budgetSevereMultiplier times budget).
 - **3**: Not emitted by this lens: staying inside the splat count budget scores 4.
-- **4**: Splat count stays at or below the owner-set maximum.
+- **4**: Splat count stays at or below splatCountMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### budget:2 Memory footprint and viewer frame time stay inside target budgets
 
-- **0**: Memory footprint exceeds 1.5x the owner memory budget.
-- **1**: p95 viewer frame time on the target device exceeds the owner frame budget.
-- **2**: Frame time passed, but memory footprint exceeds the owner budget (up to 1.5x).
-- **3**: Memory footprint and p95 frame time pass, but fewer than three frame-time samples were recorded.
-- **4**: Memory footprint and p95 viewer frame time stay within budget across three or more samples.
+- **0**: Memory footprint exceeds budgetSevereMultiplier times memoryMbMax.
+- **1**: p95 viewer frame production time on the target device exceeds frameBudgetMs.
+- **2**: Frame time passed, but memory footprint exceeds memoryMbMax (within budgetSevereMultiplier times budget).
+- **3**: Memory footprint and p95 frame time pass, but fewer than minSamples frame-time samples were recorded.
+- **4**: Memory footprint and p95 viewer frame time stay within budget across at least minSamples samples.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### navigation:1 Walkable holes in the proxy stay within the owner limit
 
-- **0**: Walkable holes in the proxy exceed the owner limit by more than 2.
+- **0**: Walkable holes in the proxy exceed the owner-set severe limit (holesSevereMax).
 - **1**: Not emitted by this lens: minor hole counts score 2 and severe hole counts score 0.
-- **2**: Walkable holes in the proxy exceed the owner limit by 1 or 2.
+- **2**: Walkable holes in the proxy exceed holesMax (within holesSevereMax).
 - **3**: Not emitted by this lens: staying within the walkable hole limit scores 4.
-- **4**: Walkable holes in the proxy stay at or below the owner limit.
+- **4**: Walkable holes in the proxy stay at or below holesMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### navigation:2 Proxy walk tests meet the owner pass share

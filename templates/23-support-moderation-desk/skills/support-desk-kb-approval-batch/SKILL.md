@@ -4,7 +4,7 @@ description: "Use when knowledge base entries were added or edited and the revie
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -18,7 +18,7 @@ Rubric lines this informs: `answers:1` and `answers:2`.
 
 ## Steps
 
-1. Input: `kb.json` in the intake folder, with `entries` (a list of `{ question, answer, source, topic }`) and `approvedRevisions` (the reviewer's list of approved revision digests). `support/fixture/kb.json` is a synthetic example.
+1. Input: `kb.json` in the intake folder, with `entries` (a list of `{ question, answer, source, topic }`, plus explicit boolean `usedInDraft` on every `purchase` entry and optional `editedAfterApproval`/`usedInDraftAfterEdit`) and `approvedRevisions` (the reviewer's list of approved revision digests). `support/fixture/kb.json` is a synthetic example. If `.grokbot-team/artifacts/patch-notes-draft/` from Patch Notes (20) is present, check whether any known-issue KB entry is now stale after a fix and flag it for human review (never approve or edit it automatically).
 2. Check each entry: `node support/build-pack.mjs <intake-dir> --kb-revisions`. It prints each entry's source, question, revision and whether that revision is approved.
 3. A `revision` of null means a field is missing or looks sensitive (a link, an email, a handle, a phone number, a long number, a secret word or a payout address): draft a fix for the reviewer. An entry that is not approved is new or was edited since its approval.
 4. Draft the approval request locally: entry number, question, source and status. Approve nothing yourself.

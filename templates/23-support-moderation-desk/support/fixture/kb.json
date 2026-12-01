@@ -28,7 +28,8 @@
       "question": "I was charged twice.",
       "answer": "A reviewer checks the purchase with the receipt reference in the private support system.",
       "source": "kb-purchase",
-      "topic": "purchase"
+      "topic": "purchase",
+      "usedInDraft": false
     }
   ],
   "approvedRevisions": [

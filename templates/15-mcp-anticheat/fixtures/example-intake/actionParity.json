@@ -1,0 +1,8 @@
+{
+  "note": "Synthetic actionParity metrics for example intake. Not a measurement of any game.",
+  "artifact": "art-actionParity",
+  "humanRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+  "botRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+  "scriptRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+  "measuredCases": 20
+}

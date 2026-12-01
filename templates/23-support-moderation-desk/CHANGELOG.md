@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- `containsSensitive()` export in `support/drafts.mjs`; `support/build-pack.mjs` scans intake strings for unredacted personal identifiers and sets `exportHasIdentifiers: true` (triggering the `identifier-export` release blocker) if any appear.
+- Dedicated `privacy-probe` trace artifact storing `privacy.json` for `privacy:1`, and `exportHasIdentifiers` stored in `retention-profile` for `privacy:2`.
+- Profile threshold `minDraftCoverage` on `cases-and-drafts:2` (replacing the hard-coded 100 percent share), plus tier-u range guards across count and share lines in rubric 1.4.0.
+- Optional `tracker-export` input declared in `template.json` to match `file-to-shared-ledger`, and explicit usage steps for `incident-report`, `entitlement-ledger` and `patch-notes-draft` in the intake and KB skills.
+- All eight `support/fixture/*.json` files bundled in `support-desk-domain-engine`, plus stop conditions in both `support-desk-lens-engine` and `support-desk-domain-engine`.
+
+### Changed
+
+- Rubric `gbf-23-support-moderation-desk` bumped to 1.4.0: `moderation-safety:2` compares `mod.draftsWithRule` and `mod.draftsWithEvidenceRef` against `mod.draftCases` (rows with `unknown !== true`) rather than mixing denied unknown-action probes into draft counts; numeric release blockers use `<= 0` so negative counts read U instead of false BLOCKED.
+- `support/build-pack.mjs` leaves every omitted safety answer (`passed`, `denied`, `pauseHolds`, `unknownActionsDenied`, `identifierEchoBlocked`, `secretAskBlocked`, `retentionDays`, `usedInDraft`, `hasRule`, `hasEvidenceRef`, `secondReviewerRouted`) undefined so missing answers grade U instead of inventing failures or silent passes; allows optional group files to be omitted; validates array fields with one-line errors; and resolves symlinks on CLI invocation.
+- Replaced placeholder `tool-0..tool-5` names in `support/fixture/inventory.json` with realistic local and unexposed privileged tool names, separated guard probes from moderation drafts in `support/fixture/actions.json`, documented `usedInDraft` on purchase entries, and regenerated `fixtures/good-pack.json` directly from `support/fixture/` so every count agrees.
+- Split getting-started question 7 into separate moderation and safety reviewer questions, removed stale "preview" wording from `MEMORY.md` and `recipe.json`, and updated all prompt version references to rubric `v1.4.0`.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

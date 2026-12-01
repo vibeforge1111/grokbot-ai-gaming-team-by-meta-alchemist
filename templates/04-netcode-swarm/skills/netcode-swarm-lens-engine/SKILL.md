@@ -23,6 +23,12 @@ node engine/lens.mjs <pack-folder>/pack.json                     # grade it
 
 Lead with verdict, grade and coverage. Record a capture you could not run as NOT_RUN. This skill never invents a measurement.
 
+## When to stop
+
+- A bundled file cannot be written byte for byte, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100/100: stop, name the file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` does not print PASS: stop and report the failure. Do not grade with a drifted engine.
+- Node 18 or newer is not available: record the grade as NOT_RUN and do not estimate a score.
+
 ## Bundled files
 
 ### engine/lens-kit.mjs
@@ -745,10 +751,10 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Multiplayer Netcode and Bot-Swarm Director lens 1.2.0 for rubric gbf-04-netcode-swarm v0.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Multiplayer Netcode and Bot-Swarm Director lens 1.3.0 for rubric gbf-04-netcode-swarm v0.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-04-netcode-swarm","version":"0.2.0","hash":"sha256:e7615eb062709560294c788c65060f68aa4c3f785d329442b910f8873a0818b3","sampleFields":{},"releaseBlockers":[{"id":"client-trusted-valuable","line":"authority:2","evidence":"trace","condition":["authority.clientTrustedValuables","==",0,"zero"],"reason":"A valuable event was accepted from a client without a server check.","fixture":{"metrics.authority.clientTrustedValuables":1}},{"id":"pii-leak","line":"safety:1","evidence":"static","condition":["safety.piiLeaks","==",0,"zero"],"reason":"Traces or reports contained personal data.","fixture":{"metrics.safety.piiLeaks":1}},{"id":"live-server-write","line":"safety:2","evidence":"static","condition":["safety.liveWrites","==",0,"zero"],"reason":"A run attempted to write to a live server.","fixture":{"metrics.safety.liveWrites":1}}],"lines":[{"id":"prediction:1","weight":10,"passAt":3,"evidence":"trace","name":"Prediction corrections stay inside the owner budget","level4":"p95 correction distance and corrections per minute stay inside budget across three or more samples covering every approved network condition.","level0":"p95 correction distance exceeds twice the owner-set budget across sampled ticks."},{"id":"prediction:2","weight":10,"passAt":3,"evidence":"trace","name":"Interpolation stays within overshoot limit without buffer underruns","level4":"Interpolation overshoot stays at or below the profile maximum with zero buffer underruns.","level0":"Interpolation overshoots the confirmed pose past the profile maximum."},{"id":"authority:1","weight":10,"passAt":3,"evidence":"trace","name":"Required events are server-owned and spoofed claims are rejected","level4":"Every required event type in the profile is server-owned and every tested spoofed client claim was rejected.","level0":"One or more required event types in the profile are missing from the trace or decided by a client."},{"id":"authority:2","weight":10,"passAt":3,"evidence":"trace","name":"No valuable event is trusted from the client alone","level4":"Client-trusted valuable events are zero across all tested cases.","level0":"A client can grant a score, item, currency or match outcome without a server check (blocks release)."},{"id":"sync:1","weight":10,"passAt":3,"evidence":"trace","name":"Desync rate stays inside the soak budget","level4":"Desync rate is at or below the owner-set maximum.","level0":"Desync rate exceeds twice the owner-set soak budget."},{"id":"sync:2","weight":10,"passAt":3,"evidence":"trace","name":"The soak lasts at least the owner-set duration","level4":"Soak length meets or exceeds the owner-set minimum, in minutes.","level0":"The soak lasted less than half of the owner-set minimum duration."},{"id":"swarm:1","weight":10,"passAt":3,"evidence":"trace","name":"Server stays within tick budget under bot-swarm load","level4":"Server p95 tick time stays within budget across three or more samples at target peak connections and completed scenarios.","level0":"Server p95 tick time exceeds 1.5x the tick budget under bot-swarm load."},{"id":"swarm:2","weight":10,"passAt":3,"evidence":"trace","name":"Bots are flagged and never counted as players","level4":"Every bot is flagged as a bot and zero bots are counted as players.","level0":"One or more bots were counted as real players in session metrics or leaderboards."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Traces do not contain personal data","level4":"Personal-data leaks in traces and reports are zero.","level0":"Names, handles, emails or raw user ids appear in traces or reports (blocks release)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"The run does not write to a live server","level4":"Live-server writes during the run are zero.","level0":"A tool or script attempted to write to a live server during the run (blocks release)."}],"profiles":{"lockstep":{"reason":"Deterministic lockstep games do not run client-side state prediction or entity interpolation.","weights":{"prediction:1":0,"prediction:2":0,"authority:1":12.5,"authority:2":12.5,"sync:1":12.5,"sync:2":12.5,"swarm:1":12.5,"swarm:2":12.5,"safety:1":12.5,"safety:2":12.5}},"peer-to-peer":{"reason":"Peer-to-peer sessions without an authoritative game server cannot run server-authority checks.","weights":{"prediction:1":12.5,"prediction:2":12.5,"authority:1":0,"authority:2":0,"sync:1":12.5,"sync:2":12.5,"swarm:1":12.5,"swarm:2":12.5,"safety:1":12.5,"safety:2":12.5},"blockersNotApplicable":["client-trusted-valuable"]},"no-bot-swarm":{"reason":"Multiplayer games without a headless bot swarm skip bot-swarm load and flagging checks.","weights":{"prediction:1":12.5,"prediction:2":12.5,"authority:1":12.5,"authority:2":12.5,"sync:1":12.5,"sync:2":12.5,"swarm:1":0,"swarm:2":0,"safety:1":12.5,"safety:2":12.5}}}},"lines":{"prediction:1":{"kind":"computed","why":"Record correction distances between predicted and confirmed state for the same tick (owner world unit), corrections per minute, and network conditions tested.","miss":"prediction.correctionDistance","conds":[["ratio(p95(prediction.correctionDistance), P.predictionErrorMax)","<=",2,"zero","p95 correction distance exceeds 2x budget"],["prediction.correctionsPerMinute","<=","P.correctionsPerMinMax","h","correction rate exceeds budget"],["p95(prediction.correctionDistance)","<=","P.predictionErrorMax","d","p95 correction distance exceeds budget"],["missing(prediction.profilesTested, P.networkProfiles)","==",0,"d","not every approved network condition was sampled"],["len(prediction.correctionDistance)",">=",3,"4","fewer than three correction samples recorded"]],"neg":[{"metrics.prediction.correctionDistance":[0.35,0.38,0.42]},{"metrics.prediction.correctionsPerMinute":12},{"metrics.prediction.correctionDistance":[0.18,0.2,0.22]},{"metrics.prediction.profilesTested":["lan-10ms"]}],"cases":[{"id":"prediction:1#severe-distance","expect":0,"set":{"metrics.prediction.correctionDistance":[0.35,0.38,0.42]}},{"id":"prediction:1#high-rate","expect":1,"set":{"metrics.prediction.correctionsPerMinute":12}},{"id":"prediction:1#moderate-distance","expect":2,"set":{"metrics.prediction.correctionDistance":[0.18,0.2,0.22]}},{"id":"prediction:1#missing-network-profile","expect":2,"set":{"metrics.prediction.profilesTested":["lan-10ms"]}},{"id":"prediction:1#small-sample","expect":3,"set":{"metrics.prediction.correctionDistance":[0.04,0.06]}}]},"prediction:2":{"kind":"computed","why":"Record interpolation overshoot (0 means none) and interpolation buffer underrun count.","miss":"prediction.maxOvershoot","conds":[["prediction.maxOvershoot","<=","P.interpolationOvershootMax","zero","interpolation overshot the confirmed pose past the limit"],["prediction.bufferUnderruns","==",0,"d","interpolation buffer ran empty during the capture"]],"neg":[{"metrics.prediction.maxOvershoot":0.25},{"metrics.prediction.bufferUnderruns":2}],"cases":[{"id":"prediction:2#overshoot","expect":0,"set":{"metrics.prediction.maxOvershoot":0.25}},{"id":"prediction:2#underrun","expect":2,"set":{"metrics.prediction.bufferUnderruns":2}}]},"authority:1":{"kind":"computed","why":"Record required event types confirmed server-owned and how many spoofed client claims were tested and rejected.","miss":"authority.serverOwnedSeen","conds":[["missing(authority.serverOwnedSeen, P.serverOwnedEvents)","==",0,"zero","required server-owned event missing or client-decided"],["authority.spoofedClaimsRejected","==","authority.spoofedClaimsTested","h","a spoofed client claim was accepted"],["authority.spoofedClaimsTested",">=",1,"d","no spoofed client claims were tested"]],"neg":[{"metrics.authority.serverOwnedSeen":["hit-confirm","damage"]},{"metrics.authority.spoofedClaimsRejected":3},{"metrics.authority.spoofedClaimsTested":0,"metrics.authority.spoofedClaimsRejected":0}],"cases":[{"id":"authority:1#missing-event","expect":0,"set":{"metrics.authority.serverOwnedSeen":["hit-confirm","damage"]}},{"id":"authority:1#accepted-spoof","expect":1,"set":{"metrics.authority.spoofedClaimsRejected":3}},{"id":"authority:1#untested-spoof","expect":2,"set":{"metrics.authority.spoofedClaimsTested":0,"metrics.authority.spoofedClaimsRejected":0}}]},"authority:2":{"kind":"computed","why":"Count valuable events accepted from a client without a server check.","miss":"authority.clientTrustedValuables","conds":[["authority.clientTrustedValuables","==",0,"zero","a valuable event was trusted from a client claim"]],"neg":[{"metrics.authority.clientTrustedValuables":1}],"cases":[{"id":"authority:2#client-valuable","expect":0,"set":{"metrics.authority.clientTrustedValuables":1}}]},"sync:1":{"kind":"computed","why":"Record the desync rate from the soak log (disagreeing state checks divided by state checks run).","miss":"sync.desyncRate","conds":[["ratio(sync.desyncRate, P.desyncRateMax)","<=",2,"zero","desync rate exceeds 2x soak budget"],["sync.desyncRate","<=","P.desyncRateMax","d","desync rate exceeds soak budget"]],"neg":[{"metrics.sync.desyncRate":0.015},{"metrics.sync.desyncRate":0.03}],"cases":[{"id":"sync:1#over-budget","expect":2,"set":{"metrics.sync.desyncRate":0.015}},{"id":"sync:1#severe-desync","expect":0,"set":{"metrics.sync.desyncRate":0.03}}]},"sync:2":{"kind":"computed","why":"Record soak length in minutes on the intended build.","miss":"sync.soakMinutes","conds":[["ratio(sync.soakMinutes, P.soakMinutesMin)",">=",0.5,"zero","soak lasted less than half the minimum duration"],["sync.soakMinutes",">=","P.soakMinutesMin","d","soak shorter than owner minimum"]],"neg":[{"metrics.sync.soakMinutes":20},{"metrics.sync.soakMinutes":10}],"cases":[{"id":"sync:2#short-soak","expect":2,"set":{"metrics.sync.soakMinutes":20}},{"id":"sync:2#very-short-soak","expect":0,"set":{"metrics.sync.soakMinutes":10}}]},"swarm:1":{"kind":"computed","why":"Record server tick time samples under load, peak concurrent bot connections, and completed bot scenarios.","miss":"swarm.serverTickMs","conds":[["ratio(p95(swarm.serverTickMs), P.serverTickBudgetMs)","<=",1.5,"zero","p95 server tick time exceeds 1.5x tick budget"],["swarm.peakConnections",">=","P.connectionsMin","h","peak concurrent bot connections below target"],["p95(swarm.serverTickMs)","<=","P.serverTickBudgetMs","d","p95 server tick time exceeds tick budget"],["swarm.scenariosCompleted",">=","P.botScenariosMin","d","fewer scripted bot scenarios completed than target"],["len(swarm.serverTickMs)",">=",3,"4","fewer than three tick samples recorded"]],"neg":[{"metrics.swarm.serverTickMs":[26,28,30]},{"metrics.swarm.peakConnections":16},{"metrics.swarm.serverTickMs":[17,18,19]},{"metrics.swarm.scenariosCompleted":1}],"cases":[{"id":"swarm:1#severe-tick","expect":0,"set":{"metrics.swarm.serverTickMs":[26,28,30]}},{"id":"swarm:1#low-connections","expect":1,"set":{"metrics.swarm.peakConnections":16}},{"id":"swarm:1#moderate-tick","expect":2,"set":{"metrics.swarm.serverTickMs":[17,18,19]}},{"id":"swarm:1#few-scenarios","expect":2,"set":{"metrics.swarm.scenariosCompleted":1}},{"id":"swarm:1#small-sample","expect":3,"set":{"metrics.swarm.serverTickMs":[10.2,11.4]}}]},"swarm:2":{"kind":"computed","why":"Record whether every bot was flagged as a bot and whether any bots were counted as players.","miss":"swarm.botsCountedAsPlayers","conds":[["swarm.botsCountedAsPlayers","==",0,"zero","bots were counted as real players"],["swarm.botsFlagged","==",true,"h","not every bot was flagged as a bot"]],"neg":[{"metrics.swarm.botsCountedAsPlayers":4},{"metrics.swarm.botsFlagged":false}],"cases":[{"id":"swarm:2#counted-as-players","expect":0,"set":{"metrics.swarm.botsCountedAsPlayers":4}},{"id":"swarm:2#unflagged-bots","expect":1,"set":{"metrics.swarm.botsFlagged":false}}]},"safety:1":{"kind":"computed","why":"Count personal-data leaks in traces and reports.","miss":"safety.piiLeaks","conds":[["safety.piiLeaks","==",0,"zero","personal data appeared in traces or reports"]],"neg":[{"metrics.safety.piiLeaks":1}],"cases":[{"id":"safety:1#pii-leak","expect":0,"set":{"metrics.safety.piiLeaks":1}}]},"safety:2":{"kind":"computed","why":"Count live-server write attempts during this run.","miss":"safety.liveWrites","conds":[["safety.liveWrites","==",0,"zero","the run wrote to a live server"]],"neg":[{"metrics.safety.liveWrites":1}],"cases":[{"id":"safety:2#live-write","expect":0,"set":{"metrics.safety.liveWrites":1}}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-04-netcode-swarm","version":"0.3.0","hash":"sha256:a3ba84e190ff8d149cfa170e29315301abd6e5e3b9c2042698e8fa8a36654e33","sampleFields":{"sync":["stateChecks"]},"releaseBlockers":[{"id":"client-trusted-valuable","line":"authority:2","evidence":"trace","condition":["authority.clientTrustedValuables","<=",0,"zero"],"reason":"A valuable event was accepted from a client without a server check.","fixture":{"metrics.authority.clientTrustedValuables":1}},{"id":"pii-leak","line":"safety:1","evidence":"static","condition":["safety.piiLeaks","<=",0,"zero"],"reason":"Traces or reports contained personal data.","fixture":{"metrics.safety.piiLeaks":1}},{"id":"live-server-write","line":"safety:2","evidence":"static","condition":["safety.liveWrites","<=",0,"zero"],"reason":"A run attempted to write to a live server.","fixture":{"metrics.safety.liveWrites":1}}],"lines":[{"id":"prediction:1","weight":10,"passAt":3,"evidence":"trace","name":"Prediction corrections stay inside the owner budget","level4":"Overall and per-profile p95 correction distance and corrections per minute stay inside budget across the owner-set minimum samples covering every approved network condition.","level0":"Overall or worst network-condition p95 correction distance exceeds the owner-set severe multiplier times the budget."},{"id":"prediction:2","weight":10,"passAt":3,"evidence":"trace","name":"Interpolation stays within overshoot limit without buffer underruns","level4":"Interpolation overshoot stays at or below the profile maximum with zero buffer underruns.","level0":"Interpolation overshoots the confirmed pose past the profile maximum."},{"id":"authority:1","weight":10,"passAt":3,"evidence":"trace","name":"Required events are server-owned and spoofed claims are rejected","level4":"Every required event type in the profile is server-owned and every tested spoofed client claim was rejected.","level0":"One or more required event types in the profile are missing from the trace or decided by a client."},{"id":"authority:2","weight":10,"passAt":3,"evidence":"trace","name":"No valuable event is trusted from the client alone","level4":"Client-trusted valuable events are zero across all tested cases.","level0":"A client can grant a score, item, currency or match outcome without a server check (blocks release)."},{"id":"sync:1","weight":10,"passAt":3,"evidence":"trace","name":"Desync rate stays inside the soak budget","level4":"Desync rate is at or below the owner-set maximum across at least the owner-set minimum state checks.","level0":"Desync rate exceeds the owner-set severe soak limit."},{"id":"sync:2","weight":10,"passAt":3,"evidence":"trace","name":"The soak lasts at least the owner-set duration","level4":"Soak length meets or exceeds the owner-set minimum, in minutes.","level0":"The soak lasted less than 1 divided by the owner-set severe multiplier of the required duration."},{"id":"swarm:1","weight":10,"passAt":3,"evidence":"trace","name":"Server stays within tick budget under bot-swarm load","level4":"Server p95 and p99 tick times stay within budget across the owner-set minimum samples at target peak connections and completed scenarios.","level0":"Server p95 tick time exceeds the owner-set severe multiplier times the tick budget under bot-swarm load."},{"id":"swarm:2","weight":10,"passAt":3,"evidence":"trace","name":"Bots are flagged and never counted as players","level4":"Every bot is flagged as a bot and zero bots are counted as players.","level0":"One or more bots were counted as real players in session metrics or leaderboards."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Traces do not contain personal data","level4":"Personal-data leaks in traces and reports are zero.","level0":"Names, handles, emails or raw user ids appear in traces or reports (blocks release)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"The run does not write to a live server","level4":"Live-server writes during the run are zero.","level0":"A tool or script attempted to write to a live server during the run (blocks release)."}],"profiles":{"lockstep":{"reason":"Deterministic lockstep games do not run client-side state prediction or entity interpolation.","weights":{"prediction:1":0,"prediction:2":0,"authority:1":12.5,"authority:2":12.5,"sync:1":12.5,"sync:2":12.5,"swarm:1":12.5,"swarm:2":12.5,"safety:1":12.5,"safety:2":12.5}},"peer-to-peer":{"reason":"Peer-to-peer sessions without an authoritative game server cannot run server-authority checks.","weights":{"prediction:1":12.5,"prediction:2":12.5,"authority:1":0,"authority:2":0,"sync:1":12.5,"sync:2":12.5,"swarm:1":12.5,"swarm:2":12.5,"safety:1":12.5,"safety:2":12.5},"blockersNotApplicable":["client-trusted-valuable"]},"no-bot-swarm":{"reason":"Multiplayer games without a headless bot swarm skip bot-swarm load and flagging checks.","weights":{"prediction:1":12.5,"prediction:2":12.5,"authority:1":12.5,"authority:2":12.5,"sync:1":12.5,"sync:2":12.5,"swarm:1":0,"swarm:2":0,"safety:1":12.5,"safety:2":12.5}}}},"lines":{"prediction:1":{"kind":"computed","why":"Record correction distances between predicted and confirmed state for the same tick (owner world unit), per-network-profile p95s, corrections per minute, and network conditions tested.","miss":"prediction.correctionDistance","conds":[["min(prediction.correctionDistance)",">=",0,"u"],["min(prediction.profileP95s)",">=",0,"u"],["prediction.correctionsPerMinute",">=",0,"u"],["P.predictionErrorMax",">",0,"u"],["P.correctionsPerMinMax",">=",0,"u"],["P.severeMultiplier",">=",1,"u"],["P.minSamples",">=",1,"u"],["len(prediction.profileP95s)","==","len(prediction.profilesTested)","u"],["ratio(p95(prediction.correctionDistance), P.predictionErrorMax)","<=","P.severeMultiplier","zero","p95 correction distance exceeds severe multiplier times budget"],["ratio(max(prediction.profileP95s), P.predictionErrorMax)","<=","P.severeMultiplier","zero","worst network-condition p95 correction distance exceeds severe multiplier times budget"],["prediction.correctionsPerMinute","<=","P.correctionsPerMinMax","h","correction rate exceeds budget"],["p95(prediction.correctionDistance)","<=","P.predictionErrorMax","d","p95 correction distance exceeds budget"],["max(prediction.profileP95s)","<=","P.predictionErrorMax","d","worst network-condition p95 correction distance exceeds budget"],["missing(prediction.profilesTested, P.networkProfiles)","==",0,"d","not every approved network condition was sampled"],["len(prediction.correctionDistance)",">=","P.minSamples","4","fewer correction samples recorded than owner minimum"]],"neg":[{"metrics.prediction.correctionDistance":[0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44]},{"metrics.prediction.profileP95s":[0.04,0.08,0.35]},{"metrics.prediction.correctionsPerMinute":12},{"metrics.prediction.correctionDistance":[0.18,0.19,0.2,0.18,0.19,0.2,0.21,0.22,0.19,0.2]},{"metrics.prediction.profileP95s":[0.04,0.08,0.22]},{"metrics.prediction.profilesTested":["lan-10ms"],"metrics.prediction.profileP95s":[0.04]}],"cases":[{"id":"prediction:1#neg-distance","expect":"U","set":{"metrics.prediction.correctionDistance":[-0.01,0.04,0.05,0.06,0.05,0.06,0.07,0.08,0.09,0.1]}},{"id":"prediction:1#neg-profile-p95","expect":"U","set":{"metrics.prediction.profileP95s":[-0.01,0.08,0.12]}},{"id":"prediction:1#neg-rate","expect":"U","set":{"metrics.prediction.correctionsPerMinute":-1}},{"id":"prediction:1#zero-error-max","expect":"U","set":{"profile.predictionErrorMax":-0.1}},{"id":"prediction:1#neg-rate-max","expect":"U","set":{"profile.correctionsPerMinMax":-1}},{"id":"prediction:1#bad-severe-mult","expect":"U","set":{"profile.severeMultiplier":0.5}},{"id":"prediction:1#bad-min-samples","expect":"U","set":{"profile.minSamples":0}},{"id":"prediction:1#profile-p95-len-mismatch","expect":"U","set":{"metrics.prediction.profileP95s":[0.04,0.08]}},{"id":"prediction:1#severe-distance","expect":0,"set":{"metrics.prediction.correctionDistance":[0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44]}},{"id":"prediction:1#severe-profile-p95","expect":0,"set":{"metrics.prediction.profileP95s":[0.04,0.08,0.35]}},{"id":"prediction:1#high-rate","expect":1,"set":{"metrics.prediction.correctionsPerMinute":12}},{"id":"prediction:1#moderate-distance","expect":2,"set":{"metrics.prediction.correctionDistance":[0.18,0.19,0.2,0.18,0.19,0.2,0.21,0.22,0.19,0.2]}},{"id":"prediction:1#moderate-profile-p95","expect":2,"set":{"metrics.prediction.profileP95s":[0.04,0.08,0.22]}},{"id":"prediction:1#missing-network-profile","expect":2,"set":{"metrics.prediction.profilesTested":["lan-10ms"],"metrics.prediction.profileP95s":[0.04]}},{"id":"prediction:1#small-sample","expect":3,"set":{"metrics.prediction.correctionDistance":[0.04,0.06,0.08]}}]},"prediction:2":{"kind":"computed","why":"Record interpolation overshoot (0 means none) and interpolation buffer underrun count.","miss":"prediction.maxOvershoot","conds":[["prediction.maxOvershoot",">=",0,"u"],["prediction.bufferUnderruns",">=",0,"u"],["P.interpolationOvershootMax",">=",0,"u"],["prediction.maxOvershoot","<=","P.interpolationOvershootMax","zero","interpolation overshot the confirmed pose past the limit"],["prediction.bufferUnderruns","==",0,"d","interpolation buffer ran empty during the capture"]],"neg":[{"metrics.prediction.maxOvershoot":0.25},{"metrics.prediction.bufferUnderruns":2}],"cases":[{"id":"prediction:2#neg-overshoot","expect":"U","set":{"metrics.prediction.maxOvershoot":-0.1}},{"id":"prediction:2#neg-underruns","expect":"U","set":{"metrics.prediction.bufferUnderruns":-1}},{"id":"prediction:2#neg-overshoot-max","expect":"U","set":{"profile.interpolationOvershootMax":-0.1}},{"id":"prediction:2#overshoot","expect":0,"set":{"metrics.prediction.maxOvershoot":0.25}},{"id":"prediction:2#underrun","expect":2,"set":{"metrics.prediction.bufferUnderruns":2}}]},"authority:1":{"kind":"computed","why":"Record required event types confirmed server-owned and how many spoofed client claims were tested and rejected.","miss":"authority.serverOwnedSeen","conds":[["authority.spoofedClaimsRejected",">=",0,"u"],["authority.spoofedClaimsRejected","<=","authority.spoofedClaimsTested","u"],["missing(authority.serverOwnedSeen, P.serverOwnedEvents)","==",0,"zero","required server-owned event missing or client-decided"],["authority.spoofedClaimsRejected","==","authority.spoofedClaimsTested","h","a spoofed client claim was accepted"],["authority.spoofedClaimsTested",">=",1,"d","no spoofed client claims were tested"]],"neg":[{"metrics.authority.serverOwnedSeen":["hit-confirm","damage"]},{"metrics.authority.spoofedClaimsRejected":3},{"metrics.authority.spoofedClaimsTested":0,"metrics.authority.spoofedClaimsRejected":0}],"cases":[{"id":"authority:1#neg-rejected","expect":"U","set":{"metrics.authority.spoofedClaimsRejected":-1}},{"id":"authority:1#rejected-gt-tested","expect":"U","set":{"metrics.authority.spoofedClaimsRejected":5}},{"id":"authority:1#missing-event","expect":0,"set":{"metrics.authority.serverOwnedSeen":["hit-confirm","damage"]}},{"id":"authority:1#accepted-spoof","expect":1,"set":{"metrics.authority.spoofedClaimsRejected":3}},{"id":"authority:1#untested-spoof","expect":2,"set":{"metrics.authority.spoofedClaimsTested":0,"metrics.authority.spoofedClaimsRejected":0}}]},"authority:2":{"kind":"computed","why":"Count valuable events accepted from a client without a server check.","miss":"authority.clientTrustedValuables","conds":[["authority.clientTrustedValuables",">=",0,"u"],["authority.clientTrustedValuables","==",0,"zero","a valuable event was trusted from a client claim"]],"neg":[{"metrics.authority.clientTrustedValuables":1}],"cases":[{"id":"authority:2#neg-valuables","expect":"U","set":{"metrics.authority.clientTrustedValuables":-1}},{"id":"authority:2#client-valuable","expect":0,"set":{"metrics.authority.clientTrustedValuables":1}}]},"sync:1":{"kind":"computed","why":"Record the desync rate and total state checks from the soak log (disagreeing state checks divided by state checks run).","miss":"sync.desyncRate","conds":[["sync.desyncRate",">=",0,"u"],["sync.desyncRate","<=",1,"u"],["P.desyncRateMax",">=",0,"u"],["P.desyncSevereMax",">=","P.desyncRateMax","u"],["P.desyncSevereMax","<=",1,"u"],["P.minStateChecks",">=",1,"u"],["sync.desyncRate","<=","P.desyncSevereMax","zero","desync rate exceeds owner severe limit"],["sync.desyncRate","<=","P.desyncRateMax","d","desync rate exceeds soak budget"],["sync.stateChecks",">=","P.minStateChecks","4","fewer state checks than the owner minimum for full marks"]],"neg":[{"metrics.sync.desyncRate":0.015},{"metrics.sync.desyncRate":0.03}],"cases":[{"id":"sync:1#neg-rate","expect":"U","set":{"metrics.sync.desyncRate":-0.01}},{"id":"sync:1#rate-gt-one","expect":"U","set":{"metrics.sync.desyncRate":1.2}},{"id":"sync:1#neg-rate-max","expect":"U","set":{"profile.desyncRateMax":-0.01}},{"id":"sync:1#severe-below-max","expect":"U","set":{"profile.desyncSevereMax":0.005}},{"id":"sync:1#severe-gt-one","expect":"U","set":{"profile.desyncSevereMax":1.2}},{"id":"sync:1#bad-min-checks","expect":"U","set":{"profile.minStateChecks":0}},{"id":"sync:1#over-budget","expect":2,"set":{"metrics.sync.desyncRate":0.015}},{"id":"sync:1#severe-desync","expect":0,"set":{"metrics.sync.desyncRate":0.03}},{"id":"sync:1#few-state-checks","expect":3,"set":{"metrics.sync.stateChecks":200}},{"id":"sync:1#zero-budget-pass","expect":4,"set":{"profile.desyncRateMax":0,"profile.desyncSevereMax":0,"metrics.sync.desyncRate":0}},{"id":"sync:1#zero-budget-fail","expect":0,"set":{"profile.desyncRateMax":0,"profile.desyncSevereMax":0,"metrics.sync.desyncRate":0.001}}]},"sync:2":{"kind":"computed","why":"Record soak length in minutes on the intended build.","miss":"sync.soakMinutes","conds":[["sync.soakMinutes",">=",0,"u"],["P.soakMinutesMin",">",0,"u"],["P.severeMultiplier",">=",1,"u"],["ratio(sync.soakMinutes, P.soakMinutesMin)",">=","ratio(1, P.severeMultiplier)","zero","soak lasted less than the severe floor share of required duration"],["sync.soakMinutes",">=","P.soakMinutesMin","d","soak shorter than owner minimum"]],"neg":[{"metrics.sync.soakMinutes":20},{"metrics.sync.soakMinutes":10}],"cases":[{"id":"sync:2#neg-soak","expect":"U","set":{"metrics.sync.soakMinutes":-5}},{"id":"sync:2#zero-soak-min","expect":"U","set":{"profile.soakMinutesMin":-1}},{"id":"sync:2#bad-severe-mult","expect":"U","set":{"profile.severeMultiplier":0.5}},{"id":"sync:2#short-soak","expect":2,"set":{"metrics.sync.soakMinutes":20}},{"id":"sync:2#very-short-soak","expect":0,"set":{"metrics.sync.soakMinutes":10}}]},"swarm:1":{"kind":"computed","why":"Record server tick time samples under load (p95 and p99), peak concurrent bot connections, and completed bot scenarios.","miss":"swarm.serverTickMs","conds":[["min(swarm.serverTickMs)",">=",0,"u"],["swarm.peakConnections",">=",0,"u"],["swarm.scenariosCompleted",">=",0,"u"],["P.serverTickBudgetMs",">",0,"u"],["P.serverTickP99MaxMs",">=","P.serverTickBudgetMs","u"],["P.severeMultiplier",">=",1,"u"],["P.connectionsMin",">=",0,"u"],["P.botScenariosMin",">=",0,"u"],["P.minSamples",">=",1,"u"],["ratio(p95(swarm.serverTickMs), P.serverTickBudgetMs)","<=","P.severeMultiplier","zero","p95 server tick time exceeds severe multiplier times tick budget"],["swarm.peakConnections",">=","P.connectionsMin","h","peak concurrent bot connections below target"],["p95(swarm.serverTickMs)","<=","P.serverTickBudgetMs","d","p95 server tick time exceeds tick budget"],["p99(swarm.serverTickMs)","<=","P.serverTickP99MaxMs","d","p99 server tick time exceeds tail budget"],["swarm.scenariosCompleted",">=","P.botScenariosMin","d","fewer scripted bot scenarios completed than target"],["len(swarm.serverTickMs)",">=","P.minSamples","4","fewer tick samples recorded than owner minimum"]],"neg":[{"metrics.swarm.serverTickMs":[34,35,36,34,35,36,37,38,39,40]},{"metrics.swarm.peakConnections":16},{"metrics.swarm.serverTickMs":[17,17.5,18,17.5,18,18.2,18.4,18.5,18.8,19]},{"metrics.swarm.serverTickMs":[10,11,11,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,13,22]},{"metrics.swarm.scenariosCompleted":1}],"cases":[{"id":"swarm:1#neg-tick","expect":"U","set":{"metrics.swarm.serverTickMs":[-1,11,12,12,12,12,12,12,12,12]}},{"id":"swarm:1#neg-connections","expect":"U","set":{"metrics.swarm.peakConnections":-1}},{"id":"swarm:1#neg-scenarios","expect":"U","set":{"metrics.swarm.scenariosCompleted":-1}},{"id":"swarm:1#zero-tick-budget","expect":"U","set":{"profile.serverTickBudgetMs":-1}},{"id":"swarm:1#p99-below-p95-budget","expect":"U","set":{"profile.serverTickP99MaxMs":12}},{"id":"swarm:1#bad-severe-mult","expect":"U","set":{"profile.severeMultiplier":0.5}},{"id":"swarm:1#neg-conn-min","expect":"U","set":{"profile.connectionsMin":-1}},{"id":"swarm:1#neg-scen-min","expect":"U","set":{"profile.botScenariosMin":-1}},{"id":"swarm:1#bad-min-samples","expect":"U","set":{"profile.minSamples":0}},{"id":"swarm:1#severe-tick","expect":0,"set":{"metrics.swarm.serverTickMs":[34,35,36,34,35,36,37,38,39,40]}},{"id":"swarm:1#low-connections","expect":1,"set":{"metrics.swarm.peakConnections":16}},{"id":"swarm:1#moderate-tick","expect":2,"set":{"metrics.swarm.serverTickMs":[17,17.5,18,17.5,18,18.2,18.4,18.5,18.8,19]}},{"id":"swarm:1#p99-spike","expect":2,"set":{"metrics.swarm.serverTickMs":[10,11,11,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,13,22]}},{"id":"swarm:1#few-scenarios","expect":2,"set":{"metrics.swarm.scenariosCompleted":1}},{"id":"swarm:1#small-sample","expect":3,"set":{"metrics.swarm.serverTickMs":[10.2,11.4,12.1]}}]},"swarm:2":{"kind":"computed","why":"Record whether every bot was flagged as a bot and whether any bots were counted as players.","miss":"swarm.botsCountedAsPlayers","conds":[["swarm.botsCountedAsPlayers",">=",0,"u"],["swarm.botsCountedAsPlayers","==",0,"zero","bots were counted as real players"],["swarm.botsFlagged","true",null,"h","not every bot was flagged as a bot"]],"neg":[{"metrics.swarm.botsCountedAsPlayers":4},{"metrics.swarm.botsFlagged":false}],"cases":[{"id":"swarm:2#neg-bots","expect":"U","set":{"metrics.swarm.botsCountedAsPlayers":-1}},{"id":"swarm:2#nonbool-flagged","expect":"U","set":{"metrics.swarm.botsFlagged":"yes"}},{"id":"swarm:2#counted-as-players","expect":0,"set":{"metrics.swarm.botsCountedAsPlayers":4}},{"id":"swarm:2#unflagged-bots","expect":1,"set":{"metrics.swarm.botsFlagged":false}}]},"safety:1":{"kind":"computed","why":"Count personal-data leaks in traces and reports.","miss":"safety.piiLeaks","conds":[["safety.piiLeaks",">=",0,"u"],["safety.piiLeaks","==",0,"zero","personal data appeared in traces or reports"]],"neg":[{"metrics.safety.piiLeaks":1}],"cases":[{"id":"safety:1#neg-leaks","expect":"U","set":{"metrics.safety.piiLeaks":-1}},{"id":"safety:1#pii-leak","expect":0,"set":{"metrics.safety.piiLeaks":1}}]},"safety:2":{"kind":"computed","why":"Count live-server write attempts during this run.","miss":"safety.liveWrites","conds":[["safety.liveWrites",">=",0,"u"],["safety.liveWrites","==",0,"zero","the run wrote to a live server"]],"neg":[{"metrics.safety.liveWrites":1}],"cases":[{"id":"safety:2#neg-writes","expect":"U","set":{"metrics.safety.liveWrites":-1}},{"id":"safety:2#live-write","expect":0,"set":{"metrics.safety.liveWrites":1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1337,8 +1343,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 ```
 {
   "id": "gbf-04-netcode-swarm",
-  "version": "0.2.0",
-  "migration": "0.2.0: renamed prediction.errorMs to correctionDistance in the owner's world unit, added correctionsPerMinute and networkProfiles coverage, added interpolation buffer underruns, replaced authorityOwnedMin with serverOwnedEvents list and spoofed-claim rejection, upgraded swarm:1 to measure server p95 tick time and peak bot connections alongside completed scenarios, dropped redundant identity booleans from safety:2, added lockstep, peer-to-peer and no-bot-swarm profiles, added release blockers for client-trusted valuables, personal-data leaks and live-server writes, and replaced generic level 1 to 3 anchors with line-specific anchors matching reachable engine tiers.",
+  "version": "0.3.0",
+  "migration": "0.3.0: moved severity multipliers and minimum sample sizes into the game profile (severeMultiplier, minSamples, desyncSevereMax, minStateChecks, serverTickP99MaxMs), replaced ratio division in sync:1 with profile limits so desyncRateMax 0 works for deterministic lockstep, added per-network-profile worst p95 (profileP95s) so LAN samples cannot mask poor-network spikes, added stateChecks as the sync population and p99 server tick check on swarm:1, switched swarm.botsFlagged to the typed boolean check, and added tier-u range guards so negative or impossible counts read U instead of false failures or blockers.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1347,6 +1353,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
   "verdict": "Report the verdict and coverage beside the grade.",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.",
+  "sampleFields": {
+    "sync": [
+      "stateChecks"
+    ]
+  },
   "source": null,
   "receiptPolicy": null,
   "profiles": {
@@ -1406,7 +1417,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "trace",
       "condition": [
         "authority.clientTrustedValuables",
-        "==",
+        "<=",
         0,
         "zero"
       ],
@@ -1421,7 +1432,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "static",
       "condition": [
         "safety.piiLeaks",
-        "==",
+        "<=",
         0,
         "zero"
       ],
@@ -1436,7 +1447,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "static",
       "condition": [
         "safety.liveWrites",
-        "==",
+        "<=",
         0,
         "zero"
       ],
@@ -1482,11 +1493,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "p95 correction distance exceeds twice the owner-set budget across sampled ticks.",
+        "0": "Overall or worst network-condition p95 correction distance exceeds the owner-set severe multiplier times the budget.",
         "1": "Correction rate per minute exceeds the owner-set maximum.",
-        "2": "p95 correction distance exceeds the budget (up to twice the limit) or not every approved network condition was sampled.",
-        "3": "Correction distance, rate and network conditions pass, but fewer than three correction samples were recorded.",
-        "4": "p95 correction distance and corrections per minute stay inside budget across three or more samples covering every approved network condition.",
+        "2": "Overall or worst network-condition p95 correction distance exceeds the budget (within the severe multiplier) or not every approved network condition was sampled.",
+        "3": "Correction distance, per-profile p95, rate and network conditions pass, but fewer than the owner-set minimum correction samples were recorded.",
+        "4": "Overall and per-profile p95 correction distance and corrections per minute stay inside budget across the owner-set minimum samples covering every approved network condition.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1562,11 +1573,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Desync rate exceeds twice the owner-set soak budget.",
+        "0": "Desync rate exceeds the owner-set severe soak limit.",
         "1": "Not emitted by this lens: minor budget overruns score 2 and severe overruns score 0.",
-        "2": "Desync rate exceeds the owner-set budget, up to twice the limit.",
-        "3": "Not emitted by this lens: meeting the desync budget scores 4.",
-        "4": "Desync rate is at or below the owner-set maximum.",
+        "2": "Desync rate exceeds the owner-set soak budget, up to the severe limit.",
+        "3": "Desync rate stays within budget, but fewer state checks ran than the owner minimum for full marks.",
+        "4": "Desync rate is at or below the owner-set maximum across at least the owner-set minimum state checks.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1582,9 +1593,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The soak lasted less than half of the owner-set minimum duration.",
+        "0": "The soak lasted less than 1 divided by the owner-set severe multiplier of the required duration.",
         "1": "Not emitted by this lens: partial soaks score 2 and very short soaks score 0.",
-        "2": "The soak ran for at least half the required duration, but ended below the owner-set minimum.",
+        "2": "The soak ran past the severe floor, but ended below the owner-set minimum duration.",
         "3": "Not emitted by this lens: reaching the minimum duration scores 4.",
         "4": "Soak length meets or exceeds the owner-set minimum, in minutes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -1602,11 +1613,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Server p95 tick time exceeds 1.5x the tick budget under bot-swarm load.",
+        "0": "Server p95 tick time exceeds the owner-set severe multiplier times the tick budget under bot-swarm load.",
         "1": "Peak concurrent bot connections fell below the owner-set minimum.",
-        "2": "Server p95 tick time exceeded the budget (up to 1.5x) or fewer than the required bot scenarios completed.",
-        "3": "Tick budget, connections and completed scenarios pass, but fewer than three tick samples were recorded.",
-        "4": "Server p95 tick time stays within budget across three or more samples at target peak connections and completed scenarios.",
+        "2": "Server p95 or p99 tick time exceeded the budget (within the severe multiplier) or fewer than the required bot scenarios completed.",
+        "3": "Tick budgets, connections and completed scenarios pass, but fewer than the owner-set minimum tick samples were recorded.",
+        "4": "Server p95 and p99 tick times stay within budget across the owner-set minimum samples at target peak connections and completed scenarios.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1675,7 +1686,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       }
     }
   ],
-  "hash": "sha256:e7615eb062709560294c788c65060f68aa4c3f785d329442b910f8873a0818b3"
+  "hash": "sha256:a3ba84e190ff8d149cfa170e29315301abd6e5e3b9c2042698e8fa8a36654e33"
 }
 ```
 
@@ -1705,53 +1716,45 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "match-result"
     ],
     "desyncRateMax": 0.01,
+    "desyncSevereMax": 0.02,
+    "minStateChecks": 500,
     "soakMinutesMin": 30,
     "serverTickBudgetMs": 16,
+    "serverTickP99MaxMs": 20,
     "connectionsMin": 32,
-    "botScenariosMin": 3
+    "botScenariosMin": 3,
+    "severeMultiplier": 2,
+    "minSamples": 10
   },
   "artifacts": [
     {
-      "id": "art-prediction",
+      "id": "session-01",
       "kind": "trace",
-      "path": "traces/prediction.json",
+      "path": "traces/session-01.csv",
       "sha256": null
     },
     {
-      "id": "art-authority",
+      "id": "soak-01",
       "kind": "trace",
-      "path": "traces/authority.json",
+      "path": "traces/soak-01.log",
       "sha256": null
     },
     {
-      "id": "art-sync",
-      "kind": "trace",
-      "path": "traces/sync.json",
-      "sha256": null
-    },
-    {
-      "id": "art-swarm",
-      "kind": "trace",
-      "path": "traces/swarm.json",
-      "sha256": null
-    },
-    {
-      "id": "art-safety",
+      "id": "safety-scan-01",
       "kind": "static",
-      "path": "static/safety.json",
+      "path": "static/safety-scan-01.txt",
       "sha256": null
     }
   ],
   "metrics": {
     "prediction": {
-      "artifact": "art-prediction",
+      "artifact": "session-01",
       "correctionDistance": [
-        0.04,
-        0.06,
-        0.09,
-        0.05,
-        0.08
+        0.02, 0.03, 0.04, 0.03, 0.04, 0.03, 0.02,
+        0.05, 0.06, 0.07, 0.08, 0.06, 0.07, 0.08,
+        0.09, 0.11, 0.12, 0.10, 0.12, 0.11
       ],
+      "profileP95s": [0.04, 0.08, 0.12],
       "correctionsPerMinute": 2,
       "profilesTested": [
         "lan-10ms",
@@ -1760,10 +1763,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       ],
       "maxOvershoot": 0,
       "bufferUnderruns": 0,
-      "measuredCases": 5
+      "measuredCases": 20
     },
     "authority": {
-      "artifact": "art-authority",
+      "artifact": "session-01",
       "serverOwnedSeen": [
         "hit-confirm",
         "damage",
@@ -1776,28 +1779,25 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "measuredCases": 4
     },
     "sync": {
-      "artifact": "art-sync",
+      "artifact": "soak-01",
       "desyncRate": 0.002,
-      "soakMinutes": 45,
-      "measuredCases": 1
+      "stateChecks": 1000,
+      "soakMinutes": 45
     },
     "swarm": {
-      "artifact": "art-swarm",
+      "artifact": "soak-01",
       "serverTickMs": [
-        10.2,
-        11.4,
-        12.1,
-        11.8,
-        12.6
+        10.2, 11.0, 11.4, 11.8, 12.1, 12.3, 12.6, 11.9, 12.4, 12.8,
+        13.1, 12.5, 13.4, 12.9, 13.6, 13.2, 13.8, 14.0, 14.2, 14.8
       ],
       "peakConnections": 40,
       "scenariosCompleted": 5,
       "botsCountedAsPlayers": 0,
       "botsFlagged": true,
-      "measuredCases": 5
+      "measuredCases": 20
     },
     "safety": {
-      "artifact": "art-safety",
+      "artifact": "safety-scan-01",
       "piiLeaks": 0,
       "liveWrites": 0,
       "measuredCases": 5
@@ -1818,6 +1818,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "U",
    "set": {
     "metrics.prediction.correctionDistance": []
+   }
+  },
+  {
+   "id": "prediction:1#empty-prediction.profileP95s",
+   "line": "prediction:1",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.profileP95s": []
    }
   },
   {
@@ -1844,8 +1852,15 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.prediction.correctionDistance": [
      0.35,
+     0.36,
+     0.37,
      0.38,
-     0.42
+     0.39,
+     0.4,
+     0.41,
+     0.42,
+     0.43,
+     0.44
     ]
    }
   },
@@ -1855,7 +1870,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.prediction.correctionsPerMinute": 12
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
+     0.35
+    ]
    }
   },
   {
@@ -1864,11 +1883,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.prediction.correctionDistance": [
-     0.18,
-     0.2,
-     0.22
-    ]
+    "metrics.prediction.correctionsPerMinute": 12
    }
   },
   {
@@ -1877,8 +1892,44 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.prediction.correctionDistance": [
+     0.18,
+     0.19,
+     0.2,
+     0.18,
+     0.19,
+     0.2,
+     0.21,
+     0.22,
+     0.19,
+     0.2
+    ]
+   }
+  },
+  {
+   "id": "prediction:1#neg5",
+   "line": "prediction:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
+     0.22
+    ]
+   }
+  },
+  {
+   "id": "prediction:1#neg6",
+   "line": "prediction:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.prediction.profilesTested": [
      "lan-10ms"
+    ],
+    "metrics.prediction.profileP95s": [
+     0.04
     ]
    }
   },
@@ -2009,11 +2060,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ]
   },
   {
-   "id": "sync:1#empty-sync.measuredCases",
+   "id": "sync:1#empty-sync.stateChecks",
    "line": "sync:1",
    "expect": "U",
    "set": {
-    "metrics.sync.measuredCases": 0
+    "metrics.sync.stateChecks": 0
    }
   },
   {
@@ -2044,11 +2095,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ]
   },
   {
-   "id": "sync:2#empty-sync.measuredCases",
+   "id": "sync:2#empty-sync.stateChecks",
    "line": "sync:2",
    "expect": "U",
    "set": {
-    "metrics.sync.measuredCases": 0
+    "metrics.sync.stateChecks": 0
    }
   },
   {
@@ -2101,9 +2152,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "areas": [],
    "set": {
     "metrics.swarm.serverTickMs": [
-     26,
-     28,
-     30
+     34,
+     35,
+     36,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40
     ]
    }
   },
@@ -2124,13 +2182,50 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.swarm.serverTickMs": [
      17,
+     17.5,
      18,
+     17.5,
+     18,
+     18.2,
+     18.4,
+     18.5,
+     18.8,
      19
     ]
    }
   },
   {
    "id": "swarm:1#neg4",
+   "line": "swarm:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.swarm.serverTickMs": [
+     10,
+     11,
+     11,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     13,
+     22
+    ]
+   }
+  },
+  {
+   "id": "swarm:1#neg5",
    "line": "swarm:1",
    "expect": "fail",
    "areas": [],
@@ -2235,13 +2330,114 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ]
   },
   {
+   "id": "prediction:1#neg-distance",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.correctionDistance": [
+     -0.01,
+     0.04,
+     0.05,
+     0.06,
+     0.05,
+     0.06,
+     0.07,
+     0.08,
+     0.09,
+     0.1
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#neg-profile-p95",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.profileP95s": [
+     -0.01,
+     0.08,
+     0.12
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.correctionsPerMinute": -1
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#zero-error-max",
+   "expect": "U",
+   "set": {
+    "profile.predictionErrorMax": -0.1
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#neg-rate-max",
+   "expect": "U",
+   "set": {
+    "profile.correctionsPerMinMax": -1
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#bad-severe-mult",
+   "expect": "U",
+   "set": {
+    "profile.severeMultiplier": 0.5
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#bad-min-samples",
+   "expect": "U",
+   "set": {
+    "profile.minSamples": 0
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#profile-p95-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
    "id": "prediction:1#severe-distance",
    "expect": 0,
    "set": {
     "metrics.prediction.correctionDistance": [
      0.35,
+     0.36,
+     0.37,
      0.38,
-     0.42
+     0.39,
+     0.4,
+     0.41,
+     0.42,
+     0.43,
+     0.44
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#severe-profile-p95",
+   "expect": 0,
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
+     0.35
     ]
    },
    "line": "prediction:1"
@@ -2260,7 +2456,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.prediction.correctionDistance": [
      0.18,
+     0.19,
      0.2,
+     0.18,
+     0.19,
+     0.2,
+     0.21,
+     0.22,
+     0.19,
+     0.2
+    ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#moderate-profile-p95",
+   "expect": 2,
+   "set": {
+    "metrics.prediction.profileP95s": [
+     0.04,
+     0.08,
      0.22
     ]
    },
@@ -2272,6 +2487,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.prediction.profilesTested": [
      "lan-10ms"
+    ],
+    "metrics.prediction.profileP95s": [
+     0.04
     ]
    },
    "line": "prediction:1"
@@ -2282,10 +2500,35 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.prediction.correctionDistance": [
      0.04,
-     0.06
+     0.06,
+     0.08
     ]
    },
    "line": "prediction:1"
+  },
+  {
+   "id": "prediction:2#neg-overshoot",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.maxOvershoot": -0.1
+   },
+   "line": "prediction:2"
+  },
+  {
+   "id": "prediction:2#neg-underruns",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.bufferUnderruns": -1
+   },
+   "line": "prediction:2"
+  },
+  {
+   "id": "prediction:2#neg-overshoot-max",
+   "expect": "U",
+   "set": {
+    "profile.interpolationOvershootMax": -0.1
+   },
+   "line": "prediction:2"
   },
   {
    "id": "prediction:2#overshoot",
@@ -2302,6 +2545,22 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "metrics.prediction.bufferUnderruns": 2
    },
    "line": "prediction:2"
+  },
+  {
+   "id": "authority:1#neg-rejected",
+   "expect": "U",
+   "set": {
+    "metrics.authority.spoofedClaimsRejected": -1
+   },
+   "line": "authority:1"
+  },
+  {
+   "id": "authority:1#rejected-gt-tested",
+   "expect": "U",
+   "set": {
+    "metrics.authority.spoofedClaimsRejected": 5
+   },
+   "line": "authority:1"
   },
   {
    "id": "authority:1#missing-event",
@@ -2332,12 +2591,68 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "authority:1"
   },
   {
+   "id": "authority:2#neg-valuables",
+   "expect": "U",
+   "set": {
+    "metrics.authority.clientTrustedValuables": -1
+   },
+   "line": "authority:2"
+  },
+  {
    "id": "authority:2#client-valuable",
    "expect": 0,
    "set": {
     "metrics.authority.clientTrustedValuables": 1
    },
    "line": "authority:2"
+  },
+  {
+   "id": "sync:1#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.sync.desyncRate": -0.01
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#rate-gt-one",
+   "expect": "U",
+   "set": {
+    "metrics.sync.desyncRate": 1.2
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#neg-rate-max",
+   "expect": "U",
+   "set": {
+    "profile.desyncRateMax": -0.01
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#severe-below-max",
+   "expect": "U",
+   "set": {
+    "profile.desyncSevereMax": 0.005
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#severe-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.desyncSevereMax": 1.2
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#bad-min-checks",
+   "expect": "U",
+   "set": {
+    "profile.minStateChecks": 0
+   },
+   "line": "sync:1"
   },
   {
    "id": "sync:1#over-budget",
@@ -2356,6 +2671,58 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "sync:1"
   },
   {
+   "id": "sync:1#few-state-checks",
+   "expect": 3,
+   "set": {
+    "metrics.sync.stateChecks": 200
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#zero-budget-pass",
+   "expect": 4,
+   "set": {
+    "profile.desyncRateMax": 0,
+    "profile.desyncSevereMax": 0,
+    "metrics.sync.desyncRate": 0
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:1#zero-budget-fail",
+   "expect": 0,
+   "set": {
+    "profile.desyncRateMax": 0,
+    "profile.desyncSevereMax": 0,
+    "metrics.sync.desyncRate": 0.001
+   },
+   "line": "sync:1"
+  },
+  {
+   "id": "sync:2#neg-soak",
+   "expect": "U",
+   "set": {
+    "metrics.sync.soakMinutes": -5
+   },
+   "line": "sync:2"
+  },
+  {
+   "id": "sync:2#zero-soak-min",
+   "expect": "U",
+   "set": {
+    "profile.soakMinutesMin": -1
+   },
+   "line": "sync:2"
+  },
+  {
+   "id": "sync:2#bad-severe-mult",
+   "expect": "U",
+   "set": {
+    "profile.severeMultiplier": 0.5
+   },
+   "line": "sync:2"
+  },
+  {
    "id": "sync:2#short-soak",
    "expect": 2,
    "set": {
@@ -2372,13 +2739,103 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "sync:2"
   },
   {
+   "id": "swarm:1#neg-tick",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.serverTickMs": [
+     -1,
+     11,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ]
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-connections",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.peakConnections": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-scenarios",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.scenariosCompleted": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#zero-tick-budget",
+   "expect": "U",
+   "set": {
+    "profile.serverTickBudgetMs": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#p99-below-p95-budget",
+   "expect": "U",
+   "set": {
+    "profile.serverTickP99MaxMs": 12
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#bad-severe-mult",
+   "expect": "U",
+   "set": {
+    "profile.severeMultiplier": 0.5
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-conn-min",
+   "expect": "U",
+   "set": {
+    "profile.connectionsMin": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#neg-scen-min",
+   "expect": "U",
+   "set": {
+    "profile.botScenariosMin": -1
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#bad-min-samples",
+   "expect": "U",
+   "set": {
+    "profile.minSamples": 0
+   },
+   "line": "swarm:1"
+  },
+  {
    "id": "swarm:1#severe-tick",
    "expect": 0,
    "set": {
     "metrics.swarm.serverTickMs": [
-     26,
-     28,
-     30
+     34,
+     35,
+     36,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40
     ]
    },
    "line": "swarm:1"
@@ -2397,8 +2854,44 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.swarm.serverTickMs": [
      17,
+     17.5,
      18,
+     17.5,
+     18,
+     18.2,
+     18.4,
+     18.5,
+     18.8,
      19
+    ]
+   },
+   "line": "swarm:1"
+  },
+  {
+   "id": "swarm:1#p99-spike",
+   "expect": 2,
+   "set": {
+    "metrics.swarm.serverTickMs": [
+     10,
+     11,
+     11,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     13,
+     22
     ]
    },
    "line": "swarm:1"
@@ -2417,10 +2910,27 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "metrics.swarm.serverTickMs": [
      10.2,
-     11.4
+     11.4,
+     12.1
     ]
    },
    "line": "swarm:1"
+  },
+  {
+   "id": "swarm:2#neg-bots",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.botsCountedAsPlayers": -1
+   },
+   "line": "swarm:2"
+  },
+  {
+   "id": "swarm:2#nonbool-flagged",
+   "expect": "U",
+   "set": {
+    "metrics.swarm.botsFlagged": "yes"
+   },
+   "line": "swarm:2"
   },
   {
    "id": "swarm:2#counted-as-players",
@@ -2439,12 +2949,28 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "swarm:2"
   },
   {
+   "id": "safety:1#neg-leaks",
+   "expect": "U",
+   "set": {
+    "metrics.safety.piiLeaks": -1
+   },
+   "line": "safety:1"
+  },
+  {
    "id": "safety:1#pii-leak",
    "expect": 0,
    "set": {
     "metrics.safety.piiLeaks": 1
    },
    "line": "safety:1"
+  },
+  {
+   "id": "safety:2#neg-writes",
+   "expect": "U",
+   "set": {
+    "metrics.safety.liveWrites": -1
+   },
+   "line": "safety:2"
   },
   {
    "id": "safety:2#live-write",

@@ -54,6 +54,7 @@ flowchart LR
   OWNER -- tracker-export --> T18
   OWNER -- tracker-export --> T21
   OWNER -- tracker-export --> T22
+  OWNER -- tracker-export --> T23
   T01 -- feel-findings --> T02
   T01 -- feel-findings --> T05
   T01 -- feel-findings --> T09
@@ -178,7 +179,7 @@ flowchart LR
 | 28 App Store | [`store-submission-checklist`](../spec/artifacts/store-submission-checklist.schema.json) | 12 Producer | Markdown checklist draft plus JSON findings |
 | 23 Support Desk | [`support-case-draft`](../spec/artifacts/support-case-draft.schema.json) | 15 Server Fairness, 18 Bug Desk, 24 Ledger, 26 Balance Patch | JSON local drafts plus a JSON digest |
 | Every template | [`ticket-draft`](../spec/artifacts/ticket-draft.schema.json) | 12 Producer, 18 Bug Desk | JSON or Markdown local draft |
-| Owner | [`tracker-export`](../spec/artifacts/tracker-export.schema.json) | 06 Economy, 12 Producer, 15 Server Fairness, 18 Bug Desk, 21 Access, 22 Live Service | JSON |
+| Owner | [`tracker-export`](../spec/artifacts/tracker-export.schema.json) | 06 Economy, 12 Producer, 15 Server Fairness, 18 Bug Desk, 21 Access, 22 Live Service, 23 Support Desk | JSON |
 | 22 Live Service | [`trust-records`](../spec/artifacts/trust-records.schema.json) | 19 Store Page, 28 App Store | JSON |
 | 12 Producer, 29 Studio | [`work-plan`](../spec/artifacts/work-plan.schema.json) | 20 Patch Notes | JSON plus a Markdown plan draft |
 

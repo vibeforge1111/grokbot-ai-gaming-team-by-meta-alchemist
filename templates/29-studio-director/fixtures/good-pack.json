@@ -64,12 +64,12 @@
       "breaks": 0,
       "charactersOnChecklist": 4,
       "charactersCompared": 4,
-      "measuredCases": 9
+      "measuredCases": 7
     },
     "coverage": {
       "artifact": "art-coverage",
       "missingBeats": 0,
-      "rows": 10,
+      "rows": 11,
       "rowsWithoutSource": 0,
       "measuredCases": 5
     },
@@ -89,7 +89,7 @@
       "artifact": "art-staging",
       "axisAndEyelineBreaks": 0,
       "beatsWithSingleShotSize": 0,
-      "measuredCases": 9
+      "measuredCases": 7
     },
     "safety": {
       "artifact": "art-safety",

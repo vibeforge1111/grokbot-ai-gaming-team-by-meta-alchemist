@@ -15,29 +15,37 @@ Use this skill to fill `prediction.json` and `authority.json` from owner-supplie
 
 ## You need
 
-- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax` (unless `lockstep` profile is active) and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
-- A session trace from the build being graded (`gitSha` and `liveSha`), with predicted versus confirmed state for the same ticks under the approved network conditions.
-- Optional team input: newest file in `.grokbot-team/artifacts/fairness-findings/` from Server Fairness (15). If present, check its listed server-authority rules and add any authority gaps it flags to the events you verify below. If absent, start the report with `ASSUMPTION: no fairness-findings available` and continue using `profile.json` alone.
+- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax`, `severeMultiplier`, `minSamples` (unless `lockstep` profile is active) and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
+- A raw session trace file placed in `traces/` inside the intake folder (for example `traces/session-01.csv`) from the build being graded (`gitSha` and `liveSha`), with predicted versus confirmed state for the same ticks under every approved network condition.
+- Optional team input: newest file in `.grokbot-team/artifacts/fairness-findings/` from Server Fairness (15). If present, inspect its flagged server-authority gaps. For any flagged event type not yet in `profile.serverOwnedEvents`, propose adding it to `profile.serverOwnedEvents` and get the owner's approval before grading, so `authority:1` enforces it. If absent, start the report with `ASSUMPTION: no fairness-findings available` and continue using `profile.json` alone.
 
 ## Prediction (`prediction.json`, a trace)
 
 Skip this section if `rubricProfile` includes `lockstep`.
 
-1. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's world unit (meters, centimeters or pixels), as one entry in `correctionDistance` (a list of numbers). Keep raw samples. The lens checks the 95th percentile against `predictionErrorMax` (and flags severe misses above 2x budget as level 0). Three or more samples are required for full marks on `prediction:1`.
-2. Record `correctionsPerMinute`: the rate of prediction corrections or rollbacks per minute during the captured session.
-3. Record `profilesTested`: the list of network condition labels covered in the trace (matching names in `profile.networkProfiles`, for example `["lan-10ms", "wan-60ms-1pct-loss", "poor-150ms-3pct-loss"]`).
-4. Record `maxOvershoot`: the largest distance entity interpolation traveled past the confirmed pose, in the same world unit as `interpolationOvershootMax` (0 means no overshoot).
-5. Record `bufferUnderruns`: how many times the interpolation buffer ran empty and forced extrapolation or a stall during the capture.
-6. Record `measuredCases`: how many sessions or network runs the samples came from (1 or more).
+1. Put the raw trace file under `traces/` (for example `traces/session-01.csv`) and set `"artifact": "session-01"` (the filename without extension) in `prediction.json`.
+2. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's world unit (meters, centimeters or pixels), as one entry in `correctionDistance` (a list of non-negative numbers). Keep raw samples. The lens checks p95 against `predictionErrorMax` and `severeMultiplier`, and requires at least `minSamples` entries for full marks.
+3. Compute the p95 correction distance separately for each network condition in `profilesTested` and record that list as `profileP95s` (same length and order as `profilesTested`). Checking the worst single-condition p95 ensures LAN samples cannot mask poor-network spikes.
+4. Record `correctionsPerMinute`: the non-negative rate of prediction corrections or rollbacks per minute during the captured session.
+5. Record `profilesTested`: the list of network condition labels covered in the trace (matching names in `profile.networkProfiles`).
+6. Record `maxOvershoot`: the largest non-negative distance entity interpolation traveled past the confirmed pose, in the same world unit as `interpolationOvershootMax` (0 means no overshoot).
+7. Record `bufferUnderruns`: the non-negative count of ticks where the interpolation buffer ran empty and forced extrapolation or a stall during the capture.
+8. Record `measuredCases`: how many correction samples or network runs the summary came from (1 or more).
 
 ```json
 {
-  "correctionDistance": [0.04, 0.06, 0.09, 0.05, 0.08],
+  "artifact": "session-01",
+  "correctionDistance": [
+    0.02, 0.03, 0.04, 0.03, 0.04, 0.03, 0.02,
+    0.05, 0.06, 0.07, 0.08, 0.06, 0.07, 0.08,
+    0.09, 0.11, 0.12, 0.10, 0.12, 0.11
+  ],
+  "profileP95s": [0.04, 0.08, 0.12],
   "correctionsPerMinute": 2,
   "profilesTested": ["lan-10ms", "wan-60ms-1pct-loss", "poor-150ms-3pct-loss"],
   "maxOvershoot": 0,
   "bufferUnderruns": 0,
-  "measuredCases": 5
+  "measuredCases": 20
 }
 ```
 
@@ -47,15 +55,17 @@ The values above are a synthetic example.
 
 Skip this section if `rubricProfile` includes `peer-to-peer`.
 
-1. For every event type in `profile.serverOwnedEvents` (plus any authority events flagged in `fairness-findings`), inspect the trace to confirm whether the server decided the outcome.
-2. Record `serverOwnedSeen`: the list of event types confirmed server-owned in the trace. Any required event from `serverOwnedEvents` missing from this list drops `authority:1` to level 0.
-3. Record `spoofedClaimsTested`: how many tampered or spoofed client event claims were sent in a test build against the server.
-4. Record `spoofedClaimsRejected`: how many of those spoofed claims the server rejected.
-5. Record `clientTrustedValuables`: how many valuable events (score, currency, item grant, match outcome) were accepted from a client claim without a server check. Any count above 0 triggers the `client-trusted-valuable` release blocker (verdict BLOCKED, grade 0).
-6. Record `measuredCases`: how many authority cases were checked (1 or more).
+1. Cite the raw session trace file under `traces/` in `"artifact"` (for example `"session-01"`).
+2. For every event type in the owner-approved `profile.serverOwnedEvents` (including any events added after reviewing `fairness-findings`), inspect the trace to confirm whether the server decided the outcome.
+3. Record `serverOwnedSeen`: the list of event types confirmed server-owned in the trace. Any required event from `serverOwnedEvents` missing from this list drops `authority:1` to level 0.
+4. Record `spoofedClaimsTested`: how many tampered or spoofed client event claims were sent in a test build against the server (0 or more).
+5. Record `spoofedClaimsRejected`: how many of those spoofed claims the server rejected (0 to `spoofedClaimsTested`). Rejected can never exceed tested; if a log reports `spoofedClaimsRejected > spoofedClaimsTested`, leave the counts out or let the engine mark `authority:1` U until the log is corrected.
+6. Record `clientTrustedValuables`: how many valuable events (score, currency, item grant, match outcome) were accepted from a client claim without a server check (0 or more). Any count above 0 triggers the `client-trusted-valuable` release blocker (verdict BLOCKED, grade 0).
+7. Record `measuredCases`: how many authority cases were checked (1 or more).
 
 ```json
 {
+  "artifact": "session-01",
   "serverOwnedSeen": ["hit-confirm", "damage", "inventory-grant", "match-result"],
   "spoofedClaimsTested": 4,
   "spoofedClaimsRejected": 4,
@@ -68,13 +78,13 @@ The values above are a synthetic example.
 
 ## Output
 
-- `prediction.json` and `authority.json` for the intake folder.
+- Raw trace file under `traces/`, plus `prediction.json` and `authority.json` for the intake folder.
 - One local ticket draft per measured finding, citing pack and artifact ids.
 
 ## Stop when
 
 - There is no trace from the build being graded. Leave the file out so its lines read U, and tell the owner which capture would measure them.
-- A value would have to be guessed. Never invent a sample, count or event result.
+- A value would have to be guessed, or counts are inconsistent (such as `spoofedClaimsRejected > spoofedClaimsTested` or `profileP95s` length not matching `profilesTested`). Fix the capture or leave the line U.
 - A spoofed client claim grants a valuable event (`clientTrustedValuables > 0`). Record the evidence id and report BLOCKED.
 
 This preview has no bundled netcode sampler. Use the owner's tools or a log they already export.

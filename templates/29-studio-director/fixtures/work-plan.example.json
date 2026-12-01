@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "producer": {
     "id": "gbf-29-studio-director",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
-  "createdAt": "2026-12-01T00:00:00Z",
+  "createdAt": "2026-12-02T00:00:00Z",
   "synthetic": true,
   "build": {
     "gitSha": "example-git-sha",
@@ -13,6 +13,7 @@
   },
   "items": [
     {
+      "id": "wave-1",
       "kind": "task",
       "summary": "Capture Scene 1 shots S01 to S04 (beats B1 and B2, dusk lighting, 16s total).",
       "wave": 1,
@@ -20,22 +21,24 @@
       "dependsOn": []
     },
     {
+      "id": "wave-2",
       "kind": "task",
-      "summary": "Capture Scene 2 shots S05 to S08 (beats B3 and B4, night lighting, 20s total).",
+      "summary": "Capture Scene 2 shots S05 to S08 (beats B3 and B4, night lighting, 20s total) and Scene 3 title shots S09 to S10 (beat B5, 5s total).",
       "wave": 2,
       "role": "capture",
       "dependsOn": ["wave-1"]
     },
     {
+      "id": "wave-3",
       "kind": "task",
-      "summary": "Local export plan: assemble S01 to S10 into 45s 16:9 mp4 master for human review (bot exports nothing).",
+      "summary": "Local export plan: assemble S01 to S11 into 45s 16:9 mp4 master for human review (bot exports nothing).",
       "wave": 3,
       "role": "edit",
       "dependsOn": ["wave-1", "wave-2"]
     },
     {
       "kind": "exception",
-      "summary": "Intentional time skip from dusk (S04) to night (S05) approved by owner; not counted as an unmotivated continuity break."
+      "summary": "Motivated within-scene jump cut from S02 (gate arrival medium) to S03 (lantern close-up) in Scene 1 approved by owner; not counted as an unmotivated continuity break."
     },
     {
       "kind": "decision",

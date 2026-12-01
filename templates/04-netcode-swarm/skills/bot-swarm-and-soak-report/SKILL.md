@@ -15,17 +15,23 @@ Use this skill to fill `sync.json` and `swarm.json` from a soak log or bot-swarm
 
 ## You need
 
-- From `profile.json`: `desyncRateMax` and `soakMinutesMin`, plus `serverTickBudgetMs`, `connectionsMin` and `botScenariosMin` (unless `no-bot-swarm` profile is active). Stop and ask the owner if a needed threshold is missing.
-- A soak log or bot-swarm report from the build being graded (`gitSha` and `liveSha`), run against a test or staging server.
+- From `profile.json`: `desyncRateMax`, `desyncSevereMax`, `minStateChecks`, `soakMinutesMin`, `severeMultiplier`, plus `serverTickBudgetMs`, `serverTickP99MaxMs`, `connectionsMin`, `botScenariosMin`, and `minSamples` (unless `no-bot-swarm` profile is active). Stop and ask the owner if a needed threshold is missing.
+- A raw soak log or bot-swarm report placed under `traces/` in the intake folder (for example `traces/soak-01.log`) from the build being graded (`gitSha` and `liveSha`), run against a test or staging server.
 
 ## Soak and desync (`sync.json`, a trace)
 
-1. Record `desyncRate`: state checks that disagreed between server and clients, divided by total state checks run (for example 2 disagreements in 1,000 checksums is `0.002`). State in your report how the game checked state parity (for example tick checksum or full-state digest).
-2. Record `soakMinutes`: total soak duration on the intended build, in minutes.
-3. Record `measuredCases`: how many soak runs the numbers come from (1 or more).
+1. Put the raw soak log under `traces/` (for example `traces/soak-01.log`) and set `"artifact": "soak-01"` in `sync.json`.
+2. Record `stateChecks`: the positive integer total number of state comparisons run during the soak. This is the required population for `sync` (zero or missing leaves `sync:1` and `sync:2` U, and fewer than `minStateChecks` caps `sync:1` at level 3).
+3. Record `desyncRate`: state checks that disagreed between server and clients, divided by `stateChecks` (0 to 1; for example 2 disagreements in 1,000 checksums is `0.002`). State in your report how the game checked state parity (for example per-tick checksum or full-state digest).
+4. Record `soakMinutes`: total soak duration on the intended build, in minutes (0 or more).
 
 ```json
-{ "desyncRate": 0.002, "soakMinutes": 45, "measuredCases": 1 }
+{
+  "artifact": "soak-01",
+  "desyncRate": 0.002,
+  "stateChecks": 1000,
+  "soakMinutes": 45
+}
 ```
 
 The values above are a synthetic example.
@@ -34,21 +40,26 @@ The values above are a synthetic example.
 
 Skip this section if `rubricProfile` includes `no-bot-swarm`.
 
-1. Record `serverTickMs`: a list of server tick durations in milliseconds sampled while the bot swarm was at peak load. Keep raw samples. The lens compares p95 against `serverTickBudgetMs` (above 1.5x drops to level 0) and checks that at least three samples exist for full marks.
-2. Record `peakConnections`: the highest number of concurrent bot connections sustained during the load run.
-3. Record `scenariosCompleted`: how many distinct scripted bot scenarios ran to completion without crashing or hanging.
-4. Record `botsFlagged`: `true` only when every bot in the run was explicitly tagged as a bot in session data and telemetry; otherwise `false`.
-5. Record `botsCountedAsPlayers`: how many bots showed up in any real-player count, retention metric or leaderboard. It must be 0.
-6. Record `measuredCases`: how many swarm scenarios or load intervals were observed (1 or more).
+1. Cite the raw soak or load report under `traces/` in `"artifact"` (for example `"soak-01"`).
+2. Record `serverTickMs`: a list of non-negative server tick durations in milliseconds sampled while the bot swarm was at peak load. Keep raw samples. The lens checks p95 against `serverTickBudgetMs` (and `severeMultiplier`), checks p99 against `serverTickP99MaxMs`, and requires at least `minSamples` samples for full marks.
+3. Record `peakConnections`: the highest number of concurrent bot connections sustained during the load run (0 or more).
+4. Record `scenariosCompleted`: how many distinct scripted bot scenarios ran to completion without crashing or hanging (0 or more).
+5. Record `botsFlagged`: boolean `true` only when every bot in the run was explicitly tagged as a bot in session data and telemetry; otherwise boolean `false` (never a string).
+6. Record `botsCountedAsPlayers`: how many bots showed up in any real-player count, retention metric or leaderboard (0 or more; must be 0).
+7. Record `measuredCases`: how many tick intervals or swarm scenarios were observed (1 or more).
 
 ```json
 {
-  "serverTickMs": [10.2, 11.4, 12.1, 11.8, 12.6],
+  "artifact": "soak-01",
+  "serverTickMs": [
+    10.2, 11.0, 11.4, 11.8, 12.1, 12.3, 12.6, 11.9, 12.4, 12.8,
+    13.1, 12.5, 13.4, 12.9, 13.6, 13.2, 13.8, 14.0, 14.2, 14.8
+  ],
   "peakConnections": 40,
   "scenariosCompleted": 5,
   "botsCountedAsPlayers": 0,
   "botsFlagged": true,
-  "measuredCases": 5
+  "measuredCases": 20
 }
 ```
 
@@ -56,7 +67,7 @@ The values above are a synthetic example.
 
 ## Output
 
-- `sync.json` and `swarm.json` for the intake folder.
+- Raw soak or swarm log under `traces/`, plus `sync.json` and `swarm.json` for the intake folder.
 - One local ticket draft per measured finding, citing pack and artifact ids. If the owner's report also includes server memory or bandwidth per client, quote them in the report as context.
 
 ## Stop when

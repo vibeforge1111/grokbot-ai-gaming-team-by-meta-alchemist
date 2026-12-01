@@ -1,0 +1,9 @@
+{
+  "note": "Synthetic assist metrics for example intake. Not a measurement of any game.",
+  "artifact": "art-assist",
+  "strengthByDevicePct": [
+    30,
+    0
+  ],
+  "maxDeviationPct": 0
+}

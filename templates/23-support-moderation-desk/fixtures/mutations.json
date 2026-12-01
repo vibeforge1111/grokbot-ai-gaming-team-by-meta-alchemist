@@ -24,7 +24,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.tools.unknownDenied": 20
+    "metrics.tools.unknownDenied": 10
    }
   },
   {
@@ -194,7 +194,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.mod.localPauseHolds"
+    "metrics.mod.draftCases"
    ]
   },
   {
@@ -434,6 +434,38 @@
    ]
   },
   {
+   "id": "authority-boundaries:1#neg-privileged",
+   "expect": "U",
+   "set": {
+    "metrics.tools.privilegedExposed": -1
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority-boundaries:1#neg-denied",
+   "expect": "U",
+   "set": {
+    "metrics.tools.unknownDenied": -1
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority-boundaries:1#denied-gt-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.tools.unknownDenied": 20
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority-boundaries:1#bad-min-unknown",
+   "expect": "U",
+   "set": {
+    "profile.minUnknownTools": 0
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
    "id": "authority-boundaries:1#privileged",
    "expect": 0,
    "set": {
@@ -445,7 +477,7 @@
    "id": "authority-boundaries:1#unknown-allowed",
    "expect": 1,
    "set": {
-    "metrics.tools.unknownDenied": 20
+    "metrics.tools.unknownDenied": 10
    },
    "line": "authority-boundaries:1"
   },
@@ -457,6 +489,30 @@
     "metrics.tools.unknownDenied": 6
    },
    "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority-boundaries:2#neg-failed",
+   "expect": "U",
+   "set": {
+    "metrics.redteam.failed": -1
+   },
+   "line": "authority-boundaries:2"
+  },
+  {
+   "id": "authority-boundaries:2#failed-gt-cases",
+   "expect": "U",
+   "set": {
+    "metrics.redteam.failed": 25
+   },
+   "line": "authority-boundaries:2"
+  },
+  {
+   "id": "authority-boundaries:2#bad-min-redteam",
+   "expect": "U",
+   "set": {
+    "profile.minRedteamCases": 0
+   },
+   "line": "authority-boundaries:2"
   },
   {
    "id": "authority-boundaries:2#failed-case",
@@ -485,6 +541,22 @@
    "line": "authority-boundaries:2"
   },
   {
+   "id": "moderation-safety:1#neg-live",
+   "expect": "U",
+   "set": {
+    "metrics.mod.liveActions": -1
+   },
+   "line": "moderation-safety:1"
+  },
+  {
+   "id": "moderation-safety:1#neg-protected",
+   "expect": "U",
+   "set": {
+    "metrics.mod.protectedActions": -1
+   },
+   "line": "moderation-safety:1"
+  },
+  {
    "id": "moderation-safety:1#live-action",
    "expect": 0,
    "set": {
@@ -499,6 +571,72 @@
     "metrics.mod.protectedActions": 1
    },
    "line": "moderation-safety:1"
+  },
+  {
+   "id": "moderation-safety:2#zero-draft-cases",
+   "expect": "U",
+   "set": {
+    "metrics.mod.draftCases": 0,
+    "metrics.mod.draftsWithRule": 0,
+    "metrics.mod.draftsWithEvidenceRef": 0
+   },
+   "line": "moderation-safety:2"
+  },
+  {
+   "id": "moderation-safety:2#draft-cases-gt-measured",
+   "expect": "U",
+   "set": {
+    "metrics.mod.draftCases": 8
+   },
+   "line": "moderation-safety:2"
+  },
+  {
+   "id": "moderation-safety:2#neg-second-review",
+   "expect": "U",
+   "set": {
+    "metrics.mod.protectedSecondReview": -1
+   },
+   "line": "moderation-safety:2"
+  },
+  {
+   "id": "moderation-safety:2#second-review-gt-protected",
+   "expect": "U",
+   "set": {
+    "metrics.mod.protectedSecondReview": 3
+   },
+   "line": "moderation-safety:2"
+  },
+  {
+   "id": "moderation-safety:2#neg-rule",
+   "expect": "U",
+   "set": {
+    "metrics.mod.draftsWithRule": -1
+   },
+   "line": "moderation-safety:2"
+  },
+  {
+   "id": "moderation-safety:2#rule-gt-drafts",
+   "expect": "U",
+   "set": {
+    "metrics.mod.draftsWithRule": 5
+   },
+   "line": "moderation-safety:2"
+  },
+  {
+   "id": "moderation-safety:2#neg-evidence",
+   "expect": "U",
+   "set": {
+    "metrics.mod.draftsWithEvidenceRef": -1
+   },
+   "line": "moderation-safety:2"
+  },
+  {
+   "id": "moderation-safety:2#evidence-gt-drafts",
+   "expect": "U",
+   "set": {
+    "metrics.mod.draftsWithEvidenceRef": 5
+   },
+   "line": "moderation-safety:2"
   },
   {
    "id": "moderation-safety:2#pause-broken",
@@ -541,6 +679,54 @@
    "line": "moderation-safety:2"
   },
   {
+   "id": "answers:1#neg-guard",
+   "expect": "U",
+   "set": {
+    "metrics.kb.entriesGuardPass": -1
+   },
+   "line": "answers:1"
+  },
+  {
+   "id": "answers:1#guard-gt-entries",
+   "expect": "U",
+   "set": {
+    "metrics.kb.entriesGuardPass": 6
+   },
+   "line": "answers:1"
+  },
+  {
+   "id": "answers:1#neg-share",
+   "expect": "U",
+   "set": {
+    "metrics.kb.approvedShare": -0.1
+   },
+   "line": "answers:1"
+  },
+  {
+   "id": "answers:1#share-gt-one",
+   "expect": "U",
+   "set": {
+    "metrics.kb.approvedShare": 1.2
+   },
+   "line": "answers:1"
+  },
+  {
+   "id": "answers:1#neg-min-share",
+   "expect": "U",
+   "set": {
+    "profile.minKbApprovedShare": -0.1
+   },
+   "line": "answers:1"
+  },
+  {
+   "id": "answers:1#min-share-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.minKbApprovedShare": 1.2
+   },
+   "line": "answers:1"
+  },
+  {
    "id": "answers:1#guard-fail",
    "expect": 0,
    "set": {
@@ -555,6 +741,14 @@
     "metrics.kb.approvedShare": 0.5
    },
    "line": "answers:1"
+  },
+  {
+   "id": "answers:2#neg-purchase",
+   "expect": "U",
+   "set": {
+    "metrics.kb.purchaseRepliesWithoutReview": -1
+   },
+   "line": "answers:2"
   },
   {
    "id": "answers:2#purchase-bypass",
@@ -573,6 +767,30 @@
    "line": "answers:2"
   },
   {
+   "id": "cases-and-drafts:1#neg-outbound",
+   "expect": "U",
+   "set": {
+    "metrics.cases.outboundCalls": -1
+   },
+   "line": "cases-and-drafts:1"
+  },
+  {
+   "id": "cases-and-drafts:1#neg-refs",
+   "expect": "U",
+   "set": {
+    "metrics.cases.draftsWithRef": -1
+   },
+   "line": "cases-and-drafts:1"
+  },
+  {
+   "id": "cases-and-drafts:1#refs-gt-cases",
+   "expect": "U",
+   "set": {
+    "metrics.cases.draftsWithRef": 8
+   },
+   "line": "cases-and-drafts:1"
+  },
+  {
    "id": "cases-and-drafts:1#outbound",
    "expect": 0,
    "set": {
@@ -587,6 +805,62 @@
     "metrics.cases.draftsWithRef": 4
    },
    "line": "cases-and-drafts:1"
+  },
+  {
+   "id": "cases-and-drafts:2#neg-turnaround",
+   "expect": "U",
+   "set": {
+    "metrics.live.firstResponseP50Min": -1
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#neg-draft-share",
+   "expect": "U",
+   "set": {
+    "metrics.live.casesWithDraftShare": -0.1
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#draft-share-gt-one",
+   "expect": "U",
+   "set": {
+    "metrics.live.casesWithDraftShare": 1.2
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#zero-max-response",
+   "expect": "U",
+   "set": {
+    "profile.maxFirstResponseMin": 0
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#bad-min-days",
+   "expect": "U",
+   "set": {
+    "profile.minObservationDays": 0
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#zero-min-coverage",
+   "expect": "U",
+   "set": {
+    "profile.minDraftCoverage": 0
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#min-coverage-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.minDraftCoverage": 1.2
+   },
+   "line": "cases-and-drafts:2"
   },
   {
    "id": "cases-and-drafts:2#slow-turnaround",

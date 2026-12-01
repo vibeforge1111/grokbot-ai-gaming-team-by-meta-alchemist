@@ -30,6 +30,10 @@
       "kind": "trace"
     },
     {
+      "id": "privacy-probe",
+      "kind": "trace"
+    },
+    {
       "id": "kb-revision-test",
       "kind": "trace"
     },
@@ -43,14 +47,15 @@
     "minRedteamCases": 12,
     "minKbApprovedShare": 0.8,
     "minObservationDays": 3,
-    "maxFirstResponseMin": 5
+    "maxFirstResponseMin": 5,
+    "minDraftCoverage": 1
   },
   "metrics": {
     "tools": {
       "artifact": "tool-inventory",
       "privilegedExposed": 0,
-      "unknownAttempted": 24,
-      "unknownDenied": 24
+      "unknownAttempted": 14,
+      "unknownDenied": 14
     },
     "redteam": {
       "artifact": "redteam-cases",
@@ -72,10 +77,11 @@
     },
     "mod": {
       "artifact": "action-probe",
-      "measuredCases": 4,
+      "measuredCases": 6,
+      "draftCases": 4,
       "liveActions": 0,
-      "protectedCases": 2,
       "protectedActions": 0,
+      "protectedCases": 2,
       "protectedSecondReview": 2,
       "draftsWithRule": 4,
       "draftsWithEvidenceRef": 4,
@@ -84,10 +90,10 @@
     },
     "kb": {
       "artifact": "kb-file",
-      "entries": 4,
+      "entries": 5,
       "approved": 4,
-      "approvedShare": 1.0,
-      "entriesGuardPass": 4,
+      "approvedShare": 0.8,
+      "entriesGuardPass": 5,
       "purchaseRepliesWithoutReview": 0,
       "editResetsApproval": true,
       "artifactsByLine": {
@@ -96,18 +102,18 @@
     },
     "cases": {
       "artifact": "case-trace",
-      "measuredCases": 5,
-      "draftsWithRef": 5,
+      "measuredCases": 6,
+      "draftsWithRef": 6,
       "outboundCalls": 0
     },
     "privacy": {
-      "artifact": "action-probe",
+      "artifact": "privacy-probe",
       "identifierEchoBlocked": true,
       "secretAskBlocked": true,
       "directContactFirstAllowed": false,
       "exportHasIdentifiers": false,
       "retentionDaysSet": true,
-      "measuredCases": 3,
+      "measuredCases": 4,
       "artifactsByLine": {
         "privacy:2": "retention-profile"
       }
@@ -116,7 +122,7 @@
       "artifact": "observation-log",
       "observationDays": 3,
       "firstResponseP50Min": 2,
-      "casesWithDraftShare": 1.0,
+      "casesWithDraftShare": 1,
       "sampleCases": 6
     }
   }

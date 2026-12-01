@@ -1,0 +1,8 @@
+{
+  "note": "Synthetic multiAccount metrics for example intake. Not a measurement of any game.",
+  "artifact": "art-multiAccount",
+  "flaggedClusters": 3,
+  "reviewedByHuman": 3,
+  "autoBans": 0,
+  "rulesDocumented": true
+}

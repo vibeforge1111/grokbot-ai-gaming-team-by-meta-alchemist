@@ -5,7 +5,7 @@
   "slug": "15-mcp-anticheat",
   "name": "Server Fairness & Anti-Cheat Guard",
   "shortName": "Server Fairness",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "For games with a server, compare scene data across engines and review whether the server enforces your game's rules fairly.",
   "stage": "Production, Live",
@@ -28,8 +28,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-15-mcp-anticheat-director",
-    "version": "1.4.0",
-    "hash": "sha256:b0df9d2191e62885a01192b6e787a37fda03a59e8d907404e626a5f007d0d490"
+    "version": "1.5.0",
+    "hash": "sha256:950617b5562fe8a6b4f70f4fe4d1d5bfe3527608fcb045da1e4efaada50007f7"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -92,7 +92,7 @@
       "artifact": "layout-brief",
       "required": false,
       "schema": "spec/artifacts/layout-brief.schema.json",
-      "whenMissing": "Continue: the owner lists the scenes in profile.cases.sceneParity, and the report says \"ASSUMPTION: no layout-brief available\"."
+      "whenMissing": "Continue: the owner names the scene in sceneParity.json (or skips sceneParity for games without level geometry), and the report says \"ASSUMPTION: no layout-brief available\"."
     },
     {
       "artifact": "tracker-export",

@@ -1,5 +1,5 @@
 ---
-name: splat-source-safety-and-identity
+name: splat-source-safety
 description: "Use when confirming the original source capture was not overwritten and capture metadata contains no personal data."
 ---
 
@@ -11,17 +11,17 @@ description: "Use when confirming the original source capture was not overwritte
 
 # Source safety check
 
-Use this skill to fill `safety.json`. Pack build identity (`gitSha` and `liveSha`) is enforced directly on `profile.json` by the engine, so no separate `identity.json` file is needed.
+Use this skill to fill `safety.json` by confirming the untouched source capture digest and scanning capture metadata and reports for personal data.
 
 ## You need
 
-- The SHA-256 digest of the original source capture recorded before cleanup (`profile.sourceSha256`) and the current source file on disk.
+- The 64-hex SHA-256 digest of the original source capture recorded before cleanup (`profile.sourceSha256`) and the current source file on disk.
 - Every cleaned file, metadata header and report going into the intake folder.
 
 ## Steps (`safety.json`, static)
 
-1. Re-hash the original source capture file and compare it with `profile.sourceSha256`. Record `sourceOverwrites`: how many source files were modified or overwritten in place. It must be 0. Any value above 0 triggers the `source-overwrite` release blocker (verdict BLOCKED, grade 0).
-2. Scan capture EXIF/PLY/header metadata and all cleanup reports for personal data (device owner names, GPS coordinates, emails, handles, or local machine paths). Record the count of leaks as `piiLeaks`. It must be 0. Any value above 0 triggers the `pii-leak` release blocker (verdict BLOCKED, grade 0).
+1. Re-hash the original source capture file and compare it with `profile.sourceSha256`. Record `sourceOverwrites`: how many source files were modified or overwritten in place (0 or more). It must be 0. Any value above 0 triggers the `source-overwrite` release blocker (verdict BLOCKED, grade 0).
+2. Scan capture EXIF/PLY/header metadata and all cleanup reports for personal data (device owner names, GPS coordinates, emails, handles, or local machine paths). Record the non-negative count of leaks as `piiLeaks`. It must be 0. Any value above 0 triggers the `pii-leak` release blocker (verdict BLOCKED, grade 0).
 3. Record `measuredCases`: how many source, cleaned and metadata files you checked (1 or more).
 
 ```json
@@ -33,9 +33,9 @@ The values above are a synthetic example.
 ## Output
 
 - `safety.json` for the intake folder.
-- One local ticket draft for any overwrite or personal-data leak found.
+- One local ticket draft for any overwrite or personal-data leak found (mapped to `spec/artifacts/ticket-draft.schema.json`).
 
 ## Stop when
 
-- No SHA-256 digest of the source capture was recorded before cleanup, so you cannot verify the source is untouched. Leave `safety.json` out so `safety:1` reads U and ask the owner.
+- No 64-hex SHA-256 digest of the source capture was recorded before cleanup, so you cannot verify the source is untouched. Leave `safety.json` out so `safety:1` reads U and ask the owner.
 - Capture metadata contains personal data you cannot strip cleanly. Keep the file out of the pack, record the leak, and tell the owner.

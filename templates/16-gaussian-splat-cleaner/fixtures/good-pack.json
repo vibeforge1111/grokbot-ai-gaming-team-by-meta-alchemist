@@ -7,15 +7,20 @@
   "note": "Synthetic worked example. Not a measurement of any game.",
   "profile": {
     "floatersLeftMax": 0,
-    "floaterK": 4,
-    "floaterMult": 2,
+    "floatersSevereMax": 5,
+    "injectedRecallMin": 0.95,
+    "fidelityMetric": "psnr",
     "fidelityMin": 26,
     "seamBreaksMax": 0,
+    "seamBreaksSevereMax": 3,
     "sourceSha256": "1111111111111111111111111111111111111111111111111111111111111111",
     "splatCountMax": 5000000,
     "memoryMbMax": 256,
     "frameBudgetMs": 16.6,
+    "budgetSevereMultiplier": 1.5,
+    "minSamples": 3,
     "holesMax": 0,
+    "holesSevereMax": 2,
     "walkPassShareMin": 0.95
   },
   "artifacts": [
@@ -54,19 +59,15 @@
     "cleanup": {
       "artifact": "art-cleanup",
       "floatersLeft": 0,
-      "probePoints": [
-        [0, 0, 0],
-        [0.1, 0, 0],
-        [0, 0.1, 0],
-        [0, 0, 0.1],
-        [0.1, 0.1, 0],
-        [0.1, 0, 0.1],
-        [0, 0.1, 0.1],
-        [0.1, 0.1, 0.1],
-        [50, 50, 50]
+      "injectedTotal": 20,
+      "injectedRemoved": 20,
+      "fidelityMetric": "psnr",
+      "heldOutFidelity": [
+        28.4,
+        29.1,
+        27.8,
+        28.9
       ],
-      "injectedIndices": [8],
-      "heldOutFidelity": [28.4, 29.1, 27.8, 28.9],
       "measuredCases": 4
     },
     "continuity": {
@@ -79,7 +80,13 @@
       "artifact": "art-budget",
       "splatCount": 1200000,
       "memoryMb": 148,
-      "frameMs": [9.8, 10.4, 11.1, 10.6, 11.4],
+      "frameMs": [
+        9.8,
+        10.4,
+        11.1,
+        10.6,
+        11.4
+      ],
       "measuredCases": 5
     },
     "navigation": {
