@@ -49,7 +49,7 @@ Negative fixture: in a test copy, let a decorative object overlap the main butto
 
 ## 3. Which rubric lines this feeds
 
-No rubric line scores the entry scene on its own. When the owner lists the entry scene as one of the representative scenes in the game profile, its frame-time trace can count toward the full-scene budget line in Prop & Rig Director (`scene-budget:1`), and its focal-point captures can support the prop hierarchy judgement in Environment Design Director (`scene-composition:2`). Otherwise keep the results as a local review note: they do not change the grade, and nothing is filed or shared without the human.
+No rubric line scores the entry scene on its own. When the owner lists the entry scene as one of the representative scenes in the game profile, its frame-time trace can count toward the scene budget line in Prop and Rig Director (`scene-budget:1`), and its focal-point captures can support the prop hierarchy judgement in Environment Design Director (`scene-composition:2`). Otherwise keep the results as a local review note: they do not change the grade, and nothing is filed or shared without the human.
 
 ## 4. When to stop
 
