@@ -4,7 +4,7 @@ description: "Design optional sound-driven controls that use the microphone only
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -45,5 +45,10 @@ Then run the `mic-fallback` growth check, which is reported beside the grade and
 - `tested`: the access states you tried; it must include `denied` and `revoked`,
 - `openTracksAfterStop`: microphone tracks still open after stopping (must be 0),
 - `baselineAction`, `deniedAction`, `revokedAction`: the action the alternative control produces with the microphone unused, denied and revoked (all three must match).
+
+## Stop conditions
+
+- If the owner has not explicitly opted in to microphone input for this build, skip this skill and leave `micFallback` out of the pack.
+- If denied and revoked permission states cannot be tested on the target platform, record NOT_RUN rather than assuming the fallback matches the baseline.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

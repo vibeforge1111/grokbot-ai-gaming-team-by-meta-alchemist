@@ -15,7 +15,7 @@ Run the bug-desk-triage-getting-started skill. Ask me one question at a time. My
 Decisions the bot will ask you about early, one question at a time:
 
 - Which kinds of bug may be P0 for your game (for example payments, lost saves or items players paid for).
-- How many clean runs in a row a flaky bug must pass before it counts as fixed.
+- How many clean runs in a row each flaky bug must pass before it counts as fixed (or whether the `no-flaky-reports` / `no-audit-defects` profiles apply to this build).
 - Whether your game has share, invite or referral links (if not, that growth check stays unmeasured).
 
 ## 2. Routine prompts

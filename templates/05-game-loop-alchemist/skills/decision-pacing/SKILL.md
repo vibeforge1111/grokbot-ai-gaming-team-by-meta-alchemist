@@ -20,7 +20,7 @@ Rubric lines this feeds: `pacing:1` (Time between decisions) and `pacing:2` (Tim
 4. **Mark the recovery on the same clock.** `setbackS` is the setback; `controlS` is the first moment a useful input is possible again. Under `metrics.recovery.samples`, write `{caseId, setbackS, controlS}`.
 5. **Bind the receipts.** `beat` uses an artifact with `lineId` `pacing:1`, `recovery` uses `lineId` `pacing:2`, both of kind `trace`, with the pack's build ids, the profile scope, the `context` and a `source` locator.
 6. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`.
-7. **When you cannot measure.** A beat that ran past the budget is a measured failure: keep the row. A missing end timestamp is not a failure; it makes the line U until you recapture. If the game has no setback, leave `recovery` out and report `pacing:2` as "does not apply".
+7. **When you cannot measure.** A beat that ran past the budget is a measured failure: keep the row. A missing end timestamp is not a failure; it makes the line U until you recapture. If the game has no setback, ask the owner to approve the `no-setback` profile before scoring so `pacing:2` reads N/A instead of U. If the chart or song fixes input timing, ask the owner to approve `chart-driven-pacing` before scoring so `pacing:1` reads N/A.
 8. **Draft one change.** For the slowest measured wait, draft one reversible change with its predicted effect and a condition for undoing it. This is the experiment card.
 
 ## Output
@@ -42,3 +42,8 @@ Rubric lines this feeds: `pacing:1` (Time between decisions) and `pacing:2` (Tim
 - Subtracting pauses the owner never approved.
 - Taking the start from a video and the end from a game log. One clock per row.
 - Recording a timeout as a missing value. If the next choice was observed late, that is a measured failure.
+
+## Stop conditions
+
+- If timestamps come from two unsynchronized clocks or an end timestamp is missing, stop and recapture rather than estimating the elapsed seconds.
+- If `profile.beatBudgetS` or `profile.recoveryBudgetS` is not approved (and neither `chart-driven-pacing` nor `no-setback` is approved), stop and ask the owner before scoring.

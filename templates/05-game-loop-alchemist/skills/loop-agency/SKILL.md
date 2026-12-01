@@ -41,3 +41,8 @@ Rubric lines this feeds: `agency:1` (A choice changes the next beat) and `agency
 - Comparing two routes from different saves.
 - If the tester declined but a countdown or auto-start began the next cycle anyway, record `honored: false`.
 - Recording `honored: true` without keeping the capture that shows it.
+
+## Stop conditions
+
+- If a matched starting save or seed is unavailable, record NOT_RUN and leave `choice` out so `agency:1` reads U.
+- If a witnessed stop request forces another cycle (`honored: false`), stop and draft a P0 ticket candidate immediately with the capture id; do not smooth over or omit the row.

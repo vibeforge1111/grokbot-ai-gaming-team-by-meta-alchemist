@@ -4,7 +4,7 @@ description: "Route recorded or generated sound effects through a mixer bus in y
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -97,5 +97,11 @@ function createVoiceBus(context, mixer, cap) {
 In an engine or middleware, use the built-in equivalents: a bus or group with a voice limit, a stealing rule and a priority per cue.
 
 On the approved device, unlock audio separately from playback, run an over-cap burst, check which voice was stolen, stop the bus and count what is left. Save the decoded mixed peak and meter settings with the loudness capture.
+
+## Stop conditions
+
+- If the target device (`profile.audioDevice`) is unavailable, record NOT_RUN and leave `voices`, `voiceStress` and `gesture` out of the pack; never substitute a faster desktop measurement for a constrained target device.
+- If no mixer trace is available, stop and do not estimate peak active voices or stolen counts by ear.
+- If no fresh recording was metered with the declared EBU R128 / true-peak meter, leave `loudness` and `mixedPeak` out so `loudness-and-voices:1` reads U rather than passing on stale numbers.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

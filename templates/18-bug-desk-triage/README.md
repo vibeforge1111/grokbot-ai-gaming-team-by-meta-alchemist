@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.
 
-Rubric: `gbf-18-bug-desk-triage` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-18-bug-desk-triage` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -39,10 +39,12 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json        # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs               # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                   # rubric match, recipe embed and text checks
+node engine/build-pack.mjs --groups                 # list the intake files needed for a real pack
+node engine/build-pack.mjs <intake> --out <dir>     # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json                # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -54,7 +56,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players actually run (the deployed web build, the store build, or the build sent to testers).
 - **Case and receipt:** a case is one item you approved for checking (for example one high-priority ticket), listed in `profile.cases`. A receipt is the matching row under `receipts` that records what ran, on which build, and what happened.
 - **Population:** the set of cases a line was measured on, such as the list of high-priority tickets. An empty population earns U.
-- **Other templates:** each template in the kit grades one area (HUD, Audio, Access and so on) and drafts its own findings. Older rubric text calls them "lenses". Bug Desk is where their findings meet, so the same bug is not filed several times.
+- **Other templates:** each template in the kit grades one area (HUD, Audio, Access and so on) and drafts its own findings. Bug Desk is where their findings meet, so the same bug is not filed several times.
 
 ## How the engine decides a level
 
@@ -69,18 +71,31 @@ For real packs, supply the producer receipt (a short record from your capture to
 
 ## Pack fields (one row per rubric line)
 
+`P.` means a value from your game profile (`pack.profile`).
+
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `reproducibility:1` | High-priority reports replay | computed | `repro.highPriority`, `receipts.intakeReplay` | `countWhereNot(repro.highPriority,'replayed') == 0`, approved receipt cases pass |
-| `reproducibility:2` | Flaky status kept | computed | `flaky.fixedBelowCriterion`, `flaky.flakyReports`, `flaky.criterionRuns` | flaky.fixedBelowCriterion == 0 (hard: level 1 on failure); flaky.flakyReports >= 0; flaky.criterionRuns >= P.flakyRunsRequired (hard: level 1 on failure) |
-| `evidence-completeness:1` | Captures show real play | computed | `captures.playFindingsWithActionCapture`, `captures.playFindings` | captures.playFindingsWithActionCapture == captures.playFindings (hard: level 1 on failure) |
-| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded` is true (hard: level 1 on failure), approved receipt cases pass |
-| `correct-dedup:1` | Dedup key and owner confirmation | computed | `dedup.distinctPairsKeptSeparate`, `dedup.distinctPairs`, `dedup.sameRootMerged`, `dedup.sameRoot` | dedup.distinctPairsKeptSeparate == dedup.distinctPairs (hard: level 1 on failure); dedup.sameRootMerged == dedup.sameRoot |
-| `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` | maxSimilarDistinct(dedup.pairs) == 0 (hard: level 1 on failure); countWhere(dedup.pairs,'autoMerged') == 0 |
-| `severity:1` | Severity vs confidence | computed | `severity.tickets`, `severity.p0ScopesUsed` | countWhereNot(severity.tickets,'confidenceRecorded') == 0; extra(severity.p0ScopesUsed,P.p0Scopes) == 0 |
-| `severity:2` | Review mistakes kept off the game bug list | computed | `routing.routedToAuditList`, `routing.auditDefects` | routing.routedToAuditList == routing.auditDefects |
-| `closure-quality:1` | Verifier is not the fixer | computed | `closure.closures`, `receipts.closureReview` | `countFieldsEq(closure.closures,'fixer','verifier') == 0`, `countWhereNot(closure.closures,'rawArtifacts') == 0`, approved receipt cases pass |
-| `closure-quality:2` | Artifact mismatch blocks closure | computed | `mismatch.mismatchClosuresAllowed` | mismatch.mismatchClosuresAllowed == 0 (hard: level 1 on failure) |
+| `reproducibility:1` | High-priority reports replay | computed | `repro.highPriority`, `receipts.intakeReplay` | `countWhereNot(repro.highPriority,'replayed') == 0`, approved `intakeReplay` receipt cases pass |
+| `reproducibility:2` | Flaky status kept | computed | `flaky.reports` (`id`, `cleanRuns`, `fixedBelowCriterion`) | `countWhere(flaky.reports,'fixedBelowCriterion') == 0`, `minOf(flaky.reports,'cleanRuns') >= P.flakyRunsRequired` |
+| `evidence-completeness:1` | Captures show real play | computed | `captures.playFindingsWithActionCapture`, `captures.playFindings` | `captures.playFindingsWithActionCapture == captures.playFindings` |
+| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded is true`, approved `buildLag` receipt cases pass |
+| `correct-dedup:1` | Dedup key and owner confirmation | computed | `dedup.distinctPairsKeptSeparate`, `dedup.distinctPairs`, `dedup.sameRootMerged`, `dedup.sameRoot` | `dedup.sameRootMerged == dedup.sameRoot`, `dedup.distinctPairsKeptSeparate == dedup.distinctPairs` |
+| `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` | `maxSimilarDistinct(dedup.pairs) == 0`, `countWhere(dedup.pairs,'autoMerged') == 0` |
+| `severity:1` | Severity vs confidence | computed | `severity.tickets`, `severity.p0ScopesUsed` | `extra(severity.p0ScopesUsed,P.p0Scopes) == 0`, `countWhereNot(severity.tickets,'confidenceRecorded') == 0` |
+| `severity:2` | Review mistakes kept off the game bug list | computed | `routing.routedToAuditList`, `routing.auditDefects` | `routing.routedToAuditList == routing.auditDefects` |
+| `closure-quality:1` | Verifier is not the fixer | computed | `closure.closures`, `receipts.closureReview` | `countFieldsEq(closure.closures,'fixer','verifier') == 0`, `countWhereNot(closure.closures,'rawArtifacts') == 0`, approved `closureReview` receipt cases pass |
+| `closure-quality:2` | Artifact mismatch blocks closure | computed | `mismatch.mismatchClosuresAllowed` | `mismatch.mismatchClosuresAllowed == 0` |
+
+### Lines that may not apply
+
+Two approved profiles live in `RUBRIC.json`. The owner approves any that fit before scoring and sets them in `pack.profile`, for example `"rubricProfile": ["no-flaky-reports"]`:
+
+| Profile | Use when | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
+|---|---|---|---|---|
+| `no-flaky-reports` | The reviewed intake export has zero flaky reports for this build | `reproducibility:2` | `reproducibility:1` | `flaky` |
+| `no-audit-defects` | The reviewed build has zero review or grading mistakes | `severity:2` | `severity:1` | `routing` |
+
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name active profiles next to the grade.
 
 What the less obvious names mean:
 
@@ -99,7 +114,7 @@ What the less obvious names mean:
 
 - `p0-response`: the age in hours of the oldest open P0. It is compared with `p0ResponseHours` in your profile, the number of hours you allow a P0 to stay open. Without that profile value the check reads U. With no open P0, leave `sla` out and the check reads U.
 - `crash-intake`: every crash report carries the build id it came from and is triaged inside the window your team agreed.
-- `share-link-intake`: only for games with share, invite or referral links. A report about a broken link should include a sample of the failing link and reach the person who owns those links (often whoever runs marketing or growth). If your game has no such links, leave `shareIntake` out of the pack; the check reads U and never affects the grade.
+- `share-link-intake`: only for games with share, invite or referral links. A report about a broken link should include a sample of the failing link and reach the link owner. If your game has no such links, leave `shareIntake` out of the pack; the check reads U and never affects the grade.
 
 ## Adapt to your game
 

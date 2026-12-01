@@ -1,18 +1,23 @@
-# Living AI NPC and Lore Architect: rubric gbf-14-living-npc-lore v2.0.0
+# Living AI NPC and Lore Architect: rubric gbf-14-living-npc-lore v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Replaces encounter-specific combat checks with memory, dialogue, canon and scenario evidence across expressive channels. Start a new baseline at this version.
+Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:20ef0214590da4ecbf06925c74370f0f19fcf12fb8e39816c5b0663e4c1c05c8`.
-- Score the share of observed cases meeting each condition against the profile floor, pass share and target.
+- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:406b9971f942bbdd2a605d7fe29e80e3f5f9d884b8be430360267be70404d0d4`.
+- Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: A versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks.
 
+## Approved profiles
+
+- **no-cross-scene-memory**: undefined Weights: memory:1 = 0, memory:2 = 0, viewpoint:1 = 12.5, viewpoint:2 = 12.5, dialogue:1 = 12.5, dialogue:2 = 12.5, canon:1 = 12.5, canon:2 = 12.5, review:1 = 12.5, review:2 = 12.5.
+- **no-reveal-gates**: undefined Weights: memory:1 = 10, memory:2 = 10, viewpoint:1 = 10, viewpoint:2 = 10, dialogue:1 = 10, dialogue:2 = 10, canon:1 = 20, canon:2 = 0, review:1 = 10, review:2 = 10.
+
 ## Evidence populations
 
-Every line reads uniquely keyed sample rows from its own receipt. Empty lists and zero measured cases give U and earn 0 points. Fractions use all eligible observed opportunities.
+Every line reads uniquely keyed sample rows from its own receipt and requires profile.bands.minCases (a positive integer). A line with fewer observed cases than profile.bands.minCases, or with profile.bands.minCases unset, reads U and earns 0 points. Empty lists and zero measured cases give U. Fractions use all eligible observed opportunities.
 
 - `recall`: `samples`.
 - `expiry`: `samples`.
@@ -129,9 +134,9 @@ Every line reads uniquely keyed sample rows from its own receipt. Empty lists an
 
 ### review:2 Held-out response is understood
 
-- **0**: No measured case meets this condition: the reviewer independently identifies the intended meaning on a held-out case.
+- **0**: No measured case meets this condition: independent reviewers agree on the intended meaning on a held-out case.
 - **1**: Some cases meet the condition, below the profile floor.
 - **2**: The observed share reaches the floor and falls short of the pass share.
 - **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: the reviewer independently identifies the intended meaning on a held-out case.
+- **4**: At least the target share of cases shows this outcome: independent reviewers agree on the intended meaning on a held-out case.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.

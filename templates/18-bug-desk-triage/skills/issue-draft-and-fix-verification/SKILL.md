@@ -4,7 +4,7 @@ description: "Use when writing a reproducible bug report as a local draft for an
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -41,10 +41,17 @@ Give each draft these fields, or map them to your own tracker: `id`, `title`, `t
 - Someone other than the fixer runs it. Record `closure.closures`, one row per closed ticket with `ticket`, `fixer`, `verifier` and `rawArtifacts` (true when the capture, trace or log of the passing run is kept).
 - Check the fix on the build under review. Record `receipts.closureReview` rows with `ticket`, `fixer`, `verifier`, `fixedBuild` (must equal the pack's liveSha), `replay` (trace artifact id), `acceptance` and `passed`.
 - A capture or fixture from the wrong build, or an artifact that does not match the claim, blocks closure. `mismatch.mismatchClosuresAllowed` counts closures that went through anyway and must be 0.
+- For each closure that passes independent verification on the fixed build, add an item to the local `change-list` file under `.grokbot-team/artifacts/change-list/<UTC date>-<label>.json` (following `spec/artifacts/change-list.schema.json`: envelope fields `artifact: "change-list"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, `build: { gitSha, liveSha }`, and item fields `change`, optional `area`, `buildFrom`, `buildTo: liveSha`, `verified: true`, `ticket`). Economy (06), Trailer (10) and Patch Notes (20) read this file.
 
 ## 4. Intake and closure lists
 
-Take the intake and closure case ids from a dated read-only export of your tracker. Keep the export and its row count in `populations.intakeReplay` and `populations.closureReview`. A verified empty queue has zero cases and gives no replay or closure credit (U). An unavailable export is NOT_RUN.
+Take the intake and closure case ids from a dated read-only `tracker-export`. Keep the export and its row count in `populations.intakeReplay` and `populations.closureReview`. A verified empty queue has zero cases and gives no replay or closure credit (U). An unavailable export is NOT_RUN.
+
+## Stop conditions
+
+- If the fixed build or an independent verifier (different from the fixer) is unavailable, record NOT_RUN and do not mark the ticket verified or add it to `change-list`.
+- If `gitSha` and `liveSha` do not share a revision history in the history export, leave `evidence-completeness:2` unmeasured (U) rather than guessing whether the live build is behind.
+- Never file, close or edit a ticket in an external tracker; leave every draft local for the human.
 
 ## Negative fixture
 

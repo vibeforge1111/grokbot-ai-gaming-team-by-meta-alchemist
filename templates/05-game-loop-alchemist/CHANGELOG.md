@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Approved rubric profiles `no-setback` (`pacing:2` N/A, `pacing:1` takes 20 points) and `chart-driven-pacing` (`pacing:1` N/A, `pacing:2` takes 20 points) so games without setbacks or with chart-fixed input timing can reach PASS once owner-approved.
+- Exact band-level fixtures (`#level0`, `#level1`, `#level2`, `#level3`, `#no-mincases`) for all 10 rubric lines in `engine/lens.spec.json`, covering every share threshold and confirming that missing `minCases` gives U.
+- `handoffs` field in `template.json` matching `HOW-TO-USE.md`, second-coder blind check guidance in the readback skills, and explicit stop conditions across all five domain skills.
+
+### Changed
+
+- Rubric `gbf-05-game-loop-alchemist` updated to v2.1.0: `profile.bands.minCases` is now required on every line (an omitted `minCases` yields U instead of letting one case earn level 4); `minCases` is documented directly in `RUBRIC.json` and `RUBRIC.md`; replaced internal migration copy with plain wording.
+- Removed the 490 lines of embedded secondary example fixtures from `skills/voluntary-replay/SKILL.md` so the skill stays concise when pasted into a chat.
+- Added `minCases` to `PROMPTS.md`, split stacked onboarding questions, added sample-size and Wilson interval guidance (3 is the synthetic floor; 5 or more testers is the usual minimum for a real share), and pointed skills-only installs to the real-pack instructions in `game-loop-alchemist-lens-engine`.
+
 ## [1.0.1] - 2026-12-01
 
 ### Changed

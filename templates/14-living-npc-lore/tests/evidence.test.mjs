@@ -136,3 +136,61 @@ test("a line with fewer observed cases than profile.bands.minCases reads U", () 
   assert.equal(bad.verdict, "INVALID");
   assert.match(bad.reason, /minCases/);
 });
+
+test("omitting profile.bands.minCases leaves every line UNMEASURED instead of scoring one case as level 4", () => {
+  const pack = fresh();
+  delete pack.profile.bands.minCases;
+  for (const metric of Object.values(pack.metrics)) metric.samples = metric.samples.slice(0, 1);
+  const result = grade(LENS, pack);
+  assert.equal(result.verdict, "CONDITIONAL");
+  assert.equal(result.grade, 0);
+  assert.equal(result.coverage, 0);
+  for (const line of result.lines) {
+    assert.equal(line.level, "U");
+    assert.match(line.reason, /minCases/);
+  }
+});
+
+test("approved not-applicable profiles mark memory or reveal lines N/A, redistribute weights and disable matching blockers", () => {
+  const noMem = fresh();
+  noMem.profile.rubricProfile = "no-cross-scene-memory";
+  delete noMem.metrics.recall;
+  delete noMem.metrics.expiry;
+  const rMem = grade(LENS, noMem);
+  assert.equal(rMem.verdict, "PASS");
+  assert.equal(rMem.grade, 100);
+  assert.equal(rMem.coverage, 1);
+  assert.equal(rMem.lines.find(l => l.id === "memory:1").level, "NA");
+  assert.equal(rMem.lines.find(l => l.id === "memory:2").level, "NA");
+  delete noMem.metrics.knowledge;
+  assert.equal(grade(LENS, noMem).supportedPoints, 87.5);
+  // retained-after-reset blocker is off when no-cross-scene-memory is active
+  const noMemWithBadExpiry = applyCase(fresh(), {set: LENS.rubric.releaseBlockers.find(b => b.id === "retained-after-reset").fixture});
+  noMemWithBadExpiry.profile.rubricProfile = "no-cross-scene-memory";
+  assert.equal(grade(LENS, noMemWithBadExpiry).verdict, "PASS");
+
+  const noGate = fresh();
+  noGate.profile.rubricProfile = "no-reveal-gates";
+  delete noGate.metrics.reveal;
+  const rGate = grade(LENS, noGate);
+  assert.equal(rGate.verdict, "PASS");
+  assert.equal(rGate.grade, 100);
+  assert.equal(rGate.coverage, 1);
+  assert.equal(rGate.lines.find(l => l.id === "canon:2").level, "NA");
+  delete noGate.metrics.version;
+  assert.equal(grade(LENS, noGate).supportedPoints, 80);
+  // early-reveal blocker is off when no-reveal-gates is active
+  const noGateWithEarlyReveal = applyCase(fresh(), {set: LENS.rubric.releaseBlockers.find(b => b.id === "early-reveal").fixture});
+  noGateWithEarlyReveal.profile.rubricProfile = "no-reveal-gates";
+  assert.equal(grade(LENS, noGateWithEarlyReveal).verdict, "PASS");
+
+  const both = fresh();
+  both.profile.rubricProfile = ["no-cross-scene-memory", "no-reveal-gates"];
+  delete both.metrics.recall;
+  delete both.metrics.expiry;
+  delete both.metrics.reveal;
+  const rBoth = grade(LENS, both);
+  assert.equal(rBoth.verdict, "PASS");
+  assert.equal(rBoth.grade, 100);
+  assert.equal(rBoth.coverage, 1);
+});

@@ -6,6 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Approved rubric profiles `no-flaky-reports` (`reproducibility:2` N/A, `reproducibility:1` takes 20 points) and `no-audit-defects` (`severity:2` N/A, `severity:1` takes 20 points) so clean builds with zero flaky reports or zero audit mistakes can reach PASS once owner-approved.
+- Measured failure fixtures covering every computed condition and tier across all 10 rubric lines and all 3 growth checks (including same-root auto-merge, missing confidence, missing raw closure artifacts and per-report flaky clean runs).
+- Explicit `change-list` output step in `issue-draft-and-fix-verification`, explicit team-input mapping (`tracker-export`, `ticket-draft`, `incident-report`, `support-case-draft`) in `duplicate-report-grouping`, and stop conditions across all four domain skills.
+
+### Changed
+
+- Rubric `gbf-18-bug-desk-triage` updated to v1.4.0: replaced scalar flaky counters and the always-true `flakyReports >= 0` condition with per-report rows `flaky.reports` (`id`, `cleanRuns`, `fixedBelowCriterion`); wrote concrete per-line level 0 to 4 anchors and tightened condition tiers.
+- Rewrote leftover engine `why` strings in plain genre-neutral wording, explained `P.` notation in `README.md`, removed the internal history note about older "lenses" text, and split the stacked first onboarding question into single questions.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

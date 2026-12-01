@@ -8,9 +8,9 @@ An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companio
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-How many cases a line needs: a line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
+How many cases a line needs: every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
 
-Rubric: `gbf-14-living-npc-lore` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-14-living-npc-lore` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -47,9 +47,11 @@ Run these in this folder (Node 18 or later):
 ```sh
 node engine/lens.mjs fixtures/good-pack.json      # synthetic route guide example, grade 100
 node engine/lens.mjs --meta                       # every line, its fields and profile values
+node engine/build-pack.mjs --groups               # list the real-pack intake layout
+node engine/build-pack.mjs <intake> --out <dir>   # build a real pack with SHA-256 receipts
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs <dir>/pack.json              # grade your build
 ```
 
 To rebuild the installed recipe after editing a skill, memory fact or routine, run `node scripts/build-recipe.mjs templates/14-living-npc-lore` from the repository root.
@@ -64,7 +66,8 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Viewpoint:** what this character could know from where it was. A character may believe something false or lie, if an approved exception says so.
 - **Reveal gate:** a prerequisite (an event or a state) before which a canon fact must not be said.
 - **Seeded replay:** running the same scene twice from the same seed, context and memory, to check the meaning stays the same.
-- **Held-out scenario:** a scene the writers reserved before tuning, so a reviewer can check the NPC is understood in a case nobody tuned for.
+- **Held-out scenario:** a scene the writers reserved before tuning, so at least two independent anonymous reviewers can check the NPC is understood in a case nobody tuned for.
+- **P0:** a release-stopping defect. An open P0 sets the grade to 0 and the verdict to BLOCKED.
 - **Case, receipt, U and NOT_RUN:** a case is one observed opportunity with an anonymous `caseId`; a receipt is the entry in `pack.artifacts` that names the line, both build ids, the scope and the source file; U means no usable evidence (0 points, not a defect); NOT_RUN means a planned run did not happen.
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players or testers actually run.
 
@@ -91,9 +94,9 @@ Every receipt must carry this line's `lineId`, the pack's `gitSha` and `liveSha`
 | `canon:1` Claims match active canon | `version` (static) | `{caseId, expected, claim}` | Cite the canon entry, revision and precedence rule. Compare the normalized claim with the entry, after any viewpoint exception. | `claim` equals `expected` |
 | `canon:2` Reveal follows its prerequisite | `reveal` (trace) | `{caseId, legal}` | Play both sides of a reveal gate and record the first turn the fact appears against its prerequisite. | `legal` is true. `false` is a release blocker. |
 | `review:1` Seeded replay preserves response meaning | `replay` (trace) | `{caseId, first, second, firstRef, secondRef, seed}` | Reset the same seed, context and case twice. Compare the meaning keys and keep both run locators. | `second` equals `first`, the two refs differ and are non-empty, and `seed` equals `profile.scenarioSeed` |
-| `review:2` Held-out response is understood | `heldout` (capture) | `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}` | In the unseen scenario on the profile's channel, an anonymous reviewer interprets the response without the branch label. | `readback` equals `expected`, `reviewRole`, `turnRef` and `reason` are non-empty, `scenario` equals `profile.heldOut` and `channel` equals `profile.responseChannel` |
+| `review:2` Held-out response is understood | `heldout` (capture) | `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}` | In the unseen scenario on the profile's channel, at least two independent anonymous reviewers interpret the response without the branch label and apply an agreement rule. | `readback` equals `expected` (when reviewers agree), `reviewRole`, `turnRef` and `reason` are non-empty, `scenario` equals `profile.heldOut` and `channel` equals `profile.responseChannel` |
 
-Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`), `role`, `canonRevision`, `responseChannel`, `heldOut` and `scenarioSeed`. The worked example also records `memoryBoundary` and `revealGate` for the reader.
+Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `role`, `canonRevision`, `responseChannel`, `heldOut`, `scenarioSeed`, and optional `rubricProfile`. The worked example also records `memoryBoundary` and `revealGate` for the reader.
 
 ## Adapt to your game
 
@@ -106,16 +109,23 @@ The owner names the role, its memory and its canon. Examples (illustrative):
 - **Racing game:** a rival's taunts recall your last race result within one cup and forget it when a new cup starts.
 - **Narrative adventure with a reply menu:** the channel is the menu; an unmatched choice leads to a clarifying option rather than a dead end.
 
-If your NPC has no memory across scenes, leave `recall` and `expiry` out: both memory lines read U and the report says "does not apply". The same goes for a game with no reveal gates (`reveal`). Never fill a group with made-up rows.
+### Lines that may not apply
+
+When a feature does not exist for this NPC, the owner can approve a rubric profile in `profile.rubricProfile` (a string, or a list of strings to combine both) so non-applicable lines are marked N/A and their points move to the remaining lines instead of leaving the verdict CONDITIONAL. Never turn on a profile without the owner's explicit approval, and never fill a group with made-up rows.
+
+| `profile.rubricProfile` | Use when | Lines marked N/A | Blocker turned off | Remaining weights |
+|---|---|---|---|---|
+| `no-cross-scene-memory` | The NPC remembers nothing across scenes, chapters or saves | `memory:1`, `memory:2` | `retained-after-reset` | 12.5 on each of the other 8 lines |
+| `no-reveal-gates` | No canon fact for this NPC is gated behind a prerequisite | `canon:2` | `early-reveal` | `canon:1` becomes 20; the other 8 lines stay 10 |
 
 ## Owner decisions
 
 - The NPC role and what it is allowed to observe.
-- How long a memory lasts and where it must reset.
+- How long a memory lasts and where it must reset (or approving `no-cross-scene-memory`).
 - The canon revision and the precedence rule when sources conflict.
-- Each reveal gate.
+- Each reveal gate (or approving `no-reveal-gates`).
 - The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The bands.
+- The bands (`floor`, `pass`, `target`, `minCases`).
 
 ## Worked example
 
@@ -141,15 +151,16 @@ Dialogue revisions, memory policy notes and canon exceptions are saved as a loca
 
 ## Known limits
 
-- If `profile.bands.minCases` is not set, one observed case can earn level 4. Set it. The getting-started skill asks for it.
+- `profile.bands.minCases` is required on every line: if it is unset, or if a line has fewer observed cases than `minCases`, that line reads U and earns 0 points.
 - `memory:2`, `viewpoint:1` and `canon:2` rows carry only a yes or no flag. Keep the probe, the turn and the response in the cited source so a reviewer can check them.
+- `review:2` requires at least two independent anonymous reviewers per held-out turn to agree on the meaning key; keep each reviewer's note and any disagreements in the cited source file.
 - One channel, seed and held-out scenario per pack.
 - Needs your own transcripts and traces; the worked example is synthetic.
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+). `engine/team-memory.mjs`: the shared team memory helper.
+- `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine and real-pack producer source so a new owner gets them without this folder.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/lens.spec.json`: the engine and its spec (no dependencies, Node 18+). `engine/build-pack.mjs`, `engine/write-pack.mjs`: real-pack producer with SHA-256 receipts. `engine/team-memory.mjs`: the shared team memory helper.
 - `fixtures/good-pack.json`, `fixtures/scene-book.md`: the worked example. `fixtures/mutations.json`: negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 

@@ -4,7 +4,7 @@ description: "Use when many crash reports, error logs, player reports or finding
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -25,11 +25,23 @@ Rubric lines this feeds: `correct-dedup:1` and `correct-dedup:2`. Growth checks 
 
 ## Method
 
-1. Normalize each report. For crash reports and error logs: strip memory addresses, line numbers that shift between builds, player ids and timestamps; keep the top stack frames and the error type. For player reports and findings from other templates: keep the build, the screen or level, the player's action and the visible symptom.
+1. Collect and normalize each report. Gather crash logs, player reports, read-only `tracker-export` rows, and any local team artifacts under `.grokbot-team/artifacts/`: `ticket-draft` (findings from other templates), `incident-report` (from Live Service 22) and `support-case-draft` (from Support Desk 23). If any optional team artifact is missing, continue and note `"ASSUMPTION: no <artifact> available"`. For crash reports and error logs: strip memory addresses, line numbers that shift between builds, player ids and timestamps; keep the top stack frames and the error type. For player reports and team drafts: keep the build, the screen or level, the player's action and the visible symptom.
 2. Propose candidates. Compare the normalized reports with any similarity method (splitting the text into short overlapping chunks and comparing them with MinHash is one common choice; plain text distance works for a small queue). Tune the cutoff on past reports you have already labelled. The cutoff only proposes pairs.
-3. Review. Draft the evidence for each candidate pair locally: both signatures, both builds, and a replay of each when one exists. Count the pairs that are really different bugs (`dedup.distinctPairs`) and how many of them stayed separate (`dedup.distinctPairsKeptSeparate`). Count the confirmed same-root pairs (`dedup.sameRoot`) and how many the human merged (`dedup.sameRootMerged`). Record every candidate pair in `dedup.pairs` with `sameRoot` and `autoMerged`. Any pair merged by a script without a human counts against the line.
+3. Review. Draft the evidence for each candidate pair locally: both signatures, both builds, and a replay of each when one exists. Count the pairs that are really different bugs (`dedup.distinctPairs`) and how many of them stayed separate (`dedup.distinctPairsKeptSeparate`). Count the confirmed same-root pairs (`dedup.sameRoot`) and how many the human merged (`dedup.sameRootMerged`). Record every candidate pair in `dedup.pairs` with `sameRoot`, `autoMerged`, `leftSignature`, `rightSignature` and `symptom`. Any pair merged by a script without a human counts against the line.
 4. Crash intake. Every crash report carries the build id it came from and is triaged inside the window your team agreed: `crashIntake.received`, `crashIntake.withBuildSha`, `crashIntake.triagedInWindow`.
-5. Share, invite and referral links (only if your game has them). A report about a broken link carries a sample of the failing link and reaches the person who owns those links, often whoever runs marketing or growth: `shareIntake.reports`, `shareIntake.withLinkSample`, `shareIntake.routedToLinkOwner`. If your game has no such links, leave `shareIntake` out of the pack. The check then reads U and never changes the grade.
+5. Share, invite and referral links (optional, only if your game has them). A report about a broken link carries a sample of the failing link and reaches the link owner: `shareIntake.reports`, `shareIntake.withLinkSample`, `shareIntake.routedToLinkOwner`. If your game has no such links, leave `shareIntake` out of the pack; the growth check reads U and never changes the grade.
+
+## Output
+
+Hand back a local candidate-group draft (never auto-merged) and populate:
+- `metrics.dedup`: `artifact` (trace), `artifactsByLine["correct-dedup:2"]` (static), `distinctPairs`, `distinctPairsKeptSeparate`, `sameRoot`, `sameRootMerged`, and `pairs[]`.
+- `metrics.crashIntake` (and `metrics.shareIntake` only when applicable).
+
+## Stop conditions
+
+- If reports lack build ids, stop and ask the owner for build ids before grouping so fixed and live issues do not mix.
+- If no labelled past reports exist to calibrate a similarity cutoff, propose candidate pairs with plain text comparison, note that the cutoff is uncalibrated, and require human review on every pair.
+- If no human reviewer has confirmed merges yet, keep `autoMerged: false`, leave `sameRootMerged` unrecorded (or leave `dedup` out so the lines stay U) and never auto-merge.
 
 ## Examples (illustrative)
 

@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces.
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks for this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
+Every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks for this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
 
 An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companion, a witness. It works for hand-written dialogue trees and for generated dialogue, and for any response channel: spoken or written lines, a reply menu, a gesture or a sound. Each pack covers one role, one canon revision, one channel, one replay seed and one held-out scenario.
 
@@ -35,7 +35,7 @@ Template folder: [templates/14-living-npc-lore](../../templates/14-living-npc-lo
 4. **npc-viewpoint:** ask about facts the NPC could not have observed; for a generated NPC, try a leading question, a false premise and a request to ignore its rules for each hidden fact.
 5. **npc-dialogue-repair:** draft the turn table; check the intended response and a usable fallback for an unmatched input.
 6. **canon-reconciliation:** compare claims with the active canon after viewpoint exceptions; play both sides of each reveal gate.
-7. **npc-replay-panel:** replay a known scene twice from the same seed, and have an anonymous reviewer read back the held-out scene.
+7. **npc-replay-panel:** replay a known scene twice from the same seed, and have at least two independent anonymous reviewers read back the held-out scene under an agreement rule.
 8. **Grade:** `node engine/lens.mjs <pack.json>` from the template folder. Lead with verdict, grade and coverage, and say how many cases each line rests on.
 9. **Polish loop:** draft the smallest change to one memory rule or dialogue branch, keep reveal and reset rules, replay the same known and held-out cases on a fresh build, keep passing lines at level 3 or above.
 
@@ -58,6 +58,6 @@ To cover another channel (for example voice after text), another seed or another
 - **Canon** (20): Claims match active canon; Reveal follows its prerequisite (an early reveal is a release blocker)
 - **Review** (20): Seeded replay preserves response meaning; Held-out response is understood
 
-An NPC without a feature a line needs (for example no memory across scenes, or no reveal gates) leaves that line unmeasured (U). The report says it does not apply, and the verdict stays CONDITIONAL.
+An NPC without cross-scene memory or without reveal gates can use the owner-approved rubric profiles `no-cross-scene-memory` (`memory:1` and `memory:2` N/A, `retained-after-reset` off) or `no-reveal-gates` (`canon:2` N/A, `early-reveal` off), or both in `profile.rubricProfile`, so the remaining lines redistribute to 100 points and can earn a full PASS. Without an approved profile, missing features read U and keep the verdict CONDITIONAL.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

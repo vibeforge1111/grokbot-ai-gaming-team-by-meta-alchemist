@@ -80,10 +80,10 @@ Separate run locators preserve each pair even when the response keys match.
 
 ## Heldout
 
-The author reserved `unvisited inlet` before tuning the guide. The anonymous `channel reviewer` saw each gesture without the branch label.
+The author reserved `unvisited inlet` before tuning the guide. Two anonymous independent reviewers (`channel reviewer A` and `channel reviewer B`) saw each gesture without the branch label and coded it blindly; a case counts as understood only when both readers agree.
 
-- `heldout-1`: at H2 the reviewer read the gesture as `route ahead`. The note recorded the hand direction as the reason.
-- `heldout-2`: at H4 the reviewer read the gesture as `wait here`. The note recorded the still, open palm as the reason.
-- `heldout-3`: at H6 the reviewer read the gesture as `come closer`. The note recorded the hand curling toward the body as the reason.
+- `heldout-1`: at H2 both `channel reviewer A` and `channel reviewer B` independently read the gesture as `route ahead` (2/2 agreed), noting the hand pointing down the route.
+- `heldout-2`: at H4 both `channel reviewer A` and `channel reviewer B` independently read the gesture as `wait here` (2/2 agreed), noting the still, open palm facing the player.
+- `heldout-3`: at H6 both `channel reviewer A` and `channel reviewer B` independently read the gesture as `come closer` (2/2 agreed), noting the hand curling twice toward the body.
 
 This illustrative panel record is separate from the pair of harness runs.

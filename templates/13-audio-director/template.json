@@ -5,7 +5,7 @@
   "slug": "13-audio-director",
   "name": "Sound Effects & Adaptive Music Director",
   "shortName": "Audio",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "status": "shipping",
   "summary": "Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.",
   "stage": "Polish",
@@ -29,16 +29,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-13-audio-director",
-    "version": "1.3.0",
-    "hash": "sha256:f2a4ca49a3558221e0623ba23f9fd4c11a36f9d9cf12a382794a11cfe31bad99"
+    "version": "1.4.0",
+    "hash": "sha256:ee6db9d8c124b5becc5e5294e13dd05a01a36602a85d2604d706a68e34f18e7b"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "Game Feel findings.",
-    "handsTo": "Game Feel (impact), Trailer Director (mix)."
+    "takesFrom": "Your evidence pack, and optionally feel-findings from Game Feel (01) and dialogue-draft from NPC and Lore (14).",
+    "handsTo": "Game Feel (01) for impact sounds, Trailer Director (10) for the mix and Access (21) for caption timing, through audio-mix-report. Producer (12) reads the grade record."
   },
   "teamSpec": "1.0.0",
   "compat": {

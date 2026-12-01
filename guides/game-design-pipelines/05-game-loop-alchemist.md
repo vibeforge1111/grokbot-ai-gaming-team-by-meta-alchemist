@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop.
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks for this number. The synthetic example uses 3.
+Every line requires `profile.bands.minCases`: a line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3; five or more first-session testers is the usual minimum for a real share.
 
 A *core loop* is the short cycle a player repeats: act, see what changed, choose again. It fits any genre: placing a tile in a puzzle game, a jump and a respawn in a 2D platformer, a turn in a strategy game, a race and its rematch, a day in a farming sim, a choice in a narrative adventure.
 
@@ -56,6 +56,6 @@ Template folder: [templates/05-game-loop-alchemist](../../templates/05-game-loop
 - **Agency** (20): A choice changes the next beat; An explicit stop is honored (a forced continuation is a release blocker)
 - **Replay** (20): Reason to replay is intrinsic (the reason comes from the game itself, not obligation or an outside reward); Voluntary replay after an opportunity
 
-A game without a part of the loop a line needs (for example no setback to recover from) leaves that line unmeasured (U). The report says it does not apply, and the verdict stays CONDITIONAL.
+A game without a setback or with chart-fixed input timing can select the approved `no-setback` (`pacing:2` N/A) or `chart-driven-pacing` (`pacing:1` N/A) profile before scoring so its partner line takes the pillar's 20 points and the verdict can reach PASS. Any other line your game does not have stays unmeasured (U) and keeps the verdict CONDITIONAL.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

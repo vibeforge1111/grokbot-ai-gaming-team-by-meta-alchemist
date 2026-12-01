@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Approved rubric profiles `no-cross-scene-memory` (`memory:1` and `memory:2` N/A, `retained-after-reset` not applicable, remaining lines reweighted to 12.5 each) and `no-reveal-gates` (`canon:2` N/A, `canon:1` takes 20 points, `early-reveal` not applicable) so stateless NPCs or games without reveal gates can reach PASS once owner-approved.
+- Exact band-level fixtures (`#level0`, `#level1`, `#level2`, `#level3`, `#no-mincases`) for all 10 rubric lines in `engine/lens.spec.json`, covering every share threshold and confirming that missing `minCases` gives U.
+- `handoffs` field in `template.json` matching `HOW-TO-USE.md`, and explicit stop conditions across all five domain skills.
+
+### Changed
+
+- Rubric `gbf-14-living-npc-lore` updated to v2.1.0: `profile.bands.minCases` is now required on every line (an omitted `minCases` yields U instead of letting one case earn level 4); `minCases` is documented directly in `RUBRIC.json` and `RUBRIC.md`.
+- Upgraded the held-out panel method, `fixtures/good-pack.json` and `fixtures/scene-book.md` to require at least two independent anonymous reviewers per held-out turn with an explicit agreement rule.
+- Split stacked onboarding questions in `living-npc-lore-getting-started`, pointed skills-only installs to the real-pack instructions in `living-npc-lore-lens-engine`, defined "P0" in `README.md`, and listed `engine/lens.spec.json` and the bundled pack producer in `README.md`.
+
 ## [1.0.1] - 2026-12-01
 
 ### Changed

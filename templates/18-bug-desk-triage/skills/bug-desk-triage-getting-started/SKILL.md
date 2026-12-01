@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -30,19 +30,24 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
 
-1. "Which game are we working on? Tell me its name, genre and the platforms it ships on." Then ask: "Which build should I look at first? A build id, commit or version number is enough." Then ask: "Where will the evidence come from: a CI run, a manual playtest capture or an export from your tracker?"
-2. "Which kinds of bug count as P0 for your game, the ones where everyone stops and fixes them now? For example payments, lost or corrupted saves, or items players paid for. A single-player offline game might only use lost saves and crashes on start." Store the answer as `p0Scopes` in the profile.
-3. "How many hours may a P0 stay open before it counts as overdue? The worked example uses 24 as a sample; choose what fits your team." Store the answer as `p0ResponseHours`. Without it the `p0-response` check reads U.
-4. "When a bug only happens some of the time, how many clean runs in a row should it pass before we call it fixed? The worked example uses 10 as a sample; choose what fits your game." Store the answer as `flakyRunsRequired`.
-5. "Which issue tracker do you use? Can you give me a read-only export of open and recently closed tickets, with who fixed and who verified each one, plus severity, scope and confidence where you track them?"
-6. "Does your game have share, invite or referral links that players send to each other? If not, I will leave that check out and it will show as not measured." Leave `shareIntake` out of the pack when the answer is no.
-7. "Who should review my local ticket drafts before anything is filed?"
+1. "Which game are we working on? Tell me its name, genre and the platforms it ships on."
+2. "Which build should I look at first? A build id, commit or version number is enough."
+3. "Where will the evidence come from: a CI run, a manual playtest capture or an export from your tracker?"
+4. "Which kinds of bug count as P0 for your game, the ones where everyone stops and fixes them now? For example payments, lost or corrupted saves, or items players paid for. A single-player offline game might only use lost saves and crashes on start." Store the answer as `p0Scopes` in the profile.
+5. "How many hours may a P0 stay open before it counts as overdue? The worked example uses 24 as a sample; choose what fits your team." Store the answer as `p0ResponseHours`. Without it the `p0-response` check reads U.
+6. "When a bug only happens some of the time, how many clean runs in a row should each flaky report pass before we call it fixed? The worked example uses 10 as a sample; choose what fits your game." Store the answer as `flakyRunsRequired`. If the reviewed intake export has zero flaky reports for this build, ask the owner to approve the `no-flaky-reports` profile before scoring (`reproducibility:2` reads N/A and `reproducibility:1` takes 20 points).
+7. "Which issue tracker do you use, and can you provide a read-only `tracker-export` of open and recently closed tickets (with fixer, verifier, severity, scope and confidence where you track them)?" If the export shows zero review or grading mistakes for this build, ask the owner to approve the `no-audit-defects` profile before scoring (`severity:2` reads N/A and `severity:1` takes 20 points).
+8. "Does your game have share, invite or referral links that players send to each other? If not, I will leave the optional `share-link-intake` growth check out." Leave `shareIntake` out of the pack when the answer is no.
+9. "Who should review my local ticket drafts before anything is filed?"
+
+Read any selected profiles (`no-flaky-reports`, `no-audit-defects`) back to the owner and, once approved, set `"rubricProfile": [...]` in `pack.profile` before scoring. Name active profiles next to the grade.
 
 Before grading a real pack, check that its build and profile match what the owner chose. Record unavailable capture or execution as NOT_RUN. Use the populations (the sets of measured cases) listed by `node engine/lens.mjs --meta`.
 
 ## 2. What you provide
 
 - An evidence pack (JSON) with `status: "VALID"`, a `liveSha`, a `gitSha` and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
+- Optional team artifacts under `.grokbot-team/artifacts/`: `tracker-export` (read-only export of open and closed tickets), `ticket-draft` (findings from other templates), `incident-report` (from Live Service 22) and `support-case-draft` (from Support Desk 23). Any missing optional artifact is skipped with an `"ASSUMPTION: no <artifact> available"` note.
 - Profile values in `pack.profile`: `p0Scopes`, `p0ResponseHours`, `flakyRunsRequired` and the approved `cases`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
 
@@ -51,7 +56,7 @@ Metric groups this engine reads, and the skill that fills each one:
 | Group | Evidence type | What it holds | Skill |
 |---|---|---|---|
 | `repro` | trace | high-priority tickets and whether each replays | `minimal-repro-builder` |
-| `flaky` | trace | flaky reports and runs done against the profile criterion | `minimal-repro-builder` |
+| `flaky` | trace | per-report rows `flaky.reports` (`id`, `cleanRuns`, `fixedBelowCriterion`) | `minimal-repro-builder` |
 | `captures` | trace | findings about play, and how many have a capture of the actual action | `minimal-repro-builder` |
 | `liveBehind` | config | whether you checked if the live build is behind the source | `issue-draft-and-fix-verification` |
 | `dedup` | trace | candidate duplicate pairs and what happened to each | `duplicate-report-grouping` |
@@ -67,7 +72,9 @@ Metric groups this engine reads, and the skill that fills each one:
 
 ```
 node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
+node engine/build-pack.mjs --groups            # intake folder layout for a real pack
+node engine/build-pack.mjs <intake> --out <dir> # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json           # grade your real pack
 node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
 node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
 ```
@@ -126,7 +133,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

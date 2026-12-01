@@ -1,7 +1,7 @@
 {
  "templateId": "gbf-18-bug-desk-triage",
- "rubricVersion": "1.3.0",
- "rubricHash": "sha256:4b7bc60d6d1dbf94576da56859448d8e1a8c9f04a6811fc76b61b3ceccddb276",
+ "rubricVersion": "1.4.0",
+ "rubricHash": "sha256:178d06d6670913d916a71e3c2d7edf6e8b5e9882b0e1df3aa278e18d6d4e8281",
  "engine": {
   "kit": "1.3.2",
   "lens": "1.1.0"

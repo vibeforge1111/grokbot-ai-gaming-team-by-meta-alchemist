@@ -41,5 +41,11 @@ Rubric lines this feeds: `opening:1` (Opening goal understood) and `opening:2` (
 
 - Asking "Are you trying to connect the exits?" leads the tester. Ask an open question.
 - Coding the readback after seeing whether the tester succeeded. Code it first.
+- Relying on one observer alone: have a second coder independently code a sample of verbatim answers blind and record any disagreements in the cited source file.
 - Two clocks in one row (a video timer for the start and a game log for the action). Use one clock per row.
 - Counting a menu press as the meaningful action when the profile does not say so.
+
+## Stop conditions
+
+- If no fresh first-session recording or trace exists for the current build, record NOT_RUN and leave `goal` or `action` out so the line stays U.
+- If fewer than `profile.bands.minCases` valid unaided cases were collected (after excluding hinted attempts), stop and report U rather than extrapolating from a thin sample.

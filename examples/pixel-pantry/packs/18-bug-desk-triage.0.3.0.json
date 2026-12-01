@@ -164,9 +164,23 @@
   },
   "flaky": {
    "artifact": "art-flaky",
-   "flakyReports": 3,
-   "fixedBelowCriterion": 0,
-   "criterionRuns": 10
+   "reports": [
+    {
+     "id": "FLK-1",
+     "cleanRuns": 10,
+     "fixedBelowCriterion": false
+    },
+    {
+     "id": "FLK-2",
+     "cleanRuns": 12,
+     "fixedBelowCriterion": false
+    },
+    {
+     "id": "FLK-3",
+     "cleanRuns": 11,
+     "fixedBelowCriterion": false
+    }
+   ]
   },
   "captures": {
    "artifact": "art-captures",

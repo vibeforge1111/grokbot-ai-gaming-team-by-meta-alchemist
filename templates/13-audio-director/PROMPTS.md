@@ -9,15 +9,15 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the audio-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, audio middleware if any, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-music`, `no-spoken-lines`, `no-spatial-audio`) and tell me which other lines do not apply and will stay unmeasured.
+Run the audio-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, audio middleware if any, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-input-unlock`, `no-music`, `no-spoken-lines`, `no-spatial-audio`).
 ```
 
 Questions the bot will ask you to settle early:
 
 - How loud should the game be overall, and what is the highest peak you allow?
 - How many sounds may play at once on your weakest device, and how much audio may load before the first play?
-- Does the game have music, spoken lines and sounds placed in space? Each "no" selects a profile (`no-music`, `no-spoken-lines`, `no-spatial-audio`) once you approve it. If sounds are placed in space, how sure must the direction test be (`minSpatialDirectionLow`)?
-- Does the game use the microphone? (It stays off by default and players must agree before it turns on.)
+- Does audio initialize before player input (`no-input-unlock`), and does the game have music (`no-music`), spoken lines (`no-spoken-lines`) and sounds placed in space (`no-spatial-audio`)? Each approved profile marks its line N/A before scoring. If sounds are placed in space, how sure must the direction test be (`minSpatialDirectionLow`)?
+- Does the game duck music under dialogue or key SFX, or use the microphone? (Microphone stays off by default and players must agree before it turns on.)
 
 ## 2. Routine prompts
 

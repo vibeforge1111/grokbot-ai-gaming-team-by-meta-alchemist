@@ -6,11 +6,11 @@ Map what the player chooses, what changes, and why the next turn is worth taking
 
 A *core loop* is the short cycle a player repeats: act, see what changed, choose again. It fits any genre: placing a tile in a puzzle game, a jump and a checkpoint in a 2D platformer, a turn in a strategy game, a lap in a racing game, a day in a farming sim, a choice in a narrative adventure.
 
-**Set a minimum number of cases before you trust a grade.** A line with fewer observed cases than `profile.bands.minCases` reads U (unmeasured), even if those cases would have passed. The getting-started skill asks you to set this number, and the synthetic examples use 3. When `minCases` is not set, one observed case can earn level 4.
+**Set a minimum number of cases (`profile.bands.minCases`) before grading.** Every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3 as a compact floor; five or more first-session testers is the usual minimum for a real share.
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-05-game-loop-alchemist` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-05-game-loop-alchemist` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -45,12 +45,14 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 Run these in this folder (Node 18 or later):
 
 ```sh
-node engine/lens.mjs fixtures/good-pack.json      # synthetic puzzle example, grade 100
-node engine/lens.mjs fixtures/rhythm-pack.json    # synthetic rhythm example, a second genre
-node engine/lens.mjs --meta                       # every line, its fields and profile values
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json        # synthetic puzzle example, grade 100
+node engine/lens.mjs fixtures/rhythm-pack.json      # synthetic rhythm example, a second genre
+node engine/lens.mjs --meta                         # every line, its fields and profile values
+node tests/lens-negative-fixtures.mjs               # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                   # rubric, recipe embed and text checks
+node engine/build-pack.mjs --groups                 # list intake files for a real pack
+node engine/build-pack.mjs <intake> --out <dir>     # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json                # your build
 ```
 
 To rebuild the installed recipe after editing a skill, memory fact or routine, run `node scripts/build-recipe.mjs templates/05-game-loop-alchemist` from the repository root.
@@ -101,7 +103,7 @@ Supply timestamped first-session traces, anonymous playtest observations and ret
 
 Times are seconds on one clock for both timestamps in a row (for example the session timer of one recording). An end time before its start time, or a missing timestamp, makes the line U. "Intrinsic" in `replay:1` means the reason comes from the game itself (a choice, a challenge or a discovery the tester wants), not from obligation, a streak or a reward timer. Code indifference and obligation as `intrinsic: false`; they stay in the share.
 
-Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`), `cohort`, `window`, `action`, `outcome`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
+Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `cohort`, `window`, `action`, `outcome`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
 
 ## Adapt to your game
 
@@ -115,15 +117,24 @@ The owner names the loop's pieces. Examples (illustrative, not budgets):
 - **Narrative adventure:** first action is the first dialogue choice; the alternate choice should lead to a different scene; the replay offer is replaying a chapter for another branch.
 - **Rhythm game (the second worked example):** first action is the first tap response; the decision beat is the gap to the next input window.
 
-If your game has no part of the loop a line needs (for example no setback, so nothing to recover from), leave that group out of the pack. The line reads U, coverage drops and the verdict stays CONDITIONAL. Say "does not apply" in the report; never fill it with made-up rows.
+### Lines that may not apply
+
+Two approved profiles live in `RUBRIC.json`. The owner approves any that fit before scoring and sets them in `pack.profile`, for example `"rubricProfile": ["no-setback"]`:
+
+| Profile | Use when | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
+|---|---|---|---|---|
+| `no-setback` | The game has no setback, failure state or retry loop to recover from | `pacing:2` | `pacing:1` | `recovery` (and `recoveryBudgetS`) |
+| `chart-driven-pacing` | The beat or chart fixes the time between player inputs | `pacing:1` | `pacing:2` | `beat` (and `beatBudgetS`) |
+
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name active profiles next to the grade. Any other line your game does not have stays U, coverage drops and the verdict stays CONDITIONAL; say "does not apply" in the report and never fill it with made-up rows.
 
 ## Owner decisions
 
 - The meaningful first action and its intended outcome.
-- The decision beat, the setback or retry point, and the stop point.
+- The decision beat, the setback or retry point, and the stop point (or which pacing profile applies: `no-setback` or `chart-driven-pacing`).
 - The eligible cohort and when the observation window closes.
 - The coding keys for the goal readback, the consequence readback and the reason to play again (with indifference and obligation as options).
-- The time budgets (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`) and the bands.
+- The time budgets (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`), the bands (`floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
 
 ## Worked example
 
@@ -151,8 +162,8 @@ The loop map, pacing diagnosis and experiment card are local drafts for the desi
 
 ## Known limits
 
-- When `profile.bands.minCases` is not set, one observed case can earn level 4. Set it so that a thin sample reads U. The synthetic examples use 3.
-- `agency:2` and `replay:1` rows carry only a yes or no flag. Keep the coded answer and the stop point in the cited source so a reviewer can check the coding.
+- `profile.bands.minCases` is required on every line (a pack without it reads U rather than grading one case as level 4). The synthetic examples use 3 as a compact floor; for a real playtest share, five or more first-session testers is the usual minimum, and reports should include the sample count and Wilson confidence interval alongside each share.
+- `opening:1`, `consequence:2` and `replay:1` rely on coded readback answers, and `agency:2` and `replay:1` rows carry only a yes or no flag. Keep verbatim answers and stop captures in the cited source and have a second coder blind-check a sample so coding disagreements are visible.
 - Needs your own playtest observations; both worked examples are synthetic.
 
 ## Files

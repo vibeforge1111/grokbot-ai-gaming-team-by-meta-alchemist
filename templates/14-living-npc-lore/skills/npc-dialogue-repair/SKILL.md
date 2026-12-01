@@ -40,3 +40,11 @@ Rubric lines this feeds: `dialogue:1` (Response addresses the current intent) an
 - Coding the meaning from the script instead of the capture.
 - A fallback that loops back to the same unmatched prompt. It must reach a different, usable choice.
 - Testing the ambiguity from a different state than the intent.
+
+## Stop conditions
+
+Stop, do not invent data, and ask the owner if:
+- The response channel (`profile.responseChannel`) or approved meaning keys have not been agreed yet.
+- Captures for the intended input or the unmatched fallback are missing; record NOT_RUN and never code from a script alone.
+- Fewer than `profile.bands.minCases` observed cases exist for a line; report it as U until more captures are collected.
+- The requested work would edit shipped strings directly on main or send drafts to external trackers instead of saving local drafts.
