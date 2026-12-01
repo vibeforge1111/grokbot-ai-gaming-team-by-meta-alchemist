@@ -4,9 +4,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Pack sprites into atlases with your own tools, then check their silhouettes, hitboxes, palettes and download size on your target devices.
 
-An atlas (or sprite sheet) is one large image that holds many small ones. A hitbox (or hit shape) is the invisible shape the game uses to decide what touches what: an attack, the ground under a platformer character, a pickup, or the area a click or tap lands on. The template works for pixel art and for smooth high-resolution art. It does not ship a packer: your engine or packing tool makes the atlas, and this template checks the result. `texture-weight:1` measures the bytes each scene ships with (download size). It does not measure memory on the graphics card.
+An atlas (or sprite sheet) is one large image that holds many small ones. A hitbox (or hit shape) is the invisible shape the game uses to decide what touches what: an attack, the ground under a platformer character, a pickup, or the area a click or tap lands on. The template works for pixel art and for smooth high-resolution art. It does not ship a packer: your engine or packing tool makes the atlas, and this template checks the result. `texture-weight:1` measures the download bytes each scene ships with; the `atlas-limits` growth check beside the grade checks maximum atlas side length and decoded GPU memory per scene.
 
-Rubric: `gbf-17-sprite-hitbox-packer` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-17-sprite-hitbox-packer` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -26,7 +26,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the sprite-hitbox-packer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The art is <pixel art, smooth high-resolution art, or both>, packed with <engine or packing tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`).
+Run the sprite-hitbox-packer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The art is <pixel art, smooth high-resolution art, or both>, packed with <engine or packing tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`, `no-item-art`).
 ```
 
 **Example output.** From this folder (`templates/17-sprite-hitbox-packer`, or `starter/17-sprite-hitbox-packer` for the starter):
@@ -64,22 +64,25 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `icons:1` | Small icons readable at real scale | computed | `icons.devices`, `icons.minDisplayedPx`, `icons.bleedPixels` | icons.devices covers P.devices; icons.minDisplayedPx >= P.minIconPx; icons.bleedPixels == 0 |
-| `icons:2` | Atlas integrity across mips and filters | computed | `atlas.combosChecked`, `atlas.combosRequired`, `atlas.bleedFailures`, `receipts.atlasMatrix` | `atlas.combosChecked >= atlas.combosRequired`, `atlas.bleedFailures == 0`, approved receipt cases pass |
-| `install-icons:1` | Manifest and install icons resolve | computed | `install.resolvedAndDecoded`, `install.urls`, `install.liveBehindSeparated` | install.resolvedAndDecoded == install.urls (hard: level 1 on failure); install.liveBehindSeparated is true |
-| `install-icons:2` | Icon set completeness | computed | `iconSet.sizesPresent` | missing(iconSet.sizesPresent,P.requiredIconSizes) == 0 |
-| `reward-art:1` | Item art readable | computed | `itemArt.minDisplayedPx`, `itemArt.unreadable` | itemArt.minDisplayedPx >= P.minItemArtPx; itemArt.unreadable == 0 |
+| `icons:1` | Small icons readable at real scale | computed | `icons.devices`, `icons.minDisplayedPx`, `icons.bleedPixels` | icons.devices covers P.devices; icons.minDisplayedPx >= P.minIconPx; icons.bleedPixels == 0 (level 0 on bleed) |
+| `icons:2` | Atlas integrity across mips and filters | computed | `atlas.combosChecked`, `atlas.combosRequired`, `atlas.bleedFailures`, `receipts.atlasMatrix` | `atlas.combosChecked >= atlas.combosRequired`, `atlas.bleedFailures == 0` (level 0 on bleed), approved receipt cases pass |
+| `install-icons:1` | Manifest and install icons resolve | computed | `install.resolvedAndDecoded`, `install.urls`, `install.liveBehindSeparated` | install.resolvedAndDecoded == install.urls (level 0 on failure); install.liveBehindSeparated is true |
+| `install-icons:2` | Icon set completeness | computed | `iconSet.sizesPresent` | missing(iconSet.sizesPresent,P.requiredIconSizes) == 0 (level 0 on missing size) |
+| `reward-art:1` | Item art readable | judged | `pack.judgements["reward-art:1"]` (capture evidence) | named judge scores level 3 or 4 from real device captures in `pack.artifacts` |
 | `reward-art:2` | Tier colours consistent and distinct | computed | `tierPalette.pairs`, `receipts.tierSeparation` | `deltaEMax(tierPalette.pairs) <= P.maxTierPaletteDeltaE`, approved receipt cases pass |
-| `texture-weight:1` | Asset bytes per scene | computed | `weight.bytesPerScene` | max(weight.bytesPerScene) <= P.maxTextureBytesPerScene |
-| `texture-weight:2` | Every referenced asset decodes | computed | `decode.completeBuild`, `decode.decoded`, `decode.referenced` | decode.completeBuild is true (hard: level 1 on failure); decode.decoded == decode.referenced (hard: level 1 on failure) |
-| `hit-shape:1` | Hit shapes traced to the gameplay code that uses them | computed | `hitShape.tracedCaller`, `hitShape.diagnosticsOnly`, `receipts.frameColliders` | `hitShape.tracedCaller == "gameplay-path"`, `hitShape.diagnosticsOnly` is false, approved receipt cases pass |
-| `hit-shape:2` | Height or depth layer repro | computed | `heightLayer.reproCases`, `heightLayer.resolvedByDeclaredModel` | heightLayer.reproCases >= 1; heightLayer.resolvedByDeclaredModel == heightLayer.reproCases |
+| `texture-weight:1` | Asset bytes per scene | computed | `weight.bytesPerScene` | max(weight.bytesPerScene) <= P.maxTextureBytesPerScene (level 0 over budget) |
+| `texture-weight:2` | Every referenced asset decodes | computed | `decode.completeBuild`, `decode.decoded`, `decode.referenced` | decode.completeBuild is true (level 1 on partial build); decode.decoded == decode.referenced (level 0 on decode failure) |
+| `hit-shape:1` | Hit shapes traced to the gameplay code that uses them | computed | `hitShape.diagnosticsOnly`, `receipts.frameColliders` | `hitShape.diagnosticsOnly` is false (level 0 if diagnostics only), approved receipt cases pass |
+| `hit-shape:2` | Height or depth layer repro | computed | `heightLayer.reproCases`, `heightLayer.resolvedByDeclaredModel` | heightLayer.reproCases >= P.minHeightReproCases; heightLayer.resolvedByDeclaredModel == heightLayer.reproCases (level 0 on failed repro) |
+
+In `install-icons:1`, `install.liveBehindSeparated` means that when a deployed build lags behind source and lacks a newly added icon, the check reports the build lag separately instead of filing it as a broken source asset.
 
 ## Growth checks (reported beside the grade, not scored)
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
 | `atlas-packing` | atlas-packing | `packing.occupancy`, `packing.paddingPx` | packing.occupancy >= P.minPackingOccupancy; packing.paddingPx >= P.minPaddingPx |
+| `atlas-limits` | atlas-limits | `atlasDims.maxSidePx`, `atlasDims.decodedBytesPerScene` | atlasDims.maxSidePx <= P.maxAtlasSidePx; atlasDims.decodedBytesPerScene <= P.maxDecodedBytesPerScene |
 
 ## Adapt to your game
 
@@ -95,30 +98,31 @@ Use the atlas and palette skills for sprites, icons or interface art in a 2D or 
 | Fighting or action game | either | hurt, push and hit boxes per frame | none |
 | 3D game with 2D interface | smooth icons, `linear` | none: `no-hit-shapes` profile | item rarity frames; store icons |
 
-- For gameplay hit shapes, trace the outcome to the game logic that really decides it (local or on a server) and record that function. The engine expects `hitShape.tracedCaller` to be the fixed value `"gameplay-path"`; it means "traced to the real gameplay code", even when that code handles collision, pickups or clicks rather than damage.
+- For gameplay hit shapes, trace the outcome to the game logic that really decides it (local or on a server) and name that function in the trace artifact, keeping `hitShape.diagnosticsOnly` false and filling `receipts.frameColliders` from the real gameplay path.
 - `hit-shape:2` (Height or depth layer repro) applies only if the game has a height or depth layer, for example jumping over a hazard in a top-down game or stacked clickable objects. Otherwise select the `no-height-layer` profile.
 - List required install icon sizes for the platforms you ship to. A game with no install icons selects the `no-install-icons` profile.
-- "Reward" and "tierPalette" lines cover any item, collectible or medal art told apart by colour tiers. A game without colour tiers selects the `no-item-tiers` profile.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- "Reward" and "tierPalette" lines cover any item, collectible or medal art told apart by colour tiers. A game without colour tiers selects `no-item-tiers`; a game with no item or collectible art at all selects `no-item-art`.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, `judgements.json` for `reward-art:1`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply
 
-Four approved profiles in `RUBRIC.json` mark lines not applicable. The owner approves them before scoring and sets them in the game profile, for example `"rubricProfile": ["no-item-tiers", "no-install-icons"]` in `pack.profile`:
+Five approved profiles in `RUBRIC.json` mark lines not applicable. The owner approves them before scoring and sets them in the game profile, for example `"rubricProfile": ["no-item-tiers", "no-install-icons"]` in `pack.profile`:
 
 | Profile | Use when | Lines that read N/A | Lines that take the points | Groups you can leave out |
 |---|---|---|---|---|
 | `no-height-layer` | No height or depth layer for overlapping objects | `hit-shape:2` | `hit-shape:1` takes the pillar's 20 | `heightLayer` |
 | `no-item-tiers` | Items have no colour tiers or rarity levels | `reward-art:2` | `reward-art:1` takes the pillar's 20 | `tierPalette` |
+| `no-item-art` | No item, collectible or reward art at all | `reward-art:1`, `reward-art:2` | the other eight lines, 12.5 each | `tierPalette`, `judgements["reward-art:1"]` |
 | `no-install-icons` | No installable web or app icons from this atlas | `install-icons:1`, `install-icons:2` | the other eight lines, 12.5 each | `install`, `iconSet` |
 | `no-hit-shapes` | Sprites carry no gameplay hit, collision or click shapes | `hit-shape:1`, `hit-shape:2` | the other eight lines, 12.5 each | `hitShape`, `heightLayer` |
 
-An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name the profiles next to the grade. A line with no profile stays U when your game lacks the feature, for example `reward-art:1` in a game with no item or collectible art at all: 0 points, never a defect, and the verdict stays CONDITIONAL.
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name the profiles next to the grade.
 
 ## Decisions only you make
 
-- What is your texture budget per scene, and which install icon sizes do your platforms require?
-- Which rubric profiles apply (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`), approved before scoring and set as `rubricProfile` in the game profile.
+- What is your texture budget per scene (download bytes, maximum atlas side length and decoded GPU memory), and which install icon sizes do your platforms require?
+- Which rubric profiles apply (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`, `no-item-art`), approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Blockers
 

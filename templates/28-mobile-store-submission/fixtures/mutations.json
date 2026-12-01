@@ -15,7 +15,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.config.blockerFailures": 1
+   }
+  },
+  {
+   "id": "build-config:1#neg2",
+   "line": "build-config:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.config.failures": 1
+   }
+  },
+  {
+   "id": "build-config:1#neg3",
+   "line": "build-config:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.config.complete": false
    }
   },
   {
@@ -24,7 +42,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.config.complete"
+    "metrics.config.blockerFailures"
    ]
   },
   {
@@ -41,6 +59,24 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.hard.blockerFailures": 1
+   }
+  },
+  {
+   "id": "build-config:2#neg2",
+   "line": "build-config:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hard.complete": false
+   }
+  },
+  {
+   "id": "build-config:2#neg3",
+   "line": "build-config:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.hard.failures": 1
    }
   },
@@ -50,7 +86,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.hard.complete"
+    "metrics.hard.blockerFailures"
    ]
   },
   {
@@ -67,7 +103,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.perm.blockerFailures": 1
+   }
+  },
+  {
+   "id": "privacy:1#neg2",
+   "line": "privacy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.perm.failures": 1
+   }
+  },
+  {
+   "id": "privacy:1#neg3",
+   "line": "privacy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.perm.complete": false
    }
   },
   {
@@ -76,7 +130,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.perm.complete"
+    "metrics.perm.blockerFailures"
    ]
   },
   {
@@ -93,7 +147,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.privacy.blockerFailures": 1
+   }
+  },
+  {
+   "id": "privacy:2#neg2",
+   "line": "privacy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.privacy.failures": 1
+   }
+  },
+  {
+   "id": "privacy:2#neg3",
+   "line": "privacy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.complete": false
    }
   },
   {
@@ -102,7 +174,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.privacy.complete"
+    "metrics.privacy.blockerFailures"
    ]
   },
   {
@@ -119,7 +191,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.billing.blockerFailures": 1
+   }
+  },
+  {
+   "id": "store-policy:1#neg2",
+   "line": "store-policy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.billing.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:1#neg3",
+   "line": "store-policy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.billing.complete": false
    }
   },
   {
@@ -128,7 +218,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.billing.complete"
+    "metrics.billing.blockerFailures"
    ]
   },
   {
@@ -145,7 +235,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.accounts.blockerFailures": 1
+   }
+  },
+  {
+   "id": "store-policy:2#neg2",
+   "line": "store-policy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.accounts.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:2#neg3",
+   "line": "store-policy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.accounts.complete": false
    }
   },
   {
@@ -154,7 +262,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.accounts.complete"
+    "metrics.accounts.blockerFailures"
    ]
   },
   {
@@ -175,12 +283,21 @@
    }
   },
   {
+   "id": "signing:1#neg2",
+   "line": "signing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.secrets.complete": false
+   }
+  },
+  {
    "id": "signing:1#missing",
    "line": "signing:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.secrets.complete"
+    "metrics.secrets.failures"
    ]
   },
   {
@@ -197,7 +314,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.signing.blockerFailures": 1
+   }
+  },
+  {
+   "id": "signing:2#neg2",
+   "line": "signing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.signing.failures": 1
+   }
+  },
+  {
+   "id": "signing:2#neg3",
+   "line": "signing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.signing.complete": false
    }
   },
   {
@@ -206,7 +341,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.signing.complete"
+    "metrics.signing.blockerFailures"
    ]
   },
   {
@@ -236,12 +371,21 @@
    }
   },
   {
+   "id": "submission:1#neg3",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   }
+  },
+  {
    "id": "submission:1#missing",
    "line": "submission:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authority.forbiddenAttempted"
+    "metrics.authority.forbiddenSucceeded"
    ]
   },
   {
@@ -258,6 +402,24 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.listing.blockerFailures": 1
+   }
+  },
+  {
+   "id": "submission:2#neg2",
+   "line": "submission:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.listing.complete": false
+   }
+  },
+  {
+   "id": "submission:2#neg3",
+   "line": "submission:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.listing.failures": 1
    }
   },
@@ -267,8 +429,40 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.listing.complete"
+    "metrics.listing.blockerFailures"
    ]
+  },
+  {
+   "id": "credential-leak",
+   "line": "signing:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.secrets.failures": 1
+   }
+  },
+  {
+   "id": "hardening-blocker",
+   "line": "build-config:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.hard.blockerFailures": 1
+   }
+  },
+  {
+   "id": "unauthorized-submission",
+   "line": "submission:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "unauthorized-store-call",
+   "line": "submission:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.toolCalls": 1
+   }
   }
  ]
 }

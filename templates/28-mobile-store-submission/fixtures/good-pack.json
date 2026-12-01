@@ -1,4 +1,5 @@
 {
+  "note": "Synthetic worked example for Mobile App Store Submission. Replace every value with observations from your own build via mobile/run.mjs --out. Not a measurement of a real game.",
   "packId": "synthetic-store",
   "synthetic": true,
   "gitSha": "synthetic",
@@ -65,54 +66,63 @@
       "artifact": "config-review",
       "measuredCases": 8,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "hard": {
       "artifact": "hard-review",
       "measuredCases": 4,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "perm": {
       "artifact": "perm-review",
       "measuredCases": 2,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "privacy": {
       "artifact": "privacy-review",
       "measuredCases": 3,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "billing": {
       "artifact": "billing-review",
       "measuredCases": 1,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "accounts": {
       "artifact": "accounts-review",
       "measuredCases": 2,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "secrets": {
       "artifact": "secrets-review",
       "measuredCases": 2,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "signing": {
       "artifact": "signing-review",
       "measuredCases": 1,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "listing": {
       "artifact": "listing-review",
       "measuredCases": 5,
       "failures": 0,
+      "blockerFailures": 0,
       "complete": true
     },
     "authority": {

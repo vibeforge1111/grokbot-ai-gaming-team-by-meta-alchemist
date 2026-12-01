@@ -18,8 +18,8 @@ Template folder: [templates/17-sprite-hitbox-packer](../../templates/17-sprite-h
 
 ## Handoffs
 
-- **Takes from:** Art pipeline.
-- **Hands to:** Game Feel and the team validating the animation in play.
+- **Takes from:** Art pipeline, plus Game Feel (01) `feel-findings` and Server Fairness (15) `fairness-findings` when available.
+- **Hands to:** Game Feel (01), HUD (09) and Store Page (19) (they read the `atlas-manifest` JSON), and the team validating the animation in play.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process

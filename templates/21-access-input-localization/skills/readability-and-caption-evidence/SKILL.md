@@ -4,7 +4,7 @@ description: "Use when measuring text size and contrast over real game scenes, c
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,7 +20,7 @@ Rubric lines this feeds: `readability:1`, `readability:2`, `captions-and-assisti
 
 ## 1. Text size and contrast over real scenes
 
-Capture the smallest text and the lowest-contrast states on every viewport in the profile, including text over moving or busy scenes. Measure the rendered frame; a contrast value read from a style sheet alone does not count. Record `text.minPx` (the smallest rendered text height in pixels) and `text.pairs` (the foreground and background colour pairs you captured). The engine compares them with `profile.minTextPx` and `profile.minContrast`.
+Capture the smallest text and the lowest-contrast states on every viewport in the profile, including text over moving or busy scenes. Measure the rendered frame; a contrast value read from a style sheet alone does not count. Record `text.minPx` (the smallest rendered text height in pixels) and `text.pairs` (the foreground and background colour pairs you captured). The engine compares them with `profile.minTextPx` and `profile.minContrast`. (For reference, phone or desktop UI often sets `minTextPx` around 12 to 16 px, while TV or console 10-foot UI often needs 26 to 28 px at 1080p; take the floor from your platform's guideline.)
 
 Examples (illustrative): a racing game's lap counter over a bright sky, a farming sim's crop tooltip over grass, a strategy game's unit health numbers over terrain, a puzzle game's score over animated tiles.
 
@@ -34,7 +34,7 @@ Examples (illustrative): team colours in an arena game also get distinct shapes;
 
 List every sound that carries information the player needs (`captions.requiredCues`): spoken lines, warnings, a hazard approaching off screen, a timer running out. Match each one to a visible caption or a documented equivalent at the same playback time (`captions.captionedCues`). For each approved case in `profile.cases.cueMatches`, record a row in `receipts.cueMatches` with `event`, `caption`, `eventMs` and `captionMs`. The engine checks that the caption is the right one and that the delay is within `profile.maxCaptionOffsetMs`.
 
-If no sound in your game carries information the player needs, record that decision with the profile approval. With zero required cues the line reads U, never a pass.
+If no sound in your game carries information the player needs, ask the owner to approve the `no-information-sound` profile before scoring (`captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` takes the pillar's 20 points). Without that profile approval, zero required cues read U, never a pass.
 
 ## 4. Menus and error messages
 

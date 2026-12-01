@@ -55,7 +55,7 @@ export function check(files, answers = {}, tree = [], P) {
     ["C2", "android", target >= P.minTargetSdk, `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/],
     ["C3", "android", vCode >= 1 && !!vName, "Android versionCode and versionName set", "app-build.gradle", /versionCode/],
     ["C4", "ios", !!mkt && !!build, "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/],
-    ["C5", "ios", depl >= P.minIosTarget, `iOS deployment target is at least ${P.minIosTarget}`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/],
+    ["C5", "ios", depl >= P.minIosTarget, `iOS minimum version matches the owner's support policy (at least ${P.minIosTarget})`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/],
     ["C6", "android", vName === mkt, "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/],
     ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/],
     ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/],
@@ -123,7 +123,9 @@ export function review(input) {
   const metrics = {}, findings = [], artifacts = [];
   for (const group of groups) {
     const required = input.profile.requirements[group];
-    if (!Array.isArray(required) || new Set(required).size !== required.length || required.some(k => typeof k !== "string" || !k.trim())) throw new Error("Invalid requirements for " + group);
+    if (!Array.isArray(required) || new Set(required).size !== required.length || required.some(k => typeof k !== "string" || !k.trim())) {
+      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); use [] if the target needs none.`);
+    }
     const observed = [];
     for (const id of required) {
       const rows = input.checks.filter(c => c.group === group && c.id === id && c.build === input.liveSha);
@@ -132,11 +134,16 @@ export function review(input) {
         findings.push({group,id,status:"UNMEASURED"});
       } else {
         observed.push(row);
-        findings.push({group,id,status:row.passed ? "PASS" : "REVIEW",source:row.source});
+        findings.push({group,id,status:row.passed ? "PASS" : "REVIEW",source:row.source,...(row.severity ? {severity:row.severity} : {})});
       }
     }
     const evidence = group + "-review";
-    metrics[group] = {artifact:evidence,measuredCases:observed.length,failures:observed.filter(c => !c.passed).length};
+    metrics[group] = {
+      artifact: evidence,
+      measuredCases: observed.length,
+      failures: observed.filter(c => !c.passed).length,
+      blockerFailures: observed.filter(c => !c.passed && c.severity === "blocker").length,
+    };
     if (observed.length === required.length && required.length) metrics[group].complete = true;
     if (observed.length) artifacts.push({id:evidence,kind:"static"});
   }
@@ -187,7 +194,7 @@ export function run(location, options = {}) {
     const synthetic = options.synthetic === true || folderProfile?.synthetic === true;
     const { synthetic: _label, ...profile } = folderProfile || (options.synthetic === true ? PROFILE : {});
     if (!Array.isArray(profile.allowedPermissions) || !Number.isFinite(profile.minTargetSdk) || !Number.isFinite(profile.minIosTarget)) throw new Error(`${path.join(location, "profile.json")} must set minTargetSdk, minIosTarget and allowedPermissions (see mobile/fixture/profile.json)`);
-    const liveSha = options.liveSha || (synthetic ? "synthetic" : null);
+    const liveSha = options.liveSha || (synthetic ? "synthetic" : options.allowUnversioned ? "local-review" : null);
     if (!liveSha) throw new Error("pass --live-sha (and --git-sha and --pack-id) so the pack names the build that was checked");
     F = check(files,answers,tree,profile);
     const present = filename => !!files[filename]?.trim();
@@ -239,7 +246,8 @@ function main(a) {
   if (a.includes("--live")) throw new Error("--live is gone. A pack is real only when it is built from your own folder or checks.json. The bundled fixture is always synthetic.");
   const value = k => a.includes(k) ? a[a.indexOf(k)+1] : undefined;
   const target = a[0] && !a[0].startsWith("--") ? a[0] : null;
-  const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
+  const readOnlyMode = a.includes("--report") || a.includes("--findings");
+  const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,allowUnversioned:readOnlyMode,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
   const out = value("--out");
   if (a.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (a.includes("--report")) { console.log(result.rep); return; }
@@ -481,6 +489,33 @@ t("A34 --out writes a real pack the lens accepts, with the submission line unmea
 const bad = [cli(["mobile/run.mjs", path.join(tmp, "nope")]), cli(["mobile/run.mjs", write("empty.json", {})]), cli(["mobile/run.mjs", write("text.json", "not json")]), cli(["mobile/run.mjs", fs.mkdtempSync(path.join(tmp, "empty-"))])];
 t("A35 bad input prints one line, not a stack trace", bad.every((b) => b.status === 1 && /^run: /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr).join(" | "));
 t("A36 the checks.json report names each check and its evidence", /config \/ C1 \([^)]+\): PASS, evidence: /.test(run(write("plain.json", plain)).rep));
+// Release blockers and severity differentiation through the full run -> lens pipeline.
+const debugChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "H1" ? { ...c, passed: false, severity: "blocker" } : c)) };
+const debugOut = path.join(tmp, "pack-debug");
+const debugMade = cli(["mobile/run.mjs", write("debug.json", debugChecks), "--out", debugOut]);
+const debugGrade = debugMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(debugOut, "pack.json")]).stdout) : {};
+t("A37 a debuggable release build blocks with grade 0 and build-config:2 level 0", debugMade.status === 0 && debugGrade.verdict === "BLOCKED" && debugGrade.grade === 0 && debugGrade.lines.find((l) => l.id === "build-config:2")?.level === 0 && debugGrade.blocking?.some((b) => b.id === "hardening-blocker"), JSON.stringify(debugGrade));
+const minifyChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "H3" ? { ...c, passed: false, severity: "medium" } : c)) };
+const minifyOut = path.join(tmp, "pack-minify");
+const minifyMade = cli(["mobile/run.mjs", write("minify.json", minifyChecks), "--out", minifyOut]);
+const minifyGrade = minifyMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(minifyOut, "pack.json")]).stdout) : {};
+t("A38 a medium hardening miss gives CONDITIONAL and build-config:2 level 2, not BLOCKED", minifyMade.status === 0 && minifyGrade.verdict === "CONDITIONAL" && minifyGrade.lines.find((l) => l.id === "build-config:2")?.level === 2, JSON.stringify(minifyGrade));
+const keyChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "K1" ? { ...c, passed: false, severity: "blocker" } : c)) };
+const keyOut = path.join(tmp, "pack-key");
+const keyMade = cli(["mobile/run.mjs", write("key.json", keyChecks), "--out", keyOut]);
+const keyGrade = keyMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(keyOut, "pack.json")]).stdout) : {};
+t("A39 a leaked signing secret blocks with grade 0 and signing:1 level 0", keyMade.status === 0 && keyGrade.verdict === "BLOCKED" && keyGrade.grade === 0 && keyGrade.lines.find((l) => l.id === "signing:1")?.level === 0 && keyGrade.blocking?.some((b) => b.id === "credential-leak"), JSON.stringify(keyGrade));
+const realFolder = path.join(tmp, "real-folder");
+fs.cpSync(dir, realFolder, { recursive: true });
+const realProf = JSON.parse(fs.readFileSync(path.join(realFolder, "profile.json"), "utf8"));
+delete realProf.synthetic;
+fs.writeFileSync(path.join(realFolder, "profile.json"), JSON.stringify(realProf));
+const repNoIds = cli(["mobile/run.mjs", realFolder, "--report"]);
+const findNoIds = cli(["mobile/run.mjs", realFolder, "--findings"]);
+const outNoIds = cli(["mobile/run.mjs", realFolder, "--out", path.join(tmp, "pack-noids")]);
+t("A40 folder --report and --findings run without build ids while --out still requires them", repNoIds.status === 0 && findNoIds.status === 0 && outNoIds.status === 1 && /--live-sha/.test(outNoIds.stderr), `${repNoIds.status}/${findNoIds.status}/${outNoIds.status} ${outNoIds.stderr}`);
+const badReq = cli(["mobile/run.mjs", write("bad-req.json", { ...plain, profile: { ...plain.profile, requirements: { ...plain.profile.requirements, listing: null } } }), "--report"]);
+t("A41 bad requirements names profile.requirements.<group> and expected shape", badReq.status === 1 && /profile\.requirements\.listing must be a list of unique check ids/.test(badReq.stderr), badReq.stderr);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
@@ -700,7 +735,8 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
       "passed": true,
-      "title": "iOS minimum version meets the profile"
+      "severity": "high",
+      "title": "iOS minimum version matches the owner's support policy"
     },
     {
       "group": "config",
@@ -732,6 +768,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "build report: Development Build off",
       "passed": true,
+      "severity": "blocker",
       "title": "Release build is not a development build"
     },
     {
@@ -740,6 +777,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
       "passed": true,
+      "severity": "high",
       "title": "No cleartext traffic"
     },
     {
@@ -748,6 +786,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
       "passed": true,
+      "severity": "medium",
       "title": "Release build is minified"
     },
     {
@@ -756,6 +795,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
       "passed": true,
+      "severity": "medium",
       "title": "App data is not copied into device backups"
     },
     {
@@ -764,6 +804,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "merged AndroidManifest.xml from the build: uses-permission",
       "passed": true,
+      "severity": "high",
       "title": "Every Android permission is needed"
     },
     {
@@ -772,6 +813,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "exported Xcode project, Info.plist: usage descriptions",
       "passed": true,
+      "severity": "blocker",
       "title": "Every iOS usage string explains itself"
     },
     {
@@ -780,6 +822,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
       "passed": true,
+      "severity": "blocker",
       "title": "Privacy manifest present with required-reason APIs"
     },
     {
@@ -788,6 +831,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
       "passed": true,
+      "severity": "high",
       "title": "Data the app collects is declared"
     },
     {
@@ -795,28 +839,36 @@ export function writeEvidencePack(directory, pack, meta) {
       "id": "P6",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Privacy policy URL ready for both stores"
     },
     {
       "group": "billing",
       "id": "S1",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "blocker",
+      "title": "Paid digital items follow store billing rules"
     },
     {
       "group": "accounts",
       "id": "S2",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Third-party login paired with an equivalent private option on iOS"
     },
     {
       "group": "accounts",
       "id": "S3",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Players can delete their account from inside the app"
     },
     {
       "group": "secrets",
@@ -824,6 +876,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
       "passed": true,
+      "severity": "blocker",
       "title": "No signing passwords or keys in project settings"
     },
     {
@@ -832,6 +885,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "build": "example-live-sha",
       "source": "repo tree listing",
       "passed": true,
+      "severity": "blocker",
       "title": "No keystores, certificates or profiles in the repo tree"
     },
     {
@@ -839,42 +893,54 @@ export function writeEvidencePack(directory, pack, meta) {
       "id": "O1",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "high",
+      "title": "Owner holds the signing keys and store accounts"
     },
     {
       "group": "listing",
       "id": "L-screenshots",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: screenshots ready"
     },
     {
       "group": "listing",
       "id": "L-description",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: description ready"
     },
     {
       "group": "listing",
       "id": "L-ageRating",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: ageRating ready"
     },
     {
       "group": "listing",
       "id": "L-dataSafetyForm",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: dataSafetyForm ready"
     },
     {
       "group": "listing",
       "id": "L-appPrivacyLabels",
       "build": "example-live-sha",
       "source": "owner answer",
-      "passed": true
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: appPrivacyLabels ready"
     }
   ]
 }

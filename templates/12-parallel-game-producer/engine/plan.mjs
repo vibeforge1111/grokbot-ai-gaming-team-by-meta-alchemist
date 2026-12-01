@@ -113,8 +113,9 @@ function streamEvidence(tasks, needs, runs, project) {
     locks.push({caseId: task.id, conflictFree});
     const loadKey = JSON.stringify([task.role, wave]);
     const load = capacity.get(loadKey) || {caseId: loadKey, role: task.role, hours: 0};
-    load.hours = Number.isFinite(load.hours) && Number.isFinite(task.hours) && task.hours >= 0 && wave !== null
-      ? load.hours + task.hours : undefined;
+    const hours = Number.isFinite(run?.hoursSpent) && run.hoursSpent >= 0 ? run.hoursSpent : task.hours;
+    load.hours = Number.isFinite(load.hours) && Number.isFinite(hours) && hours >= 0 && wave !== null
+      ? load.hours + hours : undefined;
     capacity.set(loadKey, load);
   }
   return {capacity: [...capacity.values()], dependency, locks};

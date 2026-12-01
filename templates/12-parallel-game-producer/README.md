@@ -8,7 +8,7 @@ The short name is Producer (12). It works for any team and any game: a solo deve
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-12-parallel-game-producer` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-12-parallel-game-producer` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Milestones with no pitch deck can select the approved `no-pitch` rubric profile.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -60,7 +60,7 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Wave:** a group of tasks that can run at the same time. A task joins a wave only when everything it needs has finished and it shares no locked resource with another task in that wave.
 - **Role:** an anonymous label for who does the work (`design`, `art`, `capture`, `producer`). Never a person's name.
 - **Lock:** an exclusive resource key, such as a level file, a rules sheet or a build machine, that only one task may change at a time. A role is not a lock. Two tasks for the same role may share a wave when their hours together fit that role's capacity (`profile.hoursByRole`). When they do not fit, the planner gives the second task a later wave.
-- **Run receipt:** the record that a task actually ran: its wave, its source, both build ids, whether it passed and, optionally, when it expires (`expiresAtTick`, compared with the snapshot's `reviewTick`; a tick is any counter the team agrees on, such as a day or sprint number).
+- **Run receipt:** the record that a task actually ran: its wave, its source, both build ids, whether it passed and, optionally, `hoursSpent` (actual hours spent, preferred over task estimate when recorded) and when it expires (`expiresAtTick`, compared with the snapshot's `reviewTick`; a tick is any counter the team agrees on, such as a day or sprint number).
 - **Ledger:** the ticket rows from your tracker export. Totals are always derived from the rows, never copied from a brief.
 - **Gate:** a check that must pass before the go or hold decision, for example another template's grade record or a playable build check.
 - **Fact and slide:** a fact is an owner-approved sentence with a source, marked `observed` or `proposal`. A slide claim must equal its fact word for word.
@@ -83,7 +83,7 @@ Copy the structure of [the synthetic project](fixtures/project.json) and replace
 | Line | Group (evidence) | Row fields | The planner derives it from | Meets the condition when |
 |---|---|---|---|---|
 | `milestone:1` Milestone work has acceptance evidence | `scope` (static) | `{caseId, testable}` | Each task's `role`, `accept` and `proof`, and its current run receipt | role, done condition and proof are written and the task's current run cites `proof` as its `source` |
-| `milestone:2` Role load fits wave capacity | `capacity` (config) | `{caseId, role, hours}` | Task `hours` summed per role and observed wave | `hours` is at most `profile.hoursByRole[role]` |
+| `milestone:2` Role load fits wave capacity | `capacity` (config) | `{caseId, role, hours}` | `run.hoursSpent` when present (or task `hours` otherwise), summed per role and observed wave | `hours` is at most `profile.hoursByRole[role]` |
 | `workstreams:1` Predecessor receipts precede handoff | `dependency` (trace) | `{caseId, ready}` | Each edge from a predecessor to its consumer, with both run receipts | the predecessor passed, has not expired and ran in an earlier wave. A miss is a release blocker. |
 | `workstreams:2` Parallel tasks respect exclusive locks | `locks` (trace) | `{caseId, conflictFree}` | Observed waves and each task's `role` and `locks` | no other task in the same wave shares a lock. A clash is a release blocker. |
 | `ledger:1` Backlog counts reconcile to ticket rows | `counts` (static) | `{caseId, derived, reported}` | Open ticket rows per severity, and `reportedCounts` from the brief | `derived` equals `reported` |
@@ -124,7 +124,7 @@ A solo developer can use roles such as `code` and `art` with their own weekly ho
 
 ## Worked example
 
-Synthetic management simulation: one shift is playable. A capture task comes first, a design model and a cue review run in parallel in the second wave, and the producer decision closes the third. The ledger has two open tickets and one verified closure. The proposed second shift appears in the scope and ask slides as a proposal. Grade 100, verdict PASS.
+Synthetic management simulation: one shift is playable. A capture task comes first, a design model and a cue review run in parallel in the second wave, and the producer decision closes the third. The ledger has two open tickets and two verified closures, and the risk sheet has two owned risks (`bands.minCases: 2`). The proposed second shift appears in the scope and ask slides as a proposal. Grade 100, verdict PASS.
 
 - [fixtures/project.json](fixtures/project.json): the standalone project.
 - [fixtures/good-pack.json](fixtures/good-pack.json): the pack the planner builds from it.
@@ -137,19 +137,21 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | Artifact | Direction | Needed | Other end | If it is missing |
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first |
-| `tracker-export` | consumes | optional | The owner's tracker | The planner counts only the tickets in the project file, and the reconciliation lines `ledger:1` and `ledger:2` stay U; ask for a read-only export |
-| `ticket-draft` | consumes | optional | Bug Desk (18); P0 drafts also from Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22) | Use the tracker export alone; ask the owner about known P0s |
+| `tracker-export` | consumes | optional | The owner's tracker | Reconcile only the ticket rows in the owner's project file, mark the source as the project file, and write "ASSUMPTION: no tracker-export available" in the report |
+| `ticket-draft` | consumes | optional | Bug Desk (18); P0 drafts also from Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22) | Use the project file and tracker export alone; ask the owner about known P0s |
 | `grade-record` | consumes | optional | Any other template, used as a required gate | That gate stays unmeasured and the decision holds |
+| `cohort-report` | consumes | optional | Retention (27), used as a retention gate or approved pitch proof fact | Skip retention gates unless listed in `profile.requiredGates` (where a missing receipt stays unmeasured) |
+| `store-submission-checklist` | consumes | optional | App Store (28), used as a store-readiness gate | Skip store gates unless listed in `profile.requiredGates` (where a missing receipt stays unmeasured) |
 | `work-plan` | produces | every run | The owner; Streamer and Patch Notes (20) | The owner plans from the tracker alone; patch notes are written without the release plan |
-| `pitch-draft` | produces | when asked for | The owner; after human review, Trailer Director (10) and Store Page and Presskit Director (19) | They draft their copy from their own approved facts |
+| `pitch-draft` | produces | when asked for | The owner; after human review, Trailer Director (10), Store Page and Presskit Director (19) and Studio Director (29) | They draft their copy from their own approved facts |
 | `grade-record` | produces | every run | The owner; kept for the next milestone | Nothing to compare at the next milestone; run the planner and engine again |
 
-The wave plan, ledger rollup and go or hold recommendation are saved as a local `work-plan`, and the slides as a local `pitch-draft`. Both are drafts for the owner. Only claims the owner approved after review should reach Trailer Director (10) or Store Page and Presskit Director (19).
+The wave plan, ledger rollup and go or hold recommendation are saved as a local `work-plan`, and the slides as a local `pitch-draft`. Both are drafts for the owner. Only claims the owner approved after review should reach Trailer Director (10), Store Page and Presskit Director (19) or Studio Director (29).
 
 ## Known limits
 
 - `release-decision:2` checks that each risk names a role, trigger, fallback and decision point; it does not judge whether the fallback is realistic. Review that by hand.
-- One observed case can earn level 4 on a line. Read lines backed by one or two tasks or tickets as thin evidence.
+- Set `profile.bands.minCases` (for example 2 or 3; the worked example sets 2) so lines with thin evidence read U instead of earning level 4 on a single row.
 - Needs your own project snapshot; the worked example is synthetic.
 
 ## Files

@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Rubric `gbf-19-store-presskit-director` 1.4.0 with `presskit-leak` release blocker on `presskit-and-obligations:1` (plus `blockOn` for archive metadata and content leak hits) and approved `no-store-icons` profile.
+- Profile-driven `requiredPresskit`, `requiredObligations` and `minPreviewDestinations` fields in `pack.profile`, replacing hard-coded lists and a true-by-construction `>= 1` check in `engine/lens.mjs`.
+- Negative fixture cases covering every condition in `engine/lens.mjs`.
+- `What this fills in the pack` and explicit `Stop:` condition in `presskit-zip-zero-leak-compiler`.
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with per-line anchors matching engine tiers, and shortened the `migration` note in `RUBRIC.json`.
+- Clarified WCAG contrast rules in `store-art-format-auditor` and `store-presskit-getting-started` (4.5:1 small text, 3:1 large title text, logos exempt and checked at smallest tile size), updating the worked example to 3:1 for large title text.
+
+### Fixed
+
+- Renamed synthetic fixture artifact paths in `fixtures/good-pack.json` so every destination format and decoded screenshot has its own matching filename instead of reused generic names.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

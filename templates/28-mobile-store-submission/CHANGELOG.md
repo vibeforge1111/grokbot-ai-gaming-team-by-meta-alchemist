@@ -6,6 +6,28 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+### Added
+
+- Rubric `gbf-28-mobile-store-submission` 1.2.0 with release blockers for leaked signing credentials (`signing:1`), blocker-severity release hardening failures such as a debuggable release build (`build-config:2`), and unauthorized build, sign, upload or store API actions (`submission:1`).
+- `blockerFailures` count per check group in `mobile/review.mjs`, differentiating blocker failures (level 0) from non-blocker failures (level 1 or 2).
+- Approved not-applicable rubric profiles `no-accounts` and `free-no-purchases` in `RUBRIC.json`.
+- Negative fixture cases for every condition in `engine/lens.mjs` (including `complete: false` and `forbiddenAttempted`), plus safety tests for release blockers, read-only folder reports, and requirements validation errors.
+- Handoffs in `template.json` and `HOW-TO-USE.md`, and team artifact reading in `store-submission-owner-answers` for `store-asset-manifest`, `access-report`, `trust-records` and `entitlement-ledger`.
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with per-line anchors matching the engine tiers, and added an evidence populations policy heading to `RUBRIC.md`.
+- Relabelled C5 as the owner's minimum iOS support policy and added the App Store Xcode and iOS SDK requirement to the getting-started blockers list.
+- Added titles and severities across `fixtures/plain-checks.json` and a synthetic note to `fixtures/good-pack.json`.
+
+### Fixed
+
+- Folder `--report` and `--findings` commands now run without build id flags while `--out` still requires `--pack-id`, `--git-sha` and `--live-sha`.
+- Improved the error message for malformed `profile.requirements.<group>` in `mobile/review.mjs`.
+- Removed leftover "preview engine" wording from memory and routine prompts.
+
 ## [1.1.0] - 2026-12-01
 
 ### Changed

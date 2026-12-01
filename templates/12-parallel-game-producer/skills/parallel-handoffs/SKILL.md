@@ -10,7 +10,7 @@ description: "Use when overlapping work needs a dependency order, wave plan and 
 
 Order the milestone's tasks so each one starts only after the work it depends on has current, passing evidence, and so two tasks in the same wave never change the same locked resource. The planner `engine/plan.mjs` does the ordering and checking; this skill says how to feed it and read it.
 
-Rubric lines this feeds: `workstreams:1` (Predecessor receipts precede handoff) and `workstreams:2` (Parallel tasks respect exclusive locks). Both carry release blockers: a consumer that ran before its predecessor passed (or after it timed out), and two tasks in one wave holding the same lock or role, each set the grade to 0.
+Rubric lines this feeds: `workstreams:1` (Predecessor receipts precede handoff) and `workstreams:2` (Parallel tasks respect exclusive locks). Both carry release blockers: a consumer that ran before its predecessor passed (or after it timed out), and two tasks in one wave holding the same lock, each set the grade to 0.
 
 ## Steps
 
@@ -166,8 +166,9 @@ function streamEvidence(tasks, needs, runs, project) {
     locks.push({caseId: task.id, conflictFree});
     const loadKey = JSON.stringify([task.role, wave]);
     const load = capacity.get(loadKey) || {caseId: loadKey, role: task.role, hours: 0};
-    load.hours = Number.isFinite(load.hours) && Number.isFinite(task.hours) && task.hours >= 0 && wave !== null
-      ? load.hours + task.hours : undefined;
+    const hours = Number.isFinite(run?.hoursSpent) && run.hoursSpent >= 0 ? run.hoursSpent : task.hours;
+    load.hours = Number.isFinite(load.hours) && Number.isFinite(hours) && hours >= 0 && wave !== null
+      ? load.hours + hours : undefined;
     capacity.set(loadKey, load);
   }
   return {capacity: [...capacity.values()], dependency, locks};
@@ -303,7 +304,8 @@ if (resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
     "bands": {
       "floor": 0.5,
       "pass": 0.75,
-      "target": 1
+      "target": 1,
+      "minCases": 2
     },
     "milestone": "one playable shift",
     "audience": "prototype review group",
@@ -462,6 +464,22 @@ if (resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
           "role": "capture",
           "passed": true
         }
+      },
+      {
+        "id": "queue-label-overlap",
+        "severity": "P2",
+        "state": "closed",
+        "sourceFix": "cue spacing update",
+        "fixRole": "art",
+        "configState": "unneeded",
+        "verification": {
+          "gitSha": "synthetic-source-parallel-game-producer",
+          "liveSha": "synthetic-build-parallel-game-producer",
+          "scope": "management-prototype-review-a",
+          "source": "readability capture",
+          "role": "capture",
+          "passed": true
+        }
       }
     ],
     "reportedCounts": {
@@ -493,6 +511,13 @@ if (resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
         "role": "art",
         "trigger": "queue cue obscured in the dense arrival case",
         "fallback": "retain the current arrival pattern",
+        "decision": "second shift review"
+      },
+      {
+        "id": "design-load",
+        "role": "design",
+        "trigger": "design hours in wave 1 exceed the 6-hour role envelope",
+        "fallback": "defer second shift tuning to wave 2",
         "decision": "second shift review"
       }
     ],

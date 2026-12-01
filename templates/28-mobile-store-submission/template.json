@@ -4,7 +4,7 @@
   "slug": "28-mobile-store-submission",
   "name": "Mobile App Store Submission",
   "shortName": "App Store",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Review target-specific evidence and draft a store readiness checklist for a human release owner.",
   "stage": "Distribution preparation",
@@ -31,8 +31,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.1.0",
-    "hash": "sha256:ea8dc4fab3118c56fd6c7c069d66468d4de873b0eaeaa8de3838bda0a0a637bc"
+    "version": "1.2.0",
+    "hash": "sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f"
   },
   "engine": {
     "cmd": [
@@ -40,6 +40,10 @@
       "engine/lens.mjs"
     ],
     "goodPack": "fixtures/good-pack.json"
+  },
+  "handoffs": {
+    "takesFrom": "Store Page (19) for listing assets, Access (21) for accessibility notes, Live Service (22) for privacy and account records, Ledger (24) for billing and refund records.",
+    "handsTo": "Producer (12) for the go or hold call; Bug Desk (18) for ticket drafts on gaps. The human submits the build."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -87,22 +91,26 @@
     {
       "artifact": "store-asset-manifest",
       "required": false,
-      "schema": "spec/artifacts/store-asset-manifest.schema.json"
+      "schema": "spec/artifacts/store-asset-manifest.schema.json",
+      "whenMissing": "Continue without it: ask the owner directly for listing status (screenshots, description, age rating) and start the report with \"ASSUMPTION: no store-asset-manifest available\"."
     },
     {
       "artifact": "access-report",
       "required": false,
-      "schema": "spec/artifacts/access-report.schema.json"
+      "schema": "spec/artifacts/access-report.schema.json",
+      "whenMissing": "Continue without it: note \"ASSUMPTION: no access-report available\" and check store listing accessibility disclosures with the owner."
     },
     {
       "artifact": "trust-records",
       "required": false,
-      "schema": "spec/artifacts/trust-records.schema.json"
+      "schema": "spec/artifacts/trust-records.schema.json",
+      "whenMissing": "Continue without it: ask the owner directly for privacyPolicyUrl, data-collection declarations and account-deletion evidence, and note \"ASSUMPTION: no trust-records available\"."
     },
     {
       "artifact": "entitlement-ledger",
       "required": false,
-      "schema": "spec/artifacts/entitlement-ledger.schema.json"
+      "schema": "spec/artifacts/entitlement-ledger.schema.json",
+      "whenMissing": "Continue without it: verify billing compliance directly with the owner and note \"ASSUMPTION: no entitlement-ledger available\"."
     }
   ],
   "memory": {

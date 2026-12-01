@@ -20,8 +20,8 @@ Template folder: [templates/12-parallel-game-producer](../../templates/12-parall
 
 ## Handoffs
 
-- **Takes from:** A read-only tracker export (`tracker-export`) and ticket drafts from Bug Desk (18); grade records (`grade-record`) from any other template, used as gates; P0 ticket drafts from Bug Desk (18), Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22); the owner's approved pitch facts.
-- **Hands to:** The owner: the work plan (`work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Store Page and Presskit Director (19) and Trailer Director (10). Its own grade record.
+- **Takes from:** A read-only tracker export (`tracker-export`) and ticket drafts from Bug Desk (18); grade records (`grade-record`) from any other template, used as gates; P0 ticket drafts from Bug Desk (18), Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22); retention reports (`cohort-report`) from Retention (27) and store checklists (`store-submission-checklist`) from App Store (28); the owner's approved pitch facts.
+- **Hands to:** The owner: the work plan (`work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Trailer Director (10), Store Page and Presskit Director (19) and Studio Director (29). Its own grade record.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Other templates' grade records live in `.grokbot-team/artifacts/grade-record/`. Nothing is sent anywhere.
 

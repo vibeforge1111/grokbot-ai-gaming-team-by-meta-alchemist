@@ -17,7 +17,7 @@
    "og:image",
    "twitter:card"
   ],
-  "minStoreArtContrast": 4.5,
+  "minStoreArtContrast": 3,
   "cases": {
    "destinationFormats": [
     {
@@ -96,7 +96,20 @@
      "previewVersion": "sample-preview-v1"
     }
    ]
-  }
+  },
+  "minPreviewDestinations": 2,
+  "requiredPresskit": [
+   "press-page",
+   "factsheet",
+   "logo-pack",
+   "screenshots",
+   "contact"
+  ],
+  "requiredObligations": [
+   "age",
+   "privacy",
+   "support"
+  ]
  },
  "artifacts": [
   {
@@ -168,25 +181,25 @@
   {
    "id": "sample-destinationFormats-itch-cover",
    "kind": "capture",
-   "path": "receipts/destinationFormats/web-wide.json",
+   "path": "receipts/destinationFormats/itch-cover.json",
    "sha256": null
   },
   {
    "id": "sample-destinationFormats-steam-header",
    "kind": "capture",
-   "path": "receipts/destinationFormats/web-square.json",
+   "path": "receipts/destinationFormats/steam-header.json",
    "sha256": null
   },
   {
    "id": "sample-destinationFormats-steam-small",
    "kind": "capture",
-   "path": "receipts/destinationFormats/store-wide.json",
+   "path": "receipts/destinationFormats/steam-small.json",
    "sha256": null
   },
   {
    "id": "sample-destinationFormats-steam-library",
    "kind": "capture",
-   "path": "receipts/destinationFormats/store-square.json",
+   "path": "receipts/destinationFormats/steam-library.json",
    "sha256": null
   },
   {
@@ -198,37 +211,37 @@
   {
    "id": "sample-decodedMedia-trailer",
    "kind": "capture",
-   "path": "receipts/decodedMedia/preview.json",
+   "path": "receipts/decodedMedia/trailer.json",
    "sha256": null
   },
   {
    "id": "sample-decodedMedia-screenshot-1",
    "kind": "capture",
-   "path": "receipts/decodedMedia/still.json",
+   "path": "receipts/decodedMedia/screenshot-1.json",
    "sha256": null
   },
   {
    "id": "sample-decodedMedia-screenshot-2",
    "kind": "capture",
-   "path": "receipts/decodedMedia/still.json",
+   "path": "receipts/decodedMedia/screenshot-2.json",
    "sha256": null
   },
   {
    "id": "sample-decodedMedia-screenshot-3",
    "kind": "capture",
-   "path": "receipts/decodedMedia/still.json",
+   "path": "receipts/decodedMedia/screenshot-3.json",
    "sha256": null
   },
   {
    "id": "sample-decodedMedia-screenshot-4",
    "kind": "capture",
-   "path": "receipts/decodedMedia/still.json",
+   "path": "receipts/decodedMedia/screenshot-4.json",
    "sha256": null
   },
   {
    "id": "sample-decodedMedia-screenshot-5",
    "kind": "capture",
-   "path": "receipts/decodedMedia/still.json",
+   "path": "receipts/decodedMedia/screenshot-5.json",
    "sha256": null
   },
   {
@@ -311,7 +324,9 @@
    "has": [
     "press-page",
     "factsheet",
-    "logo-pack"
+    "logo-pack",
+    "screenshots",
+    "contact"
    ],
    "archiveScanClean": true
   },

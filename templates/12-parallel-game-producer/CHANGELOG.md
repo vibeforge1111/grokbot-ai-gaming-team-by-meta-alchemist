@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+### Added
+
+- Rubric `gbf-12-parallel-game-producer` 2.1.0 with the approved `no-pitch` profile for milestone-only reviews and per-line level 1 to 3 anchors.
+- Optional `run.hoursSpent` support in `engine/plan.mjs`, so `milestone:2` grades actual hours spent per role and wave when recorded and falls back to task estimates otherwise.
+- Exact band fixtures (levels 0 to 3) for every line in `engine/lens.spec.json`, covering all 40 rubric conditions.
+- `profile.bands.minCases: 2` in the synthetic worked example (with a second verified closure and second owned risk), plus getting-started guidance on setting `minCases`.
+- Portable credit, no-dash and no-local-path text checks in `tests/test-lens-contract.mjs`, and tests for `hoursSpent` and `minCases` in `tests/project.test.mjs`.
+
+### Changed
+
+- Wired `cohort-report`, `store-submission-checklist` and shared memory read topics into `decision-gates` and `template.json`, and aligned `pitch-draft` reader lists across `README.md`, `HOW-TO-USE.md` and the pipeline guide to include Studio Director (29).
+
+### Fixed
+
+- Removed remaining "or role" lock wording in `skills/parallel-handoffs/SKILL.md` and `engine/lens.spec.json`.
+- Corrected `milestone-scope` capacity wording and `tracker-export` missing-input wording to match what `engine/plan.mjs` actually computes.
+
 ## [1.1.0] - 2026-12-01
 
 ### Changed

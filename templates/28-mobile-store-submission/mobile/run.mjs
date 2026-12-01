@@ -38,7 +38,7 @@ export function run(location, options = {}) {
     const synthetic = options.synthetic === true || folderProfile?.synthetic === true;
     const { synthetic: _label, ...profile } = folderProfile || (options.synthetic === true ? PROFILE : {});
     if (!Array.isArray(profile.allowedPermissions) || !Number.isFinite(profile.minTargetSdk) || !Number.isFinite(profile.minIosTarget)) throw new Error(`${path.join(location, "profile.json")} must set minTargetSdk, minIosTarget and allowedPermissions (see mobile/fixture/profile.json)`);
-    const liveSha = options.liveSha || (synthetic ? "synthetic" : null);
+    const liveSha = options.liveSha || (synthetic ? "synthetic" : options.allowUnversioned ? "local-review" : null);
     if (!liveSha) throw new Error("pass --live-sha (and --git-sha and --pack-id) so the pack names the build that was checked");
     F = check(files,answers,tree,profile);
     const present = filename => !!files[filename]?.trim();
@@ -90,7 +90,8 @@ function main(a) {
   if (a.includes("--live")) throw new Error("--live is gone. A pack is real only when it is built from your own folder or checks.json. The bundled fixture is always synthetic.");
   const value = k => a.includes(k) ? a[a.indexOf(k)+1] : undefined;
   const target = a[0] && !a[0].startsWith("--") ? a[0] : null;
-  const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
+  const readOnlyMode = a.includes("--report") || a.includes("--findings");
+  const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,allowUnversioned:readOnlyMode,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
   const out = value("--out");
   if (a.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (a.includes("--report")) { console.log(result.rep); return; }

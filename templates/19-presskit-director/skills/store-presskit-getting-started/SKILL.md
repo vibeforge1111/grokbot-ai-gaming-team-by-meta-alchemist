@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -26,14 +26,14 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 2. Where will the game be listed? For example a PC store such as Steam, itch.io, a console store, a mobile app store or your own website. Each destination has its own image formats and rules.
 3. For each destination, which version or date of its asset guidelines are you working from? Each required image becomes one `destinationFormats` case.
 4. On which screens should we check the first screen of each store page? This sets `viewports`, for example desktop and phone.
-5. Does the game have a web page you control, such as its own website or a landing page? If not, we use the `no-own-web-page` profile: both `share-metadata` lines read N/A and their 20 points are shared over the other eight lines. If yes, ask next, in its own message, which meta tags those pages must carry. This sets `requiredMeta`, for example title, description, og:title, og:image and twitter:card.
-6. What minimum text contrast should store art meet at its displayed size? This sets `minStoreArtContrast`. The sample uses 4.5, a common guideline for text.
-7. Which features does the store copy promise? Each one will need evidence from the build.
+5. Does the game have a web page you control, such as its own website or a landing page? If not, we use the `no-own-web-page` profile: both `share-metadata` lines read N/A and their 20 points are shared over the other eight lines. If yes, ask next, in its own message, which meta tags those pages must carry (`requiredMeta`, for example title, description, og:title, og:image and twitter:card) and how many share destinations to preview (`minPreviewDestinations`). Also ask if any destination requires separate install or site icon files from you; if none do, we use the `no-store-icons` profile.
+6. What minimum text contrast should store art text meet at its displayed size? This sets `minStoreArtContrast`. WCAG uses 4.5:1 for small body or badge text and 3:1 for large title text; logos and logotypes are exempt from WCAG contrast ratios, so judge logo legibility at the smallest tile size instead. The sample uses 3 for large title text.
+7. Which features does the store copy promise, and which items belong in your press kit (`requiredPresskit`, for example press-page, factsheet, logo-pack, screenshots and contact)? Each advertised feature needs evidence from the build.
 8. Who reviews rights (music, fonts, third-party art)?
-   Then ask: where are your age rating, privacy policy and support contact records?
+   Then ask: which obligation links apply (`requiredObligations`, for example age, privacy and support) and where are those records?
 9. Who reviews the local finding drafts?
 
-Read the profile you picked back to the owner and, once they approve, set it before scoring: `"rubricProfile": ["no-own-web-page"]` in `pack.profile`. The verdict can then reach PASS without the metadata lines.
+Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-own-web-page"]` or `["no-own-web-page", "no-store-icons"]` in `pack.profile`. The verdict can then reach PASS without the lines that do not apply.
 
 Before grading a real pack, match its build and profile to what the owner approved. Record unavailable capture or execution as NOT_RUN. Run `node engine/lens.mjs --meta` to see the population each line needs (the list or count of things measured, such as formats or media items).
 
@@ -111,7 +111,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

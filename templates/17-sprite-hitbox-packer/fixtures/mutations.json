@@ -19,6 +19,26 @@
    }
   },
   {
+   "id": "icons:1#neg2",
+   "line": "icons:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.icons.devices": [
+     "desktop"
+    ]
+   }
+  },
+  {
+   "id": "icons:1#neg3",
+   "line": "icons:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.icons.minDisplayedPx": 8
+   }
+  },
+  {
    "id": "icons:1#missing",
    "line": "icons:1",
    "expect": "U",
@@ -53,6 +73,15 @@
    }
   },
   {
+   "id": "icons:2#neg2",
+   "line": "icons:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.atlas.bleedFailures": 1
+   }
+  },
+  {
    "id": "icons:2#missing",
    "line": "icons:2",
    "expect": "U",
@@ -76,6 +105,15 @@
    "areas": [],
    "set": {
     "metrics.install.resolvedAndDecoded": 6
+   }
+  },
+  {
+   "id": "install-icons:1#neg2",
+   "line": "install-icons:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.install.liveBehindSeparated": false
    }
   },
   {
@@ -117,30 +155,12 @@
    ]
   },
   {
-   "id": "reward-art:1#empty-itemArt.measuredCases",
+   "id": "reward-art:1#empty",
    "line": "reward-art:1",
    "expect": "U",
    "set": {
-    "metrics.itemArt.measuredCases": 0
+    "judgements.reward-art:1.evidenceIds": []
    }
-  },
-  {
-   "id": "reward-art:1#neg1",
-   "line": "reward-art:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.itemArt.unreadable": 2
-   }
-  },
-  {
-   "id": "reward-art:1#missing",
-   "line": "reward-art:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.itemArt.minDisplayedPx"
-   ]
   },
   {
    "id": "reward-art:2#empty-tierPalette.pairs",
@@ -222,6 +242,15 @@
    }
   },
   {
+   "id": "texture-weight:2#neg2",
+   "line": "texture-weight:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.decode.completeBuild": false
+   }
+  },
+  {
    "id": "texture-weight:2#missing",
    "line": "texture-weight:2",
    "expect": "U",
@@ -244,7 +273,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.hitShape.tracedCaller": "diagnostics"
+    "metrics.hitShape.diagnosticsOnly": true
    }
   },
   {
@@ -253,7 +282,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.hitShape.tracedCaller"
+    "metrics.hitShape.diagnosticsOnly"
    ]
   },
   {
@@ -271,6 +300,16 @@
    "areas": [],
    "set": {
     "metrics.heightLayer.resolvedByDeclaredModel": 2
+   }
+  },
+  {
+   "id": "hit-shape:2#neg2",
+   "line": "hit-shape:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.heightLayer.reproCases": 1,
+    "metrics.heightLayer.resolvedByDeclaredModel": 1
    }
   },
   {
@@ -302,12 +341,62 @@
    }
   },
   {
+   "id": "atlas-packing#neg2",
+   "line": "atlas-packing",
+   "expect": "fail",
+   "areas": [
+    "atlas-packing"
+   ],
+   "set": {
+    "metrics.packing.occupancy": 0.4
+   }
+  },
+  {
    "id": "atlas-packing#missing",
    "line": "atlas-packing",
    "expect": "U",
    "areas": [],
    "del": [
     "metrics.packing.occupancy"
+   ]
+  },
+  {
+   "id": "atlas-limits#empty-atlasDims.measuredCases",
+   "line": "atlas-limits",
+   "expect": "U",
+   "set": {
+    "metrics.atlasDims.measuredCases": 0
+   }
+  },
+  {
+   "id": "atlas-limits#neg1",
+   "line": "atlas-limits",
+   "expect": "fail",
+   "areas": [
+    "atlas-limits"
+   ],
+   "set": {
+    "metrics.atlasDims.maxSidePx": 4096
+   }
+  },
+  {
+   "id": "atlas-limits#neg2",
+   "line": "atlas-limits",
+   "expect": "fail",
+   "areas": [
+    "atlas-limits"
+   ],
+   "set": {
+    "metrics.atlasDims.decodedBytesPerScene": 128000000
+   }
+  },
+  {
+   "id": "atlas-limits#missing",
+   "line": "atlas-limits",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.atlasDims.maxSidePx"
    ]
   },
   {

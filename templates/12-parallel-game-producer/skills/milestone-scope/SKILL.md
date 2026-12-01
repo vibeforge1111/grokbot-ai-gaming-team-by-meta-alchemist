@@ -17,8 +17,8 @@ Rubric lines this feeds: `milestone:1` (Milestone work has acceptance evidence) 
 1. **Start from the ask.** Write down the owner's decision and the smallest playable proof that would support it. Everything else is a candidate for the cut.
 2. **Split the work by deliverable.** For each one add a task to `snapshot.tasks` with `id` (a stable local key), `role` (an anonymous label from `profile.hoursByRole`), `needs` (the ids it waits for), `locks` (resource keys only it may change), `hours`, `accept` (the done condition) and `proof` (the name of the receipt that will show it is done, for example `shift trace`).
 3. **Put deferrable work under an explicit cut.** List it in the scope fact or slide as a proposal, not as a task, so it does not consume hours.
-4. **Record what actually ran.** When a task runs, add its run receipt to `snapshot.runs`: `id` (the task id), `gitSha`, `liveSha`, `scope`, `source`, `wave`, `passed` and optionally `expiresAtTick`. The run's `source` must equal the task's `proof`; that is how `milestone:1` knows the named proof exists.
-5. **Check the load.** Run `node engine/plan.mjs <project.json> --plan` from the template folder. The planner sums task hours per role and observed wave; the pack holds one `capacity` row `{caseId, role, hours}` per role and wave, compared with `profile.hoursByRole[role]`.
+4. **Record what actually ran.** When a task runs, add its run receipt to `snapshot.runs`: `id` (the task id), `gitSha`, `liveSha`, `scope`, `source`, `wave`, `passed`, and optionally `hoursSpent` (actual hours spent, preferred over estimated `hours` when recorded) and `expiresAtTick`. The run's `source` must equal the task's `proof`; that is how `milestone:1` knows the named proof exists.
+5. **Check the load.** Run `node engine/plan.mjs <project.json> --plan` from the template folder. The planner sums `run.hoursSpent` when present (or the task's estimated `hours` otherwise) per role and observed wave; the pack holds one `capacity` row `{caseId, role, hours}` per role and wave, compared with `profile.hoursByRole[role]`.
 6. **Build and grade.** `node engine/plan.mjs <project.json> --pack > <pack.json>`, then `node engine/lens.mjs <pack.json>`. The `scope` group holds one row `{caseId, testable}` per task.
 7. **When you cannot measure.** A task with no run receipt yet, or one from another build or scope, makes `milestone:1` U; planned work that has not run is not yet evidence. A task without an hours estimate, or one not yet placed in a run wave, leaves `milestone:2` U. Ask for the missing estimate instead of guessing.
 
@@ -38,5 +38,5 @@ Rubric lines this feeds: `milestone:1` (Milestone work has acceptance evidence) 
 ## Pitfalls
 
 - A `proof` that names a document nobody will produce. It must match a run receipt's `source` once the task runs.
-- Booking a role for more hours in a wave than `profile.hoursByRole` gives it. The planner only stacks a role's tasks while they fit, and `milestone:2` measures the hours that were really spent in each wave.
+- Booking a role for more hours in a wave than `profile.hoursByRole` gives it. The planner only stacks a role's tasks while their estimated hours fit, and `milestone:2` measures `run.hoursSpent` when recorded on the run receipt (or the task's estimated `hours` otherwise) in each observed wave. Record `hoursSpent` so real overruns show up in the grade.
 - Counting the cut work in the hours.

@@ -136,3 +136,14 @@ test("a role with no stated capacity is never stacked, and a missing field is na
   delete broken.packId;
   assert.throws(() => prepare(broken), /Missing: packId/);
 });
+
+test("actual run.hoursSpent overrides estimate on capacity, and bands.minCases holds thin evidence at U", () => {
+  const overrun = fresh();
+  overrun.snapshot.runs.find(r => r.id === "model").hoursSpent = 8;
+  const overrunResult = prepare(overrun);
+  assert.equal(overrunResult.pack.metrics.capacity.samples.find(row => row.role === "design").hours, 8);
+  assert.ok(level(overrunResult, "milestone:2") < 4, "actual overrun must drop milestone:2 below 4");
+  const thin = fresh();
+  thin.snapshot.risks = thin.snapshot.risks.slice(0, 1);
+  assert.equal(level(prepare(thin), "release-decision:2"), "U");
+});

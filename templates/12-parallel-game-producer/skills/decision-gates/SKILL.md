@@ -20,7 +20,10 @@ Rubric lines this feeds: `release-decision:1` (Required discipline gates pass) a
    - The gate row's `gitSha` and `liveSha` are the record's build ids; if they are not this pack's build, the gate is not current and stays unmeasured.
    - Verdict PASS on this liveSha: `passed: true`. Verdict BLOCKED, or any measured line the owner listed as required below level 3: `passed: false`.
    - Verdict CONDITIONAL with no measured required line below 3, verdict INVALID, or a synthetic record: leave `passed` out (unmeasured) and ask for the missing capture.
-3. **Other gates.** A playable build check, a sign-off from a lead or a store compliance check can be a gate too, with its own receipt as `source`.
+3. **Other gates and team inputs.** A playable build check, a sign-off from a lead, or team artifacts can be gates too:
+   - `store-submission-checklist` (App Store 28, `.grokbot-team/artifacts/store-submission-checklist/`): use as a required gate before a mobile or store cut; any open blocker finding sets `passed: false`.
+   - `cohort-report` (Retention 27, `.grokbot-team/artifacts/cohort-report/`): use as a required gate or approved pitch proof fact when retention targets are part of the milestone decision.
+   - Read shared memory topics (`decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases`) under `.grokbot-team/memory/` so open outages, payout issues, balance regressions or regional holds are captured as risk rows or gates before recommending go.
 4. **Hold on missing receipts.** If a required gate has no current receipt, the decision is hold, not go. The final decision task waits for every other task (see `parallel-handoffs`).
 5. **Draft risk rows.** For each material risk add a row to `snapshot.risks` with `id`, `role` (who owns it, as a role label), `trigger` (what you will observe), `fallback` (what you will do) and `decision` (the milestone or meeting where it is decided).
 6. **Build and grade.** From the template folder run `node engine/plan.mjs <project.json> --pack > <pack.json>`, then `node engine/lens.mjs <pack.json>`. The pack holds `gate` rows `{caseId, passed}` (one per required gate) and `risk` rows `{caseId, actionable}`. A `passed: false` gate is the `failed-gate` release blocker and sets the grade to 0.

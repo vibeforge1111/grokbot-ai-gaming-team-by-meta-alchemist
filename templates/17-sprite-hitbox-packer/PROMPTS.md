@@ -9,13 +9,13 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the sprite-hitbox-packer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The art is <pixel art, smooth high-resolution art, or both>, packed with <engine or packing tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`).
+Run the sprite-hitbox-packer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The art is <pixel art, smooth high-resolution art, or both>, packed with <engine or packing tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`, `no-item-art`).
 ```
 
 Questions the bot will ask you to settle early:
 
-- What is your texture budget per scene, and which install icon sizes do your platforms require?
-- Do sprites have gameplay hit shapes, is there a height or depth layer, does the game ship install icons, and are items told apart by colour tiers? Each "no" selects a profile (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`) once you approve it.
+- What is your texture budget per scene (download bytes, max atlas side length and decoded GPU memory), and which install icon sizes do your platforms require?
+- Do sprites have gameplay hit shapes, is there a height or depth layer, does the game ship install icons, does it show item art, and are items told apart by colour tiers? Each "no" selects a profile (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-art`, `no-item-tiers`) once you approve it.
 
 ## 2. Routine prompts
 

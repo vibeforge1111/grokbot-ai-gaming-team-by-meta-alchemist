@@ -1,11 +1,11 @@
-# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.2.0
+# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Clarified the public rubric wording and evidence descriptions. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. Measured release blockers override the numerical grade. Check every required device/task pair and the string inventory guard. 1.1.4 to 1.1.5: Adds event-level caption timing, paired device motion, build guard output and locale-specific glyph and truncation evidence. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles single-input.
+1.3.0: added approved profiles no-information-sound and no-motion-effects, checked motion.promisedReductions against len(profile.motionScenarios) (using motion.measuredCases as the sample population), and aligned per-line anchors with engine tiers.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:6f75de48ce38d716710d749e86779f290245f33b76e9800faf86ad9a8bf8f593`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:745f606d95a4c2de95afed75fbc25afa28e8722e55b1c8499b2abe12bf928ee8`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Input traces, accessibility settings, string inventories and captures from the supported locales.
@@ -14,6 +14,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 - **single-language**: For a single-language release, score the string inventory. Use the default profile when additional locales enter scope. Weights: localization-readiness:1 = 20, localization-readiness:2 = 0.
 - **single-input**: The game supports one input method, so there is nothing to remap or switch. Select only after the owner approves it, before scoring. Weights: input:1 = 20, input:2 = 0.
+- **no-information-sound**: No sound in the game carries information the player needs; owner approves this before scoring so captions-and-assistive-info:2 takes the pillar points. Weights: captions-and-assistive-info:1 = 0, captions-and-assistive-info:2 = 20.
+- **no-motion-effects**: The game has no camera shake, pans, zooms or motion effects needing reduced motion; owner approves this before scoring. Flash safety still applies and blocks release. Weights: motion-and-flash-comfort:1 = 0, motion-and-flash-comfort:2 = 20.
 
 ## Evidence populations
 
@@ -23,7 +25,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - `text`: `pairs`.
 - `colour`: `palette`.
 - `captions`: `requiredCues`.
-- `motion`: `promisedReductions`.
+- `motion`: `measuredCases`.
 
 ## Release blockers
 
@@ -46,20 +48,20 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### input:1 Required tasks across supported inputs
 
-- **0**: A mandatory action is unreachable on a supported device
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Captures show the profile's tasks completed with the supported inputs
+- **0**: A supported input device in profile.devices cannot complete the required journey, or a required device-task pair is missing from passedByDevice.
+- **1**: Not awarded separately: device or device-task coverage failures give level 0 and summary task-list misses give level 2.
+- **2**: journey.tasksPassed does not cover every task in profile.journeyTasks.
+- **3**: Not awarded separately: every supported device finishing every required task earns level 4.
+- **4**: Captures show every required task in profile.journeyTasks completed on every supported device in profile.devices.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### input:2 Remapping, prompts and device switching
 
-- **0**: Prompts wrong or no remapping
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Remapping works, prompts switch with the device, disconnect and focus recover. Every approved navigationRecovery case passes.
+- **0**: Controller or device disconnect does not recover safely.
+- **1**: An approved navigationRecovery receipt fails (wrong device/task, remap failed, disconnect failed or focus not restored).
+- **2**: Remapping, prompt switching or dialog focus recovery fails.
+- **3**: Not awarded separately: remapping, prompt switching, recovery and all navigationRecovery receipts passing earn level 4.
+- **4**: Remapping works, prompts switch with the device, disconnects and focus recover, and every approved navigationRecovery case passes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Run each approved task and device through remapping, disconnect recovery and focus restoration.
@@ -76,29 +78,29 @@ Cover every combination of device from profile.devices, task from profile.journe
 
 ### readability:1 Text size and contrast over real scenes
 
-- **0**: Text below floor, or contrast taken from style values instead of the rendered frame
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Captured text sizes and contrast meet the game profile on its supported viewports
+- **0**: Smallest captured text falls below profile.minTextPx over real scenes.
+- **1**: Not awarded separately: text size below floor gives level 0 and contrast below floor gives level 2.
+- **2**: Minimum rendered text contrast across text.pairs falls below profile.minContrast.
+- **3**: Not awarded separately: text size and rendered contrast meeting the profile earn level 4.
+- **4**: Captured text sizes and rendered contrast over real scenes meet profile.minTextPx and profile.minContrast.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### readability:2 Meaning without colour
 
-- **0**: Meaning relies on colour alone
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Essential states remain distinguishable with colour removed
+- **0**: Essential gameplay or UI meaning relies on colour alone without a shape, label, pattern or sound backup.
+- **1**: Not awarded separately: colour-only meaning gives level 0 and low simulated CVD separation gives level 2.
+- **2**: Palette colour separation under colour-vision simulation falls below profile.minCvdDeltaE.
+- **3**: Not awarded separately: non-colour cues plus simulated CVD separation at or above minCvdDeltaE earn level 4.
+- **4**: Essential states stay distinguishable under colour-vision simulation (at or above profile.minCvdDeltaE) and carry shape, label or pattern backups.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### captions-and-assistive-info:1 Caption event log
 
-- **0**: An observed event is paired with a different caption.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every required sound cue has a caption, checked event by event. All approved `cueMatches` cases pass on the reviewed build.
+- **0**: An observed cue is paired with the wrong caption, or fewer required cues are captioned than captions.requiredCues.
+- **1**: An approved cueMatches receipt mismatches its expected event.
+- **2**: A caption appears later than profile.maxCaptionOffsetMs after its sound cue.
+- **3**: Not awarded separately: every required sound cue captioned accurately and on time earns level 4.
+- **4**: Every required sound cue has a matching on-time caption and all approved cueMatches cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Compare each required event and caption identity and measure their absolute onset difference.
@@ -115,20 +117,20 @@ Compute `offsetMs` using `absdiff(eventMs, captionMs)`.
 
 ### captions-and-assistive-info:2 Menus and error messages
 
-- **0**: A menu cannot be used with one of the supported inputs
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Menus are navigable and errors understandable
+- **0**: A menu cannot be operated with one of the supported input devices.
+- **1**: Not awarded separately: unreachable menus give level 0 and unclear error messages give level 2.
+- **2**: Menus work with supported inputs, but error messages do not clearly explain what happened or what to do next.
+- **3**: Not awarded separately: fully navigable menus and understandable errors earn level 4.
+- **4**: Every menu is navigable with every supported input device and error messages clearly explain what to do.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### motion-and-flash-comfort:1 Reduced motion respected everywhere
 
-- **0**: A reduction is ignored
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every promised reduction applies in paired captures. All approved `motionPairs` cases pass on the reviewed build.
+- **0**: One or more promised motion reductions fail to apply in paired captures.
+- **1**: An approved motionPairs receipt mismatches its declared scenario or device pair.
+- **2**: A motion scenario in profile.motionScenarios has no reduced-motion option, or reduced amplitude exceeds case.maxAmplitude.
+- **3**: Not awarded separately: every declared motion scenario covered and reduced within maxAmplitude earns level 4.
+- **4**: Every motion scenario in profile.motionScenarios has a promised reduction that applies in paired captures and all motionPairs cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Pair normal and reduced recordings of the same scenario and device. Compare the promised effect with its approved limit.
@@ -145,20 +147,20 @@ Cover every combination of normalDevice from profile.devices, scenario from prof
 
 ### motion-and-flash-comfort:2 Flash safety and hold/toggle alternatives
 
-- **0**: Dangerous flash confirmed (blocks release)
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: No dangerous flashing; hold and toggle alternatives exist
+- **0**: Flashing exceeds profile.maxFlashesPerSecond; blocks release under every profile.
+- **1**: Not awarded separately: unsafe flashing gives level 0 (BLOCKED) and missing hold/toggle alternatives give level 2.
+- **2**: Flashing is within the safety limit, but hold actions lack toggle or alternative controls.
+- **3**: Not awarded separately: safe flash rate plus hold/toggle alternatives earn level 4.
+- **4**: Peak flash rate stays within profile.maxFlashesPerSecond and hold/toggle alternatives exist.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### localization-readiness:1 String inventory
 
-- **0**: No inventory
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: The inventory is complete, but an executed build guard accepts the planted string.
-- **4**: Complete inventory with hard-coded strings listed and a recorded guard run rejecting a newly introduced string. All approved `stringGuard` cases pass on the reviewed build.
+- **0**: No complete string inventory exists for player-facing text.
+- **1**: Not awarded separately: missing inventory gives level 0, unlisted hard-coded strings give level 2, and missing guard gives level 3.
+- **2**: An inventory exists, but hard-coded player-facing strings are not listed.
+- **3**: The string inventory is complete and hard-coded strings are listed, but the build guard does not reject a newly planted hard-coded string.
+- **4**: Complete string inventory with hard-coded strings listed and a recorded build guard run rejecting a planted hard-coded string.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Retain the build guard output for the planted hard-coded string. An executed guard accepting the string limits the complete inventory to level 3.
@@ -169,11 +171,11 @@ Match each case in `profile.cases.stringGuard` with one row in `receipts.stringG
 
 ### localization-readiness:2 Locale tests (N/A under the single-language profile)
 
-- **0**: Truncation or broken layout in a supported locale
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Pseudo-locale and supported-locale captures pass; this line is N/A under the single-language profile. All approved `localeCaptures` cases pass on the reviewed build.
+- **0**: Essential text is truncated in a supported or pseudo-locale capture.
+- **1**: An approved localeCaptures receipt mismatches its declared locale or viewport.
+- **2**: Pseudo-locale or supported-locale checks fail, or a locale capture shows truncations or missing glyphs.
+- **3**: Not awarded separately: passing pseudo-locale and supported-locale captures with zero truncations and zero missing glyphs earn level 4.
+- **4**: Pseudo-locale and supported-locale captures pass with zero truncations or missing glyphs; N/A under the single-language profile.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Record essential-string truncation, glyph misses and the font for each approved locale and viewport.
