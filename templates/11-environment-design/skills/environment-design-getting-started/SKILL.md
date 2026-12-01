@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,20 +20,22 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Give no setup steps until questions 4 and 5 are answered.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Give no setup steps until questions 5 and 6 are answered.
 
-1. Which game are we reviewing, and what kind of spaces does it have (levels, rooms, a town, a world map, tracks or a board)?
-2. Which build should I review? A build ID, commit or version is enough.
-3. Where will the evidence come from: a CI job, an editor script or manual captures?
-4. How does the player see the world: a 2D side view, top-down, isometric, a 3D third-person or first-person camera, or a fixed screen? Use only examples that match this view from now on. If players do not move through spaces (for example a card table or a fixed puzzle board), agree with the owner which route lines stay U (often `traversal-affordance:2` and `camera-occlusion:1`); a "route" can also be the order of moves on the board.
-5. Which engine or level tool builds the scenes (for example Unity, Unreal, Godot, Tiled or LDtk for tile maps, or a custom editor)? Do not install tools or change project settings on your own.
-6. Which things must the player always be able to see along a route? For example the next ledge, a door, the goal, an enemy, a pickup, the finish line or the next valid move.
-7. Which objects can the player use, stand on or hide behind, and which are only decoration? The rubric line `traversal-affordance:1` checks that players can tell these apart. If the world has no usable objects at all, leave the line U.
-8. Does the game show location names or area cards over play (a banner that names an area, a region card or a map pop-up)? If not, we use the `no-location-overlays` profile: `visual-navigation:2` reads N/A, not U, and `visual-navigation:1` takes the pillar's 20 points. Skip the next question.
-9. In which moments must those overlays stay out of the way? For example a boss fight, a timed jump, a puzzle's final move, a race's last lap or a dialogue choice. These moments become `overlayStates`.
-10. Which values go in your game profile (`pack.profile`)? Start from the synthetic profile in `fixtures/good-pack.json` and go through the keys in the table below one at a time. Confirm or replace each value; never keep a sample number without the owner saying so.
-11. Who will judge the five visual lines (for example an art director, a level designer or a small playtest panel)?
-12. Who reviews the local finding drafts?
+1. Which game are we reviewing?
+2. What kind of spaces does it have (levels, rooms, a town, a world map, tracks or a board)?
+3. Which build should I review? A build ID, commit or version is enough.
+4. Where will the evidence come from: a CI job, an editor script or manual captures?
+5. How does the player see the world: a 2D side view, top-down, isometric, a 3D third-person or first-person camera, or a fixed screen? Use only examples that match this view from now on. If the game uses a fixed screen or board with no free camera routes or player movement through spaces, propose the `fixed-board` profile (`camera-occlusion:1` and `traversal-affordance:2` read N/A; their partner lines take each pillar's 20 points).
+6. Which engine or level tool builds the scenes (for example Unity, Unreal, Godot, Tiled or LDtk for tile maps, or a custom editor)? Do not install tools or change project settings on your own.
+7. Which things must the player always be able to see along a route or board? For example the next ledge, a door, the goal, an enemy, a pickup, the finish line or the next valid move.
+8. Which objects are interactive or walkable, as opposed to pure decoration? The rubric line `traversal-affordance:1` checks that players can tell these apart. If the world has no usable objects at all, leave the line U.
+9. Does the game show location names or area cards over play (a banner that names an area, a region card or a map pop-up)? If not, propose the `no-location-overlays` profile (`visual-navigation:2` reads N/A and `visual-navigation:1` takes the pillar's 20 points) and skip the next question.
+10. In which moments must those overlays stay out of the way? For example a boss fight, a timed jump, a puzzle's final move, a race's last lap or a dialogue choice. These moments become `overlayStates`.
+11. Does the game ship on more than one display class (for example desktop and phone)? If it ships on only one display class, propose the `single-display` profile (`environment-consistency:2` reads N/A and `environment-consistency:1` takes the pillar's 20 points).
+12. Which values go in your game profile (`pack.profile`)? Start from the synthetic profile in `fixtures/good-pack.json` and go through the keys in the table below one at a time. Confirm or replace each value; never keep a sample number without the owner saying so.
+13. Who will judge the five visual lines (for example an art director, a level designer or a small playtest panel)?
+14. Who reviews the local finding drafts?
 
 | Profile key | What it means |
 |---|---|
@@ -41,25 +43,28 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 | `landmarkDevice` | The device or screen class where that size is checked, usually the smallest one you support. |
 | `overlayStates` | The game states where location overlays are observed and must not cover anything critical. |
 | `maxOccludedCueFrames` | How many frames a needed cue may be hidden by scenery along a test route. |
-| `devices`, `maxArtDeltaE` | The devices compared for colour consistency, and the largest colour difference allowed between them. DeltaE is a standard colour distance; about 2 is barely visible. |
+| `devices`, `maxArtDeltaE` | The devices compared for colour consistency, and the largest CIE Lab colour difference (`deltaE`) allowed between matched material samples across them; about 2 is barely visible. |
+| `maxRejectedPlacements` | Maximum number of support-surface footprint rejections allowed by the optional `grounding` growth check. |
 
-Read the profile pick back to the owner and, once they approve, set it before scoring: `"rubricProfile": ["no-location-overlays"]` in `pack.profile`. Name it next to the grade. The route and usable-object lines in questions 4 and 7 have no profile: when they do not apply they stay U and the verdict stays CONDITIONAL; say so in the report.
+Read every selected profile back to the owner (`no-location-overlays`, `fixed-board`, `single-display`, or any combination) and, once they approve, set `"rubricProfile": [...]` in `pack.profile` before scoring. Name the active profiles next to the grade. Any line not covered by an approved profile stays U when unmeasured and keeps the verdict CONDITIONAL; say so in the report.
 
 Before grading a real pack, check that its build and profile match what the owner chose. Record a capture or run that could not happen as NOT_RUN. Each computed line needs a sample population (the list of measured cases it reads); `node engine/lens.mjs --meta` lists them.
 
 ## 2. What you provide
 
 - An evidence pack (JSON) with `status: "VALID"`, a `liveSha` (the build that was running when you captured), a `gitSha` (the source commit) and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
-- Metric groups this engine reads: `landmarks` (capture), `locationOverlays` (trace; the location overlays), `occlusionProbe` (trace), `occlusion` (capture), `consistency` (capture).
+- Metric groups this engine reads: `landmarks` (capture), `locationOverlays` (trace; the location overlays), `occlusionProbe` (trace), `occlusion` (capture), `consistency` (capture), and the optional `grounding` growth check (static support-surface audit).
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
 - Judgements for the five visual lines (`scene-composition:1`, `scene-composition:2`, `traversal-affordance:1`, `traversal-affordance:2`, `environment-consistency:1`): `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }`. The judge is a named person or panel, and every evidence id must be a capture in the pack.
-- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With `no-location-overlays` approved, leave `locationOverlays` out; that line reads N/A. Any other line your game does not need has no profile and stays U.
+- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With approved profiles (`no-location-overlays`, `fixed-board`, `single-display`), leave their matching groups out; those lines read N/A.
 
 ## 3. Run the first grade
 
 ```
 node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
+node engine/build-pack.mjs --groups            # intake folder layout for a real pack
+node engine/build-pack.mjs <intake> --out <dir> # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json           # grade your real pack
 node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
 node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
 ```
@@ -117,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

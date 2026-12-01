@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces. It works for hand-written dialogue trees and for generated (AI) dialogue.
 
-How many cases a line needs: a line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
+How many cases a line needs: every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `profile.bands.minCases`, or a pack where `profile.bands.minCases` is unset, reads U and earns 0 points, even if the cases present would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
 
 - **Pipeline stage:** Narrative prototyping and playtest.
 - **When:** When an NPC interaction, a memory rule or a canon revision changes.
@@ -75,15 +75,16 @@ The artifact entries in `fixtures/good-pack.json` show every field. A pack you c
 ## Decisions only you make
 
 - The NPC role and what it may observe. A shopkeeper in a farming sim might only know what happens in the shop; a companion in a narrative adventure might know everything the player saw.
-- How long memories last and where they reset: the end of a chapter, a season, a cup or a save reload.
+- How long memories last and where they reset: the end of a chapter, a season, a cup or a save reload. If the NPC has no cross-scene memory, approve the `no-cross-scene-memory` rubric profile.
 - The canon revision, and which source wins when two disagree.
-- Each reveal gate: the event or state before which a fact must not be said.
+- Each reveal gate: the event or state before which a fact must not be said. If there are no reveal gates, approve the `no-reveal-gates` rubric profile.
 - The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The bands.
+- The bands (`floor`, `pass`, `target`) and required minimum cases per line (`minCases`).
 
 ## Known limits
 
-- If `profile.bands.minCases` is not set, one observed case can earn level 4. Set it. The getting-started skill asks for it.
+- `profile.bands.minCases` is required on every line: omitting it leaves every line unmeasured (U) and earning 0 points.
+- `review:2` requires at least two independent anonymous reviewers per held-out turn to agree on the meaning key.
 - One channel, seed and held-out scenario per pack.
 - Needs your own transcripts and traces; the worked example is synthetic.
 
@@ -114,7 +115,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

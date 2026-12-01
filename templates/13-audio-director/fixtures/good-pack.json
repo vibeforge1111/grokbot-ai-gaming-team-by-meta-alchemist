@@ -162,7 +162,6 @@
   "load": {
    "artifact": "art-load",
    "coldBytes": 4200000,
-   "warmBytes": 0,
    "startLatencyMs": [
     60,
     80,
@@ -189,8 +188,7 @@
    "statesObserved": [
     "browse",
     "build"
-   ],
-   "duckingObserved": true
+   ]
   },
   "mix": {
    "artifact": "art-mix",
@@ -251,6 +249,11 @@
    "baselineAction": "open",
    "deniedAction": "open",
    "revokedAction": "open"
+  },
+  "ducking": {
+   "artifact": "art-mix",
+   "triggerCases": 2,
+   "minDuckDbObserved": 6.5
   }
  },
  "receipts": {
@@ -263,8 +266,7 @@
     "toState": "build",
     "interruption": false,
     "scheduleErrorMs": 4,
-    "gainJumpDb": 0.5,
-    "duckDb": 7
+    "gainJumpDb": 0.5
    },
    {
     "id": "interrupt",
@@ -273,9 +275,8 @@
     "fromState": "build",
     "toState": "browse",
     "interruption": true,
-    "scheduleErrorMs": 4,
-    "gainJumpDb": 0.5,
-    "duckDb": 7
+    "scheduleErrorMs": 9,
+    "gainJumpDb": 1.4
    }
   ],
   "voiceStress": [
@@ -305,7 +306,7 @@
     "artifact": "sample-captionEvents-selection",
     "cue": "selection",
     "caption": "[Guide] Choose a path.",
-    "offsetMs": 24
+    "offsetMs": 38
    }
   ],
   "mixedPeak": [

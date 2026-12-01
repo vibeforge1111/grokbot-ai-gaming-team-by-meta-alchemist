@@ -19,7 +19,7 @@ Rubric lines this feeds: `canon:1` (Claims match active canon) and `canon:2` (Re
 3. **Compare claims.** Normalize the NPC's claim to a fact key and compare it with the applicable canon entry, after any viewpoint exception. Under `metrics.version.samples`, write `{caseId, expected, claim}`: `expected` is the canon key, `claim` is what the NPC asserted.
 4. **Play both sides of each gate.** Run the scene before the prerequisite and after it. Record the first turn the fact is disclosed against its prerequisite. Under `metrics.reveal.samples`, write one row per side, `{caseId, legal}`: true when the fact appeared only where the prerequisite held, false for an early reveal.
 5. **Bind the receipts.** `version` uses an artifact with `lineId` `canon:1` and kind `static`; `reveal` uses `lineId` `canon:2` and kind `trace`. Both carry the pack's build ids, the profile scope, the `context` and a `source` (the canon sheet entry, or the trace with turn locators).
-6. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`. A row with `legal: false` shows as the `early-reveal` blocker.
+6. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`. A row with `legal: false` shows as the `early-reveal` blocker. If this NPC has no gated canon facts at all, propose the approved `no-reveal-gates` rubric profile (`profile.rubricProfile`) to the owner so `canon:2` is marked N/A and `early-reveal` is turned off; never activate it without owner approval.
 7. **Draft the canon diff.** List the affected turns with citations, and the exceptions the owner must approve. Keep both as local drafts.
 
 ## Output
@@ -40,3 +40,12 @@ Rubric lines this feeds: `canon:1` (Claims match active canon) and `canon:2` (Re
 - Checking the claim against an older canon revision.
 - Testing only the after-gate side of a reveal.
 - Flagging a sanctioned lie as a canon error, or letting a real error hide behind an exception nobody approved.
+
+## Stop conditions
+
+Stop, do not invent data, and ask the owner if:
+- `profile.canonRevision` is not set, or two canon sources conflict and the owner's precedence rule does not settle them.
+- The owner has not approved whether reveal gates apply or whether `no-reveal-gates` should be set.
+- Both sides of a reveal gate could not be captured; record NOT_RUN rather than assuming the pre-gate side held.
+- Fewer than `profile.bands.minCases` observed cases exist for a line; report it as U until more cases are recorded.
+- An early reveal is found: record `legal: false` as an `early-reveal` blocker and draft a local P0 ticket candidate; do not file it automatically.

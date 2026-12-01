@@ -9,6 +9,7 @@
   "minLandmarkPx": 18,
   "maxArtDeltaE": 8,
   "maxOccludedCueFrames": 0,
+  "maxRejectedPlacements": 0,
   "devices": [
    "desktop",
    "phone"
@@ -66,6 +67,12 @@
    "id": "art-consistency",
    "kind": "capture",
    "path": "captures/consistency.json",
+   "sha256": null
+  },
+  {
+   "id": "art-grounding",
+   "kind": "static",
+   "path": "static/grounding.json",
    "sha256": null
   },
   {
@@ -140,6 +147,11 @@
      "#c0af7d"
     ]
    ]
+  },
+  "grounding": {
+   "artifact": "art-grounding",
+   "objectsChecked": 18,
+   "rejected": 0
   }
  },
  "judgements": {
@@ -149,7 +161,7 @@
    "evidenceIds": [
     "cap-states"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: bright plaza, night alley and crowded market captures keep player and doorway silhouettes readable; market lanterns slightly soften local contrast near the east stall, so 3 not 4."
   },
   "scene-composition:2": {
    "level": 3,
@@ -157,7 +169,7 @@
    "evidenceIds": [
     "cap-routes"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: approach and courtyard route clips frame the exit arch cleanly; two decorative banners compete for attention at the fork, so 3 not 4."
   },
   "traversal-affordance:1": {
    "level": 3,
@@ -165,7 +177,7 @@
    "evidenceIds": [
     "cap-routes"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: playtest panel separated climbable crates and doors from decorative rubble across 4 of 5 rooms; one low stone curb read as climbable, so 3 not 4."
   },
   "traversal-affordance:2": {
    "level": 4,
@@ -173,7 +185,7 @@
    "evidenceIds": [
     "cap-routes"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: annotated player-height route clips cover approach, fork and exit on every approved route with usable ledges and doors clearly marked."
   },
   "environment-consistency:1": {
    "level": 3,
@@ -181,7 +193,7 @@
    "evidenceIds": [
     "cap-art-ref"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: market and courtyard props match art reference v2 palette and scale; one stone trim material reads darker than the reference sheet, so 3 not 4."
   }
  },
  "receipts": {

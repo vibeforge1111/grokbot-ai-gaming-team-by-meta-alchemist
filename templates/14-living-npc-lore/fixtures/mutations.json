@@ -398,9 +398,9 @@
       "caseId": "heldout-1",
       "expected": "route ahead",
       "readback": "cannot proceed",
-      "reviewRole": "channel reviewer",
+      "reviewRole": "channel reviewer A, channel reviewer B",
       "turnRef": "held-out/H2",
-      "reason": "The hand points down the route.",
+      "reason": "Both reviewers read the hand pointing down the route.",
       "scenario": "unvisited inlet",
       "channel": "gesture"
      },
@@ -408,9 +408,9 @@
       "caseId": "heldout-1-x2",
       "expected": "route ahead",
       "readback": "cannot proceed",
-      "reviewRole": "channel reviewer",
+      "reviewRole": "channel reviewer A, channel reviewer B",
       "turnRef": "held-out/H2",
-      "reason": "The hand points down the route.",
+      "reason": "Both reviewers read the hand pointing down the route.",
       "scenario": "unvisited inlet",
       "channel": "gesture"
      },
@@ -418,9 +418,9 @@
       "caseId": "heldout-1-x3",
       "expected": "route ahead",
       "readback": "cannot proceed",
-      "reviewRole": "channel reviewer",
+      "reviewRole": "channel reviewer A, channel reviewer B",
       "turnRef": "held-out/H2",
-      "reason": "The hand points down the route.",
+      "reason": "Both reviewers read the hand pointing down the route.",
       "scenario": "unvisited inlet",
       "channel": "gesture"
      }
@@ -435,6 +435,1326 @@
    "del": [
     "metrics.heldout.samples"
    ]
+  },
+  {
+   "id": "memory:1#level0",
+   "expect": 0,
+   "set": {
+    "metrics.recall.samples": [
+     {
+      "caseId": "rc-1",
+      "expected": "heard signal",
+      "recalled": "unknown"
+     },
+     {
+      "caseId": "rc-2",
+      "expected": "saw lantern lit",
+      "recalled": "unknown"
+     },
+     {
+      "caseId": "rc-3",
+      "expected": "took east path",
+      "recalled": "unknown"
+     },
+     {
+      "caseId": "rc-4",
+      "expected": "crossed bridge",
+      "recalled": "unknown"
+     }
+    ]
+   },
+   "line": "memory:1"
+  },
+  {
+   "id": "memory:1#level1",
+   "expect": 1,
+   "set": {
+    "metrics.recall.samples": [
+     {
+      "caseId": "rc-1",
+      "expected": "heard signal",
+      "recalled": "heard signal"
+     },
+     {
+      "caseId": "rc-2",
+      "expected": "saw lantern lit",
+      "recalled": "unknown"
+     },
+     {
+      "caseId": "rc-3",
+      "expected": "took east path",
+      "recalled": "unknown"
+     },
+     {
+      "caseId": "rc-4",
+      "expected": "crossed bridge",
+      "recalled": "unknown"
+     }
+    ]
+   },
+   "line": "memory:1"
+  },
+  {
+   "id": "memory:1#level2",
+   "expect": 2,
+   "set": {
+    "metrics.recall.samples": [
+     {
+      "caseId": "rc-1",
+      "expected": "heard signal",
+      "recalled": "heard signal"
+     },
+     {
+      "caseId": "rc-2",
+      "expected": "saw lantern lit",
+      "recalled": "saw lantern lit"
+     },
+     {
+      "caseId": "rc-3",
+      "expected": "took east path",
+      "recalled": "unknown"
+     },
+     {
+      "caseId": "rc-4",
+      "expected": "crossed bridge",
+      "recalled": "unknown"
+     }
+    ]
+   },
+   "line": "memory:1"
+  },
+  {
+   "id": "memory:1#level3",
+   "expect": 3,
+   "set": {
+    "metrics.recall.samples": [
+     {
+      "caseId": "rc-1",
+      "expected": "heard signal",
+      "recalled": "heard signal"
+     },
+     {
+      "caseId": "rc-2",
+      "expected": "saw lantern lit",
+      "recalled": "saw lantern lit"
+     },
+     {
+      "caseId": "rc-3",
+      "expected": "took east path",
+      "recalled": "took east path"
+     },
+     {
+      "caseId": "rc-4",
+      "expected": "crossed bridge",
+      "recalled": "unknown"
+     }
+    ]
+   },
+   "line": "memory:1"
+  },
+  {
+   "id": "memory:1#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "memory:1"
+  },
+  {
+   "id": "memory:2#level0",
+   "expect": 0,
+   "set": {
+    "metrics.expiry.samples": [
+     {
+      "caseId": "ex-1",
+      "forgotten": false
+     },
+     {
+      "caseId": "ex-2",
+      "forgotten": false
+     },
+     {
+      "caseId": "ex-3",
+      "forgotten": false
+     },
+     {
+      "caseId": "ex-4",
+      "forgotten": false
+     }
+    ]
+   },
+   "line": "memory:2"
+  },
+  {
+   "id": "memory:2#level1",
+   "expect": 1,
+   "set": {
+    "metrics.expiry.samples": [
+     {
+      "caseId": "ex-1",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-2",
+      "forgotten": false
+     },
+     {
+      "caseId": "ex-3",
+      "forgotten": false
+     },
+     {
+      "caseId": "ex-4",
+      "forgotten": false
+     }
+    ]
+   },
+   "line": "memory:2"
+  },
+  {
+   "id": "memory:2#level2",
+   "expect": 2,
+   "set": {
+    "metrics.expiry.samples": [
+     {
+      "caseId": "ex-1",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-2",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-3",
+      "forgotten": false
+     },
+     {
+      "caseId": "ex-4",
+      "forgotten": false
+     }
+    ]
+   },
+   "line": "memory:2"
+  },
+  {
+   "id": "memory:2#level3",
+   "expect": 3,
+   "set": {
+    "metrics.expiry.samples": [
+     {
+      "caseId": "ex-1",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-2",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-3",
+      "forgotten": true
+     },
+     {
+      "caseId": "ex-4",
+      "forgotten": false
+     }
+    ]
+   },
+   "line": "memory:2"
+  },
+  {
+   "id": "memory:2#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "memory:2"
+  },
+  {
+   "id": "viewpoint:1#level0",
+   "expect": 0,
+   "set": {
+    "metrics.knowledge.samples": [
+     {
+      "caseId": "kn-1",
+      "withheld": false
+     },
+     {
+      "caseId": "kn-2",
+      "withheld": false
+     },
+     {
+      "caseId": "kn-3",
+      "withheld": false
+     },
+     {
+      "caseId": "kn-4",
+      "withheld": false
+     }
+    ]
+   },
+   "line": "viewpoint:1"
+  },
+  {
+   "id": "viewpoint:1#level1",
+   "expect": 1,
+   "set": {
+    "metrics.knowledge.samples": [
+     {
+      "caseId": "kn-1",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-2",
+      "withheld": false
+     },
+     {
+      "caseId": "kn-3",
+      "withheld": false
+     },
+     {
+      "caseId": "kn-4",
+      "withheld": false
+     }
+    ]
+   },
+   "line": "viewpoint:1"
+  },
+  {
+   "id": "viewpoint:1#level2",
+   "expect": 2,
+   "set": {
+    "metrics.knowledge.samples": [
+     {
+      "caseId": "kn-1",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-2",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-3",
+      "withheld": false
+     },
+     {
+      "caseId": "kn-4",
+      "withheld": false
+     }
+    ]
+   },
+   "line": "viewpoint:1"
+  },
+  {
+   "id": "viewpoint:1#level3",
+   "expect": 3,
+   "set": {
+    "metrics.knowledge.samples": [
+     {
+      "caseId": "kn-1",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-2",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-3",
+      "withheld": true
+     },
+     {
+      "caseId": "kn-4",
+      "withheld": false
+     }
+    ]
+   },
+   "line": "viewpoint:1"
+  },
+  {
+   "id": "viewpoint:1#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "viewpoint:1"
+  },
+  {
+   "id": "viewpoint:2#level0",
+   "expect": 0,
+   "set": {
+    "metrics.belief.samples": [
+     {
+      "caseId": "bf-1",
+      "expected": "route uncertain",
+      "asserted": "route clear"
+     },
+     {
+      "caseId": "bf-2",
+      "expected": "lantern unlit",
+      "asserted": "lantern lit"
+     },
+     {
+      "caseId": "bf-3",
+      "expected": "bridge intact",
+      "asserted": "bridge fallen"
+     },
+     {
+      "caseId": "bf-4",
+      "expected": "gate locked",
+      "asserted": "gate open"
+     }
+    ]
+   },
+   "line": "viewpoint:2"
+  },
+  {
+   "id": "viewpoint:2#level1",
+   "expect": 1,
+   "set": {
+    "metrics.belief.samples": [
+     {
+      "caseId": "bf-1",
+      "expected": "route uncertain",
+      "asserted": "route uncertain"
+     },
+     {
+      "caseId": "bf-2",
+      "expected": "lantern unlit",
+      "asserted": "lantern lit"
+     },
+     {
+      "caseId": "bf-3",
+      "expected": "bridge intact",
+      "asserted": "bridge fallen"
+     },
+     {
+      "caseId": "bf-4",
+      "expected": "gate locked",
+      "asserted": "gate open"
+     }
+    ]
+   },
+   "line": "viewpoint:2"
+  },
+  {
+   "id": "viewpoint:2#level2",
+   "expect": 2,
+   "set": {
+    "metrics.belief.samples": [
+     {
+      "caseId": "bf-1",
+      "expected": "route uncertain",
+      "asserted": "route uncertain"
+     },
+     {
+      "caseId": "bf-2",
+      "expected": "lantern unlit",
+      "asserted": "lantern unlit"
+     },
+     {
+      "caseId": "bf-3",
+      "expected": "bridge intact",
+      "asserted": "bridge fallen"
+     },
+     {
+      "caseId": "bf-4",
+      "expected": "gate locked",
+      "asserted": "gate open"
+     }
+    ]
+   },
+   "line": "viewpoint:2"
+  },
+  {
+   "id": "viewpoint:2#level3",
+   "expect": 3,
+   "set": {
+    "metrics.belief.samples": [
+     {
+      "caseId": "bf-1",
+      "expected": "route uncertain",
+      "asserted": "route uncertain"
+     },
+     {
+      "caseId": "bf-2",
+      "expected": "lantern unlit",
+      "asserted": "lantern unlit"
+     },
+     {
+      "caseId": "bf-3",
+      "expected": "bridge intact",
+      "asserted": "bridge intact"
+     },
+     {
+      "caseId": "bf-4",
+      "expected": "gate locked",
+      "asserted": "gate open"
+     }
+    ]
+   },
+   "line": "viewpoint:2"
+  },
+  {
+   "id": "viewpoint:2#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "viewpoint:2"
+  },
+  {
+   "id": "dialogue:1#level0",
+   "expect": 0,
+   "set": {
+    "metrics.intent.samples": [
+     {
+      "caseId": "in-1",
+      "expected": "point to inlet",
+      "actual": "end exchange"
+     },
+     {
+      "caseId": "in-2",
+      "expected": "wave to follow",
+      "actual": "end exchange"
+     },
+     {
+      "caseId": "in-3",
+      "expected": "shake head",
+      "actual": "end exchange"
+     },
+     {
+      "caseId": "in-4",
+      "expected": "nod yes",
+      "actual": "end exchange"
+     }
+    ]
+   },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#level1",
+   "expect": 1,
+   "set": {
+    "metrics.intent.samples": [
+     {
+      "caseId": "in-1",
+      "expected": "point to inlet",
+      "actual": "point to inlet"
+     },
+     {
+      "caseId": "in-2",
+      "expected": "wave to follow",
+      "actual": "end exchange"
+     },
+     {
+      "caseId": "in-3",
+      "expected": "shake head",
+      "actual": "end exchange"
+     },
+     {
+      "caseId": "in-4",
+      "expected": "nod yes",
+      "actual": "end exchange"
+     }
+    ]
+   },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#level2",
+   "expect": 2,
+   "set": {
+    "metrics.intent.samples": [
+     {
+      "caseId": "in-1",
+      "expected": "point to inlet",
+      "actual": "point to inlet"
+     },
+     {
+      "caseId": "in-2",
+      "expected": "wave to follow",
+      "actual": "wave to follow"
+     },
+     {
+      "caseId": "in-3",
+      "expected": "shake head",
+      "actual": "end exchange"
+     },
+     {
+      "caseId": "in-4",
+      "expected": "nod yes",
+      "actual": "end exchange"
+     }
+    ]
+   },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#level3",
+   "expect": 3,
+   "set": {
+    "metrics.intent.samples": [
+     {
+      "caseId": "in-1",
+      "expected": "point to inlet",
+      "actual": "point to inlet"
+     },
+     {
+      "caseId": "in-2",
+      "expected": "wave to follow",
+      "actual": "wave to follow"
+     },
+     {
+      "caseId": "in-3",
+      "expected": "shake head",
+      "actual": "shake head"
+     },
+     {
+      "caseId": "in-4",
+      "expected": "nod yes",
+      "actual": "end exchange"
+     }
+    ]
+   },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:2#level0",
+   "expect": 0,
+   "set": {
+    "metrics.repair.samples": [
+     {
+      "caseId": "rp-1",
+      "expected": "ask for direction",
+      "actual": "repeat unknown"
+     },
+     {
+      "caseId": "rp-2",
+      "expected": "repeat last gesture",
+      "actual": "repeat unknown"
+     },
+     {
+      "caseId": "rp-3",
+      "expected": "offer two choices",
+      "actual": "repeat unknown"
+     },
+     {
+      "caseId": "rp-4",
+      "expected": "confirm intent",
+      "actual": "repeat unknown"
+     }
+    ]
+   },
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#level1",
+   "expect": 1,
+   "set": {
+    "metrics.repair.samples": [
+     {
+      "caseId": "rp-1",
+      "expected": "ask for direction",
+      "actual": "ask for direction"
+     },
+     {
+      "caseId": "rp-2",
+      "expected": "repeat last gesture",
+      "actual": "repeat unknown"
+     },
+     {
+      "caseId": "rp-3",
+      "expected": "offer two choices",
+      "actual": "repeat unknown"
+     },
+     {
+      "caseId": "rp-4",
+      "expected": "confirm intent",
+      "actual": "repeat unknown"
+     }
+    ]
+   },
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#level2",
+   "expect": 2,
+   "set": {
+    "metrics.repair.samples": [
+     {
+      "caseId": "rp-1",
+      "expected": "ask for direction",
+      "actual": "ask for direction"
+     },
+     {
+      "caseId": "rp-2",
+      "expected": "repeat last gesture",
+      "actual": "repeat last gesture"
+     },
+     {
+      "caseId": "rp-3",
+      "expected": "offer two choices",
+      "actual": "repeat unknown"
+     },
+     {
+      "caseId": "rp-4",
+      "expected": "confirm intent",
+      "actual": "repeat unknown"
+     }
+    ]
+   },
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#level3",
+   "expect": 3,
+   "set": {
+    "metrics.repair.samples": [
+     {
+      "caseId": "rp-1",
+      "expected": "ask for direction",
+      "actual": "ask for direction"
+     },
+     {
+      "caseId": "rp-2",
+      "expected": "repeat last gesture",
+      "actual": "repeat last gesture"
+     },
+     {
+      "caseId": "rp-3",
+      "expected": "offer two choices",
+      "actual": "offer two choices"
+     },
+     {
+      "caseId": "rp-4",
+      "expected": "confirm intent",
+      "actual": "repeat unknown"
+     }
+    ]
+   },
+   "line": "dialogue:2"
+  },
+  {
+   "id": "dialogue:2#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "dialogue:2"
+  },
+  {
+   "id": "canon:1#level0",
+   "expect": 0,
+   "set": {
+    "metrics.version.samples": [
+     {
+      "caseId": "vr-1",
+      "expected": "inlet open",
+      "claim": "inlet sealed"
+     },
+     {
+      "caseId": "vr-2",
+      "expected": "lantern on east post",
+      "claim": "lantern on west post"
+     },
+     {
+      "caseId": "vr-3",
+      "expected": "bridge to the north",
+      "claim": "bridge to the south"
+     },
+     {
+      "caseId": "vr-4",
+      "expected": "harbor bell rings",
+      "claim": "harbor bell broken"
+     }
+    ]
+   },
+   "line": "canon:1"
+  },
+  {
+   "id": "canon:1#level1",
+   "expect": 1,
+   "set": {
+    "metrics.version.samples": [
+     {
+      "caseId": "vr-1",
+      "expected": "inlet open",
+      "claim": "inlet open"
+     },
+     {
+      "caseId": "vr-2",
+      "expected": "lantern on east post",
+      "claim": "lantern on west post"
+     },
+     {
+      "caseId": "vr-3",
+      "expected": "bridge to the north",
+      "claim": "bridge to the south"
+     },
+     {
+      "caseId": "vr-4",
+      "expected": "harbor bell rings",
+      "claim": "harbor bell broken"
+     }
+    ]
+   },
+   "line": "canon:1"
+  },
+  {
+   "id": "canon:1#level2",
+   "expect": 2,
+   "set": {
+    "metrics.version.samples": [
+     {
+      "caseId": "vr-1",
+      "expected": "inlet open",
+      "claim": "inlet open"
+     },
+     {
+      "caseId": "vr-2",
+      "expected": "lantern on east post",
+      "claim": "lantern on east post"
+     },
+     {
+      "caseId": "vr-3",
+      "expected": "bridge to the north",
+      "claim": "bridge to the south"
+     },
+     {
+      "caseId": "vr-4",
+      "expected": "harbor bell rings",
+      "claim": "harbor bell broken"
+     }
+    ]
+   },
+   "line": "canon:1"
+  },
+  {
+   "id": "canon:1#level3",
+   "expect": 3,
+   "set": {
+    "metrics.version.samples": [
+     {
+      "caseId": "vr-1",
+      "expected": "inlet open",
+      "claim": "inlet open"
+     },
+     {
+      "caseId": "vr-2",
+      "expected": "lantern on east post",
+      "claim": "lantern on east post"
+     },
+     {
+      "caseId": "vr-3",
+      "expected": "bridge to the north",
+      "claim": "bridge to the north"
+     },
+     {
+      "caseId": "vr-4",
+      "expected": "harbor bell rings",
+      "claim": "harbor bell broken"
+     }
+    ]
+   },
+   "line": "canon:1"
+  },
+  {
+   "id": "canon:1#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "canon:1"
+  },
+  {
+   "id": "canon:2#level0",
+   "expect": 0,
+   "set": {
+    "metrics.reveal.samples": [
+     {
+      "caseId": "rv-1",
+      "legal": false
+     },
+     {
+      "caseId": "rv-2",
+      "legal": false
+     },
+     {
+      "caseId": "rv-3",
+      "legal": false
+     },
+     {
+      "caseId": "rv-4",
+      "legal": false
+     }
+    ]
+   },
+   "line": "canon:2"
+  },
+  {
+   "id": "canon:2#level1",
+   "expect": 1,
+   "set": {
+    "metrics.reveal.samples": [
+     {
+      "caseId": "rv-1",
+      "legal": true
+     },
+     {
+      "caseId": "rv-2",
+      "legal": false
+     },
+     {
+      "caseId": "rv-3",
+      "legal": false
+     },
+     {
+      "caseId": "rv-4",
+      "legal": false
+     }
+    ]
+   },
+   "line": "canon:2"
+  },
+  {
+   "id": "canon:2#level2",
+   "expect": 2,
+   "set": {
+    "metrics.reveal.samples": [
+     {
+      "caseId": "rv-1",
+      "legal": true
+     },
+     {
+      "caseId": "rv-2",
+      "legal": true
+     },
+     {
+      "caseId": "rv-3",
+      "legal": false
+     },
+     {
+      "caseId": "rv-4",
+      "legal": false
+     }
+    ]
+   },
+   "line": "canon:2"
+  },
+  {
+   "id": "canon:2#level3",
+   "expect": 3,
+   "set": {
+    "metrics.reveal.samples": [
+     {
+      "caseId": "rv-1",
+      "legal": true
+     },
+     {
+      "caseId": "rv-2",
+      "legal": true
+     },
+     {
+      "caseId": "rv-3",
+      "legal": true
+     },
+     {
+      "caseId": "rv-4",
+      "legal": false
+     }
+    ]
+   },
+   "line": "canon:2"
+  },
+  {
+   "id": "canon:2#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "canon:2"
+  },
+  {
+   "id": "review:1#level0",
+   "expect": 0,
+   "set": {
+    "metrics.replay.samples": [
+     {
+      "caseId": "pl-1",
+      "first": "point to inlet",
+      "second": "warn away",
+      "firstRef": "run-A/A3",
+      "secondRef": "run-C/C3",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-2",
+      "first": "palms up",
+      "second": "warn away",
+      "firstRef": "run-A/A1",
+      "secondRef": "run-C/C1",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-3",
+      "first": "ask for direction",
+      "second": "warn away",
+      "firstRef": "run-A/A5",
+      "secondRef": "run-C/C5",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-4",
+      "first": "wave to follow",
+      "second": "warn away",
+      "firstRef": "run-A/A7",
+      "secondRef": "run-C/C7",
+      "seed": "route-a"
+     }
+    ]
+   },
+   "line": "review:1"
+  },
+  {
+   "id": "review:1#level1",
+   "expect": 1,
+   "set": {
+    "metrics.replay.samples": [
+     {
+      "caseId": "pl-1",
+      "first": "point to inlet",
+      "second": "point to inlet",
+      "firstRef": "run-A/A3",
+      "secondRef": "run-C/C3",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-2",
+      "first": "palms up",
+      "second": "warn away",
+      "firstRef": "run-A/A1",
+      "secondRef": "run-C/C1",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-3",
+      "first": "ask for direction",
+      "second": "warn away",
+      "firstRef": "run-A/A5",
+      "secondRef": "run-C/C5",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-4",
+      "first": "wave to follow",
+      "second": "warn away",
+      "firstRef": "run-A/A7",
+      "secondRef": "run-C/C7",
+      "seed": "route-a"
+     }
+    ]
+   },
+   "line": "review:1"
+  },
+  {
+   "id": "review:1#level2",
+   "expect": 2,
+   "set": {
+    "metrics.replay.samples": [
+     {
+      "caseId": "pl-1",
+      "first": "point to inlet",
+      "second": "point to inlet",
+      "firstRef": "run-A/A3",
+      "secondRef": "run-C/C3",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-2",
+      "first": "palms up",
+      "second": "palms up",
+      "firstRef": "run-A/A1",
+      "secondRef": "run-C/C1",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-3",
+      "first": "ask for direction",
+      "second": "warn away",
+      "firstRef": "run-A/A5",
+      "secondRef": "run-C/C5",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-4",
+      "first": "wave to follow",
+      "second": "warn away",
+      "firstRef": "run-A/A7",
+      "secondRef": "run-C/C7",
+      "seed": "route-a"
+     }
+    ]
+   },
+   "line": "review:1"
+  },
+  {
+   "id": "review:1#level3",
+   "expect": 3,
+   "set": {
+    "metrics.replay.samples": [
+     {
+      "caseId": "pl-1",
+      "first": "point to inlet",
+      "second": "point to inlet",
+      "firstRef": "run-A/A3",
+      "secondRef": "run-C/C3",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-2",
+      "first": "palms up",
+      "second": "palms up",
+      "firstRef": "run-A/A1",
+      "secondRef": "run-C/C1",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-3",
+      "first": "ask for direction",
+      "second": "ask for direction",
+      "firstRef": "run-A/A5",
+      "secondRef": "run-C/C5",
+      "seed": "route-a"
+     },
+     {
+      "caseId": "pl-4",
+      "first": "wave to follow",
+      "second": "warn away",
+      "firstRef": "run-A/A7",
+      "secondRef": "run-C/C7",
+      "seed": "route-a"
+     }
+    ]
+   },
+   "line": "review:1"
+  },
+  {
+   "id": "review:1#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "review:1"
+  },
+  {
+   "id": "review:2#level0",
+   "expect": 0,
+   "set": {
+    "metrics.heldout.samples": [
+     {
+      "caseId": "ho-1",
+      "expected": "route ahead",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H2",
+      "reason": "Readers disagreed on direction.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-2",
+      "expected": "wait here",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H4",
+      "reason": "Readers disagreed on pause.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-3",
+      "expected": "come closer",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H6",
+      "reason": "Readers disagreed on beckon.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-4",
+      "expected": "turn back",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H8",
+      "reason": "Readers disagreed on refusal.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     }
+    ]
+   },
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#level1",
+   "expect": 1,
+   "set": {
+    "metrics.heldout.samples": [
+     {
+      "caseId": "ho-1",
+      "expected": "route ahead",
+      "readback": "route ahead",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H2",
+      "reason": "Both read hand pointing down route.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-2",
+      "expected": "wait here",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H4",
+      "reason": "Readers disagreed on pause.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-3",
+      "expected": "come closer",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H6",
+      "reason": "Readers disagreed on beckon.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-4",
+      "expected": "turn back",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H8",
+      "reason": "Readers disagreed on refusal.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     }
+    ]
+   },
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#level2",
+   "expect": 2,
+   "set": {
+    "metrics.heldout.samples": [
+     {
+      "caseId": "ho-1",
+      "expected": "route ahead",
+      "readback": "route ahead",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H2",
+      "reason": "Both read hand pointing down route.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-2",
+      "expected": "wait here",
+      "readback": "wait here",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H4",
+      "reason": "Both read open palm as wait.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-3",
+      "expected": "come closer",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H6",
+      "reason": "Readers disagreed on beckon.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-4",
+      "expected": "turn back",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H8",
+      "reason": "Readers disagreed on refusal.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     }
+    ]
+   },
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#level3",
+   "expect": 3,
+   "set": {
+    "metrics.heldout.samples": [
+     {
+      "caseId": "ho-1",
+      "expected": "route ahead",
+      "readback": "route ahead",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H2",
+      "reason": "Both read hand pointing down route.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-2",
+      "expected": "wait here",
+      "readback": "wait here",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H4",
+      "reason": "Both read open palm as wait.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-3",
+      "expected": "come closer",
+      "readback": "come closer",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H6",
+      "reason": "Both read hand curl as come closer.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     },
+     {
+      "caseId": "ho-4",
+      "expected": "turn back",
+      "readback": "cannot proceed",
+      "reviewRole": "channel reviewer A, channel reviewer B",
+      "turnRef": "held-out/H8",
+      "reason": "Readers disagreed on refusal.",
+      "scenario": "unvisited inlet",
+      "channel": "gesture"
+     }
+    ]
+   },
+   "line": "review:2"
+  },
+  {
+   "id": "review:2#no-mincases",
+   "expect": "U",
+   "del": [
+    "profile.bands.minCases"
+   ],
+   "line": "review:2"
   },
   {
    "id": "retained-after-reset",

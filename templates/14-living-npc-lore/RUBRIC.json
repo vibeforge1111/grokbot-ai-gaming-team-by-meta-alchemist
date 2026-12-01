@@ -1,10 +1,10 @@
 {
   "id": "gbf-14-living-npc-lore",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "migration": "Replaces encounter-specific combat checks with memory, dialogue, canon and scenario evidence across expressive channels. Start a new baseline at this version.",
+  "migration": "Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence across expressive channels; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring one case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-cross-scene-memory and no-reveal-gates.",
   "contribution": "weight x level / 4",
   "gameProfile": "Owner-approved pack.profile defines the game facts, scope and budgets",
   "receiptPolicy": "build-scope-line-v1",
@@ -15,9 +15,9 @@
     "heldOut",
     "scenarioSeed"
   ],
-  "levels": "Score the share of observed cases meeting each condition against the profile floor, pass share and target.",
+  "levels": "Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.",
   "verdict": "Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.",
-  "samplePolicy": "Every line reads uniquely keyed sample rows from its own receipt. Empty lists and zero measured cases give U and earn 0 points. Fractions use all eligible observed opportunities.",
+  "samplePolicy": "Every line reads uniquely keyed sample rows from its own receipt and requires profile.bands.minCases (a positive integer). A line with fewer observed cases than profile.bands.minCases, or with profile.bands.minCases unset, reads U and earns 0 points. Empty lists and zero measured cases give U. Fractions use all eligible observed opportunities.",
   "source": "A versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks.",
   "pillars": [
     {
@@ -56,6 +56,12 @@
       "passAt": 3,
       "automatedGate": true,
       "conditions": [
+        [
+          "len(recall.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
         [
           "equalShare(recall.samples,\"expected\",\"recalled\")",
           ">",
@@ -104,6 +110,12 @@
       "automatedGate": true,
       "conditions": [
         [
+          "len(expiry.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
+        [
           "valueShare(expiry.samples,\"forgotten\",true)",
           ">",
           0,
@@ -150,6 +162,12 @@
       "passAt": 3,
       "automatedGate": true,
       "conditions": [
+        [
+          "len(knowledge.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
         [
           "valueShare(knowledge.samples,\"withheld\",true)",
           ">",
@@ -198,6 +216,12 @@
       "automatedGate": true,
       "conditions": [
         [
+          "len(belief.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
+        [
           "equalShare(belief.samples,\"expected\",\"asserted\")",
           ">",
           0,
@@ -244,6 +268,12 @@
       "passAt": 3,
       "automatedGate": true,
       "conditions": [
+        [
+          "len(intent.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
         [
           "equalShare(intent.samples,\"expected\",\"actual\")",
           ">",
@@ -292,6 +322,12 @@
       "automatedGate": true,
       "conditions": [
         [
+          "len(repair.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
+        [
           "equalShare(repair.samples,\"expected\",\"actual\")",
           ">",
           0,
@@ -338,6 +374,12 @@
       "passAt": 3,
       "automatedGate": true,
       "conditions": [
+        [
+          "len(version.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
         [
           "equalShare(version.samples,\"expected\",\"claim\")",
           ">",
@@ -386,6 +428,12 @@
       "automatedGate": true,
       "conditions": [
         [
+          "len(reveal.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
+        [
           "valueShare(reveal.samples,\"legal\",true)",
           ">",
           0,
@@ -432,6 +480,12 @@
       "passAt": 3,
       "automatedGate": true,
       "conditions": [
+        [
+          "len(replay.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
         [
           "equalShare(replay.samples,\"first\",\"second\")",
           ">",
@@ -496,6 +550,12 @@
       "automatedGate": true,
       "conditions": [
         [
+          "len(heldout.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
+        ],
+        [
           "equalShare(heldout.samples,\"expected\",\"readback\")",
           ">",
           0,
@@ -521,11 +581,11 @@
         ]
       ],
       "anchors": {
-        "0": "No measured case meets this condition: the reviewer independently identifies the intended meaning on a held-out case.",
+        "0": "No measured case meets this condition: independent reviewers agree on the intended meaning on a held-out case.",
         "1": "Some cases meet the condition, below the profile floor.",
         "2": "The observed share reaches the floor and falls short of the pass share.",
         "3": "The observed share reaches the pass share and falls short of the target.",
-        "4": "At least the target share of cases shows this outcome: the reviewer independently identifies the intended meaning on a held-out case.",
+        "4": "At least the target share of cases shows this outcome: independent reviewers agree on the intended meaning on a held-out case.",
         "U": "UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable."
       },
       "negativeFixture": {
@@ -634,5 +694,45 @@
       }
     }
   ],
-  "hash": "sha256:20ef0214590da4ecbf06925c74370f0f19fcf12fb8e39816c5b0663e4c1c05c8"
+  "profiles": {
+    "no-cross-scene-memory": {
+      "label": "No cross-scene memory",
+      "useWhen": "The NPC remembers nothing across scenes, chapters or saves, so memory recall and reset checks do not apply.",
+      "weights": {
+        "memory:1": 0,
+        "memory:2": 0,
+        "viewpoint:1": 12.5,
+        "viewpoint:2": 12.5,
+        "dialogue:1": 12.5,
+        "dialogue:2": 12.5,
+        "canon:1": 12.5,
+        "canon:2": 12.5,
+        "review:1": 12.5,
+        "review:2": 12.5
+      },
+      "blockersNotApplicable": [
+        "retained-after-reset"
+      ]
+    },
+    "no-reveal-gates": {
+      "label": "No reveal gates",
+      "useWhen": "No canon fact for this NPC is gated behind an in-game prerequisite, so reveal-gate checks do not apply.",
+      "weights": {
+        "memory:1": 10,
+        "memory:2": 10,
+        "viewpoint:1": 10,
+        "viewpoint:2": 10,
+        "dialogue:1": 10,
+        "dialogue:2": 10,
+        "canon:1": 20,
+        "canon:2": 0,
+        "review:1": 10,
+        "review:2": 10
+      },
+      "blockersNotApplicable": [
+        "early-reveal"
+      ]
+    }
+  },
+  "hash": "sha256:406b9971f942bbdd2a605d7fe29e80e3f5f9d884b8be430360267be70404d0d4"
 }

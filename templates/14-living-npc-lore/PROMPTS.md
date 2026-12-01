@@ -15,10 +15,10 @@ Run the living-npc-lore-getting-started skill. Ask me one question at a time. My
 Decisions the bot will ask you about, one question at a time:
 
 - The NPC role and what it may observe.
-- How long a memory lasts and where it resets.
-- The canon revision, the precedence rule and each reveal gate.
+- How long a memory lasts and where it resets (or whether `no-cross-scene-memory` applies).
+- The canon revision, the precedence rule and each reveal gate (or whether `no-reveal-gates` applies).
 - The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The bands, where drafts go and who reviews them.
+- The bands (`floor`, `pass`, `target`) and required `minCases`, where drafts go and who reviews them.
 
 ## 2. Routine prompts
 
@@ -58,10 +58,10 @@ Grade <pack.json> with the living-npc-lore-lens-engine engine. Lead with verdict
   Use the canon-reconciliation skill on canon revision <revision>. Record version rows {caseId, expected, claim} and reveal rows {caseId, legal} for both sides of each gate. Draft a canon diff and an exception list for me to decide.
   ```
 
-- **npc-replay-panel**: seeded replay and held-out readback.
+- **npc-replay-panel**: seeded replay and independent multi-reviewer held-out readback.
 
   ```
-  Use the npc-replay-panel skill with seed <seed> and held-out scenario <scenario>. Record a replay row with both run locators and a held-out row with the reviewer role, turn, reason, scenario and channel.
+  Use the npc-replay-panel skill with seed <seed> and held-out scenario <scenario>. Record a replay row with both run locators and a held-out row from at least two independent anonymous reviewers with their roles, turn, agreement summary, scenario and channel.
   ```
 
 ## 4. Polish loop prompt

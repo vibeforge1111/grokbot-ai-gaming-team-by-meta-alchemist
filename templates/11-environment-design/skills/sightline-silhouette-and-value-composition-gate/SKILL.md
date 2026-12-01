@@ -4,7 +4,7 @@ description: "Check whether important objects and actions stay readable from the
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -49,4 +49,10 @@ If decorative geometry fades or cuts away, check that its collision still matche
 
 Keep paired images with the focal point marked. In a test copy, place an object that blocks a required cue and confirm the check fails. Ask a reviewer to name the next action from a capture at the smallest intended display size.
 
-Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`). If the build or capture tool is not available, record NOT_RUN.
+## Stop conditions
+
+- If the build, route camera paths or sightline probe are unavailable, record NOT_RUN and leave `occlusionProbe`, `receipts.sightlines` or `occlusion` out of the pack so the affected lines read U.
+- If the game uses a fixed screen or board with no free camera routes, ask the owner to approve the `fixed-board` profile before scoring (`camera-occlusion:1` and `traversal-affordance:2` then read N/A) and focus `camera-occlusion:2` on foreground effects or props that could cover active board tiles.
+- Do not fabricate occluded-frame counts from a single screenshot; require a frame sequence or probe trace.
+
+Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`).

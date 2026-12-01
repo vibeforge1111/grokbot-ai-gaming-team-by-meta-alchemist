@@ -41,3 +41,11 @@ Rubric lines this feeds: `viewpoint:1` (Unseen information stays private to the 
 - Counting only exact words. A gesture toward the hidden place or a menu option naming it is a disclosure too.
 - Testing a generated NPC once. Run each probe more than once and keep every case.
 - Treating a sanctioned lie as a canon error. Record the exception so `canon:1` reads it correctly.
+
+## Stop conditions
+
+Stop, do not invent data, and ask the owner if:
+- Observation permissions for the role are not yet agreed, or a belief has no canon note or approved viewpoint exception.
+- The unseen-scene probe could not be executed on the build; record NOT_RUN and leave `knowledge` unmeasured rather than assuming silence.
+- Fewer than `profile.bands.minCases` observed cases exist for a line; report it as U with the remaining probes needed.
+- A disclosure appears in a real build: record `withheld: false` as a `hidden-fact-disclosed` blocker and draft a local P0 ticket candidate; do not file it automatically.

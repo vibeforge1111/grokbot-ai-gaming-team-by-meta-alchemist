@@ -10,9 +10,9 @@ description: "Use on first run with a new owner: agree the Game Loop Alchemist g
 
 Map what the player chooses, what changes, and why the next turn is worth taking. This template checks a game's core loop: what the player does first, what that action changes, how long the player waits for the next choice, whether a different choice leads somewhere different, whether the player can stop when they want, and whether they come back by choice. It works for any genre: a puzzle board, a platformer level, a strategy turn, a race, a farming day or a story chapter.
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. Ask the owner to set this number. If it is not set yet, write "not set" and tell them that thin lines are provisional until they set it.
+A line with fewer observed cases than `profile.bands.minCases`, or a pack that omits `profile.bands.minCases`, reads U (unmeasured) on every affected line, even if those cases would have passed. Ask the owner to set this number before grading.
 
-If `engine/lens.mjs` is not on disk, write the files from the `game-loop-alchemist-lens-engine` skill first (Node 18 or later, no dependencies). If `fixtures/session-notes.md` or `fixtures/rhythm-pack.json` is missing, write it from the "Worked example files" section of the `voluntary-replay` skill.
+If `engine/lens.mjs` is not on disk, write the files from the `game-loop-alchemist-lens-engine` skill first (Node 18 or later, no dependencies). If you have the template folder on disk, `fixtures/session-notes.md` and `fixtures/rhythm-pack.json` provide a second worked example alongside `fixtures/good-pack.json`.
 
 ## Words used here
 
@@ -33,23 +33,25 @@ Ask one question, wait for the answer, then ask the next. Never stack questions 
 3. "Which loop change do you want to check? For example a new opening, a faster retry or a new invitation to play again."
 4. "What is the first meaningful action a new player takes, and what should it change? For example placing a tile connects a path, or the first jump reaches a ledge." (`action`, `outcome`)
 5. "How many seconds from the first moment of control to that action is acceptable?" (`actionBudgetS`)
-6. "After one choice resolves, how many seconds may pass before the next choice is available? Which pauses, such as cutscenes, loading or an opponent's turn, should I leave out?" (`beatBudgetS`)
-7. "Which setback, undo or retry should we test, and how many seconds may pass before the player can act usefully again? If the game has no setback, say so and that line will show as does not apply." (`recoveryBudgetS`)
-8. "Where can a player stop, and what should happen when they decline another round, level, day or chapter?"
-9. "Who is in the cohort, and when does the observation window for a return close? For example first-session testers, with the window closing when the session ends." (`cohort`, `window`)
-10. "How will observers code answers? I need a short key for the goal, for what changed, and for the reason to play again, with indifference and obligation as options."
-11. "What share of cases should count as the floor, the pass and the target? For example 0.5, 0.75 and 1, but choose what fits your playtest." (`bands`)
-12. "How many observed cases must a line have before a share is scored? If it has fewer, that line reads U. For example 3." (`bands.minCases`)
-13. "Who makes the captures and traces, and where will the files live?"
-14. "Where should I save local drafts (reports, loop maps, experiment cards, ticket drafts), and who reviews them before anything is filed or sent?"
+6. "After one choice resolves, how many seconds may pass before the next choice is available (leaving out pauses like cutscenes, loading or an opponent's turn)? If the game's chart or song fixes input timing so wait time between decisions does not apply, say so and we can propose the `chart-driven-pacing` profile." (`beatBudgetS`)
+7. "Which setback, undo or retry should we test, and how many seconds may pass before the player can act usefully again? If the game has no setback or retry loop, say so and we can propose the `no-setback` profile." (`recoveryBudgetS`)
+8. "Where is the agreed stop point in the loop (for example level end, results screen, end of a day or chapter end)?"
+9. "What should happen when the player declines another cycle at that stop point?"
+10. "Who is in the eligible cohort (for example first-session testers)?" (`cohort`)
+11. "When does the observation window for a return close (for example when the session ends)?" (`window`)
+12. "How will observers code answers? I need a short key for the goal, for what changed, and for the reason to play again, with indifference and obligation as options."
+13. "What share of cases should count as the floor, the pass and the target? For example 0.5, 0.75 and 1, but choose what fits your playtest." (`bands`)
+14. "How many observed cases must a line have before a share is scored? `profile.bands.minCases` is required; without it every line reads U. 3 is the floor in the synthetic examples, and five or more first-session testers is the usual minimum for a real share." (`bands.minCases`)
+15. "Who makes the captures and traces, and where will the files live?"
+16. "Where should I save local drafts (reports, loop maps, experiment cards, ticket drafts), and who reviews them before anything is filed or sent?"
 
-Then choose a scope name for this approved profile revision (for example `opening-window-a`). Confirm the bands and minCases again before any change of scope. Run `node engine/lens.mjs --meta` to check that every profile value a line reads is set.
+Then choose a scope name for this approved profile revision (for example `opening-window-a`). Read back any selected not-applicable profile (`no-setback` or `chart-driven-pacing`) and, once the owner approves, set `"rubricProfile": [...]` in `pack.profile` before scoring. Confirm the bands and `minCases` again before any change of scope. Run `node engine/lens.mjs --meta` to check that every profile value a line reads is set.
 
 ## 2. Run the synthetic example
 
 ```
 node engine/lens.mjs fixtures/good-pack.json     # synthetic puzzle, grade 100
-node engine/lens.mjs fixtures/rhythm-pack.json   # synthetic rhythm game, grade 97.5
+node engine/lens.mjs fixtures/rhythm-pack.json   # synthetic rhythm game, grade 97.5 (when folder is on disk)
 node engine/lens.mjs --fixtures fixtures/good-pack.json   # negative and missing-input self-test
 ```
 
@@ -72,14 +74,14 @@ Ask for timestamped first-session traces, anonymous playtest observations and re
 | `reason` | `replay:1` | `{caseId, intrinsic}` | `voluntary-replay` |
 | `return` | `replay:2` | `{caseId, offerRef, cohort, window, windowClosed, returned}` | `voluntary-replay` |
 
-Each group names its receipt in `artifact`. The receipt carries the line id, both build ids, the profile scope, a `context` with the profile's `cohort`, `window`, `action` and `outcome`, and a `source` path with a locator. For a real pack set `synthetic` to false and follow "First real pack" in `HOW-TO-USE.md` for the producer receipt. A pack without `gitSha`, `liveSha` or `packId` is INVALID. Then run `node engine/lens.mjs <pack.json>`.
+Each group names its receipt in `artifact`. The receipt carries the line id, both build ids, the profile scope, a `context` with the profile's `cohort`, `window`, `action` and `outcome`, and a `source` path with a locator. For a real pack, follow the real-pack producer instructions at the top of `game-loop-alchemist-lens-engine` (`node engine/build-pack.mjs --groups` and `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, or "First real pack" in `HOW-TO-USE.md` if you have the folder). A pack without `gitSha`, `liveSha`, `packId` or a valid producer receipt is INVALID. Then run `node engine/lens.mjs <pack-folder>/pack.json`.
 
 If several kit templates work on this game, read the owner's earlier decisions first with `node engine/team-memory.mjs read decisions` from the game project root, so you do not ask again. Save the engine output as a local `grade-record` (for example under `.grokbot-team/artifacts/grade-record/<pack id>.json`) for Producer (12), which can use it as a milestone gate. Save the loop map, pacing diagnosis and experiment card together as a local `loop-report` (under `.grokbot-team/artifacts/loop-report/`) for Game Feel (01), Economy Director (06) and HUD Designer (09).
 
 ## 4. Report in plain English
 
-- Lead with the verdict, grade and coverage in one sentence. Say how much of the rubric was measured and how many cases each measured line rests on.
-- List U lines as "not measured yet" with the capture that would measure them. For a line that does not apply to this game, say so instead. Never call a U line a defect.
+- Lead with the verdict, grade and coverage in one sentence. Say how much of the rubric was measured, how many cases each measured line rests on, and the Wilson confidence interval (available via `wilson(k, n)` in `engine/lens-kit.mjs`) for each share.
+- List U lines as "not measured yet" with the capture that would measure them, and name any approved not-applicable profile (`no-setback`, `chart-driven-pacing`). Never call a U or N/A line a defect.
 - One local ticket draft per measured finding, with the pack id and artifact ids. A tester forced into another cycle after asking to stop is a P0 candidate for Bug Desk (18).
 - Hand the playtest lead and designer a local loop map, pacing diagnosis and experiment card.
 - Label any synthetic pack as synthetic.
@@ -90,7 +92,7 @@ If several kit templates work on this game, read the owner's earlier decisions f
 - `loop-consequence`: the action makes the intended change and testers can say what changed. Feeds `consequence:1` and `consequence:2`.
 - `decision-pacing`: time between decisions and time to act again after a setback. Feeds `pacing:1` and `pacing:2`.
 - `loop-agency`: a different choice leads somewhere different, and a stop request is honored. Feeds `agency:1` and `agency:2`.
-- `voluntary-replay`: the stated reason to play again and the observed return, in a closed window. Feeds `replay:1` and `replay:2`, and carries the worked example files.
+- `voluntary-replay`: the stated reason to play again and the observed return, in a closed window. Feeds `replay:1` and `replay:2`.
 - `game-loop-alchemist-lens-engine`: the engine source and how to run it.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -121,7 +123,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

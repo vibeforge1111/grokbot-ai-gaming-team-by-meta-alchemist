@@ -40,4 +40,10 @@ Rubric lines this feeds: `consequence:1` (Action produces its intended state) an
 
 - Writing `expected` after seeing the result.
 - Treating "the tester smiled" as a readback. Code what they said.
+- Relying on one observer alone: have a second coder independently code a sample of verbatim answers blind and record any disagreements in the cited source file.
 - Mixing up the two lines: the state can change correctly (`consequence:1` passes) while the cue fails to explain it (`consequence:2` fails). Report both.
+
+## Stop conditions
+
+- If the resulting state cannot be read from a trace or save, record NOT_RUN and leave `state` out; never infer trace state from a video alone.
+- If the owner has not approved the expected state key or consequence key before testing, stop and confirm them first.

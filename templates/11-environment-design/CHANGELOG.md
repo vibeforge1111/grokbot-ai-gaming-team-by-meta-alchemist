@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
+### Added
+
+- Approved rubric profiles `fixed-board` (marks route sightlines and route clips N/A for fixed screens or boards) and `single-display` (marks cross-device colour comparison N/A for single-display games).
+- Engine growth check `grounding` (`grounding.objectsChecked`, `grounding.rejected <= profile.maxRejectedPlacements`) backed by the support-surface auditor's `assessFootprint` output, with negative fixtures.
+- Measured failure fixtures covering every computed condition and tier (device mismatch, missing overlay states, zero-pixel landmark, missing device in colour comparison, sightline ray mismatch).
+
+### Changed
+
+- Rubric `gbf-11-environment-design` updated to v1.3.0: concrete per-line level 1 to 3 anchors across all judged and computed lines, renamed `environment-consistency:2` to "Colour consistency across supported devices" to match its `deltaE` check, tightened condition tiers so level 0 is reachable, and removed always-true population conditions (`landmarksChecked >= 1`, `occlusion.routes >= 1`).
+- Replaced placeholder `"Example only."` judgement notes in `fixtures/good-pack.json` with realistic synthetic review notes.
+- Updated `template.json` handoffs to match `HOW-TO-USE.md` and added plain explanations for `P.` and `deltaEMax` in `README.md`.
+- Added explicit stop conditions and colour-sampling guidance to the domain skills, and split the remaining stacked first question in `environment-design-getting-started`.
+
 ## [2.0.2] - 2026-12-01
 
 ### Changed

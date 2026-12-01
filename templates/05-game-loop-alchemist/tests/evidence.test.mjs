@@ -135,4 +135,29 @@ test("a line with fewer observed cases than profile.bands.minCases reads U", () 
   const bad = grade(LENS, {...pack, profile: {...pack.profile, bands: {...pack.profile.bands, minCases: 0}}});
   assert.equal(bad.verdict, "INVALID");
   assert.match(bad.reason, /minCases/);
+  const unset = fresh();
+  delete unset.profile.bands.minCases;
+  const unsetResult = grade(LENS, unset);
+  assert.equal(unsetResult.coverage, 0);
+  assert.ok(unsetResult.lines.every(line => line.level === "U" && /minCases/.test(line.reason)));
+});
+
+test("approved pacing profiles mark not-applicable lines N/A and allow PASS", () => {
+  const noSetback = fresh();
+  noSetback.profile.rubricProfile = ["no-setback"];
+  delete noSetback.metrics.recovery;
+  delete noSetback.profile.recoveryBudgetS;
+  const r1 = grade(LENS, noSetback);
+  assert.equal(r1.verdict, "PASS");
+  assert.equal(r1.grade, 100);
+  assert.equal(r1.lines.find(l => l.id === "pacing:2").level, "NA");
+
+  const chart = fresh();
+  chart.profile.rubricProfile = ["chart-driven-pacing"];
+  delete chart.metrics.beat;
+  delete chart.profile.beatBudgetS;
+  const r2 = grade(LENS, chart);
+  assert.equal(r2.verdict, "PASS");
+  assert.equal(r2.grade, 100);
+  assert.equal(r2.lines.find(l => l.id === "pacing:1").level, "NA");
 });

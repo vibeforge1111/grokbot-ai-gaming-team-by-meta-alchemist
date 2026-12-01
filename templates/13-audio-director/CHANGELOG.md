@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Approved rubric profile `no-input-unlock` (`load-and-start:2` N/A, `load-and-start:1` takes 20 points) for native or console builds whose audio initializes before player input.
+- Optional `music-ducking` growth check (`ducking.triggerCases`, `ducking.minDuckDbObserved >= profile.minDuckDb`) so games that use sidechain ducking under dialogue or key SFX test it separately from music state transitions, while games without ducking pass cleanly.
+- Measured failure fixtures covering every computed condition and tier across all 10 rubric lines and both growth checks.
+- Concrete item schema table and examples for writing `audio-mix-report` in `audio-director-getting-started`, and explicit stop conditions in the sound bus, adaptive music and microphone skills.
+
+### Changed
+
+- Rubric `gbf-13-audio-director` updated to v1.4.0: removed mandatory ducking from `music-and-mix:1` and `transitions` receipts; renamed `space-and-variety:1` to "Spatial direction identification" and `space-and-variety:2` to "Same-cue repeat rate"; dropped unmeasured warm bytes from `load-and-start:1` anchor and `good-pack.json`; wrote concrete per-line level 0 to 4 anchors and removed always-true `mix.worstCaseRecordings >= 1`.
+- Differentiated interrupted transition and second caption event timings in `fixtures/good-pack.json` so the synthetic example reflects realistic differences.
+- Updated `template.json` handoffs to match `HOW-TO-USE.md` and explained `P.` notation in `README.md`.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

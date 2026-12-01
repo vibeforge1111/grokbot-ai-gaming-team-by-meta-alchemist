@@ -1,5 +1,5 @@
 {
-  "lensVersion": "2.0.0",
+  "lensVersion": "2.1.0",
   "lines": {
     "opening:1": {
       "kind": "computed",
@@ -8,13 +8,60 @@
       "neg": [
         {
           "metrics.goal.samples": [
-            {
-              "caseId": "goal-1",
-              "expected": "connect exits",
-              "readback": "collect tiles"
-            }
+            { "caseId": "goal-1", "expected": "connect exits", "readback": "collect tiles" }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "opening:1#level0",
+          "expect": 0,
+          "set": {
+            "metrics.goal.samples": [
+              { "caseId": "g-1", "expected": "connect exits", "readback": "collect tiles" },
+              { "caseId": "g-2", "expected": "connect exits", "readback": "collect tiles" },
+              { "caseId": "g-3", "expected": "connect exits", "readback": "collect tiles" },
+              { "caseId": "g-4", "expected": "connect exits", "readback": "collect tiles" }
+            ]
+          }
+        },
+        {
+          "id": "opening:1#level1",
+          "expect": 1,
+          "set": {
+            "metrics.goal.samples": [
+              { "caseId": "g-1", "expected": "connect exits", "readback": "connect exits" },
+              { "caseId": "g-2", "expected": "connect exits", "readback": "collect tiles" },
+              { "caseId": "g-3", "expected": "connect exits", "readback": "collect tiles" },
+              { "caseId": "g-4", "expected": "connect exits", "readback": "collect tiles" }
+            ]
+          }
+        },
+        {
+          "id": "opening:1#level2",
+          "expect": 2,
+          "set": {
+            "metrics.goal.samples": [
+              { "caseId": "g-1", "expected": "connect exits", "readback": "connect exits" },
+              { "caseId": "g-2", "expected": "connect exits", "readback": "connect exits" },
+              { "caseId": "g-3", "expected": "connect exits", "readback": "collect tiles" },
+              { "caseId": "g-4", "expected": "connect exits", "readback": "collect tiles" }
+            ]
+          }
+        },
+        {
+          "id": "opening:1#level3",
+          "expect": 3,
+          "set": {
+            "metrics.goal.samples": [
+              { "caseId": "g-1", "expected": "connect exits", "readback": "connect exits" },
+              { "caseId": "g-2", "expected": "connect exits", "readback": "connect exits" },
+              { "caseId": "g-3", "expected": "connect exits", "readback": "connect exits" },
+              { "caseId": "g-4", "expected": "connect exits", "readback": "collect tiles" }
+            ]
+          }
+        },
+        { "id": "opening:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "opening:2": {
@@ -24,13 +71,60 @@
       "neg": [
         {
           "metrics.action.samples": [
-            {
-              "caseId": "action-1",
-              "startS": 3,
-              "actionS": 39
-            }
+            { "caseId": "action-1", "startS": 3, "actionS": 39 }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "opening:2#level0",
+          "expect": 0,
+          "set": {
+            "metrics.action.samples": [
+              { "caseId": "a-1", "startS": 3, "actionS": 39 },
+              { "caseId": "a-2", "startS": 4, "actionS": 40 },
+              { "caseId": "a-3", "startS": 2, "actionS": 38 },
+              { "caseId": "a-4", "startS": 5, "actionS": 41 }
+            ]
+          }
+        },
+        {
+          "id": "opening:2#level1",
+          "expect": 1,
+          "set": {
+            "metrics.action.samples": [
+              { "caseId": "a-1", "startS": 3, "actionS": 15 },
+              { "caseId": "a-2", "startS": 4, "actionS": 40 },
+              { "caseId": "a-3", "startS": 2, "actionS": 38 },
+              { "caseId": "a-4", "startS": 5, "actionS": 41 }
+            ]
+          }
+        },
+        {
+          "id": "opening:2#level2",
+          "expect": 2,
+          "set": {
+            "metrics.action.samples": [
+              { "caseId": "a-1", "startS": 3, "actionS": 15 },
+              { "caseId": "a-2", "startS": 4, "actionS": 13 },
+              { "caseId": "a-3", "startS": 2, "actionS": 38 },
+              { "caseId": "a-4", "startS": 5, "actionS": 41 }
+            ]
+          }
+        },
+        {
+          "id": "opening:2#level3",
+          "expect": 3,
+          "set": {
+            "metrics.action.samples": [
+              { "caseId": "a-1", "startS": 3, "actionS": 15 },
+              { "caseId": "a-2", "startS": 4, "actionS": 13 },
+              { "caseId": "a-3", "startS": 2, "actionS": 18 },
+              { "caseId": "a-4", "startS": 5, "actionS": 41 }
+            ]
+          }
+        },
+        { "id": "opening:2#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "consequence:1": {
@@ -40,13 +134,60 @@
       "neg": [
         {
           "metrics.state.samples": [
-            {
-              "caseId": "state-1",
-              "expected": "connected",
-              "actual": "unchanged"
-            }
+            { "caseId": "state-1", "expected": "connected", "actual": "unchanged" }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "consequence:1#level0",
+          "expect": 0,
+          "set": {
+            "metrics.state.samples": [
+              { "caseId": "s-1", "expected": "connected", "actual": "unchanged" },
+              { "caseId": "s-2", "expected": "connected", "actual": "unchanged" },
+              { "caseId": "s-3", "expected": "connected", "actual": "unchanged" },
+              { "caseId": "s-4", "expected": "connected", "actual": "unchanged" }
+            ]
+          }
+        },
+        {
+          "id": "consequence:1#level1",
+          "expect": 1,
+          "set": {
+            "metrics.state.samples": [
+              { "caseId": "s-1", "expected": "connected", "actual": "connected" },
+              { "caseId": "s-2", "expected": "connected", "actual": "unchanged" },
+              { "caseId": "s-3", "expected": "connected", "actual": "unchanged" },
+              { "caseId": "s-4", "expected": "connected", "actual": "unchanged" }
+            ]
+          }
+        },
+        {
+          "id": "consequence:1#level2",
+          "expect": 2,
+          "set": {
+            "metrics.state.samples": [
+              { "caseId": "s-1", "expected": "connected", "actual": "connected" },
+              { "caseId": "s-2", "expected": "connected", "actual": "connected" },
+              { "caseId": "s-3", "expected": "connected", "actual": "unchanged" },
+              { "caseId": "s-4", "expected": "connected", "actual": "unchanged" }
+            ]
+          }
+        },
+        {
+          "id": "consequence:1#level3",
+          "expect": 3,
+          "set": {
+            "metrics.state.samples": [
+              { "caseId": "s-1", "expected": "connected", "actual": "connected" },
+              { "caseId": "s-2", "expected": "connected", "actual": "connected" },
+              { "caseId": "s-3", "expected": "connected", "actual": "connected" },
+              { "caseId": "s-4", "expected": "connected", "actual": "unchanged" }
+            ]
+          }
+        },
+        { "id": "consequence:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "consequence:2": {
@@ -56,13 +197,60 @@
       "neg": [
         {
           "metrics.feedback.samples": [
-            {
-              "caseId": "feedback-1",
-              "expected": "route opened",
-              "readback": "no change"
-            }
+            { "caseId": "feedback-1", "expected": "route opened", "readback": "no change" }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "consequence:2#level0",
+          "expect": 0,
+          "set": {
+            "metrics.feedback.samples": [
+              { "caseId": "f-1", "expected": "route opened", "readback": "no change" },
+              { "caseId": "f-2", "expected": "route opened", "readback": "no change" },
+              { "caseId": "f-3", "expected": "route opened", "readback": "no change" },
+              { "caseId": "f-4", "expected": "route opened", "readback": "no change" }
+            ]
+          }
+        },
+        {
+          "id": "consequence:2#level1",
+          "expect": 1,
+          "set": {
+            "metrics.feedback.samples": [
+              { "caseId": "f-1", "expected": "route opened", "readback": "route opened" },
+              { "caseId": "f-2", "expected": "route opened", "readback": "no change" },
+              { "caseId": "f-3", "expected": "route opened", "readback": "no change" },
+              { "caseId": "f-4", "expected": "route opened", "readback": "no change" }
+            ]
+          }
+        },
+        {
+          "id": "consequence:2#level2",
+          "expect": 2,
+          "set": {
+            "metrics.feedback.samples": [
+              { "caseId": "f-1", "expected": "route opened", "readback": "route opened" },
+              { "caseId": "f-2", "expected": "route opened", "readback": "route opened" },
+              { "caseId": "f-3", "expected": "route opened", "readback": "no change" },
+              { "caseId": "f-4", "expected": "route opened", "readback": "no change" }
+            ]
+          }
+        },
+        {
+          "id": "consequence:2#level3",
+          "expect": 3,
+          "set": {
+            "metrics.feedback.samples": [
+              { "caseId": "f-1", "expected": "route opened", "readback": "route opened" },
+              { "caseId": "f-2", "expected": "route opened", "readback": "route opened" },
+              { "caseId": "f-3", "expected": "route opened", "readback": "route opened" },
+              { "caseId": "f-4", "expected": "route opened", "readback": "no change" }
+            ]
+          }
+        },
+        { "id": "consequence:2#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "pacing:1": {
@@ -72,13 +260,60 @@
       "neg": [
         {
           "metrics.beat.samples": [
-            {
-              "caseId": "beat-1",
-              "resolvedS": 12,
-              "choiceS": 41
-            }
+            { "caseId": "beat-1", "resolvedS": 12, "choiceS": 41 }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "pacing:1#level0",
+          "expect": 0,
+          "set": {
+            "metrics.beat.samples": [
+              { "caseId": "b-1", "resolvedS": 12, "choiceS": 41 },
+              { "caseId": "b-2", "resolvedS": 10, "choiceS": 39 },
+              { "caseId": "b-3", "resolvedS": 16, "choiceS": 45 },
+              { "caseId": "b-4", "resolvedS": 20, "choiceS": 49 }
+            ]
+          }
+        },
+        {
+          "id": "pacing:1#level1",
+          "expect": 1,
+          "set": {
+            "metrics.beat.samples": [
+              { "caseId": "b-1", "resolvedS": 12, "choiceS": 18 },
+              { "caseId": "b-2", "resolvedS": 10, "choiceS": 39 },
+              { "caseId": "b-3", "resolvedS": 16, "choiceS": 45 },
+              { "caseId": "b-4", "resolvedS": 20, "choiceS": 49 }
+            ]
+          }
+        },
+        {
+          "id": "pacing:1#level2",
+          "expect": 2,
+          "set": {
+            "metrics.beat.samples": [
+              { "caseId": "b-1", "resolvedS": 12, "choiceS": 18 },
+              { "caseId": "b-2", "resolvedS": 10, "choiceS": 17 },
+              { "caseId": "b-3", "resolvedS": 16, "choiceS": 45 },
+              { "caseId": "b-4", "resolvedS": 20, "choiceS": 49 }
+            ]
+          }
+        },
+        {
+          "id": "pacing:1#level3",
+          "expect": 3,
+          "set": {
+            "metrics.beat.samples": [
+              { "caseId": "b-1", "resolvedS": 12, "choiceS": 18 },
+              { "caseId": "b-2", "resolvedS": 10, "choiceS": 17 },
+              { "caseId": "b-3", "resolvedS": 16, "choiceS": 24 },
+              { "caseId": "b-4", "resolvedS": 20, "choiceS": 49 }
+            ]
+          }
+        },
+        { "id": "pacing:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "pacing:2": {
@@ -88,13 +323,60 @@
       "neg": [
         {
           "metrics.recovery.samples": [
-            {
-              "caseId": "recovery-1",
-              "setbackS": 14,
-              "controlS": 42
-            }
+            { "caseId": "recovery-1", "setbackS": 14, "controlS": 42 }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "pacing:2#level0",
+          "expect": 0,
+          "set": {
+            "metrics.recovery.samples": [
+              { "caseId": "r-1", "setbackS": 14, "controlS": 42 },
+              { "caseId": "r-2", "setbackS": 21, "controlS": 49 },
+              { "caseId": "r-3", "setbackS": 27, "controlS": 55 },
+              { "caseId": "r-4", "setbackS": 30, "controlS": 58 }
+            ]
+          }
+        },
+        {
+          "id": "pacing:2#level1",
+          "expect": 1,
+          "set": {
+            "metrics.recovery.samples": [
+              { "caseId": "r-1", "setbackS": 14, "controlS": 23 },
+              { "caseId": "r-2", "setbackS": 21, "controlS": 49 },
+              { "caseId": "r-3", "setbackS": 27, "controlS": 55 },
+              { "caseId": "r-4", "setbackS": 30, "controlS": 58 }
+            ]
+          }
+        },
+        {
+          "id": "pacing:2#level2",
+          "expect": 2,
+          "set": {
+            "metrics.recovery.samples": [
+              { "caseId": "r-1", "setbackS": 14, "controlS": 23 },
+              { "caseId": "r-2", "setbackS": 21, "controlS": 32 },
+              { "caseId": "r-3", "setbackS": 27, "controlS": 55 },
+              { "caseId": "r-4", "setbackS": 30, "controlS": 58 }
+            ]
+          }
+        },
+        {
+          "id": "pacing:2#level3",
+          "expect": 3,
+          "set": {
+            "metrics.recovery.samples": [
+              { "caseId": "r-1", "setbackS": 14, "controlS": 23 },
+              { "caseId": "r-2", "setbackS": 21, "controlS": 32 },
+              { "caseId": "r-3", "setbackS": 27, "controlS": 40 },
+              { "caseId": "r-4", "setbackS": 30, "controlS": 58 }
+            ]
+          }
+        },
+        { "id": "pacing:2#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "agency:1": {
@@ -104,13 +386,60 @@
       "neg": [
         {
           "metrics.choice.samples": [
-            {
-              "caseId": "choice-1",
-              "expected": "alternate route",
-              "actual": "same route"
-            }
+            { "caseId": "choice-1", "expected": "alternate route", "actual": "same route" }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "agency:1#level0",
+          "expect": 0,
+          "set": {
+            "metrics.choice.samples": [
+              { "caseId": "c-1", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-2", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-3", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+            ]
+          }
+        },
+        {
+          "id": "agency:1#level1",
+          "expect": 1,
+          "set": {
+            "metrics.choice.samples": [
+              { "caseId": "c-1", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-2", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-3", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+            ]
+          }
+        },
+        {
+          "id": "agency:1#level2",
+          "expect": 2,
+          "set": {
+            "metrics.choice.samples": [
+              { "caseId": "c-1", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-2", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-3", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+            ]
+          }
+        },
+        {
+          "id": "agency:1#level3",
+          "expect": 3,
+          "set": {
+            "metrics.choice.samples": [
+              { "caseId": "c-1", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-2", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-3", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+            ]
+          }
+        },
+        { "id": "agency:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "agency:2": {
@@ -120,12 +449,60 @@
       "neg": [
         {
           "metrics.exit.samples": [
-            {
-              "caseId": "exit-1",
-              "honored": false
-            }
+            { "caseId": "exit-1", "honored": false }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "agency:2#level0",
+          "expect": 0,
+          "set": {
+            "metrics.exit.samples": [
+              { "caseId": "e-1", "honored": false },
+              { "caseId": "e-2", "honored": false },
+              { "caseId": "e-3", "honored": false },
+              { "caseId": "e-4", "honored": false }
+            ]
+          }
+        },
+        {
+          "id": "agency:2#level1",
+          "expect": 1,
+          "set": {
+            "metrics.exit.samples": [
+              { "caseId": "e-1", "honored": true },
+              { "caseId": "e-2", "honored": false },
+              { "caseId": "e-3", "honored": false },
+              { "caseId": "e-4", "honored": false }
+            ]
+          }
+        },
+        {
+          "id": "agency:2#level2",
+          "expect": 2,
+          "set": {
+            "metrics.exit.samples": [
+              { "caseId": "e-1", "honored": true },
+              { "caseId": "e-2", "honored": true },
+              { "caseId": "e-3", "honored": false },
+              { "caseId": "e-4", "honored": false }
+            ]
+          }
+        },
+        {
+          "id": "agency:2#level3",
+          "expect": 3,
+          "set": {
+            "metrics.exit.samples": [
+              { "caseId": "e-1", "honored": true },
+              { "caseId": "e-2", "honored": true },
+              { "caseId": "e-3", "honored": true },
+              { "caseId": "e-4", "honored": false }
+            ]
+          }
+        },
+        { "id": "agency:2#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "replay:1": {
@@ -135,12 +512,60 @@
       "neg": [
         {
           "metrics.reason.samples": [
-            {
-              "caseId": "reason-1",
-              "intrinsic": false
-            }
+            { "caseId": "reason-1", "intrinsic": false }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "replay:1#level0",
+          "expect": 0,
+          "set": {
+            "metrics.reason.samples": [
+              { "caseId": "rs-1", "intrinsic": false },
+              { "caseId": "rs-2", "intrinsic": false },
+              { "caseId": "rs-3", "intrinsic": false },
+              { "caseId": "rs-4", "intrinsic": false }
+            ]
+          }
+        },
+        {
+          "id": "replay:1#level1",
+          "expect": 1,
+          "set": {
+            "metrics.reason.samples": [
+              { "caseId": "rs-1", "intrinsic": true },
+              { "caseId": "rs-2", "intrinsic": false },
+              { "caseId": "rs-3", "intrinsic": false },
+              { "caseId": "rs-4", "intrinsic": false }
+            ]
+          }
+        },
+        {
+          "id": "replay:1#level2",
+          "expect": 2,
+          "set": {
+            "metrics.reason.samples": [
+              { "caseId": "rs-1", "intrinsic": true },
+              { "caseId": "rs-2", "intrinsic": true },
+              { "caseId": "rs-3", "intrinsic": false },
+              { "caseId": "rs-4", "intrinsic": false }
+            ]
+          }
+        },
+        {
+          "id": "replay:1#level3",
+          "expect": 3,
+          "set": {
+            "metrics.reason.samples": [
+              { "caseId": "rs-1", "intrinsic": true },
+              { "caseId": "rs-2", "intrinsic": true },
+              { "caseId": "rs-3", "intrinsic": true },
+              { "caseId": "rs-4", "intrinsic": false }
+            ]
+          }
+        },
+        { "id": "replay:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
     "replay:2": {
@@ -160,6 +585,57 @@
             }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "replay:2#level0",
+          "expect": 0,
+          "set": {
+            "metrics.return.samples": [
+              { "caseId": "ob-1", "offerRef": "ob-1", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
+              { "caseId": "ob-2", "offerRef": "ob-2", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
+              { "caseId": "ob-3", "offerRef": "ob-3", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
+              { "caseId": "ob-4", "offerRef": "ob-4", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false }
+            ]
+          }
+        },
+        {
+          "id": "replay:2#level1",
+          "expect": 1,
+          "set": {
+            "metrics.return.samples": [
+              { "caseId": "ob-1", "offerRef": "ob-1", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
+              { "caseId": "ob-2", "offerRef": "ob-2", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
+              { "caseId": "ob-3", "offerRef": "ob-3", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
+              { "caseId": "ob-4", "offerRef": "ob-4", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false }
+            ]
+          }
+        },
+        {
+          "id": "replay:2#level2",
+          "expect": 2,
+          "set": {
+            "metrics.return.samples": [
+              { "caseId": "ob-1", "offerRef": "ob-1", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
+              { "caseId": "ob-2", "offerRef": "ob-2", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
+              { "caseId": "ob-3", "offerRef": "ob-3", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false },
+              { "caseId": "ob-4", "offerRef": "ob-4", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false }
+            ]
+          }
+        },
+        {
+          "id": "replay:2#level3",
+          "expect": 3,
+          "set": {
+            "metrics.return.samples": [
+              { "caseId": "ob-1", "offerRef": "ob-1", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
+              { "caseId": "ob-2", "offerRef": "ob-2", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
+              { "caseId": "ob-3", "offerRef": "ob-3", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": true },
+              { "caseId": "ob-4", "offerRef": "ob-4", "cohort": "first session", "window": "next optional board offered before the session closes", "windowClosed": true, "returned": false }
+            ]
+          }
+        },
+        { "id": "replay:2#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     }
   }

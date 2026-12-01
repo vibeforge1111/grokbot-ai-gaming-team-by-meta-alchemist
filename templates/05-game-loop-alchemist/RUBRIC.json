@@ -1,10 +1,10 @@
 {
   "id": "gbf-05-game-loop-alchemist",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "migration": "Replaces mechanic-specific milestones and inherited stopwatch values with current-build choice, feedback and replay receipts. Start a new baseline at this version.",
+  "migration": "Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing.",
   "contribution": "weight x level / 4",
   "gameProfile": "Owner-approved pack.profile defines the game facts, scope and budgets",
   "receiptPolicy": "build-scope-line-v1",
@@ -14,9 +14,9 @@
     "action",
     "outcome"
   ],
-  "levels": "Score the share of observed cases meeting each condition against the profile floor, pass share and target.",
+  "levels": "Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.",
   "verdict": "Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.",
-  "samplePolicy": "Every line reads uniquely keyed sample rows from its own receipt. Empty lists and zero measured cases give U and earn 0 points. Fractions use all eligible observed opportunities.",
+  "samplePolicy": "Every line reads uniquely keyed sample rows from its own receipt and requires profile.bands.minCases (a positive integer). A line with fewer observed cases than profile.bands.minCases, or with profile.bands.minCases unset, reads U and earns 0 points. Empty lists and zero measured cases give U. Fractions use all eligible observed opportunities.",
   "source": "Timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window.",
   "pillars": [
     {
@@ -78,6 +78,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(goal.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -125,6 +131,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(action.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -172,6 +184,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(state.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -219,6 +237,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(feedback.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -266,6 +290,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(beat.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -313,6 +343,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(recovery.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -360,6 +396,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(choice.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -407,6 +449,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(exit.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -454,6 +502,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(reason.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -501,6 +555,12 @@
           ">=",
           "P.bands.target",
           "4"
+        ],
+        [
+          "len(return.samples)",
+          ">=",
+          "P.bands.minCases",
+          "h"
         ]
       ],
       "anchors": {
@@ -582,5 +642,21 @@
       }
     }
   ],
-  "hash": "sha256:c7916c67867c9ceeefee9f490730a995a56ad0297124a9e73664bb8c7bbb6d19"
+  "hash": "sha256:713d920e88353b46450725402e17470703100f3bb9af0894d5e62b36d1107174",
+  "profiles": {
+    "no-setback": {
+      "reason": "The game has no setback, failure state or retry loop to recover from. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "pacing:1": 20,
+        "pacing:2": 0
+      }
+    },
+    "chart-driven-pacing": {
+      "reason": "The beat or chart fixes the time between player inputs so decision-beat wait time does not apply. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "pacing:1": 0,
+        "pacing:2": 20
+      }
+    }
+  }
 }

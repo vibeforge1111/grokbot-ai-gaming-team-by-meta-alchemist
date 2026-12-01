@@ -373,9 +373,9 @@
           "caseId": "heldout-1",
           "expected": "route ahead",
           "readback": "route ahead",
-          "reviewRole": "channel reviewer",
+          "reviewRole": "channel reviewer A, channel reviewer B",
           "turnRef": "held-out/H2",
-          "reason": "The hand points down the route.",
+          "reason": "Both independent reviewers read the seaward pointing hand as route ahead (2/2 agreed).",
           "scenario": "unvisited inlet",
           "channel": "gesture"
         },
@@ -383,9 +383,9 @@
           "caseId": "heldout-2",
           "expected": "wait here",
           "readback": "wait here",
-          "reviewRole": "channel reviewer",
+          "reviewRole": "channel reviewer A, channel reviewer B",
           "turnRef": "held-out/H4",
-          "reason": "The open palm faces the player and holds still.",
+          "reason": "Both independent reviewers read the still, open palm facing the player as wait here (2/2 agreed).",
           "scenario": "unvisited inlet",
           "channel": "gesture"
         },
@@ -393,9 +393,9 @@
           "caseId": "heldout-3",
           "expected": "come closer",
           "readback": "come closer",
-          "reviewRole": "channel reviewer",
+          "reviewRole": "channel reviewer A, channel reviewer B",
           "turnRef": "held-out/H6",
-          "reason": "The hand curls toward the body twice.",
+          "reason": "Both independent reviewers read the hand curling twice toward the body as come closer (2/2 agreed).",
           "scenario": "unvisited inlet",
           "channel": "gesture"
         }

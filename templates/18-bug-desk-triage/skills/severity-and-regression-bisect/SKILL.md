@@ -4,7 +4,7 @@ description: "Use when setting a bug's severity and confidence, keeping P0 to th
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -26,9 +26,15 @@ Rubric lines this feeds: `severity:1` and `severity:2`. Growth check (reported b
 
 1. Record severity and confidence as separate fields on every ticket: `severity.tickets`, each with `severity`, `scope` and `confidenceRecorded`. Never raise severity because confidence is high or because a report is loud.
 2. Use P0 only in the scopes your profile allows (`profile.p0Scopes`). The pack lists the scopes actually used for P0 (`severity.p0ScopesUsed`). Examples (illustrative): an online game with purchases might allow `payments`, `entitlements` and `saved-state`; a single-player offline game might allow only `saved-state` and `crash-on-start`; a co-op game might add `session-join`.
-3. Send audit defects to the audit fix list, not the game bug list. Count them (`routing.auditDefects`) and how many went to the audit list (`routing.routedToAuditList`). Draft each correction locally for human review.
+3. Send audit defects to the audit fix list, not the game bug list. Count them (`routing.auditDefects`) and how many went to the audit list (`routing.routedToAuditList`). Draft each correction locally for human review. If the reviewed build had zero audit defects in the export, ask the owner to approve the `no-audit-defects` profile before scoring so `severity:2` reads N/A instead of U.
 4. Bisect. With a working repro from `minimal-repro-builder`, run it across the commits or builds between the last good and the first bad build. Use the time and run budget agreed with the owner. Skip commits that do not build or give an inconclusive result, and report the remaining range. Record the first verified bad commit and the files it touched in the local ticket draft.
 5. P0 response time. Record the age in hours of the oldest open P0 in `sla.p0OpenHoursMax`, with a positive `sla.measuredCases`. The check compares it with `p0ResponseHours` in the profile. If there is no open P0, leave `sla` out; the check reads U. An open P0 also belongs in the pack's top-level `openP0` count, which gives verdict BLOCKED until it is resolved.
+
+## Stop conditions
+
+- If `profile.p0Scopes` is not set by the owner, stop and ask before assigning P0 severity.
+- If no working repro exists for a regression, stop before bisecting and report the missing repro instead of guessing a commit.
+- Stop bisecting when the agreed run budget is exhausted or remaining commits fail to build, and report the unnarrowed commit range honestly.
 
 ## Examples (illustrative)
 

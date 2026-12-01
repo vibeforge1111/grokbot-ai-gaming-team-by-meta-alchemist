@@ -27,7 +27,7 @@ Template folder: [templates/13-audio-director](../../templates/13-audio-director
 
 ## Recommended process
 
-1. **Set up once:** run `audio-director-getting-started`; answer its questions one at a time; write the answers into your game profile. It also asks which rubric profiles apply (`no-music`, `no-spoken-lines`, `no-spatial-audio`); you approve them before scoring and they go in `rubricProfile` in the game profile.
+1. **Set up once:** run `audio-director-getting-started`; answer its questions one at a time; write the answers into your game profile. It also asks which rubric profiles apply (`no-input-unlock`, `no-music`, `no-spoken-lines`, `no-spatial-audio`); you approve them before scoring and they go in `rubricProfile` in the game profile.
 2. **Get a pack:** use your CI run, a test harness or a manual capture of this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 3. **sound-effect-bus-and-voice-limits:** Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware.
 4. **adaptive-music-stem-crossfader** (when music changes with the game): test transition timing, level jumps, ducking and interrupted transitions.
@@ -40,9 +40,9 @@ Template folder: [templates/13-audio-director](../../templates/13-audio-director
 - **Load and start** (20): Load cost and asset streaming; Audio start on first input
 - **Music and mix** (20): Music system; Mix and bus structure
 - **Loudness and voices** (20): Loudness and true-peak limiting; Active voice cap and stealing on the target device
-- **Space and variety** (20): Spatial audio and occlusion; SFX variety and procedural pooling
+- **Space and variety** (20): Spatial direction identification; Same-cue repeat rate
 - **Voice and lifecycle** (20): Spoken lines and captions; Lifecycle (mute, backgrounding, start rules, memory)
 
-A game without music, spoken lines or positional sound selects the matching profile (`no-music`, `no-spoken-lines` or `no-spatial-audio`) with the owner's approval before scoring. That line reads N/A, its partner line takes the pillar's 20 points, and the verdict can reach PASS. A native build whose audio starts before any input has no profile: `load-and-start:2` stays unmeasured (U), the report says it does not apply, and the verdict stays CONDITIONAL.
+A native build whose audio starts before input or a game without music, spoken lines or positional sound selects the matching profiles (`no-input-unlock`, `no-music`, `no-spoken-lines` or `no-spatial-audio`) with the owner's approval before scoring. Each N/A line drops to weight 0, its partner line takes the pillar's 20 points, and the verdict can reach PASS.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

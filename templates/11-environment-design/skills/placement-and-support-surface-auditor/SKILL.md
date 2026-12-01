@@ -4,7 +4,7 @@ description: "Check that placed objects rest on the surface they belong on (floo
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -12,7 +12,7 @@ description: "Check that placed objects rest on the surface they belong on (floo
 
 # Inspect support surfaces
 
-Check that every placed object rests on the surface it belongs on, with no corner floating over an edge and no base sunk into the ground. A support surface is whatever an object should stand on: a floor, a tile, a shelf, a table top, terrain or a road. No line in this template computes grounding by itself: the overlay you produce goes to the named judge for `environment-consistency:1` and `traversal-affordance:2`. For numeric foot and base gaps on single props, use `animation-and-weapon-clearance:2` in Prop & Rig Director (03).
+Check that every placed object rests on the surface it belongs on, with no corner floating over an edge and no base sunk into the ground. A support surface is whatever an object should stand on: a floor, a tile, a shelf, a table top, terrain or a road. Your audit writes the `metrics.grounding` group (`objectsChecked`, `rejected` and the static report `artifact` id) for the engine's `grounding` growth check (compared against `profile.maxRejectedPlacements`), which reports beside the 100-point grade and generates a ticket candidate when rejected placements exceed the profile limit. Keep the annotated outlier overlay as supporting context for human review. For numeric foot and base gaps on single props, use `animation-and-weapon-clearance:2` in Prop & Rig Director (03).
 
 ## 0. Ask first
 
@@ -61,10 +61,15 @@ function assessFootprint(samples, expectedCount, allowedMaterials, maxGap) {
 }
 ```
 
-Export a support grid, an annotated overlay of the outliers and a rejection reason per object ID. Use a synthetic or local scene for the worked example.
+Export a support grid, an annotated overlay of the outliers, a rejection reason per object ID, and the `metrics.grounding` summary (`{ artifact, objectsChecked, rejected }`) for the engine's `grounding` growth check. Use a synthetic or local scene for the worked example.
 
 ## 3. Negative fixture
 
-Include a deliberately misplaced object whose footprint crosses two incompatible surfaces (for example a floor tile and a ledge edge). The check must return FAIL for it.
+Include a deliberately misplaced object whose footprint crosses two incompatible surfaces (for example a floor tile and a ledge edge). `assessFootprint` must return FAIL for it, and the engine's `grounding#neg1` fixture must fail when `grounding.rejected` exceeds `profile.maxRejectedPlacements`.
+
+## Stop conditions
+
+- If the scene format cannot be read or world transforms are unavailable, record NOT_RUN and leave `metrics.grounding` out of the pack; never guess contact gaps.
+- If the owner has not set `allowedMaterials`, `maxGap` or `profile.maxRejectedPlacements`, stop and confirm those thresholds before classifying placements.
 
 Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`).

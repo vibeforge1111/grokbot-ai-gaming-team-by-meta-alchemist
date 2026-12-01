@@ -4,7 +4,7 @@ description: "Place decorative detail so players can recognize landmarks, tell u
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -12,7 +12,7 @@ description: "Place decorative detail so players can recognize landmarks, tell u
 
 # Place and ground scene detail
 
-Set dressing means placing the detail objects that make a space feel real (crates, plants, signs, furniture, debris) around the playable layout. Done well, it points players toward where to go and what they can use. Done badly, it hides the route or makes decoration look usable. This skill feeds the judged lines `scene-composition:2`, `traversal-affordance:1`, `traversal-affordance:2` and `environment-consistency:1`, and the computed line `visual-navigation:1`.
+Set dressing means placing the detail objects that make a space feel real (crates, plants, signs, furniture, debris) around the playable layout. Done well, it points players toward where to go and what they can use. Done badly, it hides the route or makes decoration look usable. This skill feeds the judged lines `scene-composition:2`, `traversal-affordance:1`, `traversal-affordance:2` and `environment-consistency:1`, and the computed lines `visual-navigation:1` and `environment-consistency:2`.
 
 ## 0. Ask first
 
@@ -43,10 +43,16 @@ Fit each object to its support surface and intended material: no floating crates
 
 ## 3. Compare and prove
 
-Compare captures with the approved art reference. For the judged lines, give the named judge annotated captures and record their call as `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }`. In a test copy, deliberately lift a grounded object or cover a route cue and verify that the review catches it.
+Compare captures with the approved art reference. For `environment-consistency:2`, sample paired hex colours from the same material, same lighting state and same camera position across every device listed in `profile.devices`, and write them to `metrics.consistency.pairs` along with `metrics.consistency.devices` and the capture artifact id. For `visual-navigation:1`, capture landmarks on `profile.landmarkDevice` and record `metrics.landmarks.landmarksChecked`, `device` and `minOnScreenPx`. For the judged lines, give the named judge annotated captures and record their call as `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }` referencing the level 0 to 4 anchors in `RUBRIC.md`. In a test copy, deliberately lift a grounded object or cover a route cue and verify that the review catches it.
 
 ## 4. Write the layout brief
 
 Save what you agreed with the owner as a local `layout-brief` under `.grokbot-team/artifacts/layout-brief/`, as JSON plus a short Markdown draft. One item per space: `space` (the level, room, screen or area id), `purpose` (what the player does there), `routes` (the paths through it), `landmarks` (what players steer by) and `assetRequests` (props or tiles the space still needs). Prop and Rig (03), World and Biome (08) and Server Fairness (15) read this file. List only spaces and routes you reviewed. It is a draft for the owner, not a decision.
 
-Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`). If the scene or tool is not available, record NOT_RUN.
+## Stop conditions
+
+- If the scene, build or art reference is unavailable, record NOT_RUN and leave dependent lines unmeasured (U).
+- If no named judge has reviewed the annotated captures, leave judged lines out of `pack.judgements`; never fill in a judgement without a named reviewer and valid capture artifact ids.
+- If the game ships on only one display class, ask the owner to approve the `single-display` profile before scoring rather than duplicating one device's hex colours.
+
+Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`).

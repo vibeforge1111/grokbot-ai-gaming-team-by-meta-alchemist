@@ -10,17 +10,6 @@
    }
   },
   {
-   "id": "reproducibility:1#neg1",
-   "line": "reproducibility:1",
-   "expect": "fail",
-   "areas": [
-    "qa-automation"
-   ],
-   "set": {
-    "metrics.repro.highPriority.0.replayed": false
-   }
-  },
-  {
    "id": "reproducibility:1#missing",
    "line": "reproducibility:1",
    "expect": "U",
@@ -30,20 +19,11 @@
    ]
   },
   {
-   "id": "reproducibility:2#empty-flaky.flakyReports",
+   "id": "reproducibility:2#empty-flaky.reports",
    "line": "reproducibility:2",
    "expect": "U",
    "set": {
-    "metrics.flaky.flakyReports": 0
-   }
-  },
-  {
-   "id": "reproducibility:2#neg1",
-   "line": "reproducibility:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.flaky.fixedBelowCriterion": 1
+    "metrics.flaky.reports": []
    }
   },
   {
@@ -52,7 +32,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.flaky.fixedBelowCriterion"
+    "metrics.flaky.reports"
    ]
   },
   {
@@ -61,15 +41,6 @@
    "expect": "U",
    "set": {
     "metrics.captures.playFindings": 0
-   }
-  },
-  {
-   "id": "evidence-completeness:1#neg1",
-   "line": "evidence-completeness:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.captures.playFindingsWithActionCapture": 3
    }
   },
   {
@@ -87,15 +58,6 @@
    "expect": "U",
    "set": {
     "metrics.liveBehind.measuredCases": 0
-   }
-  },
-  {
-   "id": "evidence-completeness:2#neg1",
-   "line": "evidence-completeness:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.liveBehind.recorded": false
    }
   },
   {
@@ -132,21 +94,12 @@
    }
   },
   {
-   "id": "correct-dedup:1#neg1",
-   "line": "correct-dedup:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.dedup.distinctPairsKeptSeparate": 3
-   }
-  },
-  {
    "id": "correct-dedup:1#missing",
    "line": "correct-dedup:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.dedup.distinctPairsKeptSeparate"
+    "metrics.dedup.sameRootMerged"
    ]
   },
   {
@@ -174,20 +127,6 @@
    }
   },
   {
-   "id": "correct-dedup:2#neg1",
-   "line": "correct-dedup:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.dedup.pairs": [
-     {
-      "sameRoot": false,
-      "autoMerged": true
-     }
-    ]
-   }
-  },
-  {
    "id": "correct-dedup:2#missing",
    "line": "correct-dedup:2",
    "expect": "U",
@@ -195,14 +134,6 @@
    "del": [
     "metrics.dedup.pairs"
    ]
-  },
-  {
-   "id": "severity:1#empty-severity.tickets",
-   "line": "severity:1",
-   "expect": "U",
-   "set": {
-    "metrics.severity.tickets": []
-   }
   },
   {
    "id": "severity:1#empty-severity.p0ScopesUsed",
@@ -213,15 +144,11 @@
    }
   },
   {
-   "id": "severity:1#neg1",
+   "id": "severity:1#empty-severity.tickets",
    "line": "severity:1",
-   "expect": "fail",
-   "areas": [],
+   "expect": "U",
    "set": {
-    "metrics.severity.p0ScopesUsed": [
-     "payments",
-     "ui"
-    ]
+    "metrics.severity.tickets": []
    }
   },
   {
@@ -242,15 +169,6 @@
    }
   },
   {
-   "id": "severity:2#neg1",
-   "line": "severity:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.routing.routedToAuditList": 0
-   }
-  },
-  {
    "id": "severity:2#missing",
    "line": "severity:2",
    "expect": "U",
@@ -268,15 +186,6 @@
    }
   },
   {
-   "id": "closure-quality:1#neg1",
-   "line": "closure-quality:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.closure.closures.0.verifier": "fix-role"
-   }
-  },
-  {
    "id": "closure-quality:1#missing",
    "line": "closure-quality:1",
    "expect": "U",
@@ -291,15 +200,6 @@
    "expect": "U",
    "set": {
     "metrics.mismatch.measuredCases": 0
-   }
-  },
-  {
-   "id": "closure-quality:2#neg1",
-   "line": "closure-quality:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.mismatch.mismatchClosuresAllowed": 1
    }
   },
   {
@@ -359,6 +259,17 @@
    }
   },
   {
+   "id": "crash-intake#neg2",
+   "line": "crash-intake",
+   "expect": "fail",
+   "areas": [
+    "crash-intake"
+   ],
+   "set": {
+    "metrics.crashIntake.triagedInWindow": 10
+   }
+  },
+  {
    "id": "crash-intake#missing",
    "line": "crash-intake",
    "expect": "U",
@@ -384,6 +295,17 @@
    ],
    "set": {
     "metrics.shareIntake.withLinkSample": 1
+   }
+  },
+  {
+   "id": "share-link-intake#neg2",
+   "line": "share-link-intake",
+   "expect": "fail",
+   "areas": [
+    "share-link-intake"
+   ],
+   "set": {
+    "metrics.shareIntake.routedToLinkOwner": false
    }
   },
   {
@@ -493,6 +415,14 @@
    }
   },
   {
+   "id": "reproducibility:1#not-replayed",
+   "expect": 0,
+   "set": {
+    "metrics.repro.highPriority.0.replayed": false
+   },
+   "line": "reproducibility:1"
+  },
+  {
    "id": "intakeReplay#unreproduced",
    "expect": 1,
    "set": {
@@ -507,6 +437,38 @@
     "populations.intakeReplay.liveSha": "other"
    },
    "line": "reproducibility:1"
+  },
+  {
+   "id": "reproducibility:2#fixed-below-criterion",
+   "expect": 0,
+   "set": {
+    "metrics.flaky.reports.0.fixedBelowCriterion": true
+   },
+   "line": "reproducibility:2"
+  },
+  {
+   "id": "reproducibility:2#too-few-runs",
+   "expect": 1,
+   "set": {
+    "metrics.flaky.reports.1.cleanRuns": 4
+   },
+   "line": "reproducibility:2"
+  },
+  {
+   "id": "evidence-completeness:1#menu-only",
+   "expect": 0,
+   "set": {
+    "metrics.captures.playFindingsWithActionCapture": 3
+   },
+   "line": "evidence-completeness:1"
+  },
+  {
+   "id": "evidence-completeness:2#not-recorded",
+   "expect": 0,
+   "set": {
+    "metrics.liveBehind.recorded": false
+   },
+   "line": "evidence-completeness:2"
   },
   {
    "id": "buildLag#uncapped",
@@ -541,6 +503,91 @@
    "line": "evidence-completeness:2"
   },
   {
+   "id": "correct-dedup:1#duplicate-split",
+   "expect": 0,
+   "set": {
+    "metrics.dedup.sameRootMerged": 1
+   },
+   "line": "correct-dedup:1"
+  },
+  {
+   "id": "correct-dedup:1#distinct-merged",
+   "expect": 1,
+   "set": {
+    "metrics.dedup.distinctPairsKeptSeparate": 3
+   },
+   "line": "correct-dedup:1"
+  },
+  {
+   "id": "correct-dedup:2#distinct-auto-merged",
+   "expect": 0,
+   "set": {
+    "metrics.dedup.pairs": [
+     {
+      "sameRoot": false,
+      "autoMerged": true
+     }
+    ]
+   },
+   "line": "correct-dedup:2"
+  },
+  {
+   "id": "correct-dedup:2#same-root-auto-merged",
+   "expect": 2,
+   "set": {
+    "metrics.dedup.pairs": [
+     {
+      "sameRoot": true,
+      "autoMerged": true
+     }
+    ]
+   },
+   "line": "correct-dedup:2"
+  },
+  {
+   "id": "severity:1#disallowed-p0-scope",
+   "expect": 0,
+   "set": {
+    "metrics.severity.p0ScopesUsed": [
+     "payments",
+     "ui"
+    ]
+   },
+   "line": "severity:1"
+  },
+  {
+   "id": "severity:1#missing-confidence",
+   "expect": 2,
+   "set": {
+    "metrics.severity.tickets.0.confidenceRecorded": false
+   },
+   "line": "severity:1"
+  },
+  {
+   "id": "severity:2#audit-filed-as-bug",
+   "expect": 0,
+   "set": {
+    "metrics.routing.routedToAuditList": 0
+   },
+   "line": "severity:2"
+  },
+  {
+   "id": "closure-quality:1#self-verified",
+   "expect": 1,
+   "set": {
+    "metrics.closure.closures.0.verifier": "fix-role"
+   },
+   "line": "closure-quality:1"
+  },
+  {
+   "id": "closure-quality:1#missing-artifacts",
+   "expect": 2,
+   "set": {
+    "metrics.closure.closures.0.rawArtifacts": false
+   },
+   "line": "closure-quality:1"
+  },
+  {
    "id": "closureReview#self-verified",
    "expect": 1,
    "set": {
@@ -555,6 +602,14 @@
     "populations.closureReview.liveSha": "other"
    },
    "line": "closure-quality:1"
+  },
+  {
+   "id": "closure-quality:2#mismatch-closed",
+   "expect": 0,
+   "set": {
+    "metrics.mismatch.mismatchClosuresAllowed": 1
+   },
+   "line": "closure-quality:2"
   }
  ]
 }

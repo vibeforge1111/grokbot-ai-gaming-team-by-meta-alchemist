@@ -1,18 +1,23 @@
-# Game Loop Alchemist: rubric gbf-05-game-loop-alchemist v2.0.0
+# Game Loop Alchemist: rubric gbf-05-game-loop-alchemist v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Replaces mechanic-specific milestones and inherited stopwatch values with current-build choice, feedback and replay receipts. Start a new baseline at this version.
+Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:c7916c67867c9ceeefee9f490730a995a56ad0297124a9e73664bb8c7bbb6d19`.
-- Score the share of observed cases meeting each condition against the profile floor, pass share and target.
+- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:713d920e88353b46450725402e17470703100f3bb9af0894d5e62b36d1107174`.
+- Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) once the line has at least profile.bands.minCases observed cases.
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: Timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window.
 
+## Approved profiles
+
+- **no-setback**: The game has no setback, failure state or retry loop to recover from. Select only after the owner approves it, before scoring. Weights: pacing:1 = 20, pacing:2 = 0.
+- **chart-driven-pacing**: The beat or chart fixes the time between player inputs so decision-beat wait time does not apply. Select only after the owner approves it, before scoring. Weights: pacing:1 = 0, pacing:2 = 20.
+
 ## Evidence populations
 
-Every line reads uniquely keyed sample rows from its own receipt. Empty lists and zero measured cases give U and earn 0 points. Fractions use all eligible observed opportunities.
+Every line reads uniquely keyed sample rows from its own receipt and requires profile.bands.minCases (a positive integer). A line with fewer observed cases than profile.bands.minCases, or with profile.bands.minCases unset, reads U and earns 0 points. Empty lists and zero measured cases give U. Fractions use all eligible observed opportunities.
 
 - `goal`: `samples`.
 - `action`: `samples`.

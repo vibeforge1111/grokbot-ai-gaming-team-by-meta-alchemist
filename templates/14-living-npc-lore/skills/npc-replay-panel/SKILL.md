@@ -17,29 +17,38 @@ Rubric lines this feeds: `review:1` (Seeded replay preserves response meaning) a
 1. **Reserve the held-out scene first.** Before any tuning, the author picks one unseen scenario (`profile.heldOut`) and does not tune against it.
 2. **Replay the known case twice.** Reset to the same seed (`profile.scenarioSeed`), context and initial memory, and run the known case twice as independent runs. Compare the meaning keys of the two responses; different wording with the same meaning is fine.
 3. **Record a replay row.** Under `metrics.replay.samples`, write `{caseId, first, second, firstRef, secondRef, seed}`: `first` and `second` are the meaning keys, `firstRef` and `secondRef` are two different run locators (for example `run-A/turn-A3` and `run-C/turn-C3`), and `seed` equals the profile seed.
-4. **Run the held-out panel.** On the profile's channel (`profile.responseChannel`), show the held-out response to an anonymous reviewer without the branch label. Ask what the NPC meant. Bind the capture to the turn, build, scenario and time range, and keep the reviewer's reason.
-5. **Record a held-out row.** Under `metrics.heldout.samples`, write `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}`: `expected` is the intended meaning key, `readback` the reviewer's coded answer, `reviewRole` an anonymous role label, `turnRef` the turn locator, `reason` what the reviewer based it on, and `scenario` and `channel` equal to the profile values.
+4. **Run the held-out panel.** On the profile's channel (`profile.responseChannel`), show each held-out response to at least two independent anonymous reviewers without the branch label or each other's answers. Ask each reviewer what the NPC meant and what they based it on. Bind the capture to the turn, build, scenario and time range, and keep each reviewer's reason in the source file.
+5. **Record a held-out row.** Apply an explicit agreement rule before coding the row: record `readback` equal to `expected` only when the independent reviewers agree on that meaning key; if reviewers disagree, record the disagreement in the source file and set `readback` to a non-matching key (such as `disagreement`) rather than picking the favourable reading. Under `metrics.heldout.samples`, write `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}`: `expected` is the intended meaning key, `readback` the panel's agreed meaning key, `reviewRole` the anonymous reviewer roles (for example `channel reviewer A, channel reviewer B`), `turnRef` the turn locator, `reason` the agreement summary and cue cited, and `scenario` and `channel` equal to the profile values.
 6. **Bind the receipts.** `replay` uses an artifact with `lineId` `review:1` and kind `trace`; `heldout` uses `lineId` `review:2` and kind `capture`. Both carry the pack's build ids, the profile scope, the `context` and a `source` with locators.
 7. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`.
-8. **When you cannot measure.** A missing panel is NOT_RUN and leaves `review:2` U. The same run locator twice, another seed, another channel or another scenario also leaves the line U. Grade another channel, seed or held-out scenario as its own pack and scope.
+8. **When you cannot measure.** A missing panel or a single non-independent review is NOT_RUN and leaves `review:2` U. The same run locator twice, another seed, another channel or another scenario also leaves the line U. Grade another channel, seed or held-out scenario as its own pack and scope.
 
 ## Output
 
 - `metrics.replay.samples` and `metrics.heldout.samples` rows, each with its receipt.
-- A local replay report: the pair of runs, the panel readback and the reviewer's reason, kept apart from each other.
+- A local replay report: the pair of runs, the independent panel readbacks, any reviewer disagreements and each reviewer's reason, kept apart from each other.
 
 ## Examples by genre (illustrative)
 
-- **Narrative adventure, text channel:** the held-out scene is a conversation in a town the writers never tuned; a reviewer reads the innkeeper's reply and says `rooms are full`.
-- **Racing game, voice channel:** the held-out scene is a new track; the reviewer hears the crew chief's line and says `pit next lap`.
+- **Narrative adventure, text channel:** the held-out scene is a conversation in a town the writers never tuned; two anonymous reviewers independently read the innkeeper's reply and agree it means `rooms are full`.
+- **Racing game, voice channel:** the held-out scene is a new track; two anonymous reviewers independently hear the crew chief's line and agree it means `pit next lap`.
 - **Farming or life sim, generated dialogue:** replay the same shop visit from one seed twice; `offer seeds` both times passes even if the wording differs.
-- **Quiet exploration game (the worked example):** the guide's gesture in the `unvisited inlet` scene is read as `route ahead` because the hand points down the route.
+- **Quiet exploration game (the worked example):** two anonymous reviewers independently read the guide's gesture in the `unvisited inlet` scene as `route ahead` because the hand points down the route.
 
 ## Pitfalls
 
 - Tuning against the held-out scene after reserving it. Then it is no longer held out; reserve a new one.
 - Reusing one run as both `firstRef` and `secondRef`.
-- Letting the reviewer see the branch label or the script.
+- Letting a reviewer see the branch label, the script or another reviewer's answer.
+- Relying on one reviewer or breaking ties in favour of `expected`. Two independent reviewers must agree before a held-out case counts as understood.
+
+## Stop conditions
+
+Stop, do not invent data, and ask the owner if:
+- `profile.scenarioSeed` or `profile.heldOut` has not been approved yet, or the held-out scene was tuned after reservation.
+- Only one reviewer is available or reviewers shared notes; record `review:2` as NOT_RUN (U) until two independent anonymous reviewers can read the capture.
+- Fewer than `profile.bands.minCases` observed cases exist for a line; report it as U with the remaining captures needed.
+- The requested work would publish, upload or send captures or panel notes outside local drafts.
 
 ## Worked example files
 
@@ -131,11 +140,11 @@ Separate run locators preserve each pair even when the response keys match.
 
 ## Heldout
 
-The author reserved `unvisited inlet` before tuning the guide. The anonymous `channel reviewer` saw each gesture without the branch label.
+The author reserved `unvisited inlet` before tuning the guide. Two anonymous independent reviewers (`channel reviewer A` and `channel reviewer B`) saw each gesture without the branch label and coded it blindly; a case counts as understood only when both readers agree.
 
-- `heldout-1`: at H2 the reviewer read the gesture as `route ahead`. The note recorded the hand direction as the reason.
-- `heldout-2`: at H4 the reviewer read the gesture as `wait here`. The note recorded the still, open palm as the reason.
-- `heldout-3`: at H6 the reviewer read the gesture as `come closer`. The note recorded the hand curling toward the body as the reason.
+- `heldout-1`: at H2 both `channel reviewer A` and `channel reviewer B` independently read the gesture as `route ahead` (2/2 agreed), noting the hand pointing down the route.
+- `heldout-2`: at H4 both `channel reviewer A` and `channel reviewer B` independently read the gesture as `wait here` (2/2 agreed), noting the still, open palm facing the player.
+- `heldout-3`: at H6 both `channel reviewer A` and `channel reviewer B` independently read the gesture as `come closer` (2/2 agreed), noting the hand curling twice toward the body.
 
 This illustrative panel record is separate from the pair of harness runs.
 ```

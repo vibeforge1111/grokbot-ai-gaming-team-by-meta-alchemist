@@ -19,7 +19,8 @@ Decisions the bot will ask you about, one question at a time:
 - The time budgets and which pauses (cutscenes, loading, an opponent's turn) are left out.
 - The eligible cohort and when the observation window closes.
 - The coding keys for goals, consequences and reasons to play again.
-- The bands (floor, pass and target shares).
+- The bands (floor, pass and target shares) and the minimum number of cases per line (`minCases`).
+- Whether an approved pacing profile (`no-setback` or `chart-driven-pacing`) applies before scoring.
 - Where local drafts go and who reviews them.
 
 ## 2. Routine prompts
