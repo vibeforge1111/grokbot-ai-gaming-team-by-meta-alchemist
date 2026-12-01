@@ -25,5 +25,6 @@
   "fidelityDropMax": 0.5,
   "minHeldOutViews": 8,
   "minFrameSamples": 300,
-  "walkPassSevereMin": 0.5
+  "walkPassSevereMin": 0.5,
+  "fidelityViewDropMax": 1.5
 }

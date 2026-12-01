@@ -16,7 +16,7 @@ Use this skill to check planned runtime, find unplanned holds in the timeline, a
 ## What you need
 
 - The board from `continuity-and-coverage-board`, with planned seconds per shot (unless `"rubricProfile": "stills-only"` is active).
-- From `profile.json`: `runtimeSMin`, `runtimeSMax`, `runtimeSevereShare`, `maxShotS`, `unplannedHoldsMax`, and `severeOverLimit` (unless `stills-only` is active).
+- From `profile.json`: `runtimeSMin`, `runtimeSMax`, `runtimeSevereShare`, `maxShotS`, `unplannedHoldsMax`, and `unplannedHoldsSevereMax` (unless `stills-only` is active).
 - The owner's rights and clearance notes. This bot does not grant rights. It checks that a written note exists for a person to review.
 - Optional: an animatic or a reference reel the owner already made. This bot has no renderer and makes neither.
 
@@ -37,8 +37,8 @@ Use this skill to check planned runtime, find unplanned holds in the timeline, a
 ## How the lens reads it
 
 - `pace:1` passes when `pace.runtimeS` is between `P.runtimeSMin` and `P.runtimeSMax` (out of range by up to `P.runtimeSevereShare` on either side scores 2; beyond scores 0).
-- `pace:2` passes when `pace.unplannedHolds <= P.unplannedHoldsMax` (exceeding by more than `P.severeOverLimit` drops to level 0) and `pace.longestShotS <= P.maxShotS` (exceeding scores 2).
-- `rights:1` passes at level 4 when `rights.missing == 0` and `rights.needsReview == 0`, passes at level 3 when `rights.missing == 0` and `rights.needsReview > 0`, and scores 0 + BLOCKED (`missing-clearance`) when `rights.missing > 0`.
+- `pace:2` passes when `pace.unplannedHolds <= P.unplannedHoldsMax` (exceeding `P.unplannedHoldsSevereMax` drops to level 0) and `pace.longestShotS <= P.maxShotS` (exceeding scores 2; `longestShotS` cannot exceed `runtimeS`).
+- `rights:1` passes at level 4 when `rights.missing == 0` and `rights.needsReview == 0`, passes at level 3 when `rights.missing == 0` and `rights.needsReview > 0`, and scores 0 + BLOCKED (`missing-clearance`) when `rights.missing > 0` (neither count may exceed `rights.measuredCases`).
 - `rights:2` passes when `rights.creditsRows >= 1` (or reads N/A under `no-credits`).
 
 ## Stop conditions

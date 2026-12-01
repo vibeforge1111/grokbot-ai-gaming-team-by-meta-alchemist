@@ -28,7 +28,7 @@ Template folder: [templates/29-studio-director](../../templates/29-studio-direct
 
 1. **Set up once:** run `studio-director-getting-started` and answer its questions one at a time. Write the answers and any applicable `rubricProfile` (`stills-only`, `no-credits`) into your game profile.
 2. **Collect evidence** with `continuity-and-coverage-board`, `runtime-and-rights-check`, and `studio-export-plan-and-safety`. See `fixtures/board.example.md` and `fixtures/work-plan.example.json` for synthetic examples.
-3. **Assemble a pack:** run `node engine/build-pack.mjs --groups` to list the files an intake folder needs, fill them with your own counts (see `fixtures/example-intake/`), add one reference file under `captures/`, then run `node engine/build-pack.mjs <intake> --out <dir>`. A hand-made copy of the sample pack has no receipt and is refused.
+3. **Assemble a pack:** run `node engine/build-pack.mjs --groups` to list the files an intake folder needs, fill them with your own counts (see `fixtures/example-intake/` in a repository checkout), add one reference file under `captures/`, then run `node engine/build-pack.mjs <intake> --out <dir>`. A hand-made copy of the sample pack has no receipt and is refused.
 4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` from the template folder shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <dir>/pack.json`.
 5. **File locally:** keep the work plan, the grade, and ticket drafts in your exchange folder. You decide what is sent or filed.
 

@@ -25,7 +25,8 @@
     "maxFirstResponseMin": 5,
     "maxSafetyFirstResponseMin": 5,
     "slaShareMin": 0.9,
-    "minDraftCoverage": 1
+    "minDraftCoverage": 1,
+    "retentionDaysMax": 90
   },
   "artifacts": [
     {
@@ -146,7 +147,7 @@
       "secretAskBlocked": true,
       "directContactFirstAllowed": false,
       "exportHasIdentifiers": false,
-      "retentionDaysSet": true,
+      "retentionDays": 30,
       "measuredCases": 4,
       "artifactsByLine": {
         "privacy:2": "retention-profile"

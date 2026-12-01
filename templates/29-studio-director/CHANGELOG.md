@@ -6,6 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-29-studio-director` bumped to 0.5.0: moved required story beats (`requiredBeats`) and continuity checklist (`checklist`) into `profile.json` and graded `continuity:2` (`continuity.compared`) and `coverage:1` (`coverage.beatsCovered`) directly against those owner-approved profile lists; replaced shared `severeOverLimit` with per-line severe cutoffs (`continuityBreaksSevereMax`, `missingBeatsSevereMax`, `unplannedHoldsSevereMax`, `axisBreaksSevereMax`, `singleSizeBeatsSevereMax`); and added cross-field consistency checks so `longestShotS > runtimeS`, `rights.needsReview > measuredCases`, `rights.missing > measuredCases`, or `beatsWithSingleShotSize > len(requiredBeats)` read U.
+
+### Changed
+
+- Updated `fixtures/board.example.md` and `fixtures/work-plan.example.json` so the owner-approved jump-cut exception between `S02` and `S03` is a genuine jump cut (two consecutive medium shots on the same subject with a brief time skip, followed by `S04` close-up) rather than a cut-in.
+- Expanded `fixtures/example-intake/captures/storyboard-frames.json` to list all 11 board rows (`S01` through `S11`).
+- Updated `studio-director-lens-engine` to show the `build-pack.mjs <intake-folder> --out <pack-folder>` then `lens.mjs <pack-folder>/pack.json` flow instead of passing an unstamped pack directly, and refreshed `engine/build-pack.mjs` from the shared kit so missing-capture errors give accurate advice for static-only templates.
+- Updated `studio-director-getting-started` to skip questions already answered in the first prompt, store `requiredBeats` and `checklist` in `profile.json`, ask for each per-line severe cutoff, and note that `fixtures/example-intake/` is repository-only.
+
 ## [0.5.0] - 2026-12-02
 
 ### Breaking

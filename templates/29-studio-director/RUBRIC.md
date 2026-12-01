@@ -1,11 +1,11 @@
-# Studio Director: rubric gbf-29-studio-director v0.4.0
+# Studio Director: rubric gbf-29-studio-director v0.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.4.0: moved all severity cutoffs into the game profile (severeOverLimit, checklistSevereShare, unsourcedSevereShare, runtimeSevereShare), renamed charactersOnChecklist and charactersCompared to checklistItems and checklistCompared, added longestShotS <= maxShotS shot-rhythm check on pace:2, and separated non-blocking rights.needsReview items (level 3 on rights:1) from missing clearance notes (rights.missing, which blocks release).
+0.5.0: moved required story beats (requiredBeats) and continuity checklist (checklist) into profile.json and graded continuity:2 and coverage:1 against those profile lists (continuity.compared and coverage.beatsCovered); replaced shared severeOverLimit with per-line severe cutoffs (continuityBreaksSevereMax, missingBeatsSevereMax, unplannedHoldsSevereMax, axisBreaksSevereMax, singleSizeBeatsSevereMax); and added cross-field consistency checks so longestShotS > runtimeS, rights.needsReview > measuredCases, rights.missing > measuredCases, or staging.beatsWithSingleShotSize > len(requiredBeats) read U.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:67d90215c5134243a77961c011c08523da88aa4e1e3a5b2a9371f77cb2f10fae` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:aee7bca643cde7f65c7e4d0022a6ba7cf38eadaa1eae28d67bddfd9c075b5c69` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 
@@ -18,7 +18,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.
 
-- `continuity`: `measuredCases`, `checklistItems`.
+- `continuity`: `measuredCases`.
 - `coverage`: `rows`.
 
 ## Release blockers
@@ -43,29 +43,29 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### continuity:1 Unmotivated continuity breaks stay within the owner limit
 
-- **0**: Unmotivated continuity breaks exceed continuityBreaksMax by more than severeOverLimit.
+- **0**: Unmotivated continuity breaks exceed continuityBreaksSevereMax.
 - **1**: Not emitted by this lens: minor break counts score 2 and severe break counts score 0.
-- **2**: Unmotivated continuity breaks exceed continuityBreaksMax (within severeOverLimit).
+- **2**: Unmotivated continuity breaks exceed continuityBreaksMax (within continuityBreaksSevereMax).
 - **3**: Not emitted by this lens: staying within the break limit scores 4.
 - **4**: Unmotivated character, location, state or build breaks stay at or below continuityBreaksMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### continuity:2 Every item on the continuity checklist was compared
 
-- **0**: The share of checklistItems compared across cuts fell below checklistSevereShare.
+- **0**: The share of profile checklist items compared across cuts fell below checklistSevereShare.
 - **1**: Not emitted by this lens: incomplete checklist coverage scores 2 and falling below checklistSevereShare scores 0.
-- **2**: At least checklistSevereShare of checklistItems were compared, but one or more items were skipped.
+- **2**: At least checklistSevereShare of profile checklist items were compared, but one or more items were skipped.
 - **3**: Not emitted by this lens: comparing every checklist item scores 4.
-- **4**: Every character, location and prop on the continuity checklist (checklistItems) was compared across neighbouring shots.
+- **4**: Every character, location and prop listed in profile checklist was compared across neighbouring shots.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### coverage:1 Required story beats are covered
 
-- **0**: Missing story beats exceed missingBeatsMax by more than severeOverLimit.
-- **1**: Not emitted by this lens: excess missing beats within severeOverLimit score 2 and beyond severeOverLimit score 0.
-- **2**: Missing story beats exceed missingBeatsMax (within severeOverLimit).
+- **0**: Missing required story beats from profile requiredBeats exceed missingBeatsSevereMax.
+- **1**: Not emitted by this lens: missing beats within missingBeatsSevereMax score 2 and beyond missingBeatsSevereMax score 0.
+- **2**: Missing required story beats exceed missingBeatsMax (within missingBeatsSevereMax).
 - **3**: Not emitted by this lens: staying within missingBeatsMax scores 4.
-- **4**: Missing required story beats stay at or below missingBeatsMax.
+- **4**: Missing required story beats from profile requiredBeats stay at or below missingBeatsMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### coverage:2 Every planned shot or still names its source
@@ -88,9 +88,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### pace:2 Unplanned holds and shot-length rhythm stay within owner limits
 
-- **0**: Unplanned empty or black holds exceed unplannedHoldsMax by more than severeOverLimit.
-- **1**: Not emitted by this lens: excess holds within severeOverLimit or over-long shots score 2 and severe holds score 0.
-- **2**: Unplanned holds exceed unplannedHoldsMax (within severeOverLimit) or longestShotS exceeds maxShotS.
+- **0**: Unplanned empty or black holds exceed unplannedHoldsSevereMax.
+- **1**: Not emitted by this lens: excess holds within unplannedHoldsSevereMax or over-long shots score 2 and severe holds score 0.
+- **2**: Unplanned holds exceed unplannedHoldsMax (within unplannedHoldsSevereMax) or longestShotS exceeds maxShotS.
 - **3**: Not emitted by this lens: staying within unplannedHoldsMax and maxShotS scores 4.
 - **4**: Unplanned empty or black holds stay at or below unplannedHoldsMax and longestShotS stays at or below maxShotS.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -115,18 +115,18 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### staging:1 Screen direction and eyelines hold across cuts
 
-- **0**: Unmotivated 180-degree axis flips or eyeline breaks exceed axisBreaksMax by more than severeOverLimit.
-- **1**: Not emitted by this lens: excess axis/eyeline breaks within severeOverLimit score 2 and beyond severeOverLimit score 0.
-- **2**: Unmotivated screen-direction or eyeline breaks exceed axisBreaksMax (within severeOverLimit).
+- **0**: Unmotivated 180-degree axis flips or eyeline breaks exceed axisBreaksSevereMax.
+- **1**: Not emitted by this lens: excess axis/eyeline breaks within axisBreaksSevereMax score 2 and beyond axisBreaksSevereMax score 0.
+- **2**: Unmotivated screen-direction or eyeline breaks exceed axisBreaksMax (within axisBreaksSevereMax).
 - **3**: Not emitted by this lens: staying within axisBreaksMax scores 4.
 - **4**: Unmotivated screen-direction and eyeline breaks stay at or below axisBreaksMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### staging:2 Required beats have cut-ready shot variety
 
-- **0**: Required beats with only a single shot size exceed singleSizeBeatsMax by more than severeOverLimit.
-- **1**: Not emitted by this lens: excess single-size beats within severeOverLimit score 2 and beyond severeOverLimit score 0.
-- **2**: Single-shot-size beats exceed singleSizeBeatsMax (within severeOverLimit).
+- **0**: Required beats with only a single shot size exceed singleSizeBeatsSevereMax.
+- **1**: Not emitted by this lens: excess single-size beats within singleSizeBeatsSevereMax score 2 and beyond singleSizeBeatsSevereMax score 0.
+- **2**: Single-shot-size beats exceed singleSizeBeatsMax (within singleSizeBeatsSevereMax).
 - **3**: Single-shot-size beats stay within singleSizeBeatsMax, with minor edit-variety risk remaining.
 - **4**: Every required story beat has at least two shot sizes planned for clean cutting.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

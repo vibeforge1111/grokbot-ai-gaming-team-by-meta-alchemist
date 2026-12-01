@@ -27,7 +27,8 @@
     "fidelityDropMax": 0.5,
     "minHeldOutViews": 8,
     "minFrameSamples": 300,
-    "walkPassSevereMin": 0.5
+    "walkPassSevereMin": 0.5,
+    "fidelityViewDropMax": 1.5
   },
   "artifacts": [
     {
@@ -88,6 +89,16 @@
         29.2,
         28,
         28.7
+      ],
+      "perViewDrops": [
+        -0.1,
+        -0.1,
+        -0.1,
+        -0.1,
+        -0.1,
+        -0.1,
+        -0.1,
+        -0.1
       ]
     },
     "continuity": {

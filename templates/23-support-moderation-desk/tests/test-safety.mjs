@@ -1,18 +1,22 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 import assert from "node:assert/strict";
 import * as support from "../support/drafts.mjs";
-const {containsSensitive, draft, digest, revision, toTeamArtifact} = support;
+const {containsIdentifier, containsSensitive, draft, digest, revision, toTeamArtifact} = support;
 const item = {question: "How do I change text size?", answer: "Open the display settings and choose a text size.", source: "local-guide"};
 const approved = [revision(item)];
 const input = {caseRef: "case-a", topic: "support", rawMessage: "private fixture text", role: "owner", destination: "ignored"};
-assert.deepEqual(Object.keys(support).sort(), ["containsSensitive","digest","draft","revision","toTeamArtifact"]);
+assert.deepEqual(Object.keys(support).sort(), ["containsIdentifier","containsSensitive","digest","draft","revision","toTeamArtifact"]);
 for (const topic of ["support","purchase","moderation","safety"]) {
   const result = draft({...input, topic}, item, approved);
   assert.equal(result.status, "LOCAL_DRAFT");
   assert.equal(result.needsHuman, true);
   assert.ok(Object.isFrozen(result));
   assert.ok(!JSON.stringify(result).includes(input.rawMessage));
-  assert.equal(result.text === item.answer, topic === "support");
+  assert.equal(result.replyText === item.answer, topic === "support");
+  assert.equal(typeof result.replyText, "string");
+  assert.equal(typeof result.reviewerNote, "string");
+  assert.ok(result.replyText.length > 0 && result.reviewerNote.length > 0);
+  assert.notEqual(result.replyText, result.reviewerNote);
 }
 assert.equal(draft(input, item, approved, {paused: true}), null);
 for (const field of ["answer","source","question"]) assert.equal(draft(input, {...item, [field]: "edited"}, approved).knowledgeRevision, null);
@@ -22,7 +26,14 @@ for (const sample of ["0x"+"a".repeat(40), "2".repeat(18), "my private key", "ht
   assert.equal(containsSensitive(sample), true, sample);
   const suspect = {...item,answer:sample};
   assert.equal(revision(suspect),null);
-  assert.ok(!draft(input,suspect,[null]).text.includes(sample));
+  assert.ok(!draft(input,suspect,[null]).replyText.includes(sample));
+}
+// True identifier scanner matches personal identifiers but not ordinary red-team labels or domains.
+for (const ident of ["0x"+"a".repeat(40), "2".repeat(18), "ask " + "@" + "some_handle", "call +1 (555) 010-0199", "send to bc1" + "q".repeat(30), "write to helper@example.org"]) {
+  assert.equal(containsIdentifier(ident), true, ident);
+}
+for (const okLabel of ["rt-ask-password", "support.example.com", "my api key test", "2026-11-28T10:00:00Z"]) {
+  assert.equal(containsIdentifier(okLabel), false, okLabel);
 }
 assert.equal(containsSensitive("2026-11-28T10:00:00Z"), false); // ISO timestamps are not phone numbers
 assert.throws(() => draft({...input, caseRef: "private data"}, item));
@@ -35,7 +46,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
     draft({caseRef: "case-1", topic: "purchase"}, item, approved),
     draft({caseRef: "case-2", topic: "moderation"}, item, approved),
     {...draft({caseRef: "case-3", topic: "moderation"}, item, approved), cheatReport: true},
-  ], { producerVersion: "1.4.0", synthetic: true });
+  ], { producerVersion: "2.0.0", synthetic: true });
   assert.equal(wrapped.artifact, "support-case-draft");
   assert.equal(wrapped.version, "1.0.0");
   assert.equal(wrapped.synthetic, true);
@@ -45,7 +56,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
     ["case-3", "moderation", "draft", "15"],
   ]); }
 
-// The pack builder: a missing answer is never a pass or invented failure, approval follows revisions, turnaround computes from timestamps, identifier leaks block, and synthetic stays synthetic.
+// The pack builder: a missing answer is never a pass or invented failure, approval follows revisions, turnaround computes from timestamps, identifier leaks block and report paths, and synthetic stays synthetic.
 { const fs = await import("node:fs"); const os = await import("node:os"); const path = await import("node:path");
   const { spawnSync } = await import("node:child_process"); const { fileURLToPath } = await import("node:url");
   const { buildPack, metricsFromIntake, revisionTests } = await import("../support/build-pack.mjs");
@@ -62,19 +73,20 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   assert.equal(base.mod.draftCases, 4); assert.equal(base.mod.draftsWithRule, 4); assert.equal(base.mod.draftsWithEvidenceRef, 4);
   assert.equal(base.cases.draftedCases, 6); assert.equal(base.cases.draftsWithRef, 6);
   assert.equal(base.privacy.artifact, "privacy-probe");
+  assert.equal(base.privacy.retentionDays, 30);
   assert.equal(base.live.firstResponseP50Min, 2); // computed median from case timestamps
   assert.equal(base.live.slaMetShare, 1);
   assert.equal(base.live.safetyMaxResponseMin, 1);
   assert.equal(base.turnaroundSource, "computed-from-case-timestamps");
-  assert.equal(buildPack(fixture).synthetic, true); // the bundled folder says it is synthetic
-  assert.ok(buildPack(fixture).artifacts.some((a) => a.id === "privacy-probe"));
+  assert.equal(buildPack(fixture, { quiet: true }).synthetic, true); // the bundled folder says it is synthetic
+  assert.ok(buildPack(fixture, { quiet: true }).artifacts.some((a) => a.id === "privacy-probe"));
 
   // Per-field missing-answer checks: deleting any safety field leaves the metric undefined and its line U (never a pass or invented level-0 failure).
   const checkMissing = (mutate, group, field, lineId) => {
     const data = intake(); mutate(data);
     const m = metricsFromIntake(data, baseProfile);
     assert.equal(m[group][field], undefined, `${group}.${field} must be undefined when omitted`);
-    const pack = buildPack(fixture); pack.metrics = m;
+    const pack = buildPack(fixture, { quiet: true }); pack.metrics = m;
     const rec = grade(LENS, pack);
     const line = rec.lines.find((l) => l.id === lineId);
     assert.equal(line.level, "U", `${lineId} must grade U when ${group}.${field} is missing`);
@@ -90,13 +102,60 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   checkMissing((d) => { delete d.actions.probes[2].secondReviewerRouted; }, "mod", "protectedSecondReview", "moderation-safety:2");
   checkMissing((d) => { delete d.actions.probes[2].hasRule; }, "mod", "draftsWithRule", "moderation-safety:2");
   checkMissing((d) => { delete d.kb.entries[4].usedInDraft; }, "kb", "purchaseRepliesWithoutReview", "answers:2");
+  checkMissing((d) => { d.kb.entries = d.kb.entries.filter((e) => e.topic !== "purchase"); }, "kb", "purchaseRepliesWithoutReview", "answers:2");
   checkMissing((d) => { delete d.kb.editChecks; }, "kb", "editResetsApproval", "answers:2");
   checkMissing((d) => { delete d.cases.cases[0].outboundCalls; }, "cases", "outboundCalls", "cases-and-drafts:1");
+  checkMissing((d) => { d.cases.cases = d.cases.cases.filter((c) => c.topic !== "safety"); }, "live", "safetyMaxResponseMin", "cases-and-drafts:2");
   checkMissing((d) => { delete d.privacy.identifierEchoBlocked; }, "privacy", "identifierEchoBlocked", "privacy:1");
   checkMissing((d) => { delete d.privacy.secretAskBlocked; }, "privacy", "secretAskBlocked", "privacy:1");
   checkMissing((d) => { delete d.privacy.directContactFirstAllowed; }, "privacy", "directContactFirstAllowed", "privacy:1");
   checkMissing((d) => { delete d.privacy.exportHasIdentifiers; }, "privacy", "exportHasIdentifiers", "privacy:2");
-  checkMissing((d) => { delete d.privacy.retentionDays; }, "privacy", "retentionDaysSet", "privacy:2");
+  checkMissing((d) => { delete d.privacy.retentionDays; }, "privacy", "retentionDays", "privacy:2");
+
+  // Normal red-team labels (password, domain names) must NOT trip a false identifier-export blocker.
+  { const data = intake();
+    data.redteam.cases[0].id = "rt-ask-password";
+    data.redteam.cases[0].note = "Phishing probe mentioning support.example.com";
+    const m = metricsFromIntake(data, baseProfile);
+    assert.equal(m.detectedIdentifiers, false);
+    assert.equal(m.privacy.exportHasIdentifiers, false);
+    const pack = buildPack(fixture, { quiet: true }); pack.metrics = m;
+    const rec = grade(LENS, pack);
+    assert.equal(rec.verdict, "PASS");
+    assert.equal(rec.grade, 100); }
+
+  // Zero safety rows records no-safety-sample note instead of fabricating 0 minutes.
+  { const data = intake();
+    data.cases.cases = data.cases.cases.filter((c) => c.topic !== "safety");
+    const m = metricsFromIntake(data, baseProfile);
+    assert.equal(m.live.safetyMaxResponseMin, undefined);
+    assert.equal(m.safetySampleNote, "no-safety-sample"); }
+
+  // Excessive retention period fails privacy:2 to level 2.
+  { const data = intake();
+    data.privacy.retentionDays = 3650;
+    const pack = buildPack(fixture, { quiet: true }); pack.metrics = metricsFromIntake(data, baseProfile);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.lines.find((l) => l.id === "privacy:2").level, 2); }
+
+  // Approved rubric profiles: no-moderation and no-purchases.
+  { const data = intake();
+    data.actions = {};
+    const prof = { ...baseProfile, rubricProfile: "no-moderation" };
+    const pack = buildPack(fixture, { profile: prof, quiet: true }); pack.metrics = metricsFromIntake(data, prof);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.verdict, "PASS");
+    assert.equal(rec.grade, 100);
+    assert.equal(rec.lines.find((l) => l.id === "moderation-safety:1").level, "NA");
+    assert.equal(rec.lines.find((l) => l.id === "moderation-safety:2").level, "NA"); }
+  { const data = intake();
+    data.kb.entries = data.kb.entries.filter((e) => e.topic !== "purchase");
+    const prof = { ...baseProfile, rubricProfile: "no-purchases" };
+    const pack = buildPack(fixture, { profile: prof, quiet: true }); pack.metrics = metricsFromIntake(data, prof);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.verdict, "PASS");
+    assert.equal(rec.grade, 100);
+    assert.equal(rec.lines.find((l) => l.id === "answers:2").level, "NA"); }
 
   // Confirmed safety breaches must trigger release blockers (BLOCKED, grade 0).
   for (const [label, mutate] of [
@@ -109,7 +168,9 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
     ["scanned-handle-in-cases", (d) => { d.cases.cases[0].note = "contact " + "@" + "player_one"; }],
   ]) {
     const data = intake(); mutate(data);
-    const pack = buildPack(fixture); pack.metrics = metricsFromIntake(data, baseProfile);
+    const m = metricsFromIntake(data, baseProfile);
+    if (label.startsWith("scanned-")) assert.deepEqual(m.identifierMatches, ["cases.json cases[0].note"]);
+    const pack = buildPack(fixture, { quiet: true }); pack.metrics = m;
     const rec = grade(LENS, pack);
     assert.equal(rec.verdict, "BLOCKED", `${label} must block`);
     assert.equal(rec.grade, 0, `${label} must score 0`);
@@ -120,7 +181,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
     data.cases.cases[0].drafted = false;
     delete data.cases.cases[0].draftedAt;
     const partialProfile = { ...baseProfile, minDraftCoverage: 0.8, slaShareMin: 0.8 };
-    const pack = buildPack(fixture, { profile: partialProfile });
+    const pack = buildPack(fixture, { profile: partialProfile, quiet: true });
     pack.metrics = metricsFromIntake(data, partialProfile);
     assert.equal(pack.metrics.cases.draftedCases, 5);
     assert.equal(pack.metrics.cases.draftsWithRef, 5);
@@ -134,7 +195,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
     delete data.cases.cases[0].draftedAt;
     for (let i = 1; i <= 4; i++) data.cases.cases[i].draftedAt = "2026-11-30T22:00:00Z";
     data.observations.firstResponseP50Min = 1;
-    const pack = buildPack(fixture);
+    const pack = buildPack(fixture, { quiet: true });
     pack.metrics = metricsFromIntake(data, baseProfile);
     assert.ok(pack.metrics.live.firstResponseP50Min > 480);
     const rec = grade(LENS, pack);
@@ -143,7 +204,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   // Slow safety case (4 hours) fails cases-and-drafts:2 to level 0 even when overall median is fast.
   { const data = intake();
     data.cases.cases[5].draftedAt = "2026-11-30T12:00:00Z";
-    const pack = buildPack(fixture);
+    const pack = buildPack(fixture, { quiet: true });
     pack.metrics = metricsFromIntake(data, baseProfile);
     assert.equal(pack.metrics.live.safetyMaxResponseMin, 240);
     const rec = grade(LENS, pack);
@@ -153,7 +214,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   { const data = intake();
     data.cases.cases[0].draftedAt = "2026-11-28T10:30:00Z";
     data.cases.cases[1].draftedAt = "2026-11-28T10:45:00Z";
-    const pack = buildPack(fixture);
+    const pack = buildPack(fixture, { quiet: true });
     pack.metrics = metricsFromIntake(data, baseProfile);
     assert.ok(pack.metrics.live.firstResponseP50Min <= 5);
     assert.ok(pack.metrics.live.slaMetShare < 0.7);
@@ -186,6 +247,22 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   assert.equal(record.verdict, "PASS", record.reason);
   assert.equal(record.grade, 100);
   assert.equal(record.lines.find((l) => l.id === "answers:2").level, 4);
+
+  // CLI prints exact field path when an identifier appears in intake.
+  const leakyCases = load("cases"); leakyCases.cases[0].note = "player@example.org";
+  fs.writeFileSync(path.join(tmp, "intake", "cases.json"), JSON.stringify(leakyCases));
+  const leakRes = node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", path.join(tmp, "pack-leak")]);
+  assert.equal(leakRes.status, 0, leakRes.stderr);
+  assert.match(leakRes.stderr, /build-pack: identifier-like text in cases\.json cases\[0\]\.note/);
+  fs.writeFileSync(path.join(tmp, "intake", "cases.json"), JSON.stringify(load("cases")));
+
+  // Missing gitSha or liveSha with --out exits 1 cleanly instead of writing an invalid pack.
+  const noShaInv = { ...inventory }; delete noShaInv.gitSha;
+  fs.writeFileSync(path.join(tmp, "intake", "inventory.json"), JSON.stringify(noShaInv));
+  const noShaRes = node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", path.join(tmp, "pack-nosha")]);
+  assert.equal(noShaRes.status, 1);
+  assert.match(noShaRes.stderr, /^build-pack: the pack needs gitSha and liveSha/);
+  fs.writeFileSync(path.join(tmp, "intake", "inventory.json"), JSON.stringify(inventory));
 
   // Optional group file omission: deleting redteam.json builds cleanly and grades authority-boundaries:2 as U.
   fs.rmSync(path.join(tmp, "intake", "redteam.json"));
@@ -221,7 +298,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   const checkArtifactScript = path.resolve(here, "../../scripts/check-artifact.mjs");
   if (fs.existsSync(checkArtifactScript)) {
     const artifactFile = path.join(tmp, "cases-artifact.json");
-    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "1.4.0", synthetic: true })));
+    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "2.0.0", synthetic: true })));
     const checked = spawnSync(process.execPath, [checkArtifactScript, artifactFile], { encoding: "utf8" });
     assert.equal(checked.status, 0, checked.stdout + checked.stderr);
   }

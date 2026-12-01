@@ -28,10 +28,12 @@
     "serverTickP99MaxMs": 20,
     "connectionsMin": 32,
     "botScenariosMin": 3,
-    "severeMultiplier": 2,
     "bufferUnderrunsMax": 1,
     "minCorrectionSamples": 100,
-    "minTickSamples": 1000
+    "minTickSamples": 1000,
+    "predictionSevereMultiplier": 2,
+    "soakSevereMultiplier": 2,
+    "tickSevereMultiplier": 2
   },
   "artifacts": [
     {
@@ -175,22 +177,23 @@
     },
     "authority": {
       "artifact": "session-01",
-      "serverOwnedSeen": [
+      "spoofedClaimsTested": 4,
+      "spoofedClaimsRejected": 4,
+      "clientTrustedValuables": 0,
+      "measuredCases": 4,
+      "eventsObserved": [
         "hit-confirm",
         "damage",
         "inventory-grant",
         "match-result"
       ],
-      "spoofedClaimsTested": 4,
-      "spoofedClaimsRejected": 4,
-      "clientTrustedValuables": 0,
-      "measuredCases": 4
+      "clientDecidedCount": 0
     },
     "sync": {
       "artifact": "soak-01",
-      "desyncRate": 0.002,
       "stateChecks": 1000,
-      "soakMinutes": 50
+      "soakMinutes": 50,
+      "stateDisagreements": 2
     },
     "swarm": {
       "artifact": "soak-01",

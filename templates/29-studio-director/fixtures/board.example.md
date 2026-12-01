@@ -5,9 +5,9 @@
 | Shot ID | Beat | Scene | Shot size | Characters | Location | Time of day | Screen direction | Source | Seconds |
 |---|---|---|---|---|---|---|---|---|---|
 | S01 | B1: Arrive at gate | Scene 1 | Wide | Explorer, Guide | Gate Courtyard | Dusk | Left to right | capture:cap-001 | 5 |
-| S02 | B1: Arrive at gate | Scene 1 | Medium | Explorer, Guide | Gate Courtyard | Dusk | Left to right | capture:cap-002 | 4 |
-| S03 | B2: Light the lantern | Scene 1 | Close | Explorer | Gate Courtyard | Dusk (motivated jump cut; see exception) | Facing right | capture:cap-003 | 4 |
-| S04 | B2: Light the lantern | Scene 1 | Insert | Explorer (Lantern) | Gate Courtyard | Dusk | Facing right | capture:cap-004 | 3 |
+| S02 | B1: Arrive at gate | Scene 1 | Medium | Explorer, Guide | Gate Courtyard | Dusk (waiting at closed gate) | Left to right | capture:cap-002 | 3 |
+| S03 | B2: Light the lantern | Scene 1 | Medium | Explorer | Gate Courtyard | Dusk (motivated jump cut, same medium framing after brief time skip; see exception) | Facing right | capture:cap-003 | 4 |
+| S04 | B2: Light the lantern | Scene 1 | Close | Explorer (Lantern) | Gate Courtyard | Dusk | Facing right | capture:cap-004 | 4 |
 | S05 | B3: Gate unlocks | Scene 2 | Wide | Explorer, Guide | Inner Arch | Night | Left to right | capture:cap-005 | 5 |
 | S06 | B3: Gate unlocks | Scene 2 | Medium | Guide | Inner Arch | Night | Facing left (eyeline to Explorer) | capture:cap-006 | 4 |
 | S07 | B4: Cross the bridge | Scene 3 | Wide | Explorer, Guide | Stone Bridge | Night | Left to right | capture:cap-007 | 6 |

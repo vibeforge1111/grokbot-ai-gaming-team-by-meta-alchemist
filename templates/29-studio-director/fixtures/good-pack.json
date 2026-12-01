@@ -6,15 +6,32 @@
   "synthetic": true,
   "note": "Synthetic worked example matching fixtures/board.example.md and fixtures/work-plan.example.json. Not a measurement of any game.",
   "profile": {
+    "requiredBeats": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5"
+    ],
+    "checklist": [
+      "Explorer",
+      "Guide",
+      "Lantern",
+      "Gate Courtyard"
+    ],
     "continuityBreaksMax": 0,
+    "continuityBreaksSevereMax": 2,
     "missingBeatsMax": 0,
+    "missingBeatsSevereMax": 2,
     "runtimeSMin": 15,
     "runtimeSMax": 180,
     "unplannedHoldsMax": 0,
+    "unplannedHoldsSevereMax": 2,
     "axisBreaksMax": 0,
+    "axisBreaksSevereMax": 2,
     "singleSizeBeatsMax": 1,
+    "singleSizeBeatsSevereMax": 3,
     "maxShotS": 10,
-    "severeOverLimit": 2,
     "checklistSevereShare": 0.5,
     "unsourcedSevereShare": 0.2,
     "runtimeSevereShare": 0.1
@@ -67,13 +84,23 @@
     "continuity": {
       "artifact": "art-continuity",
       "breaks": 0,
-      "measuredCases": 6,
-      "checklistItems": 4,
-      "checklistCompared": 4
+      "compared": [
+        "Explorer",
+        "Guide",
+        "Lantern",
+        "Gate Courtyard"
+      ],
+      "measuredCases": 6
     },
     "coverage": {
       "artifact": "art-coverage",
-      "missingBeats": 0,
+      "beatsCovered": [
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5"
+      ],
       "rows": 11,
       "rowsWithoutSource": 0,
       "measuredCases": 5

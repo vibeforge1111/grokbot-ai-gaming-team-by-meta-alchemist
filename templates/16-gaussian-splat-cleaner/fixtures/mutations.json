@@ -62,6 +62,14 @@
    }
   },
   {
+   "id": "cleanup:2#empty-cleanup.perViewDrops",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.perViewDrops": []
+   }
+  },
+  {
    "id": "cleanup:2#empty-cleanup.measuredCases",
    "line": "cleanup:2",
    "expect": "U",
@@ -84,6 +92,16 @@
      23,
      22.5,
      22.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     6.8,
+     7,
+     4.7,
+     6.3,
+     6.5,
+     6.2,
+     5.5,
+     5.9
     ]
    }
   },
@@ -102,6 +120,16 @@
      29.2,
      28.9,
      29
+    ],
+    "metrics.cleanup.perViewDrops": [
+     4.3,
+     0,
+     -1.8,
+     -0.2,
+     -0.6,
+     0,
+     -0.9,
+     -0.3
     ]
    }
   },
@@ -112,14 +140,62 @@
    "areas": [],
    "set": {
     "metrics.cleanup.preCleanupFidelity": [
-     30.5,
-     30.8,
-     30.2,
-     30.6,
-     30.4,
-     30.9,
+     29.4,
      30.1,
-     30.7
+     28.8,
+     29.9,
+     29.6,
+     30.3,
+     29.1,
+     29.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#neg4",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     30,
+     29,
+     27.7,
+     28.8,
+     28.5,
+     29.2,
+     28,
+     28.7
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     27,
+     29.1,
+     27.8,
+     28.9,
+     28.6,
+     29.3,
+     28.1,
+     28.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     3,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1
     ]
    }
   },
@@ -536,6 +612,16 @@
      29,
      28,
      28
+    ],
+    "metrics.cleanup.perViewDrops": [
+     29.3,
+     1,
+     -1.3,
+     0.8,
+     0.5,
+     0.2,
+     0,
+     0.7
     ]
    },
    "line": "cleanup:2"
@@ -553,6 +639,16 @@
      29,
      28,
      28
+    ],
+    "metrics.cleanup.perViewDrops": [
+     -29.4,
+     -1.1,
+     1.2,
+     -0.9,
+     -0.6,
+     -0.3,
+     -0.1,
+     -0.8
     ]
    },
    "line": "cleanup:2"
@@ -562,8 +658,36 @@
    "expect": "U",
    "set": {
     "metrics.cleanup.preCleanupFidelity": [
-     28.3,
-     29
+     28.525,
+     28.525
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#drops-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.perViewDrops": [
+     -0.1,
+     -0.1
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#drops-mean-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.perViewDrops": [
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5
     ]
    },
    "line": "cleanup:2"
@@ -601,6 +725,16 @@
      19,
      19,
      19
+    ],
+    "metrics.cleanup.perViewDrops": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    },
    "line": "cleanup:2"
@@ -632,6 +766,16 @@
      29.3,
      28.1,
      28.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     -27.5,
+     -28.2,
+     -26.9,
+     -28,
+     -27.7,
+     -28.4,
+     -27.2,
+     -27.9
     ]
    },
    "line": "cleanup:2"
@@ -663,6 +807,16 @@
      0.9,
      0.9,
      0.9
+    ],
+    "metrics.cleanup.perViewDrops": [
+     27.4,
+     28.1,
+     26.8,
+     27.9,
+     27.6,
+     28.3,
+     27.1,
+     27.8
     ]
    },
    "line": "cleanup:2"
@@ -672,6 +826,14 @@
    "expect": "U",
    "set": {
     "profile.fidelityDropMax": -0.1
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#view-drop-below-mean-drop",
+   "expect": "U",
+   "set": {
+    "profile.fidelityViewDropMax": 0.2
    },
    "line": "cleanup:2"
   },
@@ -696,6 +858,16 @@
      23,
      22.5,
      22.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     6.8,
+     7,
+     4.7,
+     6.3,
+     6.5,
+     6.2,
+     5.5,
+     5.9
     ]
    },
    "line": "cleanup:2"
@@ -713,6 +885,16 @@
      29.2,
      28.9,
      29
+    ],
+    "metrics.cleanup.perViewDrops": [
+     4.3,
+     0,
+     -1.8,
+     -0.2,
+     -0.6,
+     0,
+     -0.9,
+     -0.3
     ]
    },
    "line": "cleanup:2"
@@ -722,14 +904,61 @@
    "expect": 2,
    "set": {
     "metrics.cleanup.preCleanupFidelity": [
-     30.5,
-     30.8,
-     30.2,
-     30.6,
-     30.4,
-     30.9,
+     29.4,
      30.1,
-     30.7
+     28.8,
+     29.9,
+     29.6,
+     30.3,
+     29.1,
+     29.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#localized-view-drop",
+   "expect": 2,
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     30,
+     29,
+     27.7,
+     28.8,
+     28.5,
+     29.2,
+     28,
+     28.7
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     27,
+     29.1,
+     27.8,
+     28.9,
+     28.6,
+     29.3,
+     28.1,
+     28.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     3,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1
     ]
    },
    "line": "cleanup:2"
@@ -749,6 +978,12 @@
      29.1,
      27.8,
      28.9
+    ],
+    "metrics.cleanup.perViewDrops": [
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1
     ]
    },
    "line": "cleanup:2"

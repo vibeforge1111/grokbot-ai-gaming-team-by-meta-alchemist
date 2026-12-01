@@ -15,14 +15,14 @@ Use this skill to fill `cleanup.json` and `continuity.json` from a before and af
 
 ## You need
 
-- From `profile.json`: `floatersLeftMax`, `floatersSevereMax`, `injectedRecallMin`, `fidelityMetric` (`"psnr"` or `"ssim"`), `fidelityMin`, `fidelityMax`, `fidelityDropMax`, `minHeldOutViews`, `seamBreaksMax`, `seamBreaksSevereMax`, and valid 64-hex `sourceDigests`. Stop and ask the owner if any of these is missing.
+- From `profile.json`: `floatersLeftMax`, `floatersSevereMax`, `injectedRecallMin`, `fidelityMetric` (`"psnr"` or `"ssim"`), `fidelityMin`, `fidelityMax`, `fidelityDropMax`, `fidelityViewDropMax`, `minHeldOutViews`, `seamBreaksMax`, `seamBreaksSevereMax`, and valid 64-hex `sourceDigests`. Stop and ask the owner if any of these is missing.
 - The untouched source capture (read only), the cleaned file, held-out ground-truth camera photos (test images withheld from training and cleanup tuning), and the cleaner's report (including a planted-floater test run on a copy of the capture).
 
 ## Cleanup (`cleanup.json`, static)
 
 1. Record `floatersLeft`: how many floaters or outliers remain in the cleaned file, counted by an **independent pass** (human visual inspection of held-out renders or a second detector that did not run the cleanup; never reuse the cleaner's own filter rule, which would read 0 by construction). Name that independent inspection method in the report.
 2. Test the owner's actual cleaner by planting known synthetic floaters into a working copy of the capture before cleanup, running the cleaner, and recording how many were planted (`injectedTotal`, 1 or more) and how many the cleaner removed (`injectedRemoved`, 0 to `injectedTotal`). The lens checks `injectedRemoved / injectedTotal >= injectedRecallMin`.
-3. Render both the uncleaned source splat and the cleaned splat from camera viewpoints matching held-out ground-truth photos (images withheld from training and cleanup tuning) across at least `minHeldOutViews` views. Record the unit in `fidelityMetric` (`"psnr"` or `"ssim"`, matching `profile.fidelityMetric`), the pre-cleanup per-view scores in `preCleanupFidelity`, and the cleaned per-view scores in `heldOutFidelity` (both lists the same length, within `0` to `fidelityMax`). Checking both the absolute minimum (`fidelityMin`) and the mean drop against `preCleanupFidelity` (`fidelityDropMax`) catches aggressive over-cleaning directly.
+3. Render both the uncleaned source splat and the cleaned splat from camera viewpoints matching held-out ground-truth photos (images withheld from training and cleanup tuning) across at least `minHeldOutViews` views. Record the unit in `fidelityMetric` (`"psnr"` or `"ssim"`, matching `profile.fidelityMetric`), the pre-cleanup per-view scores in `preCleanupFidelity`, the cleaned per-view scores in `heldOutFidelity`, and the per-view drops `pre[i] - post[i]` in `perViewDrops` (all three lists the same length, scores within `0` to `fidelityMax`; negative drop means the view improved). Checking the absolute minimum (`fidelityMin`), the mean drop (`fidelityDropMax`), and the worst single-view drop (`fidelityViewDropMax`) catches both global and localized over-cleaning of thin structures.
 4. Record `measuredCases`: how many held-out views or inspected regions stand behind these numbers (1 or more).
 
 ```json
@@ -33,6 +33,7 @@ Use this skill to fill `cleanup.json` and `continuity.json` from a before and af
   "fidelityMetric": "psnr",
   "preCleanupFidelity": [28.3, 29.0, 27.7, 28.8, 28.5, 29.2, 28.0, 28.7],
   "heldOutFidelity": [28.4, 29.1, 27.8, 28.9, 28.6, 29.3, 28.1, 28.8],
+  "perViewDrops": [-0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1],
   "measuredCases": 8
 }
 ```

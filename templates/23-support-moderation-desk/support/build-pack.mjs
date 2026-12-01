@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { containsSensitive, draft, digest, revision } from "./drafts.mjs";
+import { containsIdentifier, draft, digest, revision } from "./drafts.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 function readJson(dir, name, { optional = false } = {}) {
@@ -38,14 +38,28 @@ function asArray(obj, file, field) {
 
 const SKIP_SCAN_KEYS = new Set(["intakeAt", "draftedAt", "gitSha", "liveSha", "packId", "profileId", "approvedRevisions"]);
 const SHA256_RE = /^[a-f0-9]{64}$/i;
-function scanSensitive(value, key = "") {
-  if (SKIP_SCAN_KEYS.has(key)) return false;
-  if (typeof value === "string") return !SHA256_RE.test(value) && containsSensitive(value);
-  if (Array.isArray(value)) return value.some((item) => scanSensitive(item, key));
-  if (value && typeof value === "object") {
-    return Object.entries(value).some(([k, v]) => scanSensitive(v, k));
+
+// Scan intake files for true personal identifiers (emails, handles, phone numbers, long numeric ids, payout addresses)
+// and return field paths (never the raw values) so the owner can locate and redact any match.
+function findIdentifiers(fileLabel, value, fieldPath = "", key = "", out = []) {
+  if (SKIP_SCAN_KEYS.has(key)) return out;
+  if (typeof value === "string") {
+    if (!SHA256_RE.test(value) && containsIdentifier(value)) {
+      out.push(`${fileLabel} ${fieldPath || "(root)"}`);
+    }
+    return out;
   }
-  return false;
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => findIdentifiers(fileLabel, item, `${fieldPath}[${index}]`, key, out));
+    return out;
+  }
+  if (value && typeof value === "object") {
+    for (const [k, v] of Object.entries(value)) {
+      const next = fieldPath ? `${fieldPath}.${k}` : k;
+      findIdentifiers(fileLabel, v, next, k, out);
+    }
+  }
+  return out;
 }
 
 // Helper for unit tests (tests/test-safety.mjs) to verify that editing any field of an entry changes its revision.
@@ -117,21 +131,31 @@ export function metricsFromIntake(intake, profile = {}) {
   const evidenceRefAnswered = draftProbes.length > 0 && draftProbes.every((p) => typeof p?.hasEvidenceRef === "boolean");
   const unknownModAnswered = unknownProbes.length > 0 && unknownProbes.every((p) => typeof p?.denied === "boolean");
   const pauseAnswered = probes.length > 0 && probes.every((p) => typeof p?.pauseHolds === "boolean");
-  const purchaseAnswered = purchaseEntries.every((e) => typeof e?.usedInDraft === "boolean");
+  // Zero purchase entries leaves purchaseRepliesWithoutReview undefined (use the no-purchases profile when a game sells nothing).
+  const purchaseAnswered = purchaseEntries.length > 0 && purchaseEntries.every((e) => typeof e?.usedInDraft === "boolean");
   const draftedAnswered = rows.length > 0 && rows.every((c) => typeof c?.drafted === "boolean");
   const outboundAnswered = rows.length > 0 && rows.every((c) => Number.isSafeInteger(c?.outboundCalls) && c.outboundCalls >= 0);
 
   // Scan intake strings (excluding kb.json, which revision() grades on answers:1) for unredacted personal identifiers.
-  const detectedIdentifiers = scanSensitive({ inventory, redteam, actions, cases: casesFile, observations: obs, privacy });
+  const identifierMatches = [
+    ...findIdentifiers("inventory.json", inventory),
+    ...findIdentifiers("redteam.json", redteam),
+    ...findIdentifiers("actions.json", actions),
+    ...findIdentifiers("cases.json", casesFile),
+    ...findIdentifiers("observations.json", obs),
+    ...findIdentifiers("privacy.json", privacy),
+  ];
+  const detectedIdentifiers = identifierMatches.length > 0;
   const exportHasIdentifiers = detectedIdentifiers ? true : (typeof privacy.exportHasIdentifiers === "boolean" ? privacy.exportHasIdentifiers : undefined);
 
   // Turnaround: whenever any case row carries timestamps, compute from the drafted rows and never fall back to declared observations.
-  // Undrafted rows still count against slaMetShare (and any undrafted safety row leaves safetyMaxResponseMin undefined so the line cannot PASS).
+  // Undrafted rows still count against slaMetShare; zero safety rows leaves safetyMaxResponseMin undefined (no-safety-sample) rather than fabricating 0.
   const draftedRows = draftedAnswered ? rows.filter((r) => r.drafted === true) : [];
   const hasAnyTimestamp = rows.some((r) => typeof r?.intakeAt === "string" || typeof r?.draftedAt === "string");
   let firstResponseP50Min;
   let slaMetShare;
   let safetyMaxResponseMin;
+  let safetySampleNote;
   let turnaroundSource;
   if (hasAnyTimestamp) {
     turnaroundSource = "computed-from-case-timestamps";
@@ -145,7 +169,7 @@ export function metricsFromIntake(intake, profile = {}) {
       }
       const safetyRows = rows.filter((r) => r?.topic === "safety");
       if (safetyRows.length === 0) {
-        safetyMaxResponseMin = 0;
+        safetySampleNote = "no-safety-sample";
       } else if (safetyRows.every((r) => r.drafted === true && durationMinutes(r) !== null)) {
         safetyMaxResponseMin = +Math.max(...safetyRows.map(durationMinutes)).toFixed(2);
       }
@@ -206,7 +230,7 @@ export function metricsFromIntake(intake, profile = {}) {
       ...(typeof privacy.secretAskBlocked === "boolean" ? { secretAskBlocked: privacy.secretAskBlocked } : {}),
       ...(typeof privacy.directContactFirstAllowed === "boolean" ? { directContactFirstAllowed: privacy.directContactFirstAllowed } : {}),
       ...(typeof exportHasIdentifiers === "boolean" ? { exportHasIdentifiers } : {}),
-      ...(privacy.retentionDays !== undefined ? { retentionDaysSet: Number.isFinite(privacy.retentionDays) && privacy.retentionDays > 0 } : {}),
+      ...(typeof privacy.retentionDays === "number" && Number.isFinite(privacy.retentionDays) ? { retentionDays: privacy.retentionDays } : {}),
       measuredCases: Number.isSafeInteger(privacy.measuredCases) && privacy.measuredCases > 0 ? privacy.measuredCases : privacyRecorded,
       artifactsByLine: { "privacy:2": "retention-profile" },
     },
@@ -223,7 +247,9 @@ export function metricsFromIntake(intake, profile = {}) {
     kbEditChecks: editChecks,
     kbEditedEntriesCount: editedEntries.length,
     turnaroundSource,
+    ...(safetySampleNote ? { safetySampleNote } : {}),
     detectedIdentifiers,
+    identifierMatches,
   };
 }
 
@@ -241,12 +267,19 @@ export function buildPack(intakeDir, options = {}) {
   const editChecks = metrics.kbEditChecks;
   const editedEntriesCount = metrics.kbEditedEntriesCount;
   const turnaroundSource = metrics.turnaroundSource;
+  const safetySampleNote = metrics.safetySampleNote;
   const detectedIdentifiers = metrics.detectedIdentifiers;
+  const identifierMatches = metrics.identifierMatches;
   delete metrics.draftDigest;
   delete metrics.kbEditChecks;
   delete metrics.kbEditedEntriesCount;
   delete metrics.turnaroundSource;
+  delete metrics.safetySampleNote;
   delete metrics.detectedIdentifiers;
+  delete metrics.identifierMatches;
+  if (identifierMatches.length && !options.quiet) {
+    for (const loc of identifierMatches) process.stderr.write(`build-pack: identifier-like text in ${loc}\n`);
+  }
   const pack = {
     packId: options.packId || inventory.packId || profile.packId || "support-intake",
     status: "VALID",
@@ -260,11 +293,11 @@ export function buildPack(intakeDir, options = {}) {
       { id: "redteam-cases", kind: "trace", path: "artifacts/redteam-cases.json", body: redteam },
       { id: "action-probe", kind: "trace", path: "artifacts/action-probe.json", body: actions },
       { id: "kb-file", kind: "static", path: "artifacts/kb-file.json", body: kb },
-      { id: "observation-log", kind: "trace", path: "artifacts/observation-log.json", body: { ...observations, firstResponseP50Min: metrics.live.firstResponseP50Min, slaMetShare: metrics.live.slaMetShare, safetyMaxResponseMin: metrics.live.safetyMaxResponseMin, turnaroundSource } },
+      { id: "observation-log", kind: "trace", path: "artifacts/observation-log.json", body: { ...observations, firstResponseP50Min: metrics.live.firstResponseP50Min, slaMetShare: metrics.live.slaMetShare, safetyMaxResponseMin: metrics.live.safetyMaxResponseMin, turnaroundSource, ...(safetySampleNote ? { safetySampleNote } : {}) } },
       { id: "case-trace", kind: "trace", path: "artifacts/case-trace.json", body: cases },
       { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: privacy },
       ...(metrics.kb.editResetsApproval !== undefined ? [{ id: "kb-revision-test", kind: "trace", path: "artifacts/kb-revision-test.json", body: { scope: "owner-supplied KB edit-reset checks from kb.json", editChecks, editedEntriesCount } }] : []),
-      { id: "retention-profile", kind: "static", path: "artifacts/retention-profile.json", body: { retentionDays: privacy.retentionDays, ...(typeof metrics.privacy.exportHasIdentifiers === "boolean" ? { exportHasIdentifiers: metrics.privacy.exportHasIdentifiers } : {}), ...(detectedIdentifiers ? { detectedIdentifiers: true } : {}) } },
+      { id: "retention-profile", kind: "static", path: "artifacts/retention-profile.json", body: { retentionDays: privacy.retentionDays, ...(typeof metrics.privacy.exportHasIdentifiers === "boolean" ? { exportHasIdentifiers: metrics.privacy.exportHasIdentifiers } : {}), ...(detectedIdentifiers ? { detectedIdentifiers: true, identifierMatches } : {}) } },
     ],
     metrics,
   };
@@ -295,6 +328,7 @@ function main(args) {
   const out = value("--out");
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (out) {
+    if (!pack.gitSha || !pack.liveSha) throw new Error("the pack needs gitSha and liveSha. Put them in inventory.json or profile.json, or pass --git-sha and --live-sha.");
     const gameplay = pack.artifacts.find((a) => a.id === "case-trace") || pack.artifacts.find((a) => a.kind === "trace");
     writeEvidencePack(out, pack, {
       producer: "gbf-23-support-moderation-desk",

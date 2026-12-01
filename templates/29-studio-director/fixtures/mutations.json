@@ -10,14 +10,6 @@
    }
   },
   {
-   "id": "continuity:1#empty-continuity.checklistItems",
-   "line": "continuity:1",
-   "expect": "U",
-   "set": {
-    "metrics.continuity.checklistItems": 0
-   }
-  },
-  {
    "id": "continuity:1#neg1",
    "line": "continuity:1",
    "expect": "fail",
@@ -45,6 +37,14 @@
    ]
   },
   {
+   "id": "continuity:2#empty-continuity.compared",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.compared": []
+   }
+  },
+  {
    "id": "continuity:2#empty-continuity.measuredCases",
    "line": "continuity:2",
    "expect": "U",
@@ -53,20 +53,14 @@
    }
   },
   {
-   "id": "continuity:2#empty-continuity.checklistItems",
-   "line": "continuity:2",
-   "expect": "U",
-   "set": {
-    "metrics.continuity.checklistItems": 0
-   }
-  },
-  {
    "id": "continuity:2#neg1",
    "line": "continuity:2",
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.checklistCompared": 1
+    "metrics.continuity.compared": [
+     "Explorer"
+    ]
    }
   },
   {
@@ -75,7 +69,11 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.checklistCompared": 3
+    "metrics.continuity.compared": [
+     "Explorer",
+     "Guide",
+     "Lantern"
+    ]
    }
   },
   {
@@ -84,8 +82,16 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.continuity.checklistCompared"
+    "metrics.continuity.compared"
    ]
+  },
+  {
+   "id": "coverage:1#empty-coverage.beatsCovered",
+   "line": "coverage:1",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.beatsCovered": []
+   }
   },
   {
    "id": "coverage:1#empty-coverage.rows",
@@ -101,7 +107,10 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.coverage.missingBeats": 3
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "B2"
+    ]
    }
   },
   {
@@ -110,7 +119,12 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.coverage.missingBeats": 1
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "B2",
+     "B3",
+     "B4"
+    ]
    }
   },
   {
@@ -119,7 +133,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.coverage.missingBeats"
+    "metrics.coverage.beatsCovered"
    ]
   },
   {
@@ -242,7 +256,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.pace.longestShotS": 45
+    "metrics.pace.longestShotS": 30
    }
   },
   {
@@ -421,10 +435,11 @@
    "line": "continuity:1"
   },
   {
-   "id": "continuity:1#neg-severe",
+   "id": "continuity:1#severe-below-max",
    "expect": "U",
    "set": {
-    "profile.severeOverLimit": -1
+    "profile.continuityBreaksMax": 3,
+    "profile.continuityBreaksSevereMax": 1
    },
    "line": "continuity:1"
   },
@@ -449,24 +464,34 @@
    "expect": 2,
    "set": {
     "profile.continuityBreaksMax": 1,
-    "profile.severeOverLimit": 5,
+    "profile.continuityBreaksSevereMax": 6,
     "metrics.continuity.breaks": 4
    },
    "line": "continuity:1"
   },
   {
-   "id": "continuity:2#neg-compared",
+   "id": "continuity:2#extra-item",
    "expect": "U",
    "set": {
-    "metrics.continuity.checklistCompared": -1
+    "metrics.continuity.compared": [
+     "Explorer",
+     "Guide",
+     "Lantern",
+     "Unlisted Prop"
+    ]
    },
    "line": "continuity:2"
   },
   {
-   "id": "continuity:2#compared-gt-checklist",
+   "id": "continuity:2#dup-item",
    "expect": "U",
    "set": {
-    "metrics.continuity.checklistCompared": 5
+    "metrics.continuity.compared": [
+     "Explorer",
+     "Explorer",
+     "Guide",
+     "Lantern"
+    ]
    },
    "line": "continuity:2"
   },
@@ -490,7 +515,9 @@
    "id": "continuity:2#under-severe-share",
    "expect": 0,
    "set": {
-    "metrics.continuity.checklistCompared": 1
+    "metrics.continuity.compared": [
+     "Explorer"
+    ]
    },
    "line": "continuity:2"
   },
@@ -498,15 +525,39 @@
    "id": "continuity:2#partial",
    "expect": 2,
    "set": {
-    "metrics.continuity.checklistCompared": 3
+    "metrics.continuity.compared": [
+     "Explorer",
+     "Guide",
+     "Lantern"
+    ]
    },
    "line": "continuity:2"
   },
   {
-   "id": "coverage:1#neg-missing",
+   "id": "coverage:1#extra-beat",
    "expect": "U",
    "set": {
-    "metrics.coverage.missingBeats": -1
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "B2",
+     "B3",
+     "B4",
+     "B99"
+    ]
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#dup-beat",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "B1",
+     "B2",
+     "B3",
+     "B4"
+    ]
    },
    "line": "coverage:1"
   },
@@ -519,10 +570,11 @@
    "line": "coverage:1"
   },
   {
-   "id": "coverage:1#neg-severe",
+   "id": "coverage:1#severe-below-max",
    "expect": "U",
    "set": {
-    "profile.severeOverLimit": -1
+    "profile.missingBeatsMax": 3,
+    "profile.missingBeatsSevereMax": 1
    },
    "line": "coverage:1"
   },
@@ -530,7 +582,10 @@
    "id": "coverage:1#many-missing",
    "expect": 0,
    "set": {
-    "metrics.coverage.missingBeats": 3
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "B2"
+    ]
    },
    "line": "coverage:1"
   },
@@ -538,7 +593,12 @@
    "id": "coverage:1#one-missing",
    "expect": 2,
    "set": {
-    "metrics.coverage.missingBeats": 1
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "B2",
+     "B3",
+     "B4"
+    ]
    },
    "line": "coverage:1"
   },
@@ -680,10 +740,11 @@
    "line": "pace:2"
   },
   {
-   "id": "pace:2#neg-severe",
+   "id": "pace:2#severe-below-max",
    "expect": "U",
    "set": {
-    "profile.severeOverLimit": -1
+    "profile.unplannedHoldsMax": 3,
+    "profile.unplannedHoldsSevereMax": 1
    },
    "line": "pace:2"
   },
@@ -692,6 +753,16 @@
    "expect": "U",
    "set": {
     "metrics.pace.longestShotS": 0
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "pace:2#shot-gt-runtime",
+   "expect": "U",
+   "set": {
+    "metrics.pace.runtimeS": 15,
+    "metrics.pace.longestShotS": 20,
+    "profile.maxShotS": 25
    },
    "line": "pace:2"
   },
@@ -723,7 +794,7 @@
    "id": "pace:2#long-single-shot",
    "expect": 2,
    "set": {
-    "metrics.pace.longestShotS": 45
+    "metrics.pace.longestShotS": 30
    },
    "line": "pace:2"
   },
@@ -736,10 +807,26 @@
    "line": "rights:1"
   },
   {
+   "id": "rights:1#missing-gt-measured",
+   "expect": "U",
+   "set": {
+    "metrics.rights.missing": 99
+   },
+   "line": "rights:1"
+  },
+  {
    "id": "rights:1#neg-needs-review",
    "expect": "U",
    "set": {
     "metrics.rights.needsReview": -1
+   },
+   "line": "rights:1"
+  },
+  {
+   "id": "rights:1#needs-review-gt-measured",
+   "expect": "U",
+   "set": {
+    "metrics.rights.needsReview": 99
    },
    "line": "rights:1"
   },
@@ -792,10 +879,11 @@
    "line": "staging:1"
   },
   {
-   "id": "staging:1#neg-severe",
+   "id": "staging:1#severe-below-max",
    "expect": "U",
    "set": {
-    "profile.severeOverLimit": -1
+    "profile.axisBreaksMax": 3,
+    "profile.axisBreaksSevereMax": 1
    },
    "line": "staging:1"
   },
@@ -824,6 +912,14 @@
    "line": "staging:2"
   },
   {
+   "id": "staging:2#single-gt-beats",
+   "expect": "U",
+   "set": {
+    "metrics.staging.beatsWithSingleShotSize": 6
+   },
+   "line": "staging:2"
+  },
+  {
    "id": "staging:2#neg-max",
    "expect": "U",
    "set": {
@@ -832,10 +928,11 @@
    "line": "staging:2"
   },
   {
-   "id": "staging:2#neg-severe",
+   "id": "staging:2#severe-below-max",
    "expect": "U",
    "set": {
-    "profile.severeOverLimit": -1
+    "profile.singleSizeBeatsMax": 3,
+    "profile.singleSizeBeatsSevereMax": 1
    },
    "line": "staging:2"
   },

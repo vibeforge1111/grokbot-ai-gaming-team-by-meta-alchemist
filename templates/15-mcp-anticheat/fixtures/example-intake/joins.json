@@ -3,5 +3,7 @@
   "artifact": "art-joins",
   "duplicateJoinAccepted": 0,
   "reconnectStateLeaks": 0,
-  "measuredCases": 10
+  "measuredCases": 10,
+  "duplicateJoinsAttempted": 5,
+  "reconnectsTested": 5
 }

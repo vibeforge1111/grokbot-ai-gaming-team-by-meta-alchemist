@@ -36,7 +36,7 @@ Use this skill to fill `budget.json` (citing a viewer trace under `traces/`) and
 }
 ```
 
-The values above are a synthetic example (a real capture holds at least `minFrameSamples` frame entries in `frameMs`, as shown in `fixtures/example-intake/budget.json`).
+The values above are a synthetic example (a real capture holds at least `minFrameSamples` frame entries in `frameMs`, as shown in `fixtures/good-pack.json` and, in a repository checkout, `fixtures/example-intake/budget.json`).
 
 ## Navigation (`navigation.json`, a trace)
 

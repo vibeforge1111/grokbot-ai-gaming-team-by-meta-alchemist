@@ -21,7 +21,7 @@ Template folder: [templates/16-gaussian-splat-cleaner](../../templates/16-gaussi
 ## Handoffs
 
 - **Takes from:** The owner's game profile, plus optional captures already stored as an evidence pack.
-- **Hands to:** Bug Desk (18) for ticket drafts; Producer (12) for grade records and ticket drafts; Trailer (10) and Patch Notes (20) for build change lists once integrated.
+- **Hands to:** Bug Desk (18) for ticket drafts; Producer (12) for grade records and ticket drafts; Economy (06), Trailer (10) and Patch Notes (20) for build change lists once integrated.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process

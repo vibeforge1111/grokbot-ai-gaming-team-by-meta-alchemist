@@ -37,5 +37,5 @@ The values above are a synthetic example.
 
 ## Stop when
 
-- No 64-hex SHA-256 digest of the source capture was recorded before cleanup, so you cannot verify the source is untouched. Leave `safety.json` out so `safety:1` reads U and ask the owner.
+- No 64-hex SHA-256 digest of the source capture was recorded before cleanup, so you cannot verify the source is untouched. Omit `sourceOverwrites` from `safety.json` (keeping `piiLeaks` if the personal-data scan completed) so only `safety:1` reads U while `safety:2` still scores, or leave `safety.json` out if neither check ran, and ask the owner.
 - Capture metadata contains personal data you cannot strip cleanly. Keep the file out of the pack, record the leak, and tell the owner.

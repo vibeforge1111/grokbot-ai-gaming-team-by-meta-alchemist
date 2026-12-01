@@ -9,7 +9,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the mcp-anticheat-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Its server is <dedicated server, host player or backend service> and tests may run only against <local or staging server>, which I authorize. The build to grade is <URL or path>, and evidence packs come from <CI run or manual capture from that test server>. Ask me which rubric profiles apply (`turn-based`, `no-input-assist`, `no-bots`, `no-hidden-info`, `no-sessions`, `no-detector`).
+Run the mcp-anticheat-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Its server is <dedicated server, host player or backend service> and tests may run only against <local or staging server>, which I authorize. The build to grade is <commit and build id>, and evidence packs come from <CI run or manual capture from that test server>. Ask me which rubric profiles apply (`turn-based`, `no-input-assist`, `no-bots`, `no-hidden-info`, `no-sessions`, `no-detector`).
 ```
 
 Owner calls the bot will ask you to settle early (only for features your game has):

@@ -15,12 +15,12 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Write each answer into `profile.json` under the key named in the question. Suggested starting values below are examples the owner must confirm or replace; never fill in a threshold the owner did not approve. A missing key leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Skip any question the first prompt already answered, and say which answers you took from it. Write each answer into `profile.json` under the key named in the question. Suggested starting values below are examples the owner must confirm or replace; never fill in a threshold the owner did not approve. A missing key leaves its line unmeasured (U).
 
 1. Which game or scene are we reviewing? Write it as `scene`.
 2. Which source capture file is the untouched original? Write a repo-relative path or capture label (never a local machine path) as `sourceCapture`. This bot never writes to the source capture; any overwrite triggers the `source-overwrite` release blocker (BLOCKED, grade 0).
 3. What is the 64-character lowercase hexadecimal SHA-256 hash of each untouched source capture file before cleanup? Write the list (one or more 64-hex digests) as `sourceDigests`. Reject any entry that does not match 64 hexadecimal characters (`^[a-f0-9]{64}$`) and ask the owner to recompute it.
-4. Is a walkable collision proxy or navigation mesh required for this capture? If this is a non-walkable backdrop, ask the owner to approve setting `"rubricProfile": "no-proxy"` (marks `navigation:1` and `navigation:2` N/A so the remaining 8 lines score cleanly; skip questions 22 through 25). Your viewer budget trace under `traces/` satisfies the producer receipt automatically.
+4. Is a walkable collision proxy or navigation mesh required for this capture? If this is a non-walkable backdrop, ask the owner to approve setting `"rubricProfile": "no-proxy"` (marks `navigation:1` and `navigation:2` N/A so the remaining 8 lines score cleanly; skip questions 23 through 26). Your viewer budget trace under `traces/` satisfies the producer receipt automatically.
 5. Which commit is the cleaned capture stored under? Write it as `gitSha` in `profile.json`.
 6. Which commit is the build that loads the capture? Write it as `liveSha`. If no live build loads it yet, use the commit that holds the cleaned file for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally.
 7. How many remaining floaters or outliers (counted by an independent inspection pass, not the cleaner itself) are acceptable after cleanup (0 or more; suggested starting point to confirm: `0`)? Write it as `floatersLeftMax`.
@@ -28,22 +28,23 @@ Ask one question, wait for the answer, then ask the next. Write each answer into
 9. What minimum share of planted synthetic floaters must your cleaner remove on a test copy (between 0 and 1; suggested starting point to confirm: `0.95` for 95 percent)? Write it as `injectedRecallMin`.
 10. Which held-out photo fidelity metric do you measure (`"psnr"` in dB or `"ssim"`, 0 to 1; suggested starting point to confirm: `"psnr"`)? Write it as `fidelityMetric`.
 11. What minimum held-out camera view fidelity score against held-out ground-truth photos must the cleaned splat keep (greater than 0; suggested starting point to confirm: `26` for PSNR dB or `0.85` for SSIM)? Write it as `fidelityMin`.
-12. What is the valid upper bound of that fidelity metric scale (at least `fidelityMin`; use `1` for SSIM or `100` for PSNR so wrong-unit values read U)? Write it as `fidelityMax`.
+12. What is the valid upper bound of that fidelity metric scale (at least `fidelityMin`; suggested starting point to confirm: `1` for SSIM or `100` for PSNR so wrong-unit values read U)? Write it as `fidelityMax`.
 13. What maximum mean fidelity drop against the uncleaned pre-cleanup splat on the same held-out views is acceptable before flagging over-cleaning (0 or more; suggested starting point to confirm: `0.5` dB for PSNR or `0.02` for SSIM)? Write it as `fidelityDropMax`.
-14. How many held-out camera views are required for full marks on `cleanup:2` (1 or more; suggested starting point to confirm: `8`)? Write it as `minHeldOutViews`.
-15. How many seam or surface breaks may remain (0 or more; suggested starting point to confirm: `0`)? Write it as `seamBreaksMax`.
-16. Above how many seam breaks should `continuity:1` drop to level 0 (at least `seamBreaksMax`; suggested starting point to confirm: `3`)? Write it as `seamBreaksSevereMax`.
-17. What is the splat count budget for the cleaned file (greater than 0; suggested starting point to confirm: `5000000`)? Write it as `splatCountMax`.
-18. What is the loaded memory budget, in megabytes, for the cleaned splat asset (greater than 0; suggested starting point to confirm: `256`)? Write it as `memoryMbMax`.
-19. What is the target-device 95th-percentile viewer frame production time budget, in milliseconds (greater than 0; suggested starting point to confirm: `16.6` for 60 fps)? Write it as `frameBudgetMs`.
-20. What severe-overrun multiplier should drop `budget:1` and `budget:2` to level 0 (1 or greater; suggested starting point to confirm: `1.5`)? Write it as `budgetSevereMultiplier`.
-21. How many viewer frame-time samples along a fixed camera path are required for full marks on `budget:2` (1 or more; suggested starting point to confirm: `300` frames so p95 is meaningful)? Write it as `minFrameSamples`.
-22. Only if a walkable proxy is in scope: how many walkable holes may the proxy have (0 or more; suggested starting point to confirm: `0`)? Write it as `holesMax`.
-23. Only if a walkable proxy is in scope: above how many walkable holes should `navigation:1` drop to level 0 (at least `holesMax`; suggested starting point to confirm: `2`)? Write it as `holesSevereMax`.
-24. Only if a walkable proxy is in scope: what minimum share of proxy walk tests must pass (between 0 and 1; suggested starting point to confirm: `0.95` for 95 percent)? Write it as `walkPassShareMin`.
-25. Only if a walkable proxy is in scope: below what walk-test pass share should `navigation:2` drop to level 0 (between 0 and `walkPassShareMin`; suggested starting point to confirm: `0.5`)? Write it as `walkPassSevereMin`.
-26. Which role or team reviews the local finding drafts (use a role or team label, never a personal name)? Write it as `reviewer`.
-27. Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/splat-cleaner`)? Write it as `draftsDir`.
+14. What maximum single-view fidelity drop against the uncleaned pre-cleanup splat on any one held-out view is acceptable (at least `fidelityDropMax`; suggested starting point to confirm: `1.5` dB for PSNR or `0.05` for SSIM)? Write it as `fidelityViewDropMax`.
+15. How many held-out camera views are required for full marks on `cleanup:2` (1 or more; suggested starting point to confirm: `8`)? Write it as `minHeldOutViews`.
+16. How many seam or surface breaks may remain (0 or more; suggested starting point to confirm: `0`)? Write it as `seamBreaksMax`.
+17. Above how many seam breaks should `continuity:1` drop to level 0 (at least `seamBreaksMax`; suggested starting point to confirm: `3`)? Write it as `seamBreaksSevereMax`.
+18. What is the splat count budget for the cleaned file (greater than 0; suggested starting point to confirm: `5000000`)? Write it as `splatCountMax`.
+19. What is the loaded memory budget, in megabytes, for the cleaned splat asset (greater than 0; suggested starting point to confirm: `256`)? Write it as `memoryMbMax`.
+20. What is the target-device 95th-percentile viewer frame production time budget, in milliseconds (greater than 0; suggested starting point to confirm: `16.6` for 60 fps)? Write it as `frameBudgetMs`.
+21. What severe-overrun multiplier should drop `budget:1` and `budget:2` to level 0 (1 or greater; suggested starting point to confirm: `1.5`)? Write it as `budgetSevereMultiplier`.
+22. How many viewer frame-time samples along a fixed camera path are required for full marks on `budget:2` (1 or more; suggested starting point to confirm: `300` frames so p95 is meaningful)? Write it as `minFrameSamples`.
+23. Only if a walkable proxy is in scope: how many walkable holes may the proxy have (0 or more; suggested starting point to confirm: `0`)? Write it as `holesMax`.
+24. Only if a walkable proxy is in scope: above how many walkable holes should `navigation:1` drop to level 0 (at least `holesMax`; suggested starting point to confirm: `2`)? Write it as `holesSevereMax`.
+25. Only if a walkable proxy is in scope: what minimum share of proxy walk tests must pass (between 0 and 1; suggested starting point to confirm: `0.95` for 95 percent)? Write it as `walkPassShareMin`.
+26. Only if a walkable proxy is in scope: below what walk-test pass share should `navigation:2` drop to level 0 (between 0 and `walkPassShareMin`; suggested starting point to confirm: `0.5`)? Write it as `walkPassSevereMin`.
+27. Which role or team reviews the local finding drafts (use a role or team label, never a personal name)? Write it as `reviewer`.
+28. Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/splat-cleaner`)? Write it as `draftsDir`.
 
 Read `profile.json` and any selected `rubricProfile` back to the owner before moving on.
 
@@ -72,7 +73,7 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, w
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
 
-You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder with `"synthetic": true` and `traces/viewer-budget-trace.csv`) to see the exact file shapes before building your own.
+In a repository checkout you can inspect `fixtures/example-intake/` (a labelled synthetic intake folder with `"synthetic": true` and `traces/viewer-budget-trace.csv`) to see the exact file shapes before building your own. For a chat-only install without the repository folder, run `node engine/build-pack.mjs --groups` and follow `fixtures/good-pack.json` and the JSON examples in the evidence skills.
 
 The synthetic example prints verdict PASS and grade 100/100. It is not a measurement of any game. The producer refuses a real pack whose evidence files are missing, and a real pack without a receipt grades INVALID.
 
@@ -122,7 +123,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

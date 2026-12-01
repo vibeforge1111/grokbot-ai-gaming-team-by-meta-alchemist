@@ -15,16 +15,16 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Write each answer into `profile.json` under the key named in the question. Suggested starting values below are examples the owner must confirm or replace; never fill in a threshold the owner did not approve. A missing threshold leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Skip any question the first prompt already answered, and say which answers you took from it. Write each answer into `profile.json` under the key named in the question. Suggested starting values below are examples the owner must confirm or replace; never fill in a threshold the owner did not approve. A missing threshold leaves its line unmeasured (U).
 
 1. Which game are we reviewing? Write it as `game`.
 2. Which engine does it use? Write it as `engine`.
-3. Which synchronization model does your game use: client-side state prediction with entity interpolation, rollback netcode (prediction and frame rollbacks without entity interpolation), or deterministic lockstep (neither prediction nor interpolation)? For rollback, ask the owner to approve adding `rollback` to `rubricProfile` (`prediction:2` becomes N/A; skip questions 11 and 12). For lockstep, ask the owner to approve adding `lockstep` to `rubricProfile` (`prediction:1` and `prediction:2` become N/A; skip questions 8 through 12).
-4. Does your game run an authoritative game server? If not (peer-to-peer with no authoritative server), ask the owner to approve adding `peer-to-peer` to `rubricProfile` (`authority:1`, `authority:2`, and `swarm:1` become N/A and `client-trusted-valuable` is switched off; skip questions 13 and 18 through 21).
-5. Does your project run a headless bot swarm? If not, ask the owner to approve adding `no-bot-swarm` to `rubricProfile` (`swarm:1` and `swarm:2` become N/A; skip questions 18 through 21 and 24). You may combine approved profiles in a list, for example `["rollback", "peer-to-peer", "no-bot-swarm"]`.
+3. Which synchronization model does your game use: client-side state prediction with entity interpolation, rollback netcode (prediction and frame rollbacks without entity interpolation), or deterministic lockstep (neither prediction nor interpolation)? For rollback, ask the owner to approve adding `rollback` to `rubricProfile` (`prediction:2` becomes N/A; skip questions 11 and 12). For lockstep, ask the owner to approve adding `lockstep` to `rubricProfile` (`prediction:1` and `prediction:2` become N/A; skip questions 8 through 12, 22, and 25).
+4. Does your game run an authoritative game server? If not (peer-to-peer with no authoritative server), ask the owner to approve adding `peer-to-peer` to `rubricProfile` (`authority:1` and `authority:2` become N/A and `client-trusted-valuable` is switched off; skip question 13).
+5. Does your project run a headless bot swarm? If not, ask the owner to approve adding `no-bot-swarm` to `rubricProfile` (`swarm:1` and `swarm:2` become N/A; skip questions 18 through 21, 24, and 26). You may combine approved profiles in a list, for example `["rollback", "peer-to-peer", "no-bot-swarm"]`.
 6. Which commit was the build we are grading made from? Write it as `gitSha` in `profile.json`.
-7. Which commit does the running build report? Write it as `liveSha`. If the build has no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally; lines that require a live session trace or soak run cannot be measured without a running server and stay U.
-8. What is the maximum p95 prediction correction distance (or rollback depth, in frames for rollback netcode) between predicted and confirmed state for the same tick, in your chosen unit? It must be greater than 0 (suggested starting point to confirm: `0.15` meters, or `4` frames for rollback). Write it as `predictionErrorMax`.
+7. Which commit does the running build report? Write it as `liveSha`. If the build has no live deployment yet, capture traces from a local or staging server, use the commit SHA for both `gitSha` and `liveSha`, and add a short `note` saying it was captured locally; the grade names the commit, not a deployment.
+8. What is the maximum p95 prediction correction distance (or rollback depth, in frames for rollback netcode) between predicted and confirmed state for the same tick, in your chosen unit (meters, centimeters, pixels, or frames)? It must be greater than 0 (suggested starting point to confirm: `0.15` meters, or `4` frames for rollback). Write it as `predictionErrorMax`.
 9. What is the maximum acceptable rate of prediction corrections or rollbacks per minute? It must be 0 or greater (suggested starting point to confirm: `6`). Write it as `correctionsPerMinMax`.
 10. Which network conditions must be sampled (suggested starting point to confirm: `["lan-10ms", "wan-60ms-1pct-loss", "poor-150ms-3pct-loss"]`)? Write the list as `networkProfiles`.
 11. How far may entity interpolation overshoot the confirmed pose, in the same world unit? It must be 0 or greater (suggested starting point to confirm: `0` for no overshoot). Write it as `interpolationOvershootMax`.
@@ -34,15 +34,17 @@ Ask one question, wait for the answer, then ask the next. Write each answer into
 15. What desync rate triggers a severe (level 0) failure (between `desyncRateMax` and 1; suggested starting point to confirm: `0.02`, or `0` for zero-tolerance lockstep)? Write it as `desyncSevereMax`.
 16. How many state checks must a soak run for full marks on `sync:1` (1 or more; suggested starting point to confirm: `500` to `1000`, matching your checksum interval and soak length)? Write it as `minStateChecks`.
 17. How long must the soak last, in minutes? It must be greater than 0 (suggested starting point to confirm: `30`). Write it as `soakMinutesMin`.
-18. What is the server tick time budget, in milliseconds, at the 95th percentile under bot-swarm load? It must be greater than 0 (suggested starting point to confirm: `16` for a 60 Hz server). Write it as `serverTickBudgetMs`.
-19. What is the 99th-percentile server tick time ceiling under bot-swarm load, in milliseconds (at least `serverTickBudgetMs`; suggested starting point to confirm: `20`)? Write it as `serverTickP99MaxMs`.
+18. What is the server (or host simulation) tick time budget, in milliseconds, at the 95th percentile under bot-swarm load? It must be greater than 0 (suggested starting point to confirm: `16` for a 60 Hz simulation). Write it as `serverTickBudgetMs`.
+19. What is the 99th-percentile server (or host simulation) tick time ceiling under bot-swarm load, in milliseconds (at least `serverTickBudgetMs`; suggested starting point to confirm: `20`)? Write it as `serverTickP99MaxMs`.
 20. What is the minimum peak concurrent bot connections the swarm test must reach (0 or more; suggested starting point to confirm: `32`)? Write it as `connectionsMin`.
 21. How many scripted bot scenarios must complete (0 or more; suggested starting point to confirm: `3`)? Write it as `botScenariosMin`.
-22. What severe-overrun multiplier should drop `prediction:1`, `sync:2` and `swarm:1` to level 0 (1 or greater; suggested starting point to confirm: `2`, meaning 2x over budget or under half the required soak duration)? Write it as `severeMultiplier`.
-23. How many correction samples are required for full marks on `prediction:1` (skip if `lockstep` is active; 1 or more; suggested starting point to confirm: `100` across the tested network profiles so p95 is meaningful)? Write it as `minCorrectionSamples`.
-24. How many server tick samples are required for full marks on `swarm:1` (skip if `peer-to-peer` or `no-bot-swarm` is active; 1 or more; suggested starting point to confirm: `1000` ticks, or every tick for 10 minutes, so p99 is not just the maximum)? Write it as `minTickSamples`.
-25. Which role or team reviews the local finding drafts (use a role or team label, never a personal name)? Write it as `reviewer`.
-26. Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/netcode`)? Write it as `draftsDir`.
+22. What severe-overrun multiplier should drop `prediction:1` to level 0 when p95 correction distance exceeds it times `predictionErrorMax` (skip if `lockstep` is active; 1 or greater; suggested starting point to confirm: `2`)? Write it as `predictionSevereMultiplier`.
+23. What severe-shortfall multiplier should drop `sync:2` to level 0 when soak duration falls below `soakMinutesMin` divided by it (1 or greater; suggested starting point to confirm: `2`, meaning under half the required duration)? Write it as `soakSevereMultiplier`.
+24. What severe-overrun multiplier should drop `swarm:1` to level 0 when p95 tick time exceeds it times `serverTickBudgetMs` (skip if `no-bot-swarm` is active; 1 or greater; suggested starting point to confirm: `2`)? Write it as `tickSevereMultiplier`.
+25. How many correction samples are required for full marks on `prediction:1` (skip if `lockstep` is active; 1 or more; suggested starting point to confirm: `100` across the tested network profiles so p95 is meaningful)? Write it as `minCorrectionSamples`.
+26. How many server tick samples are required for full marks on `swarm:1` (skip if `no-bot-swarm` is active; 1 or more; suggested starting point to confirm: `1000` ticks, or every tick for 10 minutes, so p99 is not just the maximum)? Write it as `minTickSamples`.
+27. Which role or team reviews the local finding drafts (use a role or team label, never a personal name)? Write it as `reviewer`.
+28. Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/netcode`)? Write it as `draftsDir`.
 
 Read the profile and any chosen `rubricProfile` names back to the owner before moving on.
 
@@ -71,7 +73,7 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, w
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
 
-You can also inspect `fixtures/example-intake/` (a labelled synthetic intake folder with raw trace files and `"synthetic": true`) to see what real input files look like before you build your own.
+If you are working from a repository checkout, you can also inspect `fixtures/example-intake/` (a labelled synthetic intake folder with raw trace files and `"synthetic": true`) to see what real input files look like before you build your own. For a chat-only install without the repository folder, run `node engine/build-pack.mjs --groups` and follow the JSON examples in the evidence skills.
 
 The synthetic example prints verdict PASS and grade 100/100. It is not a measurement of any game. The producer refuses a real pack whose evidence files are missing, and a real pack without a receipt grades INVALID.
 
@@ -110,7 +112,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

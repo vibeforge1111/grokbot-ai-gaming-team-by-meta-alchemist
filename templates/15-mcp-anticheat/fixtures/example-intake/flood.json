@@ -4,5 +4,7 @@
   "peakAcceptedPerSecond": 58,
   "connectionsAcceptedPerSecond": 8,
   "malformedCrashes": 0,
-  "measuredCases": 5
+  "measuredCases": 5,
+  "submittedPerSecond": 1000,
+  "connectionsSubmittedPerSecond": 50
 }
