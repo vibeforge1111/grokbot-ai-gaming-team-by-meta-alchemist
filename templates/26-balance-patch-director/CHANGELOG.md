@@ -6,6 +6,28 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-02
+
+### Added
+
+- Separate profile thresholds `minOutcomesChecked` and `maxPredictionMisses` on `evidence:1` so post-release prediction checks are decoupled from `minParameters` and a prediction miss drops the line to level 2 instead of level 0.
+- `telemetry.heldForEvidence` count in the evidence pack so observations held cleanly for thin or stale data are reported without penalizing `evidence:2` on changes backed by valid data.
+- Named per-row and per-field input validation in `balance/run.mjs` for `parameters`, `observations` and `picks` (including rejecting invalid `picks[].to <= 0` or non-finite values).
+
+### Changed
+
+- Rubric `gbf-26-balance-patch-director` updated to `1.5.0` and lens to `1.5.0`.
+- `balance/run.mjs` grades `evidence:2` (`ageDays` and `observations`) across observations that drive proposed or picked changes (falling back to all observations when no change is proposed or picked), so a held thin-sample parameter does not fail an unrelated patch.
+- `balance/run.mjs` grades `proposals:2` across all evaluated parameters, including owner `picks` for parameters not listed in `requests`.
+- `balance/run.mjs` marks `--notes-file` or `notesDraft` as `"owner-edited-draft"` (eligible for level 4) only when it differs from the tool-generated draft; passing the unedited draft stays `"tool-generated-draft"` (capped at level 3).
+- `balance/director.mjs` and `balance/run.mjs` allow `observed: 0` when `model` is `"none"` while keeping positive `observed > 0` required for `"proportional"` and `"inverse"` models.
+- Rewrote the `README.md` measurement guide in plain English, updated `MEMORY.md` and `recipe.json` memory facts to cover `"inverse"` models, `referenceGitSha`, `picks`, and all non-authority source disclosures, and aligned onboarding profile guidance with required vs optional keys.
+
+### Fixed
+
+- Resolved symlinked CLI entrypoints with `fs.realpathSync` in `balance/run.mjs`.
+- Updated `producer.version` on `--team-artifact` output to `2.3.0`.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added

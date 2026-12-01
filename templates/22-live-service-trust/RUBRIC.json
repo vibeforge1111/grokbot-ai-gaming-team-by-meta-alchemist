@@ -1,7 +1,7 @@
 {
   "id": "gbf-22-live-service-trust",
-  "version": "1.5.0",
-  "migration": "1.4.0 to 1.5.0: moved probe minimums to profile keys (minAuthzProbes, minCrossAccountProbes, minReplayProbes) and added crossAccountReadsAttempted; replaced tx.lostPaid on transactions-and-entitlements:2 with restore.lostOnRestore and switched entitlement-restore blocker to restore.lostOnRestore <= 0 so negative restore counts read U instead of falsely blocking; added incident-drill timing checks (ops.detectMinutes <= maxDetectMinutes, ops.restoreMinutes <= maxRestoreMinutes) on operations:2; added plain blockReason to transactionOutcomes and storageOutcomes receipts.",
+  "version": "1.6.0",
+  "migration": "1.5.0 to 1.6.0: added the owner-approved no-restorable-items profile for stores that sell only consumables or currency with no restorable durable entitlements (zeroes transactions-and-entitlements:2 and disables the entitlement-restore blocker while keeping paid-loss and duplicate-grant checks active on transactions-and-entitlements:1). Existing 1.5.0 packs without no-restorable-items score the same.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -486,7 +486,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Transaction and recovery fixtures, service records and the project's rights and privacy documentation.",
-  "hash": "sha256:480439e3f11b2ca0c6e3beed5f1e7ff9ad8815774ca28299d414aa27f3c28099",
+  "hash": "sha256:f86caf4e1f1d46da42ed95db90208323b1fd2135b2ee8ee1557a5ab1260526c8",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "tx": [
@@ -621,6 +621,16 @@
         "operations:1": 20,
         "operations:2": 0
       }
+    },
+    "no-restorable-items": {
+      "reason": "The game sells only consumables or one-time currency packs with no restorable durable entitlements; transactions-and-entitlements:2 and the entitlement-restore blocker do not apply while transactions-and-entitlements:1 keeps paid-loss and duplicate-grant checks active. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "transactions-and-entitlements:1": 20,
+        "transactions-and-entitlements:2": 0
+      },
+      "blockersNotApplicable": [
+        "entitlement-restore"
+      ]
     }
   }
 }

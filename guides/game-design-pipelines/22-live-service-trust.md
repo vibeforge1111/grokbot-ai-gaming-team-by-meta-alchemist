@@ -26,7 +26,7 @@ Template folder: [templates/22-live-service-trust](../../templates/22-live-servi
 
 ## Recommended process
 
-1. **Set up once:** run `live-service-trust-getting-started`. It asks where progress is kept, which failures the game must survive, whether it sells anything (if not, you approve `no-store` before scoring), whether players sign in (if not, `no-accounts`), whether there is a running service (if not, `no-live-service`), and who the qualified reviewer is. Approved profiles go in `rubricProfile`.
+1. **Set up once:** run `live-service-trust-getting-started`. It asks where progress is kept, which failures the game must survive, whether it sells anything (if not, you approve `no-store` before scoring; if it sells only non-restorable consumables, `no-restorable-items`), whether players sign in (if not, `no-accounts`), whether there is a running service (if not, `no-live-service`), and who the qualified reviewer is. Approved profiles go in `rubricProfile`.
 2. **Get a pack:** Put `profile.json`, `<group>.json`, `case-receipts.json`, `traces/`, `config/` and `static/` in an intake folder (`fixtures/example-intake/` shows an offline synthetic example) and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`.
 3. **persistence-fault-injection (every game that saves):** review the owner's failure tests for each save path and interruption.
 4. **authorization-and-abuse-boundary-audit (games with accounts or an online service):** review cross-account isolation, illegal state-transition checks, replay resistance and burst/payload caps.

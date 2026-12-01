@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-02
+
+### Added
+
+- Non-negative p95 frame-time checks (`onP95Ms >= 0`, `offP95Ms >= 0`) on `capturePairs` receipts in `capture-reliability:2`.
+- Negative fixture cases covering every remaining receipt failure cap across `capturePairs`, `partnerFeeds` and `shippedClaims`, plus malformed `reviewed` and missing/invalid `disclosureRequired` / `disclosureMissing` cases on `player-safety:2`.
+- Realistic player-facing claim text, switch names, build ids and labelled synthetic check rows across all files in `fixtures/example-intake/`.
+
+### Changed
+
+- Rubric `gbf-20-streamer-hype-director` updated to `1.8.0`.
+- Replaced aggregate `creatorLog.disclosureIncluded` on `player-safety:2` with per-choice `disclosureMissing` (`countWhere(creatorLog.choices, "disclosureMissing") == 0`) and range guards requiring explicit boolean `disclosureRequired` and `disclosureMissing` on every choice, so a press-kit disclosure cannot offset a missing free-key disclosure.
+- Updated `git-diff-patch-notes-hype-compiler` to require a before-and-after timing or memory trace for numeric performance claims (rather than reading code alone), and moved populating `profile.cases.shippedClaims` from onboarding into the compiler after owner review of the draft lines.
+- Updated `streamer-hype-getting-started` to skip questions already answered in the first prompt and to verify all six embedded engine files.
+
+### Fixed
+
+- Added `partnerFeeds` to the `no-spectator-mode` "Groups you can leave out" column in `README.md`, replaced internal engine tier jargon in `README.md` with plain descriptions of level caps, and added a blank line between the audit contract and local-draft blockquotes in the skills.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added

@@ -5,6 +5,7 @@
     "coast",
     "highlands"
   ],
+  "worldsMissingRequired": 0,
   "biomeGaps": 0,
   "coverGaps": 0,
   "measuredCases": 3

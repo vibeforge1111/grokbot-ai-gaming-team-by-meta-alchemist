@@ -59,6 +59,24 @@
       "reviewer": "legal-reviewer",
       "reviewedRecord": "rights-inventory",
       "accepted": true
+    },
+    {
+      "id": "age",
+      "liveSha": "example-live-sha",
+      "artifact": "age-rating-record",
+      "topic": "age",
+      "reviewer": "compliance-lead",
+      "reviewedRecord": "age-rating-record",
+      "accepted": true
+    },
+    {
+      "id": "support",
+      "liveSha": "example-live-sha",
+      "artifact": "support-contact-record",
+      "topic": "support",
+      "reviewer": "support-lead",
+      "reviewedRecord": "support-contact-record",
+      "accepted": true
     }
   ]
 }

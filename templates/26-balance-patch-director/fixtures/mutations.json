@@ -487,10 +487,18 @@
       "line": "evidence:1"
     },
     {
-      "id": "math#bad-min-params",
+      "id": "math#bad-min-outcomes",
       "expect": "U",
       "set": {
-        "profile.minParameters": 0
+        "profile.minOutcomesChecked": 0
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "math#neg-max-misses",
+      "expect": "U",
+      "set": {
+        "profile.maxPredictionMisses": -1
       },
       "line": "evidence:1"
     },

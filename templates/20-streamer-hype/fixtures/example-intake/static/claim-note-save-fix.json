@@ -1,4 +1,10 @@
 {
   "synthetic": true,
-  "note": "Synthetic commit mapping note for save-fix."
+  "note": "Synthetic commit mapping note for save-fix. Not a measurement of any game.",
+  "claimId": "save-fix",
+  "claimText": "Fixed a save that would not load after chapter 3.",
+  "commit": "sample-change-save",
+  "featureSwitch": "save_v3_chapter_loader",
+  "kind": "code-verified-fix",
+  "filesChanged": ["src/save/chapter-loader.js", "tests/save-chapter3.test.js"]
 }

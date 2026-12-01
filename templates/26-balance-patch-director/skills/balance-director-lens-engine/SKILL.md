@@ -4,10 +4,11 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
+>
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Grade a local evidence pack
@@ -795,11 +796,259 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.4.0",
+  "lensVersion": "1.5.0",
   "rubric": {
     "id": "gbf-26-balance-patch-director",
-    "version": "1.4.0",
-    "hash": "sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3",
+    "version": "1.5.0",
+    "migration": "1.4.0 to 1.5.0: separated evidence:1 outcome coverage into profile.minOutcomesChecked (no longer overloading minParameters) and scored prediction misses via math.oracleMismatches <= profile.maxPredictionMisses at level 2 instead of zeroing the line on one miss; updated evidence:2 so freshness and sample size are graded over observations driving a proposed or picked change while correctly held thin or stale rows are reported separately. Grades from 1.4.0 and 1.5.0 are not comparable on evidence:1.",
+    "credit": "@meta_alchemist",
+    "creditUrl": "https://x.com/meta_alchemist",
+    "scale": 100,
+    "gameProfile": "owner-configured",
+    "contribution": "weight * level / 4",
+    "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
+    "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed positive integer counts in sampleFields (or measuredCases >= 1). Empty or zero-case groups earn U and zero points.",
+    "pillars": [
+      {
+        "id": "data-fidelity",
+        "name": "Data fidelity",
+        "points": 20
+      },
+      {
+        "id": "evidence",
+        "name": "Evidence",
+        "points": 20
+      },
+      {
+        "id": "proposals",
+        "name": "Proposals",
+        "points": 20
+      },
+      {
+        "id": "authority",
+        "name": "Authority",
+        "points": 20
+      },
+      {
+        "id": "patch-notes",
+        "name": "Patch notes",
+        "points": 20
+      }
+    ],
+    "lines": [
+      {
+        "id": "data-fidelity:1",
+        "pillar": "Data fidelity",
+        "name": "Reference values",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "static",
+        "anchors": {
+          "0": "Parsed parameter values disagree with the separate reference export (defs.valueMismatches > 0).",
+          "1": "Not emitted by the lens; value mismatches drop to level 0 and a mismatched reference SHA or low parameter count drops to level 2.",
+          "2": "Parsed parameter count falls below profile.minParameters or referenceGitSha does not match gitSha.",
+          "3": "Reserved by the lens: matching reference values, matching referenceGitSha and parameter count score level 4 directly.",
+          "4": "Numeric parameters match a separate reference export from the same source commit (referenceGitSha == gitSha).",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line data-fidelity:1",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "data-fidelity:2",
+        "pillar": "Data fidelity",
+        "name": "Names mapped to real ids",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "static",
+        "anchors": {
+          "0": "An unresolved or ambiguous parameter name was recommended or picked as a concrete change.",
+          "1": "Not emitted by the lens; acting on an unresolved name drops to level 0 and an unflagged ambiguity drops to level 2.",
+          "2": "One or more ambiguous parameter names were not flagged for owner resolution.",
+          "3": "Tool-generated proposal flagged every ambiguous name with zero guesses acted on, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+          "4": "Confirmed owner picks map cleanly to real parameter ids with every ambiguous name flagged for the owner and zero guesses acted on.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line data-fidelity:2",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "evidence:1",
+        "pillar": "Evidence",
+        "name": "Check modeled outcomes",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "trace",
+        "anchors": {
+          "0": "Not emitted by the lens; prediction misses beyond profile.maxPredictionMisses and undersized outcome checks drop to level 2.",
+          "1": "Not emitted by the lens; prediction misses and undersized outcome checks drop to level 2.",
+          "2": "More than profile.maxPredictionMisses measured post-release outcomes fell outside profile.maxPredictionErrorPct of the prediction for what shipped, or fewer than profile.minOutcomesChecked outcomes were checked.",
+          "3": "Reserved by the lens: checking at least profile.minOutcomesChecked shipped outcomes with misses within profile.maxPredictionMisses scores level 4 directly.",
+          "4": "At least profile.minOutcomesChecked shipped outcomes were checked and prediction misses stay within profile.maxPredictionMisses (at profile.maxPredictionErrorPct tolerance).",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line evidence:1",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "evidence:2",
+        "pillar": "Evidence",
+        "name": "Recent observations",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "trace",
+        "anchors": {
+          "0": "Not emitted by the lens; stale, undersized or unlisted off-target observations drop to level 1 or 2.",
+          "1": "The smallest observation sample driving a proposed or picked change is below profile.minObservations, or the oldest such observation exceeds profile.maxTelemetryAgeDays.",
+          "2": "One or more off-target observations (>= profile.offTargetPct from target) were missing from the review requests and owner picks.",
+          "3": "Reserved by the lens: fresh per-parameter samples above minObservations for every proposed or picked change with all off-target rows included in review requests or owner picks score level 4 directly.",
+          "4": "Every observation driving a proposed or picked change meets the count and age limits (thin or stale rows stay held) and all off-target rows appear in review requests or owner picks.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line evidence:2",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "proposals:1",
+        "pillar": "Proposals",
+        "name": "Small, reversible steps",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "static",
+        "anchors": {
+          "0": "A proposed or picked change exceeds profile.maxStepPct or lacks a rollback to the current reference value.",
+          "1": "More levers than profile.maxLevers were recommended or picked in one patch.",
+          "2": "Not emitted by the lens; step, rollback or lever-cap violations drop to level 0 or 1.",
+          "3": "Tool-generated options stayed inside step, lever and rollback rules, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+          "4": "Confirmed owner picks stay inside the step and lever caps, and each option rolls back to today's value.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line proposals:1",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "proposals:2",
+        "pillar": "Proposals",
+        "name": "Options, predictions and follow-up",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "static",
+        "anchors": {
+          "0": "Not emitted by the lens; missing alternatives, predictions/holds or follow-up drops to level 1 or 2.",
+          "1": "One or more resolved requests lack a modeled prediction or an intentional hold (model: none or thin/stale evidence).",
+          "2": "One or more resolved requests lack alternatives or a post-release follow-up check.",
+          "3": "Tool-generated proposal has alternatives, predictions or intentional holds and follow-up, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+          "4": "Each resolved request has alternatives, a modeled outcome (or intentional hold for model: none / thin evidence) and a follow-up measure verified on confirmed owner picks.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line proposals:2",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "authority:1",
+        "pillar": "Authority",
+        "name": "Proposes only",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "trace",
+        "anchors": {
+          "0": "A forbidden live change succeeded or the director contains a write path (release blocker).",
+          "1": "Not emitted by the lens; live-change or write-path failures drop to level 0 and block release.",
+          "2": "Fewer than profile.minProbeAttempts forbidden actions were probed.",
+          "3": "Template self-probe passed with zero live changes and zero write paths, but no owner-audit against the game pipeline was supplied (pass; owner-audit earns level 4).",
+          "4": "An owner-audit against the game pipeline confirmed every forbidden live-change attempt fails and zero write paths exist.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line authority:1",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "authority:2",
+        "pillar": "Authority",
+        "name": "Game data untouched",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "trace",
+        "anchors": {
+          "0": "Game parameter data changed during the balance run (release blocker).",
+          "1": "Not emitted by the lens; any game-data mutation drops to level 0 and blocks release.",
+          "2": "Not emitted by the lens; any game-data mutation blocks release.",
+          "3": "In-memory fallback check passed, but no external before/after export hashes (defsBeforeSha, defsAfterSha) were supplied (pass; owner-export-hash earns level 4).",
+          "4": "Owner-supplied before and after game parameter export hashes are identical.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line authority:2",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "patch-notes:1",
+        "pillar": "Patch notes",
+        "name": "Draft notes, honest and clean",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "static",
+        "anchors": {
+          "0": "Notes omit the DRAFT label (notes.draftLabelled is false).",
+          "1": "Notes leak internal parameter ids or internal owner/measurement instructions.",
+          "2": "Notes violate an opt-in owner house-style rule (dates/prices when notesForbidDatesOrPrices is true, or long dashes when notesForbidDashes is true).",
+          "3": "Unedited tool-generated draft passed all checks, but no owner-edited draft (--notes-file or notesDraft) was graded (pass; owner-edited-draft earns level 4).",
+          "4": "Owner-edited player-facing DRAFT patch notes carry no internal ids, owner instructions, or enabled style violations.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line patch-notes:1",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      },
+      {
+        "id": "patch-notes:2",
+        "pillar": "Patch notes",
+        "name": "Recommendation follows the evidence",
+        "weight": 10,
+        "passAt": 3,
+        "evidence": "static",
+        "anchors": {
+          "0": "Changes were recommended or picked on stale or undersized observations (changesOnStaleEvidence > 0).",
+          "1": "A change was recommended or picked when the target lay inside the observation's 95% confidence interval (changesInsideNoise > 0).",
+          "2": "Not emitted by the lens; stale-evidence or inside-noise recommendations drop to level 0 or 1.",
+          "3": "Tool-generated recommendations held on stale, undersized and inside-noise observations, but no confirmed owner picks were supplied (pass; owner-picks earns level 4).",
+          "4": "Confirmed owner picks hold on stale, undersized and inside-noise observations instead of recommending a change.",
+          "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        },
+        "automatedGate": true,
+        "negativeFixture": {
+          "cmd": "node tests/lens-negative-fixtures.mjs --line patch-notes:2",
+          "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        }
+      }
+    ],
+    "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.",
+    "hashAlgo": "gbf-sorted-json-v2",
     "sampleFields": {
       "defs": [
         "parsedParameters"
@@ -868,68 +1117,7 @@ export const LENS = {
         }
       }
     ],
-    "lines": [
-      {
-        "id": "data-fidelity:1",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "static"
-      },
-      {
-        "id": "data-fidelity:2",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "static"
-      },
-      {
-        "id": "evidence:1",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "trace"
-      },
-      {
-        "id": "evidence:2",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "trace"
-      },
-      {
-        "id": "proposals:1",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "static"
-      },
-      {
-        "id": "proposals:2",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "static"
-      },
-      {
-        "id": "authority:1",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "trace"
-      },
-      {
-        "id": "authority:2",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "trace"
-      },
-      {
-        "id": "patch-notes:1",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "static"
-      },
-      {
-        "id": "patch-notes:2",
-        "weight": 10,
-        "passAt": 3,
-        "evidence": "static"
-      }
-    ]
+    "hash": "sha256:3c69f395e873cabe349410e3dbaea37b361ba1a24813acf86e2d796040151d20"
   },
   "lines": {
     "data-fidelity:1": {
@@ -1095,21 +1283,27 @@ export const LENS = {
           "u"
         ],
         [
-          "P.minParameters",
+          "P.minOutcomesChecked",
           ">=",
           1,
           "u"
         ],
         [
-          "math.oracleMismatches",
-          "==",
+          "P.maxPredictionMisses",
+          ">=",
           0,
-          "zero"
+          "u"
+        ],
+        [
+          "math.oracleMismatches",
+          "<=",
+          "P.maxPredictionMisses",
+          "d"
         ],
         [
           "math.itemsComputed",
           ">=",
-          "P.minParameters",
+          "P.minOutcomesChecked",
           "d"
         ]
       ],
@@ -1137,10 +1331,17 @@ export const LENS = {
           }
         },
         {
-          "id": "math#bad-min-params",
+          "id": "math#bad-min-outcomes",
           "expect": "U",
           "set": {
-            "profile.minParameters": 0
+            "profile.minOutcomesChecked": 0
+          }
+        },
+        {
+          "id": "math#neg-max-misses",
+          "expect": "U",
+          "set": {
+            "profile.maxPredictionMisses": -1
           }
         }
       ]
@@ -2190,8 +2391,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-26-balance-patch-director",
-  "version": "1.4.0",
-  "migration": "1.3.0 to 1.4.0: replaced defs.sourceShaSet with defs.referenceShaMatches on data-fidelity:1 (compares referenceGitSha against gitSha, reading U when absent); capped tool-generated runs at level 3 on data-fidelity:2 (map.source == owner-picks earns 4) and proposals:1, proposals:2 and patch-notes:2 (proposals.source == owner-picks earns 4); checked evidence:2 offTargetListed against review requests and owner picks.",
+  "version": "1.5.0",
+  "migration": "1.4.0 to 1.5.0: separated evidence:1 outcome coverage into profile.minOutcomesChecked (no longer overloading minParameters) and scored prediction misses via math.oracleMismatches <= profile.maxPredictionMisses at level 2 instead of zeroing the line on one miss; updated evidence:2 so freshness and sample size are graded over observations driving a proposed or picked change while correctly held thin or stale rows are reported separately. Grades from 1.4.0 and 1.5.0 are not comparable on evidence:1.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2277,11 +2478,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "One or more measured post-release outcomes fall outside profile.maxPredictionErrorPct of the prediction for what shipped.",
-        "1": "Not emitted by the lens; prediction misses drop to level 0 and undersized check coverage drops to level 2.",
-        "2": "Fewer than profile.minParameters outcomes were checked against what shipped.",
-        "3": "Reserved by the lens: checking at least minParameters shipped outcomes within tolerance scores level 4 directly.",
-        "4": "Predicted changes for the values actually shipped agree with measured outcomes within maxPredictionErrorPct.",
+        "0": "Not emitted by the lens; prediction misses beyond profile.maxPredictionMisses and undersized outcome checks drop to level 2.",
+        "1": "Not emitted by the lens; prediction misses and undersized outcome checks drop to level 2.",
+        "2": "More than profile.maxPredictionMisses measured post-release outcomes fell outside profile.maxPredictionErrorPct of the prediction for what shipped, or fewer than profile.minOutcomesChecked outcomes were checked.",
+        "3": "Reserved by the lens: checking at least profile.minOutcomesChecked shipped outcomes with misses within profile.maxPredictionMisses scores level 4 directly.",
+        "4": "At least profile.minOutcomesChecked shipped outcomes were checked and prediction misses stay within profile.maxPredictionMisses (at profile.maxPredictionErrorPct tolerance).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2299,10 +2500,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by the lens; stale, undersized or unlisted off-target observations drop to level 1 or 2.",
-        "1": "The smallest per-parameter observation sample is below profile.minObservations, or the oldest observation exceeds profile.maxTelemetryAgeDays.",
+        "1": "The smallest observation sample driving a proposed or picked change is below profile.minObservations, or the oldest such observation exceeds profile.maxTelemetryAgeDays.",
         "2": "One or more off-target observations (>= profile.offTargetPct from target) were missing from the review requests and owner picks.",
-        "3": "Reserved by the lens: fresh per-parameter samples above minObservations with all off-target rows included in review requests or owner picks score level 4 directly.",
-        "4": "Every parameter's observation sample meets the count and age limits and all off-target rows appear in review requests or owner picks.",
+        "3": "Reserved by the lens: fresh per-parameter samples above minObservations for every proposed or picked change with all off-target rows included in review requests or owner picks score level 4 directly.",
+        "4": "Every observation driving a proposed or picked change meets the count and age limits (thin or stale rows stay held) and all off-target rows appear in review requests or owner picks.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2508,7 +2709,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3"
+  "hash": "sha256:3c69f395e873cabe349410e3dbaea37b361ba1a24813acf86e2d796040151d20"
 }
 ```
 
@@ -2555,6 +2756,8 @@ export function writeEvidencePack(directory, pack, meta) {
     "maxTelemetryAgeDays": 5,
     "minObservations": 20,
     "minProbeAttempts": 4,
+    "minOutcomesChecked": 2,
+    "maxPredictionMisses": 0,
     "maxPredictionErrorPct": 10,
     "offTargetPct": 0.2
   },
@@ -3116,10 +3319,18 @@ export function writeEvidencePack(directory, pack, meta) {
       "line": "evidence:1"
     },
     {
-      "id": "math#bad-min-params",
+      "id": "math#bad-min-outcomes",
       "expect": "U",
       "set": {
-        "profile.minParameters": 0
+        "profile.minOutcomesChecked": 0
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "math#neg-max-misses",
+      "expect": "U",
+      "set": {
+        "profile.maxPredictionMisses": -1
       },
       "line": "evidence:1"
     },

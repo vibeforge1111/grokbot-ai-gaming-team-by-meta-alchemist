@@ -4,7 +4,7 @@
       "id": "save-fix",
       "liveSha": "example-live-sha",
       "artifact": "claim-note-save-fix",
-      "claim": "save-fix",
+      "claim": "Fixed a save that would not load after chapter 3.",
       "commit": "sample-change-save",
       "switchEnabled": true,
       "buildReceipt": "claim-capture-save-fix"
@@ -13,7 +13,7 @@
       "id": "subtitle-size",
       "liveSha": "example-live-sha",
       "artifact": "claim-note-subtitle-size",
-      "claim": "subtitle-size",
+      "claim": "Added a subtitle size option.",
       "commit": "sample-change-subtitles",
       "switchEnabled": true,
       "buildReceipt": "claim-capture-subtitle-size"

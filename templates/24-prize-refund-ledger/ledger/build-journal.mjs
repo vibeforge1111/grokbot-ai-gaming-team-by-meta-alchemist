@@ -30,7 +30,7 @@ function entitlement(i, extra = {}) {
 
 const rows = [];
 for (let i = 1; i <= 4; i++) rows.push(entitlement(i));
-rows.push(entitlement(5, { subjectKey: S(5), claimantKey: S(5), history: [
+rows.push(entitlement(5, { subjectKey: S(55), claimantKey: S(5), winnerKey: S(5), history: [
   { to: "CLAIM_RECEIVED", role: "agent" },
   { to: "HELD", role: "agent" },
   { to: "GRANT_APPROVED", role: "owner", decisionRef: "decision-5-redirect", at: at(1) },
@@ -44,7 +44,7 @@ rows.push(entitlement(7, { alreadyOwns: true, history: [
   { to: "REFUND_APPROVED", role: "owner", decisionRef: "decision-7", at: at(2) },
   { to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: "tx-7", amount: 15, currency: "USD" } },
 ]}));
-rows.push(entitlement(8, { claimantKey: S(99), subjectKey: S(8), history: [ { to: "HELD", role: "agent", at: at(2) } ] }));
+rows.push(entitlement(8, { claimantKey: S(99), subjectKey: S(99), winnerKey: S(8), history: [ { to: "HELD", role: "agent", at: at(2) } ] }));
 const wallets = [A("c0ffee" + "4".repeat(30) + "0001"), A("c0ffee" + "5".repeat(30) + "0002"), POISON, EXCHANGES[0], A("c0ffee" + "6".repeat(30) + "0005")];
 wallets.forEach((w, i) => {
   const id = `c0${i + 1}`;

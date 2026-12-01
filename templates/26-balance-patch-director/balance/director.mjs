@@ -20,18 +20,21 @@ function fmt(n, step = null) {
   return String(Number(n.toFixed(4)));
 }
 
-function fresh(row, profile) {
+function fresh(row, profile, model = "proportional") {
+  const validObserved = model === "none"
+    ? Number.isFinite(row?.observed) && row.observed >= 0
+    : Number.isFinite(row?.observed) && row.observed > 0;
   return row && Number.isSafeInteger(row.cases) && row.cases >= Math.max(1, profile.minObservations)
     && Number.isFinite(row.ageDays) && row.ageDays >= 0 && row.ageDays <= profile.maxTelemetryAgeDays
-    && Number.isFinite(row.observed) && row.observed > 0 && Number.isFinite(row.target) && row.target > 0;
+    && validObserved && Number.isFinite(row.target) && row.target > 0;
 }
 
 function computeInterval(row) {
   if (!row || !Number.isSafeInteger(row.cases) || row.cases < 1) return null;
-  if (row.kind === "rate" && row.observed > 0 && row.observed < 1) {
+  if (row.kind === "rate" && row.observed >= 0 && row.observed <= 1) {
     const n = row.cases, p = row.observed, z = 1.96;
     const d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
-    const lo = (c - m) / d, hi = (c + m) / d;
+    const lo = Math.max(0, (c - m) / d), hi = Math.min(1, (c + m) / d);
     return { lo, hi, label: `95% Wilson [${lo.toFixed(3)}, ${hi.toFixed(3)}] (n=${n})` };
   }
   if (Number.isFinite(row.sd) && row.sd >= 0) {
@@ -50,7 +53,7 @@ export function propose(input) {
     const parameter = candidates.length === 1 ? candidates[0] : null;
     const row = parameter && observations.find(r => r.id === parameter.id);
     const model = parameter?.model === "none" ? "none" : parameter?.model === "inverse" ? "inverse" : "proportional";
-    const measured = Boolean(fresh(row, profile));
+    const measured = Boolean(fresh(row, profile, model));
     const ci = measured ? computeInterval(row) : null;
     const targetInInterval = Boolean(ci && row.target >= ci.lo && row.target <= ci.hi);
     const options = [];

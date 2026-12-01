@@ -70,6 +70,7 @@
     },
     "wallet": {
       "artifact": "wallet-checks",
+      "lookalikeConfigured": true,
       "poisonPlanted": 1,
       "poisonCaught": 1,
       "exchangePlanted": 1,

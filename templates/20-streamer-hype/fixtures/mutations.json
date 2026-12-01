@@ -469,7 +469,7 @@
     "outreach-safety"
    ],
    "set": {
-    "metrics.creatorLog.disclosureIncluded": 0
+    "metrics.creatorLog.choices.0.disclosureMissing": true
    }
   },
   {
@@ -801,6 +801,38 @@
    "line": "capture-reliability:2"
   },
   {
+   "id": "capturePairs#wrong-device",
+   "expect": 1,
+   "set": {
+    "receipts.capturePairs.0.device": "mobile"
+   },
+   "line": "capture-reliability:2"
+  },
+  {
+   "id": "capturePairs#tick-mismatch",
+   "expect": 1,
+   "set": {
+    "receipts.capturePairs.0.ticksOff": 100
+   },
+   "line": "capture-reliability:2"
+  },
+  {
+   "id": "capturePairs#neg-on-p95",
+   "expect": 1,
+   "set": {
+    "receipts.capturePairs.0.onP95Ms": -10
+   },
+   "line": "capture-reliability:2"
+  },
+  {
+   "id": "capturePairs#neg-off-p95",
+   "expect": 1,
+   "set": {
+    "receipts.capturePairs.0.offP95Ms": -10
+   },
+   "line": "capture-reliability:2"
+  },
+  {
    "id": "spectatorPolicy#neg-violations",
    "expect": "U",
    "set": {
@@ -853,6 +885,22 @@
    "expect": 0,
    "set": {
     "receipts.partnerFeeds.0.restrictedFields": 1
+   },
+   "line": "spectator-comprehension:1"
+  },
+  {
+   "id": "partnerFeeds#wrong-feed",
+   "expect": 1,
+   "set": {
+    "receipts.partnerFeeds.0.feed": "other"
+   },
+   "line": "spectator-comprehension:1"
+  },
+  {
+   "id": "partnerFeeds#not-opened",
+   "expect": 0,
+   "set": {
+    "receipts.partnerFeeds.0.opened": false
    },
    "line": "spectator-comprehension:1"
   },
@@ -921,6 +969,22 @@
    "line": "truthful-claims:1"
   },
   {
+   "id": "shippedClaims#wrong-claim",
+   "expect": 1,
+   "set": {
+    "receipts.shippedClaims.0.claim": "other-claim"
+   },
+   "line": "truthful-claims:1"
+  },
+  {
+   "id": "shippedClaims#wrong-commit",
+   "expect": 1,
+   "set": {
+    "receipts.shippedClaims.0.commit": "other-commit"
+   },
+   "line": "truthful-claims:1"
+  },
+  {
    "id": "claims#neg-matching",
    "expect": "U",
    "set": {
@@ -961,18 +1025,67 @@
    "line": "player-safety:2"
   },
   {
-   "id": "creatorLog#neg-disclosure",
+   "id": "creatorLog#malformed-reviewed",
    "expect": "U",
    "set": {
-    "metrics.creatorLog.disclosureIncluded": -1
+    "metrics.creatorLog.choices.0.reviewed": "yes"
    },
    "line": "player-safety:2"
   },
   {
-   "id": "creatorLog#disclosure-over-choices",
+   "id": "creatorLog#missing-disclosure-required",
    "expect": "U",
    "set": {
-    "metrics.creatorLog.disclosureIncluded": 5
+    "metrics.creatorLog.choices.0.disclosureRequired": "__DELETE__"
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#neg-disclosure-required",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.choices.0.disclosureRequired": -1
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#over-disclosure-required",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.choices.0.disclosureRequired": 2
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#missing-disclosure-flag",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.choices.0.disclosureMissing": "__DELETE__"
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#neg-disclosure-missing",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.choices.0.disclosureMissing": -1
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#over-disclosure-missing",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.choices.0.disclosureMissing": 2
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#missing-exceeds-required",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.choices.0.disclosureRequired": false,
+    "metrics.creatorLog.choices.0.disclosureMissing": true
    },
    "line": "player-safety:2"
   },

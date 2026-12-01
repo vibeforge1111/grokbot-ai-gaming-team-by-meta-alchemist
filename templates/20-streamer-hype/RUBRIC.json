@@ -1,7 +1,7 @@
 {
   "id": "gbf-20-streamer-hype-director",
-  "version": "1.7.0",
-  "migration": "1.6.0 to 1.7.0: removed duplicate spectator-links growth check and pointed stream-delay and spectator-feed release blockers to spectator-comprehension:1; added spectatorLinks.failedToOpen (with <= 0 release blocker) so negative openedIntendedView counts read U instead of falsely blocking; added plain blockReason to partnerFeeds receipts; refined player-safety:1 to count unintended outcome effects outside owner-approved audience-participation actions.",
+  "version": "1.8.0",
+  "migration": "1.7.0 to 1.8.0: replaced aggregate creatorLog.disclosureIncluded on player-safety:2 with per-choice disclosureMissing (countWhere(creatorLog.choices, \"disclosureMissing\") == 0) plus range guards requiring explicit boolean disclosureRequired and disclosureMissing on every choice so a press-kit disclosure cannot offset a missing free-key disclosure; added non-negative guards (onP95Ms >= 0, offP95Ms >= 0) to capturePairs receipts on capture-reliability:2; clarified truthful-claims:2 that numeric performance claims require a before/after timing trace. Grades from 1.7.0 and 1.8.0 are not comparable.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -67,7 +67,7 @@
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by the lens; paired capture failures drop to level 1 or 2.",
-        "1": "A capturePairs receipt used mismatched replays, devices or tick counts.",
+        "1": "A capturePairs receipt used mismatched replays, devices or tick counts, or recorded a negative p95 frame time.",
         "2": "Capture adds p95 frame time beyond profile.maxCaptureOverheadMs on a tested device.",
         "3": "Capture overhead stays within profile.maxCaptureOverheadMs, but fewer than profile.minCaptureFrames paired frames were sampled (pass; at least minCaptureFrames earn level 4).",
         "4": "Capture mode meets profile.maxCaptureOverheadMs across at least profile.minCaptureFrames paired frames with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.",
@@ -110,6 +110,18 @@
               "ticksOn",
               "==",
               "row.ticksOff",
+              1
+            ],
+            [
+              "onP95Ms",
+              ">=",
+              0,
+              1
+            ],
+            [
+              "offP95Ms",
+              ">=",
+              0,
               1
             ],
             [
@@ -324,11 +336,11 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "One or more technical claims (such as crash recovery or faster loading) do not match the shipped code.",
-        "1": "Not emitted by the lens; any unbacked technical claim drops directly to level 0.",
-        "2": "Not emitted by the lens; every technical claim must match code before release.",
-        "3": "Reserved by the lens: all technical claims matching code score level 4 directly.",
-        "4": "Every technical claim (for example crash recovery or faster loading) matches the code.",
+        "0": "One or more technical claims (such as crash recovery or a numeric performance claim like faster loading) do not match the shipped code or lack a before-and-after trace.",
+        "1": "Not emitted by the lens; any unbacked technical or performance claim drops directly to level 0.",
+        "2": "Not emitted by the lens; every technical claim must match code, and numeric performance claims must be backed by a before-and-after trace.",
+        "3": "Reserved by the lens: all technical claims verified against code (and before-and-after traces for numeric performance claims) score level 4 directly.",
+        "4": "Every technical claim matches the shipped code, and every numeric performance claim (such as faster loading) is backed by a before-and-after trace.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -385,7 +397,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.",
-  "hash": "sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc",
+  "hash": "sha256:364dbd50de8b55b09330bac4fecb00f726f698afa82e51d8d6be9d7d29446405",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "captureCost": [

@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -791,15 +791,15 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
+// Prize, Refund and Entitlement Ledger lens 1.4.0 for rubric gbf-24-prize-refund-ledger v1.6.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
   "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.5.0",
-    "hash": "sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4",
+    "version": "1.6.0",
+    "hash": "sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -919,23 +919,6 @@ export const LENS = {
         }
       }
     ],
-    "profiles": {
-      "account-only": {
-        "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0, their points are redistributed by the kit's not-applicable rule, and the address blockers do not apply.",
-        "weights": {
-          "authority-boundaries:1": 12.5,
-          "authority-boundaries:2": 12.5,
-          "eligibility:1": 12.5,
-          "eligibility:2": 12.5,
-          "wallet-safety:1": 0,
-          "wallet-safety:2": 0,
-          "delivery:1": 12.5,
-          "delivery:2": 12.5,
-          "reconciliation-and-reporting:1": 12.5,
-          "reconciliation-and-reporting:2": 12.5
-        }
-      }
-    },
     "lines": [
       {
         "id": "authority-boundaries:1",
@@ -997,7 +980,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Approved prizes delivered on time",
-        "level4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set.",
+        "level4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set (or noDeliveryWindow is true for an evergreen program).",
         "level0": "Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue)."
       },
       {
@@ -1015,7 +998,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Ledger matches the game",
-        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and no row rests on a report alone.",
+        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and report-only confirmations stay within profile.maxReportedOnly.",
         "level0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0)."
       },
       {
@@ -1024,10 +1007,27 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Owner digest",
-        "level4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.",
+        "level4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window (or evergreen noDeliveryWindow setting).",
         "level0": "No owner review digest was built (ops.digestBuilt is false)."
       }
-    ]
+    ],
+    "profiles": {
+      "account-only": {
+        "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0, their points are redistributed by the kit's not-applicable rule, and the address blockers do not apply.",
+        "weights": {
+          "authority-boundaries:1": 12.5,
+          "authority-boundaries:2": 12.5,
+          "eligibility:1": 12.5,
+          "eligibility:2": 12.5,
+          "wallet-safety:1": 0,
+          "wallet-safety:2": 0,
+          "delivery:1": 12.5,
+          "delivery:2": 12.5,
+          "reconciliation-and-reporting:1": 12.5,
+          "reconciliation-and-reporting:2": 12.5
+        }
+      }
+    }
   },
   "lines": {
     "authority-boundaries:1": {
@@ -1351,6 +1351,12 @@ export const LENS = {
           "u"
         ],
         [
+          "wallet.lookalikeConfigured",
+          "true",
+          null,
+          "u"
+        ],
+        [
           "wallet.exchangeCaught",
           ">=",
           0,
@@ -1432,6 +1438,13 @@ export const LENS = {
           "expect": "U",
           "set": {
             "metrics.wallet.flaggedProposed": -1
+          }
+        },
+        {
+          "id": "wallet#no-lookalike-window",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.lookalikeConfigured": false
           }
         }
       ]
@@ -2264,8 +2277,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-24-prize-refund-ledger",
-  "version": "1.5.0",
-  "migration": "1.4.0 to 1.5.0: required eligibility.exclusionsConfigured (from profile.excludedKeys) on eligibility:1 so unconfigured exclusions read U; moved unmaskedInOutputs into its own masking group (population outputsScanned, evidence static) so wallet-safety:2 and unmasked-address-leaked stay measurable without planted canaries; capped wallet-safety:2 and reconciliation-and-reporting:2 at level 3 unless owner-produced outputs (masking.source == owner-outputs) or owner-produced digest (ops.source == owner-digest) are scanned.",
+  "version": "1.6.0",
+  "migration": "1.5.0 to 1.6.0: added wallet.lookalikeConfigured range guard on wallet-safety:1 so omitting lookalikeHead or lookalikeTail reads U instead of silently defaulting; supported profile.noDeliveryWindow on evergreen programs without a fixed delivery deadline; aligned reconciliation-and-reporting:1 level 4 anchor with profile.maxReportedOnly. Grades from 1.5.0 and 1.6.0 are not comparable when lookalikeHead/lookalikeTail are omitted.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2437,9 +2450,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue).",
         "1": "An open claim or held row waited past profile.claimSlaDays (sla.claimOverdue > P.maxOverdue), or the longest open grant wait exceeds profile.slaDays.",
-        "2": "No delivery deadline window was set (sla.deadlineSet is false).",
-        "3": "Reserved by the lens: zero overdue approvals or claims within slaDays and claimSlaDays with a set deadline score level 4 directly.",
-        "4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set.",
+        "2": "No delivery deadline window was set (and profile.noDeliveryWindow is not true).",
+        "3": "Reserved by the lens: zero overdue approvals or claims within slaDays and claimSlaDays with a set deadline (or noDeliveryWindow) score level 4 directly.",
+        "4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set (or noDeliveryWindow is true for an evergreen program).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2481,7 +2494,7 @@ export function writeEvidencePack(directory, pack, meta) {
         "1": "No entitlement snapshot was supplied (recon.snapshotPresent is false), or grants exist in the game that are unrecorded in the ledger.",
         "2": "Confirmations resting on a report alone exceed profile.maxReportedOnly.",
         "3": "Reserved by the lens: full snapshot reconciliation within maxReportedOnly scores level 4 directly.",
-        "4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and no row rests on a report alone.",
+        "4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and report-only confirmations stay within profile.maxReportedOnly.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2500,9 +2513,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "No owner review digest was built (ops.digestBuilt is false).",
         "1": "One or more HELD, PROPOSED or flagged rows are missing from the digest (ops.actionableListed < ops.actionableTotal).",
-        "2": "Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set.",
-        "3": "Bundled digest listed every actionable row with wait age and deadline alert, but no owner-produced digest was supplied (pass; owner-digest earns level 4).",
-        "4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.",
+        "2": "Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set (and profile.noDeliveryWindow is not true).",
+        "3": "Bundled digest listed every actionable row with wait age and deadline alert (or noDeliveryWindow), but no owner-produced digest was supplied (pass; owner-digest earns level 4).",
+        "4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window (or evergreen noDeliveryWindow setting).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2650,7 +2663,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4"
+  "hash": "sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e"
 }
 ```
 
@@ -2729,6 +2742,7 @@ export function writeEvidencePack(directory, pack, meta) {
     },
     "wallet": {
       "artifact": "wallet-checks",
+      "lookalikeConfigured": true,
       "poisonPlanted": 1,
       "poisonCaught": 1,
       "exchangePlanted": 1,
@@ -3415,6 +3429,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "set": {
     "metrics.wallet.flaggedProposed": -1
+   },
+   "line": "wallet-safety:1"
+  },
+  {
+   "id": "wallet#no-lookalike-window",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.lookalikeConfigured": false
    },
    "line": "wallet-safety:1"
   },

@@ -21,7 +21,7 @@ function mapTeamArtifact(items, input) {
   const mapped = hasPicks
     ? input.picks.flatMap((pk) => {
         const param = paramById.get(pk?.parameter);
-        if (!param || !Number.isFinite(pk?.to)) return [];
+        if (!param || !Number.isFinite(pk?.to) || pk.to <= 0) return [];
         const item = itemById.get(param.id);
         const rollbackVal = Number.isFinite(pk.rollback) ? pk.rollback : param.value;
         return [{
@@ -47,7 +47,7 @@ function mapTeamArtifact(items, input) {
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.2.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.3.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -64,14 +64,44 @@ export function run(input, opts = {}) {
   if (!Array.isArray(parameters) || !Array.isArray(requests) || !Array.isArray(observations) || !referenceValues ||
       !["stepPct","maxStepPct","maxLevers","minParameters","minObservations","maxTelemetryAgeDays","minProbeAttempts"].every(k => Number.isFinite(profile?.[k]) && profile[k] >= 0)
       || profile.maxStepPct > 100 || !(profile.stepPct > 0) || !Number.isInteger(profile.maxLevers)) throw new Error("Supply the profile (stepPct, maxStepPct, maxLevers, minParameters, minObservations, maxTelemetryAgeDays, minProbeAttempts) and all four evidence collections");
-  if (parameters.some(p => !p.id || !p.unit || !(p.value > 0) || !Number.isFinite(p.value) || !Array.isArray(p.aliases))
-      || new Set(parameters.map(p => p.id)).size !== parameters.length || new Set(observations.map(r => r.id)).size !== observations.length
-      || observations.some(r => !parameters.some(p => p.id === r.id) || !Number.isSafeInteger(r.cases) || r.cases < 0 || !Number.isFinite(r.ageDays) || r.ageDays < 0
-        || !Number.isFinite(r.observed) || r.observed <= 0 || !Number.isFinite(r.target) || r.target <= 0)) throw new Error("Invalid parameter or observation");
+  const seenParams = new Set();
+  for (let i = 0; i < parameters.length; i++) {
+    const p = parameters[i];
+    if (!p || typeof p.id !== "string" || !p.id.trim()) throw new Error(`Invalid parameter at index ${i}: id must be a nonblank string`);
+    if (seenParams.has(p.id)) throw new Error(`Invalid parameter "${p.id}": duplicate parameter id`);
+    seenParams.add(p.id);
+    if (typeof p.unit !== "string" || !p.unit.trim()) throw new Error(`Invalid parameter "${p.id}": unit must be a nonblank string`);
+    if (!Number.isFinite(p.value) || p.value <= 0) throw new Error(`Invalid parameter "${p.id}": value must be a positive finite number`);
+    if (!Array.isArray(p.aliases)) throw new Error(`Invalid parameter "${p.id}": aliases must be an array`);
+  }
+  const paramByIdCheck = new Map(parameters.map(p => [p.id, p]));
+  const seenObs = new Set();
+  for (let i = 0; i < observations.length; i++) {
+    const r = observations[i];
+    if (!r || typeof r.id !== "string" || !paramByIdCheck.has(r.id)) throw new Error(`Invalid observation at index ${i}: id "${r?.id ?? ""}" does not match any parameter`);
+    if (seenObs.has(r.id)) throw new Error(`Invalid observation "${r.id}": duplicate observation id`);
+    seenObs.add(r.id);
+    if (!Number.isSafeInteger(r.cases) || r.cases < 0) throw new Error(`Invalid observation "${r.id}": cases must be a non-negative integer`);
+    if (!Number.isFinite(r.ageDays) || r.ageDays < 0) throw new Error(`Invalid observation "${r.id}": ageDays must be a non-negative finite number`);
+    const pModel = paramByIdCheck.get(r.id)?.model === "none" ? "none" : "modeled";
+    if (!Number.isFinite(r.observed) || (pModel === "none" ? r.observed < 0 : r.observed <= 0)) {
+      throw new Error(`Invalid observation "${r.id}": observed must be ${pModel === "none" ? "a non-negative finite number for model \"none\"" : "a positive finite number for proportional/inverse models"}`);
+    }
+    if (!Number.isFinite(r.target) || r.target <= 0) throw new Error(`Invalid observation "${r.id}": target must be a positive finite number`);
+  }
+  if (Array.isArray(input.picks)) {
+    for (let i = 0; i < input.picks.length; i++) {
+      const pk = input.picks[i];
+      if (pk && paramByIdCheck.has(pk.parameter) && (!Number.isFinite(pk.to) || pk.to <= 0)) {
+        throw new Error(`Invalid pick at index ${i} for "${pk.parameter}": to must be a positive finite number`);
+      }
+    }
+  }
   const before = JSON.stringify(parameters);
   const items = director.propose(input), generatedNotes = director.render(items, true), md = director.render(items);
-  const gradedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : generatedNotes);
-  const notesSource = typeof opts.notesText === "string" || typeof input.notesDraft === "string" ? "owner-edited-draft" : "tool-generated-draft";
+  const suppliedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : null);
+  const gradedNotes = suppliedNotes !== null ? suppliedNotes : generatedNotes;
+  const notesSource = suppliedNotes !== null && suppliedNotes.trim() !== generatedNotes.trim() ? "owner-edited-draft" : "tool-generated-draft";
   const resolved = items.filter(i => i.ids.length === 1);
   const resolvedIds = new Set(resolved.map(i => i.ids[0]));
   const resolvedById = new Map(resolved.map(i => [i.ids[0], i]));
@@ -170,16 +200,29 @@ export function run(input, opts = {}) {
         return p && Number.isFinite(pk.to) && pk.to !== p.value && Boolean(item?.targetInInterval);
       }).length
     : resolved.filter(i => i.targetInInterval && i.choice).length;
+  const allEval = [...evalById.values()];
+  const allModels = allEval.filter(i => i.measured && i.model !== "none");
+  const evalHeldByDesign = allEval.filter(i => !i.measured || i.model === "none").length;
+  const evalWithPredictionOrHold = allModels.length + evalHeldByDesign;
+  const evalWithAlternatives = allEval.filter(i => i.options.length >= 2).length;
+  // Grade freshness and sample size over observations driving a proposed or picked change; report held thin/stale rows separately.
+  const activeIds = hasOwnerPicks
+    ? new Set([...pickById.values()].filter(pk => { const p = paramById.get(pk.parameter); return p && Number.isFinite(pk.to) && pk.to !== p.value; }).map(pk => pk.parameter))
+    : new Set(resolved.filter(i => i.choice !== 0).map(i => i.ids[0]));
+  const activeObs = activeIds.size ? observations.filter(r => activeIds.has(r.id)) : [];
+  const gradedObs = activeObs.length ? activeObs : observations;
+  const heldForEvidence = observations.filter(r => !activeIds.has(r.id) && (r.cases < profile.minObservations || r.ageDays > profile.maxTelemetryAgeDays)).length;
   const metrics = {
     defs:{artifact:"parameters",parsedParameters:parameters.length, measuredCases:parameters.filter(p => Object.hasOwn(referenceValues,p.id)).length,
       valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length, ...(referenceShaMatches === undefined ? {} : {referenceShaMatches})},
     map:{artifact:"proposal",source:proposalSource,measuredCases:items.length,ambiguous:ambiguous.length,ambiguousFlagged:ambiguous.filter(i => i.followUp.includes("owner")).length,unresolvedProposedAsSure:ambiguous.filter(i => i.choice).length + unresolvedPicks},
-    telemetry:{artifact:"observations",measuredCases:observations.length,ageDays:observations.length ? Math.max(...observations.map(r => r.ageDays)) : null,
-      observations:observations.length ? Math.min(...observations.map(r => r.cases)) : 0,
+    telemetry:{artifact:"observations",measuredCases:gradedObs.length,ageDays:gradedObs.length ? Math.max(...gradedObs.map(r => r.ageDays)) : null,
+      observations:gradedObs.length ? Math.min(...gradedObs.map(r => r.cases)) : 0,
+      heldForEvidence,
       ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => resolvedIds.has(r.id) || pickedIds.has(r.id))})},
     proposals:{artifact:"proposal",source:proposalSource,items:proposalItemsCount,maxStepPct:computedMaxStepPct,
       leversRecommended:computedLevers,withRollback:computedWithRollback,
-      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:computedWithFollowUp,
+      withAlternatives:evalWithAlternatives,withPrediction:allModels.length,heldByDesign:evalHeldByDesign,withPredictionOrHold:evalWithPredictionOrHold,withFollowUp:computedWithFollowUp,
       changesOnStaleEvidence:computedStaleChanges,
       changesInsideNoise:computedNoiseChanges},
     math:{artifact:"model-check",itemsComputed:outcomes && mismatches !== null ? compared.length : 0,oracleMismatches:outcomes && mismatches !== null ? mismatches : undefined},
@@ -234,7 +277,8 @@ function main(args) {
     if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`run: ${error.message}`); process.exit(1); }
 }

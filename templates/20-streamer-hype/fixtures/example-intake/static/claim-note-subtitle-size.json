@@ -1,4 +1,10 @@
 {
   "synthetic": true,
-  "note": "Synthetic commit mapping note for subtitle-size."
+  "note": "Synthetic commit mapping note for subtitle-size. Not a measurement of any game.",
+  "claimId": "subtitle-size",
+  "claimText": "Added a subtitle size option.",
+  "commit": "sample-change-subtitles",
+  "featureSwitch": "ui_subtitle_scale_setting",
+  "kind": "code-verified-feature",
+  "filesChanged": ["src/ui/subtitles.js", "src/ui/settings-menu.js"]
 }

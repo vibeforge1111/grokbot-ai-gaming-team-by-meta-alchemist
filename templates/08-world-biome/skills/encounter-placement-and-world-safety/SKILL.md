@@ -35,7 +35,10 @@ The values above are a synthetic example.
 
 ## Step 2. Seed log privacy (`safety.json`, static)
 
-1. Scan every seed log, export and report destined for the pack for personal data (names, handles, emails, raw user ids, local machine paths).
+1. Scan every seed log, export and report destined for the pack against the personal-data and secret rules defined in `engine/team-memory.mjs` (`PERSONAL_KEYS` and `PATTERNS`):
+   - Personal field names: `name`, `displayName`, `playerName`, `username`, `handle`, `email`, `phone`, `address`, `wallet`, `ip`, `userId`, `playerId`, `accountId`, `deviceId`, `steamId`, `discordId`, `token`, `secret`, `apiKey`, `password`.
+   - Value shapes: email addresses, at-sign social handles, URLs, EVM/BTC/base58 wallet addresses, IPv4/IPv6 addresses, phone numbers, 9 to 20 digit numeric user ids, private keys, API keys, JWTs, assigned secrets (`token=...`), and local user-home file paths.
+   - Also run `node engine/team-memory.mjs lint` on any `.grokbot-team/memory/` updates before finishing.
 2. Record the count of leaks as `piiLeaks` (must be 0; any leak > 0 is a release blocker that sets grade to 0 and verdict to BLOCKED) and `measuredCases` as the number of files scanned.
 
 ```json

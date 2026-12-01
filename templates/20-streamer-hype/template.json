@@ -5,7 +5,7 @@
   "slug": "20-streamer-hype",
   "name": "Streamer Scout, Patch Notes & Update Hype Director",
   "shortName": "Patch Notes",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "status": "shipping",
   "summary": "Match creators to your intended audience and turn verified build changes into patch notes and updates for players.",
   "stage": "Ship, Live",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-20-streamer-hype-director",
-    "version": "1.7.0",
-    "hash": "sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc"
+    "version": "1.8.0",
+    "hash": "sha256:364dbd50de8b55b09330bac4fecb00f726f698afa82e51d8d6be9d7d29446405"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

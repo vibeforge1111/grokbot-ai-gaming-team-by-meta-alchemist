@@ -50,6 +50,14 @@
       {
         "id": "rights",
         "topic": "rights"
+      },
+      {
+        "id": "age",
+        "topic": "age"
+      },
+      {
+        "id": "support",
+        "topic": "support"
       }
     ]
   }

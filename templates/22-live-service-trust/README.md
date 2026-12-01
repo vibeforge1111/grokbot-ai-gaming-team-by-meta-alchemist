@@ -41,13 +41,13 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 | A running service (servers, a backend, a deployed web build) | Health signals, an incident drill and an exercised rollback | `operations:2` |
 | Something sold for real money | Failed, duplicate and out-of-order purchases never lose or double an item; restore gives back everything owned | `transactions-and-entitlements:1`, `transactions-and-entitlements:2` |
 
-A game that sells nothing still gets saves, recovery, build identity, privacy, rights, age and support checks, plus account and replay checks if players sign in. With the owner's approval before scoring it selects any combination of the approved profiles that fit: `no-store` (no real-money sales; transaction lines N/A and paid-item blockers off), `no-accounts` (no player accounts or online API endpoints; authorization and replay lines N/A and replay blocker off), and `no-live-service` (no deployed backend or hosted web build; `operations:2` N/A). An offline single-player game with `["no-store", "no-accounts", "no-live-service"]` can reach PASS when all five remaining lines are measured and pass.
+A game that sells nothing still gets saves, recovery, build identity, privacy, rights, age and support checks, plus account and replay checks if players sign in. With the owner's approval before scoring it selects any combination of the approved profiles that fit: `no-store` (no real-money sales; transaction lines N/A and paid-item blockers off), `no-restorable-items` (consumables-only store with no restorable durable entitlements; `transactions-and-entitlements:2` and the restore blocker N/A while `transactions-and-entitlements:1` keeps paid-loss and duplicate-grant checks active), `no-accounts` (no player accounts or online API endpoints; authorization and replay lines N/A and replay blocker off), and `no-live-service` (no deployed backend or hosted web build; `operations:2` N/A). An offline single-player game with `["no-store", "no-accounts", "no-live-service"]` can reach PASS when all five remaining lines are measured and pass; under the kit's pillar weight rule, the three active pillars share the 100 points equally (33.33 each) while any confirmed save loss still blocks release at grade 0.
 
 Words used here: an evidence pack is one JSON file with the measurements for one build, and the engine grades it. `packId` is the pack's own id, `gitSha` is the source revision it was built from, and `liveSha` is the build players actually run. A pack without all three is refused as INVALID. An entitlement is something a player owns or has unlocked. Idempotent means a request sent twice has the same effect as once. Fault injection means causing a failure on purpose in a disposable test copy. A replay is the same request sent again. Reconciliation means checking that the store's record, the saved state and the number on screen agree.
 
 Payments stay with the owner: the owner runs every test purchase in an isolated sandbox; the bot only reviews the results and never makes a charge, refund or grant. Legal sign-off stays with a qualified person.
 
-Rubric: `gbf-22-live-service-trust` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-22-live-service-trust` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -68,7 +68,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3, and range guards (tier `u`) return U with a reason. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
+- A failed check caps the line's level: critical failures cap at level 0, severe failures at level 1, standard failures at level 2, and level-4-only checks at level 3. An impossible measurement (such as a negative count or more failures than attempts) reads U with a reason instead of counting as a failure. Receipt checks apply the caps shown in the rubric. All checks passing gives level 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -97,7 +97,7 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `store-policy` | store-policy | `storePolicy.checked`, `storePolicy.platforms`, `storePolicy.disclosuresPresent` | missing(storePolicy.checked,storePolicy.platforms) == 0 (hard: level 1 on failure); storePolicy.disclosuresPresent is true |
+| `store-policy` | store-policy | `storePolicy.checked`, `storePolicy.platforms`, `storePolicy.disclosuresPresent` | missing(storePolicy.checked,storePolicy.platforms) == 0 (level 1 on failure); storePolicy.disclosuresPresent is true |
 | `contest-rules` | contest-rules | `contestRules.rulesPublished`, `contestRules.eligibilityStated`, `contestRules.judgingDisclosed`, `contestRules.qualifiedReviewRecorded` | contestRules.rulesPublished is true; contestRules.eligibilityStated is true; contestRules.judgingDisclosed is true; contestRules.qualifiedReviewRecorded is true |
 
 ## Adapt to your game
@@ -105,14 +105,14 @@ For real packs, supply the producer receipt and local artifact files described i
 Use this specialist for the saves, network services and purchases your game actually offers. Short examples (illustrative only):
 
 - Offline narrative adventure, no store: save slots, crash recovery, build identity, privacy (even a one-line "we collect nothing"), music and font licences, age rating. The approved `["no-store", "no-accounts", "no-live-service"]` profiles mark the payment, account and service-drill lines N/A so the game can reach PASS.
-- Mobile puzzle game with cloud save and a coin shop: everything, including sandbox purchase drills and restore on a new phone.
+- Mobile puzzle game with cloud save and a coin shop: everything, including sandbox purchase drills and restoring cloud-save balances on a new phone (or approve `no-restorable-items` if the store sells only non-restorable consumables).
 - Free web game with accounts and no store: saves, account isolation, replay and rate limits, deployment rollback, privacy and support (with `["no-store"]`).
 - Co-op farming sim with a dedicated server: server saves, two devices on one account, update during play, chat safety.
 - Online arena game with a season pass: all lines, plus the contest rules check if it runs prize events.
 
 Then:
 
-- Approved profiles (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)): `no-store` (no real-money sales; drops `tx`, `restore` and payment blockers), `no-accounts` (no accounts or online API; drops `authz`, `replay` and replay blocker), and `no-live-service` (no deployed backend or hosted web service; drops `ops`). The owner approves whichever profiles fit before scoring, and names them next to the grade.
+- Approved profiles (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)): `no-store` (no real-money sales; drops `tx`, `restore` and payment blockers), `no-restorable-items` (consumables-only store with no restorable durable entitlements; drops `restore` and the restore blocker while keeping `tx` active), `no-accounts` (no accounts or online API; drops `authz`, `replay` and replay blocker), and `no-live-service` (no deployed backend or hosted web service; drops `ops`). The owner approves whichever profiles fit before scoring, and names them next to the grade.
 - Review owner-run failure, duplicate and reorder cases from an approved isolated test service. Use read-only production evidence.
 - Record the qualified reviewer for rights and age; the agent only checks completeness.
 - Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, `case-receipts.json`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`; see `fixtures/example-intake/` for a labelled synthetic offline example), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
@@ -135,7 +135,7 @@ PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage.
 - An accepted transaction replay blocks release (a resent request was accepted again).
 - Confirmed loss of acknowledged saved progress blocks release (`storage.stateLost > 0`).
 
-The first three apply to every game that sells something; under the approved `no-store` profile they do not apply. The replay blocker applies to games with accounts or an online service; under the approved `no-accounts` profile it does not apply. Save loss applies to every game that saves progress. A blocker that applies but cannot be measured keeps the verdict at CONDITIONAL; it never turns into a pass.
+The first three apply to every game that sells something; under the approved `no-store` profile they do not apply, and under `no-restorable-items` the restore blocker does not apply while paid-loss and duplicate-grant stay active. The replay blocker applies to games with accounts or an online service; under the approved `no-accounts` profile it does not apply. Save loss applies to every game that saves progress. A blocker that applies but cannot be measured keeps the verdict at CONDITIONAL; it never turns into a pass.
 
 - Legal sign-off is never given by the agent; it needs a qualified person.
 

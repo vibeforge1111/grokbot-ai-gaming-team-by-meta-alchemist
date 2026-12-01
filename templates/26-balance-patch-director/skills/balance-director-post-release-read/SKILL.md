@@ -4,10 +4,11 @@ description: "Use when a balance change has shipped and you need to compare like
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
+>
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Post-release measurement
@@ -22,7 +23,7 @@ Rubric lines this informs: `evidence:1` (post-release prediction check against t
    - The previous build's `previous.json` (keeping its original `packId`, `gitSha`, `liveSha`, `parameters` and `observations`).
    - The new build's `current.json` (with the new build's `packId`, `gitSha`, `liveSha`, updated `parameters`, `referenceValues` and fresh `observations` in the same unit and window).
    - For each changed parameter, the value that actually shipped (`shipped`) and the new build's measured outcome (`observed`).
-2. Check predictions (`evidence:1`) on the previous baseline: add `outcomes` (`[{ "id": "<parameter id>", "shipped": <shipped value>, "observed": <new build value> }]`) to a copy of `previous.json` (`previous-followup.json`), and confirm `profile.maxPredictionErrorPct` is set. Record the new build's `liveSha` in your comparison note alongside each outcome row.
+2. Check predictions (`evidence:1`) on the previous baseline: add `outcomes` (`[{ "id": "<parameter id>", "shipped": <shipped value>, "observed": <new build value> }]`) to a copy of `previous.json` (`previous-followup.json`), and confirm `profile.minOutcomesChecked`, `profile.maxPredictionMisses` and `profile.maxPredictionErrorPct` are set. Record the new build's `liveSha` in your comparison note alongside each outcome row.
    ```sh
    node balance/run.mjs previous-followup.json --out pack-previous-followup
    node engine/lens.mjs pack-previous-followup/pack.json

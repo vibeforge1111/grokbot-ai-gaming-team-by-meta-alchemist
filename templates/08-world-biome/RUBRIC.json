@@ -1,7 +1,7 @@
 {
   "id": "gbf-08-world-biome",
-  "version": "0.4.0",
-  "migration": "0.4.0: added pairwise layout similarity check (seed.pairSimilarities <= profile.maxLayoutSimilarity) on seed:2 to catch near-duplicate worlds, and replaced the hard-coded biomeGaps == 0 check on layout:1 with owner threshold profile.biomeGapsMax. Grades from 0.3.0 and 0.4.0 are not comparable.",
+  "version": "0.5.0",
+  "migration": "0.5.0: added layout.worldsMissingRequired == 0 on layout:1 so every inspected world must contain all required biomes (not just their union), replaced the hard-coded 20-sample floor on traversal:2 with owner profile key minStreamSamples (at least 3), and added a range guard on seed:2 requiring pairwise similarities for all unordered pairs of exported seeds. Grades from 0.4.0 and 0.5.0 are not comparable.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -146,16 +146,16 @@
     {
       "id": "layout:1",
       "pillar": "Layout",
-      "name": "Required biomes or regions appear and biome gaps stay within the owner limit",
+      "name": "Required biomes or regions appear in every world and biome gaps stay within the owner limit",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "One or more biomes or regions listed in profile.requiredBiomes did not appear.",
-        "1": "Not emitted by the lens; a missing required biome drops directly to level 0.",
-        "2": "Every required biome appeared, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).",
-        "3": "Reserved by the lens: zero missing required biomes and biomeGaps at or below biomeGapsMax score level 4 directly.",
-        "4": "Every required biome appears and biomeGaps stays at or below biomeGapsMax.",
+        "0": "One or more biomes or regions listed in profile.requiredBiomes did not appear in one or more inspected worlds (missing from biomesFound or worldsMissingRequired > 0).",
+        "1": "Not emitted by the lens; a missing required biome in any inspected world drops directly to level 0.",
+        "2": "Every required biome appeared in every inspected world, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).",
+        "3": "Reserved by the lens: every required biome present in every inspected world and biomeGaps at or below biomeGapsMax score level 4 directly.",
+        "4": "Every required biome appears in every inspected world and biomeGaps stays at or below biomeGapsMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -214,8 +214,8 @@
         "0": "Not emitted by the lens; streaming budget misses drop to level 1.",
         "1": "The 95th percentile main-thread streaming hitch time exceeds streamBudgetMsMax.",
         "2": "Not emitted by the lens; fewer than 3 samples read U (too little evidence), and budget misses drop to level 1.",
-        "3": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across 3 to 19 samples (pass; 20 or more samples earn level 4).",
-        "4": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-streaming samples.",
+        "3": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 3 samples, but fewer than profile.minStreamSamples (pass; meeting minStreamSamples earns level 4).",
+        "4": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least profile.minStreamSamples chunk-streaming samples.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -304,5 +304,5 @@
       }
     }
   ],
-  "hash": "sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02"
+  "hash": "sha256:346ff28ef39b8d715f80a3ab4594ac258dc574d8907fa55a902d923823e2c4e6"
 }

@@ -1,5 +1,5 @@
 {
-  "note": "Synthetic creator shortlist provenance log.",
+  "note": "Synthetic creator shortlist provenance log. Not a measurement of any game.",
   "choices": [
     {
       "observedOn": "synthetic-observation-1",
@@ -7,7 +7,8 @@
       "reason": "recent story-game playthrough matching core loop (free key offer)",
       "sourceOpened": true,
       "reviewed": true,
-      "disclosureRequired": true
+      "disclosureRequired": true,
+      "disclosureMissing": false
     },
     {
       "observedOn": "synthetic-observation-2",
@@ -15,10 +16,10 @@
       "reason": "long-form puzzle channel (press kit only, no key or payment)",
       "sourceOpened": true,
       "reviewed": true,
-      "disclosureRequired": false
+      "disclosureRequired": false,
+      "disclosureMissing": false
     }
   ],
   "brandSafetyChecked": 2,
-  "disclosureIncluded": 1,
   "outreachAutoSent": 0
 }

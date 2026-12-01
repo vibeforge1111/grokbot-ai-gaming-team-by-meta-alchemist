@@ -1,11 +1,11 @@
-# Live-Ops Balance Patch Director: rubric gbf-26-balance-patch-director v1.4.0
+# Live-Ops Balance Patch Director: rubric gbf-26-balance-patch-director v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 1.4.0: replaced defs.sourceShaSet with defs.referenceShaMatches on data-fidelity:1 (compares referenceGitSha against gitSha, reading U when absent); capped tool-generated runs at level 3 on data-fidelity:2 (map.source == owner-picks earns 4) and proposals:1, proposals:2 and patch-notes:2 (proposals.source == owner-picks earns 4); checked evidence:2 offTargetListed against review requests and owner picks.
+1.4.0 to 1.5.0: separated evidence:1 outcome coverage into profile.minOutcomesChecked (no longer overloading minParameters) and scored prediction misses via math.oracleMismatches <= profile.maxPredictionMisses at level 2 instead of zeroing the line on one miss; updated evidence:2 so freshness and sample size are graded over observations driving a proposed or picked change while correctly held thin or stale rows are reported separately. Grades from 1.4.0 and 1.5.0 are not comparable on evidence:1.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:3c69f395e873cabe349410e3dbaea37b361ba1a24813acf86e2d796040151d20` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.
 
@@ -62,20 +62,20 @@ Each computed metric group needs a nonempty population. Use the listed positive 
 
 ### evidence:1 Check modeled outcomes
 
-- **0**: One or more measured post-release outcomes fall outside profile.maxPredictionErrorPct of the prediction for what shipped.
-- **1**: Not emitted by the lens; prediction misses drop to level 0 and undersized check coverage drops to level 2.
-- **2**: Fewer than profile.minParameters outcomes were checked against what shipped.
-- **3**: Reserved by the lens: checking at least minParameters shipped outcomes within tolerance scores level 4 directly.
-- **4**: Predicted changes for the values actually shipped agree with measured outcomes within maxPredictionErrorPct.
+- **0**: Not emitted by the lens; prediction misses beyond profile.maxPredictionMisses and undersized outcome checks drop to level 2.
+- **1**: Not emitted by the lens; prediction misses and undersized outcome checks drop to level 2.
+- **2**: More than profile.maxPredictionMisses measured post-release outcomes fell outside profile.maxPredictionErrorPct of the prediction for what shipped, or fewer than profile.minOutcomesChecked outcomes were checked.
+- **3**: Reserved by the lens: checking at least profile.minOutcomesChecked shipped outcomes with misses within profile.maxPredictionMisses scores level 4 directly.
+- **4**: At least profile.minOutcomesChecked shipped outcomes were checked and prediction misses stay within profile.maxPredictionMisses (at profile.maxPredictionErrorPct tolerance).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### evidence:2 Recent observations
 
 - **0**: Not emitted by the lens; stale, undersized or unlisted off-target observations drop to level 1 or 2.
-- **1**: The smallest per-parameter observation sample is below profile.minObservations, or the oldest observation exceeds profile.maxTelemetryAgeDays.
+- **1**: The smallest observation sample driving a proposed or picked change is below profile.minObservations, or the oldest such observation exceeds profile.maxTelemetryAgeDays.
 - **2**: One or more off-target observations (>= profile.offTargetPct from target) were missing from the review requests and owner picks.
-- **3**: Reserved by the lens: fresh per-parameter samples above minObservations with all off-target rows included in review requests or owner picks score level 4 directly.
-- **4**: Every parameter's observation sample meets the count and age limits and all off-target rows appear in review requests or owner picks.
+- **3**: Reserved by the lens: fresh per-parameter samples above minObservations for every proposed or picked change with all off-target rows included in review requests or owner picks score level 4 directly.
+- **4**: Every observation driving a proposed or picked change meets the count and age limits (thin or stale rows stay held) and all off-target rows appear in review requests or owner picks.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### proposals:1 Small, reversible steps

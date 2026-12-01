@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-02
+
+### Added
+
+- Approved rubric profile `no-restorable-items` for consumables-only stores with no restorable durable entitlements (marks `transactions-and-entitlements:2` N/A and disables `entitlement-restore` while keeping paid-loss and duplicate-grant checks active on `transactions-and-entitlements:1`).
+- Negative fixture cases covering every remaining receipt failure cap across `transactionOutcomes`, `storageOutcomes`, `recoveryOutcomes`, `runningBuild`, `rollback`, `privacyReview` and `rightsReview`.
+- Consolidated `## Stop` section in `live-service-trust-getting-started` and `## Inputs` sections in `transaction-idempotency-and-entitlement-audit`, `persistence-fault-injection` and `live-ops-incident-drill-and-build-identity`.
+- `age` and `support` review topics and realistic labelled synthetic records in `fixtures/example-intake/` (`config/live-config.json`, `traces/storage-trace.json`, `traces/recovery-trace.json`, `static/privacy-policy.json`, `static/rights-inventory.json`, `static/age-rating-record.json`, `static/support-contact-record.json`).
+
+### Changed
+
+- Rubric `gbf-22-live-service-trust` updated to `1.6.0`.
+- Updated `live-service-trust-getting-started` to skip questions already answered in the first prompt, check all six embedded engine files, explain that `expected` is the SHA-256 of the starting fixture save before fault injection, and ask about `no-restorable-items`.
+- Updated `transaction-idempotency-and-entitlement-audit` and `persistence-fault-injection` to document `"artifact"` trace citations and required receipt fields for `tx`, `storage` and `recovery`.
+- Updated `live-ops-incident-drill-and-build-identity` with numbered steps for build identity, and updated `rights-privacy-and-safety-review` to state that every applicable rights/age/safety/support topic needs a case and that `does-not-apply` records stay in the local checklist only (left out of `trust-records` JSON).
+
+### Fixed
+
+- Replaced internal engine tier jargon in `README.md` with plain descriptions of level caps and noted how the kit's pillar weight rule shares points under `["no-store", "no-accounts", "no-live-service"]`.
+- Added the accounts and backend owner-call bullet (`no-accounts`, `no-live-service`) to `PROMPTS.md`, and synced `fixtures/example-trust-records.json` producer version to `2.3.0`.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added

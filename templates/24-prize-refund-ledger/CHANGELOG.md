@@ -6,6 +6,33 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-02
+
+### Added
+
+- `wallet.lookalikeConfigured` guard on `wallet-safety:1` so omitting `lookalikeHead` or `lookalikeTail` reads U instead of silently defaulting, while keeping 4+4 on `maskHead`/`maskTail` only as a defensive redaction floor.
+- Profile flag `noDeliveryWindow` for evergreen refund or unlock programs with no fixed `deadlineMs`, satisfying deadline checks on `delivery:1` and `reconciliation-and-reporting:2`.
+- `Recorded violations` section in the owner digest whenever audit violations (such as double grants or unbacked approvals) are recorded on the ledger.
+- Safety tests S63 to S70 covering confirmed unbacked approvals, disallowed confirmation evidence kinds, 40-char git SHA exclusion, `artifacts/digest.md` storing `ownerDigest`, unconfigured lookalike windows, `noDeliveryWindow`, isolated refund vs claim SLA aging, PII redaction in hold reasons, and recorded violations in the digest.
+
+### Changed
+
+- Rubric `gbf-24-prize-refund-ledger` updated to `1.6.0` and ledger engine updated to `1.4.0`.
+- Aligned `reconciliation-and-reporting:1` level 4 anchor with `profile.maxReportedOnly`.
+- Replaced the dense internal-tag paragraph in `README.md` with a plain-English table of what each supplied journal field unlocks.
+- Updated `prize-ledger-getting-started` to skip questions already answered in the first prompt and to clarify wallet-less journal behavior (`wallet-safety:1` vs `wallet-safety:2` and `account-only`).
+
+### Fixed
+
+- Fixed `approvedWithoutDecision` in `ledger/ledger.mjs` to check both `APPROVED` and `CONFIRMED` rows so an unbacked approval cannot clear the `unbacked-approval` blocker by later confirming.
+- Fixed `apply()` in `ledger/ledger.mjs` so disallowed confirmation evidence kinds in audit mode are not added to `r.evidence`, ensuring `confirmedWithoutEvidence` catches them at level 0.
+- Fixed `reconcile()` in `ledger/ledger.mjs` to age only pre-decision states against `claimSlaDays` so an overdue `REFUND_APPROVED` row fails only `delivery:2` rather than both delivery lines.
+- Scrubbed personal data shapes (emails, handles, phone numbers, 9 to 20 digit numeric ids) in `ledger/ledger.mjs` so free-text `HELD` reasons never leak personal data into digests or pack artifacts.
+- Fixed `ledger/import-claim-ledger.mjs` to exclude exact `gitSha`/`liveSha` strings from the unmasked-address scan (unless matching `addressPattern`) and to write the graded `ownerDigest` into `artifacts/digest.md`.
+- Fixed `ledger/import-claim-ledger.mjs` and `ledger/scenario.mjs` to compare resolved real paths (`fs.realpathSync`) so symlinked folders never turn CLI runs into silent no-ops.
+- Fixed `ledger/build-journal.mjs` so `y05` genuinely triggers `REDIRECT` (`subjectKey: S(55)`) and `y08` triggers only `NOT_WINNER` (`claimantKey: S(99), subjectKey: S(99)`).
+- Fixed `prize-ledger-reconcile-and-digest` (`mkdir -p drafts &&`, `node ../../scripts/check-artifact.mjs`) and `prize-ledger-domain-engine` (generate `journal.json` with `build-journal.mjs` before importing), and bumped `entitlement-ledger` producer version to `2.3.0`.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added

@@ -1,5 +1,38 @@
 {
   "synthetic": true,
-  "note": "Synthetic example trace behind traversal.json. In a real pack this is the raw trace file the numbers were read from.",
-  "group": "traversal"
+  "note": "Synthetic example trace behind traversal.json. Not a measurement of any game.",
+  "group": "traversal",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "reachability": [
+    { "seed": "known-01", "target": "forest-clearing", "reachable": true, "pathLengthM": 48, "trapsFound": 0 },
+    { "seed": "known-01", "target": "coast-harbor", "reachable": true, "pathLengthM": 132, "trapsFound": 0 },
+    { "seed": "known-01", "target": "highlands-exit", "reachable": true, "pathLengthM": 244, "trapsFound": 0 },
+    { "seed": "known-02", "target": "forest-clearing", "reachable": true, "pathLengthM": 52, "trapsFound": 0 },
+    { "seed": "known-02", "target": "coast-harbor", "reachable": true, "pathLengthM": 141, "trapsFound": 0 },
+    { "seed": "known-02", "target": "highlands-exit", "reachable": true, "pathLengthM": 260, "trapsFound": 0 },
+    { "seed": "known-03", "target": "highlands-exit", "reachable": true, "pathLengthM": 238, "trapsFound": 0 },
+    { "seed": "heldout-01", "target": "highlands-exit", "reachable": true, "pathLengthM": 251, "trapsFound": 0 }
+  ],
+  "streamSamples": [
+    { "chunk": "c-0-0", "hitchMs": 11 },
+    { "chunk": "c-0-1", "hitchMs": 14 },
+    { "chunk": "c-0-2", "hitchMs": 16 },
+    { "chunk": "c-0-3", "hitchMs": 12 },
+    { "chunk": "c-1-0", "hitchMs": 18 },
+    { "chunk": "c-1-1", "hitchMs": 15 },
+    { "chunk": "c-1-2", "hitchMs": 21 },
+    { "chunk": "c-1-3", "hitchMs": 13 },
+    { "chunk": "c-2-0", "hitchMs": 17 },
+    { "chunk": "c-2-1", "hitchMs": 19 },
+    { "chunk": "c-2-2", "hitchMs": 14 },
+    { "chunk": "c-2-3", "hitchMs": 22 },
+    { "chunk": "c-3-0", "hitchMs": 16 },
+    { "chunk": "c-3-1", "hitchMs": 15 },
+    { "chunk": "c-3-2", "hitchMs": 24 },
+    { "chunk": "c-3-3", "hitchMs": 18 },
+    { "chunk": "c-4-0", "hitchMs": 13 },
+    { "chunk": "c-4-1", "hitchMs": 20 },
+    { "chunk": "c-4-2", "hitchMs": 26 },
+    { "chunk": "c-4-3", "hitchMs": 17 }
+  ]
 }

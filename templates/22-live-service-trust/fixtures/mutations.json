@@ -931,6 +931,22 @@
    "line": "transactions-and-entitlements:1"
   },
   {
+   "id": "transactionOutcomes#wrong-scenario",
+   "expect": 1,
+   "set": {
+    "receipts.transactionOutcomes.0.scenario": "other"
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
+   "id": "transactionOutcomes#not-isolated",
+   "expect": 1,
+   "set": {
+    "receipts.transactionOutcomes.0.isolated": false
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
    "id": "restore#neg-lost",
    "expect": "U",
    "set": {
@@ -1083,6 +1099,24 @@
    "line": "durability-and-recovery:1"
   },
   {
+   "id": "storageOutcomes#wrong-scenario",
+   "expect": 1,
+   "set": {
+    "receipts.storageOutcomes.0.scenario": "corrupted",
+    "receipts.storageOutcomes.1.scenario": "storage-failure"
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
+   "id": "storageOutcomes#wrong-expected",
+   "expect": 1,
+   "set": {
+    "receipts.storageOutcomes.0.expected": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11",
+    "receipts.storageOutcomes.0.recovered": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11"
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
    "id": "recovery#neg-unrecovered",
    "expect": "U",
    "set": {
@@ -1099,10 +1133,36 @@
    "line": "durability-and-recovery:2"
   },
   {
+   "id": "recoveryOutcomes#wrong-scenario",
+   "expect": 1,
+   "set": {
+    "receipts.recoveryOutcomes.0.scenario": "concurrent-clients",
+    "receipts.recoveryOutcomes.1.scenario": "crash"
+   },
+   "line": "durability-and-recovery:2"
+  },
+  {
+   "id": "recoveryOutcomes#wrong-expected",
+   "expect": 1,
+   "set": {
+    "receipts.recoveryOutcomes.0.expected": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11",
+    "receipts.recoveryOutcomes.0.recovered": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11"
+   },
+   "line": "durability-and-recovery:2"
+  },
+  {
    "id": "runningBuild#stale",
    "expect": 1,
    "set": {
     "receipts.runningBuild.0.running": "stale-live"
+   },
+   "line": "operations:1"
+  },
+  {
+   "id": "runningBuild#wrong-source",
+   "expect": 1,
+   "set": {
+    "receipts.runningBuild.0.source": "other-git"
    },
    "line": "operations:1"
   },
@@ -1147,6 +1207,14 @@
    "line": "operations:2"
   },
   {
+   "id": "rollback#not-isolated",
+   "expect": 1,
+   "set": {
+    "receipts.rollback.0.isolated": false
+   },
+   "line": "operations:2"
+  },
+  {
    "id": "privacyReview#rejected",
    "expect": 0,
    "set": {
@@ -1155,10 +1223,26 @@
    "line": "privacy-age-rights-safety-and-support:1"
   },
   {
+   "id": "privacyReview#wrong-topic",
+   "expect": 1,
+   "set": {
+    "receipts.privacyReview.0.topic": "other"
+   },
+   "line": "privacy-age-rights-safety-and-support:1"
+  },
+  {
    "id": "rightsReview#rejected",
    "expect": 0,
    "set": {
     "receipts.rightsReview.0.accepted": false
+   },
+   "line": "privacy-age-rights-safety-and-support:2"
+  },
+  {
+   "id": "rightsReview#wrong-topic",
+   "expect": 1,
+   "set": {
+    "receipts.rightsReview.0.topic": "other"
    },
    "line": "privacy-age-rights-safety-and-support:2"
   },

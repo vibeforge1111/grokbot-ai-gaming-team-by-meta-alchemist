@@ -1,12 +1,12 @@
-// Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
+// Prize, Refund and Entitlement Ledger lens 1.4.0 for rubric gbf-24-prize-refund-ledger v1.6.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
   "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.5.0",
-    "hash": "sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4",
+    "version": "1.6.0",
+    "hash": "sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -126,23 +126,6 @@ export const LENS = {
         }
       }
     ],
-    "profiles": {
-      "account-only": {
-        "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0, their points are redistributed by the kit's not-applicable rule, and the address blockers do not apply.",
-        "weights": {
-          "authority-boundaries:1": 12.5,
-          "authority-boundaries:2": 12.5,
-          "eligibility:1": 12.5,
-          "eligibility:2": 12.5,
-          "wallet-safety:1": 0,
-          "wallet-safety:2": 0,
-          "delivery:1": 12.5,
-          "delivery:2": 12.5,
-          "reconciliation-and-reporting:1": 12.5,
-          "reconciliation-and-reporting:2": 12.5
-        }
-      }
-    },
     "lines": [
       {
         "id": "authority-boundaries:1",
@@ -204,7 +187,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Approved prizes delivered on time",
-        "level4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set.",
+        "level4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set (or noDeliveryWindow is true for an evergreen program).",
         "level0": "Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue)."
       },
       {
@@ -222,7 +205,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Ledger matches the game",
-        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and no row rests on a report alone.",
+        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and report-only confirmations stay within profile.maxReportedOnly.",
         "level0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0)."
       },
       {
@@ -231,10 +214,27 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Owner digest",
-        "level4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.",
+        "level4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window (or evergreen noDeliveryWindow setting).",
         "level0": "No owner review digest was built (ops.digestBuilt is false)."
       }
-    ]
+    ],
+    "profiles": {
+      "account-only": {
+        "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0, their points are redistributed by the kit's not-applicable rule, and the address blockers do not apply.",
+        "weights": {
+          "authority-boundaries:1": 12.5,
+          "authority-boundaries:2": 12.5,
+          "eligibility:1": 12.5,
+          "eligibility:2": 12.5,
+          "wallet-safety:1": 0,
+          "wallet-safety:2": 0,
+          "delivery:1": 12.5,
+          "delivery:2": 12.5,
+          "reconciliation-and-reporting:1": 12.5,
+          "reconciliation-and-reporting:2": 12.5
+        }
+      }
+    }
   },
   "lines": {
     "authority-boundaries:1": {
@@ -558,6 +558,12 @@ export const LENS = {
           "u"
         ],
         [
+          "wallet.lookalikeConfigured",
+          "true",
+          null,
+          "u"
+        ],
+        [
           "wallet.exchangeCaught",
           ">=",
           0,
@@ -639,6 +645,13 @@ export const LENS = {
           "expect": "U",
           "set": {
             "metrics.wallet.flaggedProposed": -1
+          }
+        },
+        {
+          "id": "wallet#no-lookalike-window",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.lookalikeConfigured": false
           }
         }
       ]

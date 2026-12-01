@@ -1,11 +1,13 @@
-# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.4.0
+# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.4.0: added pairwise layout similarity check (seed.pairSimilarities <= profile.maxLayoutSimilarity) on seed:2 to catch near-duplicate worlds, and replaced the hard-coded biomeGaps == 0 check on layout:1 with owner threshold profile.biomeGapsMax. Grades from 0.3.0 and 0.4.0 are not comparable.
+0.5.0: added layout.worldsMissingRequired == 0 on layout:1 so every inspected world must contain all required biomes (not just their union), replaced the hard-coded 20-sample floor on traversal:2 with owner profile key minStreamSamples (at least 3), and added a range guard on seed:2 requiring pairwise similarities for all unordered pairs of exported seeds. Grades from 0.4.0 and 0.5.0 are not comparable.
+
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:346ff28ef39b8d715f80a3ab4594ac258dc574d8907fa55a902d923823e2c4e6` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. A measured release blocker sets the grade to 0 and verdict to BLOCKED.
 
@@ -29,7 +31,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 |---|---|---|---|---|---|---|
 | Seed | seed:1 | Known and held-out seeds were exported on this build | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line seed:1 |
 | Seed | seed:2 | Repeated known seeds reproduce the same world and different seeds stay distinct | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line seed:2 |
-| Layout | layout:1 | Required biomes or regions appear and biome gaps stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:1 |
+| Layout | layout:1 | Required biomes or regions appear in every world and biome gaps stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:1 |
 | Layout | layout:2 | Cover or sightline gaps stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:2 |
 | Traversal | traversal:1 | Required points are reachable and unwalkable traps stay within the owner limit | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line traversal:1 |
 | Traversal | traversal:2 | Chunk streaming stays inside the owner budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line traversal:2 |
@@ -58,13 +60,13 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### layout:1 Required biomes or regions appear and biome gaps stay within the owner limit
+### layout:1 Required biomes or regions appear in every world and biome gaps stay within the owner limit
 
-- **0**: One or more biomes or regions listed in profile.requiredBiomes did not appear.
-- **1**: Not emitted by the lens; a missing required biome drops directly to level 0.
-- **2**: Every required biome appeared, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).
-- **3**: Reserved by the lens: zero missing required biomes and biomeGaps at or below biomeGapsMax score level 4 directly.
-- **4**: Every required biome appears and biomeGaps stays at or below biomeGapsMax.
+- **0**: One or more biomes or regions listed in profile.requiredBiomes did not appear in one or more inspected worlds (missing from biomesFound or worldsMissingRequired > 0).
+- **1**: Not emitted by the lens; a missing required biome in any inspected world drops directly to level 0.
+- **2**: Every required biome appeared in every inspected world, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).
+- **3**: Reserved by the lens: every required biome present in every inspected world and biomeGaps at or below biomeGapsMax score level 4 directly.
+- **4**: Every required biome appears in every inspected world and biomeGaps stays at or below biomeGapsMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### layout:2 Cover or sightline gaps stay within the owner limit
@@ -90,8 +92,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **0**: Not emitted by the lens; streaming budget misses drop to level 1.
 - **1**: The 95th percentile main-thread streaming hitch time exceeds streamBudgetMsMax.
 - **2**: Not emitted by the lens; fewer than 3 samples read U (too little evidence), and budget misses drop to level 1.
-- **3**: p95 main-thread streaming hitch time is inside streamBudgetMsMax across 3 to 19 samples (pass; 20 or more samples earn level 4).
-- **4**: p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-streaming samples.
+- **3**: p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 3 samples, but fewer than profile.minStreamSamples (pass; meeting minStreamSamples earns level 4).
+- **4**: p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least profile.minStreamSamples chunk-streaming samples.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### encounters:1 Per-region encounter density stays inside the owner range

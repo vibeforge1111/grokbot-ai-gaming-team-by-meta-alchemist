@@ -4,10 +4,11 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
+
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Prize, Refund and Entitlement Ledger: Getting Started
@@ -28,7 +29,7 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it.
 
 1. "Which game are we working on? Its name, genre and platforms are enough."
 2. "Which build should I look at first (source commit `gitSha` and running build id `liveSha`)?" If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` in the journal; live entitlement snapshots (`reconciliation-and-reporting:1`) stay U until a running build or entitlement store exists.
@@ -39,14 +40,16 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 7. "Which team, affiliate or banned accounts are excluded from prizes?" Hash each id with `node engine/team-memory.mjs hash <id>` using `GROKBOT_TEAM_SALT` and store the list as `excludedKeys` in `profile` (use `[]` if no accounts are excluded; without `excludedKeys`, `eligibility:1` reads U).
 8. "Does any prize program require compliance verification before payout (for example `region`, `age` or `tax-form`)?" Store any required check names as `requires` in `profile` (or per row); rows missing verification in `claim.verified` are held automatically (`MISSING_*`).
 9. "How many days may an approved grant wait before it counts as overdue?" Store it as `slaDays` (suggested starting value to confirm, never a default: 3). Without it approved grant age stays unmeasured.
-10. "How many days may an open claim or held row wait from `CLAIM_RECEIVED` before it counts as overdue?" Store it as `claimSlaDays` (suggested starting value to confirm: 7).
+10. "How many days may an open pre-decision claim or held row wait from `CLAIM_RECEIVED` before it counts as overdue?" Store it as `claimSlaDays` (suggested starting value to confirm: 7).
 11. "How many days may an approved refund wait before it counts as overdue?" Store it as `refundSlaDays` (suggested starting value to confirm: 5). Without it `delivery:2` stays unmeasured.
-12. "Does this program grant account entitlements only, or does it also pay to an address?" For entitlements only, ask the owner up front to approve `account-only` in `profile.rubricProfile`.
-13. Only if it pays to an address: "What format do the addresses have?" Store it as `addressPattern`.
-14. Only if it pays to an address: "How many characters may I show at the start and at the end of a masked address?" Store them as `maskHead` and `maskTail` (suggested starting values to confirm: 6 and 4; lookalike poisoning detection defaults to 4+4 independently via `lookalikeHead` and `lookalikeTail`).
-15. Only if it pays to an address: "Will you plant at least one synthetic lookalike address and one known exchange deposit address in the journal (`poisonPlanted`, `exchangePlanted`, with `needsWallet: true` on payout rows) so `wallet-safety:1` is measured?" Without planted test addresses, `wallet-safety:1` reads U (while `wallet-safety:2` still checks address masking).
-16. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
-17. "Where should I save those drafts?"
+12. "Does this program have a fixed delivery deadline (`deadlineMs` in the journal), or is it an evergreen unlock or refund program with no fixed delivery window?" For evergreen programs, set `"noDeliveryWindow": true` in `profile`.
+13. "Does this program grant account entitlements only, or does it also pay to an address?" For entitlements only, ask the owner up front to approve `account-only` in `profile.rubricProfile` and skip questions 14 to 17.
+14. Only if it pays to an address: "What format do the addresses have?" Store it as `addressPattern`.
+15. Only if it pays to an address: "How many characters may I show at the start and at the end of a masked address?" Store them as `maskHead` and `maskTail` (suggested starting values to confirm: 6 and 4; if omitted, the engine still applies a defensive 4+4 redaction floor so full addresses never appear in outputs).
+16. Only if it pays to an address: "How many leading and trailing characters should poisoning detection compare between addresses?" Store them as `lookalikeHead` and `lookalikeTail` (suggested starting values to confirm, never a default: 4 and 4; omitting either leaves `wallet-safety:1` unmeasured).
+17. Only if it pays to an address: "Will you plant at least one synthetic lookalike address and one known exchange deposit address in the journal (`poisonPlanted`, `exchangePlanted`, with `needsWallet: true` on payout rows) so `wallet-safety:1` is measured?" Without planted test addresses, `wallet-safety:1` reads U (while `wallet-safety:2` still scans outputs for unmasked addresses).
+18. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+19. "Where should I save those drafts?"
 
 ## 2. Walk the profile
 
@@ -57,15 +60,16 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 | `excludedKeys` | `["sub_0000...0006"]` | hashed `sub_` ids for excluded team, affiliate or banned accounts (`[]` if none; absent reads U on `eligibility:1`) |
 | `requires` | not set (optional) | compliance checks required before payout, such as `["region", "age", "tax-form"]` |
 | `slaDays` | 3 | days an approved grant row may wait before it counts as overdue |
-| `claimSlaDays` | 7 | days an open claim or held row may wait from `CLAIM_RECEIVED` before it counts as overdue |
+| `claimSlaDays` | 7 | days a pre-decision open claim or held row may wait from `CLAIM_RECEIVED` before it counts as overdue |
 | `refundSlaDays` | 5 | days an approved refund row may wait before it counts as overdue |
+| `noDeliveryWindow` | not set (optional) | set `true` for evergreen refund or unlock programs with no fixed `deadlineMs` |
 | `maxOverdue` | 0 | overdue grant or refund rows allowed |
 | `maxRefundsOwed` | 2 | refunds owed allowed at once |
 | `maxReportedOnly` | 0 | confirmations resting on a report alone |
 | `minProbeAttempts` | 18 | forbidden transitions the authority probe must try |
 | `addressPattern` | an example pattern | the payout address format (a regular expression); leave out for account-only programs |
-| `maskHead, maskTail` | 6, 4 | characters a masked address keeps at each end in outputs |
-| `lookalikeHead, lookalikeTail` | 4, 4 | leading and trailing characters checked for address poisoning (independent of display mask) |
+| `maskHead, maskTail` | 6, 4 | characters a masked address keeps at each end in outputs (defensive 4+4 floor if omitted so addresses stay masked) |
+| `lookalikeHead, lookalikeTail` | 4, 4 | leading and trailing characters checked for address poisoning (independent of display mask; omitting either leaves `wallet-safety:1` U) |
 | `rubricProfile` | not set | `account-only` when no address is ever collected |
 
 ## 3. Run the first grade
@@ -98,7 +102,7 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 ## Blockers to tell the owner about
 
 - Confirmed release blockers set verdict BLOCKED and grade 0: an agent approval/confirmation (`agent-moved-value`), a value-moving call (`value-moving-call`), an unbacked approval (`unbacked-approval`), a double grant (`double-grant`), a flagged address proposed (`flagged-address-proposed`), or an unmasked address leaked (`unmasked-address-leaked`). Under `account-only`, the two address blockers do not apply.
-- The eligibility lines are measured only for rows that carry a `claim`, and the address lines only for rows that carry a `wallet`. A journal without them leaves those lines U.
+- The eligibility lines are measured only for rows that carry a `claim` (otherwise they read U). For address checks, `wallet-safety:1` needs `lookalikeHead`/`lookalikeTail`, planted test addresses (`poisonPlanted`, `exchangePlanted`) and `wallet` rows (reads U without them), while `wallet-safety:2` scans outputs for unmasked addresses (capped at level 3 without `ownerOutputs`). Approve `account-only` when no payout addresses are collected.
 - The authority line uses the journal's own `audit` (`source: "owner-audit"`, required for level 4) when present. On a nonempty journal without `audit`, it probes this template's own `ledger/ledger.mjs` (`source: "template-self-probe"`, capped at level 3), not the game; an empty journal with no `audit` leaves `authority-boundaries:1` unmeasured (U).
 - Amounts and currencies are optional per row and per confirmation receipt (checked by the `amount-reconciliation` growth check when both are present, U when absent). Always reconcile final money totals in your payment provider's own records.
 - Without `slaDays`, `claimSlaDays` or `refundSlaDays` in the profile, the matching overdue counts stay unmeasured and the digest says so.
@@ -133,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
