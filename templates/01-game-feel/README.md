@@ -4,9 +4,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.
 
-Game Vibes Director is this template's name. Its folder is `01-game-feel` and other templates call it Game Feel (01), because it measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. Four of the ten lines apply to every game. Three more have an approved profile for a game without aiming, off-screen hazards or online prediction. The last three need held or buffered input, a ready-again cue, or motion effects; a game without one of those leaves that line unmeasured and its verdict stays CONDITIONAL. [Lines that may not apply](#lines-that-may-not-apply) has the full list.
+Game Vibes Director is this template's name. Its folder is `01-game-feel` and other templates call it Game Feel (01), because it measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. Four of the ten lines apply to every game, and the other six each have an owner-approved not-applicable profile (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`). [Lines that may not apply](#lines-that-may-not-apply) has the full list.
 
-Rubric: `gbf-01-game-feel` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-01-game-feel` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -26,7 +26,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the game-vibes-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`) and tell me which other lines do not apply and will stay unmeasured.
+Run the game-vibes-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
 **Example output.** From this folder (`templates/01-game-feel`, or `starter/01-game-feel` for the starter):
@@ -49,12 +49,12 @@ node tests/test-lens-contract.mjs                 # rubric match, recipe embed a
 node engine/lens.mjs your-pack.json               # grade your own evidence pack
 ```
 
-The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
+The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, lacks liveSha, gitSha or packId, or (for real non-synthetic packs) lacks a valid producer receipt and matching local artifact bytes.
 
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric. All conditions passing gives 4. A receipt is one row per approved test case (for example one latency run on one device) with the values measured for it.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric. All conditions passing gives 4. A receipt is one row per approved test case (for example one latency run on one device) with the values measured for it.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -66,16 +66,16 @@ For real packs, supply the producer receipt (your capture tool's record of the b
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `response:1` | Input-to-action latency sample | computed | `latency.devices`, `latency.runs`, `receipts.deviceLatency` | `latency.devices covers P.inputDevices`, `latency.runs >= 3`, approved receipt cases pass |
-| `response:2` | Buffered and held input behaviour | computed | `heldInput.bufferedPressHonored`, `heldInput.heldRateDeltaPct`, `heldInput.onlineMatchesOffline` | countFalse(heldInput.bufferedPressHonored) == 0; max(heldInput.heldRateDeltaPct) <= P.heldInputMaxDeltaPct; heldInput.onlineMatchesOffline is true |
-| `readable-feedback:1` | Action feedback capture | computed | `hitFeedback.visualByDevice`, `hitFeedback.audioByDevice`, `hitFeedback.cueLatencyMs` | countFalse(hitFeedback.visualByDevice) == 0 (hard: level 1 on failure); countFalse(hitFeedback.audioByDevice) == 0; max(hitFeedback.cueLatencyMs) <= P.feedbackCueMaxMs |
-| `readable-feedback:2` | Ready-again cues | computed | `readyCue.emitCounts`, `receipts.readyEmissions` | `countLt(readyCue.emitCounts,1) == 0`, `countGt(readyCue.emitCounts,1) == 0`, approved receipt cases pass |
-| `control-intent:1` | Input task completion | computed | `tasks.devices`, `tasks.deviceSwitchOk`, `receipts.inputTasks` | `tasks.devices covers P.inputDevices`, `tasks.deviceSwitchOk is true`, approved receipt cases pass |
-| `control-intent:2` | Input intent and assist parity | computed | `targeting.errorDegP95`, `targeting.assistDocumented`, `targeting.touchAssist`, `targeting.padAssist` | max(targeting.errorDegP95) <= P.targetingErrorP95Deg; targeting.assistDocumented is true; absdiff(targeting.touchAssist,targeting.padAssist) <= P.assistParityTolerance |
-| `camera-comfort:1` | Camera framing of hazards | computed | `camera.viewports`, `camera.hazardsOffscreen`, `camera.edgeHazardVisibleRatio` | camera.viewports covers P.viewports; camera.hazardsOffscreen == 0 (hard: level 1 on failure); camera.edgeHazardVisibleRatio >= P.edgeHazardVisibleMin |
-| `camera-comfort:2` | Reduced motion respected | computed | `reducedMotion.applied`, `reducedMotion.promised`, `reducedMotion.shakePxWhenReduced` | missing(reducedMotion.applied,reducedMotion.promised) == 0 (hard: level 1 on failure); reducedMotion.shakePxWhenReduced <= P.reducedMotionShakeMaxPx |
-| `parity:1` | Feedback preserves simulation timing | computed | `simTiming.offlineWithFx`, `simTiming.offlineNoFx`, `simTiming.predictedWithFx`, `simTiming.predictedNoFx`, `receipts.pairedTiming` | `simTiming.offlineWithFx == simTiming.offlineNoFx`, `simTiming.predictedWithFx == simTiming.predictedNoFx`, approved receipt cases pass |
-| `parity:2` | Style effects are owner calls | computed | `style.designContractPresent`, `style.deductionsAgainstOwnerChoices` | style.designContractPresent is true; style.deductionsAgainstOwnerChoices == 0 |
+| `response:1` | Input-to-action latency sample | computed | `latency.devices`, `latency.runs`, `receipts.deviceLatency` | `latency.devices covers P.inputDevices`, `latency.runs >= 3`, approved `deviceLatency` receipts have at least `P.minLatencySamples` and `p95 <= P.inputLatencyP95Ms` |
+| `response:2` | Buffered and held input behaviour | computed | `heldInput.bufferedPressHonored`, `heldInput.heldRateDeltaPct`, `heldInput.onlineMatchesOffline` | countFalse(heldInput.bufferedPressHonored) == 0 (level 0); heldInput.onlineMatchesOffline is true (level 1); max(heldInput.heldRateDeltaPct) <= P.heldInputMaxDeltaPct (level 2) |
+| `readable-feedback:1` | Action feedback capture | computed | `hitFeedback.visualByDevice`, `hitFeedback.audioByDevice`, `hitFeedback.cueLatencyMs` | countFalse(hitFeedback.visualByDevice) == 0 (level 0); countFalse(hitFeedback.audioByDevice) == 0 (level 1); max(hitFeedback.cueLatencyMs) <= P.feedbackCueMaxMs (level 2) |
+| `readable-feedback:2` | Ready-again cues | computed | `readyCue.emitCounts`, `receipts.readyEmissions` | `countLt(readyCue.emitCounts,1) == 0` (level 0), `countGt(readyCue.emitCounts,1) == 0` (level 2), approved receipt cases pass |
+| `control-intent:1` | Input task completion | computed | `tasks.devices`, `tasks.deviceSwitchOk`, `receipts.inputTasks` | `tasks.devices covers P.inputDevices` (level 0), `tasks.deviceSwitchOk is true` (level 1), approved receipt cases pass |
+| `control-intent:2` | Input intent and assist parity | computed | `targeting.errorDegP95`, `targeting.assistDocumented`, `targeting.assistDevices`, `targeting.assistStrengths` | max(targeting.errorDegP95) <= P.targetingErrorP95Deg (level 0); targeting.assistDevices covers P.assistedDevices (level 1); targeting.assistDocumented is true and spread of targeting.assistStrengths <= P.assistParityTolerance (level 2) |
+| `camera-comfort:1` | Camera framing of hazards | computed | `camera.viewports`, `camera.hazardsOffscreen`, `camera.edgeHazardVisibleRatio` | camera.hazardsOffscreen == 0 (level 0); camera.viewports covers P.viewports (level 1); camera.edgeHazardVisibleRatio >= P.edgeHazardVisibleMin (level 2) |
+| `camera-comfort:2` | Reduced motion respected | computed | `reducedMotion.applied`, `reducedMotion.promised`, `reducedMotion.shakePxWhenReduced` | missing(reducedMotion.applied,reducedMotion.promised) == 0 (level 0); reducedMotion.shakePxWhenReduced <= P.reducedMotionShakeMaxPx (level 2) |
+| `parity:1` | Presentation feedback preserves simulation timing | computed | `simTiming.offlineWithFx`, `simTiming.offlineNoFx`, `simTiming.predictedWithFx`, `simTiming.predictedNoFx`, `receipts.pairedTiming` | `simTiming.offlineWithFx == simTiming.offlineNoFx` (level 0), `simTiming.predictedWithFx == simTiming.predictedNoFx` (level 0), approved receipt cases pass (contracted simulation-time effects such as gameplay hitstop stay on in both runs of a pair) |
+| `parity:2` | Contracted style effects verified in captures | computed | `style.designContractPresent`, `style.contractEffects`, `style.observedEffects`, `style.outOfContractEffects` | style.designContractPresent is true (level 0); style.observedEffects covers style.contractEffects (level 1); style.outOfContractEffects == 0 (level 2) |
 
 ## Adapt to your game
 
@@ -100,30 +100,25 @@ Some field names come from action games. They still work for other genres:
 
 ### Lines that may not apply
 
-Three lines have an approved profile in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-aiming", "offline-only"]` in `pack.profile`:
+Six lines have an approved profile in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-aiming", "offline-only"]` in `pack.profile`:
 
 | Profile | Use when the game has | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
 |---|---|---|---|---|
 | `no-aiming` | No aimed, selected or steered input | `control-intent:2` | `control-intent:1` | `targeting` |
 | `no-hazards` | Nothing that can hurt the player or make them fail from off screen | `camera-comfort:1` | `camera-comfort:2` | `camera` |
 | `offline-only` | No online or predicted simulation path | `parity:1` | `parity:2` | `simTiming` (report the offline pair as a note) |
+| `no-held-input` | No buffered or held input actions | `response:2` | `response:1` | `heldInput` |
+| `no-ready-cue` | Nothing that enters a cooldown or becomes ready again | `readable-feedback:2` | `readable-feedback:1` | `readyCue` |
+| `no-motion-fx` | No screen shake, flash or camera zoom effects | `camera-comfort:2` | `camera-comfort:1` | `reducedMotion` |
 
-An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. An offline rhythm game with no aimed input, for example, selects `["no-aiming", "offline-only"]`. Name the profiles next to the grade.
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. If both lines of a pillar are marked N/A (for example `["no-hazards", "no-motion-fx"]`), that pillar's 20 points are shared proportionally over the remaining lines. Name the profiles next to the grade.
 
-These lines have no profile. When your game lacks the feature, leave the group out; the line grades U (0 points, lower coverage) and the verdict stays CONDITIONAL. Say in the report that it does not apply, and never fill a line with made-up values:
-
-| Line | Applies when your game has | If it does not, leave out |
-|---|---|---|
-| `response:2` | Buffered or held input | `heldInput` |
-| `readable-feedback:2` | Something that becomes ready again | `readyCue` |
-| `camera-comfort:2` | Motion effects (shake, flash, zoom) and a reduced-motion setting | `reducedMotion` |
-
-`control-intent:2` also has a limit when the game does aim. It compares the strength of aim help on touch with the strength on gamepad (`targeting.touchAssist` and `targeting.padAssist`). A game that aims but supports only one of those two controls cannot fill both values, so the line reads U. Say so in the report.
+If a game has motion effects but no reduced-motion setting, do not select `no-motion-fx`: leave `reducedMotion` out so `camera-comfort:2` stays U and flag the missing setting for the owner.
 
 ### Set up the pack
 
-- Put `inputDevices`, `viewports` and the latency, aim and cue budgets in the pack profile (`pack.profile`).
-- Point your capture tool at the pack: per-device latency samples, held or buffered input results, ready-cue emit counts, and same-seed game state hashes with effects on and off.
+- Put `inputDevices`, `assistedDevices`, `viewports`, `minLatencySamples` (20 or more recommended so p95 is meaningful) and the latency, aim and cue budgets in `pack.profile`.
+- Point your capture tool at the pack: per-device latency samples, held or buffered input results, ready-cue emit counts, same-seed game state hashes with presentation effects on and off (keeping contracted simulation-time effects such as gameplay hitstop on in both runs), and captures verifying each style effect listed in the owner's written design contract (`style.contractEffects` vs `style.observedEffects`).
 - List the reduced-motion promises your settings screen makes in `reducedMotion.promised`.
 - Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.

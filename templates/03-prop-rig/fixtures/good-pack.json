@@ -11,11 +11,22 @@
   "maxPenetrationCm": 0.5,
   "maxFootGapCm": 1.5,
   "minColliderIoU": 0.85,
+  "minColliderIoUByType": {
+   "box": 0.72,
+   "capsule": 0.65,
+   "convex-hull": 0.85,
+   "mesh": 0.92
+  },
   "floorProbeBudgetMs": 0.25,
   "frameP95BudgetMs": 11.1,
   "maxDrawCalls": 250,
   "maxLodSwapsPerSecond": 2,
   "maxPaletteDeltaE": 6,
+  "currentArtRefVersion": "art-ref-v3",
+  "maxJoints": 64,
+  "maxSkinInfluences": 4,
+  "maxTriangles": 8000,
+  "maxTextureBytes": 4194304,
   "viewports": [
    "desktop",
    "phone"
@@ -38,24 +49,32 @@
      "id": "front",
      "asset": "sample-lantern",
      "view": "front",
+     "colliderType": "convex-hull",
+     "minIoU": 0.85,
      "tool": "sample-export-v1"
     },
     {
      "id": "side",
      "asset": "sample-lantern",
      "view": "side",
+     "colliderType": "convex-hull",
+     "minIoU": 0.85,
      "tool": "sample-export-v1"
     },
     {
      "id": "rear",
      "asset": "sample-lantern",
      "view": "rear",
+     "colliderType": "convex-hull",
+     "minIoU": 0.85,
      "tool": "sample-export-v1"
     },
     {
      "id": "top",
      "asset": "sample-lantern",
      "view": "top",
+     "colliderType": "convex-hull",
+     "minIoU": 0.85,
      "tool": "sample-export-v1"
     }
    ],
@@ -207,6 +226,18 @@
    "id": "art-animation",
    "kind": "capture",
    "path": "captures/animation.json",
+   "sha256": null
+  },
+  {
+   "id": "art-rig",
+   "kind": "static",
+   "path": "static/rig.json",
+   "sha256": null
+  },
+  {
+   "id": "art-assetBudget",
+   "kind": "static",
+   "path": "static/assetBudget.json",
    "sha256": null
   },
   {
@@ -443,6 +474,27 @@
    "artifact": "art-animation",
    "clipsWithFootSlide": 0,
    "clipsChecked": 18
+  },
+  "rig": {
+   "artifact": "art-rig",
+   "jointCount": 42,
+   "maxInfluences": 4,
+   "rootOrientationOk": true,
+   "unmappedBones": 0,
+   "measuredCases": 4
+  },
+  "assetBudget": {
+   "artifact": "art-assetBudget",
+   "triangles": [
+    1200,
+    3400,
+    5200
+   ],
+   "textureBytes": [
+    524288,
+    1048576,
+    2097152
+   ]
   }
  },
  "receipts": {
@@ -453,6 +505,7 @@
     "artifact": "sample-colliderViews-front",
     "asset": "sample-lantern",
     "view": "front",
+    "colliderType": "convex-hull",
     "tool": "sample-export-v1",
     "intersection": 90,
     "union": 100
@@ -463,6 +516,7 @@
     "artifact": "sample-colliderViews-side",
     "asset": "sample-lantern",
     "view": "side",
+    "colliderType": "convex-hull",
     "tool": "sample-export-v1",
     "intersection": 90,
     "union": 100
@@ -473,6 +527,7 @@
     "artifact": "sample-colliderViews-rear",
     "asset": "sample-lantern",
     "view": "rear",
+    "colliderType": "convex-hull",
     "tool": "sample-export-v1",
     "intersection": 90,
     "union": 100
@@ -483,6 +538,7 @@
     "artifact": "sample-colliderViews-top",
     "asset": "sample-lantern",
     "view": "top",
+    "colliderType": "convex-hull",
     "tool": "sample-export-v1",
     "intersection": 90,
     "union": 100

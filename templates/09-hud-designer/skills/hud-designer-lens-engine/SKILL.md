@@ -707,10 +707,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// HUD and Game UI Designer lens 1.1.0 for rubric gbf-09-hud-ui-designer v1.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// HUD and Game UI Designer lens 1.2.0 for rubric gbf-09-hud-ui-designer v1.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-09-hud-ui-designer","version":"1.2.0","hash":"sha256:be3ed5b4badfd5254011e55efeab926074c12e8af7803501fae1944466f90f8d","sampleFields":{"priority":["statesCaptured"],"contrast":["pairs"],"cvd":["paletteA"],"focus":["hudActions"],"touch":["targetPx"],"uiCost":["uiMs"],"retryInput":["runs"]},"releaseBlockers":[],"lines":[{"id":"information-priority:1","weight":10,"passAt":3,"evidence":"capture","name":"Captures of required game states","level4":"Essential information is visible in each state and viewport listed in the game profile","level0":"Essential information is hidden in a capture"},{"id":"information-priority:2","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"A complete string inventory exists for localization readiness for the supported locales","level0":"No string inventory"},{"receipts":[{"name":"elementContrast","description":"Sample composited foreground and background for each element and required state. Approve the minimum separately for text, graphics and focus indicators.","fields":{"element":"text","state":"text","foreground":"color","background":"color"},"tests":[["element","==","case.element",1],["state","==","case.state",1],["ratio",">=","case.minimum",2]],"derive":{"ratio":["contrast","foreground","background"]},"axes":{"element":"profile.contrastElements","state":"profile.states"}}],"id":"readable-combat-states:1","weight":10,"passAt":3,"evidence":"capture","name":"Contrast from pack screenshots","level4":"Contrast is sampled from pack screenshots over real scenes; a synthetic matrix earns nothing. All approved `elementContrast` cases pass on the reviewed build.","level0":"Contrast taken from declared theme colours (CSS, style sheets, engine theme files) or a mock scene"},{"id":"readable-combat-states:2","weight":10,"passAt":3,"evidence":"capture","name":"Colour distinction across the two tested palettes","level4":"Required information survives colour removal in both tested palettes","level0":"Essential state relies on colour alone"},{"receipts":[{"name":"actionBounds","description":"Record the control, input and viewport for every approved action. Capture keyboard return after a dialog and the final on-screen bounds.","fields":{"control":"text","input":"text","viewport":"text","left":"count","top":"count","right":"positive","bottom":"positive","viewportWidth":"positive","viewportHeight":"positive","reached":"bool","focusReturned":"bool"},"tests":[["control","==","case.control",1],["input","==","case.input",1],["viewport","==","case.viewport",1],["right",">","row.left",1],["bottom",">","row.top",1],["right","<=","row.viewportWidth",1],["bottom","<=","row.viewportHeight",1],["reached","==",true,1],["focusReturned","==",true,1]],"axes":{"control":"profile.hudControls","input":"profile.hudInputs","viewport":"profile.viewports"}}],"id":"operability:1","weight":10,"passAt":3,"evidence":"capture","name":"Focus and navigation with keyboard or gamepad","level4":"Focus stays visible and returns after dialogs; every supported navigation input (keyboard or gamepad) reaches every HUD action. All approved `actionBounds` cases pass on the reviewed build.","level0":"Focus is lost or an action is unreachable with a supported navigation input"},{"id":"operability:2","weight":10,"passAt":3,"evidence":"capture","name":"Touch targets","level4":"Touch targets meet the agreed size on every touch device in the profile","level0":"A touch target is too small to hit reliably"},{"id":"responsive-behaviour:1","weight":10,"passAt":3,"evidence":"capture","name":"Minimum rendered text size","level4":"Both layout samples meet the minimum rendered text size in the profile","level0":"Sampled text falls below the profile minimum"},{"id":"responsive-behaviour:2","weight":10,"passAt":3,"evidence":"capture","name":"Supported orientations and aspect ratios","level4":"No clipped or obscured essential action in any orientation or aspect ratio the profile lists","level0":"A clipped action in a supported orientation or aspect ratio"},{"id":"measured-ui-cost:1","weight":10,"passAt":3,"evidence":"trace","name":"UI frame cost","level4":"Measured UI frame time stays within the profile allocation","level0":"UI cost exceeds allocation"},{"id":"measured-ui-cost:2","weight":10,"passAt":3,"evidence":"capture","name":"Text expansion","level4":"Layouts survive pseudo-localized text expansion","level0":"Expansion truncates essential text"}],"profiles":{"no-touch":{"reason":"No supported device uses touch. Select only after the owner approves it, before scoring.","weights":{"operability:1":20,"operability:2":0}},"touch-only":{"reason":"Every supported device is touch only, with no keyboard or gamepad navigation. Select only after the owner approves it, before scoring.","weights":{"operability:1":0,"operability:2":20}},"fixed-orientation":{"reason":"The game runs in one orientation and aspect ratio only. Select only after the owner approves it, before scoring.","weights":{"responsive-behaviour:1":20,"responsive-behaviour:2":0}},"single-language":{"reason":"The release ships one language, so text expansion is not tested. Select only after the owner approves it, before scoring.","weights":{"measured-ui-cost:1":20,"measured-ui-cost:2":0}}}},"lines":{"information-priority:1":{"kind":"computed","why":"essential information visible across the configured states and viewports","conds":[["priority.statesCaptured","covers","P.states"],["priority.viewports","covers","P.viewports"],["priority.essentialMissing","==",0,"h"]],"neg":[{"metrics.priority.essentialMissing":2}]},"information-priority:2":{"kind":"computed","why":"complete string inventory, no hard-coded strings","conds":[["strings.inventoryComplete","true",null],["strings.hardcodedStrings","==",0]],"neg":[{"metrics.strings.hardcodedStrings":7}],"areas":["string-inventory"]},"readable-combat-states:1":{"kind":"computed","why":"WCAG contrast over real scenes; synthetic matrix earns nothing","conds":[["contrast.source","==","\"pack-screenshots\"","h"],["contrastMin(contrast.pairs)",">=","P.minContrast"]],"miss":"contrast.pairs","neg":[{"metrics.contrast.pairs":[["#9a9a9a","#7a7a7a"]]},{"metrics.contrast.source":"synthetic-matrix"}],"areas":["hud-accessibility"],"cases":[{"id":"elementContrast#low-contrast","expect":2,"set":{"receipts.elementContrast.0.foreground":"#222222"}}]},"readable-combat-states:2":{"kind":"computed","why":"Machado CVD minimum deltaE across both tested palettes","conds":[["cvdMinDeltaE(cvd.paletteA)",">=","P.minCvdDeltaE"],["cvdMinDeltaE(cvd.paletteB)",">=","P.minCvdDeltaE"],["cvd.infoSurvivesGreyscale","true",null]],"neg":[{"metrics.cvd.paletteB":["#cc6666","#669966","#3949ab"]}]},"operability:1":{"kind":"computed","why":"focus visible and returning; pad reaches every HUD action","conds":[["focus.focusVisible","true",null,"h"],["focus.focusReturnsAfterDialog","true",null],["focus.navReachableActions","==","focus.hudActions"]],"neg":[{"metrics.focus.navReachableActions":15}],"areas":["hud-accessibility"],"cases":[{"id":"actionBounds#keyboard-dialog","expect":1,"set":{"receipts.actionBounds.0.focusReturned":false}},{"id":"actionBounds#outside-viewport","expect":1,"set":{"receipts.actionBounds.0.right":900}}]},"operability:2":{"kind":"computed","why":"every phone touch target at the agreed size","conds":[["min(touch.targetPx)",">=","P.minTouchTargetPx"]],"neg":[{"metrics.touch.targetPx":[48,30,44]}]},"responsive-behaviour:1":{"kind":"computed","why":"no text below the floor at 1280 and on phone","conds":[["text.minPxLargeViewport",">=","P.minTextPx"],["text.minPxSmallViewport",">=","P.minTextPx"]],"neg":[{"metrics.text.minPxSmallViewport":10}]},"responsive-behaviour:2":{"kind":"computed","why":"no clipped or obscured essential action in either orientation","conds":[["orientation.clippedEssential","==",0],["orientation.obscuredEssential","==",0]],"neg":[{"metrics.orientation.clippedEssential":1}]},"measured-ui-cost:1":{"kind":"computed","why":"UI p95 stays within the configured time allocation","conds":[["p95(uiCost.uiMs)","<=","P.uiBudgetMs"]],"neg":[{"metrics.uiCost.uiMs":[1.5,2.2,2.8,3.1,3.3]}]},"measured-ui-cost:2":{"kind":"computed","why":"layouts survive pseudo-localized expansion","conds":[["expansion.factorTested",">=","P.pseudoLocExpansion"],["expansion.overflowingLayouts","==",0]],"neg":[{"metrics.expansion.overflowingLayouts":3}]}},"checks":{"hud-chrome-coverage":{"areas":["hud-clarity"],"why":"HUD coverage stays within the approved viewport budget","conds":[["hudChrome.screenCoverPctMaxDuringPlay","<=","P.maxHudCoverPct"]],"neg":[{"metrics.hudChrome.screenCoverPctMaxDuringPlay":31}]},"optional-retry":{"kind":"computed","areas":["navigation"],"why":"For projects with a retry action, compare a no-input capture and one explicit retry gesture.","conds":[["retryInput.withoutGesture","==",0,"h"],["retryInput.afterGesture","==",1,"h"]],"neg":[{"metrics.retryInput.withoutGesture":1},{"metrics.retryInput.afterGesture":2}]}}};
+export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-09-hud-ui-designer","version":"1.3.0","hash":"sha256:f006b5dbee863ef43cf7970e5e228815f2480bf6c84f5f8bc092e1d02cb3afc3","sampleFields":{"priority":["statesCaptured"],"contrast":["pairs"],"cvd":["paletteA"],"focus":["hudActions"],"touch":["targetPx"],"uiCost":["uiMs"],"retryInput":["runs"]},"releaseBlockers":[],"lines":[{"id":"information-priority:1","weight":10,"passAt":3,"evidence":"capture","name":"Captures of required game states","level4":"Essential information is visible in every state and viewport listed in the game profile.","level0":"Essential information is hidden in a capture (priority.essentialMissing > 0)."},{"id":"information-priority:2","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Every player-facing string is in the string inventory with zero hard-coded UI strings, keeping copy reviewable and ready for translation.","level0":"No complete string inventory exists (strings.inventoryComplete is false)."},{"receipts":[{"name":"elementContrast","description":"Sample composited foreground and background for each element and required state. Approve the minimum separately for text, graphics and focus indicators.","fields":{"element":"text","state":"text","foreground":"color","background":"color"},"tests":[["element","==","case.element",1],["state","==","case.state",1],["ratio",">=","case.minimum",2]],"derive":{"ratio":["contrast","foreground","background"]},"axes":{"element":"profile.contrastElements","state":"profile.states"}}],"id":"readable-combat-states:1","weight":10,"passAt":3,"evidence":"capture","name":"Contrast from pack screenshots","level4":"Contrast is sampled from pack screenshots over real scenes and every pair and approved elementContrast case meets its profile minimum.","level0":"Contrast was taken from declared theme colours or a mock scene instead of real pack screenshots (contrast.source)."},{"id":"readable-combat-states:2","weight":10,"passAt":3,"evidence":"capture","name":"Colour distinction across the two tested palettes","level4":"Required information survives greyscale and both tested palettes meet profile.minCvdDeltaE across simulated protan, deutan and tritan views.","level0":"Essential game state relies on colour alone and fails in greyscale (cvd.infoSurvivesGreyscale is false)."},{"receipts":[{"name":"actionBounds","description":"Record the control, navigation input (keyboard or gamepad) and navigation viewport for every approved combination in profile.navInputs and profile.navViewports. Touch targets are measured under operability:2. Capture focus return after a dialog and the final on-screen bounds.","fields":{"control":"text","input":"text","viewport":"text","left":"count","top":"count","right":"positive","bottom":"positive","viewportWidth":"positive","viewportHeight":"positive","reached":"bool","focusReturned":"bool"},"tests":[["control","==","case.control",1],["input","==","case.input",1],["viewport","==","case.viewport",1],["right",">","row.left",1],["bottom",">","row.top",1],["right","<=","row.viewportWidth",1],["bottom","<=","row.viewportHeight",1],["reached","==",true,1],["focusReturned","==",true,1]],"axes":{"control":"profile.hudControls","input":"profile.navInputs","viewport":"profile.navViewports"}}],"id":"operability:1","weight":10,"passAt":3,"evidence":"capture","name":"Focus and navigation with keyboard or gamepad","level4":"Focus stays visible and returns after dialogs; every navigation input in profile.navInputs reaches every HUD action on every viewport in profile.navViewports, and all approved actionBounds cases pass.","level0":"Focus indicator is invisible during navigation (focus.focusVisible is false)."},{"id":"operability:2","weight":10,"passAt":3,"evidence":"capture","name":"Touch targets","level4":"Every measured touch target meets profile.minTouchTargetPx in the profile's declared size unit on every supported touch device.","level0":"Touch targets are untappable or far below the profile minimum (this single-threshold check emits level 2 for any target below profile.minTouchTargetPx)."},{"id":"responsive-behaviour:1","weight":10,"passAt":3,"evidence":"capture","name":"Minimum rendered text size","level4":"Rendered text on both large and small layouts meets profile.minTextPx in the profile's declared size unit.","level0":"Rendered text is unreadable across layouts (this line emits level 1 when large-layout text fails and level 2 when only small-layout text fails)."},{"id":"responsive-behaviour:2","weight":10,"passAt":3,"evidence":"capture","name":"Supported orientations and aspect ratios","level4":"No essential HUD element or action is clipped or obscured in any orientation or aspect ratio the profile lists.","level0":"An essential HUD element or action is clipped in a supported orientation or aspect ratio (orientation.clippedEssential > 0)."},{"id":"measured-ui-cost:1","weight":10,"passAt":3,"evidence":"trace","name":"UI frame cost","level4":"Measured UI p95 frame time stays within profile.uiBudgetMs on the weakest supported device.","level0":"UI frame time severely exceeds the device allocation (this single-threshold check emits level 2 whenever p95 exceeds profile.uiBudgetMs)."},{"id":"measured-ui-cost:2","weight":10,"passAt":3,"evidence":"capture","name":"Text expansion","level4":"Layouts are tested at or above profile.pseudoLocExpansion with zero overflowing or truncated essential text.","level0":"Pseudo-localized text expansion overflows or truncates essential text (expansion.overflowingLayouts > 0)."}],"profiles":{"no-touch":{"reason":"No supported device uses touch. Select only after the owner approves it, before scoring.","weights":{"operability:1":20,"operability:2":0}},"touch-only":{"reason":"Every supported device is touch only, with no keyboard or gamepad navigation. Select only after the owner approves it, before scoring.","weights":{"operability:1":0,"operability:2":20}},"fixed-orientation":{"reason":"The game runs in one orientation and aspect ratio only. Select only after the owner approves it, before scoring.","weights":{"responsive-behaviour:1":20,"responsive-behaviour:2":0}},"single-language":{"reason":"The release ships one language, so text expansion is not tested. Select only after the owner approves it, before scoring.","weights":{"measured-ui-cost:1":20,"measured-ui-cost:2":0}},"no-text":{"reason":"The game has no player-facing text, so there is no string inventory to check. Select only after the owner approves it, before scoring.","weights":{"information-priority:1":20,"information-priority:2":0}}}},"lines":{"information-priority:1":{"kind":"computed","why":"essential information visible across the configured states and viewports","conds":[["priority.statesCaptured","covers","P.states","h"],["priority.viewports","covers","P.viewports","d"],["priority.essentialMissing","==",0,"zero"]],"neg":[{"metrics.priority.essentialMissing":2},{"metrics.priority.statesCaptured":["busiest-moment","inventory"]},{"metrics.priority.viewports":["desktop-1280"]}]},"information-priority:2":{"kind":"computed","why":"complete string inventory with no hard-coded player-facing strings","conds":[["strings.inventoryComplete","true",null,"zero"],["strings.hardcodedStrings","==",0,"d"]],"neg":[{"metrics.strings.inventoryComplete":false},{"metrics.strings.hardcodedStrings":7}],"areas":["string-inventory"]},"readable-combat-states:1":{"kind":"computed","why":"WCAG contrast over real scenes; synthetic matrix earns nothing","conds":[["contrast.source","==","\"pack-screenshots\"","zero"],["contrastMin(contrast.pairs)",">=","P.minContrast","d"]],"miss":"contrast.pairs","neg":[{"metrics.contrast.pairs":[["#9a9a9a","#7a7a7a"]]},{"metrics.contrast.source":"synthetic-matrix"}],"areas":["hud-accessibility"],"cases":[{"id":"elementContrast#low-contrast","expect":2,"set":{"receipts.elementContrast.0.foreground":"#222222"}}]},"readable-combat-states:2":{"kind":"computed","why":"Machado protan, deutan and tritan CVD minimum deltaE across both tested palettes, plus greyscale legibility","conds":[["cvdMinDeltaE(cvd.paletteA)",">=","P.minCvdDeltaE","h"],["cvdMinDeltaE(cvd.paletteB)",">=","P.minCvdDeltaE","d"],["cvd.infoSurvivesGreyscale","true",null,"zero"]],"neg":[{"metrics.cvd.paletteA":["#cc6666","#669966","#1565c0"]},{"metrics.cvd.paletteB":["#cc6666","#669966","#3949ab"]},{"metrics.cvd.infoSurvivesGreyscale":false}]},"operability:1":{"kind":"computed","why":"focus stays visible and returns after dialogs; every supported navigation input reaches every HUD action","conds":[["focus.focusVisible","true",null,"zero"],["focus.focusReturnsAfterDialog","true",null,"d"],["focus.navReachableActions","==","focus.hudActions","h"]],"neg":[{"metrics.focus.focusVisible":false},{"metrics.focus.focusReturnsAfterDialog":false},{"metrics.focus.navReachableActions":1}],"areas":["hud-accessibility"],"cases":[{"id":"actionBounds#keyboard-dialog","expect":1,"set":{"receipts.actionBounds.0.focusReturned":false}},{"id":"actionBounds#outside-viewport","expect":1,"set":{"receipts.actionBounds.0.right":1400}}]},"operability:2":{"kind":"computed","why":"every touch target meets the agreed size in the profile","conds":[["min(touch.targetPx)",">=","P.minTouchTargetPx","d"]],"neg":[{"metrics.touch.targetPx":[48,30,44]}]},"responsive-behaviour:1":{"kind":"computed","why":"no rendered text falls below the profile floor on large or small layouts","conds":[["text.minPxLargeViewport",">=","P.minTextPx","h"],["text.minPxSmallViewport",">=","P.minTextPx","d"]],"neg":[{"metrics.text.minPxLargeViewport":10},{"metrics.text.minPxSmallViewport":10}]},"responsive-behaviour:2":{"kind":"computed","why":"no clipped or obscured essential action in any supported orientation or aspect ratio","conds":[["orientation.clippedEssential","==",0,"zero"],["orientation.obscuredEssential","==",0,"d"]],"neg":[{"metrics.orientation.clippedEssential":1},{"metrics.orientation.obscuredEssential":1}]},"measured-ui-cost:1":{"kind":"computed","why":"UI p95 frame time stays within the profile allocation","conds":[["p95(uiCost.uiMs)","<=","P.uiBudgetMs","d"]],"neg":[{"metrics.uiCost.uiMs":[1.5,2.2,2.8,3.1,3.3]}]},"measured-ui-cost:2":{"kind":"computed","why":"layouts survive pseudo-localized text expansion","conds":[["expansion.factorTested",">=","P.pseudoLocExpansion","d"],["expansion.overflowingLayouts","==",0,"zero"]],"neg":[{"metrics.expansion.factorTested":1.1},{"metrics.expansion.overflowingLayouts":3}]}},"checks":{"hud-chrome-coverage":{"areas":["hud-clarity"],"why":"HUD coverage stays within the approved viewport budget","conds":[["hudChrome.screenCoverPctMaxDuringPlay","<=","P.maxHudCoverPct","d"]],"neg":[{"metrics.hudChrome.screenCoverPctMaxDuringPlay":31}]},"hud-hierarchy":{"areas":["hud-clarity"],"why":"timed glance test confirms players spot the primary HUD items first","conds":[["hierarchy.glancePassRate",">=","P.minGlancePassRate","d"]],"neg":[{"metrics.hierarchy.glancePassRate":0.55}]},"optional-retry":{"kind":"computed","areas":["navigation"],"why":"For projects with a retry action, compare a no-input capture and one explicit retry gesture.","conds":[["retryInput.withoutGesture","==",0,"h"],["retryInput.afterGesture","==",1,"h"]],"neg":[{"metrics.retryInput.withoutGesture":1},{"metrics.retryInput.afterGesture":2}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1242,7 +1242,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
  "gitSha": "example-git-sha",
  "liveSha": "example-live-sha",
  "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "note": "Synthetic worked example for engine tests and onboarding. Models a cross-platform game with keyboard and gamepad on desktop (1280x720) and touch on phone. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "viewports": [
    "desktop-1280",
@@ -1255,13 +1255,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "inventory",
    "results"
   ],
+  "sizeUnit": "dp",
+  "referenceHeightPx": 720,
   "minContrast": 4.5,
   "minCvdDeltaE": 12,
   "minTouchTargetPx": 44,
-  "minTextPx": 12,
+  "minTextPx": 14,
   "uiBudgetMs": 2,
   "pseudoLocExpansion": 1.4,
   "maxHudCoverPct": 20,
+  "minGlancePassRate": 0.85,
   "cases": {
    "elementContrast": [
     {
@@ -1345,52 +1348,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "viewport": "desktop-1280"
     },
     {
-     "id": "keyboard-select-phone-portrait",
-     "control": "select",
-     "input": "keyboard",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "keyboard-select-phone-landscape",
-     "control": "select",
-     "input": "keyboard",
-     "viewport": "phone-landscape"
-    },
-    {
      "id": "pad-select-desktop-1280",
      "control": "select",
      "input": "pad",
      "viewport": "desktop-1280"
-    },
-    {
-     "id": "pad-select-phone-portrait",
-     "control": "select",
-     "input": "pad",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "pad-select-phone-landscape",
-     "control": "select",
-     "input": "pad",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "touch-select-desktop-1280",
-     "control": "select",
-     "input": "touch",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "touch-select-phone-portrait",
-     "control": "select",
-     "input": "touch",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "touch-select-phone-landscape",
-     "control": "select",
-     "input": "touch",
-     "viewport": "phone-landscape"
     },
     {
      "id": "keyboard-dismiss-desktop-1280",
@@ -1399,52 +1360,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "viewport": "desktop-1280"
     },
     {
-     "id": "keyboard-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "keyboard",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "keyboard-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "keyboard",
-     "viewport": "phone-landscape"
-    },
-    {
      "id": "pad-dismiss-desktop-1280",
      "control": "dismiss",
      "input": "pad",
      "viewport": "desktop-1280"
-    },
-    {
-     "id": "pad-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "pad",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "pad-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "pad",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "touch-dismiss-desktop-1280",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "touch-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "touch-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "phone-landscape"
     }
    ]
   },
@@ -1457,10 +1376,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "select",
    "dismiss"
   ],
-  "hudInputs": [
+  "navInputs": [
    "keyboard",
-   "pad",
-   "touch"
+   "pad"
+  ],
+  "navViewports": [
+   "desktop-1280"
   ]
  },
  "artifacts": [
@@ -1528,6 +1449,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "id": "art-hudChrome",
    "kind": "capture",
    "path": "captures/hudChrome.json",
+   "sha256": null
+  },
+  {
+   "id": "art-hierarchy",
+   "kind": "capture",
+   "path": "captures/hierarchy.json",
    "sha256": null
   },
   {
@@ -1609,51 +1536,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-keyboard-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-select-phone-landscape.json",
-   "sha256": null
-  },
-  {
    "id": "sample-actionBounds-pad-select-desktop-1280",
    "kind": "capture",
    "path": "receipts/actionBounds/pad-select-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-select-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-phone-landscape.json",
    "sha256": null
   },
   {
@@ -1663,51 +1548,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-keyboard-dismiss-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-dismiss-phone-landscape.json",
-   "sha256": null
-  },
-  {
    "id": "sample-actionBounds-pad-dismiss-desktop-1280",
    "kind": "capture",
    "path": "receipts/actionBounds/pad-dismiss-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-dismiss-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-dismiss-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-dismiss-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-dismiss-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-phone-landscape.json",
    "sha256": null
   }
  ],
@@ -1792,8 +1635,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   },
   "text": {
    "artifact": "art-text",
-   "minPxLargeViewport": 12,
-   "minPxSmallViewport": 12.5,
+   "minPxLargeViewport": 14,
+   "minPxSmallViewport": 14.5,
    "measuredCases": 1
   },
   "orientation": {
@@ -1822,6 +1665,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "artifact": "art-hudChrome",
    "screenCoverPctMaxDuringPlay": 14,
    "measuredCases": 1
+  },
+  "hierarchy": {
+   "artifact": "art-hierarchy",
+   "glancePassRate": 0.92,
+   "measuredCases": 12
   },
   "retryInput": {
    "artifact": "art-focus",
@@ -1943,198 +1791,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   ],
   "actionBounds": [
    {
-    "id": "keyboard-select-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-select-phone-portrait",
-    "control": "select",
-    "input": "keyboard",
-    "viewport": "phone-portrait",
-    "left": 123,
-    "top": 740,
-    "right": 267,
-    "bottom": 796,
-    "viewportWidth": 390,
-    "viewportHeight": 844,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-select-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-select-phone-portrait",
-    "control": "select",
-    "input": "pad",
-    "viewport": "phone-portrait",
-    "left": 123,
-    "top": 740,
-    "right": 267,
-    "bottom": 796,
-    "viewportWidth": 390,
-    "viewportHeight": 844,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-select-phone-portrait",
-    "control": "select",
-    "input": "touch",
-    "viewport": "phone-portrait",
-    "left": 123,
-    "top": 740,
-    "right": 267,
-    "bottom": 796,
-    "viewportWidth": 390,
-    "viewportHeight": 844,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-dismiss-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "keyboard",
-    "viewport": "phone-portrait",
-    "left": 326,
-    "top": 24,
-    "right": 374,
-    "bottom": 72,
-    "viewportWidth": 390,
-    "viewportHeight": 844,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-dismiss-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "pad",
-    "viewport": "phone-portrait",
-    "left": 326,
-    "top": 24,
-    "right": 374,
-    "bottom": 72,
-    "viewportWidth": 390,
-    "viewportHeight": 844,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "phone-portrait",
-    "left": 326,
-    "top": 24,
-    "right": 374,
-    "bottom": 72,
-    "viewportWidth": 390,
-    "viewportHeight": 844,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-select-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-select-phone-landscape",
-    "control": "select",
-    "input": "keyboard",
-    "viewport": "phone-landscape",
-    "left": 350,
-    "top": 318,
-    "right": 494,
-    "bottom": 366,
-    "viewportWidth": 844,
-    "viewportHeight": 390,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-select-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-select-phone-landscape",
-    "control": "select",
-    "input": "pad",
-    "viewport": "phone-landscape",
-    "left": 350,
-    "top": 318,
-    "right": 494,
-    "bottom": 366,
-    "viewportWidth": 844,
-    "viewportHeight": 390,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-select-phone-landscape",
-    "control": "select",
-    "input": "touch",
-    "viewport": "phone-landscape",
-    "left": 350,
-    "top": 318,
-    "right": 494,
-    "bottom": 366,
-    "viewportWidth": 844,
-    "viewportHeight": 390,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-dismiss-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "keyboard",
-    "viewport": "phone-landscape",
-    "left": 780,
-    "top": 16,
-    "right": 828,
-    "bottom": 64,
-    "viewportWidth": 844,
-    "viewportHeight": 390,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-dismiss-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "pad",
-    "viewport": "phone-landscape",
-    "left": 780,
-    "top": 16,
-    "right": 828,
-    "bottom": 64,
-    "viewportWidth": 844,
-    "viewportHeight": 390,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "phone-landscape",
-    "left": 780,
-    "top": 16,
-    "right": 828,
-    "bottom": 64,
-    "viewportWidth": 844,
-    "viewportHeight": 390,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
     "id": "keyboard-select-desktop-1280",
     "liveSha": "example-live-sha",
     "artifact": "sample-actionBounds-keyboard-select-desktop-1280",
@@ -2167,22 +1823,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "focusReturned": true
    },
    {
-    "id": "touch-select-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-select-desktop-1280",
-    "control": "select",
-    "input": "touch",
-    "viewport": "desktop-1280",
-    "left": 560,
-    "top": 620,
-    "right": 720,
-    "bottom": 676,
-    "viewportWidth": 1280,
-    "viewportHeight": 720,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
     "id": "keyboard-dismiss-desktop-1280",
     "liveSha": "example-live-sha",
     "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1280",
@@ -2204,22 +1844,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "artifact": "sample-actionBounds-pad-dismiss-desktop-1280",
     "control": "dismiss",
     "input": "pad",
-    "viewport": "desktop-1280",
-    "left": 1200,
-    "top": 16,
-    "right": 1256,
-    "bottom": 72,
-    "viewportWidth": 1280,
-    "viewportHeight": 720,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-dismiss-desktop-1280",
-    "control": "dismiss",
-    "input": "touch",
     "viewport": "desktop-1280",
     "left": 1200,
     "top": 16,

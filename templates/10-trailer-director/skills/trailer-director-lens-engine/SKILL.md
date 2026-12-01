@@ -707,10 +707,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// Stream-to-Devlog & Trailer Cut Director lens 1.1.0 for rubric gbf-10-trailer-cut-director v1.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Stream-to-Devlog & Trailer Cut Director lens 1.2.0 for rubric gbf-10-trailer-cut-director v1.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-10-trailer-cut-director","version":"1.3.0","hash":"sha256:182be69cbbd9d39c54901a50a5cff6029488eb546263cc8ddddc125a00779b6e","sampleFields":{"shots":["total"],"claims":["claimsChecked"],"edl":["decisionsRecorded"],"cropFraming":["shots"],"redaction":["framesScanned","totalFrames"],"recovery":["interruptionsInjected"],"captions":["totalCues"],"licensing":["tracks"]},"releaseBlockers":[],"lines":[{"id":"authentic-gameplay:1","weight":10,"passAt":3,"evidence":"capture","name":"Build-bound shots","level4":"Every shot is from the graded build and named in the pack","level0":"Shots from an unknown build"},{"id":"authentic-gameplay:2","weight":10,"passAt":3,"evidence":"static","name":"No unavailable features implied","level4":"No claim implies gameplay that is not in the build","level0":"A shot or line implies an unavailable feature"},{"receipts":[{"name":"editDecisions","description":"Match each source shot and build to its final edit decision. Store in and out frames on the same timeline.","fields":{"shot":"text","sourceBuild":"text","sourceClip":"artifact:capture","inFrame":"count","outFrame":"positive","decision":"text"},"tests":[["shot","==","case.shot",1],["sourceBuild","==","pack.liveSha",1],["outFrame",">","row.inFrame",1]],"population":"metrics.shots.total"}],"id":"readable-story:1","weight":10,"passAt":3,"evidence":"static","name":"Edit decisions recorded","level4":"Source clips and edit decisions are recorded. Every approved editDecisions case passes.","level0":"No edit record"},{"id":"readable-story:2","weight":10,"passAt":3,"evidence":"capture","name":"Action readable in the main wide cut","level4":"Subjects and intended action read in the main wide cut at playback size","level0":"Action unreadable"},{"id":"composition:1","weight":10,"passAt":3,"evidence":"capture","name":"Action and essential UI kept in the approved crop","level4":"Required action and UI context survive the approved crop.","level0":"Crop loses the action"},{"receipts":[{"name":"finalReview","description":"Review every final cut and channel, including audio, picture, captions, titles, filename and embedded metadata. Review the rendered file after packaging.","fields":{"cut":"text","channel":"text","expectedUnits":"positive","checkedUnits":"positive","hits":"count","reviewer":"text","deliverable":"artifact:capture"},"tests":[["cut","==","case.cut",1],["channel","==","case.channel",1],["expectedUnits","==","case.expectedUnits",1],["checkedUnits","==","row.expectedUnits",1],["hits","==",0,0]],"axes":{"cut":"profile.deliveryCuts","channel":"profile.reviewChannels"}}],"id":"composition:2","weight":10,"passAt":3,"evidence":"capture","name":"Sensitive information redacted","level4":"Player names and other sensitive items are redacted where required. All approved `finalReview` cases pass on the reviewed build.","level0":"A final cut contains a confirmed unredacted sensitive item."},{"receipts":[{"name":"decodedCuts","description":"Compare independent decoder output against each required delivery format, including dimensions, frame rate and encoding.","fields":{"width":"positive","height":"positive","fps":"number","codec":"text","decoder":"text","rights":"artifact:static"},"tests":[["width","==","case.width",1],["height","==","case.height",1],["fps","==","case.fps",1],["codec","==","case.codec",1]],"axes":{"id":"profile.deliveryCuts"}}],"id":"technical-export:1","weight":10,"passAt":3,"evidence":"capture","name":"Approved delivery cuts exported and decoded","level4":"Every approved delivery cut: size, length, frames, independent decode and audio sync all pass; unrendered means 0. All approved `decodedCuts` cases pass on the reviewed build.","level0":"No real export (unrendered scores 0)"},{"id":"technical-export:2","weight":10,"passAt":3,"evidence":"capture","name":"Recovery after interruption","level4":"Recording and export recover after interruption without corrupting the clip","level0":"An interrupted export corrupts the clip"},{"receipts":[{"name":"captionAlignment","description":"Match each expected speech cue to the decoded caption track by ID and time.","fields":{"cue":"text","caption":"text","offsetMs":"count"},"tests":[["cue","==","case.cue",1],["caption","==","case.caption",1],["offsetMs","<=","case.maxOffsetMs",2]],"population":"metrics.captions.totalCues","matchRate":{"fields":["caption","offsetMs"],"minimum":"profile.minCaptionMatch","matched":"metrics.captions.matchedCues"}}],"id":"accessible-delivery:1","weight":10,"passAt":3,"evidence":"capture","name":"Captions","level4":"Captions match speech and key sounds. All approved `captionAlignment` cases pass on the reviewed build.","level0":"No captions"},{"id":"accessible-delivery:2","weight":10,"passAt":3,"evidence":"capture","name":"Sound check","level4":"Loudness and sync checked on the decoded file","level0":"Loudness or true peak outside the profile on the decoded file"}]},"lines":{"authentic-gameplay:1":{"kind":"computed","why":"every shot from the graded build and named","conds":[["shots.fromGradedBuild","==","shots.total","h"],["shots.namedInPack","==","shots.total"]],"neg":[{"metrics.shots.fromGradedBuild":12}]},"authentic-gameplay:2":{"kind":"computed","why":"no claim implies missing gameplay","conds":[["claims.claimsChecked",">=",1],["claims.unavailableImplied","==",0,"h"]],"neg":[{"metrics.claims.unavailableImplied":1}]},"readable-story:1":{"kind":"computed","why":"source clips and edit decisions recorded","conds":[["edl.sourceClipsRecorded","true",null],["edl.decisionsRecorded",">=","shots.total"]],"neg":[{"metrics.edl.decisionsRecorded":2}],"cases":[{"id":"editDecisions#empty-segment","expect":1,"set":{"receipts.editDecisions.0.outFrame":10}}]},"readable-story:2":{"kind":"judged","why":"whether action reads in 16:9 is a viewing judgement"},"composition:1":{"kind":"computed","why":"every 9:16 shot keeps an action point and HUD context","conds":[["cropFraming.shotsWithActionPoint","==","cropFraming.shots"],["cropFraming.hudContextKept","true",null],["cropFraming.cut","in","P.deliveryCuts","h"]],"neg":[{"metrics.cropFraming.shotsWithActionPoint":9}],"areas":["safe-zones"]},"composition:2":{"kind":"computed","areas":["redaction"],"why":"no unredacted player names","conds":[["redaction.framesScanned",">",0],["redaction.namesVisibleUnredacted","==",0,"h"],["redaction.framesScanned","==","redaction.totalFrames","h"]],"neg":[{"metrics.redaction.namesVisibleUnredacted":1},{"metrics.redaction.framesScanned":2399}],"cases":[{"id":"finalReview#unscanned","expect":1,"set":{"receipts.finalReview.0.checkedUnits":1199}},{"id":"finalReview#sensitive-hit","expect":0,"set":{"receipts.finalReview.0.hits":1}}]},"technical-export:1":{"kind":"computed","why":"desktop and phone exports: size, length, decode, sync; unrendered gives 0","conds":[["exports.rendered","true",null,"h"],["exports.lengthS","<=","P.maxLengthS"],["exports.independentDecodeOk","true",null],["exports.avSyncMs","<=","P.maxAvSyncMs"]],"neg":[{"metrics.exports.avSyncMs":120}],"areas":["platform-exports","export-decode-sync"],"cases":[{"id":"decodedCuts#wrong-size","expect":1,"set":{"receipts.decodedCuts.0.width":120}}]},"technical-export:2":{"kind":"computed","why":"interrupted recordings recover without corruption","conds":[["recovery.interruptionsInjected",">=",1],["recovery.corruptedOutputs","==",0,"h"]],"neg":[{"metrics.recovery.corruptedOutputs":1}]},"accessible-delivery:1":{"kind":"computed","why":"caption cue match rate","conds":[["ratio(captions.matchedCues,captions.totalCues)",">=","P.minCaptionMatch"],["captions.matchedCues","<=","captions.totalCues"]],"neg":[{"metrics.captions.matchedCues":0,"receipts.captionAlignment.0.caption":"wrong","receipts.captionAlignment.1.caption":"wrong"},{"metrics.captions.matchedCues":3}],"cases":[{"id":"captionAlignment#wrong-caption","expect":1,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":1}},{"id":"caption-match-at-approved-floor","expect":3,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":1,"profile.minCaptionMatch":0.5}}]},"accessible-delivery:2":{"kind":"computed","areas":["loudness"],"why":"integrated loudness on the decoded file","conds":[["sound.checkedOnDecodedFile","true",null,"h"],["absdiff(sound.integratedLufs,P.targetLufs)","<=","P.lufsTolerance"],["sound.truePeakDb","<=","P.maxTruePeakDb"]],"neg":[{"metrics.sound.integratedLufs":-8}]}},"checks":{"licensed-music":{"areas":["licensing"],"why":"every music track licensed","conds":[["licensing.licensedTracks","==","licensing.tracks"]],"neg":[{"metrics.licensing.licensedTracks":0}]}}};
+export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-10-trailer-cut-director","version":"1.4.0","hash":"sha256:0e4d60954b0f8d8e2858cb8c749bfd44542fd27b52eb31c060169b047d94626e","sampleFields":{"shots":["total"],"claims":["claimsChecked"],"edl":["decisionsRecorded"],"cropFraming":["shots"],"redaction":["framesScanned","totalFrames"],"safeAreas":["cutsChecked"],"recovery":["interruptionsInjected"],"captions":["totalCues"],"licensing":["tracks"]},"releaseBlockers":[{"id":"unlicensed-music","line":"technical-export:1","evidence":"static","reason":"The cut uses an unlicensed music track (licensing.licensedTracks != licensing.tracks). Clear or replace every track before release.","condition":["licensing.licensedTracks","==","licensing.tracks"],"fixture":{"metrics.licensing.licensedTracks":0}},{"id":"unredacted-sensitive","line":"composition:2","evidence":"capture","reason":"Unredacted player names or sensitive information appear in the exported cut (redaction.namesVisibleUnredacted > 0).","condition":["redaction.namesVisibleUnredacted","==",0],"fixture":{"metrics.redaction.namesVisibleUnredacted":1}}],"lines":[{"id":"authentic-gameplay:1","weight":10,"passAt":3,"evidence":"capture","name":"Build-bound shots","level4":"Every shot is named in the pack and comes from the graded build (or, for a before-and-after devlog, is an approved comparison shot visibly labelled on screen as an earlier build).","level0":"A shot comes from an unapproved build or an older-build devlog comparison shot lacks an on-screen label (shots.unlabelledOlderBuildShots > 0 or non-comparison shots != shots.fromGradedBuild)."},{"id":"authentic-gameplay:2","weight":10,"passAt":3,"evidence":"static","name":"No unavailable features implied","level4":"Every claim in the cut is checked against the build and none implies unavailable gameplay.","level0":"A shot, caption or title implies gameplay or a feature absent from the build (claims.unavailableImplied > 0)."},{"receipts":[{"name":"editDecisions","description":"Match each source shot and its owner-approved expectedBuild to its final edit decision on the same timeline. For devlog before-and-after comparison shots from an earlier build, set case.requireBuildLabel to true and verify the on-screen earlier-build label.","fields":{"shot":"text","sourceBuild":"text","buildLabelVisible":"bool","sourceClip":"artifact:capture","inFrame":"count","outFrame":"positive","decision":"text"},"tests":[["shot","==","case.shot",1],["sourceBuild","==","case.expectedBuild",1],["buildLabelVisible","==","case.requireBuildLabel",1],["outFrame",">","row.inFrame",1]],"population":"metrics.shots.total"}],"id":"readable-story:1","weight":10,"passAt":3,"evidence":"static","name":"Opening hook, end card and edit decisions","level4":"Real gameplay appears within profile.maxHookS, the end card includes every item in profile.endCardItems, and every approved editDecisions receipt passes.","level0":"No source clip record exists (edl.sourceClipsRecorded is false)."},{"id":"readable-story:2","weight":10,"passAt":3,"evidence":"capture","name":"Action readable in the main wide cut","level4":"Subjects, pacing and intended action read effortlessly at playback size throughout the main wide cut.","level0":"A named reviewer judges the action unreadable at playback size in the main wide cut."},{"id":"composition:1","weight":10,"passAt":3,"evidence":"capture","name":"Action and essential UI kept in the approved crop","level4":"Every shot in the approved cropped cut keeps its action point and essential UI context (wide-only deliveries mark this N/A via wide-only).","level0":"The cropped cut loses an action point in at least one shot (cropFraming.shotsWithActionPoint != cropFraming.shots)."},{"receipts":[{"name":"finalReview","description":"Review every final cut and channel, including audio, picture, captions, titles, filename and embedded metadata. Review the rendered file after packaging.","fields":{"cut":"text","channel":"text","expectedUnits":"positive","checkedUnits":"positive","hits":"count","reviewer":"text","deliverable":"artifact:capture"},"tests":[["cut","==","case.cut",1],["channel","==","case.channel",1],["expectedUnits","==","case.expectedUnits",1],["checkedUnits","==","row.expectedUnits",1],["hits","==",0,0]],"axes":{"cut":"profile.deliveryCuts","channel":"profile.reviewChannels"}}],"id":"composition:2","weight":10,"passAt":3,"evidence":"capture","name":"Sensitive information redacted","level4":"Every frame and review channel of every final cut is scanned with zero unredacted player names or sensitive items, and all finalReview receipts pass.","level0":"A final cut contains a confirmed unredacted sensitive item (redaction.namesVisibleUnredacted > 0 or a finalReview receipt hits > 0; also blocks release)."},{"receipts":[{"name":"decodedCuts","description":"Compare independent decoder output against each required delivery format, including dimensions, frame rate and encoding.","fields":{"width":"positive","height":"positive","fps":"number","codec":"text","decoder":"text","rights":"artifact:static"},"tests":[["width","==","case.width",1],["height","==","case.height",1],["fps","==","case.fps",1],["codec","==","case.codec",1]],"axes":{"id":"profile.deliveryCuts"}}],"id":"technical-export:1","weight":10,"passAt":3,"evidence":"capture","name":"Approved delivery cuts exported and decoded","level4":"Every approved delivery cut renders and decodes independently at its target width, height, fps and codec within profile.maxLengthS and profile.maxAvSyncMs.","level0":"No real rendered export exists (exports.rendered is false)."},{"id":"technical-export:2","weight":10,"passAt":3,"evidence":"capture","name":"Safe areas and platform overlay clearance","level4":"Every delivery cut in profile.deliveryCuts keeps titles, captions and essential UI inside safe areas and clear of destination platform buttons.","level0":"Captions, titles or essential UI are clipped outside safe areas in an exported cut (safeAreas.clippedCaptionsOrUi > 0)."},{"receipts":[{"name":"captionAlignment","description":"Match each expected speech cue to the decoded caption track by ID and time.","fields":{"cue":"text","caption":"text","offsetMs":"count"},"tests":[["cue","==","case.cue",1],["caption","==","case.caption",1],["offsetMs","<=","case.maxOffsetMs",2]],"population":"metrics.captions.totalCues","matchRate":{"fields":["caption","offsetMs"],"minimum":"profile.minCaptionMatch","matched":"metrics.captions.matchedCues"}}],"id":"accessible-delivery:1","weight":10,"passAt":3,"evidence":"capture","name":"Captions","level4":"Decoded captions match speech and key sounds across every approved captionAlignment case (cuts with no speech or key sounds to caption mark this N/A via no-captions-needed).","level0":"Reported caption counts are invalid (captions.matchedCues > captions.totalCues) or no valid caption track exists."},{"id":"accessible-delivery:2","weight":10,"passAt":3,"evidence":"capture","name":"Sound check","level4":"Integrated loudness and true peak are measured on the decoded file and stay within profile.targetLufs, profile.lufsTolerance and profile.maxTruePeakDb.","level0":"Loudness was not measured on the decoded export file (sound.checkedOnDecodedFile is false)."}],"profiles":{"wide-only":{"reason":"The trailer or devlog ships in wide format only, with no cropped cut. Select only after the owner approves it, before scoring.","weights":{"composition:1":0,"composition:2":20}},"no-captions-needed":{"reason":"The cut has no speech, narration or essential non-visual audio cues to caption. Select only after the owner approves it, before scoring.","weights":{"accessible-delivery:1":0,"accessible-delivery:2":20}},"no-music":{"reason":"The cut contains no music tracks, so the unlicensed-music release blocker does not apply. Select only after the owner approves it, before scoring.","weights":{},"blockersNotApplicable":["unlicensed-music"]}}},"lines":{"authentic-gameplay:1":{"kind":"computed","why":"every shot is named and from the graded build (or an approved, on-screen-labelled earlier-build comparison shot in a devlog)","conds":[["diff(shots.total,shots.labelledComparisonShots)","==","shots.fromGradedBuild","zero"],["shots.unlabelledOlderBuildShots","==",0,"zero"],["shots.namedInPack","==","shots.total","d"]],"neg":[{"metrics.shots.fromGradedBuild":10},{"metrics.shots.unlabelledOlderBuildShots":1},{"metrics.shots.namedInPack":11}]},"authentic-gameplay:2":{"kind":"computed","why":"every claim is audited and none implies unavailable gameplay","conds":[["claims.claimsChecked",">=","P.minClaimsChecked","d"],["claims.unavailableImplied","==",0,"zero"]],"neg":[{"metrics.claims.claimsChecked":1},{"metrics.claims.unavailableImplied":1}]},"readable-story:1":{"kind":"computed","why":"opening gameplay hook within budget, complete end card and full edit decision list","conds":[["edl.sourceClipsRecorded","true",null,"zero"],["edl.decisionsRecorded",">=","shots.total","h"],["edl.firstGameplayS","<=","P.maxHookS","d"],["edl.endCardHas","covers","P.endCardItems","d"]],"neg":[{"metrics.edl.sourceClipsRecorded":false},{"metrics.edl.decisionsRecorded":10},{"metrics.edl.firstGameplayS":9.5},{"metrics.edl.endCardHas":["title","platforms"]}],"cases":[{"id":"editDecisions#empty-segment","expect":1,"set":{"receipts.editDecisions.0.inFrame":120,"receipts.editDecisions.0.outFrame":120}},{"id":"editDecisions#wrong-build","expect":1,"set":{"receipts.editDecisions.0.sourceBuild":"unapproved-sha"}}]},"readable-story:2":{"kind":"judged","why":"whether subjects and action read clearly in the main wide cut at playback size (viewing judgement)","cases":[{"id":"readable-story:2#wrong-kind","expect":"U","set":{"judgements.readable-story:2.evidenceIds":["art-edl"]}},{"id":"readable-story:2#made-up-id","expect":"U","set":{"judgements.readable-story:2.evidenceIds":["no-such-capture"]}},{"id":"readable-story:2#below-pass","expect":"fail","set":{"judgements.readable-story:2.level":2}}]},"composition:1":{"kind":"computed","why":"every shot in the approved crop keeps an action point and essential UI context","conds":[["cropFraming.shotsWithActionPoint","==","cropFraming.shots","zero"],["cropFraming.hudContextKept","true",null,"d"],["cropFraming.cut","in","P.deliveryCuts","h"]],"neg":[{"metrics.cropFraming.shotsWithActionPoint":9},{"metrics.cropFraming.hudContextKept":false},{"metrics.cropFraming.cut":"unlisted-crop"}],"areas":["safe-zones"]},"composition:2":{"kind":"computed","areas":["redaction"],"why":"every frame and channel scanned with zero unredacted player names or sensitive items","conds":[["redaction.framesScanned","==","redaction.totalFrames","h"],["redaction.namesVisibleUnredacted","==",0,"zero"]],"neg":[{"metrics.redaction.namesVisibleUnredacted":1},{"metrics.redaction.framesScanned":2399}],"cases":[{"id":"finalReview#unscanned","expect":1,"set":{"receipts.finalReview.0.checkedUnits":1199}},{"id":"finalReview#sensitive-hit","expect":0,"set":{"receipts.finalReview.0.hits":1}}]},"technical-export:1":{"kind":"computed","why":"every approved delivery cut meets size, length, independent decode and audio-video sync limits; unrendered gives 0","conds":[["exports.rendered","true",null,"zero"],["exports.lengthS","<=","P.maxLengthS","d"],["exports.independentDecodeOk","true",null,"h"],["exports.avSyncMs","<=","P.maxAvSyncMs","d"]],"neg":[{"metrics.exports.rendered":false},{"metrics.exports.lengthS":120},{"metrics.exports.independentDecodeOk":false},{"metrics.exports.avSyncMs":120}],"areas":["platform-exports","export-decode-sync"],"cases":[{"id":"decodedCuts#wrong-size","expect":1,"set":{"receipts.decodedCuts.0.width":120}}]},"technical-export:2":{"kind":"computed","areas":["safe-zones"],"why":"every delivery cut keeps captions, titles and essential UI inside safe areas and clear of platform buttons","conds":[["safeAreas.cutsChecked","covers","P.deliveryCuts","h"],["safeAreas.clippedCaptionsOrUi","==",0,"zero"],["safeAreas.platformOverlayCollisions","==",0,"d"]],"neg":[{"metrics.safeAreas.cutsChecked":["wide"]},{"metrics.safeAreas.clippedCaptionsOrUi":1},{"metrics.safeAreas.platformOverlayCollisions":1}]},"accessible-delivery:1":{"kind":"computed","why":"caption cue match rate and timing alignment against decoded caption tracks","conds":[["captions.matchedCues","<=","captions.totalCues","zero"]],"neg":[],"cases":[{"id":"captions#matched-exceeds-total","expect":0,"set":{"metrics.captions.matchedCues":9}},{"id":"captionAlignment#wrong-caption","expect":1,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":7}},{"id":"captionAlignment#late-cues-below-floor","expect":2,"set":{"receipts.captionAlignment.0.offsetMs":900,"receipts.captionAlignment.1.offsetMs":900,"metrics.captions.matchedCues":6}},{"id":"caption-match-at-approved-floor","expect":3,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":7,"profile.minCaptionMatch":0.85}}]},"accessible-delivery:2":{"kind":"computed","areas":["loudness"],"why":"integrated loudness and true peak measured on the decoded export file","conds":[["sound.checkedOnDecodedFile","true",null,"zero"],["absdiff(sound.integratedLufs,P.targetLufs)","<=","P.lufsTolerance","d"],["sound.truePeakDb","<=","P.maxTruePeakDb","h"]],"neg":[{"metrics.sound.checkedOnDecodedFile":false},{"metrics.sound.integratedLufs":-8},{"metrics.sound.truePeakDb":0.5}]}},"checks":{"licensed-music":{"areas":["licensing"],"why":"every music track is licensed (also enforced as a release blocker unless the no-music profile is approved)","conds":[["licensing.licensedTracks","==","licensing.tracks","zero"]],"neg":[{"metrics.licensing.licensedTracks":0}]},"export-recovery":{"areas":["platform-exports"],"why":"interrupted recordings and renders recover without corrupting the output clip","conds":[["recovery.corruptedOutputs","==",0,"h"]],"neg":[{"metrics.recovery.corruptedOutputs":1}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1242,13 +1242,34 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
  "gitSha": "example-git-sha",
  "liveSha": "example-live-sha",
  "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "note": "Synthetic worked example for engine tests and onboarding: a 40-second 30 fps trailer (1,200 picture frames per cut, 12 shots, 8 caption cues) exported in wide and vertical formats. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "maxLengthS": 90,
+  "minClaimsChecked": 3,
+  "maxHookS": 5,
+  "endCardItems": [
+   "title",
+   "platforms",
+   "release-window",
+   "call-to-action"
+  ],
   "targetLufs": -14,
   "lufsTolerance": 1,
+  "maxTruePeakDb": -1,
   "maxAvSyncMs": 45,
   "minCaptionMatch": 0.95,
+  "deliveryCuts": [
+   "wide",
+   "vertical"
+  ],
+  "reviewChannels": [
+   "picture",
+   "audio",
+   "captions",
+   "title",
+   "filename",
+   "metadata"
+  ],
   "cases": {
    "finalReview": [
     {
@@ -1261,13 +1282,13 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "id": "wide-audio",
      "cut": "wide",
      "channel": "audio",
-     "expectedUnits": 60
+     "expectedUnits": 40
     },
     {
      "id": "wide-captions",
      "cut": "wide",
      "channel": "captions",
-     "expectedUnits": 30
+     "expectedUnits": 8
     },
     {
      "id": "wide-title",
@@ -1297,13 +1318,13 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "id": "vertical-audio",
      "cut": "vertical",
      "channel": "audio",
-     "expectedUnits": 60
+     "expectedUnits": 40
     },
     {
      "id": "vertical-captions",
      "cut": "vertical",
      "channel": "captions",
-     "expectedUnits": 30
+     "expectedUnits": 8
     },
     {
      "id": "vertical-title",
@@ -1342,46 +1363,129 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ],
    "captionAlignment": [
     {
-     "id": "intro",
-     "cue": "intro",
-     "caption": "intro",
+     "id": "cue-01",
+     "cue": "cue-01",
+     "caption": "cue-01",
      "maxOffsetMs": 90
     },
     {
-     "id": "close",
-     "cue": "close",
-     "caption": "close",
+     "id": "cue-02",
+     "cue": "cue-02",
+     "caption": "cue-02",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-03",
+     "cue": "cue-03",
+     "caption": "cue-03",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-04",
+     "cue": "cue-04",
+     "caption": "cue-04",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-05",
+     "cue": "cue-05",
+     "caption": "cue-05",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-06",
+     "cue": "cue-06",
+     "caption": "cue-06",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-07",
+     "cue": "cue-07",
+     "caption": "cue-07",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-08",
+     "cue": "cue-08",
+     "caption": "cue-08",
      "maxOffsetMs": 90
     }
    ],
    "editDecisions": [
     {
-     "id": "opening",
-     "shot": "opening"
+     "id": "shot-01",
+     "shot": "opening-hook",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
     },
     {
-     "id": "play",
-     "shot": "play"
+     "id": "shot-02",
+     "shot": "core-move",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
     },
     {
-     "id": "close",
-     "shot": "close"
+     "id": "shot-03",
+     "shot": "challenge-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-04",
+     "shot": "mechanics-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-05",
+     "shot": "mechanics-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-06",
+     "shot": "progression",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-07",
+     "shot": "variety-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-08",
+     "shot": "variety-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-09",
+     "shot": "climax-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-10",
+     "shot": "climax-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-11",
+     "shot": "payoff",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-12",
+     "shot": "end-card",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
     }
    ]
-  },
-  "deliveryCuts": [
-   "wide",
-   "vertical"
-  ],
-  "reviewChannels": [
-   "picture",
-   "audio",
-   "captions",
-   "title",
-   "filename",
-   "metadata"
-  ],
-  "maxTruePeakDb": -1
+  }
  },
  "artifacts": [
   {
@@ -1421,6 +1525,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
+   "id": "art-safeAreas",
+   "kind": "capture",
+   "path": "captures/safeAreas.json",
+   "sha256": null
+  },
+  {
    "id": "art-recovery",
    "kind": "capture",
    "path": "captures/recovery.json",
@@ -1445,10 +1555,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
-   "path": "captures/cap-169-review.json",
-   "sha256": null,
    "id": "cap-169-review",
-   "kind": "capture"
+   "kind": "capture",
+   "path": "captures/cap-169-review.json",
+   "sha256": null
   },
   {
    "id": "sample-finalReview-wide-picture",
@@ -1535,42 +1645,134 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
-   "id": "sample-captionAlignment-intro",
+   "id": "sample-captionAlignment-cue-01",
    "kind": "capture",
-   "path": "receipts/captionAlignment/intro.json",
+   "path": "receipts/captionAlignment/cue-01.json",
    "sha256": null
   },
   {
-   "id": "sample-captionAlignment-close",
+   "id": "sample-captionAlignment-cue-02",
    "kind": "capture",
-   "path": "receipts/captionAlignment/close.json",
+   "path": "receipts/captionAlignment/cue-02.json",
    "sha256": null
   },
   {
-   "id": "sample-editDecisions-opening",
-   "kind": "static",
-   "path": "receipts/editDecisions/opening.json",
+   "id": "sample-captionAlignment-cue-03",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-03.json",
    "sha256": null
   },
   {
-   "id": "sample-editDecisions-play",
-   "kind": "static",
-   "path": "receipts/editDecisions/play.json",
+   "id": "sample-captionAlignment-cue-04",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-04.json",
    "sha256": null
   },
   {
-   "id": "sample-editDecisions-close",
+   "id": "sample-captionAlignment-cue-05",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-05.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-06",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-06.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-07",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-07.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-08",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-08.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-01",
    "kind": "static",
-   "path": "receipts/editDecisions/close.json",
+   "path": "receipts/editDecisions/shot-01.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-02",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-02.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-03",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-03.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-04",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-04.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-05",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-05.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-06",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-06.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-07",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-07.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-08",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-08.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-09",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-09.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-10",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-10.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-11",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-11.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-12",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-12.json",
    "sha256": null
   }
  ],
  "metrics": {
   "shots": {
    "artifact": "art-shots",
-   "total": 3,
-   "fromGradedBuild": 3,
-   "namedInPack": 3
+   "total": 12,
+   "fromGradedBuild": 12,
+   "labelledComparisonShots": 0,
+   "unlabelledOlderBuildShots": 0,
+   "namedInPack": 12
   },
   "claims": {
    "artifact": "art-claims",
@@ -1580,12 +1782,19 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "edl": {
    "artifact": "art-edl",
    "sourceClipsRecorded": true,
-   "decisionsRecorded": 3
+   "decisionsRecorded": 12,
+   "firstGameplayS": 2.5,
+   "endCardHas": [
+    "title",
+    "platforms",
+    "release-window",
+    "call-to-action"
+   ]
   },
   "cropFraming": {
    "artifact": "art-cropFraming",
-   "shotsWithActionPoint": 3,
-   "shots": 3,
+   "shotsWithActionPoint": 12,
+   "shots": 12,
    "hudContextKept": true,
    "cut": "vertical"
   },
@@ -1597,11 +1806,20 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   },
   "exports": {
    "artifact": "art-exports",
-   "lengthS": 62,
+   "lengthS": 40,
    "independentDecodeOk": true,
    "avSyncMs": 18,
    "rendered": true,
-   "measuredCases": 1
+   "measuredCases": 2
+  },
+  "safeAreas": {
+   "artifact": "art-safeAreas",
+   "cutsChecked": [
+    "wide",
+    "vertical"
+   ],
+   "clippedCaptionsOrUi": 0,
+   "platformOverlayCollisions": 0
   },
   "recovery": {
    "artifact": "art-recovery",
@@ -1610,20 +1828,20 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   },
   "captions": {
    "artifact": "art-captions",
-   "matchedCues": 2,
-   "totalCues": 2
+   "matchedCues": 8,
+   "totalCues": 8
   },
   "sound": {
    "artifact": "art-sound",
    "integratedLufs": -14.2,
    "truePeakDb": -1.2,
    "checkedOnDecodedFile": true,
-   "measuredCases": 1
+   "measuredCases": 2
   },
   "licensing": {
    "artifact": "art-licensing",
-   "tracks": 1,
-   "licensedTracks": 1
+   "tracks": 2,
+   "licensedTracks": 2
   }
  },
  "judgements": {
@@ -1633,7 +1851,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "evidenceIds": [
     "cap-169-review"
    ],
-   "note": "Example only: a named reviewer watched the 16:9 cut."
+   "note": "Example only: a named reviewer watched the main wide cut."
   }
  },
  "receipts": {
@@ -1656,8 +1874,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "artifact": "sample-finalReview-wide-audio",
     "cut": "wide",
     "channel": "audio",
-    "expectedUnits": 60,
-    "checkedUnits": 60,
+    "expectedUnits": 40,
+    "checkedUnits": 40,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -1668,8 +1886,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "artifact": "sample-finalReview-wide-captions",
     "cut": "wide",
     "channel": "captions",
-    "expectedUnits": 30,
-    "checkedUnits": 30,
+    "expectedUnits": 8,
+    "checkedUnits": 8,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -1728,8 +1946,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "artifact": "sample-finalReview-vertical-audio",
     "cut": "vertical",
     "channel": "audio",
-    "expectedUnits": 60,
-    "checkedUnits": 60,
+    "expectedUnits": 40,
+    "checkedUnits": 40,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -1740,8 +1958,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "artifact": "sample-finalReview-vertical-captions",
     "cut": "vertical",
     "channel": "captions",
-    "expectedUnits": 30,
-    "checkedUnits": 30,
+    "expectedUnits": 8,
+    "checkedUnits": 8,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -1809,54 +2027,213 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   ],
   "captionAlignment": [
    {
-    "id": "intro",
+    "id": "cue-01",
     "liveSha": "example-live-sha",
-    "artifact": "sample-captionAlignment-intro",
-    "cue": "intro",
-    "caption": "intro",
+    "artifact": "sample-captionAlignment-cue-01",
+    "cue": "cue-01",
+    "caption": "cue-01",
+    "offsetMs": 15
+   },
+   {
+    "id": "cue-02",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-02",
+    "cue": "cue-02",
+    "caption": "cue-02",
     "offsetMs": 20
    },
    {
-    "id": "close",
+    "id": "cue-03",
     "liveSha": "example-live-sha",
-    "artifact": "sample-captionAlignment-close",
-    "cue": "close",
-    "caption": "close",
-    "offsetMs": 20
+    "artifact": "sample-captionAlignment-cue-03",
+    "cue": "cue-03",
+    "caption": "cue-03",
+    "offsetMs": 18
+   },
+   {
+    "id": "cue-04",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-04",
+    "cue": "cue-04",
+    "caption": "cue-04",
+    "offsetMs": 25
+   },
+   {
+    "id": "cue-05",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-05",
+    "cue": "cue-05",
+    "caption": "cue-05",
+    "offsetMs": 12
+   },
+   {
+    "id": "cue-06",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-06",
+    "cue": "cue-06",
+    "caption": "cue-06",
+    "offsetMs": 22
+   },
+   {
+    "id": "cue-07",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-07",
+    "cue": "cue-07",
+    "caption": "cue-07",
+    "offsetMs": 19
+   },
+   {
+    "id": "cue-08",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-08",
+    "cue": "cue-08",
+    "caption": "cue-08",
+    "offsetMs": 16
    }
   ],
   "editDecisions": [
    {
-    "id": "opening",
+    "id": "shot-01",
     "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-opening",
-    "shot": "opening",
+    "artifact": "sample-editDecisions-shot-01",
+    "shot": "opening-hook",
     "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
     "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
+    "inFrame": 0,
+    "outFrame": 100,
     "decision": "keep"
    },
    {
-    "id": "play",
+    "id": "shot-02",
     "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-play",
-    "shot": "play",
+    "artifact": "sample-editDecisions-shot-02",
+    "shot": "core-move",
     "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
     "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
+    "inFrame": 100,
+    "outFrame": 200,
     "decision": "keep"
    },
    {
-    "id": "close",
+    "id": "shot-03",
     "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-close",
-    "shot": "close",
+    "artifact": "sample-editDecisions-shot-03",
+    "shot": "challenge-1",
     "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
     "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
+    "inFrame": 200,
+    "outFrame": 300,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-04",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-04",
+    "shot": "mechanics-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 300,
+    "outFrame": 400,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-05",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-05",
+    "shot": "mechanics-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 400,
+    "outFrame": 500,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-06",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-06",
+    "shot": "progression",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 500,
+    "outFrame": 600,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-07",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-07",
+    "shot": "variety-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 600,
+    "outFrame": 700,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-08",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-08",
+    "shot": "variety-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 700,
+    "outFrame": 800,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-09",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-09",
+    "shot": "climax-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 800,
+    "outFrame": 900,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-10",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-10",
+    "shot": "climax-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 900,
+    "outFrame": 1000,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-11",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-11",
+    "shot": "payoff",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 1000,
+    "outFrame": 1100,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-12",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-12",
+    "shot": "end-card",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 1100,
+    "outFrame": 1200,
     "decision": "keep"
    }
   ]

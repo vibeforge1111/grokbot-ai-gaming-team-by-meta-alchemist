@@ -4,7 +4,7 @@ description: "Compare the same player action before and after a feedback change 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -53,7 +53,7 @@ The two clips with their raw ids, the filled table, the two game state hashes, a
 
 A receipt is one row per approved test case with the measured values (see `node engine/lens.mjs --meta` for the fields).
 
-- `pairedTiming` (`parity:1`): one row per replay pair. Use the replay id as the run key on both sides, keep both trace files, and compare tick counts before comparing the game state hashes.
+- `pairedTiming` (`parity:1`): one row per replay pair. Use the replay id as the run key on both sides, keep both trace files, and compare tick counts before comparing the game state hashes. Keep any contracted simulation-time effect (such as gameplay hitstop) on in both runs so the comparison tests presentation-only effects.
 - `readyEmissions` (`readable-feedback:2`): one row per traced ready event, naming the code that emitted the cue and its source line in the measured build.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

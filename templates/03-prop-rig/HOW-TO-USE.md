@@ -7,10 +7,10 @@ Build and optimize props and rigs for your runtime. Compare their appearance, an
 - **Pipeline stage:** Production
 - **When:** When you add or replace 3D props, characters or vehicles: furniture, plants, tools, creatures, buildings, held items and similar.
 - **Works with:** any 3D pipeline, for example Unity, Unreal, Godot, Blender export (FBX or glTF) or Three.js. The bot asks which one you use before giving setup steps.
-- **You provide:** Reference images or source assets, plus the frame-time, draw-call and LOD budgets in your game profile. Triangle counts and texture sizes are recorded for each asset, but the profile sets no budget for them.
-- **You get:** Reusable prop setups (prefabs, scenes or groups, depending on your engine), optimized assets, turntable captures and collider overlays.
-- **Takes from:** Art references, Environment Design requests.
-- **Hands to:** Material artists, Environment Design and the team measuring asset performance.
+- **You provide:** Reference images or source assets, plus the frame-time, draw-call, LOD, rig (`maxJoints`, `maxSkinInfluences`) and asset class (`maxTriangles`, `maxTextureBytes`) budgets in your game profile.
+- **You get:** Reusable prop setups (prefabs, scenes or groups, depending on your engine), optimized assets, turntable captures, collider overlays, `asset-budget-report`, `grade-record` and local ticket drafts.
+- **Takes from:** Your game profile and evidence pack, art references, and optionally `layout-brief` from World and Biome (08) or Environment (11).
+- **Hands to:** Environment (11) via `asset-budget-report`; Producer (12) via `grade-record` and `ticket-draft`; Bug Desk (18) via `ticket-draft`. See Team handoffs in [README.md](README.md#team-handoffs).
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -50,15 +50,15 @@ node engine/lens.mjs your-pack.json               # your build
 | Skill | Use it when |
 |---|---|
 | [`prop-rig-getting-started`](skills/prop-rig-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Prop & Rig Director grade. |
-| [`procedural-prop-builder`](skills/procedural-prop-builder/SKILL.md) | Build a prop or rig from art references in your engine, with reproducible seeded variation and measurable clearance. |
-| [`asset-lod-and-compression-pipeline`](skills/asset-lod-and-compression-pipeline/SKILL.md) | Make simpler and smaller versions of a 3D asset for your target devices and check that its look, animation and collision still match the original. |
-| [`turntable-collider-proof`](skills/turntable-collider-proof/SKILL.md) | Use after building a prop or rig: prove its collision shape matches the visible model from every angle and that clearance and grounding hold in real poses. |
-| [`entry-scene-optional-interactions`](skills/entry-scene-optional-interactions/SKILL.md) | Only if your game has a title, menu or hub scene with decorative objects: design optional reactions for them and check that players can still find and use the main action. Shared with Environment Design Director (11). |
+| [`procedural-prop-builder`](skills/procedural-prop-builder/SKILL.md) | Build a prop or rig from art references in your engine, check rig limits and art-reference alignment, and record reproducible variation. |
+| [`asset-lod-and-compression-pipeline`](skills/asset-lod-and-compression-pipeline/SKILL.md) | Make simpler and smaller versions of a 3D asset for your target devices and check that its look, animation, collision and triangle/texture budgets still hold. |
+| [`turntable-collider-proof`](skills/turntable-collider-proof/SKILL.md) | Use after building a prop or rig: prove collision proxies match the visible model from every angle and measure extreme-pose silhouettes, clearance, slope grounding, foot slide and floor-probe cost. |
+| [`entry-scene-optional-interactions`](skills/entry-scene-optional-interactions/SKILL.md) | Optional: use only if your game has a title, menu or showcase scene with decorative interactive props, to design opt-in reactions that respect reduced motion and feed `scene-budget:1`. |
 | [`prop-rig-lens-engine`](skills/prop-rig-lens-engine/SKILL.md) | Use when you need to grade a Prop & Rig Director evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-03-procedural-rig-crafter` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). The line id `animation-and-weapon-clearance` says weapon, but it covers any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
+`gbf-03-procedural-rig-crafter` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). The line id `animation-and-weapon-clearance` says weapon, but it covers any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -75,14 +75,15 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Decisions only you make
 
-- How closely must collision shapes match the visible model (`minColliderIoU`), and how deep may an attached part pass into the body (`maxPenetrationCm`)?
-- Which art reference is current?
-- Do any props attach to an animated character or move through extreme poses? If none do, approve the `static-props` profile before scoring and set `"rubricProfile": ["static-props"]` in the game profile.
+- Per-collider-type IoU targets (`minColliderIoUByType` and floor `minColliderIoU`), and how deep an attached part may pass into the body (`maxPenetrationCm`).
+- Rig and asset class limits (`maxJoints`, `maxSkinInfluences`, `maxTriangles`, `maxTextureBytes`).
+- Which art reference is current.
+- Whether `static-props` (no held, attached, extreme-pose or floor-probed props) and/or `hand-authored` (no procedural seed generator) apply, approved before scoring and set in `rubricProfile`.
 
 ## Known limits
 
 - Silhouette and palette numbers need captures from your gameplay camera; the worked example is synthetic.
-- With `static-props`, `silhouette:2` and `animation-and-weapon-clearance:1` read N/A, their partner lines take each pillar's 20 points, and the verdict can reach PASS. Other lines have no profile: a line you cannot measure stays U and the verdict stays CONDITIONAL.
+- With `static-props`, `silhouette:2`, `animation-and-weapon-clearance:1` and `collider-agreement:2` read N/A; with `hand-authored`, `visual-consistency:2` reads N/A. Both can be combined (`["static-props", "hand-authored"]`), their partner lines take each pillar's 20 points, and the verdict can reach PASS.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -111,7 +112,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

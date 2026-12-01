@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Owner-approved not-applicable profiles `no-held-input` (`response:2`), `no-ready-cue` (`readable-feedback:2`) and `no-motion-fx` (`camera-comfort:2`), alongside `no-aiming`, `no-hazards` and `offline-only`.
+- Minimum sample count enforcement (`profile.minLatencySamples`) on `deviceLatency` receipts so p95 is computed from enough observations, plus 20 samples per run in the worked example.
+- Failing negative fixtures for every rubric condition.
+
+### Changed
+
+- Rubric `gbf-01-game-feel` updated from 1.3.0 to 1.4.0: `parity:2` now checks build captures against the owner's written design contract (`style.contractEffects`, `style.observedEffects`, `style.outOfContractEffects`) instead of grading reviewer conduct; `control-intent:2` compares assist strength across any `profile.assistedDevices` (`targeting.assistDevices`, `targeting.assistStrengths`) instead of hard-coding touch and gamepad; level 0 to 4 anchors are written per line to match engine condition tiers.
+- Clarified in `parity:1`, `ship-juice-module`, `game-feel-audit` and `before-after-feel-proof` that contracted simulation-time effects (such as gameplay hitstop) stay on in both traces of a paired replay while presentation-only effects toggle.
+- Added Before you start, When to stop, What you hand back, and steps for `control-intent:2` and `parity:2` to `game-feel-audit`.
+- Replaced old shooter wording in engine `why` strings and fixed `camera threats` to `camera hazards` in memory facts.
+- Updated handoff bullets in `HOW-TO-USE.md` and the pipeline guide to match `template.json` (`hud-capture-set`, `audio-mix-report`, `atlas-manifest`, `loop-report`, and all five `feel-findings` readers).
+- Updated `pairedTiming` fixture cases from `"desktop"` to `"mouse"` so the device matches `profile.inputDevices`.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

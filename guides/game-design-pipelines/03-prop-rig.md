@@ -14,25 +14,25 @@ Template folder: [templates/03-prop-rig](../../templates/03-prop-rig/). Install 
 
 ## Inputs and outputs
 
-- **Inputs:** Reference images or source assets, plus the frame-time, draw-call and LOD budgets in your game profile.
-- **Outputs:** Reusable prop setups (prefabs, scenes or groups, depending on your engine), optimized assets, turntable captures and collider overlays.
+- **Inputs:** Reference images or source assets, plus the frame-time, draw-call, LOD, rig (`maxJoints`, `maxSkinInfluences`), asset class (`maxTriangles`, `maxTextureBytes`) and per-collider-type IoU budgets in your game profile; optionally `layout-brief` from World and Biome (08) or Environment (11).
+- **Outputs:** Reusable prop setups (prefabs, scenes or groups, depending on your engine), optimized assets, turntable captures, collider overlays, `asset-budget-report`, `grade-record` and local ticket drafts (`ticket-draft`).
 
 ## Handoffs
 
-- **Takes from:** Art references, Environment Design requests.
-- **Hands to:** Material artists, Environment Design and the team measuring asset performance.
-- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
+- **Takes from:** Your game profile and evidence pack, art references, and optionally `layout-brief` from World and Biome (08) or Environment (11).
+- **Hands to:** Environment (11) through `asset-budget-report`.
+- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts, and Producer (12) reads `grade-record`.
+- **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process
 
-1. **Set up once:** run `prop-rig-getting-started`. It asks which engine and pipeline you use, which props are in scope and whether the `static-props` rubric profile applies (no prop is held, attached or animated through extreme poses), then helps you write the values into your game profile. You approve the profile before scoring; it goes in `rubricProfile`, the two pose lines then read N/A, their partner lines take each pillar's 20 points, and the verdict can reach PASS.
-2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
-3. **procedural-prop-builder:** Build a prop or rig from art references in your engine, with reproducible seeded variation and measurable clearance.
-4. **asset-lod-and-compression-pipeline:** Make simpler and smaller versions of a 3D asset for your target devices and check that its look, animation and collision still match the original.
-5. **turntable-collider-proof:** Use after building a prop or rig: prove its collision shape matches the visible model from every angle and that clearance and grounding hold in real poses.
-6. **entry-scene-optional-interactions (optional):** Only if your game has a title, menu or hub scene with decorative objects: design optional reactions and check that players can still find and use the main action.
-7. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage, and name the rubric profile used.
-8. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines above level 3.
+1. **Set up once:** run `prop-rig-getting-started`. It asks which engine and pipeline you use, which props are in scope, your collider-type IoU and rig/asset limits, and whether `static-props` and/or `hand-authored` rubric profiles apply. You approve any profiles before scoring; they go in `rubricProfile` so those lines read N/A and their partner lines take each pillar's 20 points.
+2. **Get a pack:** Use your CI run or a manual capture for this build, and stamp a real pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
+3. **procedural-prop-builder:** Build a prop or rig from art references in your engine, check rig limits and art-reference alignment, and record reproducible variation.
+4. **asset-lod-and-compression-pipeline:** Make simpler and smaller versions of a 3D asset for your target devices, check triangle and texture budgets (`asset-budgets`), and write `asset-budget-report`.
+5. **turntable-collider-proof:** Prove collision proxies match the visible model from every angle (against `minColliderIoUByType`), and measure extreme-pose silhouettes, clearance, slope grounding, foot slide and floor-probe cost.
+6. **Grade:** `node engine/lens.mjs <pack.json>` from `templates/03-prop-rig`. Lead with verdict, grade and coverage, and name the rubric profiles used.
+7. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines above level 3.
 
 ## Rubric pillars
 
@@ -41,5 +41,7 @@ Template folder: [templates/03-prop-rig](../../templates/03-prop-rig/). Install 
 - **Collider agreement** (20): Visible shape vs collision shape overlay; Floor probe cost
 - **Scene budget** (20): Full-scene draw and CPU cost; LOD transitions
 - **Visual consistency** (20): One current art reference; Reproducible variation
+
+Growth checks reported beside the grade: `animation-foot-slide`, `rig-quality` and `asset-budgets`.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

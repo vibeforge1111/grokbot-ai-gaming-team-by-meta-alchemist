@@ -14,7 +14,7 @@ Run the trailer-director-getting-started skill. Ask me one question at a time. M
 
 Decisions the bot will ask you to make early, one question at a time:
 
-- Which delivery formats you need, and the loudness target, true-peak limit and maximum length for each platform.
+- Which delivery formats you need, which profiles apply (`wide-only`, `no-captions-needed`, `no-music`), and the hook time (`maxHookS`), end-card items, loudness target, true-peak limit and maximum length for each platform.
 - Who reviews the story in each delivery format.
 
 ## 2. Routine prompts

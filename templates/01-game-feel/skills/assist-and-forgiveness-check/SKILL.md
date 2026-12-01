@@ -4,7 +4,7 @@ description: "Check that aim assist, ledge grabs, snap-to-tile and other input h
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -37,9 +37,17 @@ If your game has height differences, test targets above, below and next to an ob
 
 ## 3. Record the evidence
 
-- **Directional aiming** (shooting, throwing, a golf or pool shot, a slingshot puzzle): record one p95 aim error in degrees per control in `targeting.errorDegP95` (p95 is the value 95 percent of samples stay under), whether the assist is written down for players in `targeting.assistDocumented`, and the assist strength on touch and pad in `targeting.touchAssist` and `targeting.padAssist`. These feed `control-intent:2`.
+- **Directional aiming, selection or steering** (shooting, throwing, a golf or pool shot, a slingshot puzzle): record one p95 aim error in degrees per control in `targeting.errorDegP95` (p95 is the value 95 percent of samples stay under), whether the assist is written down for players in `targeting.assistDocumented`, the assisted device names in `targeting.assistDevices` (covering `profile.assistedDevices`), and the measured assist strength for each assisted device in `targeting.assistStrengths`. The engine checks that the spread (`max - min`) across `targeting.assistStrengths` stays within `profile.assistParityTolerance`. This works for any combination of assisted controls (for example touch and gamepad, mouse and gamepad, or a single assisted device). These feed `control-intent:2`.
 - **No aimed, selected or steered input:** the owner can approve the `no-aiming` profile before scoring (`"rubricProfile": ["no-aiming"]` in the game profile). `control-intent:2` then reads N/A, not U and not a defect, `control-intent:1` takes the pillar's 20 points, and the `targeting` group can be left out. Without that approval, leave `targeting` out and the line stays U. Never fill it with made-up values.
 - **Jump buffers and held input** feed `response:2`; see `game-feel-audit`.
 - Window and snapping results that have no metric field go in the report as notes and local ticket drafts, never as invented metric values.
+
+## 4. When to stop
+
+- The game has no assists or forgiveness windows: skip this skill and do not invent values.
+- No playable build or capture exists for one of `profile.assistedDevices`: record NOT_RUN and leave `targeting` out so `control-intent:2` grades U.
+- The owner has not set `targetingErrorP95Deg` or `assistParityTolerance`: ask before grading.
+
+Hand back the `targeting` metric group with raw capture ids, the edge-case notes for snapping or coyote-time windows, and one local ticket draft per failed device or undocumented assist.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

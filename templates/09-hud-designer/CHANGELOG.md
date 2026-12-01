@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- New skill `localization-and-layout-check` covering the string inventory and hard-coded string scan, rendered text size measurement, orientation and safe-area checks, and pseudo-localized text expansion.
+- Approved `no-text` rubric profile (`information-priority:2` N/A, `information-priority:1` = 20) for games without player-facing text.
+- `hud-hierarchy` growth check (`hierarchy.glancePassRate >= P.minGlancePassRate`) paired with a timed glance test in `first-30s-onboarding-and-friction-killer`.
+- Size unit fields (`profile.sizeUnit`, `profile.referenceHeightPx`) for text and touch measurements, and failing negative fixtures for every rubric condition.
+
+### Changed
+
+- Rubric `gbf-09-hud-ui-designer` updated from 1.2.0 to 1.3.0: `operability:1` `actionBounds` now uses `profile.navInputs` and `profile.navViewports` so mixed desktop and phone games do not have to test impossible keyboard-on-phone or touch-on-desktop combinations; level 0 to 4 anchors are written per line to match the engine's condition tiers.
+- Added colour-blindness palette extraction (protan, deutan and tritan Machado 2009 simulation plus greyscale) and touch target measurement steps to `wcag-luminance-and-ui-frame-gate`.
+- Reworded the template summary so it accurately reflects what is graded and marks the first-session friction list as advisory.
+- Updated `HOW-TO-USE.md` and the pipeline guide so handoff lists include all optional inputs (`feel-findings`, `atlas-manifest`, `loop-report`) and all `hud-capture-set` readers.
+- Raised worked example `minTextPx` to 14 dp at 720p reference height and replaced impossible `actionBounds` rows with realistic desktop navigation cases.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

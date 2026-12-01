@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+### Added
+
+- 95% Wilson lower-bound checks (`ret.d1Low`, `ret.d7Low`, `ret30.d30Low`) in `cohorts/cohorts.mjs` and rubric `1.2.0`: a rate whose point estimate meets target while its Wilson range straddles the target now scores level 3 (pass), and a rate whose lower bound meets target scores level 4.
+- Safety tests `R29` (verifies refused personal emails and raw ids never appear in any written pack file) and `R30` (verifies Wilson lower-bound level-3 grading), plus failing negative cases for every condition in `engine/lens.mjs`.
+- `handoffs` in `template.json`, "Takes from / Hands to" lines in `HOW-TO-USE.md`, and wired `balance-patch-draft` and `lobby-fill-proposal` into `retention-cohorts-release-compare` Step 1 for picking comparison windows.
+- `samplePolicy` in `RUBRIC.json` so `RUBRIC.md` shows the Evidence populations heading and rule, plus a `note` field on `fixtures/good-pack.json`.
+
+### Changed
+
+- Rubric bumped to `1.2.0`: removed house-style check `output.dashes` from `reporting:1` so the authority line grades only authority checks, and replaced generic level 1 to 3 anchors with per-line anchors matching the engine tiers.
+- Updated synthetic return curve in `cohorts/scenario.mjs` from a 9% flat floor to a decaying curve (`0.40 * d ** -0.55`, about 40.5% D1, 14.3% D7, 6.9% D30) and regenerated `fixtures/good-pack.json` and `fixtures/mutations.json`.
+- Clarified in `README.md`, getting-started Blockers and the generated report header that retention is classic (exact-day) retention and that the bundled authority probe is a static self-check of this template's engine (real exports need an owner audit block).
+
 ## [1.1.0] - 2026-12-01
 
 ### Changed

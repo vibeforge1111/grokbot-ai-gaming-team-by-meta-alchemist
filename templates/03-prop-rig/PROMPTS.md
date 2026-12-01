@@ -9,14 +9,14 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props` rubric profile applies.
+Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props` or `hand-authored` rubric profiles apply.
 ```
 
 Questions the bot will ask you to settle early:
 
-- How closely must collision shapes match the visible model, and how deep may an attached part pass into the body?
-- Which art reference is current?
-- Do any props attach to an animated character or move through extreme poses? If none do, you approve the `static-props` profile.
+- Which collider proxy types do you use (`box`, `capsule`, `convex-hull`, `mesh`) and what IoU target fits each (`minColliderIoUByType`), plus how deep may an attached part pass into the body?
+- What are your rig and asset class limits (`maxJoints`, `maxSkinInfluences`, `maxTriangles`, `maxTextureBytes`), and which art reference is current?
+- Are props static (never held, attached, animated through extreme poses or floor-probed) or hand-authored without a procedural seed? If so, you can approve `static-props` and/or `hand-authored`.
 
 ## 2. Routine prompts
 
@@ -50,16 +50,10 @@ Grade <pack.json> with the prop-rig-lens-engine engine. Lead with verdict, grade
   Use the asset-lod-and-compression-pipeline skill on <asset file or build>. Use only the tools of my pipeline: <pipeline>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **turntable-collider-proof**: Use after building a prop or rig: prove its collision shape matches the visible model from every angle and that clearance and grounding hold in real poses.
+- **turntable-collider-proof**: Use after building a prop or rig: prove collision proxies match the visible model from every angle and measure extreme-pose silhouettes, clearance, slope grounding, foot slide and floor-probe cost.
 
   ```
   Use the turntable-collider-proof skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
-  ```
-
-- **entry-scene-optional-interactions** (only if your game has a title, menu or hub scene with decorative objects): design optional reactions for them and check that players can still find and use the main action.
-
-  ```
-  Use the entry-scene-optional-interactions skill on <entry scene build or capture>. The main action on that screen is <for example Continue, Play or Start>. Tell me whether the results feed scene-budget:1 or stay a local review note.
   ```
 
 ## 4. Polish loop prompt

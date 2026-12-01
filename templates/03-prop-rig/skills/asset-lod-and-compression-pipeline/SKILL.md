@@ -4,7 +4,7 @@ description: "Make simpler and smaller versions of a 3D asset for your target de
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -58,13 +58,13 @@ Build a test candidate with a missing joint or a moved collider and confirm the 
 
 ## 5. Write the asset budget report
 
-Other templates read one small file per review, the `asset-budget-report`. Write it after the comparison, as a local file for the human to review:
+Other templates read one small file per review, the `asset-budget-report`. Write it after the comparison, as a local file for the human to review, and populate `assetBudget.triangles` and `assetBudget.textureBytes` in the pack (checked by the `asset-budgets` growth check against `profile.maxTriangles` and `profile.maxTextureBytes`):
 
 1. Add one item per asset you measured, with these fields:
    - `asset`: the asset path or id.
-   - `triangles` and `textureBytes`: the counts you recorded for the version that ships. These are measurements. The game profile sets no triangle or texture budget, so do not judge them here.
+   - `triangles` and `textureBytes`: the counts you recorded for the version that ships, compared against `profile.maxTriangles` and `profile.maxTextureBytes`.
    - `colliderAgreement`: the overlap between the collider and the visible shape, from 0 to 1, from `turntable-collider-proof`. Leave it out if that check did not run.
-   - `withinBudget`: true only when every value the profile does budget is inside its budget for the scene this asset was measured in: frame time (`frameP95BudgetMs`), draw calls (`maxDrawCalls`), LOD swaps (`maxLodSwapsPerSecond`) and, when measured, collider overlap (`minColliderIoU`). If one of those was not measured, set false and say which in `notes`.
+   - `withinBudget`: true only when every value the profile budgets is inside its limit for the scene and asset class: frame time (`frameP95BudgetMs`), draw calls (`maxDrawCalls`), LOD swaps (`maxLodSwapsPerSecond`), triangles (`maxTriangles`), texture bytes (`maxTextureBytes`) and, when measured, collider overlap (`minColliderIoU` / `minColliderIoUByType`). If one of those was not measured, set false and say which in `notes`.
    - `notes`: what to change or keep, in one line.
 2. Wrap the items in the kit's envelope: `artifact` ("asset-budget-report"), `version` ("1.0.0"), `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`. Set `synthetic` to true for a worked example.
 3. Save it as `.grokbot-team/artifacts/asset-budget-report/<UTC date>-<short label>.json` in the game project. Environment Design (11) reads the newest file.
