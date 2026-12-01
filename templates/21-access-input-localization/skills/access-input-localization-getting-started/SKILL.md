@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -44,16 +44,19 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
    Then ask: "What is the lowest contrast ratio you will accept for normal/body text? (Suggested starting value to confirm: `4.5`.)" Store the answer as `minContrast`.
    Then ask: "What is the lowest contrast ratio you will accept for large headings (18pt or 14pt bold and above)? (Suggested starting value to confirm: `3.0`.)" Store the answer as `minContrastLarge`.
 6. "How different must two colours that carry meaning stay for players with colour-vision differences? This is a colour difference score called delta E (suggested starting value to confirm: `12`)." Store the answer as `minCvdDeltaE`.
-7. "Which flash safety limit do you follow? (Suggested starting value to confirm: `3` flashes per second, from WCAG 2.3.1 / broadcast guidelines; take the number from the guideline you follow.)" Store the answer as `maxFlashesPerSecond`. Tell the owner that flashing above this limit blocks release under every profile.
+7. "Which flash safety limit do you follow for general luminance flashes? (Suggested starting value to confirm: `3` flashes per second, from WCAG 2.3.1 / broadcast guidelines; take the number from the guideline you follow.)" Store the answer as `maxFlashesPerSecond`.
+   Then ask: "Which limit do you follow for saturated-red flashes per second? (Suggested starting value to confirm: `3` flashes per second, from WCAG 2.3.1.)" Store the answer as `maxRedFlashesPerSecond`. Tell the owner that exceeding either limit (or the luminance series captured at `fps`) blocks release under every profile.
 8. "Does any sound carry information the player needs (warnings, speech, off-screen cues)?" If no, we use the `no-information-sound` profile once the owner approves it (`captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` is worth 20 points).
    If yes, then ask: "How late may a caption appear after its sound, in milliseconds? (Suggested starting value to confirm: `80` ms.)" Store the answer as `maxCaptionOffsetMs`.
    Then ask: "What is the smallest caption text height you will accept, in pixels? (Suggested starting value to confirm: `14` px for desktop/phone, `28` px for 10-foot TV.)" Store the answer as `minCaptionPx`.
+   Then ask: "Which menus (for example `pause`, `settings`) and error states (for example `save-failed`, `connection-lost`) must we test with every supported input?" Store the menu list as `menus` and the cases in `profile.cases.menuChecks` and `profile.cases.errorChecks`.
 9. "Does the game have camera shake, pans, zooms or other intense motion effects?" If no, we use the `no-motion-effects` profile once the owner approves it (`motion-and-flash-comfort:1` reads N/A; flash safety still applies and blocks release).
-   If yes, then ask: "Which motion scenes should the reduced-motion setting calm?" Store the answer as `motionScenarios` (listing scenarios without offering a reduction fails `motion-and-flash-comfort:1` at level 2).
+   If yes, then ask: "Which motion scenes should the reduced-motion setting calm?" Store the answer as `motionScenarios` (listing scenarios with `promisedReductions: 0` and no `motionPairs` receipts leaves `motion-and-flash-comfort:1` at U with a measured level-2 finding and candidate ticket, or level 2 directly when `motionPairs` receipts exist).
    Then ask: "For each motion scenario in `motionScenarios`, what is the highest reduced amplitude (`maxAmplitude`) you will accept in paired captures? (Suggested starting value to confirm: `1.0` in the scenario's measurement units, strictly below `normalAmplitude`.)" Store each in `profile.cases.motionPairs`.
 10. "Will this release ship in one language, or in more than one?" If one, we use the `single-language` profile once the owner approves it; record who approved it, the build and the reason. Under it the locale tests line is N/A and the string inventory line is worth 20 points.
     If more than one, then ask: "Which languages (including `pseudo` and any RTL languages such as `ar` or `he`) will we capture?" Store as `reviewLocales`.
-    Then ask: "Which viewports will we capture for each locale, and what pseudo-locale expansion ratio should we require (suggested starting value to confirm: `0.35`, meaning 35% longer text)?" Store as `localeViewports` and `pseudoExpansion`.
+    Then ask: "Which viewports will we capture for each locale (for example `wide`, `compact`)?" Store as `localeViewports`.
+    Then ask: "What pseudo-locale expansion ratio should we require on `pseudo` cases (suggested starting value to confirm: `0.35`, meaning 35% longer text)?" Store as `minExpansion` on each `pseudo` case in `profile.cases.localeCaptures` (and `0` on non-pseudo cases).
 11. "Who should review my local finding drafts before anything is filed?"
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["single-language", "single-input"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
@@ -62,8 +65,8 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold and receipt.
-- Put `profile.json` (with `gitSha`, `liveSha` and confirmed thresholds), one `<group>.json` per metric group, `case-receipts.json` (for `navigationRecovery`, `cueMatches`, `motionPairs`, `stringGuard`, `localeCaptures`), and your evidence files under `captures/`, `traces/`, `static/` or `config/` in the intake folder.
+- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold and receipt. To try the full intake flow first, run `build-pack.mjs` on the bundled synthetic folder `fixtures/example-intake/`.
+- Put `profile.json` (with `gitSha`, `liveSha` and confirmed thresholds), one `<group>.json` per metric group, `case-receipts.json` (for `navigationRecovery`, `cueMatches`, `menuChecks`, `errorChecks`, `motionPairs`, `stringGuard`, `localeCaptures`), and your evidence files under `captures/`, `traces/`, `static/` or `config/` in the intake folder.
 - Profile values in `pack.profile`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
 
@@ -83,11 +86,12 @@ If part of a line does not exist in your game, never record it as passed. A game
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json               # worked example, synthetic, not a measurement
-node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
-node engine/lens.mjs pack-dir/pack.json                    # grade your build
-node engine/lens.mjs --meta                                # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json    # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json                  # worked example, synthetic, not a measurement
+node engine/build-pack.mjs fixtures/example-intake --out pack-example && node engine/lens.mjs pack-example/pack.json  # synthetic intake walkthrough
+node engine/build-pack.mjs <intake-folder> --out pack-dir     # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                       # grade your build
+node engine/lens.mjs --meta                                   # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json       # negative and missing-input self-test
 ```
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `blocking` and `unmeasuredBlockers` (the flash release blocker), then `tickets` (candidate ticket drafts, already deduplicated).
@@ -98,7 +102,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 - If the verdict is BLOCKED, say so first and name the capture that shows the flashing.
 - List U lines as "not measured yet" with the capture that would measure them. Never call them defects. List N/A lines as "not applicable under the approved profile" and name it (`single-language`, `single-input`, `no-information-sound`, `no-motion-effects`).
 - One local ticket draft per measured finding, with the pack id and artifact ids. Label any synthetic pack as synthetic.
-- When working with other templates, save a local `access-report` JSON under `.grokbot-team/artifacts/access-report/<UTC-date>-access-report.json` matching `spec/artifacts/access-report.schema.json` (envelope with `artifact: "access-report"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, and `items[]` of `{ area, finding, blocker }`, where `area` is the rubric pillar or line id, `finding` is the plain-English observation, and `blocker` is true for release blockers such as flash-safety violations).
+- When working with other templates, save a local `access-report` JSON under `.grokbot-team/artifacts/access-report/<UTC-date>-access-report.json` matching `spec/artifacts/access-report.schema.json` (envelope with `artifact: "access-report"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, and `items[]` of `{ area, finding, blocker }`, where `area` is one of the five schema enum values `"input"`, `"readability"`, `"motion"`, `"captions"` or `"locale"`, `finding` is the plain-English observation, and `blocker` is true for release blockers such as flash-safety violations).
 - Rubric lines: input:1, input:2, readability:1, readability:2, captions-and-assistive-info:1, captions-and-assistive-info:2, motion-and-flash-comfort:1, motion-and-flash-comfort:2, localization-readiness:1, localization-readiness:2.
 
 ## 5. Skills in this template
@@ -112,7 +116,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 ## Blockers to tell the owner about
 
-- Flashing above the approved safety limit blocks release (verdict BLOCKED, grade 0) under every profile. Missing flash evidence keeps the verdict below PASS.
+- General luminance flashing (`maxFlashesPerSecond` or `luminanceSeries` at `fps`) or saturated-red flashing (`redFlashesPerSecond`) above the approved safety limits blocks release (verdict BLOCKED, grade 0) under every profile. Missing flash evidence keeps the verdict below PASS.
 - Capture the player journey on each supported input device; the worked example is synthetic.
 
 Before capture, agree on the case ids and expected values in `profile.cases` (for example the device and task pairs to test for recovery, and the sound cues to match). Run `node engine/lens.mjs --meta` for the required row fields and comparisons. Record one row per approved case under `receipts`, including its id, liveSha and artifact id. A skipped or stale case leaves its line U. The bundled rows and budgets are synthetic.
@@ -147,7 +151,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

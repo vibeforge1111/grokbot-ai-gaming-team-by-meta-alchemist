@@ -4,7 +4,7 @@ description: "Use when checking reduced motion, camera shake, flash safety (a re
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -25,23 +25,21 @@ A paired capture is two recordings of the same scenario on the same device with 
 - Record `motion.promisedReductions`, `motion.appliedInPairedCaptures` and `motion.measuredCases` (the paired captures checked). The engine checks that `motion.promisedReductions >= len(profile.motionScenarios)` and `motion.appliedInPairedCaptures == motion.promisedReductions`.
 - For each approved case in `profile.cases.motionPairs` (one per device and per scenario in `profile.motionScenarios`), record a row in `receipts.motionPairs` with `scenario`, `normalDevice`, `reducedDevice`, `normalScenario`, `reducedArtifact`, `normalAmplitude` and `reducedAmplitude`. The engine verifies both that `reducedAmplitude < normalAmplitude` (the setting genuinely reduced motion) and that `reducedAmplitude <= case.maxAmplitude`.
 - Examples (illustrative): camera shake on a hard landing in a platformer, a camera pan across the map in a strategy game, speed lines in a racing game, a full-screen hit flash in an arena game.
-- If the game has intense motion scenarios listed in `profile.motionScenarios` and promises no reduction (`promisedReductions: 0`), `motion-and-flash-comfort:1` fails at level 2 (missing reduction option) instead of reading U. If the game truly has no camera shake, pans, zooms or motion effects at all, ask the owner to approve the `no-motion-effects` profile before scoring so `motion-and-flash-comfort:1` reads N/A while flash safety still blocks release.
+- If the game has intense motion scenarios listed in `profile.motionScenarios` and promises no reduction (`promisedReductions: 0`) without `motionPairs` receipts, `motion-and-flash-comfort:1` reads `U` with a measured level-2 finding and candidate ticket (and fails at level 2 directly when `motionPairs` receipts are present). If the game truly has no camera shake, pans, zooms or motion effects at all, ask the owner to approve the `no-motion-effects` profile before scoring so `motion-and-flash-comfort:1` reads N/A while flash safety still blocks release.
 
 ## 2. Flash safety (release blocker)
 
-Count luminance flashes per second in the brightest and busiest captured sequences: level complete screens, explosions, lightning, menu transitions. Record the capture id, frame rate, tested interval, counted flashes and the peak count in any one-second window as `flash.maxFlashesPerSecond`, with a positive `flash.measuredCases`.
+Count qualifying general luminance flashes and saturated-red flashes per second in the brightest and busiest captured sequences: level complete screens, explosions, lightning, menu transitions. Record the capture id, frame rate (`flash.fps`), per-frame relative luminance series (`flash.luminanceSeries`, values in `0..1` over the brightest window), peak general flashes per second (`flash.maxFlashesPerSecond`), peak saturated-red flashes per second (`flash.redFlashesPerSecond`), peak flashing area share (`flash.flashAreaShare`, in `0..1`), and a positive `flash.measuredCases`.
 
-A flash is not any change of brightness. Count with the definition in the guideline the owner follows, and write that definition in the capture artifact. Most guidelines, WCAG 2.3.1 among them, set three things besides the rate:
+A flash is not any change of brightness. Count with the definition in the guideline the owner follows, and write that definition in the capture artifact. Most guidelines, WCAG 2.3.1 among them, set three rules:
 
-- **Size:** flashes count when the flashing area is large, about a quarter of the central part of the view at normal viewing distance. A small blinking icon does not count. A full-screen hit flash does.
-- **Luminance change:** a flash is a pair of opposing changes in brightness that is large enough and ends dark enough to matter. Check the numbers in the guideline version you follow.
-- **Saturated red:** flashes to or from saturated red count on their own rule, even when the brightness change is small.
+- **Size (`flash.flashAreaShare`):** flashes count when the flashing area reaches the guideline area threshold (about 25% of the central 10-degree field of view at normal viewing distance). Record the peak flashing area share in `flash.flashAreaShare` (`0..1`, range-guarded by the engine). A small blinking icon below the area threshold does not qualify as a screen flash: record its `flashAreaShare` and `0` qualifying flashes so it does not falsely block release. A full-screen hit flash qualifies.
+- **Luminance change (`flash.luminanceSeries` and `flash.fps`):** a general flash is a pair of opposing changes in relative luminance of at least `0.1` where the darker state is below `0.8`. The engine evaluates `flashesPerSecondMax(flash.luminanceSeries, flash.fps)` against `profile.maxFlashesPerSecond` (`luminance-flash-safety` release blocker) alongside `flash.maxFlashesPerSecond <= profile.maxFlashesPerSecond` (`flash-safety` release blocker).
+- **Saturated red (`flash.redFlashesPerSecond`):** flashes to or from saturated red count on their own rule, even when the general brightness change is small. The engine checks `flash.redFlashesPerSecond <= profile.maxRedFlashesPerSecond` (`red-flash-safety` release blocker).
 
-The engine grades the rate only. Record the area, the luminance change and whether red was involved as notes in the artifact, so a reviewer can check the count.
-
-- The limit is `profile.maxFlashesPerSecond`, taken from the safety guideline the owner follows. Many broadcast and platform guidelines use three flashes in any one second; that number is an example, never a default.
-- Flashing above the limit is a release blocker under every profile, including single-language: the verdict becomes BLOCKED and the grade 0. Draft a local P0 ticket (release blocker) citing the capture for human review.
-- Missing flash evidence keeps the verdict below PASS. A game with few effects still captures its brightest scenes and records the measured count.
+- The limits are `profile.maxFlashesPerSecond` and `profile.maxRedFlashesPerSecond`, taken from the safety guideline the owner follows. Many broadcast and platform guidelines use three flashes in any one second; that number is an example, never a default.
+- Exceeding either general luminance or saturated-red flash limits is a release blocker under every profile, including single-language: the verdict becomes BLOCKED and the grade 0. Draft a local P0 ticket (release blocker) citing the capture for human review.
+- Missing flash evidence keeps the verdict below PASS. A game with few effects still captures its brightest scenes and records the measured counts, luminance series and area share.
 
 ## 3. Hold and toggle alternatives
 
@@ -53,7 +51,7 @@ Level 4 needs the flash count within the limit and a hold or toggle alternative 
 
 ## Negative fixture
 
-Set `flash.maxFlashesPerSecond` above `profile.maxFlashesPerSecond`. The verdict must become BLOCKED with grade 0.
+Set `flash.maxFlashesPerSecond` above `profile.maxFlashesPerSecond`, feed a rapid `flash.luminanceSeries` above the limit at `flash.fps`, or set `flash.redFlashesPerSecond` above `profile.maxRedFlashesPerSecond`. Each must set the verdict to BLOCKED with grade 0.
 
 ## Pitfalls
 

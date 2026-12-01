@@ -1,13 +1,13 @@
-# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.4.0
+# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0: made navigationRecovery remap/disconnect expectations per-case (expectRemapped/expectRecovered, allowing na for touch); checked motionPairs reducedAmplitude < row.normalAmplitude; split readability:1 contrast into normal (text.pairs/minContrast) and large (text.largePairs/minContrastLarge); added caption legibility (textPx/minCaptionPx, backgroundPlate, speakerLabelled) to cueMatches and expansionRatio/rtlLayoutOk to localeCaptures; added tier-u range guards. Recapture evidence packs from 1.3.0.
+1.5.0: added menuChecks (menu x device) and errorChecks receipts to captions-and-assistive-info:2; added luminanceSeries/fps, redFlashesPerSecond/maxRedFlashesPerSecond release blockers and flashAreaShare range guard to motion-and-flash-comfort:2. Recapture evidence packs from 1.4.0.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:3e1490234fa787729ca1892b9a18e75bd70259909a4b7fef454cea419ab94884`.
+- Game profile: owner-configured (pack.profile). Hash: `sha256:6aa434c27e922d54e009d1ee814d982e190c9cd5e0fa2b84cfce4bc1f481aae7`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Input traces, accessibility settings, string inventories and captures from the supported locales.
@@ -32,6 +32,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ## Release blockers
 
 - Flashing above the approved safety limit blocks release. (`motion-and-flash-comfort:2`).
+- Captured luminance transitions above the approved safety limit block release. (`motion-and-flash-comfort:2`).
+- Saturated-red flashing above the approved safety limit blocks release. (`motion-and-flash-comfort:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -122,12 +124,30 @@ Compute `offsetMs` using `absdiff(eventMs, captionMs)`.
 
 ### captions-and-assistive-info:2 Menus and error messages
 
-- **0**: A menu cannot be operated with one of the supported input devices.
-- **1**: Not awarded separately: unreachable menus give level 0 and unclear error messages give level 2.
-- **2**: Menus work with supported inputs, but error messages do not clearly explain what happened or what to do next.
-- **3**: Not awarded separately: fully navigable menus and understandable errors earn level 4.
-- **4**: Every menu is navigable with every supported input device and error messages clearly explain what to do.
+- **0**: A menu cannot be operated with one of the supported input devices, or an approved menuChecks receipt records reachable false.
+- **1**: An approved menuChecks or errorChecks receipt mismatches its declared menu, device or error id.
+- **2**: Menus work with supported inputs, but error messages do not clearly explain what happened or what to do next (or an errorChecks receipt fails saysWhat or saysNext).
+- **3**: Not awarded separately: navigable menus across all supported devices and clear error messages with all menuChecks and errorChecks receipts passing earn level 4.
+- **4**: Every menu is navigable with every supported input device, error messages clearly explain what happened and what to do next, and all approved menuChecks and errorChecks cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+
+Operate each approved menu with every supported input device in profile.devices and confirm every control is reachable.
+
+Match each case in `profile.cases.menuChecks` with one row in `receipts.menuChecks` by id. Each row needs liveSha and a capture artifact ID. Required fields are menu (text), device (text), reachable (bool).
+
+Cover every combination of menu from profile.menus, device from profile.devices.
+
+- `menu == case.menu` caps the line at 1 on failure.
+- `device == case.device` caps the line at 1 on failure.
+- `reachable == true` caps the line at 0 on failure.
+
+Review each approved error state and confirm the message states both what went wrong and what to do next.
+
+Match each case in `profile.cases.errorChecks` with one row in `receipts.errorChecks` by id. Each row needs liveSha and a capture artifact ID. Required fields are errorId (text), saysWhat (bool), saysNext (bool).
+
+- `errorId == case.errorId` caps the line at 1 on failure.
+- `saysWhat == true` caps the line at 2 on failure.
+- `saysNext == true` caps the line at 2 on failure.
 
 ### motion-and-flash-comfort:1 Reduced motion respected everywhere
 
@@ -153,11 +173,11 @@ Cover every combination of normalDevice from profile.devices, scenario from prof
 
 ### motion-and-flash-comfort:2 Flash safety and hold/toggle alternatives
 
-- **0**: Flashing exceeds profile.maxFlashesPerSecond; blocks release under every profile.
-- **1**: Not awarded separately: unsafe flashing gives level 0 (BLOCKED) and missing hold/toggle alternatives give level 2.
-- **2**: Flashing is within the safety limit, but hold actions lack toggle or alternative controls.
-- **3**: Not awarded separately: safe flash rate plus hold/toggle alternatives earn level 4.
-- **4**: Peak flash rate stays within profile.maxFlashesPerSecond and hold/toggle alternatives exist.
+- **0**: General luminance flashing (maxFlashesPerSecond or luminanceSeries at fps) exceeds profile.maxFlashesPerSecond, or saturated-red flashing (redFlashesPerSecond) exceeds profile.maxRedFlashesPerSecond; blocks release under every profile.
+- **1**: Not awarded separately: unsafe general or saturated-red flashing gives level 0 (BLOCKED) and missing hold/toggle alternatives give level 2.
+- **2**: Flashing is within both general and saturated-red safety limits, but hold actions lack toggle or alternative controls.
+- **3**: Not awarded separately: safe general and saturated-red flash rates plus hold/toggle alternatives earn level 4.
+- **4**: Peak general flash rate and captured luminance series stay within profile.maxFlashesPerSecond, saturated-red flashing stays within profile.maxRedFlashesPerSecond, flashAreaShare is recorded in 0..1, and hold/toggle alternatives exist.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### localization-readiness:1 String inventory

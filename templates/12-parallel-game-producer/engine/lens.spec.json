@@ -1,5 +1,5 @@
 {
-  "lensVersion": "2.1.0",
+  "lensVersion": "2.2.0",
   "lines": {
     "milestone:1": {
       "kind": "computed",
@@ -366,7 +366,8 @@
           "metrics.locks.samples": [
             {
               "caseId": "locks-1",
-              "conflictFree": false
+              "conflictFree": false,
+              "unverifiedClash": false
             }
           ]
         }
@@ -379,19 +380,23 @@
             "metrics.locks.samples": [
               {
                 "caseId": "locks-b0-0",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b0-1",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b0-2",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b0-3",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               }
             ]
           }
@@ -403,19 +408,23 @@
             "metrics.locks.samples": [
               {
                 "caseId": "locks-b1-0",
-                "conflictFree": true
+                "conflictFree": true,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b1-1",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b1-2",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b1-3",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               }
             ]
           }
@@ -427,19 +436,23 @@
             "metrics.locks.samples": [
               {
                 "caseId": "locks-b2-0",
-                "conflictFree": true
+                "conflictFree": true,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b2-1",
-                "conflictFree": true
+                "conflictFree": true,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b2-2",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b2-3",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               }
             ]
           }
@@ -451,19 +464,23 @@
             "metrics.locks.samples": [
               {
                 "caseId": "locks-b3-0",
-                "conflictFree": true
+                "conflictFree": true,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b3-1",
-                "conflictFree": true
+                "conflictFree": true,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b3-2",
-                "conflictFree": true
+                "conflictFree": true,
+                "unverifiedClash": false
               },
               {
                 "caseId": "locks-b3-3",
-                "conflictFree": false
+                "conflictFree": false,
+                "unverifiedClash": false
               }
             ]
           }

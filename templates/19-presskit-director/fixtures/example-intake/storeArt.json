@@ -1,0 +1,15 @@
+{
+  "artifact": "art-storeArt",
+  "smallTextPairs": [
+    [
+      "#ffffff",
+      "#202833"
+    ]
+  ],
+  "largeTextPairs": [
+    [
+      "#ffe066",
+      "#30261a"
+    ]
+  ]
+}

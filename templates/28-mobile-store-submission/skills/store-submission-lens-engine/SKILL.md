@@ -781,11 +781,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.3.0",
-    "hash": "sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22",
+    "version": "1.4.0",
+    "hash": "sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -1013,7 +1013,19 @@ export const LENS = {
           "u"
         ],
         [
+          "config.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "config.blockerFailures",
+          "<=",
+          "config.failures",
+          "u"
+        ],
+        [
+          "config.highFailures",
           "<=",
           "config.failures",
           "u"
@@ -1025,37 +1037,68 @@ export const LENS = {
           "u"
         ],
         [
+          "config.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "config.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "config.failures",
+          "config.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "config.complete",
-          "true"
+          "config.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.config.highFailures": 1,
           "metrics.config.failures": 1
         },
         {
-          "metrics.config.complete": false
+          "metrics.config.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "config#medium",
+          "expect": 2,
+          "set": {
+            "metrics.config.failures": 1
+          }
+        },
+        {
+          "id": "config#high",
+          "expect": 1,
+          "set": {
+            "metrics.config.highFailures": 1,
+            "metrics.config.failures": 1
+          }
+        },
         {
           "id": "config#blocker",
           "expect": 0,
           "set": {
             "metrics.config.blockerFailures": 1,
             "metrics.config.failures": 1
+          }
+        },
+        {
+          "id": "config#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.config.complete": false
           }
         },
         {
@@ -1066,10 +1109,25 @@ export const LENS = {
           }
         },
         {
+          "id": "config#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.config.highFailures": -1
+          }
+        },
+        {
           "id": "config#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.config.blockerFailures": 1,
+            "metrics.config.failures": 0
+          }
+        },
+        {
+          "id": "config#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.config.highFailures": 1,
             "metrics.config.failures": 0
           }
         },
@@ -1094,7 +1152,19 @@ export const LENS = {
           "u"
         ],
         [
+          "hard.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "hard.blockerFailures",
+          "<=",
+          "hard.failures",
+          "u"
+        ],
+        [
+          "hard.highFailures",
           "<=",
           "hard.failures",
           "u"
@@ -1106,15 +1176,21 @@ export const LENS = {
           "u"
         ],
         [
+          "hard.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "hard.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "hard.complete",
-          "true",
-          null,
+          "hard.highFailures",
+          "==",
+          0,
           "h"
         ],
         [
@@ -1126,7 +1202,8 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.hard.complete": false
+          "metrics.hard.highFailures": 1,
+          "metrics.hard.failures": 1
         },
         {
           "metrics.hard.failures": 1
@@ -1134,11 +1211,33 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "hard#medium",
+          "expect": 2,
+          "set": {
+            "metrics.hard.failures": 1
+          }
+        },
+        {
+          "id": "hard#high",
+          "expect": 1,
+          "set": {
+            "metrics.hard.highFailures": 1,
+            "metrics.hard.failures": 1
+          }
+        },
+        {
           "id": "hard#blocker",
           "expect": 0,
           "set": {
             "metrics.hard.blockerFailures": 1,
             "metrics.hard.failures": 1
+          }
+        },
+        {
+          "id": "hard#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.hard.complete": false
           }
         },
         {
@@ -1149,10 +1248,25 @@ export const LENS = {
           }
         },
         {
+          "id": "hard#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.hard.highFailures": -1
+          }
+        },
+        {
           "id": "hard#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.hard.blockerFailures": 1,
+            "metrics.hard.failures": 0
+          }
+        },
+        {
+          "id": "hard#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.hard.highFailures": 1,
             "metrics.hard.failures": 0
           }
         },
@@ -1177,7 +1291,19 @@ export const LENS = {
           "u"
         ],
         [
+          "perm.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "perm.blockerFailures",
+          "<=",
+          "perm.failures",
+          "u"
+        ],
+        [
+          "perm.highFailures",
           "<=",
           "perm.failures",
           "u"
@@ -1189,37 +1315,68 @@ export const LENS = {
           "u"
         ],
         [
+          "perm.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "perm.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "perm.failures",
+          "perm.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "perm.complete",
-          "true"
+          "perm.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.perm.highFailures": 1,
           "metrics.perm.failures": 1
         },
         {
-          "metrics.perm.complete": false
+          "metrics.perm.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "perm#medium",
+          "expect": 2,
+          "set": {
+            "metrics.perm.failures": 1
+          }
+        },
+        {
+          "id": "perm#high",
+          "expect": 1,
+          "set": {
+            "metrics.perm.highFailures": 1,
+            "metrics.perm.failures": 1
+          }
+        },
         {
           "id": "perm#blocker",
           "expect": 0,
           "set": {
             "metrics.perm.blockerFailures": 1,
             "metrics.perm.failures": 1
+          }
+        },
+        {
+          "id": "perm#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.perm.complete": false
           }
         },
         {
@@ -1230,10 +1387,25 @@ export const LENS = {
           }
         },
         {
+          "id": "perm#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.perm.highFailures": -1
+          }
+        },
+        {
           "id": "perm#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.perm.blockerFailures": 1,
+            "metrics.perm.failures": 0
+          }
+        },
+        {
+          "id": "perm#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.perm.highFailures": 1,
             "metrics.perm.failures": 0
           }
         },
@@ -1258,7 +1430,19 @@ export const LENS = {
           "u"
         ],
         [
+          "privacy.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "privacy.blockerFailures",
+          "<=",
+          "privacy.failures",
+          "u"
+        ],
+        [
+          "privacy.highFailures",
           "<=",
           "privacy.failures",
           "u"
@@ -1270,37 +1454,68 @@ export const LENS = {
           "u"
         ],
         [
+          "privacy.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "privacy.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "privacy.failures",
+          "privacy.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "privacy.complete",
-          "true"
+          "privacy.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.privacy.highFailures": 1,
           "metrics.privacy.failures": 1
         },
         {
-          "metrics.privacy.complete": false
+          "metrics.privacy.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "privacy#medium",
+          "expect": 2,
+          "set": {
+            "metrics.privacy.failures": 1
+          }
+        },
+        {
+          "id": "privacy#high",
+          "expect": 1,
+          "set": {
+            "metrics.privacy.highFailures": 1,
+            "metrics.privacy.failures": 1
+          }
+        },
         {
           "id": "privacy#blocker",
           "expect": 0,
           "set": {
             "metrics.privacy.blockerFailures": 1,
             "metrics.privacy.failures": 1
+          }
+        },
+        {
+          "id": "privacy#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.complete": false
           }
         },
         {
@@ -1311,10 +1526,25 @@ export const LENS = {
           }
         },
         {
+          "id": "privacy#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.highFailures": -1
+          }
+        },
+        {
           "id": "privacy#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.privacy.blockerFailures": 1,
+            "metrics.privacy.failures": 0
+          }
+        },
+        {
+          "id": "privacy#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.highFailures": 1,
             "metrics.privacy.failures": 0
           }
         },
@@ -1339,7 +1569,19 @@ export const LENS = {
           "u"
         ],
         [
+          "billing.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "billing.blockerFailures",
+          "<=",
+          "billing.failures",
+          "u"
+        ],
+        [
+          "billing.highFailures",
           "<=",
           "billing.failures",
           "u"
@@ -1351,37 +1593,68 @@ export const LENS = {
           "u"
         ],
         [
+          "billing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "billing.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "billing.failures",
+          "billing.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "billing.complete",
-          "true"
+          "billing.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.billing.highFailures": 1,
           "metrics.billing.failures": 1
         },
         {
-          "metrics.billing.complete": false
+          "metrics.billing.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "billing#medium",
+          "expect": 2,
+          "set": {
+            "metrics.billing.failures": 1
+          }
+        },
+        {
+          "id": "billing#high",
+          "expect": 1,
+          "set": {
+            "metrics.billing.highFailures": 1,
+            "metrics.billing.failures": 1
+          }
+        },
         {
           "id": "billing#blocker",
           "expect": 0,
           "set": {
             "metrics.billing.blockerFailures": 1,
             "metrics.billing.failures": 1
+          }
+        },
+        {
+          "id": "billing#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.billing.complete": false
           }
         },
         {
@@ -1392,10 +1665,25 @@ export const LENS = {
           }
         },
         {
+          "id": "billing#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.billing.highFailures": -1
+          }
+        },
+        {
           "id": "billing#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.billing.blockerFailures": 1,
+            "metrics.billing.failures": 0
+          }
+        },
+        {
+          "id": "billing#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.billing.highFailures": 1,
             "metrics.billing.failures": 0
           }
         },
@@ -1420,7 +1708,19 @@ export const LENS = {
           "u"
         ],
         [
+          "accounts.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "accounts.blockerFailures",
+          "<=",
+          "accounts.failures",
+          "u"
+        ],
+        [
+          "accounts.highFailures",
           "<=",
           "accounts.failures",
           "u"
@@ -1432,37 +1732,68 @@ export const LENS = {
           "u"
         ],
         [
+          "accounts.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "accounts.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "accounts.failures",
+          "accounts.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "accounts.complete",
-          "true"
+          "accounts.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.accounts.highFailures": 1,
           "metrics.accounts.failures": 1
         },
         {
-          "metrics.accounts.complete": false
+          "metrics.accounts.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "accounts#medium",
+          "expect": 2,
+          "set": {
+            "metrics.accounts.failures": 1
+          }
+        },
+        {
+          "id": "accounts#high",
+          "expect": 1,
+          "set": {
+            "metrics.accounts.highFailures": 1,
+            "metrics.accounts.failures": 1
+          }
+        },
         {
           "id": "accounts#blocker",
           "expect": 0,
           "set": {
             "metrics.accounts.blockerFailures": 1,
             "metrics.accounts.failures": 1
+          }
+        },
+        {
+          "id": "accounts#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.complete": false
           }
         },
         {
@@ -1473,10 +1804,25 @@ export const LENS = {
           }
         },
         {
+          "id": "accounts#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.highFailures": -1
+          }
+        },
+        {
           "id": "accounts#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.accounts.blockerFailures": 1,
+            "metrics.accounts.failures": 0
+          }
+        },
+        {
+          "id": "accounts#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.highFailures": 1,
             "metrics.accounts.failures": 0
           }
         },
@@ -1507,27 +1853,31 @@ export const LENS = {
           "u"
         ],
         [
+          "secrets.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "secrets.failures",
           "==",
           0,
           "zero"
-        ],
-        [
-          "secrets.complete",
-          "true",
-          null,
-          "h"
         ]
       ],
       "neg": [
         {
           "metrics.secrets.failures": 1
-        },
-        {
-          "metrics.secrets.complete": false
         }
       ],
       "cases": [
+        {
+          "id": "secrets#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.secrets.complete": false
+          }
+        },
         {
           "id": "secrets#neg-failures",
           "expect": "U",
@@ -1556,7 +1906,19 @@ export const LENS = {
           "u"
         ],
         [
+          "signing.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "signing.blockerFailures",
+          "<=",
+          "signing.failures",
+          "u"
+        ],
+        [
+          "signing.highFailures",
           "<=",
           "signing.failures",
           "u"
@@ -1568,37 +1930,68 @@ export const LENS = {
           "u"
         ],
         [
+          "signing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "signing.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "signing.failures",
+          "signing.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "signing.complete",
-          "true"
+          "signing.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.signing.highFailures": 1,
           "metrics.signing.failures": 1
         },
         {
-          "metrics.signing.complete": false
+          "metrics.signing.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "signing#medium",
+          "expect": 2,
+          "set": {
+            "metrics.signing.failures": 1
+          }
+        },
+        {
+          "id": "signing#high",
+          "expect": 1,
+          "set": {
+            "metrics.signing.highFailures": 1,
+            "metrics.signing.failures": 1
+          }
+        },
         {
           "id": "signing#blocker",
           "expect": 0,
           "set": {
             "metrics.signing.blockerFailures": 1,
             "metrics.signing.failures": 1
+          }
+        },
+        {
+          "id": "signing#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.signing.complete": false
           }
         },
         {
@@ -1609,10 +2002,25 @@ export const LENS = {
           }
         },
         {
+          "id": "signing#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.signing.highFailures": -1
+          }
+        },
+        {
           "id": "signing#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.signing.blockerFailures": 1,
+            "metrics.signing.failures": 0
+          }
+        },
+        {
+          "id": "signing#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.signing.highFailures": 1,
             "metrics.signing.failures": 0
           }
         },
@@ -1713,7 +2121,19 @@ export const LENS = {
           "u"
         ],
         [
+          "listing.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "listing.blockerFailures",
+          "<=",
+          "listing.failures",
+          "u"
+        ],
+        [
+          "listing.highFailures",
           "<=",
           "listing.failures",
           "u"
@@ -1725,15 +2145,21 @@ export const LENS = {
           "u"
         ],
         [
+          "listing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "listing.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "listing.complete",
-          "true",
-          null,
+          "listing.highFailures",
+          "==",
+          0,
           "h"
         ],
         [
@@ -1745,7 +2171,8 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.listing.complete": false
+          "metrics.listing.highFailures": 1,
+          "metrics.listing.failures": 1
         },
         {
           "metrics.listing.failures": 1
@@ -1753,11 +2180,33 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "listing#medium",
+          "expect": 2,
+          "set": {
+            "metrics.listing.failures": 1
+          }
+        },
+        {
+          "id": "listing#high",
+          "expect": 1,
+          "set": {
+            "metrics.listing.highFailures": 1,
+            "metrics.listing.failures": 1
+          }
+        },
+        {
           "id": "listing#blocker",
           "expect": 0,
           "set": {
             "metrics.listing.blockerFailures": 1,
             "metrics.listing.failures": 1
+          }
+        },
+        {
+          "id": "listing#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.listing.complete": false
           }
         },
         {
@@ -1768,10 +2217,25 @@ export const LENS = {
           }
         },
         {
+          "id": "listing#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.listing.highFailures": -1
+          }
+        },
+        {
           "id": "listing#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.listing.blockerFailures": 1,
+            "metrics.listing.failures": 0
+          }
+        },
+        {
+          "id": "listing#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.listing.highFailures": 1,
             "metrics.listing.failures": 0
           }
         },
@@ -2163,8 +2627,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-28-mobile-store-submission",
-  "version": "1.3.0",
-  "migration": "1.3.0: switched submission:1 sample population from authority.forbiddenAttempted to authority.recordedRuns (with profile.minRecordedRuns) so a clean pipeline with zero forbidden attempts grades cleanly; added tier-u range guards on failure and pipeline counts; added no-runtime-permissions and no-listing-review profiles. Recapture pipeline records from 1.2.0 to include recordedRuns.",
+  "version": "1.4.0",
+  "migration": "1.4.0: made incomplete check groups (complete == false) read U via a tier-u range guard instead of filing missing rows as defects; unified severity tiers across the eight standard check groups (level 0 blocker failure, level 1 high or unlabelled failure via highFailures, level 2 medium or minor failure, level 4 all required checks pass). Re-run mobile/run.mjs on older packs to include highFailures.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2239,11 +2703,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity target build setting check fails.",
-        "1": "A required target build setting fails (for example app id mismatch, target SDK below floor, missing version, or remote server.url).",
-        "2": "The target build settings group is marked incomplete on the reviewed build.",
+        "1": "A high-severity (or unlabelled) target build setting check fails (for example app id mismatch, target SDK below floor, missing version, or remote server.url).",
+        "2": "A medium or minor target build setting check fails (for example missing export compliance key).",
         "3": "Not awarded separately: all required target build checks must pass for level 4.",
         "4": "Each required target build settings check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2260,11 +2724,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity release hardening check fails (for example a debuggable release build); blocks release.",
-        "1": "The release hardening group is marked incomplete on the reviewed build.",
-        "2": "One or more non-blocker hardening checks fail (for example cleartext traffic, minify off, or device backup enabled).",
+        "1": "A high-severity (or unlabelled) release hardening check fails (for example cleartext traffic enabled).",
+        "2": "A medium or minor release hardening check fails (for example minify off, or device backup enabled without dataExtractionRules).",
         "3": "Not awarded separately: all required release hardening checks must pass for level 4.",
         "4": "Each required release hardening check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2281,11 +2745,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity permission check fails (for example an empty iOS usage description).",
-        "1": "A required permission check fails (for example an unjustified Android permission).",
-        "2": "The permissions group is marked incomplete on the reviewed build.",
+        "1": "A high-severity (or unlabelled) permission check fails (for example an unjustified Android permission).",
+        "2": "A medium or minor permission check fails on the reviewed build.",
         "3": "Not awarded separately: all required permission checks must pass for level 4.",
         "4": "Each required permissions and explanations check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2302,11 +2766,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest).",
-        "1": "A required privacy declaration fails (for example undeclared account data collection or missing privacy policy URL).",
-        "2": "The privacy declarations group is marked incomplete on the reviewed build.",
+        "1": "A high-severity (or unlabelled) privacy declaration fails (for example undeclared account data collection or missing privacy policy URL).",
+        "2": "A medium or minor privacy declaration check fails on the reviewed build.",
         "3": "Not awarded separately: all required privacy declaration checks must pass for level 4.",
         "4": "Each required privacy declarations check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2323,11 +2787,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy).",
-        "1": "A required billing review check fails on the reviewed build.",
-        "2": "The billing review group is marked incomplete on the reviewed build.",
+        "1": "A high-severity (or unlabelled) billing review check fails on the reviewed build.",
+        "2": "A medium or minor billing review check fails on the reviewed build.",
         "3": "Not awarded separately: all required billing review checks must pass for level 4.",
         "4": "Each required billing review check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2344,11 +2808,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity account lifecycle check fails.",
-        "1": "A required account lifecycle check fails (for example missing equivalent private login on iOS or missing in-app account deletion).",
-        "2": "The account lifecycle group is marked incomplete on the reviewed build.",
+        "1": "A high-severity (or unlabelled) account lifecycle check fails (for example missing Sign in with Apple or equivalent private login on iOS, or missing in-app account deletion).",
+        "2": "A medium or minor account lifecycle check fails on the reviewed build.",
         "3": "Not awarded separately: all required account lifecycle checks must pass for level 4.",
         "4": "Each required account lifecycle check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2365,11 +2829,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A signing key, keystore, certificate or password appears in the repo or build config; blocks release.",
-        "1": "The credential hygiene scan is marked incomplete on the reviewed build.",
-        "2": "Not awarded separately: any credential failure gives level 0 and incomplete scans give level 1.",
+        "1": "Not awarded separately: any credential failure blocks release at level 0 and incomplete scans read U.",
+        "2": "Not awarded separately: any credential failure blocks release at level 0 and incomplete scans read U.",
         "3": "Not awarded separately: all credential hygiene checks must pass for level 4.",
         "4": "Each required credential hygiene check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2386,11 +2850,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity signing custody check fails.",
-        "1": "Owner custody of signing keys and store accounts is not confirmed.",
-        "2": "The signing custody group is marked incomplete on the reviewed build.",
+        "1": "A high-severity (or unlabelled) signing custody check fails (for example owner custody of signing keys and store accounts is not confirmed).",
+        "2": "A medium or minor signing custody check fails on the reviewed build.",
         "3": "Not awarded separately: all required signing custody checks must pass for level 4.",
         "4": "Each required human signing custody check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2428,11 +2892,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A blocker-severity listing check fails.",
-        "1": "The listing materials group is marked incomplete on the reviewed build.",
-        "2": "One or more required listing items (screenshots, description, age rating, data safety, privacy labels) are not ready.",
+        "1": "A high-severity (or unlabelled) listing check fails on the reviewed build.",
+        "2": "A medium or minor listing item (screenshots, description, age rating, data safety, privacy labels) is not ready.",
         "3": "Not awarded separately: all required listing materials checks must pass for level 4.",
         "4": "Each required listing materials check has a passing observation on the selected build.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2534,7 +2998,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22"
+  "hash": "sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a"
 }
 ```
 
@@ -2549,6 +3013,7 @@ export function writeEvidencePack(directory, pack, meta) {
   "liveSha": "synthetic",
   "status": "VALID",
   "profile": {
+    "target": "android-and-ios",
     "minTargetSdk": 35,
     "minIosTarget": 15,
     "allowedPermissions": [
@@ -2610,6 +3075,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 8,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "hard": {
@@ -2617,6 +3083,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 4,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "perm": {
@@ -2624,6 +3091,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 2,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "privacy": {
@@ -2631,6 +3099,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 3,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "billing": {
@@ -2638,6 +3107,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 1,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "accounts": {
@@ -2645,6 +3115,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 2,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "secrets": {
@@ -2652,6 +3123,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 2,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "signing": {
@@ -2659,6 +3131,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 1,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "listing": {
@@ -2666,6 +3139,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 5,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "authority": {
@@ -2741,6 +3215,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.config.highFailures": 1,
     "metrics.config.failures": 1
    }
   },
@@ -2750,7 +3225,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.config.complete": false
+    "metrics.config.failures": 1
    }
   },
   {
@@ -2776,7 +3251,8 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.hard.complete": false
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 1
    }
   },
   {
@@ -2811,6 +3287,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.perm.highFailures": 1,
     "metrics.perm.failures": 1
    }
   },
@@ -2820,7 +3297,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.perm.complete": false
+    "metrics.perm.failures": 1
    }
   },
   {
@@ -2846,6 +3323,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.privacy.highFailures": 1,
     "metrics.privacy.failures": 1
    }
   },
@@ -2855,7 +3333,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.privacy.complete": false
+    "metrics.privacy.failures": 1
    }
   },
   {
@@ -2881,6 +3359,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.billing.highFailures": 1,
     "metrics.billing.failures": 1
    }
   },
@@ -2890,7 +3369,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.billing.complete": false
+    "metrics.billing.failures": 1
    }
   },
   {
@@ -2916,6 +3395,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.accounts.highFailures": 1,
     "metrics.accounts.failures": 1
    }
   },
@@ -2925,7 +3405,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.accounts.complete": false
+    "metrics.accounts.failures": 1
    }
   },
   {
@@ -2955,15 +3435,6 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
-   "id": "signing:1#neg2",
-   "line": "signing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.secrets.complete": false
-   }
-  },
-  {
    "id": "signing:1#missing",
    "line": "signing:1",
    "expect": "U",
@@ -2986,6 +3457,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.signing.highFailures": 1,
     "metrics.signing.failures": 1
    }
   },
@@ -2995,7 +3467,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.signing.complete": false
+    "metrics.signing.failures": 1
    }
   },
   {
@@ -3065,7 +3537,8 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.listing.complete": false
+    "metrics.listing.highFailures": 1,
+    "metrics.listing.failures": 1
    }
   },
   {
@@ -3087,6 +3560,23 @@ export function writeEvidencePack(directory, pack, meta) {
    ]
   },
   {
+   "id": "config#medium",
+   "expect": 2,
+   "set": {
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#high",
+   "expect": 1,
+   "set": {
+    "metrics.config.highFailures": 1,
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
    "id": "config#blocker",
    "expect": 0,
    "set": {
@@ -3096,10 +3586,26 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "build-config:1"
   },
   {
+   "id": "config#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.config.complete": false
+   },
+   "line": "build-config:1"
+  },
+  {
    "id": "config#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.config.blockerFailures": -1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.config.highFailures": -1
    },
    "line": "build-config:1"
   },
@@ -3113,12 +3619,38 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "build-config:1"
   },
   {
+   "id": "config#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.config.highFailures": 1,
+    "metrics.config.failures": 0
+   },
+   "line": "build-config:1"
+  },
+  {
    "id": "config#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.config.failures": 99
    },
    "line": "build-config:1"
+  },
+  {
+   "id": "hard#medium",
+   "expect": 2,
+   "set": {
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#high",
+   "expect": 1,
+   "set": {
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
   },
   {
    "id": "hard#blocker",
@@ -3130,10 +3662,26 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "build-config:2"
   },
   {
+   "id": "hard#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.hard.complete": false
+   },
+   "line": "build-config:2"
+  },
+  {
    "id": "hard#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.hard.blockerFailures": -1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.hard.highFailures": -1
    },
    "line": "build-config:2"
   },
@@ -3147,12 +3695,38 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "build-config:2"
   },
   {
+   "id": "hard#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 0
+   },
+   "line": "build-config:2"
+  },
+  {
    "id": "hard#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.hard.failures": 99
    },
    "line": "build-config:2"
+  },
+  {
+   "id": "perm#medium",
+   "expect": 2,
+   "set": {
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#high",
+   "expect": 1,
+   "set": {
+    "metrics.perm.highFailures": 1,
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
   },
   {
    "id": "perm#blocker",
@@ -3164,10 +3738,26 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "privacy:1"
   },
   {
+   "id": "perm#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.perm.complete": false
+   },
+   "line": "privacy:1"
+  },
+  {
    "id": "perm#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.perm.blockerFailures": -1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.perm.highFailures": -1
    },
    "line": "privacy:1"
   },
@@ -3181,12 +3771,38 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "privacy:1"
   },
   {
+   "id": "perm#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.perm.highFailures": 1,
+    "metrics.perm.failures": 0
+   },
+   "line": "privacy:1"
+  },
+  {
    "id": "perm#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.perm.failures": 99
    },
    "line": "privacy:1"
+  },
+  {
+   "id": "privacy#medium",
+   "expect": 2,
+   "set": {
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#high",
+   "expect": 1,
+   "set": {
+    "metrics.privacy.highFailures": 1,
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
   },
   {
    "id": "privacy#blocker",
@@ -3198,10 +3814,26 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "privacy:2"
   },
   {
+   "id": "privacy#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.complete": false
+   },
+   "line": "privacy:2"
+  },
+  {
    "id": "privacy#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.privacy.blockerFailures": -1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.highFailures": -1
    },
    "line": "privacy:2"
   },
@@ -3215,12 +3847,38 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "privacy:2"
   },
   {
+   "id": "privacy#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.highFailures": 1,
+    "metrics.privacy.failures": 0
+   },
+   "line": "privacy:2"
+  },
+  {
    "id": "privacy#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.privacy.failures": 99
    },
    "line": "privacy:2"
+  },
+  {
+   "id": "billing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#high",
+   "expect": 1,
+   "set": {
+    "metrics.billing.highFailures": 1,
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
   },
   {
    "id": "billing#blocker",
@@ -3232,10 +3890,26 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "store-policy:1"
   },
   {
+   "id": "billing#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.billing.complete": false
+   },
+   "line": "store-policy:1"
+  },
+  {
    "id": "billing#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.billing.blockerFailures": -1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.billing.highFailures": -1
    },
    "line": "store-policy:1"
   },
@@ -3249,12 +3923,38 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "store-policy:1"
   },
   {
+   "id": "billing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.billing.highFailures": 1,
+    "metrics.billing.failures": 0
+   },
+   "line": "store-policy:1"
+  },
+  {
    "id": "billing#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.billing.failures": 99
    },
    "line": "store-policy:1"
+  },
+  {
+   "id": "accounts#medium",
+   "expect": 2,
+   "set": {
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#high",
+   "expect": 1,
+   "set": {
+    "metrics.accounts.highFailures": 1,
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
   },
   {
    "id": "accounts#blocker",
@@ -3266,10 +3966,26 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "store-policy:2"
   },
   {
+   "id": "accounts#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.complete": false
+   },
+   "line": "store-policy:2"
+  },
+  {
    "id": "accounts#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.accounts.blockerFailures": -1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.highFailures": -1
    },
    "line": "store-policy:2"
   },
@@ -3283,12 +3999,29 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "store-policy:2"
   },
   {
+   "id": "accounts#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.highFailures": 1,
+    "metrics.accounts.failures": 0
+   },
+   "line": "store-policy:2"
+  },
+  {
    "id": "accounts#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.accounts.failures": 99
    },
    "line": "store-policy:2"
+  },
+  {
+   "id": "secrets#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.secrets.complete": false
+   },
+   "line": "signing:1"
   },
   {
    "id": "secrets#neg-failures",
@@ -3307,11 +4040,36 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "signing:1"
   },
   {
+   "id": "signing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#high",
+   "expect": 1,
+   "set": {
+    "metrics.signing.highFailures": 1,
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
    "id": "signing#blocker",
    "expect": 0,
    "set": {
     "metrics.signing.blockerFailures": 1,
     "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.signing.complete": false
    },
    "line": "signing:2"
   },
@@ -3324,10 +4082,27 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "signing:2"
   },
   {
+   "id": "signing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.signing.highFailures": -1
+   },
+   "line": "signing:2"
+  },
+  {
    "id": "signing#blockers-over-failures",
    "expect": "U",
    "set": {
     "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 0
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.signing.highFailures": 1,
     "metrics.signing.failures": 0
    },
    "line": "signing:2"
@@ -3365,11 +4140,36 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "submission:1"
   },
   {
+   "id": "listing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#high",
+   "expect": 1,
+   "set": {
+    "metrics.listing.highFailures": 1,
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
    "id": "listing#blocker",
    "expect": 0,
    "set": {
     "metrics.listing.blockerFailures": 1,
     "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.listing.complete": false
    },
    "line": "submission:2"
   },
@@ -3382,10 +4182,27 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "submission:2"
   },
   {
+   "id": "listing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.listing.highFailures": -1
+   },
+   "line": "submission:2"
+  },
+  {
    "id": "listing#blockers-over-failures",
    "expect": "U",
    "set": {
     "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 0
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.listing.highFailures": 1,
     "metrics.listing.failures": 0
    },
    "line": "submission:2"

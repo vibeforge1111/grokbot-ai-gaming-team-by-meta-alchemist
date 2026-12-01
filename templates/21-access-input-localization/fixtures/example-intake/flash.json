@@ -1,0 +1,21 @@
+{
+  "artifact": "art-flash",
+  "maxFlashesPerSecond": 2,
+  "fps": 10,
+  "luminanceSeries": [
+    0.1,
+    0.5,
+    0.1,
+    0.5,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+  ],
+  "redFlashesPerSecond": 1,
+  "flashAreaShare": 0.35,
+  "holdToggleAlternatives": true,
+  "measuredCases": 1
+}

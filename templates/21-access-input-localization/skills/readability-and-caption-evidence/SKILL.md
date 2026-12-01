@@ -4,7 +4,7 @@ description: "Use when measuring text size and contrast over real game scenes, c
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -38,7 +38,7 @@ If no sound in your game carries information the player needs, ask the owner to 
 
 ## 4. Menus and error messages
 
-Use every menu with each input in `profile.devices`, and read each error message: does it say what went wrong and what to do next? Record `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` and `menus.measuredCases` (the number of menus checked). A touch-only game measures its menus with touch. Record `navigableWithSupportedInputs` false when any menu has an item one supported input cannot reach.
+Use every menu in `profile.menus` with each input in `profile.devices`, and read each approved error message: does it say what went wrong and what to do next? Record `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` and `menus.measuredCases` (total menu-device and error checks run). For each approved menu-device pair in `profile.cases.menuChecks`, record a row in `receipts.menuChecks` with `menu`, `device` and `reachable` (boolean; false drops `captions-and-assistive-info:2` to level 0). For each approved error state in `profile.cases.errorChecks`, record a row in `receipts.errorChecks` with `errorId`, `saysWhat` and `saysNext` (both booleans; either false caps the line at level 2). A touch-only game measures its menus with touch. Record `navigableWithSupportedInputs` false when any menu has an item one supported input cannot reach.
 
 Record missing evidence locally as a capture task.
 

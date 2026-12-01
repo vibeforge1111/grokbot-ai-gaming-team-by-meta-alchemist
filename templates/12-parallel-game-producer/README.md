@@ -8,7 +8,7 @@ The short name is Producer (12). It works for any team and any game: a solo deve
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-12-parallel-game-producer` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Milestones with no pitch deck can select the approved `no-pitch` rubric profile.
+Rubric: `gbf-12-parallel-game-producer` v2.2.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Milestones with no pitch deck can select the approved `no-pitch` rubric profile.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -73,24 +73,24 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 
 For each line the engine takes the rows in its sample group, checks each row against the line's condition and divides the cases that met it by all observed cases. Then 0 when no case met it; 1 below `bands.floor`; 2 at or above the floor, below `bands.pass`; 3 at or above the pass share, below `bands.target`; 4 at or above the target. Example (illustrative bands 0.5, 0.75 and 1): 3 of 4 tasks with acceptance evidence is level 3.
 
-A row the planner cannot decide (for example a task with no current run receipt) makes its line U. A measured failure stays in the share. A consumer that ran before its predecessor passed, two tasks in one wave holding the same lock, a failed required gate, or an open P0 ticket sets the grade to 0 (BLOCKED). Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
+A row the planner cannot decide (for example a task with no current run receipt) makes its line U. A measured failure stays in the share. A consumer that ran before its predecessor passed, two clashing tasks on an exclusive lock where a clashing run failed or lacks a current passing receipt, a failed required gate, or an open P0 ticket sets the grade to 0 (BLOCKED). A lock clash whose clashing tasks both passed with current receipts scores `workstreams:2` below pass without blocking release. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
 
 ## Evidence contract
 
-Supply an owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck, all in one project file. For a real project, build the pack with `node engine/plan.mjs your-project.json --pack > your-pack.json`, stamp its evidence files and producer receipt with `node engine/build-pack.mjs your-pack.json --out pack-dir`, and grade `pack-dir/pack.json`. The lens compares counts; only the planner derives them from ticket rows.
+Supply an owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck, all in one project file. For a real project, run from `templates/12-parallel-game-producer`, writing `<project-dir>/pack.json` next to `<project-dir>/project.json` and its evidence files: `node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json`, stamp its evidence files and producer receipt with `node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir`, and grade `pack-dir/pack.json`. For an unstamped real project without a `producerReceipt`, `--plan` reports `decision.status: "UNSTAMPED"` until you stamp and grade `pack-dir/pack.json`. The lens compares counts; only the planner derives them from ticket rows.
 
-Copy the structure of [the synthetic project](fixtures/project.json) and replace its profile, build ids and rows with your own. Set `synthetic` to false only for your own project. Use anonymous role labels and stable local task and ticket keys. Every run, gate, verification and review row must carry the pack's `gitSha` and `liveSha`, the profile `scope` and a non-empty `source`; a row from another build or scope is not current and leaves its case unmeasured. Each receipt in the pack pins `milestone`, `audience` and `ask` from the profile in its `context`. In `artifactFiles.<group>`, supply `{ path, kind }` (or `{ path, sha256, kind }`) so the lens checks each artifact's real evidence kind (`static`, `config`, `trace`, `capture`) against the rubric line.
+Copy the structure of [the synthetic project](fixtures/project.json) and replace its profile, build ids and rows with your own. Set `synthetic` to false only for your own project. Use anonymous role labels and stable local task and ticket keys. Every run, gate, verification and review row must carry the pack's `gitSha` and `liveSha`, the profile `scope` and a non-empty `source`; a row from another build or scope is not current and leaves its case unmeasured. Each receipt in the pack pins `milestone`, `audience` and `ask` from the profile in its `context`. In `artifactFiles.<group>`, supply `{ path, kind }` (or `{ path, sha256, kind }`) so the lens checks each artifact's declared evidence kind (`static`, `config`, `trace`, `capture`) against the rubric line.
 
 | Line | Group (evidence) | Row fields | The planner derives it from | Meets the condition when |
 |---|---|---|---|---|
 | `milestone:1` Milestone work has acceptance evidence | `scope` (static) | `{caseId, testable}` | Each task's `role`, `accept` and `proof`, and its current run receipt | role, done condition and proof are written and the task's current run cites `proof` as its `source` |
 | `milestone:2` Role load fits wave capacity | `capacity` (config) | `{caseId, role, hours}` | `run.hoursSpent` when present (or task `hours` otherwise), summed per role and observed wave | `hours` is at most `profile.hoursByRole[role]` |
 | `workstreams:1` Predecessor receipts precede handoff | `dependency` (trace) | `{caseId, ready}` | Each edge from a predecessor to its consumer, with both run receipts | the predecessor passed, has not expired and ran in an earlier wave. A miss is a release blocker. |
-| `workstreams:2` Parallel tasks respect exclusive locks | `locks` (trace) | `{caseId, conflictFree}` | Observed waves and each task's `role` and `locks` | no other task in the same wave shares a lock. A clash is a release blocker. |
+| `workstreams:2` Parallel tasks respect exclusive locks | `locks` (trace) | `{caseId, conflictFree, unverifiedClash}` | Observed waves, each task's `locks` and each clashing run's receipt | no other task in the same wave shares a lock. A clash where a clashing run failed or lacks a current passing receipt (`unverifiedClash: true`) is a release blocker. |
 | `ledger:1` Backlog counts reconcile to ticket rows | `counts` (static) | `{caseId, derived, reported}` | Open ticket rows per severity, and `reportedCounts` from the brief | `derived` equals `reported` |
 | `ledger:2` Closure has independent live verification | `closure` (trace) | `{caseId, verified}` | Each closed ticket's `sourceFix`, `verification` and `configState` | a source fix, a current passing verification by a different role, and config `verified` or `unneeded` |
 | `release-decision:1` Required discipline gates pass | `gate` (trace) | `{caseId, passed}` | Each id in `profile.requiredGates` and its current gate row | `passed` is true. A measured failure is a release blocker. |
-| `release-decision:2` Risks have owned decision paths | `risk` (static) | `{caseId, actionable}` | Each risk's `role`, `trigger`, `fallback` and `decision` | all four are written |
+| `release-decision:2` Risks have owned decision paths | `risk` (static) | `{caseId, actionable}` | Each risk's `role`, `source` or `trigger`, `fallback` and `decision` | `role` is in `profile.hoursByRole`, `decision` names an existing task id or `profile.milestone`, `source` is non-empty (or `trigger` cites a known task, gate, ticket or proof), and `fallback` is written |
 | `pitch:1` Pitch claims trace to approved facts | `claims` (static) | `{caseId, grounded}` | Each required topic's slide and its fact | the fact is approved, has a source, is `observed` or `proposal`, and the slide claim equals it |
 | `pitch:2` Deck covers the reviewed decision | `review` (capture) | `{caseId, reviewed}` | `deckReview` for the current slide digest | the reviewer approved that topic on this digest, the claim is grounded and the slide has a speaker note |
 
@@ -151,7 +151,7 @@ The wave plan, ledger rollup and go or hold recommendation are saved as a local 
 
 ## Known limits
 
-- `release-decision:2` checks that each risk names a role, trigger, fallback and decision point; it does not judge whether the fallback is realistic. Review that by hand.
+- `release-decision:2` checks that each risk names a role in `profile.hoursByRole`, a measurable trigger source, a fallback, and a decision point matching a task id or `profile.milestone`; it does not judge whether the fallback is realistic. Review that by hand.
 - Set `profile.bands.minCases` (for example 2 or 3; the worked example sets 2) so lines with thin evidence read U instead of earning level 4 on a single row.
 - Needs your own project snapshot; the worked example is synthetic.
 

@@ -171,6 +171,14 @@
    }
   },
   {
+   "id": "reward-art:2#empty-tierPalette.references",
+   "line": "reward-art:2",
+   "expect": "U",
+   "set": {
+    "metrics.tierPalette.references": []
+   }
+  },
+  {
    "id": "reward-art:2#neg1",
    "line": "reward-art:2",
    "expect": "fail",
@@ -179,8 +187,29 @@
     "metrics.tierPalette.pairs": [
      [
       "#9e9e9e",
-      "#d4a017"
+      "#111111"
+     ],
+     [
+      "#2e5081",
+      "#305283"
+     ],
+     [
+      "#f8d17e",
+      "#f9d280"
      ]
+    ]
+   }
+  },
+  {
+   "id": "reward-art:2#neg2",
+   "line": "reward-art:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.tierPalette.references": [
+     "#b5532c",
+     "#597d35",
+     "#9e9e9e"
     ]
    }
   },
@@ -210,8 +239,7 @@
    ],
    "set": {
     "metrics.weight.bytesPerScene": [
-     14000000,
-     39000000
+     26000000
     ]
    }
   },
@@ -795,6 +823,27 @@
    "line": "install-icons:1"
   },
   {
+   "id": "iconSet#partial",
+   "expect": 2,
+   "set": {
+    "metrics.iconSet.sizesPresent": [
+     192,
+     512
+    ]
+   },
+   "line": "install-icons:2"
+  },
+  {
+   "id": "iconSet#none-present",
+   "expect": 0,
+   "set": {
+    "metrics.iconSet.sizesPresent": [
+     16
+    ]
+   },
+   "line": "install-icons:2"
+  },
+  {
    "id": "tierSeparation#wrong-colour",
    "expect": 1,
    "set": {
@@ -810,6 +859,36 @@
     "receipts.tierSeparation.0.second": "#a0a0a0"
    },
    "line": "reward-art:2"
+  },
+  {
+   "id": "weight#soft-overrun",
+   "expect": 2,
+   "set": {
+    "metrics.weight.bytesPerScene": [
+     26000000
+    ]
+   },
+   "line": "texture-weight:1"
+  },
+  {
+   "id": "weight#hard-overrun",
+   "expect": 0,
+   "set": {
+    "metrics.weight.bytesPerScene": [
+     40000000
+    ]
+   },
+   "line": "texture-weight:1"
+  },
+  {
+   "id": "weight#nonpos-bytes",
+   "expect": "U",
+   "set": {
+    "metrics.weight.bytesPerScene": [
+     0
+    ]
+   },
+   "line": "texture-weight:1"
   },
   {
    "id": "decode#neg-decoded",

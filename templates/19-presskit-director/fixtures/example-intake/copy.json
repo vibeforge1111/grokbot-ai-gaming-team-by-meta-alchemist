@@ -1,0 +1,11 @@
+{
+  "features": [
+    "single-player-campaign",
+    "controller-support",
+    "rebindable-keys",
+    "photo-mode",
+    "cloud-saves",
+    "achievements"
+  ],
+  "featuresWithEvidence": 6
+}

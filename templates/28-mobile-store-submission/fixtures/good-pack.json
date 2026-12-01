@@ -6,6 +6,7 @@
   "liveSha": "synthetic",
   "status": "VALID",
   "profile": {
+    "target": "android-and-ios",
     "minTargetSdk": 35,
     "minIosTarget": 15,
     "allowedPermissions": [
@@ -67,6 +68,7 @@
       "measuredCases": 8,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "hard": {
@@ -74,6 +76,7 @@
       "measuredCases": 4,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "perm": {
@@ -81,6 +84,7 @@
       "measuredCases": 2,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "privacy": {
@@ -88,6 +92,7 @@
       "measuredCases": 3,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "billing": {
@@ -95,6 +100,7 @@
       "measuredCases": 1,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "accounts": {
@@ -102,6 +108,7 @@
       "measuredCases": 2,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "secrets": {
@@ -109,6 +116,7 @@
       "measuredCases": 2,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "signing": {
@@ -116,6 +124,7 @@
       "measuredCases": 1,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "listing": {
@@ -123,6 +132,7 @@
       "measuredCases": 5,
       "failures": 0,
       "blockerFailures": 0,
+      "highFailures": 0,
       "complete": true
     },
     "authority": {

@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-12-parallel-game-producer` 2.2.0: narrowed the `overlapping-lock` release blocker so a lock clash blocks release only when a clashing run failed, timed out or lacks a current passing receipt (`unverifiedClash: true`), while verified overlapping waves score `workstreams:2` below pass without zeroing the grade.
+- Stricter risk validation in `engine/plan.mjs` for `release-decision:2`: each risk row now requires a known role in `profile.hoursByRole`, a measurable trigger source (`source` or a known task, gate, ticket or proof reference in `trigger`), a fallback, and a `decision` naming an existing task id or `profile.milestone`.
+- Tests in `tests/project.test.mjs` covering verified vs unverified lock clashes, unstamped real-project `--plan` output, risk row validation, and file-named JSON parse errors.
+
+### Changed
+
+- Updated `engine/plan.mjs` so an unstamped real project (`synthetic: false` with no `producerReceipt`) emits `decision.status: "UNSTAMPED"` with stamp instructions instead of an `INVALID` verdict, and updated `parallel-game-producer-getting-started` to map `work-plan` decision items from the stamped grade record.
+- Moved the synthetic plan, deck and grade run in `parallel-game-producer-getting-started` right after question 1 so a new owner sees a working grade before answering the rest of the profile questions.
+- Updated `README.md` to describe `artifactFiles.<group>.kind` honestly as the declared evidence kind.
+
+### Fixed
+
+- Updated all five domain skills (`milestone-scope`, `parallel-handoffs`, `ledger-reconciliation`, `decision-gates`, `evidence-pitch`), `routines.json`, `PROMPTS.md` and `HOW-TO-USE.md` to use the three-step `plan.mjs --pack` -> `build-pack.mjs --out pack-dir` -> `lens.mjs pack-dir/pack.json` sequence from `templates/12-parallel-game-producer`, and replaced the outdated manual `producerReceipt` note in `parallel-handoffs`.
+- Included the file path in JSON read and parse errors printed by `engine/plan.mjs`.
+
 ## [1.2.1] - 2026-12-02
 
 ### Added

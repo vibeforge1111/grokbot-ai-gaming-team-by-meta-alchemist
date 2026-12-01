@@ -761,10 +761,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// Access, Input and Localization QA lens 1.3.0 for rubric gbf-21-access-input-localization v1.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Access, Input and Localization QA lens 1.4.0 for rubric gbf-21-access-input-localization v1.5.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-21-access-input-localization","version":"1.4.0","hash":"sha256:3e1490234fa787729ca1892b9a18e75bd70259909a4b7fef454cea419ab94884","sampleFields":{"journey":["devicesPassed"],"text":["pairs","largePairs"],"colour":["palette"],"captions":["requiredCues"],"motion":["measuredCases"]},"releaseBlockers":[{"id":"flash-safety","line":"motion-and-flash-comfort:2","condition":["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond"],"reason":"Flashing above the approved safety limit blocks release.","fixture":{"metrics.flash.maxFlashesPerSecond":5},"evidence":"capture"}],"lines":[{"id":"input:1","weight":10,"passAt":3,"evidence":"capture","name":"Required tasks across supported inputs","level4":"Captures show every required task in profile.journeyTasks completed on every supported device in profile.devices.","level0":"A supported input device in profile.devices cannot complete the required journey, or a required device-task pair is missing from passedByDevice."},{"receipts":[{"name":"navigationRecovery","description":"Run each approved task and device through remapping, disconnect recovery (pass or na per case, for example na on built-in touch screens) and focus restoration.","fields":{"device":"text","task":"text","remapped":"text","recovered":"text","focusRestored":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["remapped","==","case.expectRemapped",1],["recovered","==","case.expectRecovered",1],["focusRestored","==",true,1]],"axes":{"device":"profile.devices","task":"profile.journeyTasks"}}],"id":"input:2","weight":10,"passAt":3,"evidence":"capture","name":"Remapping, prompts and device switching","level4":"Remapping works, prompts switch with the device, disconnects and focus recover, and every approved navigationRecovery case passes.","level0":"Controller or device disconnect does not recover safely."},{"id":"readability:1","weight":10,"passAt":3,"evidence":"capture","name":"Text size and contrast over real scenes","level4":"Captured text sizes and rendered contrast over real scenes meet profile.minTextPx, profile.minContrast (normal text) and profile.minContrastLarge (large text).","level0":"Smallest captured text falls below profile.minTextPx over real scenes."},{"id":"readability:2","weight":10,"passAt":3,"evidence":"capture","name":"Meaning without colour","level4":"Essential states stay distinguishable under colour-vision simulation (at or above profile.minCvdDeltaE) and carry shape, label or pattern backups.","level0":"Essential gameplay or UI meaning relies on colour alone without a shape, label, pattern or sound backup."},{"receipts":[{"name":"cueMatches","description":"Compare each required event and caption identity, measure onset delay, and verify caption size, backing plate and speaker label.","fields":{"event":"text","caption":"text","eventMs":"count","captionMs":"count","textPx":"positive","backgroundPlate":"bool","speakerLabelled":"bool"},"tests":[["event","==","case.event",1],["caption","==","case.caption",0],["offsetMs","<=","profile.maxCaptionOffsetMs",2],["textPx",">=","profile.minCaptionPx",2],["backgroundPlate","==",true,2],["speakerLabelled","==",true,2]],"derive":{"offsetMs":["absdiff","eventMs","captionMs"]},"population":"metrics.captions.requiredCues"}],"id":"captions-and-assistive-info:1","weight":10,"passAt":3,"evidence":"trace","name":"Caption event log","level4":"Every required sound cue has a matching on-time, legible caption (size, backing plate, speaker label) and all approved cueMatches cases pass.","level0":"An observed cue is paired with the wrong caption, or fewer required cues are captioned than captions.requiredCues."},{"id":"captions-and-assistive-info:2","weight":10,"passAt":3,"evidence":"capture","name":"Menus and error messages","level4":"Every menu is navigable with every supported input device and error messages clearly explain what to do.","level0":"A menu cannot be operated with one of the supported input devices."},{"receipts":[{"name":"motionPairs","description":"Pair normal and reduced recordings of the same scenario and device. Compare the promised effect with its approved limit.","fields":{"scenario":"text","normalDevice":"text","reducedDevice":"text","normalScenario":"text","reducedArtifact":"artifact:capture","normalAmplitude":"number","reducedAmplitude":"number"},"tests":[["scenario","==","case.scenario",1],["normalDevice","==","case.device",1],["reducedDevice","==","row.normalDevice",1],["normalScenario","==","row.scenario",1],["reducedAmplitude","<","row.normalAmplitude",2],["reducedAmplitude","<=","case.maxAmplitude",2]],"axes":{"normalDevice":"profile.devices","scenario":"profile.motionScenarios"}}],"id":"motion-and-flash-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected everywhere","level4":"Every motion scenario in profile.motionScenarios has a promised reduction that applies in paired captures and all motionPairs cases pass.","level0":"One or more promised motion reductions fail to apply in paired captures."},{"id":"motion-and-flash-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Flash safety and hold/toggle alternatives","level4":"Peak flash rate stays within profile.maxFlashesPerSecond and hold/toggle alternatives exist.","level0":"Flashing exceeds profile.maxFlashesPerSecond; blocks release under every profile."},{"receipts":[{"name":"stringGuard","description":"Retain the build guard output for the planted hard-coded string. An executed guard accepting the string limits the complete inventory to level 3.","fields":{"planted":"text","rejected":"bool","guardOutput":"artifact:static"},"tests":[["rejected","==",true,3]]}],"id":"localization-readiness:1","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Complete string inventory with hard-coded strings listed and a recorded build guard run rejecting a planted hard-coded string.","level0":"No complete string inventory exists for player-facing text."},{"receipts":[{"name":"localeCaptures","description":"Record essential-string truncation, glyph misses, pseudo-locale expansion ratio, RTL/bidi layout status and font for each approved locale and viewport.","fields":{"locale":"text","viewport":"text","font":"text","expansionRatio":"number","rtlLayoutOk":"bool","truncations":"count","missingGlyphs":"count"},"tests":[["locale","==","case.locale",1],["viewport","==","case.viewport",1],["expansionRatio",">=","case.minExpansion",2],["rtlLayoutOk","==",true,2],["truncations","==",0,2],["missingGlyphs","==",0,2]],"axes":{"locale":"profile.reviewLocales","viewport":"profile.localeViewports"}}],"id":"localization-readiness:2","weight":10,"passAt":3,"evidence":"capture","name":"Locale tests (N/A under the single-language profile)","level4":"Pseudo-locale and supported-locale captures pass with zero truncations or missing glyphs; N/A under the single-language profile.","level0":"Essential text is truncated in a supported or pseudo-locale capture."}],"profiles":{"single-language":{"reason":"For a single-language release, score the string inventory. Use the default profile when additional locales enter scope.","weights":{"localization-readiness:1":20,"localization-readiness:2":0}},"single-input":{"reason":"The game supports one input method, so there is nothing to remap or switch. Select only after the owner approves it, before scoring.","weights":{"input:1":20,"input:2":0}},"no-information-sound":{"reason":"No sound in the game carries information the player needs; owner approves this before scoring so captions-and-assistive-info:2 takes the pillar points.","weights":{"captions-and-assistive-info:1":0,"captions-and-assistive-info:2":20}},"no-motion-effects":{"reason":"The game has no camera shake, pans, zooms or motion effects needing reduced motion; owner approves this before scoring. Flash safety still applies and blocks release.","weights":{"motion-and-flash-comfort:1":0,"motion-and-flash-comfort:2":20}}}},"lines":{"input:1":{"kind":"computed","areas":["input","input-devices"],"why":"configured tasks pass on every supported input device","conds":[["journey.devicesPassed","covers","P.devices","zero"],["journey.tasksPassed","covers","P.journeyTasks","d"],["coversTasks(journey.passedByDevice,P.devices,P.journeyTasks)","true",null,"zero"]],"neg":[{"metrics.journey.devicesPassed":["keyboard-mouse"]},{"metrics.journey.tasksPassed":["title-screen"]},{"metrics.journey.passedByDevice":[{"device":"gamepad","task":"title-screen"},{"device":"gamepad","task":"core-play"},{"device":"gamepad","task":"results"},{"device":"gamepad","task":"play-again"},{"device":"touch","task":"title-screen"},{"device":"touch","task":"core-play"},{"device":"touch","task":"results"},{"device":"touch","task":"play-again"},{"device":"keyboard-mouse","task":"title-screen"},{"device":"keyboard-mouse","task":"core-play"},{"device":"keyboard-mouse","task":"results"}]}]},"input:2":{"kind":"computed","why":"remapping, prompt switching and disconnect or focus recovery","conds":[["remap.remapWorks","true",null,"d"],["remap.promptsSwitch","true",null,"d"],["remap.disconnectRecovers","true",null,"zero"],["remap.focusRecovers","true",null,"d"]],"neg":[{"metrics.remap.disconnectRecovers":false},{"metrics.remap.remapWorks":false},{"metrics.remap.promptsSwitch":false},{"metrics.remap.focusRecovers":false}],"cases":[{"id":"navigationRecovery#lost-focus","expect":1,"set":{"receipts.navigationRecovery.0.focusRestored":false}},{"id":"navigationRecovery#remap-failed","expect":1,"set":{"receipts.navigationRecovery.0.remapped":"fail"}},{"id":"navigationRecovery#disconnect-failed","expect":1,"set":{"receipts.navigationRecovery.0.recovered":"fail"}}]},"readability:1":{"kind":"computed","why":"text size floor and rendered contrast (normal and large text) over real scenes","conds":[["text.minPx",">",0,"u"],["text.minPx",">=","P.minTextPx","zero"],["contrastMin(text.pairs)",">=","P.minContrast","d"],["contrastMin(text.largePairs)",">=","P.minContrastLarge","d"]],"neg":[{"metrics.text.minPx":9},{"metrics.text.pairs":[["#777777","#888888"]]},{"metrics.text.largePairs":[["#777777","#888888"]]}],"cases":[{"id":"text#nonpos-px","expect":"U","set":{"metrics.text.minPx":0}}],"areas":["accessibility"]},"readability:2":{"kind":"computed","why":"meaning survives colour removal and colour-vision simulation","conds":[["cvdMinDeltaE(colour.palette)",">=","P.minCvdDeltaE","d"],["colour.shapeOrLabelBacked","true",null,"zero"]],"neg":[{"metrics.colour.shapeOrLabelBacked":false},{"metrics.colour.palette":["#d81b60","#d91c61"]}]},"captions-and-assistive-info:1":{"kind":"computed","why":"every required sound cue captioned accurately, on time and legibly","conds":[["captions.captionedCues",">=",0,"u"],["captions.captionedCues","<=","captions.requiredCues","u"],["captions.captionedCues","==","captions.requiredCues","zero"]],"neg":[{"metrics.captions.captionedCues":1}],"cases":[{"id":"captions#neg-cues","expect":"U","set":{"metrics.captions.captionedCues":-1}},{"id":"captions#cues-over-required","expect":"U","set":{"metrics.captions.captionedCues":9}},{"id":"cueMatches#wrong-event","expect":0,"set":{"receipts.cueMatches.0.caption":"other"}},{"id":"cueMatches#late","expect":2,"set":{"receipts.cueMatches.0.captionMs":1500}},{"id":"cueMatches#small-caption","expect":2,"set":{"receipts.cueMatches.0.textPx":10}},{"id":"cueMatches#no-plate","expect":2,"set":{"receipts.cueMatches.0.backgroundPlate":false}},{"id":"cueMatches#no-speaker","expect":2,"set":{"receipts.cueMatches.0.speakerLabelled":false}}]},"captions-and-assistive-info:2":{"kind":"computed","why":"menus navigable with supported inputs and error messages understandable","conds":[["menus.navigableWithSupportedInputs","true",null,"zero"],["menus.errorsUnderstandable","true",null,"d"]],"neg":[{"metrics.menus.navigableWithSupportedInputs":false},{"metrics.menus.errorsUnderstandable":false}]},"motion-and-flash-comfort:1":{"kind":"computed","why":"every declared motion scenario has a reduction option that visibly reduces amplitude in paired captures","conds":[["motion.appliedInPairedCaptures",">=",0,"u"],["motion.appliedInPairedCaptures","<=","motion.promisedReductions","u"],["motion.promisedReductions",">=","len(P.motionScenarios)","d"],["motion.appliedInPairedCaptures","==","motion.promisedReductions","zero"]],"neg":[{"metrics.motion.promisedReductions":0,"metrics.motion.appliedInPairedCaptures":0},{"metrics.motion.appliedInPairedCaptures":0}],"cases":[{"id":"motion#neg-applied","expect":"U","set":{"metrics.motion.appliedInPairedCaptures":-1}},{"id":"motion#applied-over-promised","expect":"U","set":{"metrics.motion.appliedInPairedCaptures":5}},{"id":"motionPairs#mismatched-device","expect":1,"set":{"receipts.motionPairs.0.reducedDevice":"other"}},{"id":"motionPairs#unreduced","expect":2,"set":{"receipts.motionPairs.0.reducedAmplitude":4}},{"id":"motionPairs#not-reduced-vs-normal","expect":2,"set":{"receipts.motionPairs.0.normalAmplitude":0.2,"receipts.motionPairs.0.reducedAmplitude":0.9}}]},"motion-and-flash-comfort:2":{"kind":"computed","why":"flash rate under the safety limit (release blocker); hold and toggle alternatives exist","conds":[["flash.maxFlashesPerSecond",">=",0,"u"],["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond","zero"],["flash.holdToggleAlternatives","true",null,"d"]],"neg":[{"metrics.flash.maxFlashesPerSecond":5},{"metrics.flash.holdToggleAlternatives":false}],"cases":[{"id":"flash#neg-rate","expect":"U","set":{"metrics.flash.maxFlashesPerSecond":-1}}]},"localization-readiness:1":{"kind":"computed","why":"complete string inventory, hard-coded strings listed and build guard rejecting new literals","conds":[["strings.inventoryComplete","true",null,"zero"],["strings.hardcodedListed","true",null,"d"],["strings.newHardcodedStringRejected","true",null,"4"]],"neg":[{"metrics.strings.inventoryComplete":false},{"metrics.strings.hardcodedListed":false}],"areas":["localization"],"cases":[{"id":"stringGuard#metric-not-rejected","expect":3,"set":{"metrics.strings.newHardcodedStringRejected":false}},{"id":"stringGuard#accepted-literal","expect":3,"set":{"receipts.stringGuard.0.rejected":false}}]},"localization-readiness:2":{"kind":"computed","why":"pseudo-locale (with expansion) and supported locale captures with RTL check and zero truncations; N/A under single-language","conds":[["locale.truncations",">=",0,"u"],["locale.pseudoLocalePass","true",null,"d"],["locale.supportedLocalesPass","true",null,"d"],["locale.truncations","==",0,"zero"]],"neg":[{"metrics.locale.truncations":3},{"metrics.locale.pseudoLocalePass":false},{"metrics.locale.supportedLocalesPass":false}],"cases":[{"id":"locale#neg-truncations","expect":"U","set":{"metrics.locale.truncations":-1}},{"id":"localeCaptures#missing-glyph","expect":2,"set":{"receipts.localeCaptures.0.missingGlyphs":1}},{"id":"localeCaptures#truncated","expect":2,"set":{"receipts.localeCaptures.0.truncations":1}},{"id":"localeCaptures#low-expansion","expect":2,"set":{"receipts.localeCaptures.2.expansionRatio":0.1}},{"id":"localeCaptures#rtl-broken","expect":2,"set":{"receipts.localeCaptures.0.rtlLayoutOk":false}}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.4.0","rubric":{"id":"gbf-21-access-input-localization","version":"1.5.0","hash":"sha256:6aa434c27e922d54e009d1ee814d982e190c9cd5e0fa2b84cfce4bc1f481aae7","sampleFields":{"journey":["devicesPassed"],"text":["pairs","largePairs"],"colour":["palette"],"captions":["requiredCues"],"motion":["measuredCases"]},"releaseBlockers":[{"id":"flash-safety","line":"motion-and-flash-comfort:2","condition":["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond"],"reason":"Flashing above the approved safety limit blocks release.","fixture":{"metrics.flash.maxFlashesPerSecond":5},"evidence":"capture"},{"id":"luminance-flash-safety","line":"motion-and-flash-comfort:2","condition":["flashesPerSecondMax(flash.luminanceSeries,flash.fps)","<=","P.maxFlashesPerSecond"],"reason":"Captured luminance transitions above the approved safety limit block release.","fixture":{"metrics.flash.luminanceSeries":[0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6]},"evidence":"capture"},{"id":"red-flash-safety","line":"motion-and-flash-comfort:2","condition":["flash.redFlashesPerSecond","<=","P.maxRedFlashesPerSecond"],"reason":"Saturated-red flashing above the approved safety limit blocks release.","fixture":{"metrics.flash.redFlashesPerSecond":4},"evidence":"capture"}],"lines":[{"id":"input:1","weight":10,"passAt":3,"evidence":"capture","name":"Required tasks across supported inputs","level4":"Captures show every required task in profile.journeyTasks completed on every supported device in profile.devices.","level0":"A supported input device in profile.devices cannot complete the required journey, or a required device-task pair is missing from passedByDevice."},{"receipts":[{"name":"navigationRecovery","description":"Run each approved task and device through remapping, disconnect recovery (pass or na per case, for example na on built-in touch screens) and focus restoration.","fields":{"device":"text","task":"text","remapped":"text","recovered":"text","focusRestored":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["remapped","==","case.expectRemapped",1],["recovered","==","case.expectRecovered",1],["focusRestored","==",true,1]],"axes":{"device":"profile.devices","task":"profile.journeyTasks"}}],"id":"input:2","weight":10,"passAt":3,"evidence":"capture","name":"Remapping, prompts and device switching","level4":"Remapping works, prompts switch with the device, disconnects and focus recover, and every approved navigationRecovery case passes.","level0":"Controller or device disconnect does not recover safely."},{"id":"readability:1","weight":10,"passAt":3,"evidence":"capture","name":"Text size and contrast over real scenes","level4":"Captured text sizes and rendered contrast over real scenes meet profile.minTextPx, profile.minContrast (normal text) and profile.minContrastLarge (large text).","level0":"Smallest captured text falls below profile.minTextPx over real scenes."},{"id":"readability:2","weight":10,"passAt":3,"evidence":"capture","name":"Meaning without colour","level4":"Essential states stay distinguishable under colour-vision simulation (at or above profile.minCvdDeltaE) and carry shape, label or pattern backups.","level0":"Essential gameplay or UI meaning relies on colour alone without a shape, label, pattern or sound backup."},{"receipts":[{"name":"cueMatches","description":"Compare each required event and caption identity, measure onset delay, and verify caption size, backing plate and speaker label.","fields":{"event":"text","caption":"text","eventMs":"count","captionMs":"count","textPx":"positive","backgroundPlate":"bool","speakerLabelled":"bool"},"tests":[["event","==","case.event",1],["caption","==","case.caption",0],["offsetMs","<=","profile.maxCaptionOffsetMs",2],["textPx",">=","profile.minCaptionPx",2],["backgroundPlate","==",true,2],["speakerLabelled","==",true,2]],"derive":{"offsetMs":["absdiff","eventMs","captionMs"]},"population":"metrics.captions.requiredCues"}],"id":"captions-and-assistive-info:1","weight":10,"passAt":3,"evidence":"trace","name":"Caption event log","level4":"Every required sound cue has a matching on-time, legible caption (size, backing plate, speaker label) and all approved cueMatches cases pass.","level0":"An observed cue is paired with the wrong caption, or fewer required cues are captioned than captions.requiredCues."},{"receipts":[{"name":"menuChecks","description":"Operate each approved menu with every supported input device in profile.devices and confirm every control is reachable.","fields":{"menu":"text","device":"text","reachable":"bool"},"tests":[["menu","==","case.menu",1],["device","==","case.device",1],["reachable","==",true,0]],"axes":{"menu":"profile.menus","device":"profile.devices"}},{"name":"errorChecks","description":"Review each approved error state and confirm the message states both what went wrong and what to do next.","fields":{"errorId":"text","saysWhat":"bool","saysNext":"bool"},"tests":[["errorId","==","case.errorId",1],["saysWhat","==",true,2],["saysNext","==",true,2]]}],"id":"captions-and-assistive-info:2","weight":10,"passAt":3,"evidence":"capture","name":"Menus and error messages","level4":"Every menu is navigable with every supported input device, error messages clearly explain what happened and what to do next, and all approved menuChecks and errorChecks cases pass.","level0":"A menu cannot be operated with one of the supported input devices, or an approved menuChecks receipt records reachable false."},{"receipts":[{"name":"motionPairs","description":"Pair normal and reduced recordings of the same scenario and device. Compare the promised effect with its approved limit.","fields":{"scenario":"text","normalDevice":"text","reducedDevice":"text","normalScenario":"text","reducedArtifact":"artifact:capture","normalAmplitude":"number","reducedAmplitude":"number"},"tests":[["scenario","==","case.scenario",1],["normalDevice","==","case.device",1],["reducedDevice","==","row.normalDevice",1],["normalScenario","==","row.scenario",1],["reducedAmplitude","<","row.normalAmplitude",2],["reducedAmplitude","<=","case.maxAmplitude",2]],"axes":{"normalDevice":"profile.devices","scenario":"profile.motionScenarios"}}],"id":"motion-and-flash-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected everywhere","level4":"Every motion scenario in profile.motionScenarios has a promised reduction that applies in paired captures and all motionPairs cases pass.","level0":"One or more promised motion reductions fail to apply in paired captures."},{"id":"motion-and-flash-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Flash safety and hold/toggle alternatives","level4":"Peak general flash rate and captured luminance series stay within profile.maxFlashesPerSecond, saturated-red flashing stays within profile.maxRedFlashesPerSecond, flashAreaShare is recorded in 0..1, and hold/toggle alternatives exist.","level0":"General luminance flashing (maxFlashesPerSecond or luminanceSeries at fps) exceeds profile.maxFlashesPerSecond, or saturated-red flashing (redFlashesPerSecond) exceeds profile.maxRedFlashesPerSecond; blocks release under every profile."},{"receipts":[{"name":"stringGuard","description":"Retain the build guard output for the planted hard-coded string. An executed guard accepting the string limits the complete inventory to level 3.","fields":{"planted":"text","rejected":"bool","guardOutput":"artifact:static"},"tests":[["rejected","==",true,3]]}],"id":"localization-readiness:1","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Complete string inventory with hard-coded strings listed and a recorded build guard run rejecting a planted hard-coded string.","level0":"No complete string inventory exists for player-facing text."},{"receipts":[{"name":"localeCaptures","description":"Record essential-string truncation, glyph misses, pseudo-locale expansion ratio, RTL/bidi layout status and font for each approved locale and viewport.","fields":{"locale":"text","viewport":"text","font":"text","expansionRatio":"number","rtlLayoutOk":"bool","truncations":"count","missingGlyphs":"count"},"tests":[["locale","==","case.locale",1],["viewport","==","case.viewport",1],["expansionRatio",">=","case.minExpansion",2],["rtlLayoutOk","==",true,2],["truncations","==",0,2],["missingGlyphs","==",0,2]],"axes":{"locale":"profile.reviewLocales","viewport":"profile.localeViewports"}}],"id":"localization-readiness:2","weight":10,"passAt":3,"evidence":"capture","name":"Locale tests (N/A under the single-language profile)","level4":"Pseudo-locale and supported-locale captures pass with zero truncations or missing glyphs; N/A under the single-language profile.","level0":"Essential text is truncated in a supported or pseudo-locale capture."}],"profiles":{"single-language":{"reason":"For a single-language release, score the string inventory. Use the default profile when additional locales enter scope.","weights":{"localization-readiness:1":20,"localization-readiness:2":0}},"single-input":{"reason":"The game supports one input method, so there is nothing to remap or switch. Select only after the owner approves it, before scoring.","weights":{"input:1":20,"input:2":0}},"no-information-sound":{"reason":"No sound in the game carries information the player needs; owner approves this before scoring so captions-and-assistive-info:2 takes the pillar points.","weights":{"captions-and-assistive-info:1":0,"captions-and-assistive-info:2":20}},"no-motion-effects":{"reason":"The game has no camera shake, pans, zooms or motion effects needing reduced motion; owner approves this before scoring. Flash safety still applies and blocks release.","weights":{"motion-and-flash-comfort:1":0,"motion-and-flash-comfort:2":20}}}},"lines":{"input:1":{"kind":"computed","areas":["input","input-devices"],"why":"configured tasks pass on every supported input device","conds":[["journey.devicesPassed","covers","P.devices","zero"],["journey.tasksPassed","covers","P.journeyTasks","d"],["coversTasks(journey.passedByDevice,P.devices,P.journeyTasks)","true",null,"zero"]],"neg":[{"metrics.journey.devicesPassed":["keyboard-mouse"]},{"metrics.journey.tasksPassed":["title-screen"]},{"metrics.journey.passedByDevice":[{"device":"gamepad","task":"title-screen"},{"device":"gamepad","task":"core-play"},{"device":"gamepad","task":"results"},{"device":"gamepad","task":"play-again"},{"device":"touch","task":"title-screen"},{"device":"touch","task":"core-play"},{"device":"touch","task":"results"},{"device":"touch","task":"play-again"},{"device":"keyboard-mouse","task":"title-screen"},{"device":"keyboard-mouse","task":"core-play"},{"device":"keyboard-mouse","task":"results"}]}]},"input:2":{"kind":"computed","why":"remapping, prompt switching and disconnect or focus recovery","conds":[["remap.remapWorks","true",null,"d"],["remap.promptsSwitch","true",null,"d"],["remap.disconnectRecovers","true",null,"zero"],["remap.focusRecovers","true",null,"d"]],"neg":[{"metrics.remap.disconnectRecovers":false},{"metrics.remap.remapWorks":false},{"metrics.remap.promptsSwitch":false},{"metrics.remap.focusRecovers":false}],"cases":[{"id":"navigationRecovery#lost-focus","expect":1,"set":{"receipts.navigationRecovery.0.focusRestored":false}},{"id":"navigationRecovery#remap-failed","expect":1,"set":{"receipts.navigationRecovery.0.remapped":"fail"}},{"id":"navigationRecovery#disconnect-failed","expect":1,"set":{"receipts.navigationRecovery.0.recovered":"fail"}}]},"readability:1":{"kind":"computed","why":"text size floor and rendered contrast (normal and large text) over real scenes","conds":[["text.minPx",">",0,"u"],["text.minPx",">=","P.minTextPx","zero"],["contrastMin(text.pairs)",">=","P.minContrast","d"],["contrastMin(text.largePairs)",">=","P.minContrastLarge","d"]],"neg":[{"metrics.text.minPx":9},{"metrics.text.pairs":[["#777777","#888888"]]},{"metrics.text.largePairs":[["#777777","#888888"]]}],"cases":[{"id":"text#nonpos-px","expect":"U","set":{"metrics.text.minPx":0}}],"areas":["accessibility"]},"readability:2":{"kind":"computed","why":"meaning survives colour removal and colour-vision simulation","conds":[["cvdMinDeltaE(colour.palette)",">=","P.minCvdDeltaE","d"],["colour.shapeOrLabelBacked","true",null,"zero"]],"neg":[{"metrics.colour.shapeOrLabelBacked":false},{"metrics.colour.palette":["#d81b60","#d91c61"]}]},"captions-and-assistive-info:1":{"kind":"computed","why":"every required sound cue captioned accurately, on time and legibly","conds":[["captions.captionedCues",">=",0,"u"],["captions.captionedCues","<=","captions.requiredCues","u"],["captions.captionedCues","==","captions.requiredCues","zero"]],"neg":[{"metrics.captions.captionedCues":1}],"cases":[{"id":"captions#neg-cues","expect":"U","set":{"metrics.captions.captionedCues":-1}},{"id":"captions#cues-over-required","expect":"U","set":{"metrics.captions.captionedCues":9}},{"id":"cueMatches#wrong-event","expect":0,"set":{"receipts.cueMatches.0.caption":"other"}},{"id":"cueMatches#late","expect":2,"set":{"receipts.cueMatches.0.captionMs":1500}},{"id":"cueMatches#small-caption","expect":2,"set":{"receipts.cueMatches.0.textPx":10}},{"id":"cueMatches#no-plate","expect":2,"set":{"receipts.cueMatches.0.backgroundPlate":false}},{"id":"cueMatches#no-speaker","expect":2,"set":{"receipts.cueMatches.0.speakerLabelled":false}}]},"captions-and-assistive-info:2":{"kind":"computed","why":"every approved menu is navigable with every supported input device and every approved error message says what happened and what to do next","conds":[["menus.navigableWithSupportedInputs","true",null,"zero"],["menus.errorsUnderstandable","true",null,"d"]],"neg":[{"metrics.menus.navigableWithSupportedInputs":false},{"metrics.menus.errorsUnderstandable":false}],"cases":[{"id":"menuChecks#unreachable","expect":0,"set":{"receipts.menuChecks.0.reachable":false}},{"id":"menuChecks#swapped-device","expect":1,"set":{"receipts.menuChecks.0.device":"touch","receipts.menuChecks.1.device":"gamepad"}},{"id":"errorChecks#wrong-id","expect":1,"set":{"receipts.errorChecks.0.errorId":"other"}},{"id":"errorChecks#unclear-what","expect":2,"set":{"receipts.errorChecks.0.saysWhat":false}},{"id":"errorChecks#unclear-next","expect":2,"set":{"receipts.errorChecks.0.saysNext":false}}]},"motion-and-flash-comfort:1":{"kind":"computed","why":"every declared motion scenario has a reduction option that visibly reduces amplitude in paired captures","conds":[["motion.appliedInPairedCaptures",">=",0,"u"],["motion.appliedInPairedCaptures","<=","motion.promisedReductions","u"],["motion.promisedReductions",">=","len(P.motionScenarios)","d"],["motion.appliedInPairedCaptures","==","motion.promisedReductions","zero"]],"neg":[{"metrics.motion.promisedReductions":0,"metrics.motion.appliedInPairedCaptures":0},{"metrics.motion.appliedInPairedCaptures":0}],"cases":[{"id":"motion#neg-applied","expect":"U","set":{"metrics.motion.appliedInPairedCaptures":-1}},{"id":"motion#applied-over-promised","expect":"U","set":{"metrics.motion.appliedInPairedCaptures":5}},{"id":"motionPairs#mismatched-device","expect":1,"set":{"receipts.motionPairs.0.reducedDevice":"other"}},{"id":"motionPairs#unreduced","expect":2,"set":{"receipts.motionPairs.0.reducedAmplitude":4}},{"id":"motionPairs#not-reduced-vs-normal","expect":2,"set":{"receipts.motionPairs.0.normalAmplitude":0.2,"receipts.motionPairs.0.reducedAmplitude":0.9}}]},"motion-and-flash-comfort:2":{"kind":"computed","why":"general luminance and saturated-red flash rates stay under safety limits (release blockers), flash area share is in range, and hold/toggle alternatives exist","conds":[["flash.maxFlashesPerSecond",">=",0,"u"],["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond","zero"],["flashesPerSecondMax(flash.luminanceSeries,flash.fps)","<=","P.maxFlashesPerSecond","zero"],["flash.redFlashesPerSecond",">=",0,"u"],["flash.redFlashesPerSecond","<=","P.maxRedFlashesPerSecond","zero"],["flash.flashAreaShare",">=",0,"u"],["flash.flashAreaShare","<=",1,"u"],["flash.holdToggleAlternatives","true",null,"d"]],"neg":[{"metrics.flash.maxFlashesPerSecond":5},{"metrics.flash.luminanceSeries":[0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6]},{"metrics.flash.redFlashesPerSecond":4},{"metrics.flash.holdToggleAlternatives":false}],"cases":[{"id":"flash#neg-rate","expect":"U","set":{"metrics.flash.maxFlashesPerSecond":-1}},{"id":"flash#nonpos-fps","expect":"U","set":{"metrics.flash.fps":0}},{"id":"flash#neg-red-rate","expect":"U","set":{"metrics.flash.redFlashesPerSecond":-1}},{"id":"flash#neg-area","expect":"U","set":{"metrics.flash.flashAreaShare":-0.1}},{"id":"flash#area-over-one","expect":"U","set":{"metrics.flash.flashAreaShare":1.2}}]},"localization-readiness:1":{"kind":"computed","why":"complete string inventory, hard-coded strings listed and build guard rejecting new literals","conds":[["strings.inventoryComplete","true",null,"zero"],["strings.hardcodedListed","true",null,"d"],["strings.newHardcodedStringRejected","true",null,"4"]],"neg":[{"metrics.strings.inventoryComplete":false},{"metrics.strings.hardcodedListed":false}],"areas":["localization"],"cases":[{"id":"stringGuard#metric-not-rejected","expect":3,"set":{"metrics.strings.newHardcodedStringRejected":false}},{"id":"stringGuard#accepted-literal","expect":3,"set":{"receipts.stringGuard.0.rejected":false}}]},"localization-readiness:2":{"kind":"computed","why":"pseudo-locale (with expansion) and supported locale captures with RTL check and zero truncations; N/A under single-language","conds":[["locale.truncations",">=",0,"u"],["locale.pseudoLocalePass","true",null,"d"],["locale.supportedLocalesPass","true",null,"d"],["locale.truncations","==",0,"zero"]],"neg":[{"metrics.locale.truncations":3},{"metrics.locale.pseudoLocalePass":false},{"metrics.locale.supportedLocalesPass":false}],"cases":[{"id":"locale#neg-truncations","expect":"U","set":{"metrics.locale.truncations":-1}},{"id":"localeCaptures#missing-glyph","expect":2,"set":{"receipts.localeCaptures.0.missingGlyphs":1}},{"id":"localeCaptures#truncated","expect":2,"set":{"receipts.localeCaptures.0.truncations":1}},{"id":"localeCaptures#low-expansion","expect":2,"set":{"receipts.localeCaptures.2.expansionRatio":0.1}},{"id":"localeCaptures#rtl-broken","expect":2,"set":{"receipts.localeCaptures.0.rtlLayoutOk":false}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1518,6 +1518,48 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "expectRemapped": "pass",
      "expectRecovered": "pass"
     }
+   ],
+   "menuChecks": [
+    {
+     "id": "pad-pause",
+     "menu": "pause",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-pause",
+     "menu": "pause",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-pause",
+     "menu": "pause",
+     "device": "keyboard-mouse"
+    },
+    {
+     "id": "pad-settings",
+     "menu": "settings",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-settings",
+     "menu": "settings",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-settings",
+     "menu": "settings",
+     "device": "keyboard-mouse"
+    }
+   ],
+   "errorChecks": [
+    {
+     "id": "save-failed",
+     "errorId": "save-failed"
+    },
+    {
+     "id": "connection-lost",
+     "errorId": "connection-lost"
+    }
    ]
   },
   "motionScenarios": [
@@ -1534,7 +1576,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   ],
   "minContrastLarge": 3,
   "minCaptionPx": 14,
-  "pseudoExpansion": 0.35
+  "maxRedFlashesPerSecond": 3,
+  "menus": [
+   "pause",
+   "settings"
+  ]
  },
  "artifacts": [
   {
@@ -1740,6 +1786,54 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "kind": "capture",
    "path": "receipts/localeCaptures/de-compact.json",
    "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-save-failed",
+   "kind": "capture",
+   "path": "receipts/errorChecks/save-failed.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-connection-lost",
+   "kind": "capture",
+   "path": "receipts/errorChecks/connection-lost.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -1853,7 +1947,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "artifact": "art-menus",
    "navigableWithSupportedInputs": true,
    "errorsUnderstandable": true,
-   "measuredCases": 1
+   "measuredCases": 8
   },
   "motion": {
    "artifact": "art-motion",
@@ -1864,6 +1958,21 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "flash": {
    "artifact": "art-flash",
    "maxFlashesPerSecond": 2,
+   "fps": 10,
+   "luminanceSeries": [
+    0.1,
+    0.5,
+    0.1,
+    0.5,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+   ],
+   "redFlashesPerSecond": 1,
+   "flashAreaShare": 0.35,
    "holdToggleAlternatives": true,
    "measuredCases": 1
   },
@@ -2151,6 +2260,74 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "remapped": "pass",
     "recovered": "pass",
     "focusRestored": true
+   }
+  ],
+  "menuChecks": [
+   {
+    "id": "pad-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-pause",
+    "menu": "pause",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-pause",
+    "menu": "pause",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-pause",
+    "menu": "pause",
+    "device": "keyboard-mouse",
+    "reachable": true
+   },
+   {
+    "id": "pad-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-settings",
+    "menu": "settings",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-settings",
+    "menu": "settings",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-settings",
+    "menu": "settings",
+    "device": "keyboard-mouse",
+    "reachable": true
+   }
+  ],
+  "errorChecks": [
+   {
+    "id": "save-failed",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-save-failed",
+    "errorId": "save-failed",
+    "saysWhat": true,
+    "saysNext": true
+   },
+   {
+    "id": "connection-lost",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-connection-lost",
+    "errorId": "connection-lost",
+    "saysWhat": true,
+    "saysNext": true
    }
   ]
  }

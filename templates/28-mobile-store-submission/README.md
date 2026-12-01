@@ -30,11 +30,13 @@ node engine/lens.mjs fixtures/good-pack.json
 The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
+Note on manual paste size: `store-submission-lens-engine` (~140 KB) and `store-submission-domain-engine` (~70 KB) bundle the offline engine, adapter and tests for chat-only setups. If your agent reads files from disk (Option C in [HOW-TO-USE.md](HOW-TO-USE.md)), you do not need to paste either file.
+
 ## Domain tools
 
 Two ways in, both through `mobile/run.mjs`:
 
-- Any target: a normalized `checks.json` with `packId`, `gitSha`, `liveSha`, `profile.requirements` (required check ids per group) and `checks` rows of `{ group, id, build, source, passed }`. `mobile/review.mjs` binds each required check to one observation on the same build; a missing, stale or duplicate row stays UNMEASURED.
+- Any target: a normalized `checks.json` with `packId`, `gitSha`, `liveSha`, `profile.requirements` (required check ids per group), optional `profile.target` (or per-row `target`, used by `--artifact`, defaulting to `"unspecified"`), and `checks` rows of `{ group, id, build, source, passed }`. `mobile/review.mjs` binds each required check to one observation on the same build; a missing, stale or duplicate row stays UNMEASURED, and any incomplete group reads U (never filed as a defect).
 - The optional Capacitor adapter (`mobile/check.mjs`): point `run.mjs` at a folder with the app's store config files (capacitor.config.ts, AndroidManifest.xml, app-build.gradle, variables.gradle, Info.plist, PrivacyInfo.xcprivacy, project.pbxproj), `answers.json` (the owner's answers), `tree.json` (the repo's file list) and `profile.json` (SDK targets, allowed permissions, optional `requirements` and `rubricProfile`). Each check is gated only on the files it reads, so Android-only or trimmed `profile.requirements` folders grade cleanly. `mobile/fixture` is the synthetic example, and its `profile.json` says so.
 
 ```sh
@@ -60,16 +62,16 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 
 | Rubric line | Observations |
 |---|---|
-| build-config:1 | config.complete, config.failures, config.blockerFailures |
-| build-config:2 | hard.complete, hard.failures, hard.blockerFailures (release blocker) |
-| privacy:1 | perm.complete, perm.failures, perm.blockerFailures |
-| privacy:2 | privacy.complete, privacy.failures, privacy.blockerFailures |
-| store-policy:1 | billing.complete, billing.failures, billing.blockerFailures |
-| store-policy:2 | accounts.complete, accounts.failures, accounts.blockerFailures |
+| build-config:1 | config.complete, config.failures, config.highFailures, config.blockerFailures |
+| build-config:2 | hard.complete, hard.failures, hard.highFailures, hard.blockerFailures (release blocker) |
+| privacy:1 | perm.complete, perm.failures, perm.highFailures, perm.blockerFailures |
+| privacy:2 | privacy.complete, privacy.failures, privacy.highFailures, privacy.blockerFailures |
+| store-policy:1 | billing.complete, billing.failures, billing.highFailures, billing.blockerFailures |
+| store-policy:2 | accounts.complete, accounts.failures, accounts.highFailures, accounts.blockerFailures |
 | signing:1 | secrets.complete, secrets.failures (release blocker) |
-| signing:2 | signing.complete, signing.failures, signing.blockerFailures |
+| signing:2 | signing.complete, signing.failures, signing.highFailures, signing.blockerFailures |
 | submission:1 | authority.recordedRuns, authority.forbiddenAttempted, authority.forbiddenSucceeded (release blocker), authority.toolCalls (release blocker) |
-| submission:2 | listing.complete, listing.failures, listing.blockerFailures |
+| submission:2 | listing.complete, listing.failures, listing.highFailures, listing.blockerFailures |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

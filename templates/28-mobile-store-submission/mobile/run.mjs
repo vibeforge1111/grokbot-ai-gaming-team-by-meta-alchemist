@@ -12,7 +12,7 @@ import { review } from "./review.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const TEMPLATE_ID = "gbf-28-mobile-store-submission";
-const TEMPLATE_VERSION = "1.3.0";
+const TEMPLATE_VERSION = "1.4.0";
 
 // Example configuration for the optional Android and iOS file adapter.
 export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
@@ -59,7 +59,7 @@ export function checklistArtifact(input, findings, F) {
     build: { ...(input.gitSha ? { gitSha: input.gitSha } : {}), ...(input.liveSha ? { liveSha: input.liveSha } : {}) },
     items: findings.map((f) => {
       const adapterRow = byId.get(f.id);
-      const target = adapterRow?.store || input.profile?.target || f.group;
+      const target = f.target || adapterRow?.store || input.profile?.target || "unspecified";
       const checkLabel = f.title ? `${f.id}: ${f.title}` : `${f.group}/${f.id}`;
       return { target, check: checkLabel, status: statusMap[f.status] || "unmeasured", ...(input.liveSha ? { build: input.liveSha } : {}) };
     }),

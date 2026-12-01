@@ -255,7 +255,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.media.decodedCurrentBuild": 1
+    "metrics.media.decodedCurrentBuild": 4
    }
   },
   {
@@ -672,9 +672,17 @@
   },
   {
    "id": "hookPreviews#below-fold",
-   "expect": 1,
+   "expect": 2,
    "set": {
     "receipts.hookPreviews.0.visible": false
+   },
+   "line": "entrance-and-copy:1"
+  },
+  {
+   "id": "hookPreviews#wrong-version",
+   "expect": 1,
+   "set": {
+    "receipts.hookPreviews.0.previewVersion": "stale-v0"
    },
    "line": "entrance-and-copy:1"
   },
@@ -703,6 +711,26 @@
    "line": "entrance-and-copy:2"
   },
   {
+   "id": "meta#partial",
+   "expect": 2,
+   "set": {
+    "metrics.meta.present": [
+     "title"
+    ]
+   },
+   "line": "share-metadata:1"
+  },
+  {
+   "id": "meta#none",
+   "expect": 0,
+   "set": {
+    "metrics.meta.present": [
+     "viewport"
+    ]
+   },
+   "line": "share-metadata:1"
+  },
+  {
    "id": "linkPreviews#neg-ok",
    "expect": "U",
    "set": {
@@ -719,6 +747,22 @@
    "line": "share-metadata:2"
   },
   {
+   "id": "icons#partial",
+   "expect": 2,
+   "set": {
+    "metrics.icons.decodedLive": 4
+   },
+   "line": "icons-and-install:1"
+  },
+  {
+   "id": "icons#none",
+   "expect": 0,
+   "set": {
+    "metrics.icons.decodedLive": 0
+   },
+   "line": "icons-and-install:1"
+  },
+  {
    "id": "icons#neg-decoded",
    "expect": "U",
    "set": {
@@ -733,6 +777,48 @@
     "metrics.icons.decodedLive": 9
    },
    "line": "icons-and-install:1"
+  },
+  {
+   "id": "storeArt#small-soft",
+   "expect": 2,
+   "set": {
+    "metrics.storeArt.smallTextPairs": [
+     [
+      "#808080",
+      "#202833"
+     ]
+    ]
+   },
+   "line": "icons-and-install:2"
+  },
+  {
+   "id": "storeArt#small-severe",
+   "expect": 0,
+   "set": {
+    "metrics.storeArt.smallTextPairs": [
+     [
+      "#3a3a3a",
+      "#202833"
+     ]
+    ]
+   },
+   "line": "icons-and-install:2"
+  },
+  {
+   "id": "media#partial",
+   "expect": 2,
+   "set": {
+    "metrics.media.decodedCurrentBuild": 4
+   },
+   "line": "media:1"
+  },
+  {
+   "id": "media#none",
+   "expect": 0,
+   "set": {
+    "metrics.media.decodedCurrentBuild": 0
+   },
+   "line": "media:1"
   },
   {
    "id": "media#neg-decoded",
@@ -757,6 +843,22 @@
     "receipts.decodedMedia.0.decoded": false
    },
    "line": "media:1"
+  },
+  {
+   "id": "storeArtFormats#partial",
+   "expect": 2,
+   "set": {
+    "metrics.storeArtFormats.formatsPassing": 3
+   },
+   "line": "media:2"
+  },
+  {
+   "id": "storeArtFormats#none",
+   "expect": 0,
+   "set": {
+    "metrics.storeArtFormats.formatsPassing": 0
+   },
+   "line": "media:2"
   },
   {
    "id": "storeArtFormats#neg-passing",

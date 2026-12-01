@@ -267,7 +267,9 @@
   ],
   "minHeightReproCases": 2,
   "maxAtlasSidePx": 2048,
-  "maxDecodedBytesPerScene": 64000000
+  "maxDecodedBytesPerScene": 64000000,
+  "hardMaxTextureBytesPerScene": 36000000,
+  "minTierCvdDeltaE": 12
  },
  "artifacts": [
   {
@@ -565,6 +567,11 @@
      "#f8d17e",
      "#f9d280"
     ]
+   ],
+   "references": [
+    "#9e9e9e",
+    "#2e5081",
+    "#f8d17e"
    ]
   },
   "weight": {

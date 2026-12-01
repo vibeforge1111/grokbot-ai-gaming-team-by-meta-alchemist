@@ -38,11 +38,13 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/17-sprite-hitbox-packer
-node engine/lens.mjs fixtures/good-pack.json           # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs                  # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                      # rubric, recipe embed and text checks
-node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
-node engine/lens.mjs pack-dir/pack.json                # grade your build
+node engine/lens.mjs fixtures/good-pack.json                 # worked example (synthetic, not a measurement)
+node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-17  # build from the synthetic example intake
+node engine/lens.mjs /tmp/pack-17/pack.json                  # grade the built example pack (PASS, 100/100)
+node tests/lens-negative-fixtures.mjs                        # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                            # rubric, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out pack-dir    # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                      # grade your build
 ```
 
 ## Skills
@@ -50,14 +52,14 @@ node engine/lens.mjs pack-dir/pack.json                # grade your build
 | Skill | Use it when |
 |---|---|
 | [`sprite-hitbox-packer-getting-started`](skills/sprite-hitbox-packer-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first 2D Sprite Atlas & Hitbox Packer grade. |
-| [`sprite-atlas-packer`](skills/sprite-atlas-packer/SKILL.md) | Pack sprites, icons or interface art into atlases with padding and extruded edges so filtering never bleeds, for pixel art or smooth art, and prove they render clean on every device. Also covers install icons if your game ships them. |
-| [`sprite-hit-shape-checker`](skills/sprite-hit-shape-checker/SKILL.md) | Check the shapes the game uses to decide what touches what (attack hitboxes, platform collision, pickups, click or tap areas) against the code that really uses them, frame by frame. |
-| [`sprite-palette-and-readability-checker`](skills/sprite-palette-and-readability-checker/SKILL.md) | Check that reward, item or collectible art reads at its displayed size and that colour tiers and palette swaps stay distinct and match the palette rules. |
+| [`sprite-atlas-packer`](skills/sprite-atlas-packer/SKILL.md) | Use when sprites, icons, interface art or animations change and you need to verify atlas packing, padding, bleed, texture weight or install icons across target devices. |
+| [`sprite-hit-shape-checker`](skills/sprite-hit-shape-checker/SKILL.md) | Use when sprites take part in gameplay collision, pickups, attacks or click/tap areas and you need to trace each frame's hit shapes to the gameplay code that consumes them. |
+| [`sprite-palette-and-readability-checker`](skills/sprite-palette-and-readability-checker/SKILL.md) | Use when item, collectible or medal art changes and you need to judge displayed readability or check tier colour drift, tier separation and colour-vision safety. |
 | [`sprite-hitbox-packer-lens-engine`](skills/sprite-hitbox-packer-lens-engine/SKILL.md) | Use when you need to grade a 2D Sprite Atlas & Hitbox Packer evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-17-sprite-hitbox-packer` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers; `reward-art:1` is judged from real device captures.
+`gbf-17-sprite-hitbox-packer` v1.6.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers; `reward-art:1` is judged from real device captures.
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -109,7 +111,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

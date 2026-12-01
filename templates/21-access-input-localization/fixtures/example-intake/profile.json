@@ -1,0 +1,250 @@
+{
+  "packId": "example-21-intake-pack",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "synthetic": true,
+  "device": "example-qa-device",
+  "hook": "example-access-capture-v1",
+  "profileId": "example-access-profile",
+  "note": "Synthetic worked example intake folder for build-pack.mjs walkthroughs. Not a measurement of any game; replace every file with captures from your own build.",
+  "devices": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+  ],
+  "minTextPx": 12,
+  "minContrast": 4.5,
+  "minCvdDeltaE": 12,
+  "maxFlashesPerSecond": 3,
+  "journeyTasks": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+  ],
+  "maxCaptionOffsetMs": 80,
+  "cases": {
+    "cueMatches": [
+      {
+        "id": "arrival",
+        "event": "gate-open",
+        "caption": "[Guide] The gate is open."
+      },
+      {
+        "id": "prompt",
+        "event": "low-health-chime",
+        "caption": "[Warning chime] Health is low."
+      }
+    ],
+    "motionPairs": [
+      {
+        "id": "pad-pan",
+        "scenario": "pan",
+        "device": "gamepad",
+        "maxAmplitude": 1
+      },
+      {
+        "id": "touch-pan",
+        "scenario": "pan",
+        "device": "touch",
+        "maxAmplitude": 1
+      },
+      {
+        "id": "mouse-pan",
+        "scenario": "pan",
+        "device": "keyboard-mouse",
+        "maxAmplitude": 1
+      }
+    ],
+    "stringGuard": [
+      {
+        "id": "disposable-control"
+      }
+    ],
+    "localeCaptures": [
+      {
+        "id": "source-wide",
+        "locale": "source",
+        "viewport": "wide",
+        "minExpansion": 0
+      },
+      {
+        "id": "source-compact",
+        "locale": "source",
+        "viewport": "compact",
+        "minExpansion": 0
+      },
+      {
+        "id": "pseudo-wide",
+        "locale": "pseudo",
+        "viewport": "wide",
+        "minExpansion": 0.35
+      },
+      {
+        "id": "pseudo-compact",
+        "locale": "pseudo",
+        "viewport": "compact",
+        "minExpansion": 0.35
+      },
+      {
+        "id": "de-wide",
+        "locale": "de",
+        "viewport": "wide",
+        "minExpansion": 0
+      },
+      {
+        "id": "de-compact",
+        "locale": "de",
+        "viewport": "compact",
+        "minExpansion": 0
+      }
+    ],
+    "navigationRecovery": [
+      {
+        "id": "pad-title-screen",
+        "device": "gamepad",
+        "task": "title-screen",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      },
+      {
+        "id": "pad-core-play",
+        "device": "gamepad",
+        "task": "core-play",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      },
+      {
+        "id": "pad-results",
+        "device": "gamepad",
+        "task": "results",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      },
+      {
+        "id": "pad-play-again",
+        "device": "gamepad",
+        "task": "play-again",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      },
+      {
+        "id": "touch-title-screen",
+        "device": "touch",
+        "task": "title-screen",
+        "expectRemapped": "na",
+        "expectRecovered": "na"
+      },
+      {
+        "id": "touch-core-play",
+        "device": "touch",
+        "task": "core-play",
+        "expectRemapped": "na",
+        "expectRecovered": "na"
+      },
+      {
+        "id": "touch-results",
+        "device": "touch",
+        "task": "results",
+        "expectRemapped": "na",
+        "expectRecovered": "na"
+      },
+      {
+        "id": "touch-play-again",
+        "device": "touch",
+        "task": "play-again",
+        "expectRemapped": "na",
+        "expectRecovered": "na"
+      },
+      {
+        "id": "mouse-title-screen",
+        "device": "keyboard-mouse",
+        "task": "title-screen",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      },
+      {
+        "id": "mouse-core-play",
+        "device": "keyboard-mouse",
+        "task": "core-play",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      },
+      {
+        "id": "mouse-results",
+        "device": "keyboard-mouse",
+        "task": "results",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      },
+      {
+        "id": "mouse-play-again",
+        "device": "keyboard-mouse",
+        "task": "play-again",
+        "expectRemapped": "pass",
+        "expectRecovered": "pass"
+      }
+    ],
+    "menuChecks": [
+      {
+        "id": "pad-pause",
+        "menu": "pause",
+        "device": "gamepad"
+      },
+      {
+        "id": "touch-pause",
+        "menu": "pause",
+        "device": "touch"
+      },
+      {
+        "id": "mouse-pause",
+        "menu": "pause",
+        "device": "keyboard-mouse"
+      },
+      {
+        "id": "pad-settings",
+        "menu": "settings",
+        "device": "gamepad"
+      },
+      {
+        "id": "touch-settings",
+        "menu": "settings",
+        "device": "touch"
+      },
+      {
+        "id": "mouse-settings",
+        "menu": "settings",
+        "device": "keyboard-mouse"
+      }
+    ],
+    "errorChecks": [
+      {
+        "id": "save-failed",
+        "errorId": "save-failed"
+      },
+      {
+        "id": "connection-lost",
+        "errorId": "connection-lost"
+      }
+    ]
+  },
+  "motionScenarios": [
+    "pan"
+  ],
+  "reviewLocales": [
+    "source",
+    "pseudo",
+    "de"
+  ],
+  "localeViewports": [
+    "wide",
+    "compact"
+  ],
+  "minContrastLarge": 3,
+  "minCaptionPx": 14,
+  "maxRedFlashesPerSecond": 3,
+  "menus": [
+    "pause",
+    "settings"
+  ]
+}

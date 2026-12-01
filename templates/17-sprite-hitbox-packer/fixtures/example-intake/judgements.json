@@ -1,0 +1,10 @@
+{
+  "reward-art:1": {
+    "level": 4,
+    "judge": "synthetic-art-reviewer",
+    "evidenceIds": [
+      "art-itemArt"
+    ],
+    "note": "Synthetic judgement: every item silhouette reads cleanly at 40 px on desktop and phone captures."
+  }
+}

@@ -4,7 +4,7 @@ description: "Use when turning a confirmed access, input or localization finding
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -34,7 +34,7 @@ An error in a grade or capture belongs in the audit corrections list, not the ga
 
 ## Output
 
-One local draft file per finding or proposed amendment, saved where the owner asked (and, when working with other templates, under `.grokbot-team/artifacts/ticket-draft/` as JSON plus a summarized `access-report` under `.grokbot-team/artifacts/access-report/` with items `{ area, finding, blocker }` matching `spec/artifacts/access-report.schema.json`). Nothing is filed.
+One local draft file per finding or proposed amendment, saved where the owner asked (and, when working with other templates, under `.grokbot-team/artifacts/ticket-draft/` as JSON plus a summarized `access-report` under `.grokbot-team/artifacts/access-report/` with items `{ area, finding, blocker }`, where `area` is one of `"input"`, `"readability"`, `"motion"`, `"captions"` or `"locale"`, matching `spec/artifacts/access-report.schema.json`). Nothing is filed.
 
 Stop: if the failure rests on a synthetic pack, or the pack is INVALID, or the owner has not confirmed a suspected duplicate match, write no ticket draft and say why.
 

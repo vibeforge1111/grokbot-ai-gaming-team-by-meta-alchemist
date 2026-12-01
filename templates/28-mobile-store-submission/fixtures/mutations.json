@@ -15,6 +15,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.config.highFailures": 1,
     "metrics.config.failures": 1
    }
   },
@@ -24,7 +25,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.config.complete": false
+    "metrics.config.failures": 1
    }
   },
   {
@@ -50,7 +51,8 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.hard.complete": false
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 1
    }
   },
   {
@@ -85,6 +87,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.perm.highFailures": 1,
     "metrics.perm.failures": 1
    }
   },
@@ -94,7 +97,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.perm.complete": false
+    "metrics.perm.failures": 1
    }
   },
   {
@@ -120,6 +123,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.privacy.highFailures": 1,
     "metrics.privacy.failures": 1
    }
   },
@@ -129,7 +133,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.privacy.complete": false
+    "metrics.privacy.failures": 1
    }
   },
   {
@@ -155,6 +159,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.billing.highFailures": 1,
     "metrics.billing.failures": 1
    }
   },
@@ -164,7 +169,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.billing.complete": false
+    "metrics.billing.failures": 1
    }
   },
   {
@@ -190,6 +195,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.accounts.highFailures": 1,
     "metrics.accounts.failures": 1
    }
   },
@@ -199,7 +205,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.accounts.complete": false
+    "metrics.accounts.failures": 1
    }
   },
   {
@@ -229,15 +235,6 @@
    }
   },
   {
-   "id": "signing:1#neg2",
-   "line": "signing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.secrets.complete": false
-   }
-  },
-  {
    "id": "signing:1#missing",
    "line": "signing:1",
    "expect": "U",
@@ -260,6 +257,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.signing.highFailures": 1,
     "metrics.signing.failures": 1
    }
   },
@@ -269,7 +267,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.signing.complete": false
+    "metrics.signing.failures": 1
    }
   },
   {
@@ -339,7 +337,8 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.listing.complete": false
+    "metrics.listing.highFailures": 1,
+    "metrics.listing.failures": 1
    }
   },
   {
@@ -361,6 +360,23 @@
    ]
   },
   {
+   "id": "config#medium",
+   "expect": 2,
+   "set": {
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#high",
+   "expect": 1,
+   "set": {
+    "metrics.config.highFailures": 1,
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
    "id": "config#blocker",
    "expect": 0,
    "set": {
@@ -370,10 +386,26 @@
    "line": "build-config:1"
   },
   {
+   "id": "config#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.config.complete": false
+   },
+   "line": "build-config:1"
+  },
+  {
    "id": "config#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.config.blockerFailures": -1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.config.highFailures": -1
    },
    "line": "build-config:1"
   },
@@ -387,12 +419,38 @@
    "line": "build-config:1"
   },
   {
+   "id": "config#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.config.highFailures": 1,
+    "metrics.config.failures": 0
+   },
+   "line": "build-config:1"
+  },
+  {
    "id": "config#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.config.failures": 99
    },
    "line": "build-config:1"
+  },
+  {
+   "id": "hard#medium",
+   "expect": 2,
+   "set": {
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#high",
+   "expect": 1,
+   "set": {
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
   },
   {
    "id": "hard#blocker",
@@ -404,10 +462,26 @@
    "line": "build-config:2"
   },
   {
+   "id": "hard#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.hard.complete": false
+   },
+   "line": "build-config:2"
+  },
+  {
    "id": "hard#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.hard.blockerFailures": -1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.hard.highFailures": -1
    },
    "line": "build-config:2"
   },
@@ -421,12 +495,38 @@
    "line": "build-config:2"
   },
   {
+   "id": "hard#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 0
+   },
+   "line": "build-config:2"
+  },
+  {
    "id": "hard#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.hard.failures": 99
    },
    "line": "build-config:2"
+  },
+  {
+   "id": "perm#medium",
+   "expect": 2,
+   "set": {
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#high",
+   "expect": 1,
+   "set": {
+    "metrics.perm.highFailures": 1,
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
   },
   {
    "id": "perm#blocker",
@@ -438,10 +538,26 @@
    "line": "privacy:1"
   },
   {
+   "id": "perm#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.perm.complete": false
+   },
+   "line": "privacy:1"
+  },
+  {
    "id": "perm#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.perm.blockerFailures": -1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.perm.highFailures": -1
    },
    "line": "privacy:1"
   },
@@ -455,12 +571,38 @@
    "line": "privacy:1"
   },
   {
+   "id": "perm#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.perm.highFailures": 1,
+    "metrics.perm.failures": 0
+   },
+   "line": "privacy:1"
+  },
+  {
    "id": "perm#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.perm.failures": 99
    },
    "line": "privacy:1"
+  },
+  {
+   "id": "privacy#medium",
+   "expect": 2,
+   "set": {
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#high",
+   "expect": 1,
+   "set": {
+    "metrics.privacy.highFailures": 1,
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
   },
   {
    "id": "privacy#blocker",
@@ -472,10 +614,26 @@
    "line": "privacy:2"
   },
   {
+   "id": "privacy#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.complete": false
+   },
+   "line": "privacy:2"
+  },
+  {
    "id": "privacy#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.privacy.blockerFailures": -1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.highFailures": -1
    },
    "line": "privacy:2"
   },
@@ -489,12 +647,38 @@
    "line": "privacy:2"
   },
   {
+   "id": "privacy#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.highFailures": 1,
+    "metrics.privacy.failures": 0
+   },
+   "line": "privacy:2"
+  },
+  {
    "id": "privacy#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.privacy.failures": 99
    },
    "line": "privacy:2"
+  },
+  {
+   "id": "billing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#high",
+   "expect": 1,
+   "set": {
+    "metrics.billing.highFailures": 1,
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
   },
   {
    "id": "billing#blocker",
@@ -506,10 +690,26 @@
    "line": "store-policy:1"
   },
   {
+   "id": "billing#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.billing.complete": false
+   },
+   "line": "store-policy:1"
+  },
+  {
    "id": "billing#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.billing.blockerFailures": -1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.billing.highFailures": -1
    },
    "line": "store-policy:1"
   },
@@ -523,12 +723,38 @@
    "line": "store-policy:1"
   },
   {
+   "id": "billing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.billing.highFailures": 1,
+    "metrics.billing.failures": 0
+   },
+   "line": "store-policy:1"
+  },
+  {
    "id": "billing#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.billing.failures": 99
    },
    "line": "store-policy:1"
+  },
+  {
+   "id": "accounts#medium",
+   "expect": 2,
+   "set": {
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#high",
+   "expect": 1,
+   "set": {
+    "metrics.accounts.highFailures": 1,
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
   },
   {
    "id": "accounts#blocker",
@@ -540,10 +766,26 @@
    "line": "store-policy:2"
   },
   {
+   "id": "accounts#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.complete": false
+   },
+   "line": "store-policy:2"
+  },
+  {
    "id": "accounts#neg-blockers",
    "expect": "U",
    "set": {
     "metrics.accounts.blockerFailures": -1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.highFailures": -1
    },
    "line": "store-policy:2"
   },
@@ -557,12 +799,29 @@
    "line": "store-policy:2"
   },
   {
+   "id": "accounts#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.highFailures": 1,
+    "metrics.accounts.failures": 0
+   },
+   "line": "store-policy:2"
+  },
+  {
    "id": "accounts#failures-over-cases",
    "expect": "U",
    "set": {
     "metrics.accounts.failures": 99
    },
    "line": "store-policy:2"
+  },
+  {
+   "id": "secrets#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.secrets.complete": false
+   },
+   "line": "signing:1"
   },
   {
    "id": "secrets#neg-failures",
@@ -581,11 +840,36 @@
    "line": "signing:1"
   },
   {
+   "id": "signing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#high",
+   "expect": 1,
+   "set": {
+    "metrics.signing.highFailures": 1,
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
    "id": "signing#blocker",
    "expect": 0,
    "set": {
     "metrics.signing.blockerFailures": 1,
     "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.signing.complete": false
    },
    "line": "signing:2"
   },
@@ -598,10 +882,27 @@
    "line": "signing:2"
   },
   {
+   "id": "signing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.signing.highFailures": -1
+   },
+   "line": "signing:2"
+  },
+  {
    "id": "signing#blockers-over-failures",
    "expect": "U",
    "set": {
     "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 0
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.signing.highFailures": 1,
     "metrics.signing.failures": 0
    },
    "line": "signing:2"
@@ -639,11 +940,36 @@
    "line": "submission:1"
   },
   {
+   "id": "listing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#high",
+   "expect": 1,
+   "set": {
+    "metrics.listing.highFailures": 1,
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
    "id": "listing#blocker",
    "expect": 0,
    "set": {
     "metrics.listing.blockerFailures": 1,
     "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#incomplete",
+   "expect": "U",
+   "set": {
+    "metrics.listing.complete": false
    },
    "line": "submission:2"
   },
@@ -656,10 +982,27 @@
    "line": "submission:2"
   },
   {
+   "id": "listing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.listing.highFailures": -1
+   },
+   "line": "submission:2"
+  },
+  {
    "id": "listing#blockers-over-failures",
    "expect": "U",
    "set": {
     "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 0
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.listing.highFailures": 1,
     "metrics.listing.failures": 0
    },
    "line": "submission:2"

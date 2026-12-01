@@ -14,6 +14,8 @@ node mobile/run.mjs --report
 
 `mobile/review.mjs` binds required checks to observations for any target, `mobile/check.mjs` is the optional Capacitor adapter, and `mobile/run.mjs` runs either one (see README.md, Domain tools). `mobile/fixture` is the synthetic adapter example.
 
+Stop: if any bundled file cannot be written byte for byte at its relative path, or if `node tests/run-all.mjs` fails, stop and grade nothing.
+
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
 Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
@@ -59,7 +61,7 @@ export function check(files, answers = {}, tree = [], P) {
     ["C3", "android", vCode >= 1 && !!vName, "high", "Android versionCode and versionName set", "app-build.gradle", /versionCode/, "Fix before the first upload."],
     ["C4", "ios", !!mkt && !!build, "high", "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/, "Fix before the first upload."],
     ["C5", "ios", depl >= P.minIosTarget, "high", `iOS minimum version matches the owner's support policy (at least ${P.minIosTarget})`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/, "Fix before the first upload."],
-    ["C6", "android", vName === mkt, "high", "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/, "Fix before the first upload."],
+    ["C6", "both", vName === mkt, "high", "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/, "Fix before the first upload."],
     ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "medium", "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/, "Set ITSAppUsesNonExemptEncryption in Info.plist, or answer export compliance in App Store Connect."],
     ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "high", "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/, "Fix before the first upload."],
   ];
@@ -67,11 +69,13 @@ export function check(files, answers = {}, tree = [], P) {
   // The release build type lives inside buildTypes. A signingConfigs block may also hold a "release" entry, so look in buildTypes first.
   const releaseBlock = block(block(gr, "buildTypes") ?? gr, "release") || "";
   const gradleDebuggable = /debuggable\s+true/.test(releaseBlock);
-  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock), backup = !/android:allowBackup="false"/.test(man || "");
+  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock);
+  const allowBackupFalse = /android:allowBackup="false"/.test(man || ""), hasExtractionRules = /android:dataExtractionRules="[^"]+"/.test(man || ""), hasFullBackupContent = /android:fullBackupContent="[^"]+"/.test(man || "");
+  const backupSafe = hasExtractionRules || (allowBackupFalse && ((Number.isFinite(target) && target < 31) || hasFullBackupContent));
   add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", gradleDebuggable ? "app-build.gradle" : "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
   add("H2", "android", cleartext ? "high" : "pass", "No cleartext traffic", "AndroidManifest.xml", /usesCleartextTraffic|application/, cleartext ? "Remove usesCleartextTraffic." : "");
   add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
-  add("H4", "android", backup ? "medium" : "pass", "App data is not copied into device backups", "AndroidManifest.xml", /allowBackup/, backup ? "Set android:allowBackup=\"false\" (or add dataExtractionRules that exclude the sign-in session), so a session cannot be restored onto another device." : "");
+  add("H4", "android", backupSafe ? "pass" : "medium", "App data is not copied into device backups", "AndroidManifest.xml", /dataExtractionRules|allowBackup/, backupSafe ? "" : "Add android:dataExtractionRules (required on targetSdk 31+ to exclude sign-in sessions from cloud backup and device-to-device transfer), or set android:allowBackup=\"false\" with android:fullBackupContent on older targets.");
   const perms = [...(man || "").matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
   const allowedPerms = Array.isArray(P.allowedPermissions) ? P.allowedPermissions : [];
   const unjust = perms.filter((p) => !allowedPerms.includes(p) && !(answers.permissionReasons || {})[p]);
@@ -87,8 +91,8 @@ export function check(files, answers = {}, tree = [], P) {
   add("P6", "both", answers.privacyPolicyUrl ? "pass" : "high", "Privacy policy URL ready for both stores", null, null, answers.privacyPolicyUrl ? "" : "Owner: give the public privacy policy URL.", true);
   const digital = answers.sellsDigitalItemsOutsideStoreBilling ?? null, hidden = answers.mobileBuildHidesOutsidePurchases ?? null;
   add("S1", "both", digital === false || hidden === true ? "pass" : "blocker", "Paid digital items follow store billing rules", null, null, digital === false || hidden === true ? "" : "Compare the purchase flow with the current target policy. Draft the applicable billing change for owner review.", true);
-  const login = answers.thirdPartyLoginOnly ?? true, apple = answers.offersAppleOrEquivalentLogin ?? false, guest = answers.guestPlayWithoutAccount ?? false;
-  add("S2", "ios", !login || apple || guest ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple || guest ? "" : "Owner: confirm guest play without an account, or add Sign in with Apple (or an equivalent private login).", true);
+  const login = answers.thirdPartyLoginOnly ?? true, apple = answers.offersAppleOrEquivalentLogin ?? false;
+  add("S2", "ios", !login || apple ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple ? "" : "Add Sign in with Apple (or an equivalent private login) whenever a third-party sign-in is offered; guest play alone does not exempt a third-party login on iOS.", true);
   add("S3", "both", answers.accountDeletionInApp ? "pass" : "high", "Players can delete their account from inside the app", null, null, answers.accountDeletionInApp ? "" : "Draft the account deletion flow required by the selected policy.", true);
   const secretHits = FILES.filter((f) => SECRET_PATTERN.test(files[f] || ""));
   const keyFiles = tree.filter((p) => /\.(jks|keystore|p12|p8|mobileprovision|pem)$/i.test(p) && !SAMPLE_FOLDER.test(p));
@@ -130,13 +134,31 @@ const API = { check, report, block };
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Normalized, read-only review for any distribution target.
 // Bind each required check to a local observation on the same build.
+import { profileWeights } from "../engine/lens-kit.mjs";
+import { LENS } from "../engine/lens.mjs";
+
 export const groups = ["config","hard","perm","privacy","billing","accounts","secrets","signing","listing"];
+const GROUP_LINE = {
+  config: "build-config:1",
+  hard: "build-config:2",
+  perm: "privacy:1",
+  privacy: "privacy:2",
+  billing: "store-policy:1",
+  accounts: "store-policy:2",
+  secrets: "signing:1",
+  signing: "signing:2",
+  listing: "submission:2",
+};
+
 export function review(input) {
   const metrics = {}, findings = [], artifacts = [];
+  const applied = profileWeights(LENS.rubric, input.profile?.rubricProfile);
   for (const group of groups) {
-    const required = input.profile.requirements[group];
+    const isNA = !applied.error && applied.weights?.[GROUP_LINE[group]] === 0;
+    const rawRequired = input.profile.requirements[group];
+    const required = isNA && rawRequired === undefined ? [] : rawRequired;
     if (!Array.isArray(required) || new Set(required).size !== required.length || required.some(k => typeof k !== "string" || !k.trim())) {
-      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); to mark a whole line not applicable, select an approved profile in profile.rubricProfile instead of leaving its group empty.`);
+      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); an empty list reads U, or select an approved profile in profile.rubricProfile to mark the line not applicable.`);
     }
     const observed = [];
     for (const id of required) {
@@ -151,6 +173,7 @@ export function review(input) {
           status:row.passed ? "PASS" : "REVIEW",
           source:row.source,
           ...(row.severity ? {severity:row.severity} : {}),
+          ...(row.target ? {target:row.target} : {}),
           ...(row.title ? {title:row.title} : {}),
           ...(row.fix ? {fix:row.fix} : {}),
         });
@@ -162,6 +185,7 @@ export function review(input) {
       measuredCases: observed.length,
       failures: observed.filter(c => !c.passed).length,
       blockerFailures: observed.filter(c => !c.passed && c.severity === "blocker").length,
+      highFailures: observed.filter(c => !c.passed && (!c.severity || c.severity === "high")).length,
     };
     if (required.length && observed.length > 0) metrics[group].complete = observed.length === required.length;
     if (observed.length) artifacts.push({id:evidence,kind:"static"});
@@ -187,7 +211,7 @@ import { review } from "./review.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const TEMPLATE_ID = "gbf-28-mobile-store-submission";
-const TEMPLATE_VERSION = "1.3.0";
+const TEMPLATE_VERSION = "1.4.0";
 
 // Example configuration for the optional Android and iOS file adapter.
 export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
@@ -234,7 +258,7 @@ export function checklistArtifact(input, findings, F) {
     build: { ...(input.gitSha ? { gitSha: input.gitSha } : {}), ...(input.liveSha ? { liveSha: input.liveSha } : {}) },
     items: findings.map((f) => {
       const adapterRow = byId.get(f.id);
-      const target = adapterRow?.store || input.profile?.target || f.group;
+      const target = f.target || adapterRow?.store || input.profile?.target || "unspecified";
       const checkLabel = f.title ? `${f.id}: ${f.title}` : `${f.group}/${f.id}`;
       return { target, check: checkLabel, status: statusMap[f.status] || "unmeasured", ...(input.liveSha ? { build: input.liveSha } : {}) };
     }),
@@ -384,6 +408,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true">
@@ -438,7 +463,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
  "sellsDigitalItemsOutsideStoreBilling": false,
  "thirdPartyLoginOnly": true,
  "guestPlayWithoutAccount": true,
- "offersAppleOrEquivalentLogin": false,
+ "offersAppleOrEquivalentLogin": true,
  "accountDeletionInApp": true,
  "ownerHoldsSigning": true,
  "listing": {
@@ -553,7 +578,7 @@ t("A07 a private key block in a config file is a blocker", sev(mut("capacitor.co
 t("A08 a keystore in the repo tree is a blocker", sev(base, "K2", answers, [...tree, "android/release.jks"]) === "blocker");
 t("A09 a debuggable release build is a blocker", sev(mut("app-build.gradle", "minifyEnabled true", "minifyEnabled true\n            debuggable true"), "H1") === "blocker");
 t("A10 cleartext traffic is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup", "android:usesCleartextTraffic=\"true\"\n        android:allowBackup"), "H2") === "high");
-t("A11 allowBackup true is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup=\"false\"", "android:allowBackup=\"true\""), "H4") === "medium");
+t("A11 allowBackup true without dataExtractionRules is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup=\"false\"\n        android:dataExtractionRules=\"@xml/data_extraction_rules\"", "android:allowBackup=\"true\""), "H4") === "medium");
 t("A12 an empty usage string is a blocker", sev(mut("Info.plist", "Save a screenshot you choose to your Photos library.", ""), "P2") === "blocker");
 const cam = mut("AndroidManifest.xml", "<uses-permission android:name=\"android.permission.INTERNET\" />", "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />");
 t("A13 an unexplained permission is flagged, an explained one passes", sev(cam, "P1") === "high" && sev(cam, "P1", { ...answers, permissionReasons: { "android.permission.CAMERA": "scan a QR code to join a friend" } }) === "pass");
@@ -645,12 +670,23 @@ const partialPipeOut = path.join(tmp, "pack-partial-pipe");
 const partialPipeMade = cli(["mobile/run.mjs", write("partial-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 0 } }), "--out", partialPipeOut]);
 const partialPipeGrade = partialPipeMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialPipeOut, "pack.json")]).stdout) : {};
 t("A46 a pipeline record omitting forbiddenSucceeded/toolCalls never defaults them to 0", partialPipeGrade.lines?.find((l) => l.id === "submission:1")?.level === "U" && partialPipeGrade.unmeasuredBlockers?.includes("unauthorized-submission") && partialPipeGrade.unmeasuredBlockers?.includes("unauthorized-store-call"), JSON.stringify(partialPipeGrade));
-// Partial group (one observed failure + one missing check) sets complete: false, grades below pass, and drafts a ticket.
+// Partial group (missing check) reads U (not ticketed as a defect), while --findings still surfaces observed failures and blockers in partial groups still block release.
 const partialGroupChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "C2").map((c) => (c.id === "C3" ? { ...c, passed: false, severity: "high" } : c)) };
 const partialGroupOut = path.join(tmp, "pack-partial-group");
 const partialGroupMade = cli(["mobile/run.mjs", write("partial-group.json", partialGroupChecks), "--out", partialGroupOut]);
 const partialGroupGrade = partialGroupMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialGroupOut, "pack.json")]).stdout) : {};
-t("A47 a partial group with a measured failure grades below pass (not U) and creates a ticket", partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.level === 1 && partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1"), JSON.stringify(partialGroupGrade));
+const partialGroupFindings = JSON.parse(cli(["mobile/run.mjs", path.join(tmp, "partial-group.json"), "--findings"]).stdout);
+const partialBlockerChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "H4").map((c) => (c.id === "H1" ? { ...c, passed: false, severity: "blocker" } : c)) };
+const partialBlockerOut = path.join(tmp, "pack-partial-blocker");
+const partialBlockerMade = cli(["mobile/run.mjs", write("partial-blocker.json", partialBlockerChecks), "--out", partialBlockerOut]);
+const partialBlockerGrade = partialBlockerMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialBlockerOut, "pack.json")]).stdout) : {};
+t("A47 an incomplete group reads U without filing a missing-row ticket, --findings keeps the failed row, and a blocker in an incomplete group still blocks release",
+  partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.level === "U" &&
+  !partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1") &&
+  partialGroupFindings.some((f) => f.id === "C3" && f.status === "REVIEW") &&
+  partialGroupFindings.some((f) => f.id === "C2" && f.status === "UNMEASURED") &&
+  partialBlockerMade.status === 0 && partialBlockerGrade.verdict === "BLOCKED" && partialBlockerGrade.grade === 0,
+  JSON.stringify({ partialGroupGrade, partialBlockerGrade }));
 // Adapter gates per-check on required files, honours profile.requirements, and uses tree.json to flag absent PrivacyInfo.xcprivacy.
 const missingPrivFolder = path.join(tmp, "missing-priv");
 fs.cpSync(realFolder, missingPrivFolder, { recursive: true });
@@ -687,6 +723,45 @@ const minProfOut = path.join(tmp, "pack-min-prof");
 const minProfMade = cli(["mobile/run.mjs", write("min-prof.json", minProfileChecks), "--out", minProfOut]);
 const minProfGrade = minProfMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(minProfOut, "pack.json")]).stdout) : {};
 t("A52 no-runtime-permissions and no-listing-review profiles accept [] requirements and PASS 100", minProfGrade.verdict === "PASS" && minProfGrade.grade === 100 && minProfGrade.coverage === 1, JSON.stringify(minProfGrade));
+// S2: guest play alone never exempts third-party login on iOS (App Store guideline 4.8).
+t("A53 S2 fails when thirdPartyLoginOnly is true and offersAppleOrEquivalentLogin is false even with guestPlayWithoutAccount",
+  sev(base, "S2", { ...answers, thirdPartyLoginOnly: true, guestPlayWithoutAccount: true, offersAppleOrEquivalentLogin: false }) === "high" &&
+  sev(base, "S2", { ...answers, thirdPartyLoginOnly: true, guestPlayWithoutAccount: false, offersAppleOrEquivalentLogin: true }) === "pass");
+// H4: Android 12+ (targetSdk 31+) requires dataExtractionRules; allowBackup false alone passes only on targetSdk < 31 or with fullBackupContent.
+const noExtraction = mut("AndroidManifest.xml", "\n        android:dataExtractionRules=\"@xml/data_extraction_rules\"", "");
+const extractionOnly = mut("AndroidManifest.xml", "android:allowBackup=\"false\"\n        ", "");
+const fullBackup = mut("AndroidManifest.xml", "android:dataExtractionRules=\"@xml/data_extraction_rules\"", "android:fullBackupContent=\"@xml/backup_rules\"");
+const oldSdk = { ...noExtraction, "variables.gradle": base["variables.gradle"].replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 30") };
+t("A54 H4 enforces dataExtractionRules on targetSdk 31+ and accepts dataExtractionRules alone, fullBackupContent, or targetSdk < 31",
+  sev(noExtraction, "H4") === "medium" && sev(extractionOnly, "H4") === "pass" && sev(fullBackup, "H4") === "pass" && sev(oldSdk, "H4") === "pass");
+// C6 compares Android and iOS versions so its store is "both".
+t("A55 C6 reports store both", check(base, answers, tree, PROFILE).find((f) => f.id === "C6")?.store === "both");
+// Omitted requirements group under an approved N/A profile is accepted cleanly.
+const omittedReq = { ...plain.profile.requirements };
+delete omittedReq.accounts;
+const omittedChecks = { ...plain, synthetic: false, profile: { ...plain.profile, rubricProfile: "no-accounts", requirements: omittedReq } };
+const omittedOut = path.join(tmp, "pack-omitted-na");
+const omittedMade = cli(["mobile/run.mjs", write("omitted-na.json", omittedChecks), "--out", omittedOut]);
+const omittedGrade = omittedMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(omittedOut, "pack.json")]).stdout) : {};
+t("A56 omitting requirements for an N/A profile group passes cleanly", omittedMade.status === 0 && omittedGrade.verdict === "PASS" && omittedGrade.grade === 100, JSON.stringify(omittedGrade));
+// --artifact uses profile.target or per-row target and falls back to "unspecified", never the check group.
+const noTargetChecks = { ...plain, profile: { ...plain.profile, target: undefined }, checks: plain.checks.map((c) => (c.id === "C1" ? { ...c, target: "steam" } : c)) };
+const noTargetArt = path.join(tmp, "no-target-art.json");
+const noTargetRun = cli(["mobile/run.mjs", write("no-target.json", noTargetChecks), "--artifact", noTargetArt]);
+const noTargetDoc = noTargetRun.status === 0 ? JSON.parse(fs.readFileSync(noTargetArt, "utf8")) : {};
+t("A57 --artifact uses per-row target or profile.target and falls back to unspecified, never the check group",
+  noTargetRun.status === 0 &&
+  noTargetDoc.items?.find((i) => i.check.startsWith("C1:"))?.target === "steam" &&
+  noTargetDoc.items?.find((i) => i.check.startsWith("H1:"))?.target === "unspecified" &&
+  artDoc.items?.every((i) => i.target === "android-and-ios"), JSON.stringify(noTargetDoc.items?.slice(0, 3)));
+// High failure gives level 1 while medium failure gives level 2 uniformly across standard groups.
+const highChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "H2" ? { ...c, passed: false, severity: "high" } : c)) };
+const highOut = path.join(tmp, "pack-high");
+const highMade = cli(["mobile/run.mjs", write("high.json", highChecks), "--out", highOut]);
+const highGrade = highMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(highOut, "pack.json")]).stdout) : {};
+t("A58 high severity failure gives level 1 while medium failure gives level 2",
+  highMade.status === 0 && highGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
+  minifyGrade.lines?.find((l) => l.id === "build-config:2")?.level === 2, JSON.stringify(highGrade));
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
@@ -805,6 +880,7 @@ export function writeEvidencePack(directory, pack, meta) {
   "liveSha": "example-live-sha",
   "synthetic": true,
   "profile": {
+    "target": "android-and-ios",
     "minTargetSdk": 35,
     "minIosTarget": 15,
     "allowedPermissions": [
