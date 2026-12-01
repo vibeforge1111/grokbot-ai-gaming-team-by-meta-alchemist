@@ -1,16 +1,16 @@
 ---
 name: prop-rig-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Prop & Rig Director grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Prop and Rig Director grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
-> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
+> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `frameP95BudgetMs` for your weakest target device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Prop & Rig Director: Getting Started
+# Prop and Rig Director: Getting Started
 
 Build and optimize props and rigs for your runtime. Compare their appearance, animation and collision shapes with your art and performance targets.
 
@@ -43,9 +43,11 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 19. How many LOD swaps per second at most are allowed along a gameplay camera route? Suggested starting value to confirm: `2`. (`maxLodSwapsPerSecond`)
 20. Which art reference version is current (a file name or version tag)? (`currentArtRefVersion`)
 21. What is the largest Lab colour distance (CIE76 deltaE) allowed against the art reference palette? Suggested starting value to confirm: `6`. (`maxPaletteDeltaE`)
-22. For the `rig-quality` growth check (when assets are rigged), what are your maximum active joints and maximum skin influences per vertex? Suggested starting values to confirm: `64` joints and `4` influences. (`maxJoints`, `maxSkinInfluences`)
-23. For the `asset-budgets` growth check and `asset-budget-report`, what are your triangle and texture-memory limits per asset class? Suggested starting values to confirm: `8000` triangles and `4194304` bytes (4 MiB). (`maxTriangles`, `maxTextureBytes`)
-24. Who reviews the local finding drafts?
+22. If `static-props` is not active (assets are rigged), what is the maximum active joint count per rig? Suggested starting value to confirm: `64` joints. (`maxJoints`, scored on `animation-and-weapon-clearance:1`)
+23. If `static-props` is not active (assets are rigged), what is the maximum skin influences per vertex? Suggested starting value to confirm: `4` influences. (`maxSkinInfluences`, scored on `animation-and-weapon-clearance:1`)
+24. What is the maximum triangle count per asset class? Suggested starting value to confirm: `8000` triangles. (`maxTriangles`, scored on `scene-budget:1` and recorded in `asset-budget-report`)
+25. What is the maximum texture memory in bytes per asset class? Suggested starting value to confirm: `4194304` bytes (4 MiB). (`maxTextureBytes`, scored on `scene-budget:1` and recorded in `asset-budget-report`)
+26. Who reviews the local finding drafts?
 
 | Profile key | What it means |
 |---|---|
@@ -57,13 +59,13 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 | `maxFootGapCm`, `requiredSlopesDeg` | Largest allowed gap between a foot or base and the ground, and which slope angles to test. |
 | `minColliderIoU`, `minColliderIoUByType` | Minimum overlap (intersection over union, 0 to 1) between the collision proxy and the visible shape, set per proxy type (lower for simple boxes or capsules, higher for convex hulls or meshes); set `minColliderIoU <= min(minColliderIoUByType)` so the global floor never overrides a passing proxy type. |
 | `floorProbeBudgetMs` | Time allowed per frame for the ground check (the ray or shape cast that finds the floor under a moving character or rig). |
-| `frameP95BudgetMs`, `maxDrawCalls` | Frame production time (CPU/GPU work, not display interval) that 95 percent of frames must beat, and the draw-call limit, on the weakest target device. |
+| `frameP95BudgetMs`, `maxDrawCalls` | Frame production time (CPU/GPU work, not display interval) that 95 percent of frames must beat, and the draw-call limit, on the weakest target device (grade one pack per device when budgets differ). |
 | `maxLodSwapsPerSecond` | How often a model may switch between levels of detail (LOD, simpler versions shown far away). |
 | `maxPaletteDeltaE` | Largest colour difference allowed against the art reference. DeltaE is a standard colour distance; about 2 is barely visible. |
-| `maxJoints`, `maxSkinInfluences` | Rig limits checked by the `rig-quality` growth check (maximum joint count and max bone influences per vertex). |
-| `maxTriangles`, `maxTextureBytes` | Asset class budgets checked by the `asset-budgets` growth check and recorded in `asset-budget-report`. |
+| `maxJoints`, `maxSkinInfluences` | Rig limits scored on `animation-and-weapon-clearance:1` (maximum joint count and max bone influences per vertex; exceeding `maxSkinInfluences` or having unmapped bones gives level 0). |
+| `maxTriangles`, `maxTextureBytes` | Asset class budgets scored on `scene-budget:1` and recorded in `asset-budget-report`. |
 
-Read the profile picks back to the owner and, once they approve, set them before scoring: for example `"rubricProfile": ["static-props", "hand-authored"]` in `pack.profile`. With every other line at level 3 or more the verdict can then be PASS. Name the profiles next to the grade.
+Read the profile picks back to the owner and, once they approve, set them before scoring: for example `"rubricProfile": ["static-props", "hand-authored"]` in `pack.profile` (written in the intake folder's `profile.json` file when building a real pack). With every other line at level 3 or more the verdict can then be PASS. Name the profiles next to the grade.
 
 Distances are in centimetres of world space. Convert from your engine's units (by convention 1 Unity or Godot unit is 1 metre and 1 Unreal unit is 1 centimetre; glTF uses metres).
 
@@ -71,21 +73,22 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An evidence pack (JSON) with `status: "VALID"`, a `liveSha` (the build that was running when you captured), a `gitSha` (the source commit) and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
-- Metric groups this engine reads: `silhouette` (capture), `attachedPropSilhouette` (capture; any held or attached prop), `clearance` (capture), `grounding` (capture), `colliders` (capture), `probe` (trace), `scene` (trace), `lod` (capture), `artRef` (capture), `variation` (static), plus growth-check groups `animation` (capture), `rig` (static) and `assetBudget` (static).
-- Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
-- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With `static-props` approved, leave `attachedPropSilhouette`, `clearance`, `probe` and `receipts.poseSweep` out; with `hand-authored` approved, leave `variation` and `receipts.seedRuns` out. Those lines read N/A.
+- An intake folder built into an evidence pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (run `node engine/build-pack.mjs --groups` to list the intake files, and see `fixtures/example-intake/` for a complete synthetic intake layout). The resulting pack carries `status: "VALID"`, `liveSha`, `gitSha`, `packId`, `artifacts`, and the stamped `producerReceipt`. Every capture or trace metric group must name a real file from `captures/` or `traces/` in its `"artifact"` field.
+- Metric groups this engine reads: `silhouette` (capture), `attachedPropSilhouette` (capture; any held or attached prop), `clearance` (capture), `rig` (static, scored on `animation-and-weapon-clearance:1`), `grounding` (capture), `colliders` (capture), `probe` (trace), `scene` (trace), `assetBudget` (static, scored on `scene-budget:1`), `lod` (capture), `artRef` (capture), `variation` (static), plus growth-check group `animation` (capture).
+- Game profile thresholds in `pack.profile` (written in the intake folder's `profile.json`). A missing threshold makes its line U, never a default.
+- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With `static-props` approved, leave `attachedPropSilhouette`, `clearance`, `rig`, `probe` and `receipts.poseSweep` out; with `hand-authored` approved, leave `variation` and `receipts.seedRuns` out. Those lines read N/A.
 
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
-node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json                 # worked example, synthetic, not a measurement
+node engine/build-pack.mjs <intake-folder> --out <pack-dir>  # build and stamp a real pack (--groups lists files)
+node engine/lens.mjs <pack-dir>/pack.json                    # grade your build from its pack folder
+node engine/lens.mjs --meta                                  # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json      # negative and missing-input self-test
 ```
 
-Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `checks` (growth checks reported beside the grade: `animation-foot-slide`, `rig-quality`, `asset-budgets`) and `tickets` (deduplicated candidates).
+Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `checks` (growth check `animation-foot-slide` reported beside the grade) and `tickets` (deduplicated candidates).
 
 ## 4. Report in plain English
 
@@ -108,7 +111,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 With only a design reference and no build, draft the capture plan locally and mark the runtime checks NOT_RUN.
 
-Before capture, agree on the test cases in `profile.cases`: each collider view (with its `colliderType` and `minIoU` from `minColliderIoUByType`), each clip and pose, each slope, and each repeat seed run. After capture, `receipts` holds one measured row per case with the case id, the `liveSha` of the build that ran, the artifact id and the measured values. Run `node engine/lens.mjs --meta` for the required row fields and comparisons. A skipped or stale case leaves its line U. The bundled rows and budgets are synthetic.
+Before capture, agree on the test cases in `profile.cases`: each collider view (with its `colliderType` and `minIoU` from `minColliderIoUByType`), each clip and pose, each slope, and each repeat seed run. After capture, `case-receipts.json` (copied into `pack.receipts` by the producer, separate from the pack-level `producerReceipt`) holds one measured case-receipt row per case with the case id, the `liveSha` of the build that ran, the artifact id and the measured values; keep `colliders.iou`, `clearance.penetrationCm` and `grounding.footGapCm` equal to the matching case-receipt rows. Run `node engine/lens.mjs --meta` for the required row fields and comparisons. A skipped or stale case leaves its line U. The bundled rows and budgets are synthetic.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -137,7 +140,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-prop-rig` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -1,0 +1,11 @@
+{
+  "artifact": "prop-captures",
+  "footGapCm": [
+    0.2,
+    0.5
+  ],
+  "slopeDegTested": [
+    0,
+    15
+  ]
+}

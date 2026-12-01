@@ -1,0 +1,15 @@
+{
+  "artifact": "feel-capture",
+  "offlineWithFx": "sha:a1",
+  "offlineNoFx": "sha:a1",
+  "designContractPresent": true,
+  "contractEffects": [
+    "coyote-time",
+    "landing-dust"
+  ],
+  "observedEffects": [
+    "coyote-time",
+    "landing-dust"
+  ],
+  "outOfContractEffects": 0
+}

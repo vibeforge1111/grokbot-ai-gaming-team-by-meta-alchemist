@@ -1,10 +1,10 @@
-# How to use: Game Vibes Director
+# How to use: Game Feel Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.
 
-Game Vibes Director is this template's name. Its folder is `01-game-feel` and other templates call it Game Feel (01), because it measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. For a game without aiming, hazards, online prediction, held input, ready-again cues or motion effects, the owner can approve the matching rubric profile so that line reads N/A. The getting-started skill asks about each.
+Game Feel Director (short name: Game Feel (01), folder `01-game-feel`; the `game-vibes-*` skill filenames stay unchanged for backwards compatibility) measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. For a game without aiming, hazards, online prediction, held input, ready-again cues or motion effects, the owner can approve the matching rubric profile so that line reads N/A. The getting-started skill asks about each.
 
 - **Pipeline stage:** Prototype, Polish
 - **When:** As soon as the core loop is playable, and again after changes to an action, input or camera.
@@ -51,16 +51,16 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 | Skill | Use it when |
 |---|---|
-| [`game-vibes-getting-started`](skills/game-vibes-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Vibes Director grade. |
+| [`game-vibes-getting-started`](skills/game-vibes-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Feel Director grade. |
 | [`game-feel-audit`](skills/game-feel-audit/SKILL.md) | Measure how fast and how clearly the game answers the actions players use most, in any genre and any engine, and gather the evidence for each Game Feel rubric line. |
 | [`ship-juice-module`](skills/ship-juice-module/SKILL.md) | Add visual, audio or haptic feedback (often called juice) to an action without changing input handling or game timing, behind a switch that is off by default. |
 | [`before-after-feel-proof`](skills/before-after-feel-proof/SKILL.md) | Compare the same player action before and after a feedback change and record both timing and perception. |
 | [`assist-and-forgiveness-check`](skills/assist-and-forgiveness-check/SKILL.md) | Check that aim assist, ledge grabs, snap-to-tile and other input help land where the player meant, the same way on every supported control. Use only when your game has such help. |
-| [`game-vibes-lens-engine`](skills/game-vibes-lens-engine/SKILL.md) | Use when you need to grade a Game Vibes Director evidence pack: write the engine files from this skill and run them. |
+| [`game-vibes-lens-engine`](skills/game-vibes-lens-engine/SKILL.md) | Use when you need to grade a Game Feel Director evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-01-game-feel` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-01-game-feel` v2.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -69,18 +69,18 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 | `readable-feedback:1` | Action feedback capture | 10 | capture |
 | `readable-feedback:2` | Ready-again cues | 10 | trace |
 | `control-intent:1` | Input task completion | 10 | capture |
-| `control-intent:2` | Input intent and assist parity | 10 | capture |
-| `camera-comfort:1` | Camera framing of hazards | 10 | capture |
+| `control-intent:2` | Input intent and targeting parity | 10 | capture |
+| `camera-comfort:1` | Camera framing and hazard warnings | 10 | capture |
 | `camera-comfort:2` | Reduced motion respected | 10 | capture |
-| `parity:1` | Presentation feedback preserves simulation timing | 10 | trace |
-| `parity:2` | Contracted style effects verified in captures | 10 | capture |
+| `parity:1` | Predicted and online simulation timing parity | 10 | trace |
+| `parity:2` | Offline simulation parity and contracted style effects | 10 | capture |
 
 ## Decisions only you make
 
-- Which input devices are captured (`inputDevices`), the p95 response budget for each device (`inputLatencyP95MsByDevice` / `case.maxP95Ms`), how many repeat runs (`latencyRunIds`) and samples per run (`minLatencySamples`) count for p95, and how soon the first cue must appear (`feedbackCueMaxMs`).
-- If players aim: which devices receive assist (`assistedDevices`), the acceptable aim error (`targetingErrorP95Deg`), and how close measured hit outcomes (`assistHitRates`) must stay across those controls (`assistParityTolerance`).
+- Which input devices are captured (`inputDevices`), the p95 end-to-end response budget for each device (`cases.deviceLatency[].maxP95Ms`), how many repeat runs (`latencyRunIds`) and samples per run (`minLatencySamples`) count for p95, and how soon after an action takes effect the first confirmation cue must appear (`feedbackCueMaxMs`).
+- If players aim, select or steer toward targets: which devices are evaluated (`targetingDevices`), the error unit (`targetingErrorUnit`: `deg`, `px`, `dp`, `pt`, `tiles` or `pct`), the acceptable p95 error (`targetingErrorP95Max`), and how close measured hit outcomes (`hitRates`) must stay across those controls (`assistParityTolerance`).
 - Which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`), approved before scoring and set as `rubricProfile` in the game profile.
-- Which style effects are in the game on purpose (hitstop, a freeze of a few frames on impact; screen shake; platformer moves such as coyote time). This written list is the design contract; contracted effects are verified in captures under `parity:2`, and contracted simulation-time effects stay on in both runs of a `parity:1` pair.
+- Which style effects are in the game on purpose (hitstop, a freeze of a few frames on impact; screen shake; platformer moves such as coyote time; or `["none"]` when zero style effects are contracted). This written list is the design contract; contracted effects and offline FX simulation parity are verified under `parity:2`, and contracted simulation-time effects stay on in both runs of any paired replay.
 
 ## Known limits
 
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

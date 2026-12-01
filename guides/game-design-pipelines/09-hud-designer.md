@@ -41,8 +41,8 @@ Template folder: [templates/09-hud-designer](../../templates/09-hud-designer/). 
 
 - **Information priority** (20): Captures of required game states; String inventory
 - **Readable game states** (20): Contrast from pack screenshots; Colour distinction across the two tested palettes
-- **Operability** (20): Focus and navigation with keyboard or gamepad; Touch targets
-- **Responsive behaviour** (20): Minimum rendered text size; Supported orientations and aspect ratios
+- **Operability** (20): Focus and navigation with keyboard or gamepad; Touch targets and spacing
+- **Responsive behaviour** (20): Minimum rendered font size; Supported orientations and aspect ratios
 - **UI cost and text expansion** (20): UI frame cost; Text expansion
 
 "Readable game states" is the rubric's name for readable game states in any genre. A game without touch, without keyboard or gamepad navigation, in one orientation only, in one language or without player-facing text selects the matching profile (`no-touch`, `touch-only`, `fixed-orientation`, `single-language` or `no-text`) with the owner's approval before scoring. Each N/A line reads N/A, its partner line takes the pillar's 20 points, and the verdict can reach PASS.

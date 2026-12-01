@@ -1,13 +1,13 @@
-# Stream-to-Devlog & Trailer Cut Director: rubric gbf-10-trailer-cut-director v1.5.0
+# Trailer Director: rubric gbf-10-trailer-director v2.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: decodedCuts receipts now check per-cut lengthS, integratedLufs (via lufsDelta against case.targetLufs and case.lufsTolerance) and truePeakDb against each delivery platform limits; authentic-gameplay:2 checks claims.claimsChecked == claims.claimsMade instead of a fixed floor; no-music profile sets explicit unchanged weight on technical-export:1 so RUBRIC.md prints cleanly; adds tier-u range guards for negative counts and out-of-range measurements.
+1.5.0 to 2.0.0: renames rubric id from gbf-10-trailer-cut-director to gbf-10-trailer-director to match the folder and display name (Trailer Director); adds blockOn: ["hits"] to composition:2 finalReview receipts so confirmed leaks in audio, captions, title, filename or metadata channels block release with grade 0; changes captions.matchedCues <= captions.totalCues to a tier-u range guard; replaces non-negative captionAlignment.offsetMs with captionMs and cueMs timestamps deriving offsetMs = absdiff(captionMs, cueMs) so both early and late captions can be recorded; includes blocker ids in release blocker reasons so RUBRIC.md names them explicitly.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:cc481c81a02c2122af77deb4e85601ce47da3bbf2f1aff5615c5ab045e876598`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:57e7c27befd990a9233c001b6e8750d104f282ca0df03e051c7218024d5836e7`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.
 - Evidence: Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.
@@ -34,8 +34,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ## Release blockers
 
-- The cut uses an unlicensed music track (licensing.licensedTracks != licensing.tracks). Clear or replace every track before release. (`technical-export:1`).
-- Unredacted player names or sensitive information appear in the exported cut (redaction.namesVisibleUnredacted > 0). (`composition:2`).
+- unlicensed-music: The cut uses an unlicensed music track (licensing.licensedTracks != licensing.tracks). Clear or replace every track before release. (`technical-export:1`).
+- unredacted-sensitive: Unredacted player names or sensitive information appear in the exported cut (redaction.namesVisibleUnredacted > 0 or any finalReview channel hits > 0). (`composition:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -123,6 +123,8 @@ Match each case in `profile.cases.finalReview` with one row in `receipts.finalRe
 
 Cover every combination of cut from profile.deliveryCuts, channel from profile.reviewChannels.
 
+A confirmed failure on hits blocks release, including when another case is missing.
+
 - `cut == case.cut` caps the line at 1 on failure.
 - `channel == case.channel` caps the line at 1 on failure.
 - `expectedUnits == case.expectedUnits` caps the line at 1 on failure.
@@ -166,18 +168,20 @@ Compute `lufsDelta` using `absdiff(integratedLufs, targetLufs)`.
 
 ### accessible-delivery:1 Captions
 
-- **0**: Reported caption counts are invalid (captions.matchedCues > captions.totalCues) or no valid caption track exists.
+- **0**: Not emitted by this automated line; missing caption tracks or impossible caption counts read U, text or match-count mismatches give level 1, and cue timing offsets above case.maxOffsetMs below profile.minCaptionMatch give level 2.
 - **1**: A captionAlignment receipt mismatches cue identity or caption text below profile.minCaptionMatch, or reported matches disagree with decoded cues.
-- **2**: Decoded caption match rate falls below profile.minCaptionMatch or cue timing offset exceeds case.maxOffsetMs below the approved minimum.
+- **2**: Decoded caption match rate falls below profile.minCaptionMatch or absolute cue timing offset (absdiff(captionMs, cueMs)) exceeds case.maxOffsetMs below the approved minimum.
 - **3**: Every speech cue has a decoded observation and the measured match rate meets profile.minCaptionMatch, with at least one minor mismatch (pass).
 - **4**: Decoded captions match speech and key sounds across every approved captionAlignment case (cuts with no speech or key sounds to caption mark this N/A via no-captions-needed).
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or impossible caption counts. Earns 0 points, never filed as a defect.
 
-Match each expected speech cue to the decoded caption track by ID and time.
+Match each expected speech cue to the decoded caption track by ID and timestamps in milliseconds (captionMs and cueMs; offsetMs is derived as absdiff(captionMs, cueMs) so both early and late captions are measured).
 
-Match each case in `profile.cases.captionAlignment` with one row in `receipts.captionAlignment` by id. Each row needs liveSha and a capture artifact ID. Required fields are cue (text), caption (text), offsetMs (count).
+Match each case in `profile.cases.captionAlignment` with one row in `receipts.captionAlignment` by id. Each row needs liveSha and a capture artifact ID. Required fields are cue (text), caption (text), captionMs (count), cueMs (count).
 
 The row count must match `metrics.captions.totalCues`.
+
+Compute `offsetMs` using `absdiff(captionMs, cueMs)`.
 
 For caption and offsetMs, count matched cases against `metrics.captions.matchedCues`. A partial match at or above `profile.minCaptionMatch` earns level 3. Below that minimum, apply the listed failure caps.
 

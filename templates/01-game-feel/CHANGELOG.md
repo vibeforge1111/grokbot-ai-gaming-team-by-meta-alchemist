@@ -1,10 +1,31 @@
 # Changelog
 
-All notable changes to Game Vibes Director (`gbf-01-game-feel`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Feel Director (`gbf-01-game-feel`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Updated rubric `gbf-01-game-feel` from 1.5.0 to 2.0.0:
+  - Removed unused `profile.inputLatencyP95MsByDevice`; per-device latency budgets live solely in `profile.cases.deviceLatency[].maxP95Ms`.
+  - Replaced degrees-only `targeting.errorDegP95` and `profile.targetingErrorP95Deg` with unit-declared `targeting.errorP95`, `profile.targetingErrorP95Max` and `profile.targetingErrorUnit` (`deg`, `px`, `dp`, `pt`, `tiles` or `pct`), and renamed `profile.assistedDevices`, `targeting.assistDevices` and `targeting.assistHitRates` to `profile.targetingDevices`, `targeting.devices` and `targeting.hitRates` so single-device zero-assist aiming games and cursor/tile selection games can score cleanly without misapplying `no-aiming`.
+  - Replaced `camera.hazardsOffscreen` with `camera.unwarnedOffscreenHazards` so off-screen hazards that give a prior on-screen or audio warning cue are not treated as level-0 failures.
+  - Moved offline presentation-FX simulation hash parity (`style.offlineWithFx == style.offlineNoFx`) into `parity:2` so offline-only games (which mark `parity:1` N/A) still score offline FX-to-simulation timing parity while `parity:1` covers online and client-predicted paths.
+
+### Added
+
+- Synthetic example intake folder (`fixtures/example-intake/`) showing an offline 2D platformer intake with `offline-only`, pixel targeting error, single-device zero-assist targeting, `case-receipts.json`, and labelled synthetic capture and trace files for `engine/build-pack.mjs`.
+
+### Changed
+
+- Unified the template display name to Game Feel Director across `template.json`, `recipe.json`, docs and skills (keeping `game-vibes-getting-started` and `game-vibes-lens-engine` skill filenames for backwards compatibility).
+- Defined `hitFeedback.cueLatencyMs` explicitly as milliseconds from action-takes-effect to the first readable confirmation cue, reconciling `feedbackCueMaxMs` with end-to-end input latency budgets.
+- Documented `["none"]` in `style.contractEffects` / `style.observedEffects` for games whose written design contract intentionally specifies zero style effects.
+- Updated `game-vibes-getting-started` Section 3 to build and stamp real packs through `engine/build-pack.mjs`, and separated the wording for intake `profile.json` vs game profile and case receipts vs producer receipt.
 
 ## [1.2.0] - 2026-12-02
 

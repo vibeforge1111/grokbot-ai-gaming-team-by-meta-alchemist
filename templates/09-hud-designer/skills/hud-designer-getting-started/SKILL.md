@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -36,19 +36,21 @@ Ask one question, wait for the answer, then ask the next. Never stack questions 
 12. Does the game have any player-facing text? If none at all, approve `no-text` (`information-priority:2`, `responsive-behaviour:1` and `measured-ui-cost:2` read N/A).
 13. If the game has player-facing text, will it ship in more than one language? If one language only, approve `single-language` (`measured-ui-cost:2` reads N/A).
 14. Which size unit and reference height will you measure text and touch targets in, for example `dp` or `pt` (or `px` at 720p or 1080p)? (`sizeUnit`, `referenceHeightPx`)
-15. If `no-text` is not active, what is the smallest rendered text size you accept in that unit? Suggested starting value to confirm: `14` dp at 720p (or `16` dp for TV/couch play). (`minTextPx`)
-16. If `no-touch` is not active, what is the smallest touch target you accept in that same unit? Suggested starting value to confirm: `44` pt on iOS or `48` dp on Android. (`minTouchTargetPx`)
-17. What minimum WCAG contrast ratio must normal text reach in `contrast.pairs` and text rows of `elementContrast`? Suggested starting value to confirm: `4.5`. (`minContrast`)
-18. What minimum WCAG contrast ratio must non-text UI graphics and focus indicators reach in `elementContrast`? Suggested starting value to confirm: `3.0`. (`contrastElements` and `cases.elementContrast`)
-19. Which two UI palettes should I check for colour blindness, for example your default HUD palette and an alternate or high-contrast theme? The engine simulates protan, deutan and tritan views on each palette separately.
-20. How different must colours within each palette stay under simulated colour blindness (CIE76 deltaE, larger means more separation)? Suggested starting value to confirm: `12`. (`minCvdDeltaE`)
-21. How many milliseconds of UI frame production time per frame (p95) may the HUD use on your weakest supported device? Suggested starting value to confirm: `2` ms for a 60 fps build. (`uiBudgetMs`; never mix fast and slow devices in one `uiCost.uiMs` array)
-22. How much of the screen may the HUD cover at the busiest moment, in percent? Suggested starting value to confirm: `20`. (`maxHudCoverPct`)
-23. In a 2-second timed glance test, what share of fresh reviewers must name your must-read HUD items first? Suggested starting value to confirm: `0.85`. (`minGlancePassRate`)
-24. If `single-language` and `no-text` are not active, what pseudo-localized text expansion factor must layouts survive? Suggested starting value to confirm: `1.4` (40 percent longer). (`pseudoLocExpansion`)
-25. Who reviews the local finding drafts?
+15. If `no-text` is not active, what is the smallest rendered font size (em box in your `sizeUnit`, not cap height) you accept? Suggested starting value to confirm: `14` dp at 720p (or `16` dp for TV/couch play). (`minTextSize`)
+16. If `no-touch` is not active, what is the smallest touch target you accept in that same unit? Suggested starting value to confirm: `44` pt on iOS or `48` dp on Android. (`minTouchTarget`)
+17. If `no-touch` is not active, what minimum edge-to-edge gap between adjacent touch targets do you require in that same unit? Suggested starting value to confirm: `8` dp or `8` pt. (`minTouchSpacing`)
+18. What minimum WCAG contrast ratio must normal text reach in `contrast.pairs` and text rows of `elementContrast`? Suggested starting value to confirm: `4.5`. (`minContrast`)
+19. What minimum WCAG contrast ratio must non-text UI graphics and focus indicators reach in `elementContrast`? Suggested starting value to confirm: `3.0`. (`contrastElements` and `cases.elementContrast`)
+20. Which two UI palettes should I check for colour blindness, for example your default HUD palette and an alternate or high-contrast theme? The engine simulates protan, deutan and tritan views on each palette separately.
+21. How different must colours within each palette stay under simulated colour blindness (CIE76 deltaE, larger means more separation)? Suggested starting value to confirm: `12`. (`minCvdDeltaE`)
+22. How many milliseconds of UI frame production time per frame (p95) may the HUD use on your weakest supported device? Suggested starting value to confirm: `2` ms for a 60 fps build. (`uiBudgetMs`; never mix fast and slow devices in one `uiCost.uiMs` array)
+23. What is the minimum number of frames from one busy-moment trace needed before UI p95 counts as measured? Suggested starting value to confirm: `20` frames. (`minUiFrames`; fewer frames leave `measured-ui-cost:1` U)
+24. How much of the screen may the HUD cover at the busiest moment, in percent? Suggested starting value to confirm: `20`. (`maxHudCoverPct`)
+25. In a 2-second timed glance test, what share of fresh reviewers must name your must-read HUD items first? Suggested starting value to confirm: `0.85`. (`minGlancePassRate`)
+26. If `single-language` and `no-text` are not active, what pseudo-localized text expansion factor must layouts survive? Suggested starting value to confirm: `1.4` (40 percent longer). (`pseudoLocExpansion`)
+27. Who reviews the local finding drafts?
 
-Write the answers into the game profile (`pack.profile`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers and its state names (taken from an action game) are synthetic examples, never defaults. The engine compares `minTextPx` and `minTouchTargetPx` as plain numbers in your declared `sizeUnit`. Read every profile you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-touch", "single-language"]`.
+Write the answers into the game profile (`pack.profile`, stored in the intake folder's `profile.json` file when building a real pack with `engine/build-pack.mjs`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers and its state names (taken from an action game) are synthetic examples, never defaults. The engine compares `minTextSize`, `minTouchTarget` and `minTouchSpacing` as plain numbers in your declared `sizeUnit`. Read every profile you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-touch", "single-language"]`.
 
 ### Lines that may not apply to your game
 
@@ -64,24 +66,25 @@ Five lines have an approved profile in `RUBRIC.json`. With the owner's approval,
 
 For a playable game, pick at most one of `no-touch` and `touch-only`. Note that the shared engine accepts combining both (it treats the whole Operability pillar as N/A and redistributes its 20 points across the remaining pillars), so confirm with the owner before scoring that both were not selected by mistake. When more locales enter scope, drop `single-language` and test text expansion.
 
-If you do not ship on phones, put your smallest supported screen (a handheld or the smallest window) in `text.minPxSmallViewport` and name that screen in the profile notes. The line id `readable-combat-states` covers readable game states in any genre.
+If you do not ship on phones, put your smallest supported screen (a handheld or the smallest window) in `text.minSizeSmallViewport` and name that screen in the profile notes. The line id `readable-combat-states` covers readable game states in any genre.
 
 Before grading a real pack, check that its build and profile match what the owner chose. Record any capture or run that could not happen as NOT_RUN. Use the sample populations (the arrays or case counts each line needs) listed by `node engine/lens.mjs --meta`.
 
 ## 2. What you provide
 
-- An evidence pack (JSON) with `status: "VALID"`, a `gitSha` (the source commit), a `liveSha` (the id of the build that was actually played) and a `packId` (all three are required), and an `artifacts` list (the screenshots and traces the numbers came from). Every metric group names the artifact id it came from.
+- An intake folder built into an evidence pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (run `node engine/build-pack.mjs --groups` to list the intake files, and see `fixtures/example-intake/` for a complete synthetic intake layout). The resulting pack carries `status: "VALID"`, `gitSha` (the source commit), `liveSha` (the running build id), `packId`, `artifacts`, and the stamped `producerReceipt`. Every capture or trace metric group must name a real file from `captures/` or `traces/` in its `"artifact"` field.
 - Metric groups this engine reads: `priority` (capture), `strings` (static), `contrast` (capture), `cvd` (capture: colour vision deficiency, that is colour blindness), `focus` (capture), `touch` (capture), `text` (capture), `orientation` (capture), `uiCost` (trace), `expansion` (capture), `hudChrome` (capture), `hierarchy` (capture: timed glance test growth check), and optionally `retryInput` for the retry check.
-- Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
+- Game profile thresholds in `pack.profile` (written in the intake folder's `profile.json`). A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
 
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
-node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json                 # worked example, synthetic, not a measurement
+node engine/build-pack.mjs <intake-folder> --out <pack-dir>  # build and stamp a real pack (--groups lists files)
+node engine/lens.mjs <pack-dir>/pack.json                    # grade your build from its pack folder
+node engine/lens.mjs --meta                                  # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json      # negative and missing-input self-test
 ```
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `checks` (growth checks reported beside the grade) and `tickets` (deduplicated candidates).
@@ -109,7 +112,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 Set the contrast target for each essential UI element and the text expansion factor. Plan the first screenshot of the final rendered screen, the input sequence and the matching UI frame trace on each supported device. If Game Feel (01) left a local `feel-findings` file, read it first: it lists actions whose feedback was late or missing on screen.
 
-Before capture, agree on the case IDs and expected values in `profile.cases` (for example one case per element and state, and one `actionBounds` case per combination of `hudControls`, `navInputs` and `navViewports`). Run `node engine/lens.mjs --meta` for the required row fields and comparisons. Record one row per approved case under `receipts` (a receipt is that row of measured values), including its id, liveSha and artifact ID. A skipped or stale case leaves its line U. The bundled rows and budgets are synthetic.
+Before capture, agree on the case IDs and expected values in `profile.cases` (for example one case per element and state, and one `actionBounds` case per combination of `hudControls`, `navInputs` and `navViewports`). Run `node engine/lens.mjs --meta` for the required row fields and comparisons. Record one case-receipt row per approved case in `case-receipts.json` (copied into `pack.receipts` by the producer, separate from the pack-level `producerReceipt`), including its id, liveSha and artifact ID. A skipped or stale case leaves its line U. The bundled rows and budgets are synthetic.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -140,7 +143,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

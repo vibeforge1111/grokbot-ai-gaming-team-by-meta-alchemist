@@ -1,0 +1,40 @@
+{
+  "elementContrast": [
+    {
+      "id": "text-board",
+      "liveSha": "example-live-sha",
+      "artifact": "hud-states-capture",
+      "element": "text",
+      "state": "board",
+      "foreground": "#ffffff",
+      "background": "#1d2633"
+    },
+    {
+      "id": "text-complete",
+      "liveSha": "example-live-sha",
+      "artifact": "hud-states-capture",
+      "element": "text",
+      "state": "level-complete",
+      "foreground": "#f4f1e8",
+      "background": "#20262e"
+    },
+    {
+      "id": "graphic-board",
+      "liveSha": "example-live-sha",
+      "artifact": "hud-states-capture",
+      "element": "graphic",
+      "state": "board",
+      "foreground": "#ffd84d",
+      "background": "#1d2633"
+    },
+    {
+      "id": "graphic-complete",
+      "liveSha": "example-live-sha",
+      "artifact": "hud-states-capture",
+      "element": "graphic",
+      "state": "level-complete",
+      "foreground": "#8fd3a8",
+      "background": "#20262e"
+    }
+  ]
+}

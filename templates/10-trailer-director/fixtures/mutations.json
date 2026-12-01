@@ -863,7 +863,8 @@
       "artifact": "sample-captionAlignment-cue-02",
       "cue": "cue-02",
       "caption": "cue-02",
-      "offsetMs": 20
+      "captionMs": 6020,
+      "cueMs": 6000
      },
      {
       "id": "cue-03",
@@ -871,7 +872,8 @@
       "artifact": "sample-captionAlignment-cue-03",
       "cue": "cue-03",
       "caption": "cue-03",
-      "offsetMs": 18
+      "captionMs": 10982,
+      "cueMs": 11000
      },
      {
       "id": "cue-04",
@@ -879,7 +881,8 @@
       "artifact": "sample-captionAlignment-cue-04",
       "cue": "cue-04",
       "caption": "cue-04",
-      "offsetMs": 25
+      "captionMs": 16025,
+      "cueMs": 16000
      },
      {
       "id": "cue-05",
@@ -887,7 +890,8 @@
       "artifact": "sample-captionAlignment-cue-05",
       "cue": "cue-05",
       "caption": "cue-05",
-      "offsetMs": 12
+      "captionMs": 20988,
+      "cueMs": 21000
      },
      {
       "id": "cue-06",
@@ -895,7 +899,8 @@
       "artifact": "sample-captionAlignment-cue-06",
       "cue": "cue-06",
       "caption": "cue-06",
-      "offsetMs": 22
+      "captionMs": 26022,
+      "cueMs": 26000
      },
      {
       "id": "cue-07",
@@ -903,7 +908,8 @@
       "artifact": "sample-captionAlignment-cue-07",
       "cue": "cue-07",
       "caption": "cue-07",
-      "offsetMs": 19
+      "captionMs": 30981,
+      "cueMs": 31000
      },
      {
       "id": "cue-08",
@@ -911,7 +917,8 @@
       "artifact": "sample-captionAlignment-cue-08",
       "cue": "cue-08",
       "caption": "cue-08",
-      "offsetMs": 16
+      "captionMs": 36016,
+      "cueMs": 36000
      }
     ]
    }
@@ -1074,10 +1081,18 @@
    "line": "composition:2"
   },
   {
-   "id": "finalReview#sensitive-hit",
-   "expect": 0,
+   "id": "finalReview/wide-picture/hits",
+   "expect": "BLOCKED",
    "set": {
     "receipts.finalReview.0.hits": 1
+   },
+   "line": "composition:2"
+  },
+  {
+   "id": "finalReview/wide-audio/hits",
+   "expect": "BLOCKED",
+   "set": {
+    "receipts.finalReview.1.hits": 1
    },
    "line": "composition:2"
   },
@@ -1163,7 +1178,7 @@
   },
   {
    "id": "captions#matched-exceeds-total",
-   "expect": 0,
+   "expect": "U",
    "set": {
     "metrics.captions.matchedCues": 9
    },
@@ -1179,11 +1194,11 @@
    "line": "accessible-delivery:1"
   },
   {
-   "id": "captionAlignment#late-cues-below-floor",
+   "id": "captionAlignment#early-and-late-cues-below-floor",
    "expect": 2,
    "set": {
-    "receipts.captionAlignment.0.offsetMs": 900,
-    "receipts.captionAlignment.1.offsetMs": 900,
+    "receipts.captionAlignment.0.captionMs": 1100,
+    "receipts.captionAlignment.1.captionMs": 6900,
     "metrics.captions.matchedCues": 6
    },
    "line": "accessible-delivery:1"

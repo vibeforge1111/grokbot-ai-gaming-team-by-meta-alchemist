@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Renamed density-independent profile and metric fields in rubric `gbf-09-hud-ui-designer` v2.0.0 from `Px` names to size names: `profile.minTextPx` to `profile.minTextSize`, `profile.minTouchTargetPx` to `profile.minTouchTarget`, `text.minPxLargeViewport` to `text.minSizeLargeViewport`, and `text.minPxSmallViewport` to `text.minSizeSmallViewport`. Older packs must rename these fields and add `profile.minUiFrames`, `profile.minTouchSpacing` and `touch.minSpacing`. (`touch.targetPx` and line id `readable-combat-states` stay unchanged for compatibility with kit fixtures.)
+
+### Added
+
+- Touch-target edge-to-edge spacing check (`touch.minSpacing >= profile.minTouchSpacing`) on `operability:2` with a range guard for non-negative spacing budgets, negative fixtures and getting-started onboarding question.
+- Minimum frame count guard (`len(uiCost.uiMs) >= profile.minUiFrames` and `profile.minUiFrames >= 1`) on `measured-ui-cost:1` so UI p95 requires a real trace sample count instead of a single frame, with 20 frames in the synthetic worked example.
+- Synthetic example intake folder (`fixtures/example-intake/`) showing intake `profile.json`, metric group files, `case-receipts.json`, and labelled synthetic capture, trace and static evidence files for `engine/build-pack.mjs`.
+
+### Changed
+
+- Defined `responsive-behaviour:1` as rendered font size (em box in `profile.sizeUnit`, not cap height) across `RUBRIC.json`, `localization-and-layout-check`, `hud-designer-getting-started` and `README.md` so measurements match platform dp and pt font-size floors.
+- Updated `hud-designer-getting-started` Section 3 to build and stamp real packs through `engine/build-pack.mjs` instead of passing a hand-edited pack directly to `engine/lens.mjs`, and separated the wording for intake `profile.json` vs game profile and case receipts vs producer receipt.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

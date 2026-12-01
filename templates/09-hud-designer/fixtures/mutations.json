@@ -273,6 +273,15 @@
    }
   },
   {
+   "id": "operability:2#neg2",
+   "line": "operability:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.touch.minSpacing": 4
+   }
+  },
+  {
    "id": "operability:2#missing",
    "line": "operability:2",
    "expect": "U",
@@ -295,7 +304,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.text.minPxLargeViewport": 10
+    "metrics.text.minSizeLargeViewport": 10
    }
   },
   {
@@ -304,7 +313,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.text.minPxSmallViewport": 10
+    "metrics.text.minSizeSmallViewport": 10
    }
   },
   {
@@ -313,7 +322,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.text.minPxLargeViewport"
+    "metrics.text.minSizeLargeViewport"
    ]
   },
   {
@@ -367,8 +376,23 @@
    "set": {
     "metrics.uiCost.uiMs": [
      1.5,
+     1.6,
+     1.7,
+     1.8,
+     1.9,
+     2,
+     2,
+     2.1,
+     2.1,
      2.2,
+     2.2,
+     2.3,
+     2.3,
+     2.4,
+     2.5,
+     2.6,
      2.8,
+     3,
      3.1,
      3.3
     ]
@@ -779,10 +803,18 @@
    "line": "operability:2"
   },
   {
+   "id": "operability:2#neg-spacing-budget",
+   "expect": "U",
+   "set": {
+    "profile.minTouchSpacing": -1
+   },
+   "line": "operability:2"
+  },
+  {
    "id": "responsive-behaviour:1#zero-large-text",
    "expect": "U",
    "set": {
-    "metrics.text.minPxLargeViewport": 0
+    "metrics.text.minSizeLargeViewport": 0
    },
    "line": "responsive-behaviour:1"
   },
@@ -790,7 +822,7 @@
    "id": "responsive-behaviour:1#zero-small-text",
    "expect": "U",
    "set": {
-    "metrics.text.minPxSmallViewport": 0
+    "metrics.text.minSizeSmallViewport": 0
    },
    "line": "responsive-behaviour:1"
   },
@@ -817,8 +849,47 @@
     "metrics.uiCost.uiMs": [
      -0.5,
      0.8,
-     1.1
+     1.1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
     ]
+   },
+   "line": "measured-ui-cost:1"
+  },
+  {
+   "id": "measured-ui-cost:1#too-few-frames",
+   "expect": "U",
+   "set": {
+    "metrics.uiCost.uiMs": [
+     0.6,
+     0.8,
+     1.1,
+     1.3,
+     1.5
+    ]
+   },
+   "line": "measured-ui-cost:1"
+  },
+  {
+   "id": "measured-ui-cost:1#zero-min-frames",
+   "expect": "U",
+   "set": {
+    "profile.minUiFrames": 0
    },
    "line": "measured-ui-cost:1"
   },

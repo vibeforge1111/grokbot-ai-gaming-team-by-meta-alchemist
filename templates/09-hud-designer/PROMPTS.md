@@ -14,9 +14,9 @@ Run the hud-designer-getting-started skill. Ask me one question at a time. My ga
 
 Questions the bot will ask you to settle early:
 
-- What size unit and reference height will you use (`dp`, `pt`, or `px` at a named height), what is the smallest text size you accept, and what is the smallest touch target if you support touch?
+- What size unit and reference height will you use (`dp`, `pt`, or `px` at a named height), what is the smallest rendered font size you accept, and what are the smallest touch target and edge-to-edge spacing if you support touch?
 - Which non-touch navigation inputs and viewports apply (`navInputs`, `navViewports`)? Does any supported device use touch, or is every device touch only? Does the game run in one orientation, ship in one language, or have no player-facing text? Each answer can select a profile (`no-touch`, `touch-only`, `fixed-orientation`, `single-language`, `no-text`) once you approve it.
-- How many milliseconds per frame may the UI use on your weakest device?
+- How many milliseconds per frame may the UI use on your weakest device, and how many frames from one busy-moment trace are needed for UI p95?
 - What contrast must text, icons and focus outlines reach, and which two palettes should be checked for colour blindness?
 
 ## 2. Routine prompts

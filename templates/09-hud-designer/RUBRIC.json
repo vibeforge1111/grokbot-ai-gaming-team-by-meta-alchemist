@@ -1,7 +1,7 @@
 {
   "id": "gbf-09-hud-ui-designer",
-  "version": "1.4.0",
-  "migration": "1.3.0 to 1.4.0: no-text also marks responsive-behaviour:1 and measured-ui-cost:2 N/A so wordless games can reach PASS; renames the measured-ui-cost pillar to UI cost and text expansion; rewrites unreachable level 0 anchors with Not emitted wording; adds tier-u range guards for negative counts and out-of-range measurements.",
+  "version": "2.0.0",
+  "migration": "1.4.0 to 2.0.0: renames minTextPx to minTextSize, minTouchTargetPx to minTouchTarget, minPxLargeViewport to minSizeLargeViewport and minPxSmallViewport to minSizeSmallViewport so density-independent dp and pt profiles do not use Px field names (touch.targetPx and line id readable-combat-states stay unchanged for compatibility with kit fixtures); defines responsive-behaviour:1 as rendered font size (em box, not cap height); adds touch-target edge-to-edge spacing (touch.minSpacing >= profile.minTouchSpacing) to operability:2; adds an owner-set minimum frame count (profile.minUiFrames) as a tier-u range guard on measured-ui-cost:1.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -272,16 +272,16 @@
     {
       "id": "operability:2",
       "pillar": "Operability",
-      "name": "Touch targets",
+      "name": "Touch targets and spacing",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Not emitted by this single-threshold line; any target below profile.minTouchTargetPx gives level 2.",
-        "1": "Not emitted by this single-threshold line; any target below profile.minTouchTargetPx gives level 2.",
-        "2": "At least one measured touch target in touch.targetPx is smaller than profile.minTouchTargetPx in the profile's declared size unit.",
-        "3": "Not emitted by this single-threshold line; meeting profile.minTouchTargetPx on every target gives level 4.",
-        "4": "Every measured touch target meets profile.minTouchTargetPx in the profile's declared size unit on every supported touch device.",
+        "0": "Not emitted by this automated line; any target smaller than profile.minTouchTarget or edge-to-edge gap below profile.minTouchSpacing gives level 2.",
+        "1": "Not emitted by this automated line; any target smaller than profile.minTouchTarget or edge-to-edge gap below profile.minTouchSpacing gives level 2.",
+        "2": "At least one measured touch target in touch.targetPx is smaller than profile.minTouchTarget, or the smallest edge-to-edge gap between adjacent targets (touch.minSpacing; negative when targets overlap) is below profile.minTouchSpacing in the profile's declared size unit.",
+        "3": "Not emitted by this automated line; meeting both profile.minTouchTarget and profile.minTouchSpacing gives level 4.",
+        "4": "Every measured touch target meets profile.minTouchTarget and adjacent touch targets keep at least profile.minTouchSpacing edge-to-edge separation in the profile's declared size unit on every supported touch device.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -294,16 +294,16 @@
     {
       "id": "responsive-behaviour:1",
       "pillar": "Responsive behaviour",
-      "name": "Minimum rendered text size",
+      "name": "Minimum rendered font size",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Not emitted by this automated line; failing large-layout text gives level 1 and failing small-layout text gives level 2.",
-        "1": "Rendered text on the large layout (text.minPxLargeViewport) falls below profile.minTextPx.",
-        "2": "Large-layout text passes, but rendered text on the small layout (text.minPxSmallViewport) falls below profile.minTextPx.",
-        "3": "Not emitted by this automated line; meeting profile.minTextPx on both layouts gives level 4.",
-        "4": "Rendered text on both large and small layouts meets profile.minTextPx in the profile's declared size unit.",
+        "0": "Not emitted by this automated line; failing large-layout font size gives level 1 and failing small-layout font size gives level 2.",
+        "1": "Smallest rendered font size (em box, not cap height) on the large layout (text.minSizeLargeViewport) falls below profile.minTextSize.",
+        "2": "Large-layout font size passes, but smallest rendered font size (em box, not cap height) on the small layout (text.minSizeSmallViewport) falls below profile.minTextSize.",
+        "3": "Not emitted by this automated line; meeting profile.minTextSize on both layouts gives level 4.",
+        "4": "Rendered font size (em box, not cap height) on both large and small layouts meets profile.minTextSize in the profile's declared size unit.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -345,10 +345,10 @@
       "anchors": {
         "0": "Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2.",
         "1": "Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2.",
-        "2": "Measured UI p95 frame time (p95(uiCost.uiMs)) exceeds profile.uiBudgetMs.",
-        "3": "Not emitted by this single-threshold line; staying within profile.uiBudgetMs gives level 4.",
-        "4": "Measured UI p95 frame time stays within profile.uiBudgetMs on the weakest supported device.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "2": "Measured UI p95 frame time (p95(uiCost.uiMs), from at least profile.minUiFrames frames of one busy-moment trace) exceeds profile.uiBudgetMs.",
+        "3": "Not emitted by this single-threshold line; staying within profile.uiBudgetMs across at least profile.minUiFrames frames gives level 4.",
+        "4": "Measured UI p95 frame time stays within profile.uiBudgetMs across at least profile.minUiFrames frames from one busy-moment trace on the weakest supported device.",
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, or fewer than profile.minUiFrames frames recorded. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -382,7 +382,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Screen captures, input checks and UI timing traces from the profiled build and devices.",
-  "hash": "sha256:097c81fb93bd25b3005c3bfb0b46a1bde544c056b14c725022c8d815fa97a336",
+  "hash": "sha256:3be3d9d85af07be672814f93ffe986ec2907e63a286fc032e5d11b2b31cca17e",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "priority": [

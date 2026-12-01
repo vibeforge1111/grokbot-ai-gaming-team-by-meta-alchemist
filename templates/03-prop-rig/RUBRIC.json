@@ -1,7 +1,7 @@
 {
-  "id": "gbf-03-procedural-rig-crafter",
-  "version": "1.5.0",
-  "migration": "1.4.0 to 1.5.0: animation-and-weapon-clearance:1 caps below profile.minimumPoses at level 1 (fail) instead of level 3 (pass); animation-and-weapon-clearance:2 caps metric-vs-receipt slope mismatches at level 1 instead of level 3 while missing slope receipts stay U; sets worked-example minColliderIoU floor to 0.65 (matching min of minColliderIoUByType); names WCAG luminance ratio for minSilhouetteContrast; rewrites unreachable level 0 and level 3 anchors clearly; adds tier-u range guards across all numeric lines.",
+  "id": "gbf-03-prop-rig",
+  "version": "2.0.0",
+  "migration": "1.5.0 to 2.0.0: renames rubric id from gbf-03-procedural-rig-crafter to gbf-03-prop-rig to match the folder and display name (Prop and Rig Director); promotes rig integrity checks (rig.maxInfluences <= profile.maxSkinInfluences, rig.unmappedBones == 0, rig.rootOrientationOk, rig.jointCount <= profile.maxJoints) into scored line animation-and-weapon-clearance:1 (which stays N/A under static-props); promotes per-asset triangle and texture memory budgets (max(assetBudget.triangles) <= profile.maxTriangles, max(assetBudget.textureBytes) <= profile.maxTextureBytes) into scored line scene-budget:1 so oversized assets or broken rigs cannot pass 100.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -83,16 +83,16 @@
     {
       "id": "animation-and-weapon-clearance:1",
       "pillar": "Animation and attachment clearance",
-      "name": "Clip capture of extreme poses",
+      "name": "Rig integrity and extreme-pose clearance",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Not emitted by this automated line; fewer than profile.minimumPoses or poseSweep receipt mismatches give level 1, and penetration above profile.maxPenetrationCm gives level 2.",
-        "1": "Fewer than profile.minimumPoses poses were checked (clearance.posesChecked < profile.minimumPoses), or a poseSweep receipt row fails clip or pose identity against profile.cases.poseSweep.",
-        "2": "Enough poses were checked, but measured penetration (max(clearance.penetrationCm) or a poseSweep receipt depthCm) exceeds profile.maxPenetrationCm.",
-        "3": "Not emitted by this automated line; meeting profile.minimumPoses and profile.maxPenetrationCm across all poseSweep receipts gives level 4.",
-        "4": "Attached geometry stays within profile.maxPenetrationCm across at least profile.minimumPoses extreme poses, and every poseSweep receipt passes.",
+        "0": "Rig exceeds the engine skin-weight limit (rig.maxInfluences > profile.maxSkinInfluences) or contains unmapped bones (rig.unmappedBones > 0).",
+        "1": "Rig root orientation is wrong (rig.rootOrientationOk is false), fewer than profile.minimumPoses poses were checked (clearance.posesChecked < profile.minimumPoses), or a poseSweep receipt row fails clip or pose identity against profile.cases.poseSweep.",
+        "2": "Rig skin weights, bone mapping, root orientation and pose count pass, but rig joint count exceeds profile.maxJoints or measured penetration (max(clearance.penetrationCm) or a poseSweep receipt depthCm) exceeds profile.maxPenetrationCm.",
+        "3": "Not emitted by this automated line; passing rig integrity, pose count and penetration limits across all poseSweep receipts gives level 4.",
+        "4": "Rig meets profile.maxSkinInfluences, zero unmapped bones, valid root orientation and profile.maxJoints; attached geometry stays within profile.maxPenetrationCm across at least profile.minimumPoses extreme poses, and every poseSweep receipt passes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -291,16 +291,16 @@
     {
       "id": "scene-budget:1",
       "pillar": "Scene budget",
-      "name": "Full-scene draw and CPU cost",
+      "name": "Full-scene and per-asset budgets",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "A representative full scene exceeds the target frame-time budget (p95(scene.frameMs) > profile.frameP95BudgetMs).",
-        "1": "Not emitted by this automated line; exceeding frame time gives level 0 and exceeding draw calls gives level 2.",
-        "2": "Frame time passes, but scene draw calls (scene.drawCalls) exceed profile.maxDrawCalls.",
-        "3": "Not emitted by this automated line; staying within both frame-time and draw-call budgets gives level 4.",
-        "4": "Representative scenes meet both profile.frameP95BudgetMs and profile.maxDrawCalls on the target device.",
+        "1": "Frame time passes, but at least one asset exceeds its triangle budget (max(assetBudget.triangles) > profile.maxTriangles).",
+        "2": "Frame time and triangles pass, but scene draw calls (scene.drawCalls > profile.maxDrawCalls) or per-asset texture memory (max(assetBudget.textureBytes) > profile.maxTextureBytes) exceed the profile budget.",
+        "3": "Not emitted by this automated line; staying within frame-time, draw-call, triangle and texture-memory budgets gives level 4.",
+        "4": "Representative scenes meet profile.frameP95BudgetMs and profile.maxDrawCalls on the weakest target device, and every asset meets profile.maxTriangles and profile.maxTextureBytes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -413,7 +413,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Gameplay-camera captures, collider overlays, art references and render measurements for the target build.",
-  "hash": "sha256:7402128c84b4112d76f14a46437c2285708bd4e61e2bfa6e728c265b560308f1",
+  "hash": "sha256:f8983a0bda341040d8917d524d5e1b546d28f662ff83bba5af0262fc91aa04c0",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "silhouette": [

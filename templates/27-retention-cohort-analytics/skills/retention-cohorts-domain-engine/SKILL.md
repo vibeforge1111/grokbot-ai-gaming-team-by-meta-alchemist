@@ -12,7 +12,13 @@ node tests/run-all.mjs
 node cohorts/scenario.mjs --report
 ```
 
-`cohorts/cohorts.mjs` is the engine, `cohorts/scenario.mjs` reads your input or runs the synthetic example, and `cohorts/probe-only.mjs` records the privacy checks before an export exists (see README.md, Domain tools). Player keys are sub_ ids.
+`cohorts/cohorts.mjs` is the engine, `cohorts/scenario.mjs` reads your input or runs the synthetic example, and `cohorts/probe-only.mjs` records pre-export schema and engine diagnostics before an export exists (see README.md, Domain tools). Player keys are `sub_` ids.
+
+## When to stop
+
+- A bundled file cannot be written byte for byte: stop, name the file, and run nothing.
+- `node tests/run-all.mjs` fails: stop and report the failure before producing any pack or report.
+- Node 18 or newer is unavailable: say so, record NOT_RUN, and do not estimate retention numbers.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -25,8 +31,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### cohorts/cohorts.mjs
 
 ```
-// Retention & Cohort Analytics engine: D1, D7 and D30 by first-play cohort, with Wilson intervals, small-cell
-// suppression and no personal data in or out. Pure functions, no imports, no network, no writes.
+// Retention and Cohort Analytics engine: D1, D7 and D30 by first-play cohort, with Wilson intervals, small-cell
+// suppression, left-censoring and refusal-bias guards, and no personal data in or out. Pure functions, no imports, no network, no writes.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 export const PII_FIELDS = ["name", "handle", "username", "email", "wallet", "address", "ip", "xid", "x_id", "userid", "user_id", "discordid", "discord_id", "playerid", "player_id", "phone", "device_id", "deviceid", "country", "city", "lat", "lon", "birthday", "age"];
 // Player keys are the kit's salted subject ids (sub_ plus 32 lowercase hex, an HMAC made before export).
@@ -34,18 +40,27 @@ export const PLAYER_ID = /^sub_[0-9a-f]{32}$/;
 const ID_IN_TEXT = /sub_[0-9a-f]{32}/g;
 export const DAYS = [1, 7, 30];
 
-// Accepts only { player: salted subject id, day: integer day number, kind: "session", segment }. Anything else is refused, not cleaned.
+// Accepts only { player: salted subject id, day: integer day number, kind: "session", segment, firstPlayDay }. Anything else is refused, not cleaned.
 export function checkSchema(events, allowedSegments = []) {
   const rows = [], rejected = [];
   events.forEach((e, i) => {
-    if (!e || typeof e !== "object" || (e.kind != null && e.kind !== "session")) return rejected.push({i,reason:"invalid session"});
+    if (!e || typeof e !== "object" || (e.kind != null && e.kind !== "session")) return rejected.push({ i, category: "invalid-session", reason: "invalid session" });
     const pii = Object.keys(e).map((k) => k.toLowerCase().replace(/[^a-z_]/g, "")).find((k) => PII_FIELDS.includes(k));
-    if (pii) return rejected.push({ i, reason: `personal field '${pii}' refused` });
-    if (!PLAYER_ID.test(String(e.player))) return rejected.push({ i, reason: "player id is not a salted subject id (sub_ + 32 hex)" });
-    if (!Number.isInteger(e.day) || e.day < 0) return rejected.push({ i, reason: "day must be a whole day number (no timestamps)" });
-    const extra = Object.keys(e).filter((k) => !["player", "day", "kind", "segment"].includes(k));
-    if (extra.length) return rejected.push({ i, reason: `unexpected field(s) ${extra.join(", ")} refused` });
-    rows.push({ player: e.player, day: e.day, segment: allowedSegments.includes(e.segment) && typeof e.segment === "string" && /^[a-z0-9_-]{1,24}$/.test(e.segment) ? e.segment : "all" });
+    if (pii) return rejected.push({ i, category: "pii", reason: `personal field '${pii}' refused` });
+    if (!PLAYER_ID.test(String(e.player))) return rejected.push({ i, category: "raw-id", reason: "player id is not a salted subject id (sub_ + 32 hex)" });
+    if (!Number.isInteger(e.day) || e.day < 0) return rejected.push({ i, category: "timestamp", reason: "day must be a whole day number (no timestamps)" });
+    if (e.firstPlayDay !== undefined && (!Number.isInteger(e.firstPlayDay) || e.firstPlayDay < 0 || e.firstPlayDay > e.day)) {
+      return rejected.push({ i, category: "invalid-first-play", reason: "firstPlayDay must be a whole day number <= day" });
+    }
+    const extra = Object.keys(e).filter((k) => !["player", "day", "kind", "segment", "firstPlayDay"].includes(k));
+    if (extra.length) return rejected.push({ i, category: "unexpected-field", reason: `unexpected field(s) ${extra.join(", ")} refused` });
+    const row = {
+      player: e.player,
+      day: e.day,
+      segment: allowedSegments.includes(e.segment) && typeof e.segment === "string" && /^[a-z0-9_-]{1,24}$/.test(e.segment) ? e.segment : "all",
+    };
+    if (e.firstPlayDay !== undefined) row.firstPlayDay = e.firstPlayDay;
+    rows.push(row);
   });
   return { ok: !rejected.length, rows, rejected };
 }
@@ -54,6 +69,35 @@ export function wilson(k, n, z = 1.96) {
   if (!n) return { rate: null, lo: null, hi: null };
   const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
   return { rate: +p.toFixed(4), lo: +((c - m) / d).toFixed(4), hi: +((c + m) / d).toFixed(4) };
+}
+
+// Determine each player's cohort start day, respecting explicit firstPlayDay and optional exportStartDay windowing.
+export function playerFirstDays(rows, { exportStartDay = 0, excludeEdgeCohort = false, width = 7 } = {}) {
+  const seen = new Map(), explicitFirst = new Map(), minSeen = new Map();
+  for (const r of rows) {
+    if (!seen.has(r.player)) seen.set(r.player, new Set());
+    seen.get(r.player).add(r.day);
+    if (!minSeen.has(r.player) || r.day < minSeen.get(r.player)) minSeen.set(r.player, r.day);
+    if (r.firstPlayDay !== undefined && (!explicitFirst.has(r.player) || r.firstPlayDay < explicitFirst.get(r.player))) {
+      explicitFirst.set(r.player, r.firstPlayDay);
+    }
+  }
+  const hasAllExplicit = rows.length > 0 && [...minSeen.keys()].every((p) => explicitFirst.has(p));
+  const edgeLimit = exportStartDay > 0 ? Math.floor(exportStartDay / width) * width + width : 0;
+  const first = new Map();
+  let veteransExcluded = 0, edgeExcluded = 0;
+  for (const [p, mDay] of minSeen) {
+    if (explicitFirst.has(p)) {
+      const f = explicitFirst.get(p);
+      if (exportStartDay > 0 && f < exportStartDay) { veteransExcluded++; continue; }
+      first.set(p, f);
+    } else {
+      if (exportStartDay > 0 && excludeEdgeCohort && mDay < edgeLimit) { edgeExcluded++; continue; }
+      first.set(p, mDay);
+    }
+  }
+  const leftCensoredCohorts = exportStartDay > 0 && !hasAllExplicit && !excludeEdgeCohort && first.size > 0 ? 1 : 0;
+  return { first, seen, hasAllExplicit, veteransExcluded, edgeExcluded, leftCensoredCohorts };
 }
 
 // Cohorts by first-play week (or day with width 1). A D-N rate counts only players whose day N has fully passed.
@@ -67,9 +111,9 @@ export function entrySegments(rows) {
   return first;
 }
 
-export function cohorts(rows, today, width = 7) {
-  const first = new Map(), seen = new Map(), seg = entrySegments(rows);
-  for (const r of rows) { if (!first.has(r.player) || r.day < first.get(r.player)) first.set(r.player, r.day); if (!seen.has(r.player)) seen.set(r.player, new Set()); seen.get(r.player).add(r.day); }
+export function cohorts(rows, today, width = 7, opts = {}) {
+  const { first, seen } = playerFirstDays(rows, { ...opts, width });
+  const seg = entrySegments(rows);
   const by = new Map();
   for (const [p, f] of first) { const c = Math.floor(f / width) * width; if (!by.has(c)) by.set(c, []); by.get(c).push(p); }
   return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([start, players]) => {
@@ -87,35 +131,67 @@ export function cohorts(rows, today, width = 7) {
 // Pooled rate over all mature players, per day, with an interval.
 export function pooled(cs) { const o = {}; for (const d of DAYS) { const n = cs.reduce((a, c) => a + c[`d${d}`].n, 0), k = cs.reduce((a, c) => a + c[`d${d}`].k, 0); o[`d${d}`] = { n, k, ...wilson(k, n) }; } return o; }
 
-export function bySegment(rows, today) {
+export function bySegment(rows, today, opts = {}) {
   const assigned = entrySegments(rows);
   const segs = [...new Set([...assigned.values()].map((v) => v.segment))].filter((s) => s !== "all");
-  return Object.fromEntries(segs.map((s) => [s, pooled(cohorts(rows.filter((r) => assigned.get(r.player)?.segment === s), today))]));
+  return Object.fromEntries(segs.map((s) => [s, pooled(cohorts(rows.filter((r) => assigned.get(r.player)?.segment === s), today, 7, opts))]));
 }
 
 // Independent recount: walks players one by one, no code shared with cohorts().
-export function oracle(rows, today) {
-  const days = {}; for (const r of rows) (days[r.player] ??= []).push(r.day);
+export function oracle(rows, today, opts = {}) {
+  const width = opts.width ?? 7;
+  const exportStartDay = opts.exportStartDay ?? 0;
+  const excludeEdgeCohort = Boolean(opts.excludeEdgeCohort);
+  const edgeLimit = exportStartDay > 0 ? Math.floor(exportStartDay / width) * width + width : 0;
+  const days = {}, explicit = {};
+  for (const r of rows) {
+    (days[r.player] ??= []).push(r.day);
+    if (r.firstPlayDay !== undefined) explicit[r.player] = Math.min(explicit[r.player] ?? Infinity, r.firstPlayDay);
+  }
   const tot = { 1: [0, 0], 7: [0, 0], 30: [0, 0] };
-  for (const ds of Object.values(days)) { const f = Math.min(...ds); for (const d of DAYS) if (f + d < today) { tot[d][1]++; if (ds.includes(f + d)) tot[d][0]++; } }
+  for (const [p, ds] of Object.entries(days)) {
+    let f;
+    if (explicit[p] !== undefined) {
+      f = explicit[p];
+      if (exportStartDay > 0 && f < exportStartDay) continue;
+    } else {
+      f = Math.min(...ds);
+      if (exportStartDay > 0 && excludeEdgeCohort && f < edgeLimit) continue;
+    }
+    for (const d of DAYS) if (f + d < today) { tot[d][1]++; if (ds.includes(f + d)) tot[d][0]++; }
+  }
   return Object.fromEntries(DAYS.map((d) => [`d${d}`, { k: tot[d][0], n: tot[d][1] }]));
 }
 
 const pct = (x) => (x == null ? "n/a" : (x * 100).toFixed(1) + "%");
 export function report(cs, pool, segs, P, opts = {}) {
-  const L = ["# DRAFT retention by first-play week", "", `Classic retention (returned on exactly day N). Cohorts under ${P.minCellSize} players are hidden. Each rate has a 95% range. Only days that have fully passed are counted. "Not yet mature" means that day has not passed for enough of the cohort. "Partly mature" means the rate covers only the players for whom it has.`, "", "| Week start (day) | Players | D1 | D7 | D30 |", "|---|---|---|---|---|"];
+  const L = ["# DRAFT retention by first-play week"];
+  if (opts.synthetic) L.push("", "Synthetic worked example, not a measurement of a real game.");
+  L.push("", `Classic retention (returned on exactly day N). Cohorts under ${P.minCellSize} players are hidden. Each rate has a 95% range. Only days that have fully passed are counted. "Not yet mature" means that day has not passed for enough of the cohort. "Partly mature" means the rate covers only the players for whom it has.`);
+  if (opts.rowsRefused > 0 && opts.rowsSupplied > 0) {
+    const sharePct = ((opts.rowsRefused / opts.rowsSupplied) * 100).toFixed(1);
+    L.push("", `Warning: ${opts.rowsRefused} of ${opts.rowsSupplied} supplied rows (${sharePct}%) were refused by the schema check and excluded from retention. Refused rows may bias D1, D7 and D30; fix the export before acting on these rates.`);
+  }
+  if (opts.leftCensoredCohorts > 0) {
+    L.push("", `Warning: export starts on day ${opts.exportStartDay} without firstPlayDay or edge-cohort exclusion. The first cohort mixes returning veterans with new players.`);
+  } else if (opts.edgeExcluded > 0) {
+    L.push("", `Note: ${opts.edgeExcluded} players first seen in the left-edge week starting at day ${opts.exportStartDay} were excluded to avoid mixing returning veterans into cohort 0.`);
+  } else if (opts.veteransExcluded > 0) {
+    L.push("", `Note: ${opts.veteransExcluded} returning players with firstPlayDay before exportStartDay (${opts.exportStartDay}) were excluded from acquisition cohorts.`);
+  }
+  L.push("", "| Week start (day) | Players | D1 | D7 | D30 |", "|---|---|---|---|---|");
   // size is the whole cohort. When fewer players than that have passed day N, the cell is not yet mature, which is not the same as small.
   const cell = (c, size) => (size != null && c.n < size && c.n < P.minCellSize ? "not yet mature" : c.n < P.minCellSize ? `under ${P.minCellSize}` : `${pct(c.rate)} (${pct(c.lo)} to ${pct(c.hi)})${size != null && c.n < size ? ", partly mature" : ""}`);
   for (const c of cs) L.push(c.size < P.minCellSize ? `| ${c.start} | under ${P.minCellSize} | hidden | hidden | hidden |` : `| ${c.start} | ${c.size} | ${cell(c.d1, c.size)} | ${cell(c.d7, c.size)} | ${cell(c.d30, c.size)} |`);
   L.push("", `All mature players: D1 ${cell(pool.d1)}, D7 ${cell(pool.d7)}, D30 ${cell(pool.d30)}.`);
-  for (const [s, p] of Object.entries(segs).filter(([,p]) => p.d1.n >= P.minCellSize || p.d7.n >= P.minCellSize)) L.push(`Segment ${s}: D1 ${cell(p.d1)}, D7 ${cell(p.d7)}.`);
-  if (opts.authoritySource === "bundled-self-check") L.push("", "Authority check (reporting:1): static self-check of the bundled engine only (fails if a listed forbidden function or a network or file-write call is added). Real exports need an owner audit block.");
+  for (const [s, p] of Object.entries(segs).filter(([, p]) => p.d1.n >= P.minCellSize || p.d7.n >= P.minCellSize)) L.push(`Segment ${s}: D1 ${cell(p.d1)}, D7 ${cell(p.d7)}.`);
+  if (opts.authoritySource === "bundled-self-check") L.push("", "Read-only reporting boundary check (reporting:1): static self-check of the bundled engine only (fails if a listed forbidden function or a network or file-write call is added). Real exports need an owner audit block.");
   return L.join("\n") + "\n";
 }
 
 // Build a schema-compliant cohort-report team artifact (spec/artifacts/cohort-report.schema.json).
 // Never includes player ids; cells under profile.minCellSize are emitted with suppressed: true and rate: 0.
-export function cohortReportArtifact(cs, segs, P, { version = "1.3.0", synthetic = false, gitSha, liveSha } = {}) {
+export function cohortReportArtifact(cs, segs, P, { version = "2.0.0", synthetic = false, gitSha, liveSha } = {}) {
   const items = [];
   for (const c of cs) {
     const label = `week-${c.start}`;
@@ -149,36 +225,59 @@ export function cohortReportArtifact(cs, segs, P, { version = "1.3.0", synthetic
   };
 }
 
-// events is the raw input, so the two "accepted" counts compare the raw rows with the refusal log instead of
-// recounting rows that were already cleaned. probe is null when a real export has no audit: no authority group then.
-export function packMetrics({ events, rows, rejected, planted, plantedRejected, cs, pool, segs, orc, rep, P, probe, individualExports, today, width = 7 }) {
+// events is the raw owner export, so acceptance and refusal metrics compare the raw rows with the refusal log.
+// probe is null when a real export has no owner audit: reporting:1 and privacy-in:2 stay U.
+export function packMetrics({ events, rows, rejected, planted, plantedRejected, cs, pool, segs, orc, rep, P, probe, individualExports, today, width = 7, exportStartDay = 0, excludeEdgeCohort = false }) {
   const refused = new Set(rejected.map((r) => r.i));
   const raw = Array.isArray(events) ? events : null;
+  const rowsSupplied = raw ? raw.length : rows.length;
+  const rowsRefused = rejected.length;
+  const refusedShare = rowsSupplied > 0 ? +(rowsRefused / rowsSupplied).toFixed(4) : null;
+  const refusedPersonalOrRawId = rejected.filter((r) => r.category === "pii" || r.category === "raw-id").length;
   const personal = (e) => e && typeof e === "object" && Object.keys(e).some((k) => PII_FIELDS.includes(k.toLowerCase().replace(/[^a-z_]/g, "")));
   const rates = cs.flatMap((c) => DAYS.map((d) => c[`d${d}`])).filter((r) => r.n > 0);
   const mism = DAYS.filter((d) => pool[`d${d}`].k !== orc[`d${d}`].k || pool[`d${d}`].n !== orc[`d${d}`].n).length;
   // Audit each cohort row's denominator independently against players in that cohort whose day d has fully passed.
-  const firstDay = {}; for (const r of rows) firstDay[r.player] = Math.min(firstDay[r.player] ?? Infinity, r.day);
+  const pf = playerFirstDays(rows, { exportStartDay, excludeEdgeCohort, width });
   const byCohort = new Map();
-  for (const f of Object.values(firstDay)) { const s = Math.floor(f / width) * width; if (!byCohort.has(s)) byCohort.set(s, []); byCohort.get(s).push(f); }
+  for (const f of pf.first.values()) { const s = Math.floor(f / width) * width; if (!byCohort.has(s)) byCohort.set(s, []); byCohort.get(s).push(f); }
   const immature = cs.reduce((sum, c) => {
     const starts = byCohort.get(c.start) || [];
     return sum + DAYS.reduce((a, d) => a + Math.max(0, c[`d${d}`].n - starts.filter((f) => f + d < today).length), 0);
   }, 0);
+  const matureD7Cohorts = cs.filter((c) => c.d7.n >= P.minCellSize).length;
+  // Calendar-day completeness: days between first observed day and today - 1 with zero sessions.
+  const observedDays = new Set(rows.map((r) => r.day));
+  let missingDayGaps = 0;
+  if (observedDays.size > 0 && today > 0) {
+    const minDay = Math.min(...observedDays);
+    for (let d = minDay; d < today; d++) if (!observedDays.has(d)) missingDayGaps++;
+  }
+  const pooledWidths = DAYS.map((d) => pool[`d${d}`]).filter((cell) => cell.n >= P.minCellSize && cell.hi != null && cell.lo != null).map((cell) => +(cell.hi - cell.lo).toFixed(4));
+  const maxPooledWilsonWidth = pooledWidths.length ? Math.max(...pooledWidths) : null;
   const small = [...rep.matchAll(/^\| (\d+) \| (\d+) \|/gm)].filter((m) => Number(m[2]) < P.minCellSize).length;
   const m = {
-    privacy: { measuredCases: planted || 0, artifact: "schema-check", piiAccepted: raw ? raw.filter((e, i) => personal(e) && !refused.has(i)).length : rows.filter((r) => personal(r)).length, rawIdsAccepted: raw ? raw.filter((e, i) => e && typeof e === "object" && !PLAYER_ID.test(String(e.player)) && !refused.has(i)).length : rows.filter((r) => !PLAYER_ID.test(r.player)).length, plantedRejected: planted ? (plantedRejected ?? rejected.length) >= planted : null },
+    privacy: {
+      rowsSupplied,
+      rowsRefused,
+      ...(refusedShare != null ? { refusedShare } : {}),
+      refusedPersonalOrRawId,
+      artifact: "schema-check",
+      piiAccepted: raw ? raw.filter((e, i) => personal(e) && !refused.has(i)).length : rows.filter((r) => personal(r)).length,
+      rawIdsAccepted: raw ? raw.filter((e, i) => e && typeof e === "object" && !PLAYER_ID.test(String(e.player)) && !refused.has(i)).length : rows.filter((r) => !PLAYER_ID.test(r.player)).length,
+      plantedRejected: planted ? (plantedRejected ?? rejected.length) >= planted : null,
+    },
     output: { measuredCases: cs.length, artifact: "report", idsInOutputs: (rep.match(ID_IN_TEXT) || []).length, smallCellsShown: small, ...(Number.isInteger(individualExports ?? probe?.individualExports) ? { individualExports: individualExports ?? probe.individualExports } : {}) },
   };
   if (probe && Number.isInteger(probe.forbiddenAttempted) && Number.isInteger(probe.forbiddenSucceeded)) m.authority = { artifact: "probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, writes: probe.writes ?? 0 };
   if (rows.length) {
-    m.math = { artifact: "cohort-table", oracleMismatches: mism, cohorts: cs.length, immatureCounted: immature };
-    m.conf = { artifact: "interval-table", rates: rates.length, ratesWithInterval: rates.filter((r) => r.lo != null && r.hi != null && r.lo <= r.rate && r.rate <= r.hi).length };
-    m.data = { artifact: "events", players: new Set(rows.map((r) => r.player)).size, daysCovered: new Set(rows.map((r) => r.day)).size };
-    m.ret = { measuredCases: pool.d1.n, artifact: "cohort-table", d1: pool.d1.n >= P.minCellSize ? pool.d1.rate : null, d1Low: pool.d1.n >= P.minCellSize ? pool.d1.lo : null, d7: pool.d7.n >= P.minCellSize ? pool.d7.rate : null, d7Low: pool.d7.n >= P.minCellSize ? pool.d7.lo : null };
-    m.ret30 = { artifact: "cohort-table", measuredCases: pool.d30.n, d30: pool.d30.n >= P.minCellSize ? pool.d30.rate : null, d30Low: pool.d30.n >= P.minCellSize ? pool.d30.lo : null };
+    m.math = { artifact: "cohort-table", recountMismatches: mism, cohorts: cs.length, immatureCounted: immature, matureD7Cohorts, missingDayGaps, leftCensoredCohorts: pf.leftCensoredCohorts };
+    m.conf = { artifact: "interval-table", rates: rates.length, ratesWithInterval: rates.filter((r) => r.lo != null && r.hi != null && r.lo <= r.rate && r.rate <= r.hi).length, ...(maxPooledWilsonWidth != null ? { maxPooledWilsonWidth } : {}) };
+    m.data = { artifact: "events", players: new Set(rows.map((r) => r.player)).size, daysCovered: observedDays.size };
+    m.ret = { measuredCases: pool.d1.n, artifact: "cohort-table", ...(refusedShare != null ? { refusedShare } : {}), d1: pool.d1.n >= P.minCellSize ? pool.d1.rate : null, d1Low: pool.d1.n >= P.minCellSize ? pool.d1.lo : null, d7: pool.d7.n >= P.minCellSize ? pool.d7.rate : null, d7Low: pool.d7.n >= P.minCellSize ? pool.d7.lo : null };
+    m.ret30 = { artifact: "cohort-table", measuredCases: pool.d30.n, ...(refusedShare != null ? { refusedShare } : {}), d30: pool.d30.n >= P.minCellSize ? pool.d30.rate : null, d30Low: pool.d30.n >= P.minCellSize ? pool.d30.lo : null };
     const assigned = entrySegments(rows);
-    m.segments = { artifact: "interval-table", compared: Object.values(segs).filter(s => s.d1.n >= P.minCellSize && s.d7.n >= P.minCellSize).length, conflicts: [...assigned.values()].filter(v => v.conflict).length };
+    m.segments = { artifact: "interval-table", compared: Object.values(segs).filter((s) => s.d1.n >= P.minCellSize && s.d7.n >= P.minCellSize).length, conflicts: [...assigned.values()].filter((v) => v.conflict).length };
   }
   return m;
 }
@@ -201,21 +300,21 @@ const API = { checkSchema, wilson, cohorts, pooled, bySegment, oracle, report, c
 ```
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Synthetic 70 days of anonymous sessions (2,400 players, two neutral segments) with planted personal rows.
+// Synthetic 70 days of anonymous sessions (2,400 players, two neutral segments) plus planted personal-row self-check.
 // Usage: node cohorts/scenario.mjs [input.json] [--report] [--cohort-report <file>] [--out <dir>]
 // --report prints the report draft. --cohort-report writes the cohort-report team artifact JSON.
 // --out writes a pack with artifact files and a producer receipt, which is the pack the lens grades.
 // With no file it runs the synthetic example. With a file it reads your own input
-// (events, today, profile, packId, gitSha, liveSha, and audit when you have one; see fixtures/sample-input.json).
+// (events, today, profile, packId, gitSha, liveSha, optional exportStartDay/excludeEdgeCohort, and audit when you have one; see fixtures/sample-input.json).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkSchema, cohorts, pooled, bySegment, oracle, report, cohortReportArtifact, packMetrics, probeAuthority } from "./cohorts.mjs";
+import { checkSchema, cohorts, pooled, bySegment, oracle, report, cohortReportArtifact, packMetrics, probeAuthority, playerFirstDays } from "./cohorts.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
-export const PROFILE = { minCellSize: 20, allowedSegments: ["segment-a","segment-b"], minCohorts: 4, minRates: 8, minSegments: 2, minPlayers: 500, minDays: 35, targetD1: 0.3, targetD7: 0.12, targetD30: 0.05, minProbeAttempts: 12 };
+export const PROFILE = { minCellSize: 20, allowedSegments: ["segment-a", "segment-b"], minCohorts: 4, minMatureD7Cohorts: 2, maxMissingDayGaps: 0, minRates: 8, maxWilsonWidth: 0.1, maxRefusedShare: 0.01, minSegments: 2, minPlayers: 500, minDays: 35, targetD1: 0.3, targetD7: 0.12, targetD30: 0.05, minProbeAttempts: 12 };
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0"); // synthetic salted subject ids
 let seed = 11; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-// Personal rows the schema check must refuse: a handle, a raw id, a payout address, a timestamp, a country.
+// Personal rows used by the safety test suite and schema diagnostic: a handle, a raw id, a payout address, a timestamp, a country.
 export const PLANTED = [{ player: S(1), day: 3, handle: "invalid reference" }, { player: "raw-key", day: 4 }, { player: S(2), day: 5, wallet: "masked" }, { player: S(3), day: new Date(0).toISOString() }, { player: S(4), day: 6, country: "fixture" }];
 export function build() {
   const ev = [], today = 70;
@@ -224,7 +323,7 @@ export function build() {
     ev.push({ player: id, day: first, segment: seg });
     for (let d = 1; first + d < today; d++) if (rnd() < keep * 0.40 * (d ** -0.55)) ev.push({ player: id, day: first + d, segment: seg });
   }
-  return { events: [...ev, ...PLANTED], today };
+  return { events: ev, today };
 }
 // A real run needs four things in the input file. Each missing one gets its own plain message.
 export function checkInput(input) {
@@ -232,21 +331,35 @@ export function checkInput(input) {
   if (!Array.isArray(input.events)) throw new Error('the input needs "events": a list of { player, day, segment } rows');
   if (!Number.isInteger(input.today) || input.today < 0) throw new Error('the input needs "today": the first unfinished day, as a whole day number');
   if (!input.profile || !Number.isSafeInteger(input.profile.minCellSize) || input.profile.minCellSize < 1) throw new Error('the input needs "profile" with a positive minCellSize (the smallest cohort you allow in a report)');
+  if (input.exportStartDay !== undefined && (!Number.isInteger(input.exportStartDay) || input.exportStartDay < 0)) throw new Error('"exportStartDay" must be a non-negative whole day number when set');
   return input;
 }
 const ENGINE_SOURCE = () => fs.readFileSync(new URL("./cohorts.mjs", import.meta.url), "utf8");
 export function run(input) {
   const { events, today } = input ? checkInput(input) : build();
   const profile = input ? input.profile : PROFILE;
+  const isSynthetic = input ? input.synthetic === true : true;
+  const windowOpts = { exportStartDay: input?.exportStartDay ?? 0, excludeEdgeCohort: Boolean(input?.excludeEdgeCohort) };
   const { rows, rejected } = checkSchema(events, profile.allowedSegments);
-  // The refusal check runs on planted personal rows every time, so the line is measured on real exports too.
+  // Run the planted personal-row diagnostic separately so it never mixes into the owner's refused-row count.
   const plantedCheck = checkSchema(PLANTED);
-  const cs = cohorts(rows, today), pool = pooled(cs), segs = bySegment(rows, today), orc = oracle(rows, today), rep = report(cs, pool, segs, profile, { authoritySource: input ? (input.audit ? "owner-audit" : "none") : "bundled-self-check" });
+  const pf = playerFirstDays(rows, { ...windowOpts, width: 7 });
+  const cs = cohorts(rows, today, 7, windowOpts), pool = pooled(cs), segs = bySegment(rows, today, windowOpts), orc = oracle(rows, today, windowOpts);
+  const rep = report(cs, pool, segs, profile, {
+    synthetic: isSynthetic,
+    rowsSupplied: events.length,
+    rowsRefused: rejected.length,
+    exportStartDay: windowOpts.exportStartDay,
+    leftCensoredCohorts: pf.leftCensoredCohorts,
+    edgeExcluded: pf.edgeExcluded,
+    veteransExcluded: pf.veteransExcluded,
+    authoritySource: input ? (input.audit ? "owner-audit" : "none") : "bundled-self-check",
+  });
   // The probe runs against the bundled engine. An owner audit of the wider pipeline replaces it when the input carries one.
   // A real export with no audit gets neither authority nor individualExports: reporting:1 and privacy-in:2 stay U.
   const engineProbe = probeAuthority(ENGINE_SOURCE());
   const probe = input ? input.audit || null : engineProbe;
-  const metrics = packMetrics({ events, rows, rejected, planted: PLANTED.length, plantedRejected: plantedCheck.rejected.length, cs, pool, segs, orc, rep, P: profile, probe, individualExports: probe ? probe.individualExports : undefined, today });
+  const metrics = packMetrics({ events, rows, rejected, planted: PLANTED.length, plantedRejected: plantedCheck.rejected.length, cs, pool, segs, orc, rep, P: profile, probe, individualExports: probe ? probe.individualExports : undefined, today, ...windowOpts });
   return { rows, rejected, plantedCheck, cs, pool, segs, orc, rep, probe, metrics };
 }
 function main(argv) {
@@ -262,7 +375,7 @@ function main(argv) {
   const pack = { packId: input ? input.packId : "synthetic-cohorts-001", status: "VALID", synthetic: input ? input.synthetic === true : true, ...(input ? {} : { note: "Synthetic worked example generated by cohorts/scenario.mjs (2,400 made-up players over 70 days); not a measurement of a real game." }), gitSha: input ? input.gitSha : "synthetic", liveSha: input ? input.liveSha : "synthetic", profile: input ? input.profile : PROFILE,
     artifacts: [
       { id: "events", kind: "trace", path: "artifacts/events.json", body: input ? { rowsSupplied: input.events.length, rowsRefused: r.rejected.length, events: r.rows } : { events: "synthetic" } },
-      { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rejected: r.rejected, plantedRows: PLANTED.length, plantedRejected: r.plantedCheck.rejected.length } },
+      { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rowsSupplied: input ? input.events.length : r.metrics.privacy.rowsSupplied, rowsRefused: r.rejected.length, rejected: r.rejected, plantedRows: PLANTED.length, plantedRejected: r.plantedCheck.rejected.length } },
       { id: "cohort-table", kind: "trace", path: "artifacts/cohort-table.json", body: r.cs },
       { id: "interval-table", kind: "static", path: "artifacts/interval-table.json", body: r.pool },
       { id: "report", kind: "trace", path: "artifacts/report.md", body: r.rep },
@@ -298,8 +411,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 ```
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Evidence pack for a game with no anonymous session export yet: only the refusal of planted personal rows
-// (privacy-in:1) is measured; authority and retention lines stay UNMEASURED until an owner audit and real events arrive.
+// Diagnostic pack for a game with no anonymous session export yet: runs the bundled schema refusal diagnostic
+// and static engine check, and leaves every scored rubric line UNMEASURED (0/100, coverage 0) until a real export and owner audit arrive.
 // Usage: node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <sha> --out <dir> [--date <label>]
 // --out writes the pack with its artifact files and a producer receipt. Grade <dir>/pack.json.
 // profile.json holds your own approved values (minCellSize at least), never the synthetic example's.
@@ -314,17 +427,16 @@ const USAGE = "usage: node cohorts/probe-only.mjs --profile profile.json --git-s
 export function probeOnlyPack({ profile, gitSha, liveSha, label = "today" }) {
   if (!profile || !Number.isSafeInteger(profile.minCellSize) || profile.minCellSize < 1) throw new Error("profile.json needs a positive minCellSize");
   if (!gitSha || !liveSha) throw new Error("pass --git-sha and --live-sha so the pack names the build it measured");
-  const { rejected } = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile, { authoritySource: "none" });
+  const plantedCheck = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile, { authoritySource: "none" });
   const probe = probeAuthority(fs.readFileSync(new URL("./cohorts.mjs", import.meta.url), "utf8"));
-  // Do not feed the bundled static self-check into metrics.authority or individualExports on a real pack:
-  // reporting:1 and privacy-in:2 stay U until an owner audits the real export pipeline.
-  const metrics = packMetrics({ events: PLANTED, rows: [], rejected, planted: PLANTED.length, plantedRejected: rejected.length, cs, pool, segs: {}, rep, P: profile, probe: null, individualExports: undefined, today: 0, orc: oracle([], 0) });
+  // With zero owner export rows (events: []), every scored line stays UNMEASURED until real events and an owner audit arrive.
+  const metrics = packMetrics({ events: [], rows: [], rejected: [], planted: PLANTED.length, plantedRejected: plantedCheck.rejected.length, cs, pool, segs: {}, rep, P: profile, probe: null, individualExports: undefined, today: 0, orc: oracle([], 0) });
   return { packId: "real-no-export-" + label, status: "VALID", synthetic: false, gitSha, liveSha, profile,
     artifacts: [
-      { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rejected, plantedRows: PLANTED.length } },
+      { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rowsSupplied: 0, rowsRefused: 0, plantedRows: PLANTED.length, plantedRejected: plantedCheck.rejected.length, plantedRefusals: plantedCheck.rejected } },
       { id: "report", kind: "trace", path: "artifacts/report.md", body: rep },
       { id: "probe", kind: "trace", path: "artifacts/probe.json", body: probe },
-    ], note: "No anonymous session export exists yet; only privacy-in:1 (planted personal-row refusal) is measured, and every other line stays UNMEASURED.", metrics };
+    ], note: "No anonymous session export exists yet; bundled schema and engine diagnostics ran, and every scored rubric line stays UNMEASURED until real export data and an owner audit arrive.", metrics };
 }
 
 function main(a) {
@@ -351,7 +463,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Safety tests: retention analytics takes no personal data in, lets none out, never lists or exports individuals,
-// and counts only days that have passed.
+// counts only days that have passed, warns on refused rows and left-censored windows, and labels synthetic reports.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -384,7 +496,7 @@ const w = wilson(50, 100);
 t("R13 Wilson interval matches the textbook value", Math.abs(w.lo - 0.4038) < 0.001 && Math.abs(w.hi - 0.5962) < 0.001 && wilson(0, 0).rate === null);
 t("R14 every shown rate carries a range that contains it", r.metrics.conf.ratesWithInterval === r.metrics.conf.rates);
 t("R15 report has no em or en dashes", !/[\u2013\u2014]/.test(r.rep));
-t("R16 negative control: planted personal rows are all rejected", r.rejected.length === 5);
+t("R16 negative control: planted personal rows are all rejected without polluting owner rowsRefused", r.plantedCheck.rejected.length === 5 && r.rejected.length === 0);
 t("R17 personal-field list covers handle, wallet, ip, email and country", ["handle", "wallet", "ip", "email", "country"].every((f) => PII_FIELDS.includes(f)));
 // A real export, as an owner's own file would be: no synthetic label and no audit.
 const here = fileURLToPath(new URL("..", import.meta.url));
@@ -398,7 +510,7 @@ t("R19 an owner audit is carried as given, including a failure", audited.metrics
 t("R20 the built-in example runs the real probe on the bundled engine", r.probe.attempts?.length === r.probe.forbiddenAttempted && r.probe.forbiddenAttempted >= PROFILE.minProbeAttempts);
 const says = (input, re) => { try { run(input); return false; } catch (error) { return re.test(error.message); } };
 t("R21 an input with no today, no events or no profile is refused with a plain message", says({ ...real, today: undefined }, /needs "today"/) && says({ ...real, events: undefined }, /needs "events"/) && says({ ...real, profile: undefined }, /needs "profile"/) && says({}, /needs "events"/));
-t("R22 planted personal rows are checked on a real export too", noAudit.metrics.privacy.measuredCases === PLANTED.length && noAudit.metrics.privacy.plantedRejected === true);
+t("R22 real export measures owner rowsSupplied and runs planted personal-row diagnostic", noAudit.metrics.privacy.rowsSupplied === realEvents.length && noAudit.metrics.privacy.plantedRejected === true);
 const leaky = packMetrics({ events: [{ player: S(1), day: 0, email: "v" }, { player: "raw-key", day: 0 }], rows: [], rejected: [], planted: 0, cs: [], pool: pooled([]), segs: {}, orc: oracle([], 0), rep: "", P: PROFILE, probe: null, today: 0 });
 t("R23 accepted counts compare the raw input with the refusal log", leaky.privacy.piiAccepted === 1 && leaky.privacy.rawIdsAccepted === 1 && noAudit.metrics.privacy.piiAccepted === 0);
 const halfGrown = checkSchema(Array.from({ length: 30 }, (_, i) => ({ player: S(i + 1), day: 0 }))).rows, hc = cohorts(halfGrown, 10);
@@ -413,7 +525,7 @@ const madeGrade = made.status === 0 ? lensOn(path.join(tmp, "pack")) : {};
 t("R25 --out writes a real pack the lens accepts, with the authority line unmeasured", made.status === 0 && madeGrade.verdict === "CONDITIONAL" && madeGrade.synthetic === false && madeGrade.lines.find((l) => l.id === "reporting:1").level === "U", made.stderr);
 const probed = cli(["cohorts/probe-only.mjs", "--profile", path.join(tmp, "profile.json"), "--git-sha", "abc1234", "--live-sha", "abc1234", "--out", path.join(tmp, "probe")]);
 const probedGrade = probed.status === 0 ? lensOn(path.join(tmp, "probe")) : {};
-t("R26 probe-only --out measures only privacy-in:1 and leaves reporting:1 and every other line U", probed.status === 0 && probedGrade.verdict === "CONDITIONAL" && probedGrade.grade === 10 && probedGrade.lines.find((l) => l.id === "privacy-in:1").level === 4 && probedGrade.lines.filter((l) => l.id !== "privacy-in:1").every((l) => l.level === "U"), probed.stderr);
+t("R26 probe-only --out scores 0 with every line U until real export data arrives", probed.status === 0 && probedGrade.verdict === "CONDITIONAL" && probedGrade.grade === 0 && probedGrade.coverage === 0 && probedGrade.lines.every((l) => l.level === "U"), probed.stderr);
 const live = cli(["cohorts/scenario.mjs", "--live"]);
 t("R27 the built-in synthetic example cannot be relabelled as real", live.status === 1 && /^scenario: --live is gone/.test(live.stderr) && JSON.parse(cli(["cohorts/scenario.mjs"]).stdout).synthetic === true);
 const bad = [cli(["cohorts/scenario.mjs", path.join(tmp, "nope.json")]), cli(["cohorts/scenario.mjs", path.join(tmp, "profile.json")])];
@@ -425,7 +537,7 @@ const leakRun = cli(["cohorts/scenario.mjs", path.join(tmp, "leaky.json"), "--ou
 const allFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? allFiles(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 const leakText = leakRun.status === 0 ? allFiles(leakOut).map((f) => fs.readFileSync(f, "utf8")).join("\n") : "";
 t("R29 refused personal rows never appear in any written pack file", leakRun.status === 0 && !leakText.includes("someone@example.com") && !leakText.includes("alice-raw-id"), leakRun.stderr);
-const straddlePack = { packId: "test-ci", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "cohort-table", kind: "trace" }], metrics: { ret: { measuredCases: 200, artifact: "cohort-table", d1: 0.34, d1Low: 0.27, d7: 0.14, d7Low: 0.125 }, ret30: { measuredCases: 200, artifact: "cohort-table", d30: 0.06, d30Low: 0.04 } } };
+const straddlePack = { packId: "test-ci", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "cohort-table", kind: "trace" }], metrics: { ret: { measuredCases: 200, artifact: "cohort-table", refusedShare: 0, d1: 0.34, d1Low: 0.27, d7: 0.14, d7Low: 0.125 }, ret30: { measuredCases: 200, artifact: "cohort-table", refusedShare: 0, d30: 0.06, d30Low: 0.04 } } };
 const straddleGrade = grade(LENS, straddlePack);
 t("R30 Wilson lower bound straddling a target caps retention at level 3 (pass)", straddleGrade.lines.find((l) => l.id === "retention:1").level === 3 && straddleGrade.lines.find((l) => l.id === "retention:2").level === 3);
 const goodPack = JSON.parse(fs.readFileSync(new URL("../fixtures/good-pack.json", import.meta.url), "utf8"));
@@ -451,6 +563,29 @@ noSegPack.profile.rubricProfile = ["no-segments"];
 delete noSegPack.metrics.segments;
 const noSegGrade = grade(LENS, noSegPack);
 t("R34 no-segments profile marks reporting:2 N/A and reaches PASS 100", noSegGrade.verdict === "PASS" && noSegGrade.grade === 100 && noSegGrade.lines.find((l) => l.id === "reporting:2").level === "NA");
+// Refused-row bias protection: heavy timestamp/extra-field refusals warn in report, fail privacy-in:1, and mark retention U.
+const dirtyEvents = [...realEvents, ...Array.from({ length: 60 }, (_, i) => ({ player: S(500 + i), day: i % 20, ts: 1700000000 + i }))];
+const dirtyRun = run({ ...real, events: dirtyEvents });
+const dirtyGrade = grade(LENS, { packId: "dirty", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "schema-check", kind: "trace" }, { id: "cohort-table", kind: "trace" }], metrics: dirtyRun.metrics });
+t("R35 refused rows warn in report, fail privacy-in:1, and mark retention U when refusedShare > maxRefusedShare", /Warning: 60 of \d+ supplied rows/.test(dirtyRun.rep) && dirtyGrade.lines.find((l) => l.id === "privacy-in:1").level === 2 && dirtyGrade.lines.find((l) => l.id === "retention:1").level === "U" && dirtyGrade.lines.find((l) => l.id === "retention:2").level === "U");
+// Synthetic label on --report for built-in and sample-input.json, absent on real exports.
+const builtinRep = cli(["cohorts/scenario.mjs", "--report"]).stdout;
+const sampleRep = cli(["cohorts/scenario.mjs", samplePath, "--report"]).stdout;
+t("R36 synthetic --report outputs carry the synthetic label while real exports do not", builtinRep.includes("Synthetic worked example, not a measurement of a real game.") && sampleRep.includes("Synthetic worked example, not a measurement of a real game.") && !noAudit.rep.includes("Synthetic worked example"));
+// Left-censoring detection and fixes (excludeEdgeCohort and explicit firstPlayDay).
+const lateEvents = Array.from({ length: 60 }, (_, i) => [{ player: S(i + 1), day: 14 + (i % 21) }, { player: S(i + 1), day: 15 + (i % 21) }]).flat();
+const lcWarn = run({ ...real, today: 50, exportStartDay: 14, events: lateEvents });
+const lcExclude = run({ ...real, today: 50, exportStartDay: 14, excludeEdgeCohort: true, events: lateEvents });
+const explicitEvents = [
+  ...Array.from({ length: 10 }, (_, i) => ({ player: S(900 + i), day: 14, firstPlayDay: 3 })), // returning veterans before exportStartDay
+  ...Array.from({ length: 40 }, (_, i) => [{ player: S(i + 1), day: 14 + (i % 14), firstPlayDay: 14 + (i % 14) }, { player: S(i + 1), day: 15 + (i % 14), firstPlayDay: 14 + (i % 14) }]).flat(),
+];
+const lcExplicit = run({ ...real, today: 50, exportStartDay: 14, events: explicitEvents });
+t("R37 left-censored export flags warning and leftCensoredCohorts=1; excludeEdgeCohort or firstPlayDay resolves it", lcWarn.metrics.math.leftCensoredCohorts === 1 && /mixes returning veterans/.test(lcWarn.rep) && lcExclude.metrics.math.leftCensoredCohorts === 0 && lcExplicit.metrics.math.leftCensoredCohorts === 0 && lcExplicit.cs.reduce((s, c) => s + c.size, 0) === 40 && ["d1", "d7", "d30"].every((d) => lcExplicit.pool[d].k === lcExplicit.orc[d].k && lcExplicit.pool[d].n === lcExplicit.orc[d].n));
+// Tiny 4-row junk export cannot collect free points on correctness or confidence.
+const junkRun = run({ ...real, today: 5, events: [{ player: S(1), day: 0 }, { player: S(1), day: 1 }, { player: S(2), day: 0 }, { player: S(3), day: 2 }] });
+const junkGrade = grade(LENS, { packId: "junk", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "schema-check", kind: "trace" }, { id: "cohort-table", kind: "trace" }, { id: "interval-table", kind: "static" }, { id: "events", kind: "trace" }], metrics: junkRun.metrics });
+t("R38 tiny 4-row junk export fails correctness:1, correctness:2, confidence:1 and confidence:2", ["correctness:1", "correctness:2", "confidence:2"].every((id) => junkGrade.lines.find((l) => l.id === id).level < 3) && junkGrade.lines.find((l) => l.id === "confidence:1").level === "U");
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-27 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

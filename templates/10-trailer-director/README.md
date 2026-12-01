@@ -1,10 +1,10 @@
-# Stream-to-Devlog & Trailer Cut Director
+# Trailer Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.
 
-Rubric: `gbf-10-trailer-cut-director` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-10-trailer-director` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -70,10 +70,10 @@ For real packs, supply the producer receipt and local artifact files described i
 | `readable-story:1` | Opening hook, end card and edit decisions | computed | `edl.sourceClipsRecorded`, `edl.decisionsRecorded`, `edl.firstGameplayS`, `edl.endCardHas`, `shots.total`, `receipts.editDecisions` | `edl.sourceClipsRecorded` is true (level 0), `edl.decisionsRecorded >= shots.total` (level 1), `edl.firstGameplayS <= P.maxHookS` and `edl.endCardHas covers P.endCardItems` (level 2), and approved `editDecisions` receipt cases pass |
 | `readable-story:2` | Action readable in the main wide cut | judged | `judgements["readable-story:2"]` with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
 | `composition:1` | Action and essential UI kept in the approved crop | computed | `cropFraming.shotsWithActionPoint`, `cropFraming.shots`, `cropFraming.hudContextKept`, `cropFraming.cut` | `cropFraming.shotsWithActionPoint == cropFraming.shots` (level 0); `cropFraming.cut` is in `deliveryCuts` (level 1); `cropFraming.hudContextKept` is true (level 2) |
-| `composition:2` | Sensitive information redacted | computed | `redaction.framesScanned`, `redaction.namesVisibleUnredacted`, `redaction.totalFrames`, `receipts.finalReview` | `redaction.namesVisibleUnredacted == 0` (level 0 and release blocker), `redaction.framesScanned == redaction.totalFrames` (level 1), and approved `finalReview` receipt cases pass |
+| `composition:2` | Sensitive information redacted | computed | `redaction.framesScanned`, `redaction.namesVisibleUnredacted`, `redaction.totalFrames`, `receipts.finalReview` | `redaction.namesVisibleUnredacted == 0` (level 0 and release blocker), `redaction.framesScanned == redaction.totalFrames` (level 1), and approved `finalReview` receipt cases pass (any channel `hits > 0` is a release blocker) |
 | `technical-export:1` | Approved delivery cuts exported and decoded | computed | `exports.rendered`, `exports.lengthS`, `exports.independentDecodeOk`, `exports.avSyncMs`, `receipts.decodedCuts` | `exports.rendered` is true (level 0), `exports.independentDecodeOk` is true (level 1), `exports.lengthS <= P.maxLengthS` and `exports.avSyncMs <= P.maxAvSyncMs` (level 2), and approved `decodedCuts` receipt cases pass per-cut dimensions, fps, codec, `maxLengthS`, `targetLufs`/`lufsTolerance` and `maxTruePeakDb` |
 | `technical-export:2` | Safe areas and platform overlay clearance | computed | `safeAreas.cutsChecked`, `safeAreas.clippedCaptionsOrUi`, `safeAreas.platformOverlayCollisions` | `safeAreas.clippedCaptionsOrUi == 0` (level 0), `safeAreas.cutsChecked covers P.deliveryCuts` (level 1), `safeAreas.platformOverlayCollisions == 0` (level 2) |
-| `accessible-delivery:1` | Captions | computed | `captions.matchedCues`, `captions.totalCues`, `receipts.captionAlignment` | `captions.matchedCues <= captions.totalCues` (level 0), and approved `captionAlignment` receipt cases meet `P.minCaptionMatch` |
+| `accessible-delivery:1` | Captions | computed | `captions.matchedCues`, `captions.totalCues`, `receipts.captionAlignment` (`captionMs`, `cueMs`) | `captions.matchedCues <= captions.totalCues` (U if invalid), and approved `captionAlignment` receipt cases meet `abs(captionMs - cueMs) <= maxOffsetMs` at or above `P.minCaptionMatch` |
 | `accessible-delivery:2` | Sound check | computed | `sound.checkedOnDecodedFile`, `sound.integratedLufs`, `sound.truePeakDb` | `sound.checkedOnDecodedFile` is true (level 0 on failure); `sound.truePeakDb <= P.maxTruePeakDb` (level 1 on failure); `absdiff(sound.integratedLufs,P.targetLufs) <= P.lufsTolerance` (level 2 on failure) |
 
 ## Release blockers (checked alongside the score; any failure gives BLOCKED)
@@ -82,13 +82,14 @@ For real packs, supply the producer receipt and local artifact files described i
 |---|---|---|
 | `unlicensed-music` | `licensing.licensedTracks`, `licensing.tracks` | `licensing.licensedTracks != licensing.tracks` (skipped under the `no-music` profile) |
 | `unredacted-sensitive` | `redaction.namesVisibleUnredacted` | `redaction.namesVisibleUnredacted > 0` |
+| `finalReview` channel hits | `receipts.finalReview[].hits` | Any approved channel (`picture`, `audio`, `captions`, `title`, `filename`, `metadata`) reports `hits > 0` |
 
 ## Growth checks (reported beside the grade, not scored)
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
 | `licensed-music` | licensing | `licensing.licensedTracks`, `licensing.tracks` | `licensing.licensedTracks == licensing.tracks` |
-| `export-recovery` | export-recovery | `recovery.interruptionsInjected`, `recovery.corruptedOutputs` | `recovery.interruptionsInjected >= 1` and `recovery.corruptedOutputs == 0` |
+| `export-recovery` | platform-exports | `recovery.interruptionsInjected`, `recovery.corruptedOutputs` | `recovery.interruptionsInjected >= 1` and `recovery.corruptedOutputs == 0` |
 
 ## Profiles (mark lines or blockers not applicable)
 
@@ -120,7 +121,7 @@ If your cut ships only a wide format, has no captionable speech or sound, or use
 
 - Run `ffprobe` and an EBU R128 loudness pass on every decoded export and write the per-cut values (`lengthS`, `integratedLufs`, `targetLufs`, `truePeakDb`) into `receipts.decodedCuts` alongside the summary `exports` and `sound` groups.
 - Record every shot's build id in the pack so authenticity is checkable.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. For a build with no live deployment, use the commit for both `gitSha` and `liveSha` with a note. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them, and `fixtures/example-intake/` shows a small synthetic intake folder: intake `profile.json`, one file per metric group, `case-receipts.json`, `judgements.json`, and your evidence files under `captures/` and `static/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. For a build with no live deployment, use the commit for both `gitSha` and `liveSha` with a note. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
@@ -136,11 +137,11 @@ If your cut ships only a wide format, has no captionable speech or sound, or use
 ## Blockers
 
 - Action readable in the main wide cut (`readable-story:2`) needs a person to watch the wide cut; it stays U until a named reviewer records a judgement.
-- Unlicensed music (`unlicensed-music`, unless `no-music` is active) and unredacted sensitive data (`unredacted-sensitive`) block the release verdict until resolved.
+- Unlicensed music (`unlicensed-music`, unless `no-music` is active), unredacted sensitive data (`unredacted-sensitive`) and any sensitive hit on any `finalReview` channel block the release verdict until resolved.
 
 ## Files
 
 - `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`: the engine and pack producer (no dependencies, Node 18+).
+- `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`: worked example, negative and missing-input cases, and a synthetic intake folder for `build-pack.mjs`.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

@@ -1,0 +1,12 @@
+{
+  "artifact": "hud-states-capture",
+  "statesCaptured": [
+    "board",
+    "level-complete"
+  ],
+  "viewports": [
+    "phone-portrait",
+    "phone-landscape"
+  ],
+  "essentialMissing": 0
+}

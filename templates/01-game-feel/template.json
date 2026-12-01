@@ -3,9 +3,9 @@
   "kitVersion": 1,
   "id": "gbf-01-game-feel",
   "slug": "01-game-feel",
-  "name": "Game Vibes Director",
+  "name": "Game Feel Director",
   "shortName": "Game Feel",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.",
   "stage": "Prototype, Polish",
@@ -30,8 +30,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-01-game-feel",
-    "version": "1.5.0",
-    "hash": "sha256:9b90c898c8c83479de673fe860fc0b3e0bbf3b7dfa19bc3af1081d47dec5d516"
+    "version": "2.0.0",
+    "hash": "sha256:1e3e75f08b3a21fccc741b61ccc05b579ebe066901c4fca02856df6948ca135a"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

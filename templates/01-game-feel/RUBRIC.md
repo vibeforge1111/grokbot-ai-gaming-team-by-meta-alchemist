@@ -1,13 +1,11 @@
-# Game Vibes Director: rubric gbf-01-game-feel v1.5.0
+# Game Feel Director: rubric gbf-01-game-feel v2.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: response:1 checks per-device latency budgets (case.maxP95Ms) and profile.latencyRunIds length instead of one scalar budget and a hard-coded 3-run floor; readable-feedback:1 checks device counts on visualByDevice and audioByDevice; control-intent:1 caps missing device coverage consistently at level 1; control-intent:2 compares per-device assist outcome parity (targeting.assistHitRates) instead of equal raw strength; adds tier-u range guards for negative counts and out-of-range ratios.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.5.0 to 2.0.0: removes unused profile.inputLatencyP95MsByDevice (per-device budgets live only in cases.deviceLatency[].maxP95Ms); defines hitFeedback.cueLatencyMs as milliseconds from action-takes-effect to first confirmation cue; replaces degrees-only targeting with unit-declared targeting.errorP95 against profile.targetingErrorP95Max and profile.targetingErrorUnit (deg, px, dp, pt, tiles or pct) and renames assistedDevices/assistDevices/assistHitRates to targetingDevices/devices/hitRates so zero-assist aiming games can score without misapplying no-aiming; replaces camera.hazardsOffscreen with camera.unwarnedOffscreenHazards (off-screen hits without a prior on-screen or audio warning); moves offline presentation-FX simulation hash parity (style.offlineWithFx == style.offlineNoFx) into parity:2 so offline-only games still score offline FX parity while parity:1 covers online/predicted simulation paths.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:9b90c898c8c83479de673fe860fc0b3e0bbf3b7dfa19bc3af1081d47dec5d516`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:1e3e75f08b3a21fccc741b61ccc05b579ebe066901c4fca02856df6948ca135a`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Input traces, matched feedback captures and simulation replays from the build under review.
@@ -16,7 +14,7 @@ Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot b
 
 - **no-aiming**: The game has no aimed, selected or steered input to compare with intent. Select only after the owner approves it, before scoring. Weights: control-intent:1 = 20, control-intent:2 = 0.
 - **no-hazards**: Nothing in the game can hurt the player or make them fail from off screen. Select only after the owner approves it, before scoring. Weights: camera-comfort:1 = 0, camera-comfort:2 = 20.
-- **offline-only**: The game has no online or predicted simulation path to compare. Select only after the owner approves it, before scoring. Weights: parity:1 = 0, parity:2 = 20.
+- **offline-only**: The game has no online or predicted simulation path to compare, so parity:1 reads N/A while parity:2 takes 20 points and still scores offline FX-to-simulation timing parity. Select only after the owner approves it, before scoring. Weights: parity:1 = 0, parity:2 = 20.
 - **no-held-input**: The game has no buffered or held input actions. Select only after the owner approves it, before scoring. Weights: response:1 = 20, response:2 = 0.
 - **no-ready-cue**: Nothing in the game enters a cooldown or becomes ready again. Select only after the owner approves it, before scoring. Weights: readable-feedback:1 = 20, readable-feedback:2 = 0.
 - **no-motion-fx**: The game has no screen shake, flash or camera zoom motion effects to reduce. Select only after the owner approves it, before scoring. Weights: camera-comfort:1 = 20, camera-comfort:2 = 0.
@@ -30,7 +28,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - `hitFeedback`: `visualByDevice`.
 - `readyCue`: `emitCounts`.
 - `tasks`: `devices`.
-- `targeting`: `errorDegP95`, `assistHitRates`.
+- `targeting`: `errorP95`, `hitRates`.
 - `camera`: `viewports`.
 - `reducedMotion`: `promised`.
 - `style`: `contractEffects`.
@@ -42,11 +40,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Readable feedback | readable-feedback:1 | Action feedback capture | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line readable-feedback:1 |
 | Readable feedback | readable-feedback:2 | Ready-again cues | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line readable-feedback:2 |
 | Control intent | control-intent:1 | Input task completion | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line control-intent:1 |
-| Control intent | control-intent:2 | Input intent and assist parity | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line control-intent:2 |
-| Camera comfort | camera-comfort:1 | Camera framing of hazards | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line camera-comfort:1 |
+| Control intent | control-intent:2 | Input intent and targeting parity | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line control-intent:2 |
+| Camera comfort | camera-comfort:1 | Camera framing and hazard warnings | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line camera-comfort:1 |
 | Camera comfort | camera-comfort:2 | Reduced motion respected | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line camera-comfort:2 |
-| Parity | parity:1 | Presentation feedback preserves simulation timing | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line parity:1 |
-| Parity | parity:2 | Contracted style effects verified in captures | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line parity:2 |
+| Parity | parity:1 | Predicted and online simulation timing parity | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line parity:1 |
+| Parity | parity:2 | Offline simulation parity and contracted style effects | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line parity:2 |
 
 ## Level anchors
 
@@ -89,9 +87,9 @@ Compute `sampleCount` using `length(latencyMs)`.
 
 - **0**: The visual action confirmation cue is missing on a supported device (countFalse(hitFeedback.visualByDevice) > 0).
 - **1**: Visual cues are present, but an audio confirmation cue is missing or visualByDevice/audioByDevice omits a device in profile.inputDevices.
-- **2**: Visual and audio cues are present on every device, but cue latency exceeds profile.feedbackCueMaxMs.
-- **3**: Not emitted by this automated line; passing visual, audio and latency checks gives level 4.
-- **4**: Visual and audio cues for the chosen action appear on every supported device within profile.feedbackCueMaxMs.
+- **2**: Visual and audio cues are present on every device, but action-to-cue latency (milliseconds from when the action takes effect to first confirmation cue in hitFeedback.cueLatencyMs) exceeds profile.feedbackCueMaxMs.
+- **3**: Not emitted by this automated line; passing visual, audio and action-to-cue latency checks gives level 4.
+- **4**: Visual and audio confirmation cues appear on every supported device within profile.feedbackCueMaxMs after the action takes effect.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### readable-feedback:2 Ready-again cues
@@ -130,22 +128,22 @@ Cover every combination of device from profile.inputDevices, task from profile.j
 - `task == case.task` caps the line at 1 on failure.
 - `completed == true` caps the line at 1 on failure.
 
-### control-intent:2 Input intent and assist parity
+### control-intent:2 Input intent and targeting parity
 
-- **0**: Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Deg (max(targeting.errorDegP95)).
-- **1**: Targeting accuracy passes, but one or more assisted devices in profile.assistedDevices were omitted from targeting.assistDevices or targeting.assistHitRates.
-- **2**: Targeting accuracy and device coverage pass, but assist rules are undocumented or outcome hit-rate spread across targeting.assistHitRates exceeds profile.assistParityTolerance.
-- **3**: Not emitted by this automated line; passing accuracy, documentation and assist parity gives level 4.
-- **4**: Aimed, selected or steered input stays within profile.targetingErrorP95Deg on every device, assist rules are documented, and measured outcome hit rates in targeting.assistHitRates stay within profile.assistParityTolerance across all profile.assistedDevices.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **0**: Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Max in profile.targetingErrorUnit (max(targeting.errorP95)).
+- **1**: Targeting accuracy passes, but one or more devices in profile.targetingDevices were omitted from targeting.devices or targeting.hitRates.
+- **2**: Targeting accuracy and device coverage pass, but assist or no-assist rules are undocumented (targeting.assistDocumented is false) or target-acquisition rate spread across targeting.hitRates exceeds profile.assistParityTolerance.
+- **3**: Not emitted by this automated line; passing accuracy, documentation and targeting parity gives level 4.
+- **4**: Aimed, selected or steered input stays within profile.targetingErrorP95Max (in profile.targetingErrorUnit: deg, px, dp, pt, tiles or pct) on every device, assist or no-assist rules are documented, and measured target-acquisition rates in targeting.hitRates stay within profile.assistParityTolerance across all profile.targetingDevices.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or unsupported targetingErrorUnit. Earns 0 points, never filed as a defect.
 
-### camera-comfort:1 Camera framing of hazards
+### camera-comfort:1 Camera framing and hazard warnings
 
-- **0**: A gameplay hazard that can hurt or fail the player is hidden off screen (camera.hazardsOffscreen > 0).
-- **1**: No hazard was off screen, but one or more viewports in profile.viewports were not captured (camera.viewports).
-- **2**: All viewports were captured with no off-screen hazards, but edge hazard visibility ratio falls below profile.edgeHazardVisibleMin.
-- **3**: Not emitted by this automated line; passing off-screen, viewport coverage and edge-visibility checks gives level 4.
-- **4**: Zero hazards are hidden off screen and edge hazards stay visible at or above profile.edgeHazardVisibleMin across every viewport in the game profile.
+- **0**: An off-screen hazard hurts or fails the player without a prior on-screen indicator or audio warning cue (camera.unwarnedOffscreenHazards > 0).
+- **1**: Zero unwarned off-screen hazard hits occurred, but one or more viewports in profile.viewports were not captured (camera.viewports).
+- **2**: All viewports were captured with zero unwarned off-screen hits, but edge hazard visibility ratio falls below profile.edgeHazardVisibleMin.
+- **3**: Not emitted by this automated line; passing unwarned-hazard, viewport coverage and edge-visibility checks gives level 4.
+- **4**: Zero off-screen hazards hurt or fail the player without a prior on-screen or audio warning cue, and edge hazards stay visible at or above profile.edgeHazardVisibleMin across every viewport in the game profile.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### camera-comfort:2 Reduced motion respected
@@ -157,16 +155,16 @@ Cover every combination of device from profile.inputDevices, task from profile.j
 - **4**: Every promised reduced-motion reduction (shake, flash, zoom) is applied in a paired capture and camera shake stays within profile.reducedMotionShakeMaxPx.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### parity:1 Presentation feedback preserves simulation timing
+### parity:1 Predicted and online simulation timing parity
 
-- **0**: Presentation-only feedback effects alter the offline or predicted simulation digest, or a pairedTiming receipt shows onHash != offHash.
+- **0**: Presentation-only feedback effects alter the predicted simulation digest (simTiming.predictedWithFx != simTiming.predictedNoFx), or a pairedTiming receipt shows onHash != offHash.
 - **1**: Simulation hashes match, but a pairedTiming receipt fails device, seed, run or tick-count comparability.
 - **2**: Not emitted by this automated line; hash divergence gives level 0 and incomparable replay pairs give level 1.
-- **3**: Not emitted by this automated line; identical hashes across comparable offline and predicted traces give level 4.
-- **4**: Presentation feedback effects never change simulation timing in offline or predicted paths on comparable same-seed traces (contracted simulation-time effects such as gameplay hitstop stay on in both traces of a pair).
+- **3**: Not emitted by this automated line; identical hashes across comparable predicted replay traces give level 4.
+- **4**: Presentation feedback effects never change simulation timing in predicted or online paths on comparable same-seed traces (contracted simulation-time effects such as gameplay hitstop stay on in both traces of a pair).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Compare equal-length traces from the same build, seed, device, simulation path and input replay with presentation feedback effects on and off. Effects on the design contract that intentionally alter simulation time (such as gameplay hitstop) stay on in both traces of a pair.
+Compare equal-length traces from the same build, seed, device, predicted simulation path and input replay with presentation feedback effects on and off. Effects on the design contract that intentionally alter simulation time (such as gameplay hitstop) stay on in both traces of a pair.
 
 Match each case in `profile.cases.pairedTiming` with one row in `receipts.pairedTiming` by id. Each row needs liveSha and a trace artifact ID. Required fields are device (text), onSeed (text), offSeed (text), onRun (text), offRun (text), onTicks (positive), offTicks (positive), offArtifact (artifact:trace), onHash (sha256), offHash (sha256).
 
@@ -177,11 +175,11 @@ Match each case in `profile.cases.pairedTiming` with one row in `receipts.paired
 - `onTicks == row.offTicks` caps the line at 1 on failure.
 - `onHash == row.offHash` caps the line at 0 on failure.
 
-### parity:2 Contracted style effects verified in captures
+### parity:2 Offline simulation parity and contracted style effects
 
-- **0**: No written owner design contract exists for intended style effects (style.designContractPresent is false).
-- **1**: A design contract exists, but one or more contracted style effects in style.contractEffects were not observed in build captures (style.observedEffects).
-- **2**: Every contracted style effect was observed, but an uncontracted or out-of-spec style effect appeared in captures (style.outOfContractEffects > 0).
-- **3**: Not emitted by this automated line; observing every contracted style effect with zero out-of-contract effects gives level 4.
-- **4**: The owner's written design contract is present, every contracted style effect (such as hitstop, screen shake or coyote time) is observed in build captures, and zero out-of-contract style effects appear.
+- **0**: No written owner design contract exists (style.designContractPresent is false), or presentation-only feedback effects alter the offline simulation digest (style.offlineWithFx != style.offlineNoFx).
+- **1**: Offline simulation hashes match and a design contract exists, but one or more contracted style effects in style.contractEffects were not observed in build captures (style.observedEffects).
+- **2**: Offline simulation hashes match and every contracted style effect was observed, but an uncontracted or out-of-spec style effect appeared in captures (style.outOfContractEffects > 0).
+- **3**: Not emitted by this automated line; matching offline simulation hashes plus observing every contracted style effect with zero out-of-contract effects gives level 4.
+- **4**: Offline same-seed simulation hashes stay identical with presentation-only effects on and off (keeping contracted simulation-time effects such as gameplay hitstop on in both runs), the owner's written design contract is present, every contracted style effect (or ["none"] when zero style effects are contracted) is observed in captures, and zero out-of-contract effects appear.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

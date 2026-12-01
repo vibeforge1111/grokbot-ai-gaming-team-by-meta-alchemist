@@ -1,7 +1,7 @@
 {
-  "id": "gbf-10-trailer-cut-director",
-  "version": "1.5.0",
-  "migration": "1.4.0 to 1.5.0: decodedCuts receipts now check per-cut lengthS, integratedLufs (via lufsDelta against case.targetLufs and case.lufsTolerance) and truePeakDb against each delivery platform limits; authentic-gameplay:2 checks claims.claimsChecked == claims.claimsMade instead of a fixed floor; no-music profile sets explicit unchanged weight on technical-export:1 so RUBRIC.md prints cleanly; adds tier-u range guards for negative counts and out-of-range measurements.",
+  "id": "gbf-10-trailer-director",
+  "version": "2.0.0",
+  "migration": "1.5.0 to 2.0.0: renames rubric id from gbf-10-trailer-cut-director to gbf-10-trailer-director to match the folder and display name (Trailer Director); adds blockOn: [\"hits\"] to composition:2 finalReview receipts so confirmed leaks in audio, captions, title, filename or metadata channels block release with grade 0; changes captions.matchedCues <= captions.totalCues to a tier-u range guard; replaces non-negative captionAlignment.offsetMs with captionMs and cueMs timestamps deriving offsetMs = absdiff(captionMs, cueMs) so both early and late captions can be recorded; includes blocker ids in release blocker reasons so RUBRIC.md names them explicitly.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -252,7 +252,11 @@
           "axes": {
             "cut": "profile.deliveryCuts",
             "channel": "profile.reviewChannels"
-          }
+          },
+          "blockOn": [
+            "hits"
+          ],
+          "blockReason": "unredacted-sensitive: Confirmed unredacted sensitive item in a finalReview channel."
         }
       ]
     },
@@ -386,12 +390,12 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Reported caption counts are invalid (captions.matchedCues > captions.totalCues) or no valid caption track exists.",
+        "0": "Not emitted by this automated line; missing caption tracks or impossible caption counts read U, text or match-count mismatches give level 1, and cue timing offsets above case.maxOffsetMs below profile.minCaptionMatch give level 2.",
         "1": "A captionAlignment receipt mismatches cue identity or caption text below profile.minCaptionMatch, or reported matches disagree with decoded cues.",
-        "2": "Decoded caption match rate falls below profile.minCaptionMatch or cue timing offset exceeds case.maxOffsetMs below the approved minimum.",
+        "2": "Decoded caption match rate falls below profile.minCaptionMatch or absolute cue timing offset (absdiff(captionMs, cueMs)) exceeds case.maxOffsetMs below the approved minimum.",
         "3": "Every speech cue has a decoded observation and the measured match rate meets profile.minCaptionMatch, with at least one minor mismatch (pass).",
         "4": "Decoded captions match speech and key sounds across every approved captionAlignment case (cuts with no speech or key sounds to caption mark this N/A via no-captions-needed).",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, or impossible caption counts. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -402,11 +406,12 @@
       "receipts": [
         {
           "name": "captionAlignment",
-          "description": "Match each expected speech cue to the decoded caption track by ID and time.",
+          "description": "Match each expected speech cue to the decoded caption track by ID and timestamps in milliseconds (captionMs and cueMs; offsetMs is derived as absdiff(captionMs, cueMs) so both early and late captions are measured).",
           "fields": {
             "cue": "text",
             "caption": "text",
-            "offsetMs": "count"
+            "captionMs": "count",
+            "cueMs": "count"
           },
           "tests": [
             [
@@ -428,6 +433,13 @@
               2
             ]
           ],
+          "derive": {
+            "offsetMs": [
+              "absdiff",
+              "captionMs",
+              "cueMs"
+            ]
+          },
           "population": "metrics.captions.totalCues",
           "matchRate": {
             "fields": [
@@ -465,7 +477,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.",
   "source": "Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.",
-  "hash": "sha256:cc481c81a02c2122af77deb4e85601ce47da3bbf2f1aff5615c5ab045e876598",
+  "hash": "sha256:57e7c27befd990a9233c001b6e8750d104f282ca0df03e051c7218024d5836e7",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "shots": [
@@ -502,7 +514,7 @@
       "id": "unlicensed-music",
       "line": "technical-export:1",
       "evidence": "static",
-      "reason": "The cut uses an unlicensed music track (licensing.licensedTracks != licensing.tracks). Clear or replace every track before release.",
+      "reason": "unlicensed-music: The cut uses an unlicensed music track (licensing.licensedTracks != licensing.tracks). Clear or replace every track before release.",
       "condition": [
         "licensing.licensedTracks",
         "==",
@@ -516,7 +528,7 @@
       "id": "unredacted-sensitive",
       "line": "composition:2",
       "evidence": "capture",
-      "reason": "Unredacted player names or sensitive information appear in the exported cut (redaction.namesVisibleUnredacted > 0).",
+      "reason": "unredacted-sensitive: Unredacted player names or sensitive information appear in the exported cut (redaction.namesVisibleUnredacted > 0 or any finalReview channel hits > 0).",
       "condition": [
         "redaction.namesVisibleUnredacted",
         "==",

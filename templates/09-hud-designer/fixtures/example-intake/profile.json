@@ -1,0 +1,62 @@
+{
+  "packId": "synthetic-mobile-puzzle-hud",
+  "synthetic": true,
+  "note": "Synthetic mobile puzzle HUD intake using touch-only and single-language profiles. Replace with captures from your own build and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "touch-only",
+    "single-language"
+  ],
+  "viewports": [
+    "phone-portrait",
+    "phone-landscape"
+  ],
+  "states": [
+    "board",
+    "level-complete"
+  ],
+  "sizeUnit": "dp",
+  "referenceHeightPx": 720,
+  "minContrast": 4.5,
+  "minCvdDeltaE": 12,
+  "minTouchTarget": 48,
+  "minTouchSpacing": 8,
+  "minTextSize": 14,
+  "uiBudgetMs": 2,
+  "minUiFrames": 20,
+  "maxHudCoverPct": 20,
+  "minGlancePassRate": 0.85,
+  "contrastElements": [
+    "text",
+    "graphic"
+  ],
+  "cases": {
+    "elementContrast": [
+      {
+        "id": "text-board",
+        "element": "text",
+        "state": "board",
+        "minimum": 4.5
+      },
+      {
+        "id": "text-complete",
+        "element": "text",
+        "state": "level-complete",
+        "minimum": 4.5
+      },
+      {
+        "id": "graphic-board",
+        "element": "graphic",
+        "state": "board",
+        "minimum": 3
+      },
+      {
+        "id": "graphic-complete",
+        "element": "graphic",
+        "state": "level-complete",
+        "minimum": 3
+      }
+    ]
+  }
+}

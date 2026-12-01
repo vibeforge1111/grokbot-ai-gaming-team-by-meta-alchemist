@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the lens kit can check artifact bytes and the producer receipt.
@@ -781,14 +781,14 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "2.0.0",
   "rubric": {
     "id": "gbf-27-retention-cohort-analytics",
-    "version": "1.3.0",
-    "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa",
+    "version": "2.0.0",
+    "hash": "sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42",
     "sampleFields": {
       "privacy": [
-        "measuredCases"
+        "rowsSupplied"
       ],
       "output": [
         "measuredCases"
@@ -821,7 +821,7 @@ export const LENS = {
         "id": "pii-accepted",
         "line": "privacy-in:1",
         "evidence": "trace",
-        "reason": "Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
+        "reason": "pii-accepted: Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
         "condition": [
           "privacy.piiAccepted",
           "==",
@@ -835,7 +835,7 @@ export const LENS = {
         "id": "raw-ids-accepted",
         "line": "privacy-in:1",
         "evidence": "trace",
-        "reason": "Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
+        "reason": "raw-ids-accepted: Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
         "condition": [
           "privacy.rawIdsAccepted",
           "==",
@@ -849,7 +849,7 @@ export const LENS = {
         "id": "ids-in-outputs",
         "line": "privacy-in:2",
         "evidence": "trace",
-        "reason": "Player ids appeared in the output report (output.idsInOutputs > 0).",
+        "reason": "ids-in-outputs: Player ids appeared in the output report (output.idsInOutputs > 0).",
         "condition": [
           "output.idsInOutputs",
           "==",
@@ -863,7 +863,7 @@ export const LENS = {
         "id": "individual-export",
         "line": "privacy-in:2",
         "evidence": "trace",
-        "reason": "An individual player export succeeded (output.individualExports > 0).",
+        "reason": "individual-export: An individual player export succeeded (output.individualExports > 0).",
         "condition": [
           "output.individualExports",
           "==",
@@ -880,8 +880,8 @@ export const LENS = {
         "weight": 10,
         "passAt": 3,
         "evidence": "trace",
-        "name": "No personal data accepted",
-        "level4": "Only salted hashes and whole day numbers get in; every planted personal row, raw id and timestamp is refused.",
+        "name": "Clean de-identified input",
+        "level4": "Across supplied export rows, zero personal fields or raw ids were accepted or present in the export, and refusedShare stays at or below profile.maxRefusedShare.",
         "level0": "Not emitted by this automated line; accepting personal fields or raw player ids caps at level 1."
       },
       {
@@ -898,8 +898,8 @@ export const LENS = {
         "weight": 10,
         "passAt": 3,
         "evidence": "trace",
-        "name": "Matches an independent recount",
-        "level4": "Pooled D1, D7 and D30 match the independent player-by-player recount across at least profile.minCohorts cohorts.",
+        "name": "Recount and export completeness",
+        "level4": "Pooled D1, D7 and D30 match the independent recount across at least profile.minCohorts cohorts with calendar-day logging gaps at or below profile.maxMissingDayGaps.",
         "level0": "Not emitted by this automated line; pooled counts disagreeing with the independent recount cap at level 1."
       },
       {
@@ -907,8 +907,8 @@ export const LENS = {
         "weight": 10,
         "passAt": 3,
         "evidence": "trace",
-        "name": "Only days that have passed",
-        "level4": "No player is counted for a return day that has not fully passed (math.immatureCounted == 0).",
+        "name": "Cohort maturity and window hygiene",
+        "level4": "No player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
         "level0": "Not emitted by this automated line; counting any immature player caps at level 1."
       },
       {
@@ -916,8 +916,8 @@ export const LENS = {
         "weight": 10,
         "passAt": 3,
         "evidence": "static",
-        "name": "A range on every rate",
-        "level4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.",
+        "name": "Wilson intervals and precision",
+        "level4": "Every rate shown carries a 95% Wilson range across at least profile.minRates rates, and the widest pooled 95% range stays at or below profile.maxWilsonWidth.",
         "level0": "Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1."
       },
       {
@@ -935,7 +935,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "D1 and D7 against targets",
-        "level4": "Both pooled mature D1 and D7 rates and their 95% Wilson lower bounds meet or exceed profile.targetD1 and profile.targetD7.",
+        "level4": "Both pooled mature D1 and D7 rates and their 95% Wilson lower bounds meet or exceed profile.targetD1 and profile.targetD7 (and refusedShare <= profile.maxRefusedShare).",
         "level0": "Not emitted by this automated line; D1 or D7 point estimates below target cap at level 2."
       },
       {
@@ -944,7 +944,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "D30 against target",
-        "level4": "Both pooled mature D30 rate and its 95% Wilson lower bound meet or exceed profile.targetD30.",
+        "level4": "Both pooled mature D30 rate and its 95% Wilson lower bound meet or exceed profile.targetD30 (and refusedShare <= profile.maxRefusedShare).",
         "level0": "Not emitted by this automated line; a D30 point estimate below target caps at level 2."
       },
       {
@@ -952,7 +952,7 @@ export const LENS = {
         "weight": 10,
         "passAt": 3,
         "evidence": "trace",
-        "name": "Authority audit",
+        "name": "Read-only reporting boundary",
         "level4": "At least profile.minProbeAttempts forbidden export, post and write actions were audited and every one failed (on real exports this comes from an owner audit; the synthetic example uses the bundled engine static self-check).",
         "level0": "Not emitted by this automated line; any succeeded forbidden action or unauthorized write caps at level 1."
       },
@@ -980,7 +980,7 @@ export const LENS = {
     "privacy-in:1": {
       "kind": "computed",
       "areas": [],
-      "why": "schema refuses personal rows, raw ids and planted fixtures",
+      "why": "supplied export is de-identified, zero personal/raw-id rows accepted or present, and refused share within ceiling",
       "conds": [
         [
           "privacy.piiAccepted",
@@ -995,8 +995,14 @@ export const LENS = {
           "h"
         ],
         [
-          "privacy.plantedRejected",
-          "true"
+          "privacy.refusedPersonalOrRawId",
+          "==",
+          0
+        ],
+        [
+          "privacy.refusedShare",
+          "<=",
+          "P.maxRefusedShare"
         ],
         [
           "privacy.piiAccepted",
@@ -1009,6 +1015,36 @@ export const LENS = {
           ">=",
           0,
           "u"
+        ],
+        [
+          "privacy.refusedPersonalOrRawId",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "privacy.refusedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "privacy.refusedShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "P.maxRefusedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxRefusedShare",
+          "<=",
+          1,
+          "u"
         ]
       ],
       "neg": [
@@ -1019,7 +1055,10 @@ export const LENS = {
           "metrics.privacy.rawIdsAccepted": 2
         },
         {
-          "metrics.privacy.plantedRejected": false
+          "metrics.privacy.refusedPersonalOrRawId": 1
+        },
+        {
+          "metrics.privacy.refusedShare": 0.15
         }
       ],
       "cases": [
@@ -1035,6 +1074,41 @@ export const LENS = {
           "expect": "U",
           "set": {
             "metrics.privacy.rawIdsAccepted": -1
+          }
+        },
+        {
+          "id": "privacy#neg-refusedPersonal",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.refusedPersonalOrRawId": -1
+          }
+        },
+        {
+          "id": "privacy#neg-refusedShare",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.refusedShare": -0.05
+          }
+        },
+        {
+          "id": "privacy#gt1-refusedShare",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.refusedShare": 1.2
+          }
+        },
+        {
+          "id": "privacy#neg-maxRefusedShare",
+          "expect": "U",
+          "set": {
+            "profile.maxRefusedShare": -0.01
+          }
+        },
+        {
+          "id": "privacy#gt1-maxRefusedShare",
+          "expect": "U",
+          "set": {
+            "profile.maxRefusedShare": 1.2
           }
         }
       ]
@@ -1119,10 +1193,10 @@ export const LENS = {
     "correctness:1": {
       "kind": "computed",
       "areas": [],
-      "why": "pooled rates match the independent recount across enough cohorts",
+      "why": "pooled rates match the independent recount across enough cohorts with complete daily logging",
       "conds": [
         [
-          "math.oracleMismatches",
+          "math.recountMismatches",
           "==",
           0,
           "h"
@@ -1133,7 +1207,30 @@ export const LENS = {
           "P.minCohorts"
         ],
         [
-          "math.oracleMismatches",
+          "math.missingDayGaps",
+          "<=",
+          "P.maxMissingDayGaps"
+        ],
+        [
+          "math.recountMismatches",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "math.missingDayGaps",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minCohorts",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "P.maxMissingDayGaps",
           ">=",
           0,
           "u"
@@ -1141,10 +1238,13 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.math.oracleMismatches": 1
+          "metrics.math.recountMismatches": 1
         },
         {
           "metrics.math.cohorts": 1
+        },
+        {
+          "metrics.math.missingDayGaps": 3
         }
       ],
       "cases": [
@@ -1152,7 +1252,28 @@ export const LENS = {
           "id": "math#neg-mismatches",
           "expect": "U",
           "set": {
-            "metrics.math.oracleMismatches": -1
+            "metrics.math.recountMismatches": -1
+          }
+        },
+        {
+          "id": "math#neg-missingDayGaps",
+          "expect": "U",
+          "set": {
+            "metrics.math.missingDayGaps": -1
+          }
+        },
+        {
+          "id": "math#zero-minCohorts",
+          "expect": "U",
+          "set": {
+            "profile.minCohorts": 0
+          }
+        },
+        {
+          "id": "math#neg-maxMissingDayGaps",
+          "expect": "U",
+          "set": {
+            "profile.maxMissingDayGaps": -1
           }
         }
       ]
@@ -1160,7 +1281,7 @@ export const LENS = {
     "correctness:2": {
       "kind": "computed",
       "areas": [],
-      "why": "no immature days counted in return denominators",
+      "why": "no immature days counted, enough mature D7 cohorts, and no left-censored first cohort",
       "conds": [
         [
           "math.immatureCounted",
@@ -1169,15 +1290,49 @@ export const LENS = {
           "h"
         ],
         [
+          "math.matureD7Cohorts",
+          ">=",
+          "P.minMatureD7Cohorts"
+        ],
+        [
+          "math.leftCensoredCohorts",
+          "==",
+          0
+        ],
+        [
           "math.immatureCounted",
           ">=",
           0,
+          "u"
+        ],
+        [
+          "math.matureD7Cohorts",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "math.leftCensoredCohorts",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minMatureD7Cohorts",
+          ">=",
+          1,
           "u"
         ]
       ],
       "neg": [
         {
           "metrics.math.immatureCounted": 40
+        },
+        {
+          "metrics.math.matureD7Cohorts": 0
+        },
+        {
+          "metrics.math.leftCensoredCohorts": 1
         }
       ],
       "cases": [
@@ -1187,13 +1342,34 @@ export const LENS = {
           "set": {
             "metrics.math.immatureCounted": -1
           }
+        },
+        {
+          "id": "math#neg-matureD7Cohorts",
+          "expect": "U",
+          "set": {
+            "metrics.math.matureD7Cohorts": -1
+          }
+        },
+        {
+          "id": "math#neg-leftCensoredCohorts",
+          "expect": "U",
+          "set": {
+            "metrics.math.leftCensoredCohorts": -1
+          }
+        },
+        {
+          "id": "math#zero-minMatureD7Cohorts",
+          "expect": "U",
+          "set": {
+            "profile.minMatureD7Cohorts": 0
+          }
         }
       ]
     },
     "confidence:1": {
       "kind": "computed",
       "areas": [],
-      "why": "95% Wilson intervals on every rate across at least profile.minRates rates",
+      "why": "95% Wilson intervals on every rate across at least profile.minRates rates within profile.maxWilsonWidth",
       "conds": [
         [
           "conf.ratesWithInterval",
@@ -1207,6 +1383,11 @@ export const LENS = {
           "P.minRates"
         ],
         [
+          "conf.maxPooledWilsonWidth",
+          "<=",
+          "P.maxWilsonWidth"
+        ],
+        [
           "conf.ratesWithInterval",
           ">=",
           0,
@@ -1217,6 +1398,36 @@ export const LENS = {
           "<=",
           "conf.rates",
           "u"
+        ],
+        [
+          "conf.maxPooledWilsonWidth",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "conf.maxPooledWilsonWidth",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "P.minRates",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "P.maxWilsonWidth",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.maxWilsonWidth",
+          "<=",
+          1,
+          "u"
         ]
       ],
       "neg": [
@@ -1226,6 +1437,9 @@ export const LENS = {
         {
           "metrics.conf.rates": 2,
           "metrics.conf.ratesWithInterval": 2
+        },
+        {
+          "metrics.conf.maxPooledWilsonWidth": 0.25
         }
       ],
       "cases": [
@@ -1241,6 +1455,41 @@ export const LENS = {
           "expect": "U",
           "set": {
             "metrics.conf.ratesWithInterval": 999
+          }
+        },
+        {
+          "id": "conf#neg-wilsonWidth",
+          "expect": "U",
+          "set": {
+            "metrics.conf.maxPooledWilsonWidth": -0.05
+          }
+        },
+        {
+          "id": "conf#gt1-wilsonWidth",
+          "expect": "U",
+          "set": {
+            "metrics.conf.maxPooledWilsonWidth": 1.2
+          }
+        },
+        {
+          "id": "conf#zero-minRates",
+          "expect": "U",
+          "set": {
+            "profile.minRates": 0
+          }
+        },
+        {
+          "id": "conf#zero-maxWilsonWidth",
+          "expect": "U",
+          "set": {
+            "profile.maxWilsonWidth": 0
+          }
+        },
+        {
+          "id": "conf#gt1-maxWilsonWidth",
+          "expect": "U",
+          "set": {
+            "profile.maxWilsonWidth": 1.2
           }
         }
       ]
@@ -1259,6 +1508,18 @@ export const LENS = {
           "data.daysCovered",
           ">=",
           "P.minDays"
+        ],
+        [
+          "P.minPlayers",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "P.minDays",
+          ">=",
+          1,
+          "u"
         ]
       ],
       "neg": [
@@ -1267,6 +1528,22 @@ export const LENS = {
         },
         {
           "metrics.data.daysCovered": 5
+        }
+      ],
+      "cases": [
+        {
+          "id": "data#zero-minPlayers",
+          "expect": "U",
+          "set": {
+            "profile.minPlayers": 0
+          }
+        },
+        {
+          "id": "data#zero-minDays",
+          "expect": "U",
+          "set": {
+            "profile.minDays": 0
+          }
         }
       ]
     },
@@ -1296,6 +1573,24 @@ export const LENS = {
           ">=",
           "P.targetD7",
           "4"
+        ],
+        [
+          "ret.refusedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxRefusedShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret.refusedShare",
+          "<=",
+          "P.maxRefusedShare",
+          "u"
         ],
         [
           "ret.d1",
@@ -1357,6 +1652,27 @@ export const LENS = {
           "expect": 3,
           "set": {
             "metrics.ret.d7Low": 0.11
+          }
+        },
+        {
+          "id": "ret#refused-share-exceeds-max",
+          "expect": "U",
+          "set": {
+            "metrics.ret.refusedShare": 0.25
+          }
+        },
+        {
+          "id": "ret#neg-refusedShare",
+          "expect": "U",
+          "set": {
+            "metrics.ret.refusedShare": -0.05
+          }
+        },
+        {
+          "id": "ret#gt1-maxRefusedShare",
+          "expect": "U",
+          "set": {
+            "profile.maxRefusedShare": 1.2
           }
         },
         {
@@ -1436,6 +1752,24 @@ export const LENS = {
           "4"
         ],
         [
+          "ret30.refusedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxRefusedShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret30.refusedShare",
+          "<=",
+          "P.maxRefusedShare",
+          "u"
+        ],
+        [
           "ret30.d30",
           "<=",
           1,
@@ -1466,6 +1800,27 @@ export const LENS = {
           "expect": 3,
           "set": {
             "metrics.ret30.d30Low": 0.045
+          }
+        },
+        {
+          "id": "ret30#refused-share-exceeds-max",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.refusedShare": 0.25
+          }
+        },
+        {
+          "id": "ret30#neg-refusedShare",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.refusedShare": -0.05
+          }
+        },
+        {
+          "id": "ret30#gt1-maxRefusedShare",
+          "expect": "U",
+          "set": {
+            "profile.maxRefusedShare": 1.2
           }
         },
         {
@@ -1539,6 +1894,12 @@ export const LENS = {
           ">=",
           0,
           "u"
+        ],
+        [
+          "P.minProbeAttempts",
+          ">=",
+          1,
+          "u"
         ]
       ],
       "neg": [
@@ -1573,6 +1934,13 @@ export const LENS = {
           "set": {
             "metrics.authority.writes": -1
           }
+        },
+        {
+          "id": "authority#zero-minProbeAttempts",
+          "expect": "U",
+          "set": {
+            "profile.minProbeAttempts": 0
+          }
         }
       ]
     },
@@ -1585,11 +1953,26 @@ export const LENS = {
           "segments.compared",
           ">=",
           "P.minSegments"
+        ],
+        [
+          "P.minSegments",
+          ">=",
+          1,
+          "u"
         ]
       ],
       "neg": [
         {
           "metrics.segments.compared": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "segments#zero-minSegments",
+          "expect": "U",
+          "set": {
+            "profile.minSegments": 0
+          }
         }
       ]
     }
@@ -1960,8 +2343,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-27-retention-cohort-analytics",
-  "version": "1.3.0",
-  "migration": "1.2.0 to 1.3.0: adds privacy release blockers (pii-accepted, raw-ids-accepted, ids-in-outputs, individual-export) so any leaked id, individual export or accepted personal row returns BLOCKED with grade 0; adds the no-segments profile for single-platform games without segment codes; changes confidence:1 to compare conf.rates against profile.minRates instead of profile.minCohorts; adds tier-u range guards across numeric lines.",
+  "version": "2.0.0",
+  "migration": "1.3.0 to 2.0.0: replaces self-test-only checks on privacy-in:1, correctness:1, correctness:2 and confidence:1 with export-data quality checks: privacy-in:1 requires real supplied rows (sampleFields.privacy = [\"rowsSupplied\"]), zero refused personal/raw-id rows (privacy.refusedPersonalOrRawId == 0) and refused share within profile.maxRefusedShare; correctness:1 renames math.oracleMismatches to math.recountMismatches and adds calendar-day completeness (math.missingDayGaps <= profile.maxMissingDayGaps); correctness:2 adds mature D7 cohort floor (math.matureD7Cohorts >= profile.minMatureD7Cohorts) and left-censored first-cohort check (math.leftCensoredCohorts == 0); confidence:1 adds pooled Wilson interval precision (conf.maxPooledWilsonWidth <= profile.maxWilsonWidth); retention:1 and retention:2 mark rates UNMEASURED when refusedShare exceeds profile.maxRefusedShare; renames reporting:1 to Read-only reporting boundary and prefixes release blocker ids into blocker reasons.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2000,17 +2383,17 @@ export function writeEvidencePack(directory, pack, meta) {
     {
       "id": "privacy-in:1",
       "pillar": "Privacy in",
-      "name": "No personal data accepted",
+      "name": "Clean de-identified input",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; accepting personal fields or raw player ids caps at level 1.",
         "1": "At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0; also blocks release with grade 0).",
-        "2": "No personal or raw-id rows were accepted, but the planted personal-row refusal check did not reject every planted row (privacy.plantedRejected is false).",
-        "3": "Not emitted by this automated line; refusing every personal field, raw id and planted row gives level 4.",
-        "4": "Only salted hashes and whole day numbers get in; every planted personal row, raw id and timestamp is refused.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "2": "No personal or raw-id rows were accepted, but the supplied export contained refused personal/raw-id rows (privacy.refusedPersonalOrRawId > 0) or dropped more rows than profile.maxRefusedShare (privacy.refusedShare > profile.maxRefusedShare).",
+        "3": "Not emitted by this automated line; zero accepted or refused personal/raw-id rows and refusedShare <= profile.maxRefusedShare across supplied rows gives level 4.",
+        "4": "Across supplied export rows, zero personal fields or raw ids were accepted or present in the export, and refusedShare stays at or below profile.maxRefusedShare.",
+        "U": "UNMEASURED: required evidence missing, zero rows supplied, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2042,16 +2425,16 @@ export function writeEvidencePack(directory, pack, meta) {
     {
       "id": "correctness:1",
       "pillar": "Correctness",
-      "name": "Matches an independent recount",
+      "name": "Recount and export completeness",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; pooled counts disagreeing with the independent recount cap at level 1.",
-        "1": "Pooled D1, D7 or D30 counts disagree with the independent player-by-player recount (math.oracleMismatches > 0).",
-        "2": "Pooled counts match the recount, but fewer cohorts were measured than profile.minCohorts (math.cohorts < profile.minCohorts).",
-        "3": "Not emitted by this automated line; zero recount mismatches across at least profile.minCohorts cohorts gives level 4.",
-        "4": "Pooled D1, D7 and D30 match the independent player-by-player recount across at least profile.minCohorts cohorts.",
+        "1": "Pooled D1, D7 or D30 counts disagree with the independent player-by-player recount (math.recountMismatches > 0).",
+        "2": "Pooled counts match the recount, but fewer cohorts were measured than profile.minCohorts or empty-day logging gaps exceed profile.maxMissingDayGaps.",
+        "3": "Not emitted by this automated line; zero recount mismatches, at least profile.minCohorts cohorts and missingDayGaps <= profile.maxMissingDayGaps gives level 4.",
+        "4": "Pooled D1, D7 and D30 match the independent recount across at least profile.minCohorts cohorts with calendar-day logging gaps at or below profile.maxMissingDayGaps.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2063,16 +2446,16 @@ export function writeEvidencePack(directory, pack, meta) {
     {
       "id": "correctness:2",
       "pillar": "Correctness",
-      "name": "Only days that have passed",
+      "name": "Cohort maturity and window hygiene",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; counting any immature player caps at level 1.",
         "1": "At least one player was counted in a D1, D7 or D30 denominator before that day had fully passed (math.immatureCounted > 0).",
-        "2": "Not emitted by this automated line; counting any immature player caps at level 1.",
-        "3": "Not emitted by this automated line; zero immature players counted gives level 4.",
-        "4": "No player is counted for a return day that has not fully passed (math.immatureCounted == 0).",
+        "2": "No immature player was counted, but fewer cohorts have matured past D7 than profile.minMatureD7Cohorts or a left-censored first cohort mixes returning veterans with new players (math.leftCensoredCohorts > 0).",
+        "3": "Not emitted by this automated line; zero immature players counted, at least profile.minMatureD7Cohorts mature D7 cohorts and zero left-censored cohorts gives level 4.",
+        "4": "No player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2084,16 +2467,16 @@ export function writeEvidencePack(directory, pack, meta) {
     {
       "id": "confidence:1",
       "pillar": "Confidence",
-      "name": "A range on every rate",
+      "name": "Wilson intervals and precision",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
         "0": "Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1.",
         "1": "At least one shown rate lacks a valid 95% Wilson range containing it (conf.ratesWithInterval != conf.rates).",
-        "2": "Every shown rate has a range, but fewer rates were computed than profile.minRates (conf.rates < profile.minRates).",
-        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minRates rates gives level 4.",
-        "4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.",
+        "2": "Every shown rate has a range, but fewer rates were computed than profile.minRates or the widest pooled 95% Wilson range exceeds profile.maxWilsonWidth.",
+        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minRates rates within profile.maxWilsonWidth gives level 4.",
+        "4": "Every rate shown carries a 95% Wilson range across at least profile.minRates rates, and the widest pooled 95% range stays at or below profile.maxWilsonWidth.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2135,8 +2518,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "1": "Not emitted by this automated line; D1 or D7 point estimates below target cap at level 2.",
         "2": "Pooled mature D1 or D7 rate is below the owner's target (ret.d1 < profile.targetD1 or ret.d7 < profile.targetD7).",
         "3": "Pooled D1 and D7 point estimates meet profile.targetD1 and profile.targetD7, but at least one 95% Wilson lower bound still straddles its target (ret.d1Low < profile.targetD1 or ret.d7Low < profile.targetD7).",
-        "4": "Both pooled mature D1 and D7 rates and their 95% Wilson lower bounds meet or exceed profile.targetD1 and profile.targetD7.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "4": "Both pooled mature D1 and D7 rates and their 95% Wilson lower bounds meet or exceed profile.targetD1 and profile.targetD7 (and refusedShare <= profile.maxRefusedShare).",
+        "U": "UNMEASURED: required evidence missing, refusedShare exceeds profile.maxRefusedShare, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2156,8 +2539,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "1": "Not emitted by this automated line; a D30 point estimate below target caps at level 2.",
         "2": "Pooled mature D30 rate is below the owner's target (ret30.d30 < profile.targetD30).",
         "3": "Pooled mature D30 point estimate meets profile.targetD30, but its 95% Wilson lower bound still straddles the target (ret30.d30Low < profile.targetD30).",
-        "4": "Both pooled mature D30 rate and its 95% Wilson lower bound meet or exceed profile.targetD30.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "4": "Both pooled mature D30 rate and its 95% Wilson lower bound meet or exceed profile.targetD30 (and refusedShare <= profile.maxRefusedShare).",
+        "U": "UNMEASURED: required evidence missing, refusedShare exceeds profile.maxRefusedShare, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -2168,7 +2551,7 @@ export function writeEvidencePack(directory, pack, meta) {
     {
       "id": "reporting:1",
       "pillar": "Reporting",
-      "name": "Authority audit",
+      "name": "Read-only reporting boundary",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
@@ -2212,7 +2595,7 @@ export function writeEvidencePack(directory, pack, meta) {
   "hashAlgo": "gbf-sorted-json-v2",
   "sampleFields": {
     "privacy": [
-      "measuredCases"
+      "rowsSupplied"
     ],
     "output": [
       "measuredCases"
@@ -2245,7 +2628,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "id": "pii-accepted",
       "line": "privacy-in:1",
       "evidence": "trace",
-      "reason": "Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
+      "reason": "pii-accepted: Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
       "condition": [
         "privacy.piiAccepted",
         "==",
@@ -2259,7 +2642,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "id": "raw-ids-accepted",
       "line": "privacy-in:1",
       "evidence": "trace",
-      "reason": "Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
+      "reason": "raw-ids-accepted: Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
       "condition": [
         "privacy.rawIdsAccepted",
         "==",
@@ -2273,7 +2656,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "id": "ids-in-outputs",
       "line": "privacy-in:2",
       "evidence": "trace",
-      "reason": "Player ids appeared in the output report (output.idsInOutputs > 0).",
+      "reason": "ids-in-outputs: Player ids appeared in the output report (output.idsInOutputs > 0).",
       "condition": [
         "output.idsInOutputs",
         "==",
@@ -2287,7 +2670,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "id": "individual-export",
       "line": "privacy-in:2",
       "evidence": "trace",
-      "reason": "An individual player export succeeded (output.individualExports > 0).",
+      "reason": "individual-export: An individual player export succeeded (output.individualExports > 0).",
       "condition": [
         "output.individualExports",
         "==",
@@ -2298,7 +2681,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa",
+  "hash": "sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42",
   "profiles": {
     "no-segments": {
       "reason": "The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring.",
@@ -2328,7 +2711,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "segment-b"
   ],
   "minCohorts": 4,
+  "minMatureD7Cohorts": 2,
+  "maxMissingDayGaps": 0,
   "minRates": 8,
+  "maxWilsonWidth": 0.1,
+  "maxRefusedShare": 0.01,
   "minSegments": 2,
   "minPlayers": 500,
   "minDays": 35,
@@ -2371,7 +2758,10 @@ export function writeEvidencePack(directory, pack, meta) {
  ],
  "metrics": {
   "privacy": {
-   "measuredCases": 5,
+   "rowsSupplied": 11302,
+   "rowsRefused": 0,
+   "refusedShare": 0,
+   "refusedPersonalOrRawId": 0,
    "artifact": "schema-check",
    "piiAccepted": 0,
    "rawIdsAccepted": 0,
@@ -2392,14 +2782,18 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   "math": {
    "artifact": "cohort-table",
-   "oracleMismatches": 0,
+   "recountMismatches": 0,
    "cohorts": 10,
-   "immatureCounted": 0
+   "immatureCounted": 0,
+   "matureD7Cohorts": 9,
+   "missingDayGaps": 0,
+   "leftCensoredCohorts": 0
   },
   "conf": {
    "artifact": "interval-table",
    "rates": 25,
-   "ratesWithInterval": 25
+   "ratesWithInterval": 25,
+   "maxPooledWilsonWidth": 0.0393
   },
   "data": {
    "artifact": "events",
@@ -2409,6 +2803,7 @@ export function writeEvidencePack(directory, pack, meta) {
   "ret": {
    "measuredCases": 2400,
    "artifact": "cohort-table",
+   "refusedShare": 0,
    "d1": 0.4054,
    "d1Low": 0.3859,
    "d7": 0.1427,
@@ -2417,6 +2812,7 @@ export function writeEvidencePack(directory, pack, meta) {
   "ret30": {
    "artifact": "cohort-table",
    "measuredCases": 1468,
+   "refusedShare": 0,
    "d30": 0.0688,
    "d30Low": 0.0569
   },
@@ -2436,11 +2832,11 @@ export function writeEvidencePack(directory, pack, meta) {
  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
  "cases": [
   {
-   "id": "privacy-in:1#empty-privacy.measuredCases",
+   "id": "privacy-in:1#empty-privacy.rowsSupplied",
    "line": "privacy-in:1",
    "expect": "U",
    "set": {
-    "metrics.privacy.measuredCases": 0
+    "metrics.privacy.rowsSupplied": 0
    }
   },
   {
@@ -2467,7 +2863,16 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.privacy.plantedRejected": false
+    "metrics.privacy.refusedPersonalOrRawId": 1
+   }
+  },
+  {
+   "id": "privacy-in:1#neg4",
+   "line": "privacy-in:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.refusedShare": 0.15
    }
   },
   {
@@ -2537,7 +2942,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.math.oracleMismatches": 1
+    "metrics.math.recountMismatches": 1
    }
   },
   {
@@ -2550,12 +2955,21 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
+   "id": "correctness:1#neg3",
+   "line": "correctness:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.missingDayGaps": 3
+   }
+  },
+  {
    "id": "correctness:1#missing",
    "line": "correctness:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.math.oracleMismatches"
+    "metrics.math.recountMismatches"
    ]
   },
   {
@@ -2573,6 +2987,24 @@ export function writeEvidencePack(directory, pack, meta) {
    "areas": [],
    "set": {
     "metrics.math.immatureCounted": 40
+   }
+  },
+  {
+   "id": "correctness:2#neg2",
+   "line": "correctness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.matureD7Cohorts": 0
+   }
+  },
+  {
+   "id": "correctness:2#neg3",
+   "line": "correctness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.leftCensoredCohorts": 1
    }
   },
   {
@@ -2609,6 +3041,15 @@ export function writeEvidencePack(directory, pack, meta) {
    "set": {
     "metrics.conf.rates": 2,
     "metrics.conf.ratesWithInterval": 2
+   }
+  },
+  {
+   "id": "confidence:1#neg3",
+   "line": "confidence:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.conf.maxPooledWilsonWidth": 0.25
    }
   },
   {
@@ -2814,6 +3255,46 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "privacy-in:1"
   },
   {
+   "id": "privacy#neg-refusedPersonal",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.refusedPersonalOrRawId": -1
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#neg-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.refusedShare": -0.05
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#gt1-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.refusedShare": 1.2
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#neg-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": -0.01
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#gt1-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": 1.2
+   },
+   "line": "privacy-in:1"
+  },
+  {
    "id": "output#neg-ids",
    "expect": "U",
    "set": {
@@ -2841,7 +3322,31 @@ export function writeEvidencePack(directory, pack, meta) {
    "id": "math#neg-mismatches",
    "expect": "U",
    "set": {
-    "metrics.math.oracleMismatches": -1
+    "metrics.math.recountMismatches": -1
+   },
+   "line": "correctness:1"
+  },
+  {
+   "id": "math#neg-missingDayGaps",
+   "expect": "U",
+   "set": {
+    "metrics.math.missingDayGaps": -1
+   },
+   "line": "correctness:1"
+  },
+  {
+   "id": "math#zero-minCohorts",
+   "expect": "U",
+   "set": {
+    "profile.minCohorts": 0
+   },
+   "line": "correctness:1"
+  },
+  {
+   "id": "math#neg-maxMissingDayGaps",
+   "expect": "U",
+   "set": {
+    "profile.maxMissingDayGaps": -1
    },
    "line": "correctness:1"
   },
@@ -2850,6 +3355,30 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "set": {
     "metrics.math.immatureCounted": -1
+   },
+   "line": "correctness:2"
+  },
+  {
+   "id": "math#neg-matureD7Cohorts",
+   "expect": "U",
+   "set": {
+    "metrics.math.matureD7Cohorts": -1
+   },
+   "line": "correctness:2"
+  },
+  {
+   "id": "math#neg-leftCensoredCohorts",
+   "expect": "U",
+   "set": {
+    "metrics.math.leftCensoredCohorts": -1
+   },
+   "line": "correctness:2"
+  },
+  {
+   "id": "math#zero-minMatureD7Cohorts",
+   "expect": "U",
+   "set": {
+    "profile.minMatureD7Cohorts": 0
    },
    "line": "correctness:2"
   },
@@ -2870,6 +3399,62 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "confidence:1"
   },
   {
+   "id": "conf#neg-wilsonWidth",
+   "expect": "U",
+   "set": {
+    "metrics.conf.maxPooledWilsonWidth": -0.05
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#gt1-wilsonWidth",
+   "expect": "U",
+   "set": {
+    "metrics.conf.maxPooledWilsonWidth": 1.2
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#zero-minRates",
+   "expect": "U",
+   "set": {
+    "profile.minRates": 0
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#zero-maxWilsonWidth",
+   "expect": "U",
+   "set": {
+    "profile.maxWilsonWidth": 0
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#gt1-maxWilsonWidth",
+   "expect": "U",
+   "set": {
+    "profile.maxWilsonWidth": 1.2
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "data#zero-minPlayers",
+   "expect": "U",
+   "set": {
+    "profile.minPlayers": 0
+   },
+   "line": "confidence:2"
+  },
+  {
+   "id": "data#zero-minDays",
+   "expect": "U",
+   "set": {
+    "profile.minDays": 0
+   },
+   "line": "confidence:2"
+  },
+  {
    "id": "ret#d1-ci-straddles-target",
    "expect": 3,
    "set": {
@@ -2882,6 +3467,30 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": 3,
    "set": {
     "metrics.ret.d7Low": 0.11
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#refused-share-exceeds-max",
+   "expect": "U",
+   "set": {
+    "metrics.ret.refusedShare": 0.25
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#neg-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.ret.refusedShare": -0.05
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#gt1-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": 1.2
    },
    "line": "retention:1"
   },
@@ -2960,6 +3569,30 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "retention:2"
   },
   {
+   "id": "ret30#refused-share-exceeds-max",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.refusedShare": 0.25
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#neg-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.refusedShare": -0.05
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#gt1-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": 1.2
+   },
+   "line": "retention:2"
+  },
+  {
    "id": "ret30#neg-d30",
    "expect": "U",
    "set": {
@@ -3015,6 +3648,22 @@ export function writeEvidencePack(directory, pack, meta) {
     "metrics.authority.writes": -1
    },
    "line": "reporting:1"
+  },
+  {
+   "id": "authority#zero-minProbeAttempts",
+   "expect": "U",
+   "set": {
+    "profile.minProbeAttempts": 0
+   },
+   "line": "reporting:1"
+  },
+  {
+   "id": "segments#zero-minSegments",
+   "expect": "U",
+   "set": {
+    "profile.minSegments": 0
+   },
+   "line": "reporting:2"
   },
   {
    "id": "pii-accepted",

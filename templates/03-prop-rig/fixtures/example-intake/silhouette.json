@@ -1,0 +1,10 @@
+{
+  "artifact": "prop-captures",
+  "viewports": [
+    "desktop",
+    "phone"
+  ],
+  "minContrast": 4.1,
+  "minHeightPx": 32,
+  "unreadableMembers": 0
+}

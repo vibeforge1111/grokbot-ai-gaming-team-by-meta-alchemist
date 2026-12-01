@@ -1,0 +1,11 @@
+{
+  "artifact": "edl-and-claims",
+  "sourceClipsRecorded": true,
+  "decisionsRecorded": 3,
+  "firstGameplayS": 1.5,
+  "endCardHas": [
+    "title",
+    "platforms",
+    "call-to-action"
+  ]
+}

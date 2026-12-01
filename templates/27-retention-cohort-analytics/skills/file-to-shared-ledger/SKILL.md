@@ -3,9 +3,9 @@ name: file-to-shared-ledger
 description: "Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue."
 ---
 
-# Draft a tracker change
+# Draft a local ticket
 
-Use this for a measured failure in a grade record: a line below its pass level, with the artifact that shows it.
+The shared ledger is your team's issue tracker or local findings list; this skill writes local ticket drafts only. Use it for a measured failure in a grade record: a line below its pass level, with the artifact that shows it.
 
 ## Steps
 

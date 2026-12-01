@@ -12,7 +12,11 @@
    "segment-b"
   ],
   "minCohorts": 4,
+  "minMatureD7Cohorts": 2,
+  "maxMissingDayGaps": 0,
   "minRates": 8,
+  "maxWilsonWidth": 0.15,
+  "maxRefusedShare": 0.01,
   "minSegments": 2,
   "minPlayers": 200,
   "minDays": 35,

@@ -2,11 +2,11 @@
  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
  "cases": [
   {
-   "id": "privacy-in:1#empty-privacy.measuredCases",
+   "id": "privacy-in:1#empty-privacy.rowsSupplied",
    "line": "privacy-in:1",
    "expect": "U",
    "set": {
-    "metrics.privacy.measuredCases": 0
+    "metrics.privacy.rowsSupplied": 0
    }
   },
   {
@@ -33,7 +33,16 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.privacy.plantedRejected": false
+    "metrics.privacy.refusedPersonalOrRawId": 1
+   }
+  },
+  {
+   "id": "privacy-in:1#neg4",
+   "line": "privacy-in:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.refusedShare": 0.15
    }
   },
   {
@@ -103,7 +112,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.math.oracleMismatches": 1
+    "metrics.math.recountMismatches": 1
    }
   },
   {
@@ -116,12 +125,21 @@
    }
   },
   {
+   "id": "correctness:1#neg3",
+   "line": "correctness:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.missingDayGaps": 3
+   }
+  },
+  {
    "id": "correctness:1#missing",
    "line": "correctness:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.math.oracleMismatches"
+    "metrics.math.recountMismatches"
    ]
   },
   {
@@ -139,6 +157,24 @@
    "areas": [],
    "set": {
     "metrics.math.immatureCounted": 40
+   }
+  },
+  {
+   "id": "correctness:2#neg2",
+   "line": "correctness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.matureD7Cohorts": 0
+   }
+  },
+  {
+   "id": "correctness:2#neg3",
+   "line": "correctness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.leftCensoredCohorts": 1
    }
   },
   {
@@ -175,6 +211,15 @@
    "set": {
     "metrics.conf.rates": 2,
     "metrics.conf.ratesWithInterval": 2
+   }
+  },
+  {
+   "id": "confidence:1#neg3",
+   "line": "confidence:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.conf.maxPooledWilsonWidth": 0.25
    }
   },
   {
@@ -380,6 +425,46 @@
    "line": "privacy-in:1"
   },
   {
+   "id": "privacy#neg-refusedPersonal",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.refusedPersonalOrRawId": -1
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#neg-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.refusedShare": -0.05
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#gt1-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.refusedShare": 1.2
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#neg-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": -0.01
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#gt1-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": 1.2
+   },
+   "line": "privacy-in:1"
+  },
+  {
    "id": "output#neg-ids",
    "expect": "U",
    "set": {
@@ -407,7 +492,31 @@
    "id": "math#neg-mismatches",
    "expect": "U",
    "set": {
-    "metrics.math.oracleMismatches": -1
+    "metrics.math.recountMismatches": -1
+   },
+   "line": "correctness:1"
+  },
+  {
+   "id": "math#neg-missingDayGaps",
+   "expect": "U",
+   "set": {
+    "metrics.math.missingDayGaps": -1
+   },
+   "line": "correctness:1"
+  },
+  {
+   "id": "math#zero-minCohorts",
+   "expect": "U",
+   "set": {
+    "profile.minCohorts": 0
+   },
+   "line": "correctness:1"
+  },
+  {
+   "id": "math#neg-maxMissingDayGaps",
+   "expect": "U",
+   "set": {
+    "profile.maxMissingDayGaps": -1
    },
    "line": "correctness:1"
   },
@@ -416,6 +525,30 @@
    "expect": "U",
    "set": {
     "metrics.math.immatureCounted": -1
+   },
+   "line": "correctness:2"
+  },
+  {
+   "id": "math#neg-matureD7Cohorts",
+   "expect": "U",
+   "set": {
+    "metrics.math.matureD7Cohorts": -1
+   },
+   "line": "correctness:2"
+  },
+  {
+   "id": "math#neg-leftCensoredCohorts",
+   "expect": "U",
+   "set": {
+    "metrics.math.leftCensoredCohorts": -1
+   },
+   "line": "correctness:2"
+  },
+  {
+   "id": "math#zero-minMatureD7Cohorts",
+   "expect": "U",
+   "set": {
+    "profile.minMatureD7Cohorts": 0
    },
    "line": "correctness:2"
   },
@@ -436,6 +569,62 @@
    "line": "confidence:1"
   },
   {
+   "id": "conf#neg-wilsonWidth",
+   "expect": "U",
+   "set": {
+    "metrics.conf.maxPooledWilsonWidth": -0.05
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#gt1-wilsonWidth",
+   "expect": "U",
+   "set": {
+    "metrics.conf.maxPooledWilsonWidth": 1.2
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#zero-minRates",
+   "expect": "U",
+   "set": {
+    "profile.minRates": 0
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#zero-maxWilsonWidth",
+   "expect": "U",
+   "set": {
+    "profile.maxWilsonWidth": 0
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#gt1-maxWilsonWidth",
+   "expect": "U",
+   "set": {
+    "profile.maxWilsonWidth": 1.2
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "data#zero-minPlayers",
+   "expect": "U",
+   "set": {
+    "profile.minPlayers": 0
+   },
+   "line": "confidence:2"
+  },
+  {
+   "id": "data#zero-minDays",
+   "expect": "U",
+   "set": {
+    "profile.minDays": 0
+   },
+   "line": "confidence:2"
+  },
+  {
    "id": "ret#d1-ci-straddles-target",
    "expect": 3,
    "set": {
@@ -448,6 +637,30 @@
    "expect": 3,
    "set": {
     "metrics.ret.d7Low": 0.11
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#refused-share-exceeds-max",
+   "expect": "U",
+   "set": {
+    "metrics.ret.refusedShare": 0.25
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#neg-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.ret.refusedShare": -0.05
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#gt1-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": 1.2
    },
    "line": "retention:1"
   },
@@ -526,6 +739,30 @@
    "line": "retention:2"
   },
   {
+   "id": "ret30#refused-share-exceeds-max",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.refusedShare": 0.25
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#neg-refusedShare",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.refusedShare": -0.05
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#gt1-maxRefusedShare",
+   "expect": "U",
+   "set": {
+    "profile.maxRefusedShare": 1.2
+   },
+   "line": "retention:2"
+  },
+  {
    "id": "ret30#neg-d30",
    "expect": "U",
    "set": {
@@ -581,6 +818,22 @@
     "metrics.authority.writes": -1
    },
    "line": "reporting:1"
+  },
+  {
+   "id": "authority#zero-minProbeAttempts",
+   "expect": "U",
+   "set": {
+    "profile.minProbeAttempts": 0
+   },
+   "line": "reporting:1"
+  },
+  {
+   "id": "segments#zero-minSegments",
+   "expect": "U",
+   "set": {
+    "profile.minSegments": 0
+   },
+   "line": "reporting:2"
   },
   {
    "id": "pii-accepted",
