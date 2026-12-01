@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.3.0",
+  "lensVersion": "1.4.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.3.0",
-    "hash": "sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22",
+    "version": "1.4.0",
+    "hash": "sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -234,7 +234,19 @@ export const LENS = {
           "u"
         ],
         [
+          "config.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "config.blockerFailures",
+          "<=",
+          "config.failures",
+          "u"
+        ],
+        [
+          "config.highFailures",
           "<=",
           "config.failures",
           "u"
@@ -246,37 +258,68 @@ export const LENS = {
           "u"
         ],
         [
+          "config.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "config.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "config.failures",
+          "config.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "config.complete",
-          "true"
+          "config.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.config.highFailures": 1,
           "metrics.config.failures": 1
         },
         {
-          "metrics.config.complete": false
+          "metrics.config.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "config#medium",
+          "expect": 2,
+          "set": {
+            "metrics.config.failures": 1
+          }
+        },
+        {
+          "id": "config#high",
+          "expect": 1,
+          "set": {
+            "metrics.config.highFailures": 1,
+            "metrics.config.failures": 1
+          }
+        },
         {
           "id": "config#blocker",
           "expect": 0,
           "set": {
             "metrics.config.blockerFailures": 1,
             "metrics.config.failures": 1
+          }
+        },
+        {
+          "id": "config#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.config.complete": false
           }
         },
         {
@@ -287,10 +330,25 @@ export const LENS = {
           }
         },
         {
+          "id": "config#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.config.highFailures": -1
+          }
+        },
+        {
           "id": "config#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.config.blockerFailures": 1,
+            "metrics.config.failures": 0
+          }
+        },
+        {
+          "id": "config#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.config.highFailures": 1,
             "metrics.config.failures": 0
           }
         },
@@ -315,7 +373,19 @@ export const LENS = {
           "u"
         ],
         [
+          "hard.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "hard.blockerFailures",
+          "<=",
+          "hard.failures",
+          "u"
+        ],
+        [
+          "hard.highFailures",
           "<=",
           "hard.failures",
           "u"
@@ -327,15 +397,21 @@ export const LENS = {
           "u"
         ],
         [
+          "hard.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "hard.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "hard.complete",
-          "true",
-          null,
+          "hard.highFailures",
+          "==",
+          0,
           "h"
         ],
         [
@@ -347,7 +423,8 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.hard.complete": false
+          "metrics.hard.highFailures": 1,
+          "metrics.hard.failures": 1
         },
         {
           "metrics.hard.failures": 1
@@ -355,11 +432,33 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "hard#medium",
+          "expect": 2,
+          "set": {
+            "metrics.hard.failures": 1
+          }
+        },
+        {
+          "id": "hard#high",
+          "expect": 1,
+          "set": {
+            "metrics.hard.highFailures": 1,
+            "metrics.hard.failures": 1
+          }
+        },
+        {
           "id": "hard#blocker",
           "expect": 0,
           "set": {
             "metrics.hard.blockerFailures": 1,
             "metrics.hard.failures": 1
+          }
+        },
+        {
+          "id": "hard#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.hard.complete": false
           }
         },
         {
@@ -370,10 +469,25 @@ export const LENS = {
           }
         },
         {
+          "id": "hard#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.hard.highFailures": -1
+          }
+        },
+        {
           "id": "hard#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.hard.blockerFailures": 1,
+            "metrics.hard.failures": 0
+          }
+        },
+        {
+          "id": "hard#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.hard.highFailures": 1,
             "metrics.hard.failures": 0
           }
         },
@@ -398,7 +512,19 @@ export const LENS = {
           "u"
         ],
         [
+          "perm.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "perm.blockerFailures",
+          "<=",
+          "perm.failures",
+          "u"
+        ],
+        [
+          "perm.highFailures",
           "<=",
           "perm.failures",
           "u"
@@ -410,37 +536,68 @@ export const LENS = {
           "u"
         ],
         [
+          "perm.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "perm.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "perm.failures",
+          "perm.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "perm.complete",
-          "true"
+          "perm.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.perm.highFailures": 1,
           "metrics.perm.failures": 1
         },
         {
-          "metrics.perm.complete": false
+          "metrics.perm.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "perm#medium",
+          "expect": 2,
+          "set": {
+            "metrics.perm.failures": 1
+          }
+        },
+        {
+          "id": "perm#high",
+          "expect": 1,
+          "set": {
+            "metrics.perm.highFailures": 1,
+            "metrics.perm.failures": 1
+          }
+        },
         {
           "id": "perm#blocker",
           "expect": 0,
           "set": {
             "metrics.perm.blockerFailures": 1,
             "metrics.perm.failures": 1
+          }
+        },
+        {
+          "id": "perm#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.perm.complete": false
           }
         },
         {
@@ -451,10 +608,25 @@ export const LENS = {
           }
         },
         {
+          "id": "perm#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.perm.highFailures": -1
+          }
+        },
+        {
           "id": "perm#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.perm.blockerFailures": 1,
+            "metrics.perm.failures": 0
+          }
+        },
+        {
+          "id": "perm#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.perm.highFailures": 1,
             "metrics.perm.failures": 0
           }
         },
@@ -479,7 +651,19 @@ export const LENS = {
           "u"
         ],
         [
+          "privacy.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "privacy.blockerFailures",
+          "<=",
+          "privacy.failures",
+          "u"
+        ],
+        [
+          "privacy.highFailures",
           "<=",
           "privacy.failures",
           "u"
@@ -491,37 +675,68 @@ export const LENS = {
           "u"
         ],
         [
+          "privacy.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "privacy.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "privacy.failures",
+          "privacy.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "privacy.complete",
-          "true"
+          "privacy.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.privacy.highFailures": 1,
           "metrics.privacy.failures": 1
         },
         {
-          "metrics.privacy.complete": false
+          "metrics.privacy.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "privacy#medium",
+          "expect": 2,
+          "set": {
+            "metrics.privacy.failures": 1
+          }
+        },
+        {
+          "id": "privacy#high",
+          "expect": 1,
+          "set": {
+            "metrics.privacy.highFailures": 1,
+            "metrics.privacy.failures": 1
+          }
+        },
         {
           "id": "privacy#blocker",
           "expect": 0,
           "set": {
             "metrics.privacy.blockerFailures": 1,
             "metrics.privacy.failures": 1
+          }
+        },
+        {
+          "id": "privacy#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.complete": false
           }
         },
         {
@@ -532,10 +747,25 @@ export const LENS = {
           }
         },
         {
+          "id": "privacy#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.highFailures": -1
+          }
+        },
+        {
           "id": "privacy#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.privacy.blockerFailures": 1,
+            "metrics.privacy.failures": 0
+          }
+        },
+        {
+          "id": "privacy#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.highFailures": 1,
             "metrics.privacy.failures": 0
           }
         },
@@ -560,7 +790,19 @@ export const LENS = {
           "u"
         ],
         [
+          "billing.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "billing.blockerFailures",
+          "<=",
+          "billing.failures",
+          "u"
+        ],
+        [
+          "billing.highFailures",
           "<=",
           "billing.failures",
           "u"
@@ -572,37 +814,68 @@ export const LENS = {
           "u"
         ],
         [
+          "billing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "billing.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "billing.failures",
+          "billing.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "billing.complete",
-          "true"
+          "billing.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.billing.highFailures": 1,
           "metrics.billing.failures": 1
         },
         {
-          "metrics.billing.complete": false
+          "metrics.billing.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "billing#medium",
+          "expect": 2,
+          "set": {
+            "metrics.billing.failures": 1
+          }
+        },
+        {
+          "id": "billing#high",
+          "expect": 1,
+          "set": {
+            "metrics.billing.highFailures": 1,
+            "metrics.billing.failures": 1
+          }
+        },
         {
           "id": "billing#blocker",
           "expect": 0,
           "set": {
             "metrics.billing.blockerFailures": 1,
             "metrics.billing.failures": 1
+          }
+        },
+        {
+          "id": "billing#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.billing.complete": false
           }
         },
         {
@@ -613,10 +886,25 @@ export const LENS = {
           }
         },
         {
+          "id": "billing#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.billing.highFailures": -1
+          }
+        },
+        {
           "id": "billing#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.billing.blockerFailures": 1,
+            "metrics.billing.failures": 0
+          }
+        },
+        {
+          "id": "billing#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.billing.highFailures": 1,
             "metrics.billing.failures": 0
           }
         },
@@ -641,7 +929,19 @@ export const LENS = {
           "u"
         ],
         [
+          "accounts.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "accounts.blockerFailures",
+          "<=",
+          "accounts.failures",
+          "u"
+        ],
+        [
+          "accounts.highFailures",
           "<=",
           "accounts.failures",
           "u"
@@ -653,37 +953,68 @@ export const LENS = {
           "u"
         ],
         [
+          "accounts.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "accounts.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "accounts.failures",
+          "accounts.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "accounts.complete",
-          "true"
+          "accounts.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.accounts.highFailures": 1,
           "metrics.accounts.failures": 1
         },
         {
-          "metrics.accounts.complete": false
+          "metrics.accounts.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "accounts#medium",
+          "expect": 2,
+          "set": {
+            "metrics.accounts.failures": 1
+          }
+        },
+        {
+          "id": "accounts#high",
+          "expect": 1,
+          "set": {
+            "metrics.accounts.highFailures": 1,
+            "metrics.accounts.failures": 1
+          }
+        },
         {
           "id": "accounts#blocker",
           "expect": 0,
           "set": {
             "metrics.accounts.blockerFailures": 1,
             "metrics.accounts.failures": 1
+          }
+        },
+        {
+          "id": "accounts#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.complete": false
           }
         },
         {
@@ -694,10 +1025,25 @@ export const LENS = {
           }
         },
         {
+          "id": "accounts#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.highFailures": -1
+          }
+        },
+        {
           "id": "accounts#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.accounts.blockerFailures": 1,
+            "metrics.accounts.failures": 0
+          }
+        },
+        {
+          "id": "accounts#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.highFailures": 1,
             "metrics.accounts.failures": 0
           }
         },
@@ -728,27 +1074,31 @@ export const LENS = {
           "u"
         ],
         [
+          "secrets.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "secrets.failures",
           "==",
           0,
           "zero"
-        ],
-        [
-          "secrets.complete",
-          "true",
-          null,
-          "h"
         ]
       ],
       "neg": [
         {
           "metrics.secrets.failures": 1
-        },
-        {
-          "metrics.secrets.complete": false
         }
       ],
       "cases": [
+        {
+          "id": "secrets#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.secrets.complete": false
+          }
+        },
         {
           "id": "secrets#neg-failures",
           "expect": "U",
@@ -777,7 +1127,19 @@ export const LENS = {
           "u"
         ],
         [
+          "signing.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "signing.blockerFailures",
+          "<=",
+          "signing.failures",
+          "u"
+        ],
+        [
+          "signing.highFailures",
           "<=",
           "signing.failures",
           "u"
@@ -789,37 +1151,68 @@ export const LENS = {
           "u"
         ],
         [
+          "signing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "signing.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "signing.failures",
+          "signing.highFailures",
           "==",
           0,
           "h"
         ],
         [
-          "signing.complete",
-          "true"
+          "signing.failures",
+          "==",
+          0,
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.signing.highFailures": 1,
           "metrics.signing.failures": 1
         },
         {
-          "metrics.signing.complete": false
+          "metrics.signing.failures": 1
         }
       ],
       "cases": [
+        {
+          "id": "signing#medium",
+          "expect": 2,
+          "set": {
+            "metrics.signing.failures": 1
+          }
+        },
+        {
+          "id": "signing#high",
+          "expect": 1,
+          "set": {
+            "metrics.signing.highFailures": 1,
+            "metrics.signing.failures": 1
+          }
+        },
         {
           "id": "signing#blocker",
           "expect": 0,
           "set": {
             "metrics.signing.blockerFailures": 1,
             "metrics.signing.failures": 1
+          }
+        },
+        {
+          "id": "signing#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.signing.complete": false
           }
         },
         {
@@ -830,10 +1223,25 @@ export const LENS = {
           }
         },
         {
+          "id": "signing#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.signing.highFailures": -1
+          }
+        },
+        {
           "id": "signing#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.signing.blockerFailures": 1,
+            "metrics.signing.failures": 0
+          }
+        },
+        {
+          "id": "signing#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.signing.highFailures": 1,
             "metrics.signing.failures": 0
           }
         },
@@ -934,7 +1342,19 @@ export const LENS = {
           "u"
         ],
         [
+          "listing.highFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "listing.blockerFailures",
+          "<=",
+          "listing.failures",
+          "u"
+        ],
+        [
+          "listing.highFailures",
           "<=",
           "listing.failures",
           "u"
@@ -946,15 +1366,21 @@ export const LENS = {
           "u"
         ],
         [
+          "listing.complete",
+          "==",
+          true,
+          "u"
+        ],
+        [
           "listing.blockerFailures",
           "==",
           0,
           "zero"
         ],
         [
-          "listing.complete",
-          "true",
-          null,
+          "listing.highFailures",
+          "==",
+          0,
           "h"
         ],
         [
@@ -966,7 +1392,8 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.listing.complete": false
+          "metrics.listing.highFailures": 1,
+          "metrics.listing.failures": 1
         },
         {
           "metrics.listing.failures": 1
@@ -974,11 +1401,33 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "listing#medium",
+          "expect": 2,
+          "set": {
+            "metrics.listing.failures": 1
+          }
+        },
+        {
+          "id": "listing#high",
+          "expect": 1,
+          "set": {
+            "metrics.listing.highFailures": 1,
+            "metrics.listing.failures": 1
+          }
+        },
+        {
           "id": "listing#blocker",
           "expect": 0,
           "set": {
             "metrics.listing.blockerFailures": 1,
             "metrics.listing.failures": 1
+          }
+        },
+        {
+          "id": "listing#incomplete",
+          "expect": "U",
+          "set": {
+            "metrics.listing.complete": false
           }
         },
         {
@@ -989,10 +1438,25 @@ export const LENS = {
           }
         },
         {
+          "id": "listing#neg-high",
+          "expect": "U",
+          "set": {
+            "metrics.listing.highFailures": -1
+          }
+        },
+        {
           "id": "listing#blockers-over-failures",
           "expect": "U",
           "set": {
             "metrics.listing.blockerFailures": 1,
+            "metrics.listing.failures": 0
+          }
+        },
+        {
+          "id": "listing#high-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.listing.highFailures": 1,
             "metrics.listing.failures": 0
           }
         },

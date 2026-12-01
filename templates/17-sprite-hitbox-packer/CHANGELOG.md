@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-17-sprite-hitbox-packer` 1.6.0: added automated colour-vision safety check `cvdMinDeltaE(tierPalette.references) >= profile.minTierCvdDeltaE` on `reward-art:2`, plus level-2 intermediate bands on `install-icons:2` (partial icon set vs none present) and `texture-weight:1` (between `maxTextureBytesPerScene` and `hardMaxTextureBytesPerScene`, with a tier-u range guard on non-positive bytes).
+- Shipped `fixtures/example-intake/` (synthetic `profile.json`, group files, `case-receipts.json`, `judgements.json`, and labelled synthetic evidence files) so newcomers can run `engine/build-pack.mjs` end to end before gathering their own build evidence.
+
+### Changed
+
+- Added `"Use when ..."` trigger phrasing to `sprite-atlas-packer`, `sprite-hit-shape-checker` and `sprite-palette-and-readability-checker`, and reworded `sprite-atlas-packer` step 2 to read occupancy from the owner's packing tool export rather than telling the agent to pack.
+- Split the stacked item-art and colour-tier question in `sprite-hitbox-packer-getting-started` into two single-question turns, and aligned `packing` and `atlasDims` artifact kinds (`static`) with `engine/build-pack.mjs`.
+- Replaced `"your-game-profile@1.0.0"` in `RUBRIC.json` and `RUBRIC.md` with `"owner-configured (pack.profile)"`.
+
+### Fixed
+
+- Capitalized `. A pack needs status VALID` in `MEMORY.md` and `recipe.json`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

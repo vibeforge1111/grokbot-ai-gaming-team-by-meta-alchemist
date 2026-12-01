@@ -28,7 +28,7 @@ Template folder: [templates/19-presskit-director](../../templates/19-presskit-di
 2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 3. **store-copy-and-metadata-checker:** put the hook on the first screen, back every advertised feature with the build, and check page metadata and share previews on pages you control.
 4. **store-art-format-auditor:** check every required image for each destination against its current spec: a Steam capsule set, an itch.io cover, console key art and tiles, mobile app icons and screenshots, or a website hero image.
-5. **presskit-zip-zero-leak-compiler:** assemble the press page, factsheet, logo pack and current-build media, then scan the final archive for anything private.
+5. **presskit-zip-zero-leak-compiler:** assemble the press page, factsheet, logo pack and current-build media, then scan the final folder or `.zip` archive with `node presskit/scan.mjs <folder-or-zip>` for anything private.
 6. **Grade:** build your real pack with `node engine/build-pack.mjs <intake-folder> --out pack-dir`, then grade `node engine/lens.mjs pack-dir/pack.json`. Lead with verdict, grade and coverage, and name the rubric profile if one was used.
 7. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, and keep passing lines at level 3 or above.
 

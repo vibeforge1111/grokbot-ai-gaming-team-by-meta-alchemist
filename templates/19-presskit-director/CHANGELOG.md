@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-19-store-presskit-director` 1.6.0: aligned `hookPreviews` `visible` cap with `firstScreen.hookVisibleByViewport` at level 2 (removing the anchor overlap between levels 1 and 2); added level-2 intermediate bands on `share-metadata:1`, `icons-and-install:1`, `icons-and-install:2`, `media:1` and `media:2` so partial misses score level 2 instead of level 0.
+- Shipped read-only `presskit/scan.mjs` (zero dependencies) and `tests/test-scan.mjs` to list folder or `.zip` archive members, inspect PNG/JPEG/PDF/markup metadata and flag private paths, hostnames, keys and tokens, outputting JSON ready for `archiveReview`.
+- Shipped `fixtures/example-intake/` (synthetic `profile.json`, group files, `case-receipts.json` and labelled synthetic evidence files) so newcomers can run `engine/build-pack.mjs` end to end.
+
+### Changed
+
+- Split stacked obligation-links and contrast questions in `store-presskit-getting-started` into single-question turns.
+- Updated `README.md`, `PROMPTS.md` and `MEMORY.md` to state plainly that every line in this rubric is computed (removing leftover judged-line boilerplate).
+- Replaced `"your-game-profile@1.0.0"` in `RUBRIC.json` and `RUBRIC.md` with `"owner-configured (pack.profile)"`.
+
+### Fixed
+
+- Capitalized `. A pack needs status VALID` in `MEMORY.md` and `recipe.json`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

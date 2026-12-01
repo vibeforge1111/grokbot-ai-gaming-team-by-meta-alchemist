@@ -1,0 +1,9 @@
+{
+  "artifact": "art-icons",
+  "devices": [
+    "desktop",
+    "phone"
+  ],
+  "minDisplayedPx": 20,
+  "bleedPixels": 0
+}

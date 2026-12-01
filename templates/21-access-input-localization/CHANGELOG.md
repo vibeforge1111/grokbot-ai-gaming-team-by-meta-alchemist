@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.5.0: added `menuChecks` (menu x device `reachable` receipt) and `errorChecks` (`saysWhat` and `saysNext` receipt) to `captions-and-assistive-info:2`, and upgraded `motion-and-flash-comfort:2` with WCAG luminance series evaluation (`flashesPerSecondMax(flash.luminanceSeries, flash.fps)` + `luminance-flash-safety` release blocker), saturated-red flash rate (`flash.redFlashesPerSecond <= P.maxRedFlashesPerSecond` + `red-flash-safety` release blocker), and `flash.flashAreaShare` range guards (`0..1`).
+- Runnable synthetic intake folder `fixtures/example-intake/` covering all 10 metric groups, `profile.json`, `case-receipts.json` and labelled placeholder evidence files so owners can test `engine/build-pack.mjs` end to end before building their own pack.
+- Negative fixture cases for `menuChecks` (unreachable menu, mismatched device), `errorChecks` (missing what/next guidance), `luminanceSeries`, `redFlashesPerSecond`, non-positive `fps`, and out-of-range `flashAreaShare`.
+
+### Changed
+
+- Updated `RUBRIC.json` `gameProfile` from placeholder `"your-game-profile@1.0.0"` to `"owner-configured (pack.profile)"` and removed unused `pseudoExpansion` from `fixtures/good-pack.json` (pseudo-locale expansion is configured per case via `case.minExpansion` in `profile.cases.localeCaptures`).
+- Split stacked locale-viewport and pseudo-locale expansion onboarding question in `access-input-localization-getting-started/SKILL.md` into two separate questions and added `maxRedFlashesPerSecond` and `menus`/`errorChecks` prompts.
+
+### Fixed
+
+- Corrected `README.md`, `motion-flash-comfort-check/SKILL.md` and `access-input-localization-getting-started/SKILL.md` to state accurately that `promisedReductions: 0` without `motionPairs` receipts leaves `motion-and-flash-comfort:1` at `U` with a measured level-2 finding and candidate ticket (and fails at level 2 directly when `motionPairs` receipts exist).
+- Aligned `access-report` `area` guidance in `access-input-localization-getting-started/SKILL.md` and `file-to-shared-ledger/SKILL.md` to the five `spec/artifacts/access-report.schema.json` enum values (`input`, `readability`, `motion`, `captions`, `locale`).
+- Replaced judged-lines boilerplate in `README.md`, `PROMPTS.md` and `MEMORY.md` with plain statements that every line in this rubric is computed, and capitalized `. A pack needs` in `MEMORY.md`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

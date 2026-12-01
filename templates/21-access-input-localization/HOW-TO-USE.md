@@ -40,11 +40,12 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/21-access-input-localization
-node engine/lens.mjs fixtures/good-pack.json               # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs                      # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                          # rubric, recipe embed and text checks
-node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
-node engine/lens.mjs pack-dir/pack.json                    # grade your build
+node engine/lens.mjs fixtures/good-pack.json                     # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                            # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                # rubric, recipe embed and text checks
+node engine/build-pack.mjs fixtures/example-intake --out pack-example && node engine/lens.mjs pack-example/pack.json  # synthetic intake walkthrough
+node engine/build-pack.mjs <intake-folder> --out pack-dir        # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                          # grade your build
 ```
 
 ## Skills
@@ -61,7 +62,7 @@ node engine/lens.mjs pack-dir/pack.json                    # grade your build
 
 ## Rubric
 
-`gbf-21-access-input-localization` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-21-access-input-localization` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | In plain words |
 |---|---|---|---|---|
@@ -70,16 +71,16 @@ node engine/lens.mjs pack-dir/pack.json                    # grade your build
 | `readability:1` | Text size and contrast over real scenes | 10 | capture | The smallest text and the weakest contrast, measured over real game scenes, meet your profile. |
 | `readability:2` | Meaning without colour | 10 | capture | Anything shown by colour is also shown by shape, label, pattern or sound. |
 | `captions-and-assistive-info:1` | Caption event log | 10 | trace | Every sound the player needs has the right caption, on time, checked event by event. N/A under `no-information-sound`. |
-| `captions-and-assistive-info:2` | Menus and error messages | 10 | capture | Menus work with every supported input (touch on a touch-only game), and error messages say what to do. Worth 20 points under `no-information-sound`. |
+| `captions-and-assistive-info:2` | Menus and error messages | 10 | capture | Every menu in `profile.menus` works with every supported input (`menuChecks` receipts), and every approved error message says what went wrong and what to do next (`errorChecks` receipts). Worth 20 points under `no-information-sound`. |
 | `motion-and-flash-comfort:1` | Reduced motion respected everywhere | 10 | capture | Every declared motion scenario has a reduction option that visibly applies in paired captures with the setting off and on. N/A under `no-motion-effects`. |
-| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | 10 | capture | No flashing above your safety limit (a release blocker under every profile), and every hold action has a toggle or alternative. Worth 20 points under `no-motion-effects`. |
+| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | 10 | capture | General luminance flashes (rate and luminance series at `fps`) and saturated-red flashes stay within your safety limits (release blockers under every profile), flash area share is recorded, and every hold action has a toggle or alternative. Worth 20 points under `no-motion-effects`. |
 | `localization-readiness:1` | String inventory | 10 | static | Every player-facing string is listed, and a build guard rejects new hard-coded text. Worth 20 points under the single-language profile. |
 | `localization-readiness:2` | Locale tests (N/A under the single-language profile) | 10 | capture | Pseudo-locale and supported-locale captures show no cut-off text or missing glyphs. N/A under the single-language profile. |
 
 ## Decisions only you make
 
 - Does this release ship in one language (`single-language`), one input method (`single-input`), no information-carrying sound (`no-information-sound`) or no motion effects (`no-motion-effects`)? Approve matching profiles in `profile.rubricProfile` before scoring and record who approved them, for which build and why. Any combination can be used; switch back when scope changes.
-- Which flash safety limit to follow (`maxFlashesPerSecond`). Flashing above it blocks release under every profile.
+- Which flash safety limits to follow (`maxFlashesPerSecond` and `maxRedFlashesPerSecond`). Flashing above either limit blocks release under every profile.
 - Which input devices and journey tasks count as supported. A feature your game does not have and no profile covers stays U (unmeasured), never a pass.
 
 ## Known limits
@@ -117,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

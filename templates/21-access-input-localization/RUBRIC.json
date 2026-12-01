@@ -1,11 +1,11 @@
 {
   "id": "gbf-21-access-input-localization",
-  "version": "1.4.0",
-  "migration": "1.4.0: made navigationRecovery remap/disconnect expectations per-case (expectRemapped/expectRecovered, allowing na for touch); checked motionPairs reducedAmplitude < row.normalAmplitude; split readability:1 contrast into normal (text.pairs/minContrast) and large (text.largePairs/minContrastLarge); added caption legibility (textPx/minCaptionPx, backgroundPlate, speakerLabelled) to cueMatches and expansionRatio/rtlLayoutOk to localeCaptures; added tier-u range guards. Recapture evidence packs from 1.3.0.",
+  "version": "1.5.0",
+  "migration": "1.5.0: added menuChecks (menu x device) and errorChecks receipts to captions-and-assistive-info:2; added luminanceSeries/fps, redFlashesPerSecond/maxRedFlashesPerSecond release blockers and flashAreaShare range guard to motion-and-flash-comfort:2. Recapture evidence packs from 1.4.0.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "gameProfile": "your-game-profile@1.0.0",
+  "gameProfile": "owner-configured (pack.profile)",
   "contribution": "weight * level / 4",
   "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
   "pillars": [
@@ -264,11 +264,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "A menu cannot be operated with one of the supported input devices.",
-        "1": "Not awarded separately: unreachable menus give level 0 and unclear error messages give level 2.",
-        "2": "Menus work with supported inputs, but error messages do not clearly explain what happened or what to do next.",
-        "3": "Not awarded separately: fully navigable menus and understandable errors earn level 4.",
-        "4": "Every menu is navigable with every supported input device and error messages clearly explain what to do.",
+        "0": "A menu cannot be operated with one of the supported input devices, or an approved menuChecks receipt records reachable false.",
+        "1": "An approved menuChecks or errorChecks receipt mismatches its declared menu, device or error id.",
+        "2": "Menus work with supported inputs, but error messages do not clearly explain what happened or what to do next (or an errorChecks receipt fails saysWhat or saysNext).",
+        "3": "Not awarded separately: navigable menus across all supported devices and clear error messages with all menuChecks and errorChecks receipts passing earn level 4.",
+        "4": "Every menu is navigable with every supported input device, error messages clearly explain what happened and what to do next, and all approved menuChecks and errorChecks cases pass.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -276,7 +276,71 @@
         "cmd": "node tests/lens-negative-fixtures.mjs --line captions-and-assistive-info:2",
         "cwd": "templates/21-access-input-localization",
         "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
-      }
+      },
+      "receipts": [
+        {
+          "name": "menuChecks",
+          "description": "Operate each approved menu with every supported input device in profile.devices and confirm every control is reachable.",
+          "fields": {
+            "menu": "text",
+            "device": "text",
+            "reachable": "bool"
+          },
+          "tests": [
+            [
+              "menu",
+              "==",
+              "case.menu",
+              1
+            ],
+            [
+              "device",
+              "==",
+              "case.device",
+              1
+            ],
+            [
+              "reachable",
+              "==",
+              true,
+              0
+            ]
+          ],
+          "axes": {
+            "menu": "profile.menus",
+            "device": "profile.devices"
+          }
+        },
+        {
+          "name": "errorChecks",
+          "description": "Review each approved error state and confirm the message states both what went wrong and what to do next.",
+          "fields": {
+            "errorId": "text",
+            "saysWhat": "bool",
+            "saysNext": "bool"
+          },
+          "tests": [
+            [
+              "errorId",
+              "==",
+              "case.errorId",
+              1
+            ],
+            [
+              "saysWhat",
+              "==",
+              true,
+              2
+            ],
+            [
+              "saysNext",
+              "==",
+              true,
+              2
+            ]
+          ]
+        }
+      ]
     },
     {
       "id": "motion-and-flash-comfort:1",
@@ -365,11 +429,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Flashing exceeds profile.maxFlashesPerSecond; blocks release under every profile.",
-        "1": "Not awarded separately: unsafe flashing gives level 0 (BLOCKED) and missing hold/toggle alternatives give level 2.",
-        "2": "Flashing is within the safety limit, but hold actions lack toggle or alternative controls.",
-        "3": "Not awarded separately: safe flash rate plus hold/toggle alternatives earn level 4.",
-        "4": "Peak flash rate stays within profile.maxFlashesPerSecond and hold/toggle alternatives exist.",
+        "0": "General luminance flashing (maxFlashesPerSecond or luminanceSeries at fps) exceeds profile.maxFlashesPerSecond, or saturated-red flashing (redFlashesPerSecond) exceeds profile.maxRedFlashesPerSecond; blocks release under every profile.",
+        "1": "Not awarded separately: unsafe general or saturated-red flashing gives level 0 (BLOCKED) and missing hold/toggle alternatives give level 2.",
+        "2": "Flashing is within both general and saturated-red safety limits, but hold actions lack toggle or alternative controls.",
+        "3": "Not awarded separately: safe general and saturated-red flash rates plus hold/toggle alternatives earn level 4.",
+        "4": "Peak general flash rate and captured luminance series stay within profile.maxFlashesPerSecond, saturated-red flashing stays within profile.maxRedFlashesPerSecond, flashAreaShare is recorded in 0..1, and hold/toggle alternatives exist.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -532,7 +596,7 @@
   },
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Input traces, accessibility settings, string inventories and captures from the supported locales.",
-  "hash": "sha256:3e1490234fa787729ca1892b9a18e75bd70259909a4b7fef454cea419ab94884",
+  "hash": "sha256:6aa434c27e922d54e009d1ee814d982e190c9cd5e0fa2b84cfce4bc1f481aae7",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "journey": [
@@ -564,6 +628,45 @@
       "reason": "Flashing above the approved safety limit blocks release.",
       "fixture": {
         "metrics.flash.maxFlashesPerSecond": 5
+      },
+      "evidence": "capture"
+    },
+    {
+      "id": "luminance-flash-safety",
+      "line": "motion-and-flash-comfort:2",
+      "condition": [
+        "flashesPerSecondMax(flash.luminanceSeries,flash.fps)",
+        "<=",
+        "P.maxFlashesPerSecond"
+      ],
+      "reason": "Captured luminance transitions above the approved safety limit block release.",
+      "fixture": {
+        "metrics.flash.luminanceSeries": [
+          0.1,
+          0.6,
+          0.1,
+          0.6,
+          0.1,
+          0.6,
+          0.1,
+          0.6,
+          0.1,
+          0.6
+        ]
+      },
+      "evidence": "capture"
+    },
+    {
+      "id": "red-flash-safety",
+      "line": "motion-and-flash-comfort:2",
+      "condition": [
+        "flash.redFlashesPerSecond",
+        "<=",
+        "P.maxRedFlashesPerSecond"
+      ],
+      "reason": "Saturated-red flashing above the approved safety limit blocks release.",
+      "fixture": {
+        "metrics.flash.redFlashesPerSecond": 4
       },
       "evidence": "capture"
     }

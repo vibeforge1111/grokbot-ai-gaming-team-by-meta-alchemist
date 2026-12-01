@@ -1,10 +1,10 @@
 ---
 name: sprite-atlas-packer
-description: "Pack sprites, icons or interface art into atlases with padding and extruded edges so filtering never bleeds, for pixel art or smooth art, and prove they render clean on every device."
+description: "Use when sprites, icons, interface art or animations change and you need to verify atlas packing, padding, bleed, texture weight or install icons across target devices."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -25,7 +25,7 @@ Ask which art style and which packing tool the project uses, then follow only th
 ## Method
 
 1. Trim transparent borders from each frame, then hash the trimmed pixels; identical pixels can share one slot. Keep one manifest record per source frame with its frame ID, source size, trim offset, pivot, packed rectangle and rotation. Frames with identical pixels but different pivots must keep their own pivots.
-2. Pack with a rectangle packer. MaxRects (a common algorithm that places each frame in the free rectangle it fits best; "best short side fit" is a good default) works well. Record occupancy as used area divided by atlas area (`packing.occupancy`).
+2. Read occupancy from your engine or packing tool's export (used area divided by atlas area, recorded as `packing.occupancy`); if you write your own packer, MaxRects (a common algorithm that places each frame in the free rectangle it fits best; "best short side fit" is a good default) works well.
 3. Pad every frame and extrude its edge pixels into the padding (repeat the outermost row and column outward). Record `packing.paddingPx`.
 4. Check every combination you ship: each device, display size, filter and mip level from the profile. Store one row per approved combination in `receipts.atlasMatrix` with its bleed pixel count from a capture zoomed to pixel level, and record `atlas.combosRequired`, `atlas.combosChecked` and `atlas.bleedFailures`.
 5. Icons: capture each icon on its supported devices at its smallest displayed size (`icons.minDisplayedPx`) and count bleed pixels (`icons.bleedPixels`).

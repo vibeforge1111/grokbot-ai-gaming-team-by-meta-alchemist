@@ -262,19 +262,23 @@
       "samples": [
         {
           "caseId": "capture",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         },
         {
           "caseId": "model",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         },
         {
           "caseId": "cue",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         },
         {
           "caseId": "decision",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         }
       ]
     },

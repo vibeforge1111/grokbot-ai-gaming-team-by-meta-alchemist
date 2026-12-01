@@ -1,0 +1,11 @@
+{
+  "artifact": "art-meta",
+  "present": [
+    "title",
+    "description",
+    "og:title",
+    "og:image",
+    "twitter:card",
+    "og:url"
+  ]
+}

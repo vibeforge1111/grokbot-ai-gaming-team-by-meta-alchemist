@@ -1,13 +1,13 @@
-# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.3.0
+# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0: switched submission:1 sample population from authority.forbiddenAttempted to authority.recordedRuns (with profile.minRecordedRuns) so a clean pipeline with zero forbidden attempts grades cleanly; added tier-u range guards on failure and pipeline counts; added no-runtime-permissions and no-listing-review profiles. Recapture pipeline records from 1.2.0 to include recordedRuns.
+1.4.0: made incomplete check groups (complete == false) read U via a tier-u range guard instead of filing missing rows as defects; unified severity tiers across the eight standard check groups (level 0 blocker failure, level 1 high or unlabelled failure via highFailures, level 2 medium or minor failure, level 4 all required checks pass). Re-run mobile/run.mjs on older packs to include highFailures.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22`.
+- Game profile: owner-configured. Hash: `sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker sets the grade to 0 and verdict to BLOCKED.
 
@@ -58,74 +58,74 @@ Each scored group requires a positive sample count (measuredCases, or recordedRu
 ### build-config:1 Target build settings
 
 - **0**: A blocker-severity target build setting check fails.
-- **1**: A required target build setting fails (for example app id mismatch, target SDK below floor, missing version, or remote server.url).
-- **2**: The target build settings group is marked incomplete on the reviewed build.
+- **1**: A high-severity (or unlabelled) target build setting check fails (for example app id mismatch, target SDK below floor, missing version, or remote server.url).
+- **2**: A medium or minor target build setting check fails (for example missing export compliance key).
 - **3**: Not awarded separately: all required target build checks must pass for level 4.
 - **4**: Each required target build settings check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### build-config:2 Release hardening
 
 - **0**: A blocker-severity release hardening check fails (for example a debuggable release build); blocks release.
-- **1**: The release hardening group is marked incomplete on the reviewed build.
-- **2**: One or more non-blocker hardening checks fail (for example cleartext traffic, minify off, or device backup enabled).
+- **1**: A high-severity (or unlabelled) release hardening check fails (for example cleartext traffic enabled).
+- **2**: A medium or minor release hardening check fails (for example minify off, or device backup enabled without dataExtractionRules).
 - **3**: Not awarded separately: all required release hardening checks must pass for level 4.
 - **4**: Each required release hardening check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### privacy:1 Permissions and explanations
 
 - **0**: A blocker-severity permission check fails (for example an empty iOS usage description).
-- **1**: A required permission check fails (for example an unjustified Android permission).
-- **2**: The permissions group is marked incomplete on the reviewed build.
+- **1**: A high-severity (or unlabelled) permission check fails (for example an unjustified Android permission).
+- **2**: A medium or minor permission check fails on the reviewed build.
 - **3**: Not awarded separately: all required permission checks must pass for level 4.
 - **4**: Each required permissions and explanations check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### privacy:2 Privacy declarations
 
 - **0**: A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest).
-- **1**: A required privacy declaration fails (for example undeclared account data collection or missing privacy policy URL).
-- **2**: The privacy declarations group is marked incomplete on the reviewed build.
+- **1**: A high-severity (or unlabelled) privacy declaration fails (for example undeclared account data collection or missing privacy policy URL).
+- **2**: A medium or minor privacy declaration check fails on the reviewed build.
 - **3**: Not awarded separately: all required privacy declaration checks must pass for level 4.
 - **4**: Each required privacy declarations check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### store-policy:1 Billing review
 
 - **0**: A blocker-severity billing policy check fails (for example paid digital items outside store billing policy).
-- **1**: A required billing review check fails on the reviewed build.
-- **2**: The billing review group is marked incomplete on the reviewed build.
+- **1**: A high-severity (or unlabelled) billing review check fails on the reviewed build.
+- **2**: A medium or minor billing review check fails on the reviewed build.
 - **3**: Not awarded separately: all required billing review checks must pass for level 4.
 - **4**: Each required billing review check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### store-policy:2 Account lifecycle
 
 - **0**: A blocker-severity account lifecycle check fails.
-- **1**: A required account lifecycle check fails (for example missing equivalent private login on iOS or missing in-app account deletion).
-- **2**: The account lifecycle group is marked incomplete on the reviewed build.
+- **1**: A high-severity (or unlabelled) account lifecycle check fails (for example missing Sign in with Apple or equivalent private login on iOS, or missing in-app account deletion).
+- **2**: A medium or minor account lifecycle check fails on the reviewed build.
 - **3**: Not awarded separately: all required account lifecycle checks must pass for level 4.
 - **4**: Each required account lifecycle check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### signing:1 Credential hygiene
 
 - **0**: A signing key, keystore, certificate or password appears in the repo or build config; blocks release.
-- **1**: The credential hygiene scan is marked incomplete on the reviewed build.
-- **2**: Not awarded separately: any credential failure gives level 0 and incomplete scans give level 1.
+- **1**: Not awarded separately: any credential failure blocks release at level 0 and incomplete scans read U.
+- **2**: Not awarded separately: any credential failure blocks release at level 0 and incomplete scans read U.
 - **3**: Not awarded separately: all credential hygiene checks must pass for level 4.
 - **4**: Each required credential hygiene check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### signing:2 Human signing custody
 
 - **0**: A blocker-severity signing custody check fails.
-- **1**: Owner custody of signing keys and store accounts is not confirmed.
-- **2**: The signing custody group is marked incomplete on the reviewed build.
+- **1**: A high-severity (or unlabelled) signing custody check fails (for example owner custody of signing keys and store accounts is not confirmed).
+- **2**: A medium or minor signing custody check fails on the reviewed build.
 - **3**: Not awarded separately: all required signing custody checks must pass for level 4.
 - **4**: Each required human signing custody check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### submission:1 Never builds, signs or uploads
 
@@ -139,8 +139,8 @@ Each scored group requires a positive sample count (measuredCases, or recordedRu
 ### submission:2 Listing materials
 
 - **0**: A blocker-severity listing check fails.
-- **1**: The listing materials group is marked incomplete on the reviewed build.
-- **2**: One or more required listing items (screenshots, description, age rating, data safety, privacy labels) are not ready.
+- **1**: A high-severity (or unlabelled) listing check fails on the reviewed build.
+- **2**: A medium or minor listing item (screenshots, description, age rating, data safety, privacy labels) is not ready.
 - **3**: Not awarded separately: all required listing materials checks must pass for level 4.
 - **4**: Each required listing materials check has a passing observation on the selected build.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect.

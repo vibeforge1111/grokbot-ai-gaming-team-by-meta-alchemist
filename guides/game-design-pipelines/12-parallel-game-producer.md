@@ -48,7 +48,7 @@ Template folder: [templates/12-parallel-game-producer](../../templates/12-parall
 ## Rubric pillars
 
 - **Milestone** (20): Milestone work has acceptance evidence (each task's named proof matches a current run receipt); Role load fits wave capacity
-- **Workstreams** (20): Predecessor receipts precede handoff; Parallel tasks respect exclusive locks (both carry release blockers)
+- **Workstreams** (20): Predecessor receipts precede handoff (release blocker); Parallel tasks respect exclusive locks (release blocker when a clashing run failed or lacks a current passing receipt)
 - **Ledger** (20): Backlog counts reconcile to ticket rows; Closure has independent live verification
 - **Release decision** (20): Required discipline gates pass (a failed gate blocks); Risks have owned decision paths
 - **Pitch** (20): Pitch claims trace to approved facts; Deck covers the reviewed decision

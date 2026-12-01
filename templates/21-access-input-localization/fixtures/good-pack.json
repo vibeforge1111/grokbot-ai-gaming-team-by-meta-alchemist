@@ -183,6 +183,48 @@
      "expectRemapped": "pass",
      "expectRecovered": "pass"
     }
+   ],
+   "menuChecks": [
+    {
+     "id": "pad-pause",
+     "menu": "pause",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-pause",
+     "menu": "pause",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-pause",
+     "menu": "pause",
+     "device": "keyboard-mouse"
+    },
+    {
+     "id": "pad-settings",
+     "menu": "settings",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-settings",
+     "menu": "settings",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-settings",
+     "menu": "settings",
+     "device": "keyboard-mouse"
+    }
+   ],
+   "errorChecks": [
+    {
+     "id": "save-failed",
+     "errorId": "save-failed"
+    },
+    {
+     "id": "connection-lost",
+     "errorId": "connection-lost"
+    }
    ]
   },
   "motionScenarios": [
@@ -199,7 +241,11 @@
   ],
   "minContrastLarge": 3,
   "minCaptionPx": 14,
-  "pseudoExpansion": 0.35
+  "maxRedFlashesPerSecond": 3,
+  "menus": [
+   "pause",
+   "settings"
+  ]
  },
  "artifacts": [
   {
@@ -405,6 +451,54 @@
    "kind": "capture",
    "path": "receipts/localeCaptures/de-compact.json",
    "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-save-failed",
+   "kind": "capture",
+   "path": "receipts/errorChecks/save-failed.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-connection-lost",
+   "kind": "capture",
+   "path": "receipts/errorChecks/connection-lost.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -518,7 +612,7 @@
    "artifact": "art-menus",
    "navigableWithSupportedInputs": true,
    "errorsUnderstandable": true,
-   "measuredCases": 1
+   "measuredCases": 8
   },
   "motion": {
    "artifact": "art-motion",
@@ -529,6 +623,21 @@
   "flash": {
    "artifact": "art-flash",
    "maxFlashesPerSecond": 2,
+   "fps": 10,
+   "luminanceSeries": [
+    0.1,
+    0.5,
+    0.1,
+    0.5,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+   ],
+   "redFlashesPerSecond": 1,
+   "flashAreaShare": 0.35,
    "holdToggleAlternatives": true,
    "measuredCases": 1
   },
@@ -816,6 +925,74 @@
     "remapped": "pass",
     "recovered": "pass",
     "focusRestored": true
+   }
+  ],
+  "menuChecks": [
+   {
+    "id": "pad-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-pause",
+    "menu": "pause",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-pause",
+    "menu": "pause",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-pause",
+    "menu": "pause",
+    "device": "keyboard-mouse",
+    "reachable": true
+   },
+   {
+    "id": "pad-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-settings",
+    "menu": "settings",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-settings",
+    "menu": "settings",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-settings",
+    "menu": "settings",
+    "device": "keyboard-mouse",
+    "reachable": true
+   }
+  ],
+  "errorChecks": [
+   {
+    "id": "save-failed",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-save-failed",
+    "errorId": "save-failed",
+    "saysWhat": true,
+    "saysNext": true
+   },
+   {
+    "id": "connection-lost",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-connection-lost",
+    "errorId": "connection-lost",
+    "saysWhat": true,
+    "saysNext": true
    }
   ]
  }

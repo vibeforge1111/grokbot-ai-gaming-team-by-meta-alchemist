@@ -30,7 +30,7 @@ Rubric lines this feeds: `ledger:1` (Backlog counts reconcile to ticket rows) an
    | `passed` | `verification.passed` |
 
 4. **Copy the reported counts.** Put the totals quoted in the milestone brief in `snapshot.reportedCounts`, one number per severity.
-5. **Build and grade.** From the template folder run `node engine/plan.mjs <project.json> --pack > <pack.json>`, then `node engine/lens.mjs <pack.json>`. The planner rejects duplicate ticket ids, counts open rows per severity into `counts` rows `{caseId, derived, reported}`, and checks each closed ticket into a `closure` row `{caseId, verified}`. It also counts `openP0`: open P0 tickets plus closed P0 tickets without a verified closure. Any open P0 blocks the grade.
+5. **Build, stamp and grade.** From `templates/12-parallel-game-producer`, run `node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json`, `node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`. The planner rejects duplicate ticket ids, counts open rows per severity into `counts` rows `{caseId, derived, reported}`, and checks each closed ticket into a `closure` row `{caseId, verified}`. It also counts `openP0`: open P0 tickets plus closed P0 tickets without a verified closure. Any open P0 blocks the grade.
 6. **When you cannot measure.** An empty ledger leaves both lines U. A closure without a current verification (missing, or from another build or scope) leaves `ledger:2` U: say "no verified closure", never "closed". A verifier with the same role as the fixer, or a feature switch left `disabled`, is a measured failure.
 7. **Keep keys stable.** Link existing ticket drafts by id and keep each id on repeat runs, so a regrade compares like with like.
 

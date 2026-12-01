@@ -213,16 +213,18 @@
       {
         "id": "density",
         "role": "art",
-        "trigger": "queue cue obscured in the dense arrival case",
+        "source": "readability receipt",
+        "trigger": "readability gate fails on queue cue in the dense arrival case",
         "fallback": "retain the current arrival pattern",
-        "decision": "second shift review"
+        "decision": "decision"
       },
       {
         "id": "design-load",
         "role": "design",
-        "trigger": "design hours in wave 1 exceed the 6-hour role envelope",
+        "source": "balance worksheet",
+        "trigger": "model task hours in wave 1 exceed the 6-hour role envelope",
         "fallback": "defer second shift tuning to wave 2",
-        "decision": "second shift review"
+        "decision": "one playable shift"
       }
     ],
     "facts": [

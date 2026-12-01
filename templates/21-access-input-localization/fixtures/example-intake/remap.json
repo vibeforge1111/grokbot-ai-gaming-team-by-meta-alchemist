@@ -1,0 +1,8 @@
+{
+  "artifact": "art-remap",
+  "remapWorks": true,
+  "promptsSwitch": true,
+  "disconnectRecovers": true,
+  "focusRecovers": true,
+  "measuredCases": 12
+}

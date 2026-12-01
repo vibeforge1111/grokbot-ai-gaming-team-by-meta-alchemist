@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -32,12 +32,14 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 6. (If yes to question 5.) Which meta tags must those pages carry? Suggested starting value to confirm: `["title", "description", "og:title", "og:image", "twitter:card"]` (`requiredMeta`).
 7. (If yes to question 5.) How many share destinations should we preview? Suggested starting value to confirm: `2` (`minPreviewDestinations`).
 8. Does any destination require separate install or site icon files from you? If none do, we use the `no-store-icons` profile (`icons-and-install:1` reads N/A and `icons-and-install:2` takes the pillar's 20 points).
-9. What minimum text contrast should small store art text or badges meet (`minStoreArtContrastSmall`, suggested starting value to confirm: `4.5`), and what minimum contrast should large title text meet (`minStoreArtContrastLarge`, suggested starting value to confirm: `3.0`)? Ask small text first, then large title text. Logos and logotypes are exempt from WCAG contrast ratios, so judge logo legibility at the smallest tile size instead.
-10. Which features does the store copy promise (`copy.features`)? Each advertised feature becomes one `featureEvidence` case and needs a current-build capture artifact.
-11. Which items belong in your press kit (`requiredPresskit`, suggested starting value to confirm: `["press-page", "factsheet", "logo-pack", "screenshots", "contact"]`)?
-12. Who reviews rights (music, fonts, third-party art)?
-    Then ask: which obligation links apply (`requiredObligations`, suggested starting value to confirm: `["age", "privacy", "support"]`) and where are those records?
-13. Who reviews the local finding drafts?
+9. What minimum text contrast should small store art text or badges meet (`minStoreArtContrastSmall`, suggested starting value to confirm: `4.5`)?
+10. What minimum text contrast should large title text meet (`minStoreArtContrastLarge`, suggested starting value to confirm: `3.0`)? Logos and logotypes are exempt from WCAG contrast ratios, so judge logo legibility at the smallest tile size instead.
+11. Which features does the store copy promise (`copy.features`)? Each advertised feature becomes one `featureEvidence` case and needs a current-build capture artifact.
+12. Which items belong in your press kit (`requiredPresskit`, suggested starting value to confirm: `["press-page", "factsheet", "logo-pack", "screenshots", "contact"]`)?
+13. Who reviews rights (music, fonts, third-party art)?
+14. Which obligation links apply (`requiredObligations`, suggested starting value to confirm: `["age", "privacy", "support"]`)?
+15. Where are those obligation and trust records kept?
+16. Who reviews the local finding drafts?
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-own-web-page"]` or `["no-own-web-page", "no-store-icons"]` in `pack.profile`. The verdict can then reach PASS without the lines that do not apply.
 
@@ -45,8 +47,8 @@ Before grading a real pack, match its build and profile to what the owner approv
 
 ## 2. What you provide
 
-- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold and receipt.
-- Put `profile.json` (with `gitSha`, `liveSha` and confirmed thresholds), one `<group>.json` per metric group, `case-receipts.json` (for `hookPreviews`, `featureEvidence`, `decodedMedia`, `destinationFormats`, `archiveReview`), and your evidence files under `captures/`, `traces/`, `static/` or `config/` in the intake folder.
+- Build real packs from an intake folder with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. A hand-made real pack without a producer receipt grades INVALID. `fixtures/example-intake/` shows a complete synthetic intake folder (try `node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-19 && node engine/lens.mjs /tmp/pack-19/pack.json`). Run `node engine/build-pack.mjs --groups` to list every metric group, field, population, threshold and receipt.
+- Put `profile.json` (with `gitSha`, `liveSha` and confirmed thresholds), one `<group>.json` per metric group, `case-receipts.json` (for `hookPreviews`, `featureEvidence`, `decodedMedia`, `destinationFormats`, `archiveReview`), and your evidence files under `captures/`, `traces/`, `static/` or `config/` in the intake folder. Each capture or trace group file names its real evidence file id in `"artifact"`.
 - Metric groups this engine reads: `firstScreen` (capture), `copy` (static), `meta` (trace), `linkPreviews` (capture), `icons` (trace), `storeArt` (capture), `media` (capture), `storeArtFormats` (capture), `presskit` (static), `obligations` (static), `locClaims` (static).
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
 - Receipts: one result row per test case agreed in `profile.cases`, with the measured values. For example, one `destinationFormats` row per destination and image format with its measured width, height and spec version, and one `featureEvidence` row per advertised feature citing a current-build capture artifact.
@@ -119,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -5,6 +5,7 @@
   "liveSha": "example-live-sha",
   "synthetic": true,
   "profile": {
+    "target": "android-and-ios",
     "minTargetSdk": 35,
     "minIosTarget": 15,
     "allowedPermissions": [

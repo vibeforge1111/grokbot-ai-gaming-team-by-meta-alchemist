@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-28-mobile-store-submission` 1.4.0: made incomplete check groups (`complete == false`) read U via a tier-u range guard so missing rows are never filed as defects, and unified severity tiers across all eight standard check groups (level 0 blocker failure, level 1 high or unlabelled failure via `highFailures`, level 2 medium or minor failure, level 4 all required checks pass).
+- Safety tests for Apple guideline 4.8 login checks, Android `dataExtractionRules` and `targetSdk` backup rules, omitted requirements under N/A profiles, `C6` store target `"both"`, team artifact target labelling, and severity tier separation.
+
+### Changed
+
+- Updated `S2` in `mobile/check.mjs` to drop the guest-play exemption for third-party sign-in on iOS (App Store guideline 4.8) and updated `mobile/fixture/answers.json` to set `offersAppleOrEquivalentLogin: true`.
+- Updated `H4` in `mobile/check.mjs` to accept `android:dataExtractionRules` (required on Android 12+ / targetSdk 31+) or `android:allowBackup="false"` with `targetSdk < 31` or `android:fullBackupContent`, and added `android:dataExtractionRules` to `mobile/fixture/AndroidManifest.xml`.
+- Updated `store-submission-owner-answers` to document how owner answers map into `checks.json` rows for non-Capacitor projects, and added a stop condition to `store-submission-domain-engine`.
+- Added paste-size notes for the two engine skills in `README.md` and `HOW-TO-USE.md`, and aligned the `HOW-TO-USE.md` onboarding question list with `store-submission-getting-started`.
+
+### Fixed
+
+- `mobile/review.mjs` now accepts an omitted or empty `profile.requirements.<group>` when that group's line is marked not applicable by `profile.rubricProfile`, and clarifies that an empty list reads U otherwise.
+- `mobile/run.mjs` `--artifact` now populates item `target` from per-row `target`, the adapter's store, or `profile.target` (falling back to `"unspecified"`), never the check group name.
+- `C6` in `mobile/check.mjs` now reports `store: "both"` instead of `"android"`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

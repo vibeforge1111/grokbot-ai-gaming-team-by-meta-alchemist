@@ -4,7 +4,7 @@ description: "Use when assembling a presskit: factsheet, logos and media from th
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -18,8 +18,8 @@ Build one archive that a journalist or creator can use without asking you anythi
 1. Contents: check every item listed in `profile.requiredPresskit`, for example a press page, a factsheet (name, developer, platforms, price model, languages, a short description and credits), a logo pack, current-build screenshots or clips, and a press contact route (`presskit.has`, `media.items`, `media.decodedCurrentBuild`).
 2. Media: list every deliverable name in `media.items` and record how many decode from the current build in `media.decodedCurrentBuild`. If `.grokbot-team/artifacts/media-export-manifest/` (10, 29), `clip-list/` (10, 30) or `hud-capture-set/` (09) exists, use those exports as candidate media inputs, still decoding every final file yourself and linking its static rights record in `receipts.decodedMedia`.
 3. Rights: a record for every third-party asset, font and music track. Link every item in `profile.requiredObligations` (for example age rating, privacy policy and support contact) to your trust records. Template 22 can draft these (`obligations`).
-4. Leak check before packaging: no secrets, internal paths, unreleased content, player names or private chat in any file or in its metadata (image EXIF data, document comments, project paths inside video files).
-5. Package, then extract the final archive locally, scan its contents and metadata again, and decode each media file. Record the archive digest (its SHA-256 fingerprint), the member count and the scan result in `receipts.archiveReview` and `presskit.archiveScanClean`.
+4. Leak check before packaging: run the bundled read-only scanner `node presskit/scan.mjs <presskit-folder> --reviewer <label>` to list every file, flag PNG/JPEG/PDF/markup metadata chunks, hidden system files, private local paths, private hostnames, private key headers and API tokens without ever repeating secret values. Also review for unreleased content, player names or private chat in any file or video metadata.
+5. Package, then run `node presskit/scan.mjs <final-archive.zip> --reviewer <label>` directly on the final `.zip` archive (read-only) and save its JSON output under `static/` as the `archiveReview` artifact. Copy its `finalDigest`, `scannedDigest`, `members`, `scanned`, `metadataHits`, `contentHits`, `reviewer` and `archiveScanClean` fields into `receipts.archiveReview` and `presskit.archiveScanClean`, and confirm each media file decodes after extraction.
 6. Withhold the local handoff draft until every final member and its metadata have been scanned against the same archive digest. Include decode and rights references per media item.
 
 ## What this fills in the pack

@@ -10,7 +10,7 @@ description: "Use when overlapping work needs a dependency order, wave plan and 
 
 Order the milestone's tasks so each one starts only after the work it depends on has current, passing evidence, and so two tasks in the same wave never change the same locked resource. The planner `engine/plan.mjs` does the ordering and checking; this skill says how to feed it and read it.
 
-Rubric lines this feeds: `workstreams:1` (Predecessor receipts precede handoff) and `workstreams:2` (Parallel tasks respect exclusive locks). Both carry release blockers: a consumer that ran before its predecessor passed (or after it timed out), and two tasks in one wave holding the same lock, each set the grade to 0.
+Rubric lines this feeds: `workstreams:1` (Predecessor receipts precede handoff) and `workstreams:2` (Parallel tasks respect exclusive locks). A consumer that ran before its predecessor passed (or after it timed out), and two tasks in one wave holding the same lock where a clashing run failed or lacks a current passing receipt, each set the grade to 0 (BLOCKED). A lock clash whose clashing tasks both passed with current receipts scores `workstreams:2` below pass without blocking release.
 
 ## Steps
 
@@ -19,7 +19,7 @@ Rubric lines this feeds: `workstreams:1` (Predecessor receipts precede handoff) 
 3. **Name the locks.** In each task, `locks` lists the resources only it may change. A role is not a lock: two tasks for one role may share a wave while their hours fit `profile.hoursByRole`. A task with no lock list is treated as conflicting with everything and is scheduled alone.
 4. **Plan the waves.** From the template folder run `node engine/plan.mjs <project.json> --plan`. Read `waves`: each wave holds only ready tasks with no shared lock.
 5. **Record what actually ran.** The proposed waves and the observed runs are separate. For each task that ran, add a row to `snapshot.runs` with `id`, `gitSha`, `liveSha`, `scope`, `source`, `wave` (the wave it actually ran in), `passed`, and optionally `expiresAtTick` (compared with `snapshot.reviewTick`) or `timedOut: true`.
-6. **Build and grade.** `node engine/plan.mjs <project.json> --pack > <pack.json>`, then `node engine/lens.mjs <pack.json>`. The pack holds one `dependency` row `{caseId, ready}` per edge (the case id is `["predecessor","consumer"]`) and one `locks` row `{caseId, conflictFree}` per task.
+6. **Build, stamp and grade.** From `templates/12-parallel-game-producer`, run `node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json`, `node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`. The pack holds one `dependency` row `{caseId, ready}` per edge (the case id is `["predecessor","consumer"]`) and one `locks` row `{caseId, conflictFree, unverifiedClash}` per task.
 7. **Hold stale handoffs.** A predecessor receipt from another build or scope, an expired one or a missing one leaves the edge unmeasured (U): ask for a fresh run before the handoff. A predecessor that failed, timed out or ran in the same or a later wave than its consumer is a measured failure and blocks the grade.
 8. **When ownership is unclear.** If a lock's owner or expiry is unclear, serialize the tasks (put them in separate waves) and require a fresh handoff. Keep any automatic orchestration off by default.
 
@@ -45,7 +45,7 @@ Rubric lines this feeds: `workstreams:1` (Predecessor receipts precede handoff) 
 
 Write these files byte for byte to run the planner on the synthetic project. A real project needs the owner's own snapshot; every value below is illustrative.
 
-For a real project, supply one `artifactFiles[group]` entry with a relative path and SHA-256 per metric group. Use `--pack` to prepare the profile, artifact list and observations for the evidence producer, who returns the signed-off digest fields in `project.producerReceipt` (see "First real pack" in `HOW-TO-USE.md`). Run the planner with the project file beside its evidence files. An unverified pack returns an INVALID decision with the reason.
+For a real project, keep each evidence file under the folder holding `your-project.json`, list one `artifactFiles[group]` entry with a relative `path` and its declared evidence `kind` (`static`, `config`, `trace` or `capture`), and run from `templates/12-parallel-game-producer`: `node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json`, `node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json` (see "First real pack" in `HOW-TO-USE.md`). `build-pack.mjs` writes the SHA-256 digests and `game-evidence-v1` producer receipt, and refuses a real pack with missing evidence files.
 
 ### engine/plan.mjs
 
@@ -158,12 +158,17 @@ function streamEvidence(tasks, needs, runs, project) {
       dependency.push({caseId: JSON.stringify([prior, task.id]), ready});
     }
     // Never infer an idle writer from a missing or stale run receipt.
-    const collisions = wave !== null && [...tasks.values()].some(other => {
+    const clashPeers = wave !== null ? [...tasks.values()].filter(other => {
       const peer = runs.get(other.id);
       return other.id !== task.id && current(peer, project) && peer.wave === wave && exclusiveConflict(task, other);
-    });
+    }) : [];
+    const collisions = clashPeers.length > 0;
     const conflictFree = collisions ? false : inspected ? true : undefined;
-    locks.push({caseId: task.id, conflictFree});
+    // A lock clash blocks release only when a clashing run failed, timed out or lacks a current passing receipt.
+    const unverifiedClash = collisions
+      ? [task, ...clashPeers].some(t => predecessorResult(runs.get(t.id), project) !== true)
+      : inspected ? false : undefined;
+    locks.push({caseId: task.id, conflictFree, unverifiedClash});
     const loadKey = JSON.stringify([task.role, wave]);
     const load = capacity.get(loadKey) || {caseId: loadKey, role: task.role, hours: 0};
     const hours = Number.isFinite(run?.hoursSpent) && run.hoursSpent >= 0 ? run.hoursSpent : task.hours;
@@ -244,11 +249,22 @@ export function prepare(project, directory) {
   const gates = byId(snapshot.gates, "gates");
   if (!keyList(profile.requiredGates) || !profile.requiredGates.length) throw new Error("Choose the required discipline gates");
   const pitch = pitchEvidence(snapshot, profile, project);
+  const knownRefs = new Set([
+    ...tasks.keys(),
+    ...[...tasks.values()].map(t => t.proof).filter(text),
+    ...profile.requiredGates,
+    ...gates.keys(),
+    ...(Array.isArray(snapshot.tickets) ? snapshot.tickets.map(t => t?.id).filter(text) : []),
+  ]);
+  const riskActionable = r => [r.role, r.trigger, r.fallback, r.decision].every(text)
+    && Object.hasOwn(profile.hoursByRole || {}, r.role)
+    && (tasks.has(r.decision) || r.decision === profile.milestone)
+    && (text(r.source) || [...knownRefs].some(ref => r.trigger.includes(ref)));
   const samples = {
     scope: [...tasks.values()].map(t => ({caseId: t.id, testable: acceptance(t, runs.get(t.id), project)})),
     ...streams, counts: ledger.samples, closure: ledger.closure,
     gate: profile.requiredGates.map(id => ({caseId: id, passed: current(gates.get(id), project) ? gates.get(id).passed : undefined})),
-    risk: [...byId(snapshot.risks, "risks").values()].map(r => ({caseId: r.id, actionable: [r.role,r.trigger,r.fallback,r.decision].every(text)})),
+    risk: [...byId(snapshot.risks, "risks").values()].map(r => ({caseId: r.id, actionable: riskActionable(r)})),
     claims: pitch.claims, review: pitch.reviewRows
   };
   const artifacts = [], metrics = {};
@@ -265,10 +281,15 @@ export function prepare(project, directory) {
   const pack = {status: "VALID", packId: project.packId, synthetic: project.synthetic === true, gitSha: project.gitSha,
     liveSha: project.liveSha, openP0: ledger.openP0, profile, artifacts, metrics,
     ...(project.producerReceipt ? {producerReceipt: project.producerReceipt} : {})};
-  const record = grade(LENS, pack, undefined, directory);
-  return {waves, ledger: {counts: ledger.counts, states: ledger.states}, deck: pitch.deck, deckDigest: pitch.digest,
-    decision: {verdict: record.verdict, grade: record.grade, coverage: record.coverage, packId: pack.packId,
-      ...(record.reason ? {reason: record.reason} : {}), blockers: record.blocking, openP0: ledger.openP0, nextCaptures: record.lines.filter(row => row.level === "U").map(row => row.id)}, pack};
+  const unstamped = !pack.synthetic && !pack.producerReceipt;
+  const record = unstamped ? null : grade(LENS, pack, undefined, directory);
+  const decision = unstamped
+    ? {status: "UNSTAMPED", packId: pack.packId, openP0: ledger.openP0,
+      note: "Stamp with node engine/build-pack.mjs <pack.json> --out pack-dir, then grade pack-dir/pack.json for the authoritative verdict, grade and go/hold decision."}
+    : {verdict: record.verdict, grade: record.grade, coverage: record.coverage, packId: pack.packId,
+      ...(record.reason ? {reason: record.reason} : {}), blockers: record.blocking, openP0: ledger.openP0,
+      nextCaptures: record.lines.filter(row => row.level === "U").map(row => row.id)};
+  return {waves, ledger: {counts: ledger.counts, states: ledger.states}, deck: pitch.deck, deckDigest: pitch.digest, decision, pack};
 }
 
 export function deckMarkdown(result) {
@@ -286,7 +307,10 @@ if (process.argv[1] && realPath(resolve(process.argv[1])) === realPath(fileURLTo
   try {
     const [file, format = "--plan", ...extra] = process.argv.slice(2);
     if (!file || extra.length || !["--plan","--deck","--pack"].includes(format)) throw new Error("Usage: node engine/plan.mjs project.json [--plan | --deck | --pack]");
-    const result = prepare(JSON.parse(readFileSync(file, "utf8")), dirname(resolve(file)));
+    let parsed;
+    try { parsed = JSON.parse(readFileSync(file, "utf8")); }
+    catch (error) { throw new Error(`${file} is not readable JSON: ${error.message}`); }
+    const result = prepare(parsed, dirname(resolve(file)));
     process.stdout.write(format === "--deck" ? deckMarkdown(result) : JSON.stringify(format === "--pack" ? result.pack : result, null, 2) + "\n");
   } catch (error) {
     console.error(error.message);
@@ -515,16 +539,18 @@ if (process.argv[1] && realPath(resolve(process.argv[1])) === realPath(fileURLTo
       {
         "id": "density",
         "role": "art",
-        "trigger": "queue cue obscured in the dense arrival case",
+        "source": "readability receipt",
+        "trigger": "readability gate fails on queue cue in the dense arrival case",
         "fallback": "retain the current arrival pattern",
-        "decision": "second shift review"
+        "decision": "decision"
       },
       {
         "id": "design-load",
         "role": "design",
-        "trigger": "design hours in wave 1 exceed the 6-hour role envelope",
+        "source": "balance worksheet",
+        "trigger": "model task hours in wave 1 exceed the 6-hour role envelope",
         "fallback": "defer second shift tuning to wave 2",
-        "decision": "second shift review"
+        "decision": "one playable shift"
       }
     ],
     "facts": [

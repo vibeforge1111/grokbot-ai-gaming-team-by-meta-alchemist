@@ -6,7 +6,7 @@ Pack sprites into atlases with your own tools, then check their silhouettes, hit
 
 An atlas (or sprite sheet) is one large image that holds many small ones. A hitbox (or hit shape) is the invisible shape the game uses to decide what touches what: an attack, the ground under a platformer character, a pickup, or the area a click or tap lands on. The template works for pixel art and for smooth high-resolution art. It does not ship a packer: your engine or packing tool makes the atlas, and this template checks the result. `texture-weight:1` measures the download bytes each scene ships with; the `atlas-limits` growth check beside the grade checks maximum atlas side length and decoded GPU memory per scene.
 
-Rubric: `gbf-17-sprite-hitbox-packer` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-17-sprite-hitbox-packer` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -41,11 +41,13 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json           # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs                  # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                      # rubric match, recipe embed and text checks
-node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
-node engine/lens.mjs pack-dir/pack.json                # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json                 # grade the worked example (synthetic, not a measurement)
+node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-17  # build a pack from the synthetic example intake
+node engine/lens.mjs /tmp/pack-17/pack.json                  # grade the built example pack (PASS, 100/100)
+node tests/lens-negative-fixtures.mjs                        # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                            # rubric match, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out pack-dir    # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                      # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -68,10 +70,10 @@ For real packs, supply the producer receipt and local artifact files described i
 | `icons:1` | Small icons readable at real scale | computed | `icons.devices`, `icons.minDisplayedPx`, `icons.bleedPixels` | icons.devices covers P.devices; icons.minDisplayedPx >= P.minIconPx; icons.bleedPixels == 0 (level 0 on bleed) |
 | `icons:2` | Atlas integrity across mips and filters | computed | `atlas.combosChecked`, `atlas.combosRequired`, `atlas.bleedFailures`, `receipts.atlasMatrix` | `atlas.combosChecked >= atlas.combosRequired`, `atlas.bleedFailures == 0` (level 0 on bleed), approved receipt cases pass |
 | `install-icons:1` | Manifest and install icons resolve | computed | `install.resolvedAndDecoded`, `install.urls`, `install.liveBehindSeparated` | install.resolvedAndDecoded == install.urls (level 0 on failure); install.liveBehindSeparated is true |
-| `install-icons:2` | Icon set completeness | computed | `iconSet.sizesPresent` | missing(iconSet.sizesPresent,P.requiredIconSizes) == 0 (level 0 on missing size) |
+| `install-icons:2` | Icon set completeness | computed | `iconSet.sizesPresent` | missing(iconSet.sizesPresent,P.requiredIconSizes) == 0 (level 2 if some missing; level 0 if none present) |
 | `reward-art:1` | Item art readable | judged | `pack.judgements["reward-art:1"]` (capture evidence) | named judge scores level 3 or 4 from real device captures in `pack.artifacts` |
-| `reward-art:2` | Tier colours consistent and distinct | computed | `tierPalette.pairs`, `receipts.tierSeparation` | `deltaEMax(tierPalette.pairs) <= P.maxTierPaletteDeltaE`, approved receipt cases pass |
-| `texture-weight:1` | Asset bytes per scene | computed | `weight.bytesPerScene` | max(weight.bytesPerScene) <= P.maxTextureBytesPerScene (level 0 over budget) |
+| `reward-art:2` | Tier colours consistent and distinct | computed | `tierPalette.pairs`, `tierPalette.references`, `receipts.tierSeparation` | `deltaEMax(tierPalette.pairs) <= P.maxTierPaletteDeltaE`, `cvdMinDeltaE(tierPalette.references) >= P.minTierCvdDeltaE`, approved receipt cases pass |
+| `texture-weight:1` | Asset bytes per scene | computed | `weight.bytesPerScene` | max(weight.bytesPerScene) <= P.maxTextureBytesPerScene (level 2 up to P.hardMaxTextureBytesPerScene; level 0 above) |
 | `texture-weight:2` | Every referenced asset decodes | computed | `decode.completeBuild`, `decode.decoded`, `decode.referenced` | decode.completeBuild is true (level 1 on partial build); decode.decoded == decode.referenced (level 0 on decode failure) |
 | `hit-shape:1` | Hit shapes traced to the gameplay code that uses them | computed | `hitShape.diagnosticsOnly`, `receipts.frameColliders` | `hitShape.diagnosticsOnly` is false (level 0 if diagnostics only), approved receipt cases pass |
 | `hit-shape:2` | Height or depth layer repro | computed | `heightLayer.reproCases`, `heightLayer.resolvedByDeclaredModel` | heightLayer.reproCases >= P.minHeightReproCases; heightLayer.resolvedByDeclaredModel == heightLayer.reproCases (level 0 on failed repro) |
@@ -103,7 +105,7 @@ Use the atlas and palette skills for sprites, icons or interface art in a 2D or 
 - `hit-shape:2` (Height or depth layer repro) applies only if the game has a height or depth layer, for example jumping over a hazard in a top-down game or stacked clickable objects. Otherwise select the `no-height-layer` profile.
 - List required install icon sizes for the platforms you ship to. A game with no install icons selects the `no-install-icons` profile.
 - "Reward" and "tierPalette" lines cover any item, collectible or medal art told apart by colour tiers. A game without colour tiers selects `no-item-tiers`; a game with no item or collectible art at all selects `no-item-art`.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold, receipt and judged line), `case-receipts.json` (required for `icons:2`, `reward-art:2` and `hit-shape:1`), `judgements.json` (required for `reward-art:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`fixtures/example-intake/` is a complete synthetic intake folder you can copy and replace): `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold, receipt and judged line), `case-receipts.json` (required for `icons:2`, `reward-art:2` and `hit-shape:1`), `judgements.json` (required for `reward-art:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Every capture or trace group file names its evidence file id in `"artifact"`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the assembled pack shape. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

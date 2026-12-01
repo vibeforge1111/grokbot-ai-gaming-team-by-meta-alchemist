@@ -1,11 +1,11 @@
 {
   "id": "gbf-17-sprite-hitbox-packer",
-  "version": "1.5.0",
-  "migration": "1.5.0: tied tierSeparation receipt rows to approved case.first and case.second colours, added caller and frame-local box geometry (boxX, boxY, boxW, boxH) to frameColliders, and added tier-u range guards on count metrics. Recapture tierSeparation and frameColliders receipts from 1.4.0.",
+  "version": "1.6.0",
+  "migration": "1.6.0: added colour-vision separation check cvdMinDeltaE(tierPalette.references) >= profile.minTierCvdDeltaE on reward-art:2; added level-2 intermediate bands on install-icons:2 (partial icon set vs none present) and texture-weight:1 (between maxTextureBytesPerScene and hardMaxTextureBytesPerScene, plus a tier-u range guard for non-positive bytes); replaced placeholder gameProfile with owner-configured (pack.profile). Add tierPalette.references, profile.minTierCvdDeltaE and profile.hardMaxTextureBytesPerScene to 1.5.0 packs.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "gameProfile": "your-game-profile@1.0.0",
+  "gameProfile": "owner-configured (pack.profile)",
   "contribution": "weight * level / 4",
   "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
   "pillars": [
@@ -162,9 +162,9 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "One or more required icon sizes from profile.requiredIconSizes are missing from the build.",
-        "1": "Not awarded separately: any missing required icon size gives level 0.",
-        "2": "Not awarded separately: any missing required icon size gives level 0.",
+        "0": "None of the required icon sizes in profile.requiredIconSizes are present in the build.",
+        "1": "Not awarded separately: no required sizes gives level 0 and a partial set gives level 2.",
+        "2": "One or more required icon sizes from profile.requiredIconSizes are missing, though at least one required size is present.",
         "3": "Not awarded separately: all required icon sizes present earn level 4.",
         "4": "Every required install icon size in profile.requiredIconSizes is present in the build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -201,11 +201,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Not awarded separately: wrong tier colours give level 1 and palette drift or narrow tier separation give level 2.",
+        "0": "Not awarded separately: wrong tier colours give level 1 and palette drift, narrow tier separation or colour-vision overlap give level 2.",
         "1": "An approved tierSeparation receipt row uses colours that do not match the declared tier reference colours in profile.cases.tierSeparation.",
-        "2": "Drawn tier colours drift past profile.maxTierPaletteDeltaE or distinct tiers fall below profile.minTierDeltaE.",
-        "3": "Not awarded separately: palette drift and tier separation within budget earn level 4.",
-        "4": "Tier art stays within profile.maxTierPaletteDeltaE of reference rules and all approved tierSeparation cases meet profile.minTierDeltaE.",
+        "2": "Drawn tier colours drift past profile.maxTierPaletteDeltaE, distinct tiers fall below profile.minTierDeltaE, or simulated colour-vision separation falls below profile.minTierCvdDeltaE.",
+        "3": "Not awarded separately: palette drift, tier separation and colour-vision separation within budget earn level 4.",
+        "4": "Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and all approved tierSeparation cases meet profile.minTierDeltaE.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -260,10 +260,10 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "At least one representative scene exceeds profile.maxTextureBytesPerScene.",
-        "1": "Not awarded separately: exceeding the per-scene texture budget gives level 0.",
-        "2": "Not awarded separately: exceeding the per-scene texture budget gives level 0.",
-        "3": "Not awarded separately: every scene within budget earns level 4.",
+        "0": "At least one representative scene exceeds profile.hardMaxTextureBytesPerScene.",
+        "1": "Not awarded separately: exceeding hardMaxTextureBytesPerScene gives level 0 and smaller overruns give level 2.",
+        "2": "At least one representative scene exceeds profile.maxTextureBytesPerScene while staying within profile.hardMaxTextureBytesPerScene.",
+        "3": "Not awarded separately: every scene within profile.maxTextureBytesPerScene earns level 4.",
         "4": "Texture download bytes stay within profile.maxTextureBytesPerScene across every representative scene.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -458,7 +458,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) blocks.",
   "source": "Decoded assets, atlas samples and hit-shape overlays captured at gameplay scale.",
-  "hash": "sha256:bdf70413dcfb5e796d7a530ce78d81d5286fbd7f221131787327f18af172a8e0",
+  "hash": "sha256:c9ab97df323df579d608f4a8b35704341b7d2dba02174ddbcf294d83de370062",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "icons": [

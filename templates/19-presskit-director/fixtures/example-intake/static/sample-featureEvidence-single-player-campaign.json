@@ -1,0 +1,7 @@
+{
+  "id": "sample-featureEvidence-single-player-campaign",
+  "kind": "static",
+  "caseId": "single-player-campaign",
+  "synthetic": true,
+  "note": "Synthetic receipt evidence placeholder. Replace with a real capture, trace or static record from your build."
+}

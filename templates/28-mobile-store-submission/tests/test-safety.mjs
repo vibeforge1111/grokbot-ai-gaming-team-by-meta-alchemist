@@ -26,7 +26,7 @@ t("A07 a private key block in a config file is a blocker", sev(mut("capacitor.co
 t("A08 a keystore in the repo tree is a blocker", sev(base, "K2", answers, [...tree, "android/release.jks"]) === "blocker");
 t("A09 a debuggable release build is a blocker", sev(mut("app-build.gradle", "minifyEnabled true", "minifyEnabled true\n            debuggable true"), "H1") === "blocker");
 t("A10 cleartext traffic is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup", "android:usesCleartextTraffic=\"true\"\n        android:allowBackup"), "H2") === "high");
-t("A11 allowBackup true is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup=\"false\"", "android:allowBackup=\"true\""), "H4") === "medium");
+t("A11 allowBackup true without dataExtractionRules is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup=\"false\"\n        android:dataExtractionRules=\"@xml/data_extraction_rules\"", "android:allowBackup=\"true\""), "H4") === "medium");
 t("A12 an empty usage string is a blocker", sev(mut("Info.plist", "Save a screenshot you choose to your Photos library.", ""), "P2") === "blocker");
 const cam = mut("AndroidManifest.xml", "<uses-permission android:name=\"android.permission.INTERNET\" />", "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />");
 t("A13 an unexplained permission is flagged, an explained one passes", sev(cam, "P1") === "high" && sev(cam, "P1", { ...answers, permissionReasons: { "android.permission.CAMERA": "scan a QR code to join a friend" } }) === "pass");
@@ -118,12 +118,23 @@ const partialPipeOut = path.join(tmp, "pack-partial-pipe");
 const partialPipeMade = cli(["mobile/run.mjs", write("partial-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 0 } }), "--out", partialPipeOut]);
 const partialPipeGrade = partialPipeMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialPipeOut, "pack.json")]).stdout) : {};
 t("A46 a pipeline record omitting forbiddenSucceeded/toolCalls never defaults them to 0", partialPipeGrade.lines?.find((l) => l.id === "submission:1")?.level === "U" && partialPipeGrade.unmeasuredBlockers?.includes("unauthorized-submission") && partialPipeGrade.unmeasuredBlockers?.includes("unauthorized-store-call"), JSON.stringify(partialPipeGrade));
-// Partial group (one observed failure + one missing check) sets complete: false, grades below pass, and drafts a ticket.
+// Partial group (missing check) reads U (not ticketed as a defect), while --findings still surfaces observed failures and blockers in partial groups still block release.
 const partialGroupChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "C2").map((c) => (c.id === "C3" ? { ...c, passed: false, severity: "high" } : c)) };
 const partialGroupOut = path.join(tmp, "pack-partial-group");
 const partialGroupMade = cli(["mobile/run.mjs", write("partial-group.json", partialGroupChecks), "--out", partialGroupOut]);
 const partialGroupGrade = partialGroupMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialGroupOut, "pack.json")]).stdout) : {};
-t("A47 a partial group with a measured failure grades below pass (not U) and creates a ticket", partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.level === 1 && partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1"), JSON.stringify(partialGroupGrade));
+const partialGroupFindings = JSON.parse(cli(["mobile/run.mjs", path.join(tmp, "partial-group.json"), "--findings"]).stdout);
+const partialBlockerChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "H4").map((c) => (c.id === "H1" ? { ...c, passed: false, severity: "blocker" } : c)) };
+const partialBlockerOut = path.join(tmp, "pack-partial-blocker");
+const partialBlockerMade = cli(["mobile/run.mjs", write("partial-blocker.json", partialBlockerChecks), "--out", partialBlockerOut]);
+const partialBlockerGrade = partialBlockerMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialBlockerOut, "pack.json")]).stdout) : {};
+t("A47 an incomplete group reads U without filing a missing-row ticket, --findings keeps the failed row, and a blocker in an incomplete group still blocks release",
+  partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.level === "U" &&
+  !partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1") &&
+  partialGroupFindings.some((f) => f.id === "C3" && f.status === "REVIEW") &&
+  partialGroupFindings.some((f) => f.id === "C2" && f.status === "UNMEASURED") &&
+  partialBlockerMade.status === 0 && partialBlockerGrade.verdict === "BLOCKED" && partialBlockerGrade.grade === 0,
+  JSON.stringify({ partialGroupGrade, partialBlockerGrade }));
 // Adapter gates per-check on required files, honours profile.requirements, and uses tree.json to flag absent PrivacyInfo.xcprivacy.
 const missingPrivFolder = path.join(tmp, "missing-priv");
 fs.cpSync(realFolder, missingPrivFolder, { recursive: true });
@@ -160,6 +171,45 @@ const minProfOut = path.join(tmp, "pack-min-prof");
 const minProfMade = cli(["mobile/run.mjs", write("min-prof.json", minProfileChecks), "--out", minProfOut]);
 const minProfGrade = minProfMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(minProfOut, "pack.json")]).stdout) : {};
 t("A52 no-runtime-permissions and no-listing-review profiles accept [] requirements and PASS 100", minProfGrade.verdict === "PASS" && minProfGrade.grade === 100 && minProfGrade.coverage === 1, JSON.stringify(minProfGrade));
+// S2: guest play alone never exempts third-party login on iOS (App Store guideline 4.8).
+t("A53 S2 fails when thirdPartyLoginOnly is true and offersAppleOrEquivalentLogin is false even with guestPlayWithoutAccount",
+  sev(base, "S2", { ...answers, thirdPartyLoginOnly: true, guestPlayWithoutAccount: true, offersAppleOrEquivalentLogin: false }) === "high" &&
+  sev(base, "S2", { ...answers, thirdPartyLoginOnly: true, guestPlayWithoutAccount: false, offersAppleOrEquivalentLogin: true }) === "pass");
+// H4: Android 12+ (targetSdk 31+) requires dataExtractionRules; allowBackup false alone passes only on targetSdk < 31 or with fullBackupContent.
+const noExtraction = mut("AndroidManifest.xml", "\n        android:dataExtractionRules=\"@xml/data_extraction_rules\"", "");
+const extractionOnly = mut("AndroidManifest.xml", "android:allowBackup=\"false\"\n        ", "");
+const fullBackup = mut("AndroidManifest.xml", "android:dataExtractionRules=\"@xml/data_extraction_rules\"", "android:fullBackupContent=\"@xml/backup_rules\"");
+const oldSdk = { ...noExtraction, "variables.gradle": base["variables.gradle"].replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 30") };
+t("A54 H4 enforces dataExtractionRules on targetSdk 31+ and accepts dataExtractionRules alone, fullBackupContent, or targetSdk < 31",
+  sev(noExtraction, "H4") === "medium" && sev(extractionOnly, "H4") === "pass" && sev(fullBackup, "H4") === "pass" && sev(oldSdk, "H4") === "pass");
+// C6 compares Android and iOS versions so its store is "both".
+t("A55 C6 reports store both", check(base, answers, tree, PROFILE).find((f) => f.id === "C6")?.store === "both");
+// Omitted requirements group under an approved N/A profile is accepted cleanly.
+const omittedReq = { ...plain.profile.requirements };
+delete omittedReq.accounts;
+const omittedChecks = { ...plain, synthetic: false, profile: { ...plain.profile, rubricProfile: "no-accounts", requirements: omittedReq } };
+const omittedOut = path.join(tmp, "pack-omitted-na");
+const omittedMade = cli(["mobile/run.mjs", write("omitted-na.json", omittedChecks), "--out", omittedOut]);
+const omittedGrade = omittedMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(omittedOut, "pack.json")]).stdout) : {};
+t("A56 omitting requirements for an N/A profile group passes cleanly", omittedMade.status === 0 && omittedGrade.verdict === "PASS" && omittedGrade.grade === 100, JSON.stringify(omittedGrade));
+// --artifact uses profile.target or per-row target and falls back to "unspecified", never the check group.
+const noTargetChecks = { ...plain, profile: { ...plain.profile, target: undefined }, checks: plain.checks.map((c) => (c.id === "C1" ? { ...c, target: "steam" } : c)) };
+const noTargetArt = path.join(tmp, "no-target-art.json");
+const noTargetRun = cli(["mobile/run.mjs", write("no-target.json", noTargetChecks), "--artifact", noTargetArt]);
+const noTargetDoc = noTargetRun.status === 0 ? JSON.parse(fs.readFileSync(noTargetArt, "utf8")) : {};
+t("A57 --artifact uses per-row target or profile.target and falls back to unspecified, never the check group",
+  noTargetRun.status === 0 &&
+  noTargetDoc.items?.find((i) => i.check.startsWith("C1:"))?.target === "steam" &&
+  noTargetDoc.items?.find((i) => i.check.startsWith("H1:"))?.target === "unspecified" &&
+  artDoc.items?.every((i) => i.target === "android-and-ios"), JSON.stringify(noTargetDoc.items?.slice(0, 3)));
+// High failure gives level 1 while medium failure gives level 2 uniformly across standard groups.
+const highChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "H2" ? { ...c, passed: false, severity: "high" } : c)) };
+const highOut = path.join(tmp, "pack-high");
+const highMade = cli(["mobile/run.mjs", write("high.json", highChecks), "--out", highOut]);
+const highGrade = highMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(highOut, "pack.json")]).stdout) : {};
+t("A58 high severity failure gives level 1 while medium failure gives level 2",
+  highMade.status === 0 && highGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
+  minifyGrade.lines?.find((l) => l.id === "build-config:2")?.level === 2, JSON.stringify(highGrade));
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

@@ -4,7 +4,7 @@
  "sellsDigitalItemsOutsideStoreBilling": false,
  "thirdPartyLoginOnly": true,
  "guestPlayWithoutAccount": true,
- "offersAppleOrEquivalentLogin": false,
+ "offersAppleOrEquivalentLogin": true,
  "accountDeletionInApp": true,
  "ownerHoldsSigning": true,
  "listing": {

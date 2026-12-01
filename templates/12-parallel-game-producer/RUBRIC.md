@@ -1,11 +1,11 @@
-# Parallel Game Producer and Pitch Architect: rubric gbf-12-parallel-game-producer v2.1.0
+# Parallel Game Producer and Pitch Architect: rubric gbf-12-parallel-game-producer v2.2.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-2.1.0: added the no-pitch approved profile for milestone-only reviews and tailored per-line level 1 to 3 anchors. Existing 2.0.0 packs remain comparable when pitch applies.
+2.2.0: narrowed the overlapping-lock release blocker so a lock clash blocks release only when a clashing run failed, timed out or lacks a current passing receipt (via unverifiedClash); verified overlapping waves still score workstreams:2 below pass without zeroing the grade. Tightened release-decision:2 risk rows to require a known role, a measurable trigger source, and a decision point naming an existing task or the milestone. Rebuild packs with engine/plan.mjs to include unverifiedClash.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:c65bb42544fe238363891abb2bbfc81448e586f1025edd9e562b3a2c171e6669`.
+- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:d4c4e0e95540bc746083a77c12b7a5404a7c4fa6ad7db0d6fb29688d99b3f6dc`.
 - Score the share of observed cases meeting each condition against the profile floor, pass share and target.
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: An owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck.
@@ -32,7 +32,7 @@ Every line reads uniquely keyed sample rows from its own receipt. Empty lists an
 ## Release blockers
 
 - A consumer ran before a required predecessor passed, or a required predecessor timed out. (`workstreams:1`).
-- Two tasks in one wave claim an exclusive resource. (`workstreams:2`).
+- Two tasks in one wave claimed an exclusive resource and at least one clashing run failed, timed out or lacks a current passing receipt. (`workstreams:2`).
 - A required discipline gate has a measured failure. (`release-decision:1`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
@@ -115,11 +115,11 @@ Every line reads uniquely keyed sample rows from its own receipt. Empty lists an
 
 ### release-decision:2 Risks have owned decision paths
 
-- **0**: No measured case meets this condition: the risk has an owner, trigger, fallback and decision point.
-- **1**: Some material risks name an owner role, trigger, fallback and decision point, below profile.bands.floor.
-- **2**: At least profile.bands.floor of material risks name an owner role, trigger, fallback and decision point, but below profile.bands.pass.
-- **3**: At least profile.bands.pass of material risks name an owner role, trigger, fallback and decision point, but below profile.bands.target.
-- **4**: At least the target share of cases shows this outcome: the risk has an owner, trigger, fallback and decision point.
+- **0**: No measured case meets this condition: the risk names a known owner role, a measurable trigger source, a fallback, and a decision point matching a task or the milestone.
+- **1**: Some material risks name a known owner role, measurable trigger source, fallback and task or milestone decision point, below profile.bands.floor.
+- **2**: At least profile.bands.floor of material risks name a known owner role, measurable trigger source, fallback and task or milestone decision point, but below profile.bands.pass.
+- **3**: At least profile.bands.pass of material risks name a known owner role, measurable trigger source, fallback and task or milestone decision point, but below profile.bands.target.
+- **4**: At least the target share of cases shows this outcome: the risk names a known owner role, a measurable trigger source, a fallback, and a decision point matching a task or the milestone.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### pitch:1 Pitch claims trace to approved facts

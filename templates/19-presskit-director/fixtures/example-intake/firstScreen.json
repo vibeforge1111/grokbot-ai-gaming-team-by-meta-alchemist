@@ -1,0 +1,12 @@
+{
+  "artifact": "art-firstScreen",
+  "viewports": [
+    "desktop",
+    "phone"
+  ],
+  "freshBuild": true,
+  "hookVisibleByViewport": [
+    true,
+    true
+  ]
+}

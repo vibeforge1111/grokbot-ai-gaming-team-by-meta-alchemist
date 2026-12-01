@@ -1,0 +1,10 @@
+{
+  "has": [
+    "press-page",
+    "factsheet",
+    "logo-pack",
+    "screenshots",
+    "contact"
+  ],
+  "archiveScanClean": true
+}

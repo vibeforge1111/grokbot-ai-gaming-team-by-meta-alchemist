@@ -42,14 +42,21 @@ test("a failed gate or an open P0 blocks even with a reconciled ledger", () => {
   assert.equal(result.decision.grade, 0);
 });
 
-test("lock conflicts and missing lock scope serialize the plan and hold conflicting observed work", () => {
+test("lock conflicts and missing lock scope serialize the plan, score verified overlaps below pass, and block unverified clashes", () => {
   for (const locks of [["shift rules"], null]) {
     const project = fresh();
     project.snapshot.tasks.find(t => t.id === "cue").locks = locks;
     const result = prepare(project);
     assert.equal(result.waves.length, 4);
-    assert.ok(result.decision.blockers.some(b => b.id === "overlapping-lock"));
-    assert.equal(result.decision.grade, 0);
+    assert.ok(level(result, "workstreams:2") < 3, "a lock overlap must drop workstreams:2 below pass");
+    assert.equal(result.decision.verdict, "CONDITIONAL");
+    assert.ok(!(result.decision.blockers || []).some(b => b.id === "overlapping-lock"));
+    // When a clashing task failed or timed out, overlapping-lock blocks release with grade 0.
+    project.snapshot.runs.find(r => r.id === "cue").passed = false;
+    const blocked = prepare(project);
+    assert.ok(blocked.decision.blockers.some(b => b.id === "overlapping-lock"));
+    assert.equal(blocked.decision.verdict, "BLOCKED");
+    assert.equal(blocked.decision.grade, 0);
   }
 });
 
@@ -180,6 +187,34 @@ test("artifactFiles kind is respected by the lens and plan.mjs runs through a sy
     const out = spawnSync(process.execPath, [link, fileURLToPath(new URL("../fixtures/project.json", import.meta.url)), "--plan"], { cwd: tmp, encoding: "utf8" });
     assert.equal(out.status, 0, out.stderr);
     assert.equal(JSON.parse(out.stdout).decision.verdict, "PASS");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("unstamped real projects emit UNSTAMPED decision status, weak risk rows fail, and bad JSON names the file", () => {
+  const real = fresh();
+  real.synthetic = false;
+  const unstamped = prepare(real);
+  assert.equal(unstamped.decision.status, "UNSTAMPED");
+  assert.equal(unstamped.decision.verdict, undefined);
+  assert.match(unstamped.decision.note, /build-pack\.mjs/);
+
+  const weakDecision = fresh();
+  weakDecision.snapshot.risks[0].decision = "someday";
+  assert.ok(level(prepare(weakDecision), "release-decision:2") < 4, "decision must name a task id or milestone");
+
+  const uncitedTrigger = fresh();
+  delete uncitedTrigger.snapshot.risks[0].source;
+  uncitedTrigger.snapshot.risks[0].trigger = "things might go wrong";
+  assert.ok(level(prepare(uncitedTrigger), "release-decision:2") < 4, "trigger must cite a measurable source");
+
+  const tmp = mkdtempSync(join(tmpdir(), "gbf12-bad-"));
+  try {
+    const badPath = join(tmp, "broken.json");
+    const out = spawnSync(process.execPath, [fileURLToPath(new URL("../engine/plan.mjs", import.meta.url)), badPath], { encoding: "utf8" });
+    assert.equal(out.status, 1);
+    assert.ok(out.stderr.includes("broken.json"), out.stderr);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

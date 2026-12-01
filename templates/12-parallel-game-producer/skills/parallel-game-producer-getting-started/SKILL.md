@@ -24,9 +24,22 @@ If `engine/lens.mjs` is not on disk, write the files from the `parallel-game-pro
 
 ## 1. Onboard one question at a time
 
-Start with the game, the milestone and the decision the owner needs. Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner's first message already answered. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set. Write each answer into a draft project file, using `fixtures/project.json` as the shape. Its values are synthetic examples, never defaults.
+Start with the game, then show a working synthetic plan and grade right away so the owner sees what the tool produces before finishing the profile. Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner's first message already answered. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set. Write each answer into a draft project file, using `fixtures/project.json` as the shape. Its values are synthetic examples, never defaults.
 
 1. "Which game are we working on? A name or a code name is enough."
+
+## 2. Run the synthetic example right after question 1
+
+Before asking the rest of the profile questions, run the synthetic example from `templates/12-parallel-game-producer` so the owner sees the wave plan, local pitch draft and grade output:
+
+```sh
+node engine/plan.mjs fixtures/project.json --plan    # waves, ledger rollup and decision
+node engine/plan.mjs fixtures/project.json --deck    # six-slide local pitch draft
+node engine/lens.mjs fixtures/good-pack.json         # PASS, grade 100
+```
+
+Label the output clearly as a synthetic worked example (not a measurement of their game), then continue the profile questions one at a time:
+
 2. "What genre is it?" (optional informational label `genre`)
 3. "Which engine and platforms is it built for?"
 4. "Which milestone are we planning? For example 'world 1 vertical slice'." (`milestone`)
@@ -52,14 +65,6 @@ Start with the game, the milestone and the decision the owner needs. Ask one que
 
 Then choose a scope name for this approved profile revision (for example `world1-slice-review-a`). Confirm the bands again before any change of scope.
 
-## 2. Run the synthetic example
-
-```
-node engine/plan.mjs fixtures/project.json --plan    # waves, ledger rollup and decision
-node engine/plan.mjs fixtures/project.json --deck    # six-slide local pitch draft
-node engine/lens.mjs fixtures/good-pack.json         # PASS, grade 100
-```
-
 ## 3. Build and grade the owner's project
 
 Ask for an owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck. Gather them with the evidence skills:
@@ -77,28 +82,28 @@ Ask for an owner-approved ledger export, task graph, time and capacity estimates
 | `claims` | `pitch:1` | `{caseId, grounded}` | `evidence-pitch` |
 | `review` | `pitch:2` | `{caseId, reviewed}` | `evidence-pitch` |
 
-Never write these rows by hand, and do not build an intake folder of hand-written group JSON files for `build-pack.mjs`. Instead, build the pack from your project file and stamp its local evidence files with `build-pack.mjs` in stamp mode (from the folder holding `your-project.json` and the files named in `artifactFiles`):
+Never write these rows by hand. Although `engine/build-pack.mjs` accepts an intake folder in other templates, Producer (12) always uses `build-pack.mjs` in stamp mode on the pack printed by `engine/plan.mjs --pack`. From `templates/12-parallel-game-producer`, write `<project-dir>/pack.json` next to `<project-dir>/project.json` and the evidence files named in `artifactFiles`, then stamp and grade:
 
 ```sh
-node engine/plan.mjs your-project.json --pack > your-pack.json
-node engine/build-pack.mjs your-pack.json --out pack-dir
+node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json
+node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir
 node engine/lens.mjs pack-dir/pack.json
 ```
 
-A snapshot that does not match the approved build and scope, a duplicate id, a missing predecessor or a dependency cycle stops the planner with an error. For a real project set `synthetic` to false; `build-pack.mjs` hashes each local evidence file and writes the `game-evidence-v1` producer receipt, and refuses any real pack whose files are missing (see "First real pack" in `HOW-TO-USE.md`).
+A snapshot that does not match the approved build and scope, a duplicate id, a missing predecessor or a dependency cycle stops the planner with an error. For a real project set `synthetic` to false; `build-pack.mjs` hashes each local evidence file and writes the `game-evidence-v1` producer receipt, and refuses any real pack whose files are missing (see "First real pack" in `HOW-TO-USE.md`). On an unstamped real project, `--plan` reports `decision.status: "UNSTAMPED"` rather than a verdict; always read `verdict`, `grade`, `coverage`, `blocking` and U lines from the stamped grade record (`node engine/lens.mjs pack-dir/pack.json`).
 
 If several kit templates work on this game, read the owner's earlier decisions first with `node engine/team-memory.mjs read decisions` from the game project root. Other templates' grade records live under `.grokbot-team/artifacts/grade-record/`; the `decision-gates` skill says how to use one as a gate. Save this template's own engine output as a local `grade-record` in the same folder, the plan as a local `work-plan` (under `.grokbot-team/artifacts/work-plan/`) and the slides as a local `pitch-draft` (under `.grokbot-team/artifacts/pitch-draft/`). Other templates may read the pitch draft only after the owner has reviewed it.
 
-Map planner output (`node engine/plan.mjs <project.json> --plan`) into the team artifact envelope (`artifact`, `version: "1.0.0"`, `producer: { id: "gbf-12-parallel-game-producer", version }`, `createdAt`, `synthetic`, `build: { gitSha, liveSha }`, `items`):
+Map planner output (`node engine/plan.mjs <project-dir>/project.json --plan`) and the stamped grade record (`node engine/lens.mjs pack-dir/pack.json`) into the team artifact envelope (`artifact`, `version: "1.0.0"`, `producer: { id: "gbf-12-parallel-game-producer", version }`, `createdAt`, `synthetic`, `build: { gitSha, liveSha }`, `items`):
 
-| Team artifact | Planner field | Item shape (`items[]`) |
+| Team artifact | Source field | Item shape (`items[]`) |
 |---|---|---|
-| `work-plan` | `waves[i]` | `{ kind: "wave", wave: i, summary: "Wave i: <task ids>" }` |
+| `work-plan` | planner `waves[i]` | `{ kind: "wave", wave: i, summary: "Wave i: <task ids>" }` |
 | `work-plan` | each task in `waves[i]` | `{ kind: "task", wave: i, role: task.role, dependsOn: task.needs, summary: "<task.id>: <task.accept>" }` |
-| `work-plan` | `decision.blockers` / `nextCaptures` | `{ kind: "exception", summary: "<blocker reason or U line>" }` |
-| `work-plan` | `ledger.counts` | `{ kind: "rollup", summary: "Open tickets: P0 <n>, P1 <n>, P2 <n>" }` |
-| `work-plan` | `decision` | `{ kind: "decision", decision: "<go if verdict is PASS else hold>", summary: "<verdict>, grade <grade>/100 at <coverage> coverage" }` |
-| `pitch-draft` | `deck[i]` (1-indexed) | `{ slide: i + 1, title: slide.headline, claims: [{ factId: slide.topic, text: slide.claim, kind: slide.kind, source: slide.source }] }` |
+| `work-plan` | grade record `blocking` / `U` lines | `{ kind: "exception", summary: "<blocker reason or U line>" }` |
+| `work-plan` | planner `ledger.counts` | `{ kind: "rollup", summary: "Open tickets: P0 <n>, P1 <n>, P2 <n>" }` |
+| `work-plan` | grade record `verdict`, `grade`, `coverage` | `{ kind: "decision", decision: "<go if verdict is PASS else hold>", summary: "<verdict>, grade <grade>/100 at <coverage> coverage" }` |
+| `pitch-draft` | planner `deck[i]` (1-indexed) | `{ slide: i + 1, title: slide.headline, claims: [{ factId: slide.topic, text: slide.claim, kind: slide.kind, source: slide.source }] }` |
 
 ## 4. Report in plain English
 
@@ -148,7 +153,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.2.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

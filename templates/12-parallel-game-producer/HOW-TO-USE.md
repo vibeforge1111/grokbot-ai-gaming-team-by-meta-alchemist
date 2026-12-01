@@ -47,7 +47,7 @@ node tests/lens-negative-fixtures.mjs              # every negative and missing-
 node tests/test-lens-contract.mjs                  # rubric, recipe embed and text checks
 ```
 
-For your own real project (from the folder holding your project and evidence files): `node engine/plan.mjs your-project.json --pack > your-pack.json`, then `node engine/build-pack.mjs your-pack.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`.
+For your own real project, run from `templates/12-parallel-game-producer` and write `<project-dir>/pack.json` next to `<project-dir>/project.json` and its evidence files: `node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json`, then `node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`.
 
 ## Skills
 
@@ -65,13 +65,13 @@ For your own real project (from the folder holding your project and evidence fil
 
 1. Agree the profile with the getting-started skill. Copy `fixtures/project.json`, set `synthetic` to false, and replace every value with your own snapshot. (If this milestone needs no pitch deck, set `"rubricProfile": "no-pitch"` and omit `requiredTopics`, `facts`, `slides` and `deckReview`.)
 2. Keep each evidence file (the tracker export, gate records, run notes, the deck review) on disk under the folder holding `your-project.json`. In `artifactFiles`, give one entry per metric group with a relative `path` and its evidence `kind` (`static`, `config`, `trace` or `capture`).
-3. Build the pack from `your-project.json` and stamp it with `engine/build-pack.mjs` (stamp mode writes the artifact byte SHA-256 digests and the `game-evidence-v1` producer receipt, and refuses any real pack whose evidence files are missing; do not hand-write intake group files for `build-pack.mjs <intake-folder>`):
+3. From `templates/12-parallel-game-producer`, build `<project-dir>/pack.json` next to `<project-dir>/project.json` and stamp it with `engine/build-pack.mjs`. Although `engine/build-pack.mjs` also accepts an intake folder in other templates, Producer (12) always uses stamp mode on the pack printed by `engine/plan.mjs --pack` (stamp mode writes the artifact byte SHA-256 digests and the `game-evidence-v1` producer receipt, and refuses any real pack whose evidence files are missing):
    ```sh
-   node engine/plan.mjs your-project.json --pack > your-pack.json
-   node engine/build-pack.mjs your-pack.json --out pack-dir
+   node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json
+   node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir
    node engine/lens.mjs pack-dir/pack.json
    ```
-4. The engine checks the receipt digests and the local artifact bytes; an unverified or missing-file pack returns INVALID with the reason. Keep its plan and slides local while the owner resolves the missing evidence.
+4. The engine checks the receipt digests and the local artifact bytes; an unverified or missing-file pack returns INVALID with the reason. On an unstamped real project (`synthetic: false` with no `producerReceipt`), `--plan` reports `decision.status: "UNSTAMPED"` rather than a verdict until you stamp and grade `pack-dir/pack.json`. Keep its plan and slides local while the owner resolves the missing evidence.
 
 Keep the worked example labelled synthetic. Never copy a synthetic row into a real project.
 
@@ -85,7 +85,7 @@ Keep the worked example labelled synthetic. Never copy a synthetic row into a re
 
 ## Known limits
 
-- Risk rows are checked for an owner, trigger, fallback and decision point, not for whether the fallback is realistic.
+- Risk rows are checked for a known role (`profile.hoursByRole`), a measurable trigger source, a fallback, and a decision point matching an existing task id or `profile.milestone`, not for whether the fallback is realistic.
 - Set `profile.bands.minCases` (for example 2 or 3) so a line with too few observed cases reads U instead of earning level 4 on one row. Milestones with no pitch deck can select the approved `no-pitch` rubric profile.
 - Needs your own project snapshot; the worked example is synthetic.
 
@@ -120,7 +120,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.2.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

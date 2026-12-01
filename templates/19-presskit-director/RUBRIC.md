@@ -1,13 +1,11 @@
-# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.5.0
+# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0: added per-feature featureEvidence receipts on entrance-and-copy:2; split storeArt contrast into smallTextPairs/minStoreArtContrastSmall and largeTextPairs/minStoreArtContrastLarge; made copy.features, icons.urls and media.items real string lists compared via len(...); added tier-u range guards on count metrics. Recapture evidence packs from 1.4.0.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.6.0: aligned hookPreviews visible cap with firstScreen.hookVisibleByViewport at level 2 (eliminating the overlapping anchor between levels 1 and 2); added level-2 intermediate bands on share-metadata:1, icons-and-install:1, icons-and-install:2, media:1 and media:2 so partial misses score level 2 instead of level 0; replaced placeholder gameProfile with owner-configured (pack.profile). Existing 1.5.0 packs grade with the same fields.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:46d2eb01e385dab3ac887f8e1d5b0b53dd57adce56e192275d22a9f195bfbff5`.
+- Game profile: owner-configured (pack.profile). Hash: `sha256:7633dd3dc560748a41d372ebd48f0d52c1fba6a3ab0132012946e3afe3795205`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.
 - Evidence: Use media from the reviewed build, decoded delivery files, destination previews and rights records.
@@ -54,8 +52,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### entrance-and-copy:1 Store page first screen
 
 - **0**: First screen is not captured from a fresh build.
-- **1**: An approved hookPreviews receipt fails (viewport or previewVersion mismatch, or hook not visible above the fold).
-- **2**: Captured viewports miss profile.viewports, a hook is below the fold, or visibility entries do not match viewport count.
+- **1**: An approved hookPreviews receipt fails a viewport or previewVersion match.
+- **2**: Captured viewports miss profile.viewports, a hook is below the fold (in metrics or hookPreviews), or visibility entries do not match viewport count.
 - **3**: Not awarded separately: fresh captures on every viewport with passing hookPreviews earn level 4.
 - **4**: Fresh build capture of each store page first screen on every approved viewport, with all hookPreviews cases passing.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -68,7 +66,7 @@ Cover every combination of viewport from profile.viewports.
 
 - `viewport == case.viewport` caps the line at 1 on failure.
 - `previewVersion == case.previewVersion` caps the line at 1 on failure.
-- `visible == true` caps the line at 1 on failure.
+- `visible == true` caps the line at 2 on failure.
 
 ### entrance-and-copy:2 Storefront hook copy
 
@@ -90,9 +88,9 @@ The row count must match `metrics.copy.features`.
 
 ### share-metadata:1 Page metadata on pages you control
 
-- **0**: One or more required meta tags in profile.requiredMeta are missing on a live page you control.
-- **1**: Not awarded separately: any missing required meta tag gives level 0.
-- **2**: Not awarded separately: any missing required meta tag gives level 0.
+- **0**: None of the required meta tags in profile.requiredMeta are present on a live page you control.
+- **1**: Not awarded separately: no required tags gives level 0 and partial tag coverage gives level 2.
+- **2**: One or more required meta tags in profile.requiredMeta are missing, though at least one required tag is present.
 - **3**: Not awarded separately: every required tag present on live pages you control earns level 4.
 - **4**: Every required meta tag in profile.requiredMeta is present on live pages you control.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -108,27 +106,27 @@ The row count must match `metrics.copy.features`.
 
 ### icons-and-install:1 Required icons load and decode
 
-- **0**: One or more required store or site icons fail to load and decode.
-- **1**: Not awarded separately: any icon load or decode failure gives level 0.
-- **2**: Not awarded separately: any icon load or decode failure gives level 0.
+- **0**: None of the required store or site icons load and decode.
+- **1**: Not awarded separately: zero decoded icons gives level 0 and partial decode gives level 2.
+- **2**: One or more required store or site icons fail to load and decode, though at least one decodes.
 - **3**: Not awarded separately: every required icon decoding cleanly earns level 4.
 - **4**: Every required icon loads and decodes on the live destination.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### icons-and-install:2 Contrast and legibility
 
-- **0**: Small text falls below profile.minStoreArtContrastSmall or large title text falls below profile.minStoreArtContrastLarge at displayed size.
-- **1**: Not awarded separately: any text pair below its size-class contrast floor gives level 0.
-- **2**: Not awarded separately: any text pair below its size-class contrast floor gives level 0.
+- **0**: Small text contrast falls below even profile.minStoreArtContrastLarge at displayed size.
+- **1**: Not awarded separately: severe small-text contrast failure gives level 0 and smaller contrast misses give level 2.
+- **2**: Small text falls below profile.minStoreArtContrastSmall (while meeting profile.minStoreArtContrastLarge) or large title text falls below profile.minStoreArtContrastLarge.
 - **3**: Not awarded separately: all small and large text pairs meeting their contrast floors earn level 4.
 - **4**: All small text pairs meet profile.minStoreArtContrastSmall and all large title text pairs meet profile.minStoreArtContrastLarge at displayed size.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### media:1 Screenshot and GIF readiness
 
-- **0**: One or more screenshots or clips were not decoded from the current build.
+- **0**: None of the screenshots or clips were decoded from the current build.
 - **1**: An approved decodedMedia receipt fails (item mismatch, wrong build or failed decode).
-- **2**: Not awarded separately: stale or undecoded media gives level 0 and receipt mismatches give level 1.
+- **2**: One or more screenshots or clips were not decoded from the current build, though at least one decoded cleanly.
 - **3**: Not awarded separately: all media decoded from the current build with passing decodedMedia receipts earn level 4.
 - **4**: Every screenshot and clip is decoded from the current build and all approved decodedMedia cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -145,9 +143,9 @@ The row count must match `metrics.media.items`.
 
 ### media:2 Store art and logo formats
 
-- **0**: One or more required store art or logo formats fail their destination spec.
+- **0**: None of the checked store art or logo formats pass their destination spec.
 - **1**: An approved destinationFormats receipt fails (wrong destination, format, spec version, dimensions or safe zone).
-- **2**: Not awarded separately: failing store art formats give level 0 and receipt mismatches give level 1.
+- **2**: One or more required store art or logo formats fail their destination spec, though at least one passes.
 - **3**: Not awarded separately: all formats passing against recorded spec versions earn level 4.
 - **4**: Every required store image format passes against its recorded destination spec version and all destinationFormats cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

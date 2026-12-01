@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.
 
-Rubric: `gbf-19-store-presskit-director` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
+Rubric: `gbf-19-store-presskit-director` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -39,11 +39,15 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json               # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs                      # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                          # rubric match, recipe embed and text checks
-node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
-node engine/lens.mjs pack-dir/pack.json                    # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json                           # grade the worked example (synthetic, not a measurement)
+node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-19  # build from the synthetic example intake
+node engine/lens.mjs /tmp/pack-19/pack.json                            # grade the built example pack (PASS, 100/100)
+node presskit/scan.mjs <presskit-folder-or-zip>                        # read-only leak and metadata scan for archiveReview
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric match, recipe embed and text checks
+node tests/test-scan.mjs                                               # presskit leak scanner tests
+node engine/build-pack.mjs <intake-folder> --out pack-dir              # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                                # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -58,7 +62,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
 - A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts or more passing items than total items) read U. Receipt checks have the caps shown in the rubric (a receipt is one result row for one test case you agreed in `profile.cases`, such as one store image format checked at its expected size). All conditions passing gives 4.
-- Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
+- Every line in this rubric is computed from `metrics.<group>` and `pack.receipts` (there are no judged lines).
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
 See `node engine/lens.mjs --meta` for the sample population required by each line (the list or count of things measured, such as image formats or media items). Single-number summaries without a listed population require a positive `measuredCases`. Missing or empty evidence earns U. Each computed line requires an artifact of its declared type.
@@ -71,12 +75,12 @@ For real packs, supply the producer receipt and local artifact files described i
 |---|---|---|---|---|
 | `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | `firstScreen.viewports covers P.viewports`, `firstScreen.freshBuild true` (level 0 if stale), `firstScreen.hookVisibleByViewport all`, `len(firstScreen.hookVisibleByViewport) == len(firstScreen.viewports)`, approved receipt cases pass |
 | `entrance-and-copy:2` | Storefront hook copy | computed | `copy.features`, `copy.featuresWithEvidence`, `receipts.featureEvidence` | `copy.featuresWithEvidence == len(copy.features)` (level 0 on unverified claim), approved `featureEvidence` receipt cases pass |
-| `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 (level 0 on missing tag) |
+| `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 (level 2 if some missing; level 0 if none present) |
 | `share-metadata:2` | Link preview cards | computed | `linkPreviews.destinationsPreviewed`, `linkPreviews.renderedOk` | linkPreviews.destinationsPreviewed >= P.minPreviewDestinations; linkPreviews.renderedOk == linkPreviews.destinationsPreviewed (level 0 on broken card) |
-| `icons-and-install:1` | Required icons load and decode | computed | `icons.urls`, `icons.decodedLive` | `icons.decodedLive == len(icons.urls)` (level 0 on failure) |
-| `icons-and-install:2` | Contrast and legibility | computed | `storeArt.smallTextPairs`, `storeArt.largeTextPairs` | `contrastMin(storeArt.smallTextPairs) >= P.minStoreArtContrastSmall` and `contrastMin(storeArt.largeTextPairs) >= P.minStoreArtContrastLarge` (level 0 below threshold) |
-| `media:1` | Screenshot and GIF readiness | computed | `media.items`, `media.decodedCurrentBuild`, `receipts.decodedMedia` | `media.decodedCurrentBuild == len(media.items)` (level 0 on stale/undecoded media), approved receipt cases pass |
-| `media:2` | Store art and logo formats | computed | `storeArtFormats.formatsPassing`, `storeArtFormats.formatsChecked`, `receipts.destinationFormats` | `storeArtFormats.formatsPassing == storeArtFormats.formatsChecked` (level 0 on failure), approved receipt cases pass |
+| `icons-and-install:1` | Required icons load and decode | computed | `icons.urls`, `icons.decodedLive` | `icons.decodedLive == len(icons.urls)` (level 2 if partial; level 0 if zero decode) |
+| `icons-and-install:2` | Contrast and legibility | computed | `storeArt.smallTextPairs`, `storeArt.largeTextPairs` | `contrastMin(storeArt.smallTextPairs) >= P.minStoreArtContrastSmall` and `contrastMin(storeArt.largeTextPairs) >= P.minStoreArtContrastLarge` (level 2 on miss; level 0 if small text fails large-text floor) |
+| `media:1` | Screenshot and GIF readiness | computed | `media.items`, `media.decodedCurrentBuild`, `receipts.decodedMedia` | `media.decodedCurrentBuild == len(media.items)` (level 2 if partial; level 0 if zero decoded), approved receipt cases pass |
+| `media:2` | Store art and logo formats | computed | `storeArtFormats.formatsPassing`, `storeArtFormats.formatsChecked`, `receipts.destinationFormats` | `storeArtFormats.formatsPassing == storeArtFormats.formatsChecked` (level 2 if partial; level 0 if zero pass), approved receipt cases pass |
 | `presskit-and-obligations:1` | Presskit completeness | computed | `presskit.has`, `presskit.archiveScanClean`, `receipts.archiveReview` | `presskit.has covers P.requiredPresskit`, `presskit.archiveScanClean true` (level 0 and release blocker on leak), approved receipt cases pass |
 | `presskit-and-obligations:2` | Rights, age, privacy and support links | computed | `obligations.rightsRecords`, `obligations.linksToTrustRecords` | obligations.rightsRecords is true (level 0 on missing rights); obligations.linksToTrustRecords covers P.requiredObligations |
 
@@ -105,7 +109,7 @@ Profiles can be combined (for example `["no-own-web-page", "no-store-icons"]`). 
 
 - Record the destination spec version you checked each image format against, from the store's current documentation.
 - Attach the evidence id for every advertised feature (a controller badge needs a real pad capture).
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `entrance-and-copy:1`, `entrance-and-copy:2`, `media:1`, `media:2` and `presskit-and-obligations:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`fixtures/example-intake/` is a complete synthetic intake folder you can copy and replace): `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `entrance-and-copy:1`, `entrance-and-copy:2`, `media:1`, `media:2` and `presskit-and-obligations:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Every capture or trace group file names its evidence file id in `"artifact"`. Use `node presskit/scan.mjs <presskit-folder-or-zip>` to generate the read-only leak and metadata scan artifact for `archiveReview`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the assembled pack shape. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

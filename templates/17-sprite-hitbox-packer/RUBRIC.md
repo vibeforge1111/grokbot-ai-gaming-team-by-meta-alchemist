@@ -1,13 +1,13 @@
-# 2D Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.5.0
+# 2D Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0: tied tierSeparation receipt rows to approved case.first and case.second colours, added caller and frame-local box geometry (boxX, boxY, boxW, boxH) to frameColliders, and added tier-u range guards on count metrics. Recapture tierSeparation and frameColliders receipts from 1.4.0.
+1.6.0: added colour-vision separation check cvdMinDeltaE(tierPalette.references) >= profile.minTierCvdDeltaE on reward-art:2; added level-2 intermediate bands on install-icons:2 (partial icon set vs none present) and texture-weight:1 (between maxTextureBytesPerScene and hardMaxTextureBytesPerScene, plus a tier-u range guard for non-positive bytes); replaced placeholder gameProfile with owner-configured (pack.profile). Add tierPalette.references, profile.minTierCvdDeltaE and profile.hardMaxTextureBytesPerScene to 1.5.0 packs.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:bdf70413dcfb5e796d7a530ce78d81d5286fbd7f221131787327f18af172a8e0`.
+- Game profile: owner-configured (pack.profile). Hash: `sha256:c9ab97df323df579d608f4a8b35704341b7d2dba02174ddbcf294d83de370062`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) blocks.
 - Evidence: Decoded assets, atlas samples and hit-shape overlays captured at gameplay scale.
@@ -92,9 +92,9 @@ Cover every combination of device from profile.devices, sizePx from profile.atla
 
 ### install-icons:2 Icon set completeness
 
-- **0**: One or more required icon sizes from profile.requiredIconSizes are missing from the build.
-- **1**: Not awarded separately: any missing required icon size gives level 0.
-- **2**: Not awarded separately: any missing required icon size gives level 0.
+- **0**: None of the required icon sizes in profile.requiredIconSizes are present in the build.
+- **1**: Not awarded separately: no required sizes gives level 0 and a partial set gives level 2.
+- **2**: One or more required icon sizes from profile.requiredIconSizes are missing, though at least one required size is present.
 - **3**: Not awarded separately: all required icon sizes present earn level 4.
 - **4**: Every required install icon size in profile.requiredIconSizes is present in the build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -110,11 +110,11 @@ Cover every combination of device from profile.devices, sizePx from profile.atla
 
 ### reward-art:2 Tier colours consistent and distinct
 
-- **0**: Not awarded separately: wrong tier colours give level 1 and palette drift or narrow tier separation give level 2.
+- **0**: Not awarded separately: wrong tier colours give level 1 and palette drift, narrow tier separation or colour-vision overlap give level 2.
 - **1**: An approved tierSeparation receipt row uses colours that do not match the declared tier reference colours in profile.cases.tierSeparation.
-- **2**: Drawn tier colours drift past profile.maxTierPaletteDeltaE or distinct tiers fall below profile.minTierDeltaE.
-- **3**: Not awarded separately: palette drift and tier separation within budget earn level 4.
-- **4**: Tier art stays within profile.maxTierPaletteDeltaE of reference rules and all approved tierSeparation cases meet profile.minTierDeltaE.
+- **2**: Drawn tier colours drift past profile.maxTierPaletteDeltaE, distinct tiers fall below profile.minTierDeltaE, or simulated colour-vision separation falls below profile.minTierCvdDeltaE.
+- **3**: Not awarded separately: palette drift, tier separation and colour-vision separation within budget earn level 4.
+- **4**: Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and all approved tierSeparation cases meet profile.minTierDeltaE.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Measure separation between each approved pair of distinct tiers, bound to their declared tier reference colours.
@@ -129,10 +129,10 @@ Compute `distance` using `deltaE(first, second)`.
 
 ### texture-weight:1 Asset bytes per scene
 
-- **0**: At least one representative scene exceeds profile.maxTextureBytesPerScene.
-- **1**: Not awarded separately: exceeding the per-scene texture budget gives level 0.
-- **2**: Not awarded separately: exceeding the per-scene texture budget gives level 0.
-- **3**: Not awarded separately: every scene within budget earns level 4.
+- **0**: At least one representative scene exceeds profile.hardMaxTextureBytesPerScene.
+- **1**: Not awarded separately: exceeding hardMaxTextureBytesPerScene gives level 0 and smaller overruns give level 2.
+- **2**: At least one representative scene exceeds profile.maxTextureBytesPerScene while staying within profile.hardMaxTextureBytesPerScene.
+- **3**: Not awarded separately: every scene within profile.maxTextureBytesPerScene earns level 4.
 - **4**: Texture download bytes stay within profile.maxTextureBytesPerScene across every representative scene.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 

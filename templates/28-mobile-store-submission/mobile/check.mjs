@@ -32,7 +32,7 @@ export function check(files, answers = {}, tree = [], P) {
     ["C3", "android", vCode >= 1 && !!vName, "high", "Android versionCode and versionName set", "app-build.gradle", /versionCode/, "Fix before the first upload."],
     ["C4", "ios", !!mkt && !!build, "high", "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/, "Fix before the first upload."],
     ["C5", "ios", depl >= P.minIosTarget, "high", `iOS minimum version matches the owner's support policy (at least ${P.minIosTarget})`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/, "Fix before the first upload."],
-    ["C6", "android", vName === mkt, "high", "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/, "Fix before the first upload."],
+    ["C6", "both", vName === mkt, "high", "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/, "Fix before the first upload."],
     ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "medium", "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/, "Set ITSAppUsesNonExemptEncryption in Info.plist, or answer export compliance in App Store Connect."],
     ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "high", "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/, "Fix before the first upload."],
   ];
@@ -40,11 +40,13 @@ export function check(files, answers = {}, tree = [], P) {
   // The release build type lives inside buildTypes. A signingConfigs block may also hold a "release" entry, so look in buildTypes first.
   const releaseBlock = block(block(gr, "buildTypes") ?? gr, "release") || "";
   const gradleDebuggable = /debuggable\s+true/.test(releaseBlock);
-  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock), backup = !/android:allowBackup="false"/.test(man || "");
+  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock);
+  const allowBackupFalse = /android:allowBackup="false"/.test(man || ""), hasExtractionRules = /android:dataExtractionRules="[^"]+"/.test(man || ""), hasFullBackupContent = /android:fullBackupContent="[^"]+"/.test(man || "");
+  const backupSafe = hasExtractionRules || (allowBackupFalse && ((Number.isFinite(target) && target < 31) || hasFullBackupContent));
   add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", gradleDebuggable ? "app-build.gradle" : "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
   add("H2", "android", cleartext ? "high" : "pass", "No cleartext traffic", "AndroidManifest.xml", /usesCleartextTraffic|application/, cleartext ? "Remove usesCleartextTraffic." : "");
   add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
-  add("H4", "android", backup ? "medium" : "pass", "App data is not copied into device backups", "AndroidManifest.xml", /allowBackup/, backup ? "Set android:allowBackup=\"false\" (or add dataExtractionRules that exclude the sign-in session), so a session cannot be restored onto another device." : "");
+  add("H4", "android", backupSafe ? "pass" : "medium", "App data is not copied into device backups", "AndroidManifest.xml", /dataExtractionRules|allowBackup/, backupSafe ? "" : "Add android:dataExtractionRules (required on targetSdk 31+ to exclude sign-in sessions from cloud backup and device-to-device transfer), or set android:allowBackup=\"false\" with android:fullBackupContent on older targets.");
   const perms = [...(man || "").matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
   const allowedPerms = Array.isArray(P.allowedPermissions) ? P.allowedPermissions : [];
   const unjust = perms.filter((p) => !allowedPerms.includes(p) && !(answers.permissionReasons || {})[p]);
@@ -60,8 +62,8 @@ export function check(files, answers = {}, tree = [], P) {
   add("P6", "both", answers.privacyPolicyUrl ? "pass" : "high", "Privacy policy URL ready for both stores", null, null, answers.privacyPolicyUrl ? "" : "Owner: give the public privacy policy URL.", true);
   const digital = answers.sellsDigitalItemsOutsideStoreBilling ?? null, hidden = answers.mobileBuildHidesOutsidePurchases ?? null;
   add("S1", "both", digital === false || hidden === true ? "pass" : "blocker", "Paid digital items follow store billing rules", null, null, digital === false || hidden === true ? "" : "Compare the purchase flow with the current target policy. Draft the applicable billing change for owner review.", true);
-  const login = answers.thirdPartyLoginOnly ?? true, apple = answers.offersAppleOrEquivalentLogin ?? false, guest = answers.guestPlayWithoutAccount ?? false;
-  add("S2", "ios", !login || apple || guest ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple || guest ? "" : "Owner: confirm guest play without an account, or add Sign in with Apple (or an equivalent private login).", true);
+  const login = answers.thirdPartyLoginOnly ?? true, apple = answers.offersAppleOrEquivalentLogin ?? false;
+  add("S2", "ios", !login || apple ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple ? "" : "Add Sign in with Apple (or an equivalent private login) whenever a third-party sign-in is offered; guest play alone does not exempt a third-party login on iOS.", true);
   add("S3", "both", answers.accountDeletionInApp ? "pass" : "high", "Players can delete their account from inside the app", null, null, answers.accountDeletionInApp ? "" : "Draft the account deletion flow required by the selected policy.", true);
   const secretHits = FILES.filter((f) => SECRET_PATTERN.test(files[f] || ""));
   const keyFiles = tree.filter((p) => /\.(jks|keystore|p12|p8|mobileprovision|pem)$/i.test(p) && !SAMPLE_FOLDER.test(p));

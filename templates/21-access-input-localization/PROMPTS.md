@@ -78,5 +78,5 @@ We are at <grade>/100 on gbf-21-access-input-localization. Pick the two lowest l
 ## 5. External judge prompt (optional)
 
 ```
-For human delivery only. Prepare a sanitized local brief for an independent reviewer. For judged lines return lineId, level, judge, evidenceIds and note. Cite an artifact of the required type or return U. For computed lines comment on evidence quality and retain the engine level.
+For human delivery only. Prepare a sanitized local brief for an independent reviewer. Every line in this rubric is computed (there are no judged lines); comment on evidence quality and retain the engine level.
 ```

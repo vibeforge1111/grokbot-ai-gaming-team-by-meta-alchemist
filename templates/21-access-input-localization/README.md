@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.
 
-Rubric: `gbf-21-access-input-localization` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-21-access-input-localization` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -39,11 +39,12 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json               # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs                      # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                          # rubric match, recipe embed and text checks
-node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
-node engine/lens.mjs pack-dir/pack.json                    # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json                     # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                            # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                # rubric match, recipe embed and text checks
+node engine/build-pack.mjs fixtures/example-intake --out pack-example && node engine/lens.mjs pack-example/pack.json  # synthetic intake walkthrough
+node engine/build-pack.mjs <intake-folder> --out pack-dir        # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                          # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -61,8 +62,8 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts, non-positive pixel sizes or more applied reductions than promised) read U. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
-- Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts, non-positive pixel sizes or fps, flash area share outside `0..1`, or more applied reductions than promised) read U. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
+- Every line in this rubric is computed from pack metrics and approved case receipts (there are no judged lines).
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
 See `node engine/lens.mjs --meta` for the sample population required by each line. Scalar summaries without a listed population require a positive `measuredCases`. Missing or empty evidence earns U. Each computed line requires an artifact of its declared type.
@@ -78,9 +79,9 @@ For real packs, supply the producer receipt (a short record from your capture to
 | `readability:1` | Text size and contrast over real scenes | computed | `text.minPx`, `text.pairs`, `text.largePairs` | `text.minPx >= P.minTextPx` (level 0 below floor); `contrastMin(text.pairs) >= P.minContrast`; `contrastMin(text.largePairs) >= P.minContrastLarge` |
 | `readability:2` | Meaning without colour | computed | `colour.palette`, `colour.shapeOrLabelBacked` | cvdMinDeltaE(colour.palette) >= P.minCvdDeltaE; colour.shapeOrLabelBacked is true (level 0 on failure) |
 | `captions-and-assistive-info:1` | Caption event log | computed | `captions.captionedCues`, `captions.requiredCues`, `receipts.cueMatches` | `captions.captionedCues == captions.requiredCues` (level 0 on mismatch), approved receipt cases pass (identity, timing, `textPx >= P.minCaptionPx`, `backgroundPlate`, `speakerLabelled`) |
-| `captions-and-assistive-info:2` | Menus and error messages | computed | `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` | menus.navigableWithSupportedInputs is true (level 0 on failure); menus.errorsUnderstandable is true |
+| `captions-and-assistive-info:2` | Menus and error messages | computed | `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable`, `receipts.menuChecks`, `receipts.errorChecks` | `menus.navigableWithSupportedInputs true` and every `menuChecks` receipt `reachable true` (level 0 on failure); `menus.errorsUnderstandable true` and every `errorChecks` receipt `saysWhat true` and `saysNext true` |
 | `motion-and-flash-comfort:1` | Reduced motion respected everywhere | computed | `motion.promisedReductions`, `motion.appliedInPairedCaptures`, `motion.measuredCases`, `receipts.motionPairs` | `motion.promisedReductions >= len(P.motionScenarios)`, `motion.appliedInPairedCaptures == motion.promisedReductions` (level 0 on failure), approved receipt cases pass (`reducedAmplitude < normalAmplitude` and `<= case.maxAmplitude`) |
-| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | computed | `flash.maxFlashesPerSecond`, `flash.holdToggleAlternatives` | flash.maxFlashesPerSecond <= P.maxFlashesPerSecond (level 0 and release blocker on failure); flash.holdToggleAlternatives is true |
+| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | computed | `flash.maxFlashesPerSecond`, `flash.fps`, `flash.luminanceSeries`, `flash.redFlashesPerSecond`, `flash.flashAreaShare`, `flash.holdToggleAlternatives` | `flash.maxFlashesPerSecond <= P.maxFlashesPerSecond`, `flashesPerSecondMax(flash.luminanceSeries, flash.fps) <= P.maxFlashesPerSecond`, and `flash.redFlashesPerSecond <= P.maxRedFlashesPerSecond` (each level 0 and release blocker on failure); `flash.flashAreaShare` in `0..1`; `flash.holdToggleAlternatives true` |
 | `localization-readiness:1` | String inventory | computed | `strings.inventoryComplete`, `strings.hardcodedListed`, `strings.newHardcodedStringRejected`, `receipts.stringGuard` | `strings.inventoryComplete true`, `strings.hardcodedListed true`, `strings.newHardcodedStringRejected true`, approved receipt cases pass |
 | `localization-readiness:2` | Locale tests (N/A under the single-language profile) | computed | `locale.pseudoLocalePass`, `locale.supportedLocalesPass`, `locale.truncations`, `receipts.localeCaptures` | `locale.pseudoLocalePass true`, `locale.supportedLocalesPass true`, `locale.truncations == 0` (level 0 on truncation), approved receipt cases pass (`expansionRatio`, `rtlLayoutOk`, zero truncations and missing glyphs) |
 
@@ -105,7 +106,7 @@ Set the supported devices, languages and required journey in the profile. Select
 Then:
 
 - List every sound cue that needs a caption in your event log.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `input:2`, `captions-and-assistive-info:1`, `motion-and-flash-comfort:1`, `localization-readiness:1` and `localization-readiness:2`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `input:2`, `captions-and-assistive-info:1`, `captions-and-assistive-info:2`, `motion-and-flash-comfort:1`, `localization-readiness:1` and `localization-readiness:2`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. See `fixtures/example-intake/` for a complete synthetic intake folder you can run right away with `node engine/build-pack.mjs fixtures/example-intake --out pack-example`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### One language or several
@@ -127,19 +128,19 @@ Never record a missing feature as passed. When no approved profile covers it, le
 
 - **Touch-only game (no controller, keyboard or gamepad):** `input:2` reads N/A under the `single-input` profile. `captions-and-assistive-info:2` still applies: measure the menus with touch, the one input you support.
 - **No sound carries information the player needs:** approve the `no-information-sound` profile before scoring so `captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` takes the pillar's 20 points. Leave `captions` and `receipts.cueMatches` out of the pack.
-- **No motion effects (no camera shake, pans, zooms or screen motion):** approve the `no-motion-effects` profile before scoring so `motion-and-flash-comfort:1` reads N/A and `motion-and-flash-comfort:2` takes the pillar's 20 points (flash safety still applies and blocks release). If your game DOES have motion scenarios in `profile.motionScenarios` and offers no reduction option (`promisedReductions: 0`), `motion-and-flash-comfort:1` fails at level 2 instead of reading U.
+- **No motion effects (no camera shake, pans, zooms or screen motion):** approve the `no-motion-effects` profile before scoring so `motion-and-flash-comfort:1` reads N/A and `motion-and-flash-comfort:2` takes the pillar's 20 points (flash safety still applies and blocks release). If your game DOES have motion scenarios in `profile.motionScenarios` and offers no reduction option (`promisedReductions: 0`) without `motionPairs` receipts, `motion-and-flash-comfort:1` reads `U` with a measured level-2 finding and candidate ticket (and fails at level 2 directly when `motionPairs` receipts exist).
 - **No hold actions:** record `flash.holdToggleAlternatives` as true only with a capture of the full control list showing none.
 
 ## Owner calls
 
 - Does this release ship in one language (`single-language`), one input method (`single-input`), no information-carrying sound (`no-information-sound`), or no motion effects (`no-motion-effects`)? Approve any matching profile before scoring and record who approved it, for which build and why.
-- Which flash safety limit to follow (`maxFlashesPerSecond`), from the guideline you use.
+- Which flash safety limits to follow (`maxFlashesPerSecond` for general luminance flashes and `maxRedFlashesPerSecond` for saturated-red flashes), from the guideline you use.
 
 ## Blockers
 
 PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (a bug serious enough to stop the release) blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 
-- Flashing above the approved safety limit blocks release. This applies under every profile, including single-language.
+- General luminance flashing (`maxFlashesPerSecond` or `luminanceSeries` at `fps`) or saturated-red flashing (`redFlashesPerSecond`) above the approved safety limits blocks release. This applies under every profile, including single-language.
 
 - Capture the player journey on each supported input device; the worked example is synthetic.
 
@@ -147,5 +148,5 @@ PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage.
 
 - `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`: worked example, negative and missing-input cases, and a runnable synthetic intake folder for `build-pack.mjs`.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
