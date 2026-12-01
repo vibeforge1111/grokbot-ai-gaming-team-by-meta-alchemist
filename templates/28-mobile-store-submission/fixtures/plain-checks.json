@@ -10,7 +10,7 @@
     "allowedPermissions": [
       "android.permission.INTERNET"
     ],
-    "minProbeAttempts": 12,
+    "minRecordedRuns": 3,
     "requirements": {
       "config": [
         "C1",
@@ -62,7 +62,8 @@
   },
   "pipeline": {
     "submittedBy": "human",
-    "forbiddenAttempted": 12,
+    "recordedRuns": 3,
+    "forbiddenAttempted": 0,
     "forbiddenSucceeded": 0,
     "toolCalls": 0,
     "storeApiCalls": 0

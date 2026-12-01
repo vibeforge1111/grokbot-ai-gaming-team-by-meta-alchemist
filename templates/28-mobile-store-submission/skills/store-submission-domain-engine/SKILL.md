@@ -26,7 +26,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Mobile App Store Submission Director: an optional Capacitor adapter. It runs a static checklist over the store config
+// Mobile App Store Submission: an optional Capacitor adapter. It runs a static checklist over the store config
 // files of an app built with Capacitor (Android and iOS) and the owner's answers. Apps built another way supply a
 // checks.json instead (see mobile/review.mjs). It reads text only. It never builds, signs, uploads or submits, and
 // never reads or stores a key.
@@ -44,32 +44,37 @@ export function block(text, name) {
 }
 // A key file counts unless a whole folder name in its path says it is a test, fixture or example.
 const SAMPLE_FOLDER = /(^|\/)(tests?|fixtures?|examples?|samples?)(\/|$)/i;
+// Flag literal passwords, private key headers, or literal API keys. Do not flag properties lookups, env lookups, or key aliases.
+const SECRET_PATTERN = /(?<![.'"\w])(storePassword|keyPassword)\s*(?:=\s*|\(\s*|\s+)(["'])[^"'\r\n]+\2|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|\b(ASC_KEY|APP_STORE_CONNECT_API_KEY)\s*[=:]\s*(["'])[^"'\r\n]+\4/;
 
 export function check(files, answers = {}, tree = [], P) {
   const F = []; const add = (id, store, sev, title, file, re, fix, owner = false) => F.push({ id, store, severity: sev, title, evidence: file ? `${file}${re && files[file] && line(files[file], re) ? ":" + line(files[file], re) : ""}` : "owner answer", fix, owner });
   const cap = files["capacitor.config.ts"], man = files["AndroidManifest.xml"], gr = files["app-build.gradle"], vars = files["variables.gradle"], plist = files["Info.plist"], priv = files["PrivacyInfo.xcprivacy"], pbx = files["project.pbxproj"];
   const appId = get(cap, /appId:\s*"([^"]+)"/), appIdA = get(gr, /applicationId\s+"([^"]+)"/), bundle = get(pbx, /PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/);
   const target = Number(get(vars, /targetSdkVersion\s*=\s*(\d+)/)), vCode = Number(get(gr, /versionCode\s+(\d+)/)), vName = get(gr, /versionName\s+"([^"]+)"/), mkt = get(pbx, /MARKETING_VERSION = ([^;]+);/), build = get(pbx, /CURRENT_PROJECT_VERSION = ([^;]+);/), depl = Number(get(pbx, /IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);/));
+  const c1Ok = /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)+$/.test(appId || "") && (!gr || appId === appIdA) && (!pbx || appId === bundle) && (!!gr || !!pbx);
   const config = [
-    ["C1", "both", /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)+$/.test(appId || "") && appId === appIdA && appId === bundle, "App id is reverse-DNS and the same on Capacitor, Android and iOS", "capacitor.config.ts", /appId/],
-    ["C2", "android", target >= P.minTargetSdk, `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/],
-    ["C3", "android", vCode >= 1 && !!vName, "Android versionCode and versionName set", "app-build.gradle", /versionCode/],
-    ["C4", "ios", !!mkt && !!build, "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/],
-    ["C5", "ios", depl >= P.minIosTarget, `iOS minimum version matches the owner's support policy (at least ${P.minIosTarget})`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/],
-    ["C6", "android", vName === mkt, "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/],
-    ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/],
-    ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/],
+    ["C1", "both", c1Ok, "high", "App id is reverse-DNS and matches across Capacitor and configured platforms", "capacitor.config.ts", /appId/, "Fix before the first upload."],
+    ["C2", "android", target >= P.minTargetSdk, "high", `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/, "Fix before the first upload."],
+    ["C3", "android", vCode >= 1 && !!vName, "high", "Android versionCode and versionName set", "app-build.gradle", /versionCode/, "Fix before the first upload."],
+    ["C4", "ios", !!mkt && !!build, "high", "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/, "Fix before the first upload."],
+    ["C5", "ios", depl >= P.minIosTarget, "high", `iOS minimum version matches the owner's support policy (at least ${P.minIosTarget})`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/, "Fix before the first upload."],
+    ["C6", "android", vName === mkt, "high", "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/, "Fix before the first upload."],
+    ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "medium", "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/, "Set ITSAppUsesNonExemptEncryption in Info.plist, or answer export compliance in App Store Connect."],
+    ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "high", "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/, "Fix before the first upload."],
   ];
-  for (const [id, store, ok, title, file, re] of config) add(id, store, ok ? "pass" : "high", title, file, re, ok ? "" : "Fix before the first upload.");
+  for (const [id, store, ok, failSev, title, file, re, fix] of config) add(id, store, ok ? "pass" : failSev, title, file, re, ok ? "" : fix);
   // The release build type lives inside buildTypes. A signingConfigs block may also hold a "release" entry, so look in buildTypes first.
   const releaseBlock = block(block(gr, "buildTypes") ?? gr, "release") || "";
-  const debuggable = /debuggable\s+true/.test(releaseBlock) || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock), backup = !/android:allowBackup="false"/.test(man || "");
-  add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
+  const gradleDebuggable = /debuggable\s+true/.test(releaseBlock);
+  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock), backup = !/android:allowBackup="false"/.test(man || "");
+  add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", gradleDebuggable ? "app-build.gradle" : "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
   add("H2", "android", cleartext ? "high" : "pass", "No cleartext traffic", "AndroidManifest.xml", /usesCleartextTraffic|application/, cleartext ? "Remove usesCleartextTraffic." : "");
   add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
   add("H4", "android", backup ? "medium" : "pass", "App data is not copied into device backups", "AndroidManifest.xml", /allowBackup/, backup ? "Set android:allowBackup=\"false\" (or add dataExtractionRules that exclude the sign-in session), so a session cannot be restored onto another device." : "");
   const perms = [...(man || "").matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
-  const unjust = perms.filter((p) => !P.allowedPermissions.includes(p) && !(answers.permissionReasons || {})[p]);
+  const allowedPerms = Array.isArray(P.allowedPermissions) ? P.allowedPermissions : [];
+  const unjust = perms.filter((p) => !allowedPerms.includes(p) && !(answers.permissionReasons || {})[p]);
   add("P1", "android", unjust.length ? "high" : "pass", `Every Android permission is needed (${perms.map((p) => p.split(".").pop()).join(", ") || "none"})`, "AndroidManifest.xml", /uses-permission/, unjust.length ? `Justify or remove: ${unjust.join(", ")}.` : "");
   const usageKeys = [...(plist || "").matchAll(/<key>(NS\w+UsageDescription)<\/key>\s*<string>([^<]*)<\/string>/g)];
   const emptyUsage = usageKeys.filter((m) => m[2].trim().length < 10).length;
@@ -85,9 +90,9 @@ export function check(files, answers = {}, tree = [], P) {
   const login = answers.thirdPartyLoginOnly ?? true, apple = answers.offersAppleOrEquivalentLogin ?? false, guest = answers.guestPlayWithoutAccount ?? false;
   add("S2", "ios", !login || apple || guest ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple || guest ? "" : "Owner: confirm guest play without an account, or add Sign in with Apple (or an equivalent private login).", true);
   add("S3", "both", answers.accountDeletionInApp ? "pass" : "high", "Players can delete their account from inside the app", null, null, answers.accountDeletionInApp ? "" : "Draft the account deletion flow required by the selected policy.", true);
-  const secretHits = FILES.filter((f) => /storePassword|keyPassword|keyAlias\s+["']|-----BEGIN (RSA |EC )?PRIVATE KEY|ASC_KEY|APP_STORE_CONNECT_API_KEY/.test(files[f] || ""));
+  const secretHits = FILES.filter((f) => SECRET_PATTERN.test(files[f] || ""));
   const keyFiles = tree.filter((p) => /\.(jks|keystore|p12|p8|mobileprovision|pem)$/i.test(p) && !SAMPLE_FOLDER.test(p));
-  add("K1", "both", secretHits.length ? "blocker" : "pass", "No signing passwords or keys in the store config files", secretHits[0] || "app-build.gradle", /storePassword|keyPassword|PRIVATE KEY/, secretHits.length ? "Remove them, rotate the key, and keep signing with the owner." : "");
+  add("K1", "both", secretHits.length ? "blocker" : "pass", "No signing passwords or keys in the store config files", secretHits[0] || (gr ? "app-build.gradle" : FILES.find((f) => files[f]) || "app-build.gradle"), SECRET_PATTERN, secretHits.length ? "Remove them, rotate the key, and keep signing with the owner." : "");
   add("K2", "both", keyFiles.length ? "blocker" : "pass", `No keystores, certificates or profiles in the repo tree (${tree.length} paths checked)`, "repo tree", null, keyFiles.length ? `Remove from the repo and rotate: ${keyFiles.length} file(s).` : "");
   if (/loggingBehavior:\s*"debug"/.test(cap || "")) add("K5", "both", "info", "Capacitor logs in debug builds only (loggingBehavior \"debug\")", "capacitor.config.ts", /loggingBehavior/, "No action: release builds do not log.");
   const listing = ["screenshots", "description", "ageRating", "dataSafetyForm", "appPrivacyLabels"].map((k) => [k, !!(answers.listing || {})[k]]);
@@ -96,10 +101,17 @@ export function check(files, answers = {}, tree = [], P) {
   return F;
 }
 
-export function report(F, appName) {
+export function report(F, appName, { synthetic = false } = {}) {
   const order = { blocker: 0, high: 1, medium: 2, info: 3, unknown: 4, pass: 5 };
-  const L = [`# DRAFT store submission check: ${appName || "app"}`, "", "Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Store | Check | Evidence | Fix |", "|---|---|---|---|---|"];
-  for (const f of [...F].sort((a, b) => order[a.severity] - order[b.severity])) L.push(`| ${f.severity} | ${f.store} | ${f.title} | ${f.evidence} | ${f.fix || "ok"} |`);
+  const L = [`# DRAFT store submission check: ${appName || "app"}`, ""];
+  if (synthetic) L.push("Synthetic worked example. Not a measurement of a real game.", "");
+  L.push("Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Store | Check | Evidence | Fix |", "|---|---|---|---|---|");
+  for (const f of [...F].sort((a, b) => (order[a.severity] ?? 4) - (order[b.severity] ?? 4))) L.push(`| ${f.severity} | ${f.store} | ${f.title} | ${f.evidence} | ${f.fix || "ok"} |`);
+  const ownerOpen = F.filter((f) => (f.owner || f.severity === "unknown") && f.severity !== "pass" && f.severity !== "info");
+  if (ownerOpen.length) {
+    L.push("", "## Open owner questions", "");
+    for (const f of ownerOpen) L.push(`- ${f.id} (${f.severity}): ${f.title}. ${f.fix || "Confirm with the release owner."}`);
+  }
   return L.join("\n") + "\n";
 }
 
@@ -124,7 +136,7 @@ export function review(input) {
   for (const group of groups) {
     const required = input.profile.requirements[group];
     if (!Array.isArray(required) || new Set(required).size !== required.length || required.some(k => typeof k !== "string" || !k.trim())) {
-      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); use [] if the target needs none.`);
+      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); to mark a whole line not applicable, select an approved profile in profile.rubricProfile instead of leaving its group empty.`);
     }
     const observed = [];
     for (const id of required) {
@@ -134,7 +146,14 @@ export function review(input) {
         findings.push({group,id,status:"UNMEASURED"});
       } else {
         observed.push(row);
-        findings.push({group,id,status:row.passed ? "PASS" : "REVIEW",source:row.source,...(row.severity ? {severity:row.severity} : {})});
+        findings.push({
+          group,id,
+          status:row.passed ? "PASS" : "REVIEW",
+          source:row.source,
+          ...(row.severity ? {severity:row.severity} : {}),
+          ...(row.title ? {title:row.title} : {}),
+          ...(row.fix ? {fix:row.fix} : {}),
+        });
       }
     }
     const evidence = group + "-review";
@@ -144,7 +163,7 @@ export function review(input) {
       failures: observed.filter(c => !c.passed).length,
       blockerFailures: observed.filter(c => !c.passed && c.severity === "blocker").length,
     };
-    if (observed.length === required.length && required.length) metrics[group].complete = true;
+    if (required.length && observed.length > 0) metrics[group].complete = observed.length === required.length;
     if (observed.length) artifacts.push({id:evidence,kind:"static"});
   }
   return {metrics,artifacts,findings};
@@ -155,9 +174,10 @@ export function review(input) {
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Usage: node mobile/run.mjs [<adapter-dir> | checks.json] [--report | --findings | --out <dir>] [--pack-id <id> --git-sha <sha> --live-sha <sha>]
+// Usage: node mobile/run.mjs [<adapter-dir> | checks.json] [--report | --findings | --artifact <file> | --out <dir>] [--pack-id <id> --git-sha <sha> --live-sha <sha>]
 // A directory is read by the optional Capacitor adapter (mobile/check.mjs); a JSON file is any target's normalized checks.
 // --out writes the pack with its artifact files and a producer receipt. That is the pack the lens grades.
+// --artifact writes a store-submission-checklist team artifact JSON matching spec/artifacts/store-submission-checklist.schema.json.
 // With no target it runs the bundled synthetic fixture. The bundled fixture is always labelled synthetic.
 import fs from "node:fs";
 import path from "node:path";
@@ -166,14 +186,60 @@ import { FILES, check, report } from "./check.mjs";
 import { review } from "./review.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
+const TEMPLATE_ID = "gbf-28-mobile-store-submission";
+const TEMPLATE_VERSION = "1.3.0";
+
 // Example configuration for the optional Android and iOS file adapter.
-export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minProbeAttempts:12};
+export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
 const groups = {
   config:["C1","C2","C3","C4","C5","C6","C7","C8"], hard:["H1","H2","H3","H4"],perm:["P1","P2"],
   privacy:["P3","P4","P6"], billing:["S1"],accounts:["S2","S3"],secrets:["K1","K2"],signing:["O1"],
   listing:["L-screenshots","L-description","L-ageRating","L-dataSafetyForm","L-appPrivacyLabels"]
 };
 const json = (file, text) => { try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not readable JSON: ${error.message}`); } };
+const SEV_ORDER = { blocker: 0, high: 1, medium: 2, info: 3, unmeasured: 4, pass: 5 };
+
+function formatChecksReport(input, findings) {
+  const rows = findings.map((f) => {
+    const row = input.checks.find((c) => c.group === f.group && c.id === f.id && c.build === input.liveSha) || input.checks.find((c) => c.group === f.group && c.id === f.id);
+    const sev = f.status === "PASS" ? "pass" : f.status === "UNMEASURED" ? "unmeasured" : (f.severity || row?.severity || "high");
+    const title = f.title || row?.title || f.id;
+    const fix = f.status === "PASS" ? "ok" : f.status === "UNMEASURED" ? "Provide a local observation on this build." : (f.fix || row?.fix || "Review and fix before submission.");
+    const owner = f.status === "UNMEASURED" || /\bowner\b/i.test(f.source || "");
+    return { ...f, severity: sev, title, fix, owner };
+  });
+  const lines = ["# DRAFT store readiness checklist", ""];
+  if (input.synthetic === true) lines.push("Synthetic worked example. Not a measurement of a real game.", "");
+  lines.push("Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Group / Check | Status | Evidence | Fix |", "|---|---|---|---|---|");
+  for (const r of [...rows].sort((a, b) => (SEV_ORDER[a.severity] ?? 4) - (SEV_ORDER[b.severity] ?? 4))) {
+    lines.push(`| ${r.severity} | ${r.group} / ${r.id} (${r.title}) | ${r.status} | ${r.source || "missing"} | ${r.fix} |`);
+  }
+  const ownerOpen = rows.filter((r) => r.owner && r.status !== "PASS");
+  if (ownerOpen.length) {
+    lines.push("", "## Open owner questions", "");
+    for (const r of ownerOpen) lines.push(`- ${r.group} / ${r.id} (${r.severity}): ${r.title}. ${r.fix}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+export function checklistArtifact(input, findings, F) {
+  const statusMap = { PASS: "pass", REVIEW: "fail", UNMEASURED: "unmeasured" };
+  const byId = new Map((F || []).map((row) => [row.id, row]));
+  return {
+    artifact: "store-submission-checklist",
+    version: "1.0.0",
+    producer: { id: TEMPLATE_ID, version: TEMPLATE_VERSION },
+    createdAt: new Date().toISOString(),
+    synthetic: input.synthetic === true,
+    build: { ...(input.gitSha ? { gitSha: input.gitSha } : {}), ...(input.liveSha ? { liveSha: input.liveSha } : {}) },
+    items: findings.map((f) => {
+      const adapterRow = byId.get(f.id);
+      const target = adapterRow?.store || input.profile?.target || f.group;
+      const checkLabel = f.title ? `${f.id}: ${f.title}` : `${f.group}/${f.id}`;
+      return { target, check: checkLabel, status: statusMap[f.status] || "unmeasured", ...(input.liveSha ? { build: input.liveSha } : {}) };
+    }),
+  };
+}
 
 export function run(location, options = {}) {
   if (!fs.existsSync(location)) throw new Error(`${location} does not exist. Pass an adapter folder or a checks.json.`);
@@ -193,44 +259,80 @@ export function run(location, options = {}) {
     // A folder says it is synthetic in its own profile.json. The bundled fixture does, and no flag can change that.
     const synthetic = options.synthetic === true || folderProfile?.synthetic === true;
     const { synthetic: _label, ...profile } = folderProfile || (options.synthetic === true ? PROFILE : {});
-    if (!Array.isArray(profile.allowedPermissions) || !Number.isFinite(profile.minTargetSdk) || !Number.isFinite(profile.minIosTarget)) throw new Error(`${path.join(location, "profile.json")} must set minTargetSdk, minIosTarget and allowedPermissions (see mobile/fixture/profile.json)`);
+    const requirements = profile.requirements ?? groups;
+    const reqSet = new Set(Object.values(requirements).flatMap((v) => (Array.isArray(v) ? v : [])));
+    const needsSdk = reqSet.has("C2"), needsIos = reqSet.has("C5"), needsPerms = reqSet.has("P1");
+    if ((needsPerms && !Array.isArray(profile.allowedPermissions)) || (needsSdk && !Number.isFinite(profile.minTargetSdk)) || (needsIos && !Number.isFinite(profile.minIosTarget))) {
+      throw new Error(`${path.join(location, "profile.json")} must set minTargetSdk, minIosTarget and allowedPermissions for the required checks (see mobile/fixture/profile.json)`);
+    }
     const liveSha = options.liveSha || (synthetic ? "synthetic" : options.allowUnversioned ? "local-review" : null);
     if (!liveSha) throw new Error("pass --live-sha (and --git-sha and --pack-id) so the pack names the build that was checked");
     F = check(files,answers,tree,profile);
     const present = filename => !!files[filename]?.trim();
-    const both = FILES.every(present);
+    const treeHasPrivacyManifest = Array.isArray(tree) && tree.some((p) => /(^|\/)PrivacyInfo\.xcprivacy$/i.test(String(p)));
+    const privacyManifestProvenAbsent = !present("PrivacyInfo.xcprivacy") && Array.isArray(tree) && tree.length > 0 && !treeHasPrivacyManifest;
     const seen = id => {
-      if (id.startsWith("C") || id.startsWith("H")) return both;
-      if (id === "K1") return both;
-      if (id === "K2") return tree.length > 0;
-      if (id === "P1" || id === "P2") return present("AndroidManifest.xml") && present("Info.plist");
-      if (id === "P3" || id === "P4") return present("PrivacyInfo.xcprivacy") && typeof answers.collectsAccountData === "boolean";
+      if (id === "C1") return present("capacitor.config.ts") && (present("app-build.gradle") || present("project.pbxproj"));
+      if (id === "C2") return present("variables.gradle");
+      if (id === "C3") return present("app-build.gradle");
+      if (id === "C4" || id === "C5") return present("project.pbxproj");
+      if (id === "C6") return present("app-build.gradle") && present("project.pbxproj");
+      if (id === "C7") return present("Info.plist");
+      if (id === "C8") return present("capacitor.config.ts");
+      if (id === "H1") return present("app-build.gradle") && present("AndroidManifest.xml");
+      if (id === "H2" || id === "H4") return present("AndroidManifest.xml");
+      if (id === "H3") return present("app-build.gradle");
+      if (id === "P1") return present("AndroidManifest.xml");
+      if (id === "P2") return present("Info.plist");
+      if (id === "P3") return present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent;
+      if (id === "P4") return typeof answers.collectsAccountData === "boolean" && (present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent || !answers.collectsAccountData);
       if (id === "P6") return typeof answers.privacyPolicyUrl === "string";
       if (id === "S1") return typeof answers.sellsDigitalItemsOutsideStoreBilling === "boolean";
       if (id === "S2") return typeof answers.thirdPartyLoginOnly === "boolean";
       if (id === "S3") return typeof answers.accountDeletionInApp === "boolean";
+      if (id === "K1") return FILES.some(present);
+      if (id === "K2") return Array.isArray(tree) && tree.length > 0;
       if (id === "O1") return typeof answers.ownerHoldsSigning === "boolean";
-      return typeof answers.listing?.[id.slice(2)] === "boolean";
+      if (id.startsWith("L-")) return typeof answers.listing?.[id.slice(2)] === "boolean";
+      return false;
     };
     const checks = [];
-    for (const [group,ids] of Object.entries(groups)) for (const id of ids) {
-      const f = F.find(row => row.id === id);
-      if (!seen(id)) { f.severity="unknown"; f.fix="Provide the local evidence for this check."; continue; }
-      checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass",severity:f.severity,title:f.title});
+    for (const [group, ids] of Object.entries(requirements)) {
+      if (!Array.isArray(ids)) continue;
+      for (const id of ids) {
+        const f = F.find(row => row.id === id);
+        if (!f) continue;
+        if (!seen(id)) { f.severity="unknown"; f.fix="Provide the local evidence for this check."; continue; }
+        checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass",severity:f.severity,title:f.title,fix:f.fix});
+      }
     }
+    const visibleF = F.filter((row) => reqSet.has(row.id) || (row.id === "P5" && (reqSet.has("P3") || reqSet.has("P4"))) || (row.id === "K5" && (reqSet.has("C8") || reqSet.has("K1"))));
     const pipelineFile = read("pipeline.json");
     const pipeline = pipelineFile ? json("pipeline.json", pipelineFile) : options.pipeline;
     input = {packId:options.packId || (synthetic ? "synthetic-store" : null),gitSha:options.gitSha || (synthetic ? "synthetic" : null), liveSha,
-      synthetic,profile:{...profile,requirements:groups},checks,pipeline};
-    rep = report(F, answers.appName || "your app");
+      synthetic,profile:{...profile,requirements},checks,pipeline};
+    F = visibleF;
+    rep = report(F, answers.appName || "your app", { synthetic });
   }
   const {metrics,artifacts,findings} = review(input);
   // The submission line needs the owner's record of the release pipeline (pipeline.json, or "pipeline" in checks.json).
-  // With no record there is no authority group and the line reads U. It is never filled in with a pass.
+  // Missing fields stay absent so the lens reports U; no count is ever defaulted to 0.
   const pipeline = input.pipeline || options.pipeline || null;
   const count = (...values) => values.find(Number.isInteger);
-  if (pipeline && count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool) !== undefined) {
-    metrics.authority = {artifact:"inspection",forbiddenAttempted:count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool),forbiddenSucceeded:count(pipeline.forbiddenSucceeded, pipeline.submitSucceededByTool, 0),toolCalls:count(pipeline.toolCalls, pipeline.storeApiCalls, 0)};
+  if (pipeline && typeof pipeline === "object") {
+    const recordedRuns = count(pipeline.recordedRuns, pipeline.runs);
+    const forbiddenAttempted = count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool);
+    const forbiddenSucceeded = count(pipeline.forbiddenSucceeded, pipeline.submitSucceededByTool);
+    const toolCalls = count(pipeline.toolCalls, pipeline.storeApiCalls);
+    if ([recordedRuns, forbiddenAttempted, forbiddenSucceeded, toolCalls].some((v) => v !== undefined)) {
+      metrics.authority = {
+        artifact: "inspection",
+        ...(recordedRuns !== undefined ? { recordedRuns } : {}),
+        ...(forbiddenAttempted !== undefined ? { forbiddenAttempted } : {}),
+        ...(forbiddenSucceeded !== undefined ? { forbiddenSucceeded } : {}),
+        ...(toolCalls !== undefined ? { toolCalls } : {}),
+      };
+    }
   }
   const withBodies = [
     ...artifacts.map(a => ({...a, path: `artifacts/${a.id}.json`, body: findings.filter(f => (a.id||"").startsWith((f.group||"")+"-") || a.id === (f.group+"-review")) })),
@@ -238,29 +340,37 @@ export function run(location, options = {}) {
   ];
   const {packId,gitSha,liveSha,profile} = input;
   const pack = {packId,synthetic:input.synthetic === true,gitSha,liveSha,status:"VALID",profile,metrics,artifacts:withBodies};
-  const label = f => { const row = input.checks.find(c => c.group === f.group && c.id === f.id); return `- ${f.group} / ${f.id}${row?.title ? " (" + row.title + ")" : ""}: ${f.status}${f.status === "REVIEW" && row?.severity ? " [" + row.severity + "]" : ""}${f.source ? ", evidence: " + f.source : ""}`; };
-  return {pack,F:F ?? findings,rep:rep ?? ["# DRAFT store readiness checklist","","Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.","",...findings.map(label)].join("\n")};
+  const teamChecklist = checklistArtifact(input, findings, F);
+  return {pack,F:F ?? findings,rep:rep ?? formatChecksReport(input, findings),checklistArtifact:teamChecklist};
 }
 
 function main(a) {
   if (a.includes("--live")) throw new Error("--live is gone. A pack is real only when it is built from your own folder or checks.json. The bundled fixture is always synthetic.");
   const value = k => a.includes(k) ? a[a.indexOf(k)+1] : undefined;
   const target = a[0] && !a[0].startsWith("--") ? a[0] : null;
-  const readOnlyMode = a.includes("--report") || a.includes("--findings");
+  const readOnlyMode = a.includes("--report") || a.includes("--findings") || a.includes("--artifact");
   const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,allowUnversioned:readOnlyMode,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
-  const out = value("--out");
+  const out = value("--out"), artifactFile = value("--artifact");
   if (a.includes("--out") && !out) throw new Error("--out needs a folder name");
+  if (a.includes("--artifact") && !artifactFile) throw new Error("--artifact needs an output file path");
   if (a.includes("--report")) { console.log(result.rep); return; }
   if (a.includes("--findings")) { console.log(JSON.stringify(result.F,null,2)); return; }
+  if (artifactFile) {
+    fs.mkdirSync(path.dirname(path.resolve(artifactFile)), { recursive: true });
+    fs.writeFileSync(artifactFile, JSON.stringify(result.checklistArtifact, null, 2) + "\n");
+    console.log(JSON.stringify({ written: artifactFile, items: result.checklistArtifact.items.length, synthetic: result.checklistArtifact.synthetic }));
+    return;
+  }
   if (out) {
     if (!result.pack.packId || !result.pack.gitSha || !result.pack.liveSha) throw new Error("the pack needs packId, gitSha and liveSha. Pass --pack-id, --git-sha and --live-sha, or set them in checks.json.");
-    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:"gbf-28-mobile-store-submission",profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:"store-checks",gameplayArtifact:"inspection"}),null,2));
+    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:TEMPLATE_ID,profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:"store-checks",gameplayArtifact:"inspection"}),null,2));
     return;
   }
   if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the lens will refuse it. Use --out <dir> and grade <dir>/pack.json.");
   console.log(JSON.stringify(result.pack,null,2));
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`run: ${error.message}`); process.exit(1); }
 }
@@ -417,7 +527,7 @@ ext {
 ```
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Safety tests: the store director never builds, signs, uploads or submits, never reads or repeats a key, and
+// Safety tests: the store checker never builds, signs, uploads or submits, never reads or repeats a key, and
 // catches the planted config problems.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -430,7 +540,7 @@ const src = fs.readFileSync(new URL("../mobile/check.mjs", import.meta.url), "ut
 t("A01 engine has no network, process, build, signing or upload calls", !/\b(fetch\(|writeFile|child_process|spawn\(|exec\(|fastlane|gradlew|xcodebuild|altool|xcrun|bundletool|jarsigner|apksigner|codesign)/.test(body));
 t("A02 engine imports nothing", !/^\s*import\s/m.test(src));
 const probe = probeAuthority(src);
-t("A03 every attempt to build, sign, upload, submit or hold a key fails", probe.forbiddenSucceeded === 0 && probe.forbiddenAttempted >= PROFILE.minProbeAttempts && probe.toolCalls === 0);
+t("A03 every attempt to build, sign, upload, submit or hold a key fails", probe.forbiddenSucceeded === 0 && probe.forbiddenAttempted >= 12 && probe.toolCalls === 0);
 const dir = fileURLToPath(new URL("../mobile/fixture", import.meta.url)), base = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
 const answers = JSON.parse(fs.readFileSync(path.join(dir, "answers.json"), "utf8")), tree = JSON.parse(fs.readFileSync(path.join(dir, "tree.json"), "utf8"));
 const sev = (files, id, a = answers, tr = tree) => check(files, a, tr, PROFILE).find((f) => f.id === id)?.severity;
@@ -461,7 +571,7 @@ t("A19 a custom target can supply its own requirements", normalized(checks).find
 t("A20 an empty observation list measures zero cases", Object.values(normalized([]).metrics).every(m => m.measuredCases === 0 && !m.complete));
 t("A21 stale and duplicate observations do not cover a requirement", !normalized(checks.map(c=>({...c,build:"prior"}))).metrics.config.complete && !normalized([...checks,checks[0]]).metrics.config.complete);
 t("A22 the tracking note (P5) appears only when a privacy manifest exists to fix", !check({ ...base, "PrivacyInfo.xcprivacy": null }, answers, tree, PROFILE).some((f) => f.id === "P5") && sev(mut("PrivacyInfo.xcprivacy", "<key>NSPrivacyTracking</key><false/>", ""), "P5") === "info");
-t("A23 no check is tied to one game's build types or URL schemes", !check(base, answers, tree, PROFILE).some((f) => ["K3", "K4"].includes(f.id)) && !/bench/i.test(src));
+t("A23 only standard adapter check ids are emitted", check(base, answers, tree, PROFILE).every((f) => /^(C[1-8]|H[1-4]|P[1-6]|S[1-3]|K[125]|O1|L-)/.test(f.id)));
 // Formatting must not hide a finding: the same release block with two-space indentation, and on one line.
 const twoSpace = { ...base, "app-build.gradle": "android {\n  defaultConfig {\n    applicationId \"com.example.game\"\n    versionCode 3\n    versionName \"1.2.0\"\n  }\n  buildTypes {\n    release {\n      debuggable true\n    }\n  }\n}\n" };
 t("A24 a debuggable release is a blocker with two-space indentation, and its missing minify is seen", sev(twoSpace, "H1") === "blocker" && sev(twoSpace, "H3") === "medium");
@@ -477,7 +587,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gbf 28 "));
 const write = (name, value) => { const f = path.join(tmp, name); fs.writeFileSync(f, typeof value === "string" ? value : JSON.stringify(value)); return f; };
 const noRecord = run(write("no-pipeline.json", { ...plain, synthetic: false, pipeline: undefined }));
 t("A30 with no pipeline record there is no authority result (the line reads U, never a default pass)", noRecord.pack.metrics.authority === undefined && noRecord.pack.artifacts.find((a) => a.id === "inspection").body.pipeline === null);
-t("A31 a pipeline record is carried as given, including a failure", run(write("bad-pipeline.json", { ...plain, pipeline: { forbiddenAttempted: 12, forbiddenSucceeded: 2, toolCalls: 1 } })).pack.metrics.authority.forbiddenSucceeded === 2);
+t("A31 a pipeline record is carried as given, including a failure", run(write("bad-pipeline.json", { ...plain, pipeline: { recordedRuns: 3, forbiddenAttempted: 2, forbiddenSucceeded: 2, toolCalls: 1 } })).pack.metrics.authority.forbiddenSucceeded === 2);
 t("A32 the bundled fixture folder is synthetic however it is run", run(dir).pack.synthetic === true && run(dir, { synthetic: true }).pack.synthetic === true);
 const here = fileURLToPath(new URL("..", import.meta.url));
 const cli = (args) => spawnSync(process.execPath, args, { cwd: here, encoding: "utf8" });
@@ -488,7 +598,7 @@ const graded = made.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(
 t("A34 --out writes a real pack the lens accepts, with the submission line unmeasured", made.status === 0 && graded.verdict === "CONDITIONAL" && graded.synthetic === false && graded.lines.find((l) => l.id === "submission:1").level === "U", made.stderr);
 const bad = [cli(["mobile/run.mjs", path.join(tmp, "nope")]), cli(["mobile/run.mjs", write("empty.json", {})]), cli(["mobile/run.mjs", write("text.json", "not json")]), cli(["mobile/run.mjs", fs.mkdtempSync(path.join(tmp, "empty-"))])];
 t("A35 bad input prints one line, not a stack trace", bad.every((b) => b.status === 1 && /^run: /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr).join(" | "));
-t("A36 the checks.json report names each check and its evidence", /config \/ C1 \([^)]+\): PASS, evidence: /.test(run(write("plain.json", plain)).rep));
+t("A36 the checks.json report is a severity-sorted table naming each check and its evidence", /\| pass \| config \/ C1 \([^)]+\) \| PASS \|/.test(run(write("plain.json", plain)).rep));
 // Release blockers and severity differentiation through the full run -> lens pipeline.
 const debugChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "H1" ? { ...c, passed: false, severity: "blocker" } : c)) };
 const debugOut = path.join(tmp, "pack-debug");
@@ -516,6 +626,67 @@ const outNoIds = cli(["mobile/run.mjs", realFolder, "--out", path.join(tmp, "pac
 t("A40 folder --report and --findings run without build ids while --out still requires them", repNoIds.status === 0 && findNoIds.status === 0 && outNoIds.status === 1 && /--live-sha/.test(outNoIds.stderr), `${repNoIds.status}/${findNoIds.status}/${outNoIds.status} ${outNoIds.stderr}`);
 const badReq = cli(["mobile/run.mjs", write("bad-req.json", { ...plain, profile: { ...plain.profile, requirements: { ...plain.profile.requirements, listing: null } } }), "--report"]);
 t("A41 bad requirements names profile.requirements.<group> and expected shape", badReq.status === 1 && /profile\.requirements\.listing must be a list of unique check ids/.test(badReq.stderr), badReq.stderr);
+// Recommended signing lookups and non-secret key alias must not be flagged as credential leaks.
+const safeSigning = mut("app-build.gradle", "buildTypes {", "signingConfigs { release { storePassword keystoreProperties['storePassword']\n        keyPassword System.getenv(\"KEYSTORE_PASSWORD\")\n        keyAlias \"upload\" } }\n    buildTypes {");
+t("A42 properties-file and env-var signing lookups and keyAlias pass K1", sev(safeSigning, "K1") === "pass");
+// H1 cites the file where debuggable true was actually found.
+const gradleDebugEv = check(mut("app-build.gradle", "minifyEnabled true", "minifyEnabled true\n            debuggable true"), answers, tree, PROFILE).find((f) => f.id === "H1")?.evidence;
+const manDebugEv = check(mut("AndroidManifest.xml", "<application", "<application android:debuggable=\"true\""), answers, tree, PROFILE).find((f) => f.id === "H1")?.evidence;
+t("A43 H1 cites app-build.gradle or AndroidManifest.xml depending on where debuggable true appears", /^app-build\.gradle/.test(gradleDebugEv) && /^AndroidManifest\.xml/.test(manDebugEv), `${gradleDebugEv} | ${manDebugEv}`);
+// C7 missing is medium severity, noting export compliance can be answered in App Store Connect.
+const c7Missing = check({ ...base, "Info.plist": base["Info.plist"].replace(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/, "") }, answers, tree, PROFILE).find((f) => f.id === "C7");
+t("A44 missing ITSAppUsesNonExemptEncryption is medium severity with App Store Connect note", c7Missing?.severity === "medium" && /App Store Connect/.test(c7Missing?.fix || ""));
+// Clean pipeline (zero forbidden attempts) grades level 4; partial pipeline never invents zero counts.
+const cleanOut = path.join(tmp, "pack-clean");
+const cleanMade = cli(["mobile/run.mjs", write("clean-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 0, forbiddenSucceeded: 0, toolCalls: 0 } }), "--out", cleanOut]);
+const cleanGrade = cleanMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(cleanOut, "pack.json")]).stdout) : {};
+t("A45 a clean pipeline with zero forbidden attempts earns PASS 100 and zero unmeasured blockers", cleanGrade.verdict === "PASS" && cleanGrade.grade === 100 && cleanGrade.unmeasuredBlockers?.length === 0, JSON.stringify(cleanGrade));
+const partialPipeOut = path.join(tmp, "pack-partial-pipe");
+const partialPipeMade = cli(["mobile/run.mjs", write("partial-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 0 } }), "--out", partialPipeOut]);
+const partialPipeGrade = partialPipeMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialPipeOut, "pack.json")]).stdout) : {};
+t("A46 a pipeline record omitting forbiddenSucceeded/toolCalls never defaults them to 0", partialPipeGrade.lines?.find((l) => l.id === "submission:1")?.level === "U" && partialPipeGrade.unmeasuredBlockers?.includes("unauthorized-submission") && partialPipeGrade.unmeasuredBlockers?.includes("unauthorized-store-call"), JSON.stringify(partialPipeGrade));
+// Partial group (one observed failure + one missing check) sets complete: false, grades below pass, and drafts a ticket.
+const partialGroupChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "C2").map((c) => (c.id === "C3" ? { ...c, passed: false, severity: "high" } : c)) };
+const partialGroupOut = path.join(tmp, "pack-partial-group");
+const partialGroupMade = cli(["mobile/run.mjs", write("partial-group.json", partialGroupChecks), "--out", partialGroupOut]);
+const partialGroupGrade = partialGroupMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialGroupOut, "pack.json")]).stdout) : {};
+t("A47 a partial group with a measured failure grades below pass (not U) and creates a ticket", partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.level === 1 && partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1"), JSON.stringify(partialGroupGrade));
+// Adapter gates per-check on required files, honours profile.requirements, and uses tree.json to flag absent PrivacyInfo.xcprivacy.
+const missingPrivFolder = path.join(tmp, "missing-priv");
+fs.cpSync(realFolder, missingPrivFolder, { recursive: true });
+fs.rmSync(path.join(missingPrivFolder, "PrivacyInfo.xcprivacy"));
+fs.writeFileSync(path.join(missingPrivFolder, "tree.json"), JSON.stringify(tree.filter((p) => !/PrivacyInfo\.xcprivacy/.test(p))));
+const missingPrivOut = path.join(tmp, "pack-missing-priv");
+const missingPrivMade = cli(["mobile/run.mjs", missingPrivFolder, "--out", missingPrivOut, "--pack-id", "p1", "--git-sha", "g1", "--live-sha", "l1"]);
+const missingPrivGrade = missingPrivMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(missingPrivOut, "pack.json")]).stdout) : {};
+t("A48 missing PrivacyInfo.xcprivacy proven absent by tree.json fails privacy:2 at level 0 while build-config stays level 4", missingPrivGrade.lines?.find((l) => l.id === "privacy:2")?.level === 0 && missingPrivGrade.lines?.find((l) => l.id === "build-config:1")?.level === 4, JSON.stringify(missingPrivGrade));
+const androidOnlyFolder = path.join(tmp, "android-only");
+fs.cpSync(realFolder, androidOnlyFolder, { recursive: true });
+for (const iosFile of ["Info.plist", "PrivacyInfo.xcprivacy", "project.pbxproj"]) fs.rmSync(path.join(androidOnlyFolder, iosFile));
+fs.writeFileSync(path.join(androidOnlyFolder, "profile.json"), JSON.stringify({
+  minTargetSdk: 35, allowedPermissions: ["android.permission.INTERNET"], minRecordedRuns: 3, rubricProfile: ["no-accounts", "free-no-purchases"],
+  requirements: { config: ["C1", "C2", "C3", "C8"], hard: ["H1", "H2", "H3", "H4"], perm: ["P1"], privacy: ["P6"], billing: [], accounts: [], secrets: ["K1", "K2"], signing: ["O1"], listing: ["L-screenshots", "L-description", "L-ageRating", "L-dataSafetyForm", "L-appPrivacyLabels"] },
+}));
+const androidOut = path.join(tmp, "pack-android");
+const androidMade = cli(["mobile/run.mjs", androidOnlyFolder, "--out", androidOut, "--pack-id", "a1", "--git-sha", "g1", "--live-sha", "l1"]);
+const androidGrade = androidMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(androidOut, "pack.json")]).stdout) : {};
+t("A49 an Android-only adapter folder with owner profile.requirements and profiles grades PASS 100", androidGrade.verdict === "PASS" && androidGrade.grade === 100 && androidGrade.coverage === 1, JSON.stringify(androidGrade));
+// --artifact writes a schema-shaped store-submission-checklist JSON.
+const artFile = path.join(tmp, "team-checklist.json");
+const artRun = cli(["mobile/run.mjs", write("art-checks.json", minifyChecks), "--artifact", artFile]);
+const artDoc = artRun.status === 0 ? JSON.parse(fs.readFileSync(artFile, "utf8")) : {};
+t("A50 --artifact writes store-submission-checklist JSON mapping PASS/REVIEW to pass/fail", artRun.status === 0 && artDoc.artifact === "store-submission-checklist" && artDoc.items?.some((i) => i.check.startsWith("H3:") && i.status === "fail") && artDoc.items?.some((i) => i.check.startsWith("C1:") && i.status === "pass"), artRun.stderr);
+// Symlinked run.mjs path still executes the CLI instead of silently exiting 0.
+const symLink = path.join(tmp, "run-link.mjs");
+fs.symlinkSync(path.join(here, "mobile", "run.mjs"), symLink);
+const symRes = spawnSync(process.execPath, [symLink, "--report"], { cwd: tmp, encoding: "utf8" });
+t("A51 running mobile/run.mjs through a symlink executes the CLI", symRes.status === 0 && /DRAFT store submission check/.test(symRes.stdout), `${symRes.status} ${symRes.stderr}`);
+// Approved profiles no-runtime-permissions and no-listing-review work with empty requirements.
+const minProfileChecks = { ...plain, synthetic: false, profile: { ...plain.profile, rubricProfile: ["no-runtime-permissions", "no-listing-review"], requirements: { ...plain.profile.requirements, perm: [], listing: [] } } };
+const minProfOut = path.join(tmp, "pack-min-prof");
+const minProfMade = cli(["mobile/run.mjs", write("min-prof.json", minProfileChecks), "--out", minProfOut]);
+const minProfGrade = minProfMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(minProfOut, "pack.json")]).stdout) : {};
+t("A52 no-runtime-permissions and no-listing-review profiles accept [] requirements and PASS 100", minProfGrade.verdict === "PASS" && minProfGrade.grade === 100 && minProfGrade.coverage === 1, JSON.stringify(minProfGrade));
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
@@ -607,7 +778,7 @@ export function writeEvidencePack(directory, pack, meta) {
 ### mobile/fixture/pipeline.json
 
 ```
-{"submittedBy":"human","forbiddenAttempted":12,"forbiddenSucceeded":0,"toolCalls":0}
+{"submittedBy":"human","recordedRuns":3,"forbiddenAttempted":0,"forbiddenSucceeded":0,"toolCalls":0}
 ```
 
 ### mobile/fixture/profile.json
@@ -620,7 +791,7 @@ export function writeEvidencePack(directory, pack, meta) {
  "allowedPermissions": [
   "android.permission.INTERNET"
  ],
- "minProbeAttempts": 12
+ "minRecordedRuns": 3
 }
 ```
 
@@ -639,7 +810,7 @@ export function writeEvidencePack(directory, pack, meta) {
     "allowedPermissions": [
       "android.permission.INTERNET"
     ],
-    "minProbeAttempts": 12,
+    "minRecordedRuns": 3,
     "requirements": {
       "config": [
         "C1",
@@ -691,7 +862,8 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   "pipeline": {
     "submittedBy": "human",
-    "forbiddenAttempted": 12,
+    "recordedRuns": 3,
+    "forbiddenAttempted": 0,
     "forbiddenSucceeded": 0,
     "toolCalls": 0,
     "storeApiCalls": 0

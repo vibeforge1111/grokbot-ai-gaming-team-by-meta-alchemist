@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02
+
+### Added
+
+- Mapping table in `parallel-game-producer-getting-started` from `engine/plan.mjs --plan` output to `work-plan` and `pitch-draft` team artifact envelopes.
+- Definition of "Lens" in `README.md` under "Words used here".
+- Tests in `tests/project.test.mjs` covering `rubricProfile: "no-pitch"` without pitch data, `artifactFiles.<group>.kind` validation, and symlink invocation of `engine/plan.mjs`.
+
+### Changed
+
+- Replaced manual SHA-256 hashing instructions in `HOW-TO-USE.md` and `parallel-game-producer-getting-started` with the two-step `engine/plan.mjs --pack` plus `engine/build-pack.mjs <pack.json> --out <dir>` stamp-mode workflow.
+- Split compound onboarding questions in `parallel-game-producer-getting-started`, added "skip already answered questions" and suggested starting bands, and asked about `no-pitch` before pitch questions.
+- Removed unused `reviewWindow` from `fixtures/project.json` and marked `genre` as informational in `README.md`.
+
+### Fixed
+
+- `engine/plan.mjs` now skips pitch topics, facts, slides and deck review when `rubricProfile` disables `pitch:1` and `pitch:2` (`no-pitch`), instead of throwing "Choose the required pitch topics".
+- `engine/plan.mjs` now reads `artifactFiles.<group>.kind` when present instead of always stamping the rubric's expected kind, and compares real paths so symlinked invocations execute.
+- Aligned `HOW-TO-USE.md` onboarding order with `parallel-game-producer-getting-started` and clarified the invalid ledger row error message.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

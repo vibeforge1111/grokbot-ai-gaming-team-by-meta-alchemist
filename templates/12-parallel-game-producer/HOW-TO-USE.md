@@ -30,7 +30,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`parallel-game-producer-lens-engine`](skills/parallel-game-producer-lens-engine/SKILL.md) skill, then the [`parallel-game-producer-getting-started`](skills/parallel-game-producer-getting-started/SKILL.md) skill, then the five evidence skills below. The `parallel-handoffs` skill carries the planner.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
-4. Say: "Run the parallel-game-producer-getting-started skill." It runs the synthetic example first, then helps you build your own project file.
+4. Say: "Run the parallel-game-producer-getting-started skill." It asks the setup questions one at a time, runs the synthetic example so you can see a grade, and then helps you build and grade your own project file.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
 
@@ -47,7 +47,7 @@ node tests/lens-negative-fixtures.mjs              # every negative and missing-
 node tests/test-lens-contract.mjs                  # rubric, recipe embed and text checks
 ```
 
-For your own project: `node engine/plan.mjs your-project.json --pack > your-pack.json`, then `node engine/lens.mjs your-pack.json`.
+For your own real project (from the folder holding your project and evidence files): `node engine/plan.mjs your-project.json --pack > your-pack.json`, then `node engine/build-pack.mjs your-pack.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`.
 
 ## Skills
 
@@ -63,13 +63,15 @@ For your own project: `node engine/plan.mjs your-project.json --pack > your-pack
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill. Copy `fixtures/project.json`, set `synthetic` to false, and replace every value with your own snapshot.
-2. Keep each evidence file (the tracker export, gate records, run notes, the deck review) on disk next to the project file. In `artifactFiles`, give one entry per metric group with a relative `path` under the project directory and the hex SHA-256 of its bytes.
-3. Run `node engine/plan.mjs your-project.json --pack` and give the output to the evidence producer (the person or tool that vouches for the files). They return a `game-evidence-v1` producer receipt in `project.producerReceipt`:
-   - The receipt names `producer`, `profileId`, `device`, `hook`, and a capture or trace ID in `gameplayArtifact`. Set `schema` to `game-evidence-v1` and include the matching `packId`, `gitSha` and `liveSha`.
-   - Its `profileSha256`, `artifactsSha256` and `observationsSha256` cover the profile, the artifact array and the array `[metrics, receipts, judgements, populations, openP0]`, using an empty object for absent collections and zero for an absent openP0.
-   - Hash UTF-8 JSON with recursively sorted object keys and no whitespace.
-4. Run the planner again with the receipt in place. The engine checks the digests and the local files; an unverified pack returns an INVALID decision with the reason. Keep its plan and slides local while the owner resolves the missing evidence.
+1. Agree the profile with the getting-started skill. Copy `fixtures/project.json`, set `synthetic` to false, and replace every value with your own snapshot. (If this milestone needs no pitch deck, set `"rubricProfile": "no-pitch"` and omit `requiredTopics`, `facts`, `slides` and `deckReview`.)
+2. Keep each evidence file (the tracker export, gate records, run notes, the deck review) on disk under the folder holding `your-project.json`. In `artifactFiles`, give one entry per metric group with a relative `path` and its evidence `kind` (`static`, `config`, `trace` or `capture`).
+3. Build the pack from `your-project.json` and stamp it with `engine/build-pack.mjs` (stamp mode writes the artifact byte SHA-256 digests and the `game-evidence-v1` producer receipt, and refuses any real pack whose evidence files are missing; do not hand-write intake group files for `build-pack.mjs <intake-folder>`):
+   ```sh
+   node engine/plan.mjs your-project.json --pack > your-pack.json
+   node engine/build-pack.mjs your-pack.json --out pack-dir
+   node engine/lens.mjs pack-dir/pack.json
+   ```
+4. The engine checks the receipt digests and the local artifact bytes; an unverified or missing-file pack returns INVALID with the reason. Keep its plan and slides local while the owner resolves the missing evidence.
 
 Keep the worked example labelled synthetic. Never copy a synthetic row into a real project.
 
@@ -118,7 +120,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.2.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

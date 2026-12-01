@@ -1,7 +1,11 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { prepare, deckMarkdown } from "../engine/plan.mjs";
 import { LENS } from "../engine/lens.mjs";
 import { grade } from "../engine/lens-kit.mjs";
@@ -146,4 +150,37 @@ test("actual run.hoursSpent overrides estimate on capacity, and bands.minCases h
   const thin = fresh();
   thin.snapshot.risks = thin.snapshot.risks.slice(0, 1);
   assert.equal(level(prepare(thin), "release-decision:2"), "U");
+});
+
+test("no-pitch profile builds without pitch topics, facts, slides or review and grades PASS 100", () => {
+  const project = fresh();
+  project.profile.rubricProfile = "no-pitch";
+  delete project.profile.requiredTopics;
+  delete project.snapshot.facts;
+  delete project.snapshot.slides;
+  delete project.snapshot.deckReview;
+  const result = prepare(project);
+  assert.equal(result.decision.verdict, "PASS");
+  assert.equal(result.decision.grade, 100);
+  assert.equal(result.decision.coverage, 1);
+  assert.equal(level(result, "pitch:1"), "NA");
+  assert.equal(level(result, "pitch:2"), "NA");
+  assert.match(deckMarkdown(result), /no-pitch rubric profile/);
+});
+
+test("artifactFiles kind is respected by the lens and plan.mjs runs through a symlink", () => {
+  const project = fresh();
+  project.artifactFiles = { scope: { kind: "trace", path: "scope.txt", sha256: "a".repeat(64) } };
+  const result = prepare(project);
+  assert.equal(level(result, "milestone:1"), "U");
+  const tmp = mkdtempSync(join(tmpdir(), "gbf12-link-"));
+  try {
+    const link = join(tmp, "plan-link.mjs");
+    symlinkSync(fileURLToPath(new URL("../engine/plan.mjs", import.meta.url)), link);
+    const out = spawnSync(process.execPath, [link, fileURLToPath(new URL("../fixtures/project.json", import.meta.url)), "--plan"], { cwd: tmp, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(JSON.parse(out.stdout).decision.verdict, "PASS");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

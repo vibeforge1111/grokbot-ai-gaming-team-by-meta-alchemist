@@ -4,7 +4,7 @@ description: "Use when checking reduced motion, camera shake, flash safety (a re
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -23,7 +23,7 @@ Rubric lines this feeds: `motion-and-flash-comfort:1` (reduced motion respected 
 A paired capture is two recordings of the same scenario on the same device with the same camera: one with reduced motion off and one with it on. Every reduction the game promises (screen shake, flashes, zoom, camera sway, screen effects) must visibly change.
 
 - Record `motion.promisedReductions`, `motion.appliedInPairedCaptures` and `motion.measuredCases` (the paired captures checked). The engine checks that `motion.promisedReductions >= len(profile.motionScenarios)` and `motion.appliedInPairedCaptures == motion.promisedReductions`.
-- For each approved case in `profile.cases.motionPairs` (one per device and per scenario in `profile.motionScenarios`), record a row in `receipts.motionPairs` with `scenario`, `normalDevice`, `reducedDevice`, `normalScenario`, `reducedArtifact`, `normalAmplitude` and `reducedAmplitude`. The engine compares the reduced amplitude with the case's `maxAmplitude`.
+- For each approved case in `profile.cases.motionPairs` (one per device and per scenario in `profile.motionScenarios`), record a row in `receipts.motionPairs` with `scenario`, `normalDevice`, `reducedDevice`, `normalScenario`, `reducedArtifact`, `normalAmplitude` and `reducedAmplitude`. The engine verifies both that `reducedAmplitude < normalAmplitude` (the setting genuinely reduced motion) and that `reducedAmplitude <= case.maxAmplitude`.
 - Examples (illustrative): camera shake on a hard landing in a platformer, a camera pan across the map in a strategy game, speed lines in a racing game, a full-screen hit flash in an arena game.
 - If the game has intense motion scenarios listed in `profile.motionScenarios` and promises no reduction (`promisedReductions: 0`), `motion-and-flash-comfort:1` fails at level 2 (missing reduction option) instead of reading U. If the game truly has no camera shake, pans, zooms or motion effects at all, ask the owner to approve the `no-motion-effects` profile before scoring so `motion-and-flash-comfort:1` reads N/A while flash safety still blocks release.
 

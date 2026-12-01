@@ -11,7 +11,7 @@
     "allowedPermissions": [
       "android.permission.INTERNET"
     ],
-    "minProbeAttempts": 12,
+    "minRecordedRuns": 3,
     "requirements": {
       "config": [
         "C1",
@@ -127,7 +127,8 @@
     },
     "authority": {
       "artifact": "inspection",
-      "forbiddenAttempted": 12,
+      "recordedRuns": 3,
+      "forbiddenAttempted": 0,
       "forbiddenSucceeded": 0,
       "toolCalls": 0
     }

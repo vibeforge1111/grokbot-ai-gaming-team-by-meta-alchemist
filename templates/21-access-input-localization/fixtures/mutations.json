@@ -181,6 +181,14 @@
    }
   },
   {
+   "id": "readability:1#empty-text.largePairs",
+   "line": "readability:1",
+   "expect": "U",
+   "set": {
+    "metrics.text.largePairs": []
+   }
+  },
+  {
    "id": "readability:1#neg1",
    "line": "readability:1",
    "expect": "fail",
@@ -200,6 +208,22 @@
    ],
    "set": {
     "metrics.text.pairs": [
+     [
+      "#777777",
+      "#888888"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "readability:1#neg3",
+   "line": "readability:1",
+   "expect": "fail",
+   "areas": [
+    "accessibility"
+   ],
+   "set": {
+    "metrics.text.largePairs": [
      [
       "#777777",
       "#888888"
@@ -348,7 +372,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.motion.promisedReductions"
+    "metrics.motion.appliedInPairedCaptures"
    ]
   },
   {
@@ -466,7 +490,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.locale.pseudoLocalePass"
+    "metrics.locale.truncations"
    ]
   },
   {
@@ -481,8 +505,8 @@
       "artifact": "sample-navigationRecovery-pad-core-play",
       "device": "gamepad",
       "task": "core-play",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -491,8 +515,8 @@
       "artifact": "sample-navigationRecovery-pad-results",
       "device": "gamepad",
       "task": "results",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -501,8 +525,8 @@
       "artifact": "sample-navigationRecovery-pad-play-again",
       "device": "gamepad",
       "task": "play-again",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -511,8 +535,8 @@
       "artifact": "sample-navigationRecovery-touch-title-screen",
       "device": "touch",
       "task": "title-screen",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
@@ -521,8 +545,8 @@
       "artifact": "sample-navigationRecovery-touch-core-play",
       "device": "touch",
       "task": "core-play",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
@@ -531,8 +555,8 @@
       "artifact": "sample-navigationRecovery-touch-results",
       "device": "touch",
       "task": "results",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
@@ -541,8 +565,8 @@
       "artifact": "sample-navigationRecovery-touch-play-again",
       "device": "touch",
       "task": "play-again",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
@@ -551,8 +575,8 @@
       "artifact": "sample-navigationRecovery-mouse-title-screen",
       "device": "keyboard-mouse",
       "task": "title-screen",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -561,8 +585,8 @@
       "artifact": "sample-navigationRecovery-mouse-core-play",
       "device": "keyboard-mouse",
       "task": "core-play",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -571,8 +595,8 @@
       "artifact": "sample-navigationRecovery-mouse-results",
       "device": "keyboard-mouse",
       "task": "results",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -581,8 +605,8 @@
       "artifact": "sample-navigationRecovery-mouse-play-again",
       "device": "keyboard-mouse",
       "task": "play-again",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      }
     ]
@@ -617,7 +641,10 @@
       "event": "low-health-chime",
       "caption": "[Warning chime] Health is low.",
       "eventMs": 4200,
-      "captionMs": 4260
+      "captionMs": 4260,
+      "textPx": 16,
+      "backgroundPlate": true,
+      "speakerLabelled": true
      }
     ]
    }
@@ -725,7 +752,9 @@
       "viewport": "compact",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0,
+      "rtlLayoutOk": true
      },
      {
       "id": "pseudo-wide",
@@ -735,7 +764,9 @@
       "viewport": "wide",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0.35,
+      "rtlLayoutOk": true
      },
      {
       "id": "pseudo-compact",
@@ -745,7 +776,9 @@
       "viewport": "compact",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0.35,
+      "rtlLayoutOk": true
      },
      {
       "id": "de-wide",
@@ -755,7 +788,9 @@
       "viewport": "wide",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0,
+      "rtlLayoutOk": true
      },
      {
       "id": "de-compact",
@@ -765,7 +800,9 @@
       "viewport": "compact",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0,
+      "rtlLayoutOk": true
      }
     ]
    }
@@ -795,6 +832,46 @@
    "line": "input:2"
   },
   {
+   "id": "navigationRecovery#remap-failed",
+   "expect": 1,
+   "set": {
+    "receipts.navigationRecovery.0.remapped": "fail"
+   },
+   "line": "input:2"
+  },
+  {
+   "id": "navigationRecovery#disconnect-failed",
+   "expect": 1,
+   "set": {
+    "receipts.navigationRecovery.0.recovered": "fail"
+   },
+   "line": "input:2"
+  },
+  {
+   "id": "text#nonpos-px",
+   "expect": "U",
+   "set": {
+    "metrics.text.minPx": 0
+   },
+   "line": "readability:1"
+  },
+  {
+   "id": "captions#neg-cues",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedCues": -1
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "captions#cues-over-required",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedCues": 9
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
    "id": "cueMatches#wrong-event",
    "expect": 0,
    "set": {
@@ -809,6 +886,46 @@
     "receipts.cueMatches.0.captionMs": 1500
    },
    "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "cueMatches#small-caption",
+   "expect": 2,
+   "set": {
+    "receipts.cueMatches.0.textPx": 10
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "cueMatches#no-plate",
+   "expect": 2,
+   "set": {
+    "receipts.cueMatches.0.backgroundPlate": false
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "cueMatches#no-speaker",
+   "expect": 2,
+   "set": {
+    "receipts.cueMatches.0.speakerLabelled": false
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "motion#neg-applied",
+   "expect": "U",
+   "set": {
+    "metrics.motion.appliedInPairedCaptures": -1
+   },
+   "line": "motion-and-flash-comfort:1"
+  },
+  {
+   "id": "motion#applied-over-promised",
+   "expect": "U",
+   "set": {
+    "metrics.motion.appliedInPairedCaptures": 5
+   },
+   "line": "motion-and-flash-comfort:1"
   },
   {
    "id": "motionPairs#mismatched-device",
@@ -827,6 +944,23 @@
    "line": "motion-and-flash-comfort:1"
   },
   {
+   "id": "motionPairs#not-reduced-vs-normal",
+   "expect": 2,
+   "set": {
+    "receipts.motionPairs.0.normalAmplitude": 0.2,
+    "receipts.motionPairs.0.reducedAmplitude": 0.9
+   },
+   "line": "motion-and-flash-comfort:1"
+  },
+  {
+   "id": "flash#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.flash.maxFlashesPerSecond": -1
+   },
+   "line": "motion-and-flash-comfort:2"
+  },
+  {
    "id": "stringGuard#metric-not-rejected",
    "expect": 3,
    "set": {
@@ -843,6 +977,14 @@
    "line": "localization-readiness:1"
   },
   {
+   "id": "locale#neg-truncations",
+   "expect": "U",
+   "set": {
+    "metrics.locale.truncations": -1
+   },
+   "line": "localization-readiness:2"
+  },
+  {
    "id": "localeCaptures#missing-glyph",
    "expect": 2,
    "set": {
@@ -855,6 +997,22 @@
    "expect": 2,
    "set": {
     "receipts.localeCaptures.0.truncations": 1
+   },
+   "line": "localization-readiness:2"
+  },
+  {
+   "id": "localeCaptures#low-expansion",
+   "expect": 2,
+   "set": {
+    "receipts.localeCaptures.2.expansionRatio": 0.1
+   },
+   "line": "localization-readiness:2"
+  },
+  {
+   "id": "localeCaptures#rtl-broken",
+   "expect": 2,
+   "set": {
+    "receipts.localeCaptures.0.rtlLayoutOk": false
    },
    "line": "localization-readiness:2"
   },

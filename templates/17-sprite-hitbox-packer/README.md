@@ -6,7 +6,7 @@ Pack sprites into atlases with your own tools, then check their silhouettes, hit
 
 An atlas (or sprite sheet) is one large image that holds many small ones. A hitbox (or hit shape) is the invisible shape the game uses to decide what touches what: an attack, the ground under a platformer character, a pickup, or the area a click or tap lands on. The template works for pixel art and for smooth high-resolution art. It does not ship a packer: your engine or packing tool makes the atlas, and this template checks the result. `texture-weight:1` measures the download bytes each scene ships with; the `atlas-limits` growth check beside the grade checks maximum atlas side length and decoded GPU memory per scene.
 
-Rubric: `gbf-17-sprite-hitbox-packer` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-17-sprite-hitbox-packer` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -41,10 +41,11 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json           # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                      # rubric match, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -52,7 +53,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts or more decoded items than referenced) read U. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) have the caps shown in the rubric. All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -102,7 +103,7 @@ Use the atlas and palette skills for sprites, icons or interface art in a 2D or 
 - `hit-shape:2` (Height or depth layer repro) applies only if the game has a height or depth layer, for example jumping over a hazard in a top-down game or stacked clickable objects. Otherwise select the `no-height-layer` profile.
 - List required install icon sizes for the platforms you ship to. A game with no install icons selects the `no-install-icons` profile.
 - "Reward" and "tierPalette" lines cover any item, collectible or medal art told apart by colour tiers. A game without colour tiers selects `no-item-tiers`; a game with no item or collectible art at all selects `no-item-art`.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, `judgements.json` for `reward-art:1`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold, receipt and judged line), `case-receipts.json` (required for `icons:2`, `reward-art:2` and `hit-shape:1`), `judgements.json` (required for `reward-art:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

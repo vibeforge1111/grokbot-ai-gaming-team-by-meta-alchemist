@@ -5,7 +5,7 @@
   "slug": "17-sprite-hitbox-packer",
   "name": "2D Sprite Atlas & Hitbox Packer",
   "shortName": "Sprites",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Pack sprites into atlases with your own tools, then check their silhouettes, hitboxes, palettes and download size on your target devices.",
   "stage": "Production",
@@ -29,15 +29,15 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-17-sprite-hitbox-packer",
-    "version": "1.4.0",
-    "hash": "sha256:e49495215860bcdc1c317b802af5d936588e16754ef71990b19aacdf12631e81"
+    "version": "1.5.0",
+    "hash": "sha256:bdf70413dcfb5e796d7a530ce78d81d5286fbd7f221131787327f18af172a8e0"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "Art pipeline.",
+    "takesFrom": "Art pipeline, plus optional feel-findings from Game Feel (01) and fairness-findings from Server Fairness (15).",
     "handsTo": "Game Feel, HUD and Store Page (they read the atlas manifest), and the team validating the animation in play."
   },
   "teamSpec": "1.0.0",

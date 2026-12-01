@@ -18,7 +18,7 @@ Use this for a failed store check: a row that reads REVIEW in the checklist, wit
 
 ## Output
 
-One local draft file per ticket or amendment, saved where the owner asked. Nothing is filed.
+One local draft file per ticket or amendment, saved in the drafts folder the owner chose (and, when working with other templates, as JSON under `.grokbot-team/artifacts/ticket-draft/<UTC-date>-<short-label>.json` matching `spec/artifacts/ticket-draft.schema.json`). Nothing is filed.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

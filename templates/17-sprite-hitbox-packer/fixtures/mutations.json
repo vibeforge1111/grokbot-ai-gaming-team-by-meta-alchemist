@@ -44,7 +44,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.icons.devices"
+    "metrics.icons.bleedPixels"
    ]
   },
   {
@@ -87,7 +87,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.atlas.combosChecked"
+    "metrics.atlas.bleedFailures"
    ]
   },
   {
@@ -256,7 +256,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.decode.completeBuild"
+    "metrics.decode.decoded"
    ]
   },
   {
@@ -318,7 +318,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.heightLayer.reproCases"
+    "metrics.heightLayer.resolvedByDeclaredModel"
    ]
   },
   {
@@ -659,7 +659,22 @@
    "expect": "U",
    "id": "tierSeparation#missing-row",
    "set": {
-    "receipts.tierSeparation": []
+    "receipts.tierSeparation": [
+     {
+      "id": "common-epic",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-tierSeparation-common-epic",
+      "first": "#9e9e9e",
+      "second": "#f8d17e"
+     },
+     {
+      "id": "rare-epic",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-tierSeparation-rare-epic",
+      "first": "#2e5081",
+      "second": "#f8d17e"
+     }
+    ]
    }
   },
   {
@@ -697,7 +712,12 @@
       "sourceHeight": 32,
       "trimX": 2,
       "trimY": 1,
-      "rotated": false
+      "rotated": false,
+      "caller": "resolveJumpLanding",
+      "boxX": 6,
+      "boxY": 6,
+      "boxW": 20,
+      "boxH": 24
      }
     ]
    }
@@ -719,6 +739,22 @@
    }
   },
   {
+   "id": "icons#neg-bleed",
+   "expect": "U",
+   "set": {
+    "metrics.icons.bleedPixels": -1
+   },
+   "line": "icons:1"
+  },
+  {
+   "id": "icons#nonpos-px",
+   "expect": "U",
+   "set": {
+    "metrics.icons.minDisplayedPx": 0
+   },
+   "line": "icons:1"
+  },
+  {
    "id": "atlasMatrix#bleed",
    "expect": 0,
    "set": {
@@ -727,18 +763,83 @@
    "line": "icons:2"
   },
   {
+   "id": "atlas#neg-bleed",
+   "expect": "U",
+   "set": {
+    "metrics.atlas.bleedFailures": -1
+   },
+   "line": "icons:2"
+  },
+  {
+   "id": "atlas#bleed-over-checked",
+   "expect": "U",
+   "set": {
+    "metrics.atlas.bleedFailures": 99
+   },
+   "line": "icons:2"
+  },
+  {
+   "id": "install#neg-decoded",
+   "expect": "U",
+   "set": {
+    "metrics.install.resolvedAndDecoded": -1
+   },
+   "line": "install-icons:1"
+  },
+  {
+   "id": "install#decoded-over-urls",
+   "expect": "U",
+   "set": {
+    "metrics.install.resolvedAndDecoded": 99
+   },
+   "line": "install-icons:1"
+  },
+  {
+   "id": "tierSeparation#wrong-colour",
+   "expect": 1,
+   "set": {
+    "receipts.tierSeparation.0.first": "#000000"
+   },
+   "line": "reward-art:2"
+  },
+  {
    "id": "tierSeparation#indistinguishable",
    "expect": 2,
    "set": {
-    "receipts.tierSeparation.0.second": "#f8d17e"
+    "profile.cases.tierSeparation.0.second": "#a0a0a0",
+    "receipts.tierSeparation.0.second": "#a0a0a0"
    },
    "line": "reward-art:2"
+  },
+  {
+   "id": "decode#neg-decoded",
+   "expect": "U",
+   "set": {
+    "metrics.decode.decoded": -1
+   },
+   "line": "texture-weight:2"
+  },
+  {
+   "id": "decode#decoded-over-ref",
+   "expect": "U",
+   "set": {
+    "metrics.decode.decoded": 999
+   },
+   "line": "texture-weight:2"
   },
   {
    "id": "frameColliders#wrong-frame",
    "expect": 1,
    "set": {
     "receipts.frameColliders.0.frame": "settle"
+   },
+   "line": "hit-shape:1"
+  },
+  {
+   "id": "frameColliders#wrong-caller",
+   "expect": 1,
+   "set": {
+    "receipts.frameColliders.0.caller": "drawDebugOverlay"
    },
    "line": "hit-shape:1"
   },
@@ -757,6 +858,30 @@
     "receipts.frameColliders.0.collider": "shape-settle"
    },
    "line": "hit-shape:1"
+  },
+  {
+   "id": "frameColliders#wrong-box",
+   "expect": 1,
+   "set": {
+    "receipts.frameColliders.0.boxW": 4
+   },
+   "line": "hit-shape:1"
+  },
+  {
+   "id": "heightLayer#neg-resolved",
+   "expect": "U",
+   "set": {
+    "metrics.heightLayer.resolvedByDeclaredModel": -1
+   },
+   "line": "hit-shape:2"
+  },
+  {
+   "id": "heightLayer#resolved-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.heightLayer.resolvedByDeclaredModel": 99
+   },
+   "line": "hit-shape:2"
   }
  ]
 }

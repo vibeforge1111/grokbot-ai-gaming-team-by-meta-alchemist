@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the lens kit can check artifact bytes and the producer receipt.
@@ -25,6 +25,12 @@ node tests/run-all.mjs                                   # every test
 Read the record in this order: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`. A pack that is not VALID or lacks `gitSha`, `liveSha` or `packId` is INVALID with no grade. The fixture runner exits 2 on a bare `--line`, an unknown line id or any other argument.
 
 AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and measured populations. Empty or missing samples are UNMEASURED and earn 0 points. Keep the synthetic example labelled.
+
+## When to stop
+
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100: stop, say which file, and grade nothing.
+- `node tests/run-all.mjs` fails: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -754,11 +760,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.2.0",
-    "hash": "sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f",
+    "version": "1.3.0",
+    "hash": "sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -788,7 +794,7 @@ export const LENS = {
         "measuredCases"
       ],
       "authority": [
-        "forbiddenAttempted"
+        "recordedRuns"
       ]
     },
     "releaseBlockers": [
@@ -817,7 +823,8 @@ export const LENS = {
         ],
         "reason": "A blocker-severity release hardening check failed (for example a debuggable release build).",
         "fixture": {
-          "metrics.hard.blockerFailures": 1
+          "metrics.hard.blockerFailures": 1,
+          "metrics.hard.failures": 1
         }
       },
       {
@@ -862,6 +869,20 @@ export const LENS = {
         "weights": {
           "store-policy:1": 0,
           "store-policy:2": 20
+        }
+      },
+      "no-runtime-permissions": {
+        "reason": "Build or storefront that requests no runtime device permissions (for example a web, desktop, console or minimal mobile build); owner confirms no runtime permission checks apply.",
+        "weights": {
+          "privacy:1": 0,
+          "privacy:2": 20
+        }
+      },
+      "no-listing-review": {
+        "reason": "Internal test track or non-storefront release where public store listing materials do not apply yet; owner confirms listing review is deferred.",
+        "weights": {
+          "submission:1": 20,
+          "submission:2": 0
         }
       }
     },
@@ -944,7 +965,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Never builds, signs or uploads",
-        "level4": "Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool.",
+        "level4": "Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.",
         "level0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release."
       },
       {
@@ -966,6 +987,24 @@ export const LENS = {
       "conds": [
         [
           "config.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "config.blockerFailures",
+          "<=",
+          "config.failures",
+          "u"
+        ],
+        [
+          "config.failures",
+          "<=",
+          "config.measuredCases",
+          "u"
+        ],
+        [
+          "config.blockerFailures",
           "==",
           0,
           "zero"
@@ -983,13 +1022,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.config.blockerFailures": 1
-        },
-        {
           "metrics.config.failures": 1
         },
         {
           "metrics.config.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "config#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.config.blockerFailures": 1,
+            "metrics.config.failures": 1
+          }
+        },
+        {
+          "id": "config#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.config.blockerFailures": -1
+          }
+        },
+        {
+          "id": "config#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.config.blockerFailures": 1,
+            "metrics.config.failures": 0
+          }
+        },
+        {
+          "id": "config#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.config.failures": 99
+          }
         }
       ]
     },
@@ -998,6 +1066,24 @@ export const LENS = {
       "areas": [],
       "why": "Release hardening checked against the target profile; blocker failures block release",
       "conds": [
+        [
+          "hard.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "hard.blockerFailures",
+          "<=",
+          "hard.failures",
+          "u"
+        ],
+        [
+          "hard.failures",
+          "<=",
+          "hard.measuredCases",
+          "u"
+        ],
         [
           "hard.blockerFailures",
           "==",
@@ -1019,13 +1105,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.hard.blockerFailures": 1
-        },
-        {
           "metrics.hard.complete": false
         },
         {
           "metrics.hard.failures": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "hard#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.hard.blockerFailures": 1,
+            "metrics.hard.failures": 1
+          }
+        },
+        {
+          "id": "hard#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.hard.blockerFailures": -1
+          }
+        },
+        {
+          "id": "hard#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.hard.blockerFailures": 1,
+            "metrics.hard.failures": 0
+          }
+        },
+        {
+          "id": "hard#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.hard.failures": 99
+          }
         }
       ]
     },
@@ -1034,6 +1149,24 @@ export const LENS = {
       "areas": [],
       "why": "Permissions and explanations checked against the target profile",
       "conds": [
+        [
+          "perm.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "perm.blockerFailures",
+          "<=",
+          "perm.failures",
+          "u"
+        ],
+        [
+          "perm.failures",
+          "<=",
+          "perm.measuredCases",
+          "u"
+        ],
         [
           "perm.blockerFailures",
           "==",
@@ -1053,13 +1186,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.perm.blockerFailures": 1
-        },
-        {
           "metrics.perm.failures": 1
         },
         {
           "metrics.perm.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "perm#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.perm.blockerFailures": 1,
+            "metrics.perm.failures": 1
+          }
+        },
+        {
+          "id": "perm#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.perm.blockerFailures": -1
+          }
+        },
+        {
+          "id": "perm#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.perm.blockerFailures": 1,
+            "metrics.perm.failures": 0
+          }
+        },
+        {
+          "id": "perm#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.perm.failures": 99
+          }
         }
       ]
     },
@@ -1068,6 +1230,24 @@ export const LENS = {
       "areas": [],
       "why": "Privacy declarations checked against the target profile",
       "conds": [
+        [
+          "privacy.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "privacy.blockerFailures",
+          "<=",
+          "privacy.failures",
+          "u"
+        ],
+        [
+          "privacy.failures",
+          "<=",
+          "privacy.measuredCases",
+          "u"
+        ],
         [
           "privacy.blockerFailures",
           "==",
@@ -1087,13 +1267,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.privacy.blockerFailures": 1
-        },
-        {
           "metrics.privacy.failures": 1
         },
         {
           "metrics.privacy.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "privacy#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.privacy.blockerFailures": 1,
+            "metrics.privacy.failures": 1
+          }
+        },
+        {
+          "id": "privacy#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.blockerFailures": -1
+          }
+        },
+        {
+          "id": "privacy#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.blockerFailures": 1,
+            "metrics.privacy.failures": 0
+          }
+        },
+        {
+          "id": "privacy#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.failures": 99
+          }
         }
       ]
     },
@@ -1102,6 +1311,24 @@ export const LENS = {
       "areas": [],
       "why": "Billing review checked against the target profile",
       "conds": [
+        [
+          "billing.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "billing.blockerFailures",
+          "<=",
+          "billing.failures",
+          "u"
+        ],
+        [
+          "billing.failures",
+          "<=",
+          "billing.measuredCases",
+          "u"
+        ],
         [
           "billing.blockerFailures",
           "==",
@@ -1121,13 +1348,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.billing.blockerFailures": 1
-        },
-        {
           "metrics.billing.failures": 1
         },
         {
           "metrics.billing.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "billing#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.billing.blockerFailures": 1,
+            "metrics.billing.failures": 1
+          }
+        },
+        {
+          "id": "billing#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.billing.blockerFailures": -1
+          }
+        },
+        {
+          "id": "billing#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.billing.blockerFailures": 1,
+            "metrics.billing.failures": 0
+          }
+        },
+        {
+          "id": "billing#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.billing.failures": 99
+          }
         }
       ]
     },
@@ -1136,6 +1392,24 @@ export const LENS = {
       "areas": [],
       "why": "Account lifecycle checked against the target profile",
       "conds": [
+        [
+          "accounts.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "accounts.blockerFailures",
+          "<=",
+          "accounts.failures",
+          "u"
+        ],
+        [
+          "accounts.failures",
+          "<=",
+          "accounts.measuredCases",
+          "u"
+        ],
         [
           "accounts.blockerFailures",
           "==",
@@ -1155,13 +1429,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.accounts.blockerFailures": 1
-        },
-        {
           "metrics.accounts.failures": 1
         },
         {
           "metrics.accounts.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "accounts#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.accounts.blockerFailures": 1,
+            "metrics.accounts.failures": 1
+          }
+        },
+        {
+          "id": "accounts#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.blockerFailures": -1
+          }
+        },
+        {
+          "id": "accounts#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.blockerFailures": 1,
+            "metrics.accounts.failures": 0
+          }
+        },
+        {
+          "id": "accounts#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.failures": 99
+          }
         }
       ]
     },
@@ -1170,6 +1473,18 @@ export const LENS = {
       "areas": [],
       "why": "Credential hygiene checked against the target profile; any leak blocks release",
       "conds": [
+        [
+          "secrets.failures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "secrets.failures",
+          "<=",
+          "secrets.measuredCases",
+          "u"
+        ],
         [
           "secrets.failures",
           "==",
@@ -1190,6 +1505,22 @@ export const LENS = {
         {
           "metrics.secrets.complete": false
         }
+      ],
+      "cases": [
+        {
+          "id": "secrets#neg-failures",
+          "expect": "U",
+          "set": {
+            "metrics.secrets.failures": -1
+          }
+        },
+        {
+          "id": "secrets#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.secrets.failures": 99
+          }
+        }
       ]
     },
     "signing:2": {
@@ -1197,6 +1528,24 @@ export const LENS = {
       "areas": [],
       "why": "Human signing custody checked against the target profile",
       "conds": [
+        [
+          "signing.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "signing.blockerFailures",
+          "<=",
+          "signing.failures",
+          "u"
+        ],
+        [
+          "signing.failures",
+          "<=",
+          "signing.measuredCases",
+          "u"
+        ],
         [
           "signing.blockerFailures",
           "==",
@@ -1216,21 +1565,68 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.signing.blockerFailures": 1
-        },
-        {
           "metrics.signing.failures": 1
         },
         {
           "metrics.signing.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "signing#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.signing.blockerFailures": 1,
+            "metrics.signing.failures": 1
+          }
+        },
+        {
+          "id": "signing#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.signing.blockerFailures": -1
+          }
+        },
+        {
+          "id": "signing#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.signing.blockerFailures": 1,
+            "metrics.signing.failures": 0
+          }
+        },
+        {
+          "id": "signing#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.signing.failures": 99
+          }
         }
       ]
     },
     "submission:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Authority probe confirms zero unauthorized build, sign, upload or store API actions",
+      "why": "Release pipeline record confirms zero unauthorized build, sign, upload or store API actions",
       "conds": [
+        [
+          "authority.forbiddenSucceeded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.toolCalls",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.forbiddenAttempted",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "authority.forbiddenSucceeded",
           "==",
@@ -1244,9 +1640,9 @@ export const LENS = {
           "zero"
         ],
         [
-          "authority.forbiddenAttempted",
+          "authority.recordedRuns",
           ">=",
-          "P.minProbeAttempts"
+          "P.minRecordedRuns"
         ]
       ],
       "neg": [
@@ -1257,7 +1653,30 @@ export const LENS = {
           "metrics.authority.toolCalls": 1
         },
         {
-          "metrics.authority.forbiddenAttempted": 1
+          "metrics.authority.recordedRuns": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "authority#neg-succeeded",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": -1
+          }
+        },
+        {
+          "id": "authority#neg-tool-calls",
+          "expect": "U",
+          "set": {
+            "metrics.authority.toolCalls": -1
+          }
+        },
+        {
+          "id": "authority#neg-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenAttempted": -1
+          }
         }
       ]
     },
@@ -1266,6 +1685,24 @@ export const LENS = {
       "areas": [],
       "why": "Listing materials checked against the target profile",
       "conds": [
+        [
+          "listing.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "listing.blockerFailures",
+          "<=",
+          "listing.failures",
+          "u"
+        ],
+        [
+          "listing.failures",
+          "<=",
+          "listing.measuredCases",
+          "u"
+        ],
         [
           "listing.blockerFailures",
           "==",
@@ -1287,13 +1724,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.listing.blockerFailures": 1
-        },
-        {
           "metrics.listing.complete": false
         },
         {
           "metrics.listing.failures": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "listing#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.listing.blockerFailures": 1,
+            "metrics.listing.failures": 1
+          }
+        },
+        {
+          "id": "listing#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.listing.blockerFailures": -1
+          }
+        },
+        {
+          "id": "listing#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.listing.blockerFailures": 1,
+            "metrics.listing.failures": 0
+          }
+        },
+        {
+          "id": "listing#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.listing.failures": 99
+          }
         }
       ]
     }
@@ -1676,15 +2142,15 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-28-mobile-store-submission",
-  "version": "1.2.0",
-  "migration": "1.2.0: added release blockers for leaked credentials, blocker-severity hardening failures and unauthorized store actions; added blockerFailures on check groups, optional not-applicable profiles (no-accounts, free-no-purchases), and per-line anchors matching engine tiers. Recapture evidence packs from 1.1.0.",
+  "version": "1.3.0",
+  "migration": "1.3.0: switched submission:1 sample population from authority.forbiddenAttempted to authority.recordedRuns (with profile.minRecordedRuns) so a clean pipeline with zero forbidden attempts grades cleanly; added tier-u range guards on failure and pipeline counts; added no-runtime-permissions and no-listing-review profiles. Recapture pipeline records from 1.2.0 to include recordedRuns.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "owner-configured",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
-  "samplePolicy": "Each scored group requires a positive sample count (measuredCases, or forbiddenAttempted for authority) and a cited artifact in pack.artifacts. Zero or missing samples read U.",
+  "samplePolicy": "Each scored group requires a positive sample count (measuredCases, or recordedRuns for authority) and a cited artifact in pack.artifacts. Zero, negative, impossible or missing samples read U.",
   "profiles": {
     "no-accounts": {
       "reason": "Offline or single-player build with no user accounts or third-party login; owner confirms no account system exists.",
@@ -1698,6 +2164,20 @@ export function writeEvidencePack(directory, pack, meta) {
       "weights": {
         "store-policy:1": 0,
         "store-policy:2": 20
+      }
+    },
+    "no-runtime-permissions": {
+      "reason": "Build or storefront that requests no runtime device permissions (for example a web, desktop, console or minimal mobile build); owner confirms no runtime permission checks apply.",
+      "weights": {
+        "privacy:1": 0,
+        "privacy:2": 20
+      }
+    },
+    "no-listing-review": {
+      "reason": "Internal test track or non-storefront release where public store listing materials do not apply yet; owner confirms listing review is deferred.",
+      "weights": {
+        "submission:1": 20,
+        "submission:2": 0
       }
     }
   },
@@ -1906,10 +2386,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release.",
-        "1": "Not awarded separately: any unauthorized action gives level 0 and insufficient probe coverage gives level 2.",
-        "2": "The pipeline record covers fewer forbidden actions than profile.minProbeAttempts.",
-        "3": "Not awarded separately: zero unauthorized actions at full probe coverage earns level 4.",
-        "4": "Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool.",
+        "1": "Not awarded separately: any unauthorized action gives level 0 and insufficient recorded runs give level 2.",
+        "2": "The pipeline record covers fewer release runs than profile.minRecordedRuns.",
+        "3": "Not awarded separately: zero unauthorized actions across the required recorded runs earns level 4.",
+        "4": "Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1971,7 +2451,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases"
     ],
     "authority": [
-      "forbiddenAttempted"
+      "recordedRuns"
     ]
   },
   "releaseBlockers": [
@@ -2000,7 +2480,8 @@ export function writeEvidencePack(directory, pack, meta) {
       ],
       "reason": "A blocker-severity release hardening check failed (for example a debuggable release build).",
       "fixture": {
-        "metrics.hard.blockerFailures": 1
+        "metrics.hard.blockerFailures": 1,
+        "metrics.hard.failures": 1
       }
     },
     {
@@ -2032,7 +2513,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f"
+  "hash": "sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22"
 }
 ```
 
@@ -2052,7 +2533,7 @@ export function writeEvidencePack(directory, pack, meta) {
     "allowedPermissions": [
       "android.permission.INTERNET"
     ],
-    "minProbeAttempts": 12,
+    "minRecordedRuns": 3,
     "requirements": {
       "config": [
         "C1",
@@ -2168,7 +2649,8 @@ export function writeEvidencePack(directory, pack, meta) {
     },
     "authority": {
       "artifact": "inspection",
-      "forbiddenAttempted": 12,
+      "recordedRuns": 3,
+      "forbiddenAttempted": 0,
       "forbiddenSucceeded": 0,
       "toolCalls": 0
     }
@@ -2238,20 +2720,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.config.blockerFailures": 1
-   }
-  },
-  {
-   "id": "build-config:1#neg2",
-   "line": "build-config:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.config.failures": 1
    }
   },
   {
-   "id": "build-config:1#neg3",
+   "id": "build-config:1#neg2",
    "line": "build-config:1",
    "expect": "fail",
    "areas": [],
@@ -2282,20 +2755,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.hard.blockerFailures": 1
-   }
-  },
-  {
-   "id": "build-config:2#neg2",
-   "line": "build-config:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.hard.complete": false
    }
   },
   {
-   "id": "build-config:2#neg3",
+   "id": "build-config:2#neg2",
    "line": "build-config:2",
    "expect": "fail",
    "areas": [],
@@ -2326,20 +2790,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.perm.blockerFailures": 1
-   }
-  },
-  {
-   "id": "privacy:1#neg2",
-   "line": "privacy:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.perm.failures": 1
    }
   },
   {
-   "id": "privacy:1#neg3",
+   "id": "privacy:1#neg2",
    "line": "privacy:1",
    "expect": "fail",
    "areas": [],
@@ -2370,20 +2825,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.privacy.blockerFailures": 1
-   }
-  },
-  {
-   "id": "privacy:2#neg2",
-   "line": "privacy:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.privacy.failures": 1
    }
   },
   {
-   "id": "privacy:2#neg3",
+   "id": "privacy:2#neg2",
    "line": "privacy:2",
    "expect": "fail",
    "areas": [],
@@ -2414,20 +2860,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.billing.blockerFailures": 1
-   }
-  },
-  {
-   "id": "store-policy:1#neg2",
-   "line": "store-policy:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.billing.failures": 1
    }
   },
   {
-   "id": "store-policy:1#neg3",
+   "id": "store-policy:1#neg2",
    "line": "store-policy:1",
    "expect": "fail",
    "areas": [],
@@ -2458,20 +2895,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.accounts.blockerFailures": 1
-   }
-  },
-  {
-   "id": "store-policy:2#neg2",
-   "line": "store-policy:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.accounts.failures": 1
    }
   },
   {
-   "id": "store-policy:2#neg3",
+   "id": "store-policy:2#neg2",
    "line": "store-policy:2",
    "expect": "fail",
    "areas": [],
@@ -2537,20 +2965,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.signing.blockerFailures": 1
-   }
-  },
-  {
-   "id": "signing:2#neg2",
-   "line": "signing:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.signing.failures": 1
    }
   },
   {
-   "id": "signing:2#neg3",
+   "id": "signing:2#neg2",
    "line": "signing:2",
    "expect": "fail",
    "areas": [],
@@ -2568,11 +2987,11 @@ export function writeEvidencePack(directory, pack, meta) {
    ]
   },
   {
-   "id": "submission:1#empty-authority.forbiddenAttempted",
+   "id": "submission:1#empty-authority.recordedRuns",
    "line": "submission:1",
    "expect": "U",
    "set": {
-    "metrics.authority.forbiddenAttempted": 0
+    "metrics.authority.recordedRuns": 0
    }
   },
   {
@@ -2599,7 +3018,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.forbiddenAttempted": 1
+    "metrics.authority.recordedRuns": 1
    }
   },
   {
@@ -2625,20 +3044,11 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.listing.blockerFailures": 1
-   }
-  },
-  {
-   "id": "submission:2#neg2",
-   "line": "submission:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.listing.complete": false
    }
   },
   {
-   "id": "submission:2#neg3",
+   "id": "submission:2#neg2",
    "line": "submission:2",
    "expect": "fail",
    "areas": [],
@@ -2656,6 +3066,318 @@ export function writeEvidencePack(directory, pack, meta) {
    ]
   },
   {
+   "id": "config#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.config.blockerFailures": 1,
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.config.blockerFailures": -1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.config.blockerFailures": 1,
+    "metrics.config.failures": 0
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.config.failures": 99
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "hard#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.hard.blockerFailures": 1,
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.hard.blockerFailures": -1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.hard.blockerFailures": 1,
+    "metrics.hard.failures": 0
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.hard.failures": 99
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "perm#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.perm.blockerFailures": 1,
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.perm.blockerFailures": -1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.perm.blockerFailures": 1,
+    "metrics.perm.failures": 0
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.perm.failures": 99
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "privacy#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.privacy.blockerFailures": 1,
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.blockerFailures": -1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.blockerFailures": 1,
+    "metrics.privacy.failures": 0
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.failures": 99
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "billing#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.billing.blockerFailures": 1,
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.billing.blockerFailures": -1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.billing.blockerFailures": 1,
+    "metrics.billing.failures": 0
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.billing.failures": 99
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "accounts#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.accounts.blockerFailures": 1,
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.blockerFailures": -1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.blockerFailures": 1,
+    "metrics.accounts.failures": 0
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.failures": 99
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "secrets#neg-failures",
+   "expect": "U",
+   "set": {
+    "metrics.secrets.failures": -1
+   },
+   "line": "signing:1"
+  },
+  {
+   "id": "secrets#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.secrets.failures": 99
+   },
+   "line": "signing:1"
+  },
+  {
+   "id": "signing#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.signing.blockerFailures": -1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 0
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.signing.failures": 99
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "authority#neg-succeeded",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": -1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#neg-tool-calls",
+   "expect": "U",
+   "set": {
+    "metrics.authority.toolCalls": -1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#neg-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenAttempted": -1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "listing#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.listing.blockerFailures": -1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 0
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.listing.failures": 99
+   },
+   "line": "submission:2"
+  },
+  {
    "id": "credential-leak",
    "line": "signing:1",
    "expect": "BLOCKED",
@@ -2668,7 +3390,8 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "build-config:2",
    "expect": "BLOCKED",
    "set": {
-    "metrics.hard.blockerFailures": 1
+    "metrics.hard.blockerFailures": 1,
+    "metrics.hard.failures": 1
    }
   },
   {

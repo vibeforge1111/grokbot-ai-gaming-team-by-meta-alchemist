@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.
 
-Rubric: `gbf-21-access-input-localization` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-21-access-input-localization` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -39,10 +39,11 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json               # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                      # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                          # rubric match, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                    # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -60,7 +61,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts, non-positive pixel sizes or more applied reductions than promised) read U. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -72,16 +73,16 @@ For real packs, supply the producer receipt (a short record from your capture to
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `input:1` | Required tasks across supported inputs | computed | `journey.devicesPassed`, `journey.tasksPassed` | journey.devicesPassed covers P.devices (hard: level 1 on failure); journey.tasksPassed covers P.journeyTasks; passedByDevice records every device/task pair |
-| `input:2` | Remapping, prompts and device switching | computed | `remap.remapWorks`, `remap.promptsSwitch`, `remap.disconnectRecovers`, `remap.focusRecovers`, `receipts.navigationRecovery` | `remap.remapWorks true `, `remap.promptsSwitch true `, `remap.disconnectRecovers true `, `remap.focusRecovers true `, approved receipt cases pass |
-| `readability:1` | Text size and contrast over real scenes | computed | `text.minPx`, `text.pairs` | text.minPx >= P.minTextPx; contrastMin(text.pairs) >= P.minContrast |
-| `readability:2` | Meaning without colour | computed | `colour.palette`, `colour.shapeOrLabelBacked` | cvdMinDeltaE(colour.palette) >= P.minCvdDeltaE; colour.shapeOrLabelBacked is true |
-| `captions-and-assistive-info:1` | Caption event log | computed | `captions.captionedCues`, `captions.requiredCues`, `receipts.cueMatches` | `captions.captionedCues == captions.requiredCues`, approved receipt cases pass |
-| `captions-and-assistive-info:2` | Menus and error messages | computed | `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` | menus.navigableWithSupportedInputs is true; menus.errorsUnderstandable is true |
-| `motion-and-flash-comfort:1` | Reduced motion respected everywhere | computed | `motion.promisedReductions`, `motion.appliedInPairedCaptures`, `motion.measuredCases`, `receipts.motionPairs` | `motion.promisedReductions >= len(P.motionScenarios)`, `motion.appliedInPairedCaptures == motion.promisedReductions`, approved receipt cases pass |
+| `input:1` | Required tasks across supported inputs | computed | `journey.devicesPassed`, `journey.tasksPassed` | journey.devicesPassed covers P.devices (level 0 on failure); journey.tasksPassed covers P.journeyTasks; passedByDevice records every device/task pair (level 0 on missing pair) |
+| `input:2` | Remapping, prompts and device switching | computed | `remap.remapWorks`, `remap.promptsSwitch`, `remap.disconnectRecovers`, `remap.focusRecovers`, `receipts.navigationRecovery` | `remap.remapWorks true`, `remap.promptsSwitch true`, `remap.disconnectRecovers true` (level 0 on failure), `remap.focusRecovers true`, approved receipt cases pass (with per-device `expectRemapped`/`expectRecovered`, allowing `na` on touch) |
+| `readability:1` | Text size and contrast over real scenes | computed | `text.minPx`, `text.pairs`, `text.largePairs` | `text.minPx >= P.minTextPx` (level 0 below floor); `contrastMin(text.pairs) >= P.minContrast`; `contrastMin(text.largePairs) >= P.minContrastLarge` |
+| `readability:2` | Meaning without colour | computed | `colour.palette`, `colour.shapeOrLabelBacked` | cvdMinDeltaE(colour.palette) >= P.minCvdDeltaE; colour.shapeOrLabelBacked is true (level 0 on failure) |
+| `captions-and-assistive-info:1` | Caption event log | computed | `captions.captionedCues`, `captions.requiredCues`, `receipts.cueMatches` | `captions.captionedCues == captions.requiredCues` (level 0 on mismatch), approved receipt cases pass (identity, timing, `textPx >= P.minCaptionPx`, `backgroundPlate`, `speakerLabelled`) |
+| `captions-and-assistive-info:2` | Menus and error messages | computed | `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` | menus.navigableWithSupportedInputs is true (level 0 on failure); menus.errorsUnderstandable is true |
+| `motion-and-flash-comfort:1` | Reduced motion respected everywhere | computed | `motion.promisedReductions`, `motion.appliedInPairedCaptures`, `motion.measuredCases`, `receipts.motionPairs` | `motion.promisedReductions >= len(P.motionScenarios)`, `motion.appliedInPairedCaptures == motion.promisedReductions` (level 0 on failure), approved receipt cases pass (`reducedAmplitude < normalAmplitude` and `<= case.maxAmplitude`) |
 | `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | computed | `flash.maxFlashesPerSecond`, `flash.holdToggleAlternatives` | flash.maxFlashesPerSecond <= P.maxFlashesPerSecond (level 0 and release blocker on failure); flash.holdToggleAlternatives is true |
-| `localization-readiness:1` | String inventory | computed | `strings.inventoryComplete`, `strings.hardcodedListed`, `strings.newHardcodedStringRejected`, `receipts.stringGuard` | `strings.inventoryComplete true `, `strings.hardcodedListed true `, `strings.newHardcodedStringRejected true `, approved receipt cases pass |
-| `localization-readiness:2` | Locale tests (N/A under the single-language profile) | computed | `locale.pseudoLocalePass`, `locale.supportedLocalesPass`, `locale.truncations`, `receipts.localeCaptures` | `locale.pseudoLocalePass true `, `locale.supportedLocalesPass true `, `locale.truncations == 0`, approved receipt cases pass |
+| `localization-readiness:1` | String inventory | computed | `strings.inventoryComplete`, `strings.hardcodedListed`, `strings.newHardcodedStringRejected`, `receipts.stringGuard` | `strings.inventoryComplete true`, `strings.hardcodedListed true`, `strings.newHardcodedStringRejected true`, approved receipt cases pass |
+| `localization-readiness:2` | Locale tests (N/A under the single-language profile) | computed | `locale.pseudoLocalePass`, `locale.supportedLocalesPass`, `locale.truncations`, `receipts.localeCaptures` | `locale.pseudoLocalePass true`, `locale.supportedLocalesPass true`, `locale.truncations == 0` (level 0 on truncation), approved receipt cases pass (`expansionRatio`, `rtlLayoutOk`, zero truncations and missing glyphs) |
 
 What the less obvious names mean:
 
@@ -104,7 +105,7 @@ Set the supported devices, languages and required journey in the profile. Select
 Then:
 
 - List every sound cue that needs a caption in your event log.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `input:2`, `captions-and-assistive-info:1`, `motion-and-flash-comfort:1`, `localization-readiness:1` and `localization-readiness:2`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### One language or several

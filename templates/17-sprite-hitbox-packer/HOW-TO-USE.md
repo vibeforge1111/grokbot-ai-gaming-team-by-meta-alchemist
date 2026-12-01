@@ -8,7 +8,7 @@ Pack sprites into atlases with your own tools, then check their silhouettes, hit
 - **When:** Whenever sprites, icons, interface art or animations change, in a 2D game or in the 2D art of a 3D game. Pixel art and smooth high-resolution art both work.
 - **You provide:** Sprite frames, animation lists, palette files, and the art style (pixel art or smooth) and packing tool you use.
 - **You get:** A grade of the atlases your own tool packed, checks of hit shapes and palettes, a size report (bytes per scene) and local finding drafts.
-- **Takes from:** Art pipeline.
+- **Takes from:** Art pipeline, plus optional `feel-findings` from Game Feel (01) and `fairness-findings` from Server Fairness (15).
 - **Hands to:** Game Feel (01), HUD (09) and Store Page (19), which read the atlas manifest, and the team validating the animation in play.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
@@ -38,10 +38,11 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/17-sprite-hitbox-packer
-node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json           # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                      # rubric, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out pack-dir  # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                # grade your build
 ```
 
 ## Skills
@@ -56,7 +57,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-17-sprite-hitbox-packer` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers; `reward-art:1` is judged from real device captures.
+`gbf-17-sprite-hitbox-packer` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers; `reward-art:1` is judged from real device captures.
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -108,7 +109,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

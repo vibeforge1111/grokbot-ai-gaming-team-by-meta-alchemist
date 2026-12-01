@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-17-sprite-hitbox-packer` 1.5.0: tied `tierSeparation` receipt rows to approved `case.first` and `case.second` tier reference colours; added required `caller` (consuming gameplay function) and frame-local box geometry (`boxX`, `boxY`, `boxW`, `boxH`) to `frameColliders`; added tier-u range guards on count metrics (`bleedPixels`, `minDisplayedPx`, `bleedFailures`, `resolvedAndDecoded`, `decoded`, `resolvedByDeclaredModel`).
+- Negative fixture cases for wrong tier colour, wrong gameplay caller, wrong collider box geometry, and every tier-u range guard.
+- All three tier pairs (`common-rare`, `common-epic`, `rare-epic`) in the synthetic worked example's `tierSeparation` cases and receipts.
+- Suggested owner starting values in `sprite-hitbox-packer-getting-started` and guidance on listing only captured devices and setting `liveSha` when no live deployment exists.
+
+### Changed
+
+- Updated `sprite-atlas-packer` step 7 and hand-back section to include optional `rotated`, `trim` and `sourceSize` alongside `frame`, `atlas`, `rect`, `pivot` and `boxes` in `atlas-manifest`.
+- Updated `sprite-hitbox-packer-getting-started`, `MEMORY.md`, `README.md` and `HOW-TO-USE.md` to document building real packs via `node engine/build-pack.mjs <intake-folder> --out pack-dir` (including `case-receipts.json` and `judgements.json`) and explain level-0 caps.
+- Aligned `Takes from` in `template.json` and `HOW-TO-USE.md` to include optional `feel-findings` (01) and `fairness-findings` (15).
+
+### Fixed
+
+- Renamed leftover pre-rename artifact ids `art-rarity` and `art-elevation` in `fixtures/good-pack.json` to `art-tierPalette` and `art-heightLayer`.
+- Explained P0 ("open release-stopping bug") in `RUBRIC.json` and `RUBRIC.md`.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

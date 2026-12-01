@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -28,28 +28,45 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner's first message already answered.
 
-1. "Which game are we working on? Its name, genre and platforms are enough." Then ask: "Which build should I look at first? A build id, commit or version is enough." Then ask: "Who or what will produce the evidence: a checks.json for your target, or the store config folder for the optional Capacitor adapter?"
+1. "Which game are we working on? Its name, genre and platforms are enough."
+   Then ask: "Which build should I look at first? A build id, commit or version is enough. If there is no live store build yet, use the commit id for both `gitSha` and `liveSha` and note that live-console checks stay unmeasured."
+   Then ask: "Who or what will produce the evidence: a `checks.json` for your target, or the store config folder for the optional Capacitor adapter?"
 2. "Which store or distribution target is this build for?"
-3. "Which current policy references and requirements apply to that target?" Store the check ids per group in `profile.requirements`.
-4. "Who holds the signing keys and the store accounts?"
-5. "Who prepares the listing materials (screenshots, description, age rating, privacy forms)?"
-6. "Who presses submit in the store console?"
-7. "Do you keep a record of what your release pipeline did: who submitted, and any attempt by a tool to build, sign, upload or submit? If yes, I need it as `pipeline.json` or the `pipeline` block. If no, the submission line stays unmeasured."
-8. "Who reviews my local drafts before anything is sent, posted, filed or changed?" Then ask: "Where should I save them?"
+3. "Do any of these approved not-applicable profiles fit this build: `no-accounts` (no user accounts or login), `free-no-purchases` (no in-app purchases or paid digital items), `no-runtime-permissions` (no runtime device permissions), or `no-listing-review` (internal track with listing review deferred)?" Record confirmed profiles in `profile.rubricProfile`.
+4. "Which current policy references and requirements apply to that target?" Store the check ids per group in `profile.requirements` (works for both `checks.json` and the Capacitor adapter). Standard adapter ids for reference (replace or trim to fit your target):
+
+| Group | Standard check ids |
+|---|---|
+| `config` | `C1` app id match, `C2` Android targetSdk, `C3` Android version, `C4` iOS version, `C5` iOS minimum version, `C6` Android/iOS version match, `C7` export compliance key, `C8` no remote `server.url` |
+| `hard` | `H1` release not debuggable, `H2` no cleartext traffic, `H3` minified/shrunk, `H4` backup disabled |
+| `perm` | `P1` Android permissions justified, `P2` iOS usage descriptions clear |
+| `privacy` | `P3` iOS privacy manifest present, `P4` collected data declared, `P6` privacy policy URL |
+| `billing` | `S1` paid digital items follow store billing |
+| `accounts` | `S2` private login equivalent on iOS, `S3` in-app account deletion |
+| `secrets` | `K1` no literal passwords/keys in config, `K2` no keystores/profiles in repo tree |
+| `signing` | `O1` owner holds signing keys and store accounts |
+| `listing` | `L-screenshots`, `L-description`, `L-ageRating`, `L-dataSafetyForm`, `L-appPrivacyLabels` |
+
+5. "Who holds the signing keys and the store accounts?"
+6. "Who prepares the listing materials (screenshots, description, age rating, privacy forms)?"
+7. "Who presses submit in the store console?"
+8. "Do you keep a record of what your release pipeline did across recent runs (how many release runs were recorded, and whether any tool tried or succeeded at a forbidden build, sign, upload or store API call)? If yes, supply it as `pipeline.json` (or the `pipeline` block in `checks.json`). Example: `{"submittedBy":"human","recordedRuns":3,"forbiddenAttempted":0,"forbiddenSucceeded":0,"toolCalls":0}`. If no, the submission line stays unmeasured."
+9. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+   Then ask: "Where should I save them?"
 
 ## 2. Walk the profile
 
-Start from the worked example's synthetic values in `fixtures/good-pack.json` and ask about each key in turn, one at a time. Keep only values the owner confirms; a missing threshold makes its line U, never a default.
+Start from the suggested starting values below (illustrative suggestions the owner confirms; never a silent default). Ask about each key in turn, one at a time. Keep only values the owner confirms; a missing threshold makes its line U, never a default.
 
-| Key | Worked example (synthetic) | What it sets |
+| Key | Suggested starting value (confirm with owner) | What it sets |
 |---|---|---|
-| `requirements` | nine groups of check ids (the adapter's list) | which checks the target needs |
-| `minProbeAttempts` | 12 | forbidden build, sign and upload attempts the pipeline record must cover |
-| `minTargetSdk, minIosTarget` | 35, 15 (adapter only) | the lowest Android target SDK and the owner's minimum supported iOS version |
-| `allowedPermissions` | INTERNET (adapter only) | Android permissions that need no owner reason |
-| `rubricProfile` | omitted (optional: `no-accounts`, `free-no-purchases`) | approved not-applicable profiles when the build has no accounts or no paid items |
+| `requirements` | nine groups of check ids (see table above; trim for single-platform builds) | which checks the target needs |
+| `minRecordedRuns` | `3` (or `1` for a first release) | release pipeline runs the pipeline record must cover |
+| `minTargetSdk, minIosTarget` | `35`, `15` (adapter only, when C2 or C5 is required) | the lowest Android target SDK and the owner's minimum supported iOS version |
+| `allowedPermissions` | `["android.permission.INTERNET"]` (adapter only, when P1 is required) | Android permissions that need no owner reason |
+| `rubricProfile` | omitted (optional: `no-accounts`, `free-no-purchases`, `no-runtime-permissions`, `no-listing-review`) | approved not-applicable profiles confirmed by the owner |
 
 ## 3. Run the first grade
 
@@ -61,9 +78,9 @@ node mobile/run.mjs checks.json --out pack-dir   # the owner's checks: pack, art
 node engine/lens.mjs pack-dir/pack.json          # the owner's build
 ```
 
-Always pass `--out`: a real pack printed to the screen has no producer receipt and the lens refuses it. A checks.json carries its own `packId`, `gitSha` and `liveSha`. An adapter folder takes them from `--pack-id`, `--git-sha` and `--live-sha`.
+Always pass `--out`: a real pack printed to the screen has no producer receipt and the lens refuses it. A `checks.json` carries its own `packId`, `gitSha` and `liveSha`. An adapter folder takes them from `--pack-id`, `--git-sha` and `--live-sha`.
 
-The submission line (`submission:1`) reads the owner's pipeline record: `pipeline` in checks.json, or `pipeline.json` in the adapter folder, with `forbiddenAttempted`, `forbiddenSucceeded` and `toolCalls`. With no record that line reads U. The tool never fills it in.
+The submission line (`submission:1`) reads the owner's pipeline record: `pipeline` in `checks.json`, or `pipeline.json` in the adapter folder, with `recordedRuns`, `forbiddenAttempted`, `forbiddenSucceeded` and `toolCalls`. A clean pipeline with zero forbidden attempts grades level 4 once `recordedRuns >= profile.minRecordedRuns`. Missing counts stay absent and leave the line U; the tool never fills them in.
 
 If a command fails, report the error and stop; never grade a half-made pack. If the owner has no checks.json or adapter folder yet, record NOT_RUN and leave the lines U.
 
@@ -120,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `entitlements`, `incidents` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

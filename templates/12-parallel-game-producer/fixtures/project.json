@@ -21,7 +21,6 @@
       "art": 5,
       "producer": 3
     },
-    "reviewWindow": "one planning wave",
     "firstTask": "capture",
     "decisionTask": "decision",
     "severities": [

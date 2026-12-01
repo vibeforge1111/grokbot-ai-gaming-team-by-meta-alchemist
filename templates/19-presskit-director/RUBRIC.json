@@ -1,7 +1,7 @@
 {
   "id": "gbf-19-store-presskit-director",
-  "version": "1.4.0",
-  "migration": "1.4.0: moved required presskit members (profile.requiredPresskit), required obligation links (profile.requiredObligations) and minimum preview destinations (profile.minPreviewDestinations) into the game profile, added a presskit-leak release blocker and the no-store-icons profile, and aligned per-line anchors with engine tiers.",
+  "version": "1.5.0",
+  "migration": "1.5.0: added per-feature featureEvidence receipts on entrance-and-copy:2; split storeArt contrast into smallTextPairs/minStoreArtContrastSmall and largeTextPairs/minStoreArtContrastLarge; made copy.features, icons.urls and media.items real string lists compared via len(...); added tier-u range guards on count metrics. Recapture evidence packs from 1.4.0.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -101,10 +101,10 @@
       "evidence": "static",
       "anchors": {
         "0": "Storefront copy, tags or badges claim at least one feature without current build evidence.",
-        "1": "Not awarded separately: any unverified feature claim gives level 0.",
-        "2": "Not awarded separately: any unverified feature claim gives level 0.",
-        "3": "Not awarded separately: every advertised feature backed by current evidence earns level 4.",
-        "4": "Every advertised feature has current build evidence (for example a controller badge only after a pad capture).",
+        "1": "An approved featureEvidence receipt mismatches its feature name or reports verified false.",
+        "2": "Not awarded separately: unverified feature claims give level 0 and featureEvidence receipt failures give level 1.",
+        "3": "Not awarded separately: every advertised feature backed by a passing featureEvidence receipt earns level 4.",
+        "4": "Every advertised feature has current build evidence and all approved featureEvidence cases pass.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -112,7 +112,33 @@
         "cmd": "node tests/lens-negative-fixtures.mjs --line entrance-and-copy:2",
         "cwd": "templates/19-presskit-director",
         "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
-      }
+      },
+      "receipts": [
+        {
+          "name": "featureEvidence",
+          "description": "Bind each advertised feature claim to a current-build capture artifact.",
+          "fields": {
+            "feature": "text",
+            "evidence": "artifact:capture",
+            "verified": "bool"
+          },
+          "tests": [
+            [
+              "feature",
+              "==",
+              "case.feature",
+              1
+            ],
+            [
+              "verified",
+              "==",
+              true,
+              1
+            ]
+          ],
+          "population": "metrics.copy.features"
+        }
+      ]
     },
     {
       "id": "share-metadata:1",
@@ -188,11 +214,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Store art text contrast falls below profile.minStoreArtContrast at displayed size.",
-        "1": "Not awarded separately: contrast below profile.minStoreArtContrast gives level 0.",
-        "2": "Not awarded separately: contrast below profile.minStoreArtContrast gives level 0.",
-        "3": "Not awarded separately: all text pairs at or above profile.minStoreArtContrast earn level 4.",
-        "4": "All store art text pairs meet or exceed profile.minStoreArtContrast at displayed size.",
+        "0": "Small text falls below profile.minStoreArtContrastSmall or large title text falls below profile.minStoreArtContrastLarge at displayed size.",
+        "1": "Not awarded separately: any text pair below its size-class contrast floor gives level 0.",
+        "2": "Not awarded separately: any text pair below its size-class contrast floor gives level 0.",
+        "3": "Not awarded separately: all small and large text pairs meeting their contrast floors earn level 4.",
+        "4": "All small text pairs meet profile.minStoreArtContrastSmall and all large title text pairs meet profile.minStoreArtContrastLarge at displayed size.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -422,9 +448,9 @@
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.",
   "source": "Use media from the reviewed build, decoded delivery files, destination previews and rights records.",
-  "hash": "sha256:e98c580deb544327de507fd629a35abbb5d254883eed90af98210642de1ad251",
+  "hash": "sha256:46d2eb01e385dab3ac887f8e1d5b0b53dd57adce56e192275d22a9f195bfbff5",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "firstScreen": [
@@ -443,7 +469,8 @@
       "urls"
     ],
     "storeArt": [
-      "textPairs"
+      "smallTextPairs",
+      "largeTextPairs"
     ],
     "media": [
       "items"

@@ -33,7 +33,7 @@ Template folder: [templates/12-parallel-game-producer](../../templates/12-parall
 4. **ledger-reconciliation:** derive backlog counts from ticket rows (mapping Bug Desk fields where needed) and check each closure for a source fix, a verification by a different role on this build and its config state.
 5. **decision-gates:** read each required gate, including other templates' grade records (PASS on this build only), and draft owned risk rows.
 6. **evidence-pitch:** one slide per required topic from approved facts only; render with `--deck`; get a review on the current digest.
-7. **Grade:** `node engine/plan.mjs <project.json> --pack > <pack.json>`, then `node engine/lens.mjs <pack.json>` from the template folder. Lead with go or hold, verdict, grade and coverage.
+7. **Grade:** `node engine/plan.mjs <project.json> --pack > <pack.json>`, stamp its local evidence files with `node engine/build-pack.mjs <pack.json> --out pack-dir`, then grade `node engine/lens.mjs pack-dir/pack.json`. Lead with go or hold, verdict, grade and coverage.
 8. **Polish loop:** fix one resource clash or one unsupported slide, keep task and claim keys stable, regrade, keep passing lines at level 3 or above.
 
 ## Examples by genre (illustrative)

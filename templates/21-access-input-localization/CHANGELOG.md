@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.4.0: made `navigationRecovery` remap and disconnect expectations per-case (`expectRemapped`/`expectRecovered`, allowing `"na"` on built-in touch screens while testing `focusRestored` on every device); added `reducedAmplitude < row.normalAmplitude` check to `motionPairs`; split `readability:1` contrast into normal (`text.pairs`/`minContrast`) and large text (`text.largePairs`/`minContrastLarge`); added caption legibility fields (`textPx >= minCaptionPx`, `backgroundPlate`, `speakerLabelled`) to `cueMatches`; added `expansionRatio >= case.minExpansion` and `rtlLayoutOk` to `localeCaptures`; added tier-u range guards on count and pixel metrics.
+- Negative fixture cases for `navigationRecovery` remap/disconnect failures, unreduced motion vs `normalAmplitude`, large-text contrast, caption legibility, pseudo-locale expansion, RTL layout, and every tier-u range guard.
+- Clear measurement definitions for overlay text visibility, smallest-viewport text sizing, and contrast with opaque outlines/plates in `readability-and-caption-evidence`, plus `access-report` JSON item mapping (`area`, `finding`, `blocker`) in `access-input-localization-getting-started` and `file-to-shared-ledger`.
+
+### Changed
+
+- Updated `access-input-localization-getting-started` to include `engine/build-pack.mjs`, `engine/write-pack.mjs` and `engine/team-memory.mjs`, document the `build-pack.mjs` intake workflow (including `case-receipts.json`), split stacked follow-up questions, add suggested owner starting values and per-case `maxAmplitude` onboarding, and list all four approved profiles in reporting.
+- Wired `dialogue-draft` (14) into `readability-and-caption-evidence` and `string-inventory-and-pseudo-locale`, and aligned `Takes from` in `template.json` and `HOW-TO-USE.md`.
+- Updated `README.md` and `HOW-TO-USE.md` Quick start and intake instructions to include `build-pack.mjs` and `case-receipts.json`.
+
+### Fixed
+
+- Fixed `README.md` `input:1` failure level description (`level 0 on failure`, not level 1), documented level-0 caps, trimmed stray spaces inside code spans, and fixed the missing comma in `MEMORY.md` onboarding fact.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

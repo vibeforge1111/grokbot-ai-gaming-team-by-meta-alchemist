@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-19-store-presskit-director` 1.5.0: added per-feature `featureEvidence` receipt on `entrance-and-copy:2` (binding each advertised feature to a current-build capture artifact), split store art contrast into `storeArt.smallTextPairs`/`minStoreArtContrastSmall` (4.5:1) and `storeArt.largeTextPairs`/`minStoreArtContrastLarge` (3:1), and added tier-u range guards on count metrics (`featuresWithEvidence`, `renderedOk`, `decodedLive`, `decodedCurrentBuild`, `formatsPassing`).
+- Negative fixture cases for `featureEvidence`, small and large store art contrast, and every tier-u range guard.
+- Real feature names, icon file paths and media deliverable names in `fixtures/good-pack.json` (compared via `len(...)` in `engine/lens.mjs`).
+- "Words used here" glossary defining P0, `gitSha`, `liveSha`, U and NOT_RUN in `README.md`, and exact `store-asset-manifest` item mapping (`destination`, `assetKind`, `path`, `reviewed`) in `presskit-zip-zero-leak-compiler`.
+
+### Changed
+
+- Split stacked onboarding questions in `store-presskit-getting-started`, added `engine/build-pack.mjs` and `engine/write-pack.mjs` to onboarding, added suggested owner starting values, and documented `case-receipts.json` and `build-pack.mjs` in `README.md` and `HOW-TO-USE.md`.
+- Added lowest-contrast background sampling and outline guidance in `store-art-format-auditor`.
+- Wired optional upstream artifacts (`clip-list`, `hud-capture-set`, `pitch-draft`, `atlas-manifest`) into the domain skills, `template.json` `whenMissing` notes, and `HOW-TO-USE.md` `Takes from`.
+
+### Fixed
+
+- Removed the contradiction in `store-presskit-getting-started` that omitted `no-store-icons` from the approved profiles note.
+- Documented level-0 caps alongside 1, 2 and 3 in `README.md`.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

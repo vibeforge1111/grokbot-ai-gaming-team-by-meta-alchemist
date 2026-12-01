@@ -1,11 +1,11 @@
-# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.3.0
+# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0: added approved profiles no-information-sound and no-motion-effects, checked motion.promisedReductions against len(profile.motionScenarios) (using motion.measuredCases as the sample population), and aligned per-line anchors with engine tiers.
+1.4.0: made navigationRecovery remap/disconnect expectations per-case (expectRemapped/expectRecovered, allowing na for touch); checked motionPairs reducedAmplitude < row.normalAmplitude; split readability:1 contrast into normal (text.pairs/minContrast) and large (text.largePairs/minContrastLarge); added caption legibility (textPx/minCaptionPx, backgroundPlate, speakerLabelled) to cueMatches and expansionRatio/rtlLayoutOk to localeCaptures; added tier-u range guards. Recapture evidence packs from 1.3.0.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:745f606d95a4c2de95afed75fbc25afa28e8722e55b1c8499b2abe12bf928ee8`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:3e1490234fa787729ca1892b9a18e75bd70259909a4b7fef454cea419ab94884`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Input traces, accessibility settings, string inventories and captures from the supported locales.
@@ -22,7 +22,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.
 
 - `journey`: `devicesPassed`.
-- `text`: `pairs`.
+- `text`: `pairs`, `largePairs`.
 - `colour`: `palette`.
 - `captions`: `requiredCues`.
 - `motion`: `measuredCases`.
@@ -58,31 +58,31 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### input:2 Remapping, prompts and device switching
 
 - **0**: Controller or device disconnect does not recover safely.
-- **1**: An approved navigationRecovery receipt fails (wrong device/task, remap failed, disconnect failed or focus not restored).
+- **1**: An approved navigationRecovery receipt fails (wrong device/task, remap/disconnect status fails its per-device expectation, or focus not restored).
 - **2**: Remapping, prompt switching or dialog focus recovery fails.
 - **3**: Not awarded separately: remapping, prompt switching, recovery and all navigationRecovery receipts passing earn level 4.
 - **4**: Remapping works, prompts switch with the device, disconnects and focus recover, and every approved navigationRecovery case passes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Run each approved task and device through remapping, disconnect recovery and focus restoration.
+Run each approved task and device through remapping, disconnect recovery (pass or na per case, for example na on built-in touch screens) and focus restoration.
 
-Match each case in `profile.cases.navigationRecovery` with one row in `receipts.navigationRecovery` by id. Each row needs liveSha and a capture artifact ID. Required fields are device (text), task (text), remapped (bool), recovered (bool), focusRestored (bool).
+Match each case in `profile.cases.navigationRecovery` with one row in `receipts.navigationRecovery` by id. Each row needs liveSha and a capture artifact ID. Required fields are device (text), task (text), remapped (text), recovered (text), focusRestored (bool).
 
 Cover every combination of device from profile.devices, task from profile.journeyTasks.
 
 - `device == case.device` caps the line at 1 on failure.
 - `task == case.task` caps the line at 1 on failure.
-- `remapped == true` caps the line at 1 on failure.
-- `recovered == true` caps the line at 1 on failure.
+- `remapped == case.expectRemapped` caps the line at 1 on failure.
+- `recovered == case.expectRecovered` caps the line at 1 on failure.
 - `focusRestored == true` caps the line at 1 on failure.
 
 ### readability:1 Text size and contrast over real scenes
 
 - **0**: Smallest captured text falls below profile.minTextPx over real scenes.
 - **1**: Not awarded separately: text size below floor gives level 0 and contrast below floor gives level 2.
-- **2**: Minimum rendered text contrast across text.pairs falls below profile.minContrast.
+- **2**: Minimum rendered contrast falls below profile.minContrast (normal text) or profile.minContrastLarge (large headings).
 - **3**: Not awarded separately: text size and rendered contrast meeting the profile earn level 4.
-- **4**: Captured text sizes and rendered contrast over real scenes meet profile.minTextPx and profile.minContrast.
+- **4**: Captured text sizes and rendered contrast over real scenes meet profile.minTextPx, profile.minContrast (normal text) and profile.minContrastLarge (large text).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### readability:2 Meaning without colour
@@ -98,14 +98,14 @@ Cover every combination of device from profile.devices, task from profile.journe
 
 - **0**: An observed cue is paired with the wrong caption, or fewer required cues are captioned than captions.requiredCues.
 - **1**: An approved cueMatches receipt mismatches its expected event.
-- **2**: A caption appears later than profile.maxCaptionOffsetMs after its sound cue.
+- **2**: A caption appears later than profile.maxCaptionOffsetMs, renders below profile.minCaptionPx, lacks a background plate, or omits speaker/source identification.
 - **3**: Not awarded separately: every required sound cue captioned accurately and on time earns level 4.
-- **4**: Every required sound cue has a matching on-time caption and all approved cueMatches cases pass.
+- **4**: Every required sound cue has a matching on-time, legible caption (size, backing plate, speaker label) and all approved cueMatches cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Compare each required event and caption identity and measure their absolute onset difference.
+Compare each required event and caption identity, measure onset delay, and verify caption size, backing plate and speaker label.
 
-Match each case in `profile.cases.cueMatches` with one row in `receipts.cueMatches` by id. Each row needs liveSha and a trace artifact ID. Required fields are event (text), caption (text), eventMs (count), captionMs (count).
+Match each case in `profile.cases.cueMatches` with one row in `receipts.cueMatches` by id. Each row needs liveSha and a trace artifact ID. Required fields are event (text), caption (text), eventMs (count), captionMs (count), textPx (positive), backgroundPlate (bool), speakerLabelled (bool).
 
 The row count must match `metrics.captions.requiredCues`.
 
@@ -114,6 +114,9 @@ Compute `offsetMs` using `absdiff(eventMs, captionMs)`.
 - `event == case.event` caps the line at 1 on failure.
 - `caption == case.caption` caps the line at 0 on failure.
 - `offsetMs <= profile.maxCaptionOffsetMs` caps the line at 2 on failure.
+- `textPx >= profile.minCaptionPx` caps the line at 2 on failure.
+- `backgroundPlate == true` caps the line at 2 on failure.
+- `speakerLabelled == true` caps the line at 2 on failure.
 
 ### captions-and-assistive-info:2 Menus and error messages
 
@@ -128,7 +131,7 @@ Compute `offsetMs` using `absdiff(eventMs, captionMs)`.
 
 - **0**: One or more promised motion reductions fail to apply in paired captures.
 - **1**: An approved motionPairs receipt mismatches its declared scenario or device pair.
-- **2**: A motion scenario in profile.motionScenarios has no reduced-motion option, or reduced amplitude exceeds case.maxAmplitude.
+- **2**: A motion scenario in profile.motionScenarios has no reduced-motion option, reduced amplitude does not drop below normalAmplitude, or it exceeds case.maxAmplitude.
 - **3**: Not awarded separately: every declared motion scenario covered and reduced within maxAmplitude earns level 4.
 - **4**: Every motion scenario in profile.motionScenarios has a promised reduction that applies in paired captures and all motionPairs cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -143,6 +146,7 @@ Cover every combination of normalDevice from profile.devices, scenario from prof
 - `normalDevice == case.device` caps the line at 1 on failure.
 - `reducedDevice == row.normalDevice` caps the line at 1 on failure.
 - `normalScenario == row.scenario` caps the line at 1 on failure.
+- `reducedAmplitude < row.normalAmplitude` caps the line at 2 on failure.
 - `reducedAmplitude <= case.maxAmplitude` caps the line at 2 on failure.
 
 ### motion-and-flash-comfort:2 Flash safety and hold/toggle alternatives
@@ -173,18 +177,20 @@ Match each case in `profile.cases.stringGuard` with one row in `receipts.stringG
 
 - **0**: Essential text is truncated in a supported or pseudo-locale capture.
 - **1**: An approved localeCaptures receipt mismatches its declared locale or viewport.
-- **2**: Pseudo-locale or supported-locale checks fail, or a locale capture shows truncations or missing glyphs.
+- **2**: Pseudo-locale or supported-locale checks fail, pseudo-locale expansion falls below case.minExpansion, RTL/bidirectional layout fails, or a locale capture shows truncations or missing glyphs.
 - **3**: Not awarded separately: passing pseudo-locale and supported-locale captures with zero truncations and zero missing glyphs earn level 4.
 - **4**: Pseudo-locale and supported-locale captures pass with zero truncations or missing glyphs; N/A under the single-language profile.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Record essential-string truncation, glyph misses and the font for each approved locale and viewport.
+Record essential-string truncation, glyph misses, pseudo-locale expansion ratio, RTL/bidi layout status and font for each approved locale and viewport.
 
-Match each case in `profile.cases.localeCaptures` with one row in `receipts.localeCaptures` by id. Each row needs liveSha and a capture artifact ID. Required fields are locale (text), viewport (text), font (text), truncations (count), missingGlyphs (count).
+Match each case in `profile.cases.localeCaptures` with one row in `receipts.localeCaptures` by id. Each row needs liveSha and a capture artifact ID. Required fields are locale (text), viewport (text), font (text), expansionRatio (number), rtlLayoutOk (bool), truncations (count), missingGlyphs (count).
 
 Cover every combination of locale from profile.reviewLocales, viewport from profile.localeViewports.
 
 - `locale == case.locale` caps the line at 1 on failure.
 - `viewport == case.viewport` caps the line at 1 on failure.
+- `expansionRatio >= case.minExpansion` caps the line at 2 on failure.
+- `rtlLayoutOk == true` caps the line at 2 on failure.
 - `truncations == 0` caps the line at 2 on failure.
 - `missingGlyphs == 0` caps the line at 2 on failure.

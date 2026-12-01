@@ -5,7 +5,7 @@
   "slug": "19-presskit-director",
   "name": "Store Page & Presskit Director",
   "shortName": "Store Page",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.",
   "stage": "Ship",
@@ -29,15 +29,15 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-19-store-presskit-director",
-    "version": "1.4.0",
-    "hash": "sha256:e98c580deb544327de507fd629a35abbb5d254883eed90af98210642de1ad251"
+    "version": "1.5.0",
+    "hash": "sha256:46d2eb01e385dab3ac887f8e1d5b0b53dd57adce56e192275d22a9f195bfbff5"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "Trailer Director, HUD (screenshots).",
+    "takesFrom": "Trailer (10) and Studio (29) for media exports, Trailer (10) and Clipmaker (30) for clip lists, HUD (09) for screenshots, Producer (12) for reviewed pitch drafts, Sprites (17) for atlas manifests, Access (21) for accessibility reports, and Live Service (22) for trust records.",
     "handsTo": "Streamer and Patch Notes (outreach). App Store also reads the store asset manifest."
   },
   "teamSpec": "1.0.0",
@@ -95,12 +95,14 @@
     {
       "artifact": "clip-list",
       "required": false,
-      "schema": "spec/artifacts/clip-list.schema.json"
+      "schema": "spec/artifacts/clip-list.schema.json",
+      "whenMissing": "Continue: select and decode clips from the current build yourself; note \"ASSUMPTION: no clip-list available\" in the report."
     },
     {
       "artifact": "hud-capture-set",
       "required": false,
-      "schema": "spec/artifacts/hud-capture-set.schema.json"
+      "schema": "spec/artifacts/hud-capture-set.schema.json",
+      "whenMissing": "Continue: capture current-build screenshots yourself; note \"ASSUMPTION: no hud-capture-set available\" in the report."
     },
     {
       "artifact": "access-report",
@@ -117,12 +119,14 @@
     {
       "artifact": "pitch-draft",
       "required": false,
-      "schema": "spec/artifacts/pitch-draft.schema.json"
+      "schema": "spec/artifacts/pitch-draft.schema.json",
+      "whenMissing": "Continue: draft store copy from the owner's approved feature list directly; note \"ASSUMPTION: no pitch-draft available\" in the report."
     },
     {
       "artifact": "atlas-manifest",
       "required": false,
-      "schema": "spec/artifacts/atlas-manifest.schema.json"
+      "schema": "spec/artifacts/atlas-manifest.schema.json",
+      "whenMissing": "Continue: inspect the destination art and icon files directly; note \"ASSUMPTION: no atlas-manifest available\" in the report."
     }
   ],
   "memory": {

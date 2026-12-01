@@ -207,7 +207,12 @@
      "sourceHeight": 32,
      "trimX": 2,
      "trimY": 1,
-     "rotated": false
+     "rotated": false,
+     "caller": "resolveJumpLanding",
+     "boxX": 6,
+     "boxY": 4,
+     "boxW": 20,
+     "boxH": 26
     },
     {
      "id": "settle",
@@ -220,12 +225,29 @@
      "sourceHeight": 32,
      "trimX": 2,
      "trimY": 1,
-     "rotated": false
+     "rotated": false,
+     "caller": "resolveJumpLanding",
+     "boxX": 6,
+     "boxY": 6,
+     "boxW": 20,
+     "boxH": 24
     }
    ],
    "tierSeparation": [
     {
-     "id": "tiers"
+     "id": "common-rare",
+     "first": "#9e9e9e",
+     "second": "#2e5081"
+    },
+    {
+     "id": "common-epic",
+     "first": "#9e9e9e",
+     "second": "#f8d17e"
+    },
+    {
+     "id": "rare-epic",
+     "first": "#2e5081",
+     "second": "#f8d17e"
     }
    ]
   },
@@ -279,7 +301,7 @@
    "sha256": null
   },
   {
-   "id": "art-rarity",
+   "id": "art-tierPalette",
    "kind": "capture",
    "path": "captures/tierPalette.json",
    "sha256": null
@@ -303,7 +325,7 @@
    "sha256": null
   },
   {
-   "id": "art-elevation",
+   "id": "art-heightLayer",
    "kind": "capture",
    "path": "captures/heightLayer.json",
    "sha256": null
@@ -471,15 +493,27 @@
    "sha256": null
   },
   {
-   "id": "sample-tierSeparation-tiers",
-   "kind": "capture",
-   "path": "receipts/tierSeparation/tiers.json",
-   "sha256": null
-  },
-  {
    "id": "art-atlasDims",
    "kind": "trace",
    "path": "traces/atlasDims.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-tierSeparation-common-rare",
+   "kind": "capture",
+   "path": "receipts/tierSeparation/common-rare.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-tierSeparation-common-epic",
+   "kind": "capture",
+   "path": "receipts/tierSeparation/common-epic.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-tierSeparation-rare-epic",
+   "kind": "capture",
+   "path": "receipts/tierSeparation/rare-epic.json",
    "sha256": null
   }
  ],
@@ -517,7 +551,7 @@
    ]
   },
   "tierPalette": {
-   "artifact": "art-rarity",
+   "artifact": "art-tierPalette",
    "pairs": [
     [
      "#9e9e9e",
@@ -553,7 +587,7 @@
    "measuredCases": 2
   },
   "heightLayer": {
-   "artifact": "art-elevation",
+   "artifact": "art-heightLayer",
    "reproCases": 4,
    "resolvedByDeclaredModel": 4
   },
@@ -827,7 +861,12 @@
     "sourceHeight": 32,
     "trimX": 2,
     "trimY": 1,
-    "rotated": false
+    "rotated": false,
+    "caller": "resolveJumpLanding",
+    "boxX": 6,
+    "boxY": 4,
+    "boxW": 20,
+    "boxH": 26
    },
    {
     "id": "settle",
@@ -842,16 +881,35 @@
     "sourceHeight": 32,
     "trimX": 2,
     "trimY": 1,
-    "rotated": false
+    "rotated": false,
+    "caller": "resolveJumpLanding",
+    "boxX": 6,
+    "boxY": 6,
+    "boxW": 20,
+    "boxH": 24
    }
   ],
   "tierSeparation": [
    {
-    "id": "tiers",
+    "id": "common-rare",
     "liveSha": "example-live-sha",
-    "artifact": "sample-tierSeparation-tiers",
-    "first": "#f8d17e",
+    "artifact": "sample-tierSeparation-common-rare",
+    "first": "#9e9e9e",
     "second": "#2e5081"
+   },
+   {
+    "id": "common-epic",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-tierSeparation-common-epic",
+    "first": "#9e9e9e",
+    "second": "#f8d17e"
+   },
+   {
+    "id": "rare-epic",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-tierSeparation-rare-epic",
+    "first": "#2e5081",
+    "second": "#f8d17e"
    }
   ]
  },

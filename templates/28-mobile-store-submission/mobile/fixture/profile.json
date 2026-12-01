@@ -5,5 +5,5 @@
  "allowedPermissions": [
   "android.permission.INTERNET"
  ],
- "minProbeAttempts": 12
+ "minRecordedRuns": 3
 }

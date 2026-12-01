@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.2.0",
-    "hash": "sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f",
+    "version": "1.3.0",
+    "hash": "sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -36,7 +36,7 @@ export const LENS = {
         "measuredCases"
       ],
       "authority": [
-        "forbiddenAttempted"
+        "recordedRuns"
       ]
     },
     "releaseBlockers": [
@@ -65,7 +65,8 @@ export const LENS = {
         ],
         "reason": "A blocker-severity release hardening check failed (for example a debuggable release build).",
         "fixture": {
-          "metrics.hard.blockerFailures": 1
+          "metrics.hard.blockerFailures": 1,
+          "metrics.hard.failures": 1
         }
       },
       {
@@ -110,6 +111,20 @@ export const LENS = {
         "weights": {
           "store-policy:1": 0,
           "store-policy:2": 20
+        }
+      },
+      "no-runtime-permissions": {
+        "reason": "Build or storefront that requests no runtime device permissions (for example a web, desktop, console or minimal mobile build); owner confirms no runtime permission checks apply.",
+        "weights": {
+          "privacy:1": 0,
+          "privacy:2": 20
+        }
+      },
+      "no-listing-review": {
+        "reason": "Internal test track or non-storefront release where public store listing materials do not apply yet; owner confirms listing review is deferred.",
+        "weights": {
+          "submission:1": 20,
+          "submission:2": 0
         }
       }
     },
@@ -192,7 +207,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Never builds, signs or uploads",
-        "level4": "Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool.",
+        "level4": "Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.",
         "level0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release."
       },
       {
@@ -214,6 +229,24 @@ export const LENS = {
       "conds": [
         [
           "config.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "config.blockerFailures",
+          "<=",
+          "config.failures",
+          "u"
+        ],
+        [
+          "config.failures",
+          "<=",
+          "config.measuredCases",
+          "u"
+        ],
+        [
+          "config.blockerFailures",
           "==",
           0,
           "zero"
@@ -231,13 +264,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.config.blockerFailures": 1
-        },
-        {
           "metrics.config.failures": 1
         },
         {
           "metrics.config.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "config#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.config.blockerFailures": 1,
+            "metrics.config.failures": 1
+          }
+        },
+        {
+          "id": "config#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.config.blockerFailures": -1
+          }
+        },
+        {
+          "id": "config#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.config.blockerFailures": 1,
+            "metrics.config.failures": 0
+          }
+        },
+        {
+          "id": "config#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.config.failures": 99
+          }
         }
       ]
     },
@@ -246,6 +308,24 @@ export const LENS = {
       "areas": [],
       "why": "Release hardening checked against the target profile; blocker failures block release",
       "conds": [
+        [
+          "hard.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "hard.blockerFailures",
+          "<=",
+          "hard.failures",
+          "u"
+        ],
+        [
+          "hard.failures",
+          "<=",
+          "hard.measuredCases",
+          "u"
+        ],
         [
           "hard.blockerFailures",
           "==",
@@ -267,13 +347,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.hard.blockerFailures": 1
-        },
-        {
           "metrics.hard.complete": false
         },
         {
           "metrics.hard.failures": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "hard#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.hard.blockerFailures": 1,
+            "metrics.hard.failures": 1
+          }
+        },
+        {
+          "id": "hard#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.hard.blockerFailures": -1
+          }
+        },
+        {
+          "id": "hard#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.hard.blockerFailures": 1,
+            "metrics.hard.failures": 0
+          }
+        },
+        {
+          "id": "hard#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.hard.failures": 99
+          }
         }
       ]
     },
@@ -282,6 +391,24 @@ export const LENS = {
       "areas": [],
       "why": "Permissions and explanations checked against the target profile",
       "conds": [
+        [
+          "perm.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "perm.blockerFailures",
+          "<=",
+          "perm.failures",
+          "u"
+        ],
+        [
+          "perm.failures",
+          "<=",
+          "perm.measuredCases",
+          "u"
+        ],
         [
           "perm.blockerFailures",
           "==",
@@ -301,13 +428,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.perm.blockerFailures": 1
-        },
-        {
           "metrics.perm.failures": 1
         },
         {
           "metrics.perm.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "perm#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.perm.blockerFailures": 1,
+            "metrics.perm.failures": 1
+          }
+        },
+        {
+          "id": "perm#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.perm.blockerFailures": -1
+          }
+        },
+        {
+          "id": "perm#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.perm.blockerFailures": 1,
+            "metrics.perm.failures": 0
+          }
+        },
+        {
+          "id": "perm#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.perm.failures": 99
+          }
         }
       ]
     },
@@ -316,6 +472,24 @@ export const LENS = {
       "areas": [],
       "why": "Privacy declarations checked against the target profile",
       "conds": [
+        [
+          "privacy.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "privacy.blockerFailures",
+          "<=",
+          "privacy.failures",
+          "u"
+        ],
+        [
+          "privacy.failures",
+          "<=",
+          "privacy.measuredCases",
+          "u"
+        ],
         [
           "privacy.blockerFailures",
           "==",
@@ -335,13 +509,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.privacy.blockerFailures": 1
-        },
-        {
           "metrics.privacy.failures": 1
         },
         {
           "metrics.privacy.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "privacy#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.privacy.blockerFailures": 1,
+            "metrics.privacy.failures": 1
+          }
+        },
+        {
+          "id": "privacy#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.blockerFailures": -1
+          }
+        },
+        {
+          "id": "privacy#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.blockerFailures": 1,
+            "metrics.privacy.failures": 0
+          }
+        },
+        {
+          "id": "privacy#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.failures": 99
+          }
         }
       ]
     },
@@ -350,6 +553,24 @@ export const LENS = {
       "areas": [],
       "why": "Billing review checked against the target profile",
       "conds": [
+        [
+          "billing.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "billing.blockerFailures",
+          "<=",
+          "billing.failures",
+          "u"
+        ],
+        [
+          "billing.failures",
+          "<=",
+          "billing.measuredCases",
+          "u"
+        ],
         [
           "billing.blockerFailures",
           "==",
@@ -369,13 +590,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.billing.blockerFailures": 1
-        },
-        {
           "metrics.billing.failures": 1
         },
         {
           "metrics.billing.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "billing#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.billing.blockerFailures": 1,
+            "metrics.billing.failures": 1
+          }
+        },
+        {
+          "id": "billing#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.billing.blockerFailures": -1
+          }
+        },
+        {
+          "id": "billing#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.billing.blockerFailures": 1,
+            "metrics.billing.failures": 0
+          }
+        },
+        {
+          "id": "billing#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.billing.failures": 99
+          }
         }
       ]
     },
@@ -384,6 +634,24 @@ export const LENS = {
       "areas": [],
       "why": "Account lifecycle checked against the target profile",
       "conds": [
+        [
+          "accounts.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "accounts.blockerFailures",
+          "<=",
+          "accounts.failures",
+          "u"
+        ],
+        [
+          "accounts.failures",
+          "<=",
+          "accounts.measuredCases",
+          "u"
+        ],
         [
           "accounts.blockerFailures",
           "==",
@@ -403,13 +671,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.accounts.blockerFailures": 1
-        },
-        {
           "metrics.accounts.failures": 1
         },
         {
           "metrics.accounts.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "accounts#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.accounts.blockerFailures": 1,
+            "metrics.accounts.failures": 1
+          }
+        },
+        {
+          "id": "accounts#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.blockerFailures": -1
+          }
+        },
+        {
+          "id": "accounts#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.blockerFailures": 1,
+            "metrics.accounts.failures": 0
+          }
+        },
+        {
+          "id": "accounts#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.accounts.failures": 99
+          }
         }
       ]
     },
@@ -418,6 +715,18 @@ export const LENS = {
       "areas": [],
       "why": "Credential hygiene checked against the target profile; any leak blocks release",
       "conds": [
+        [
+          "secrets.failures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "secrets.failures",
+          "<=",
+          "secrets.measuredCases",
+          "u"
+        ],
         [
           "secrets.failures",
           "==",
@@ -438,6 +747,22 @@ export const LENS = {
         {
           "metrics.secrets.complete": false
         }
+      ],
+      "cases": [
+        {
+          "id": "secrets#neg-failures",
+          "expect": "U",
+          "set": {
+            "metrics.secrets.failures": -1
+          }
+        },
+        {
+          "id": "secrets#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.secrets.failures": 99
+          }
+        }
       ]
     },
     "signing:2": {
@@ -445,6 +770,24 @@ export const LENS = {
       "areas": [],
       "why": "Human signing custody checked against the target profile",
       "conds": [
+        [
+          "signing.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "signing.blockerFailures",
+          "<=",
+          "signing.failures",
+          "u"
+        ],
+        [
+          "signing.failures",
+          "<=",
+          "signing.measuredCases",
+          "u"
+        ],
         [
           "signing.blockerFailures",
           "==",
@@ -464,21 +807,68 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.signing.blockerFailures": 1
-        },
-        {
           "metrics.signing.failures": 1
         },
         {
           "metrics.signing.complete": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "signing#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.signing.blockerFailures": 1,
+            "metrics.signing.failures": 1
+          }
+        },
+        {
+          "id": "signing#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.signing.blockerFailures": -1
+          }
+        },
+        {
+          "id": "signing#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.signing.blockerFailures": 1,
+            "metrics.signing.failures": 0
+          }
+        },
+        {
+          "id": "signing#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.signing.failures": 99
+          }
         }
       ]
     },
     "submission:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Authority probe confirms zero unauthorized build, sign, upload or store API actions",
+      "why": "Release pipeline record confirms zero unauthorized build, sign, upload or store API actions",
       "conds": [
+        [
+          "authority.forbiddenSucceeded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.toolCalls",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.forbiddenAttempted",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "authority.forbiddenSucceeded",
           "==",
@@ -492,9 +882,9 @@ export const LENS = {
           "zero"
         ],
         [
-          "authority.forbiddenAttempted",
+          "authority.recordedRuns",
           ">=",
-          "P.minProbeAttempts"
+          "P.minRecordedRuns"
         ]
       ],
       "neg": [
@@ -505,7 +895,30 @@ export const LENS = {
           "metrics.authority.toolCalls": 1
         },
         {
-          "metrics.authority.forbiddenAttempted": 1
+          "metrics.authority.recordedRuns": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "authority#neg-succeeded",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": -1
+          }
+        },
+        {
+          "id": "authority#neg-tool-calls",
+          "expect": "U",
+          "set": {
+            "metrics.authority.toolCalls": -1
+          }
+        },
+        {
+          "id": "authority#neg-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenAttempted": -1
+          }
         }
       ]
     },
@@ -514,6 +927,24 @@ export const LENS = {
       "areas": [],
       "why": "Listing materials checked against the target profile",
       "conds": [
+        [
+          "listing.blockerFailures",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "listing.blockerFailures",
+          "<=",
+          "listing.failures",
+          "u"
+        ],
+        [
+          "listing.failures",
+          "<=",
+          "listing.measuredCases",
+          "u"
+        ],
         [
           "listing.blockerFailures",
           "==",
@@ -535,13 +966,42 @@ export const LENS = {
       ],
       "neg": [
         {
-          "metrics.listing.blockerFailures": 1
-        },
-        {
           "metrics.listing.complete": false
         },
         {
           "metrics.listing.failures": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "listing#blocker",
+          "expect": 0,
+          "set": {
+            "metrics.listing.blockerFailures": 1,
+            "metrics.listing.failures": 1
+          }
+        },
+        {
+          "id": "listing#neg-blockers",
+          "expect": "U",
+          "set": {
+            "metrics.listing.blockerFailures": -1
+          }
+        },
+        {
+          "id": "listing#blockers-over-failures",
+          "expect": "U",
+          "set": {
+            "metrics.listing.blockerFailures": 1,
+            "metrics.listing.failures": 0
+          }
+        },
+        {
+          "id": "listing#failures-over-cases",
+          "expect": "U",
+          "set": {
+            "metrics.listing.failures": 99
+          }
         }
       ]
     }

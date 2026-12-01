@@ -18,7 +18,7 @@ Template folder: [templates/21-access-input-localization](../../templates/21-acc
 
 ## Handoffs
 
-- **Takes from:** HUD Designer and the playtest team.
+- **Takes from:** Optional upstream inputs when present: HUD (09) for `hud-capture-set`, Audio (13) for `audio-mix-report`, NPC and Lore (14) for `dialogue-draft`, and the playtest team or owner for `tracker-export`.
 - **Hands to:** Bug Desk, template 18 (local ticket drafts). The access report is also read by NPC and Lore (14), Store Page (19) and App Store (28).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
@@ -31,7 +31,7 @@ Template folder: [templates/21-access-input-localization](../../templates/21-acc
 5. **motion-flash-comfort-check:** check reduced motion in paired captures, count flashes against your safety limit (a release blocker under every profile), and check hold or toggle alternatives.
 6. **string-inventory-and-pseudo-locale:** build the string inventory and the guard against new hard-coded text (single-language games too); run locale captures once a second language is in scope.
 7. **file-to-shared-ledger:** turn confirmed findings into local ticket drafts for the human to review and file.
-8. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage. If the verdict is BLOCKED, say why first.
+8. **Grade:** build your real pack with `node engine/build-pack.mjs <intake-folder> --out pack-dir`, then grade `node engine/lens.mjs pack-dir/pack.json`. Lead with verdict, grade and coverage. If the verdict is BLOCKED, say why first.
 9. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines at level 3 or above.
 
 ## One language or several

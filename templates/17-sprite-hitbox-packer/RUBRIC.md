@@ -1,13 +1,13 @@
-# 2D Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.4.0
+# 2D Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0: moved reward-art:1 to judged capture review, removed fixed hitShape.tracedCaller string check, replaced heightLayer.reproCases >= 1 with profile.minHeightReproCases, added no-item-art profile and atlas-limits growth check, and aligned per-line anchors with engine tiers.
+1.5.0: tied tierSeparation receipt rows to approved case.first and case.second colours, added caller and frame-local box geometry (boxX, boxY, boxW, boxH) to frameColliders, and added tier-u range guards on count metrics. Recapture tierSeparation and frameColliders receipts from 1.4.0.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:e49495215860bcdc1c317b802af5d936588e16754ef71990b19aacdf12631e81`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:bdf70413dcfb5e796d7a530ce78d81d5286fbd7f221131787327f18af172a8e0`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
+- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) blocks.
 - Evidence: Decoded assets, atlas samples and hit-shape overlays captured at gameplay scale.
 
 ## Approved profiles
@@ -108,19 +108,21 @@ Cover every combination of device from profile.devices, sizePx from profile.atla
 
 ### reward-art:2 Tier colours consistent and distinct
 
-- **0**: Not awarded separately: palette drift or tier separation misses cap at level 2.
-- **1**: Not awarded separately: palette drift or tier separation misses cap at level 2.
+- **0**: Not awarded separately: wrong tier colours give level 1 and palette drift or narrow tier separation give level 2.
+- **1**: An approved tierSeparation receipt row uses colours that do not match the declared tier reference colours in profile.cases.tierSeparation.
 - **2**: Drawn tier colours drift past profile.maxTierPaletteDeltaE or distinct tiers fall below profile.minTierDeltaE.
 - **3**: Not awarded separately: palette drift and tier separation within budget earn level 4.
 - **4**: Tier art stays within profile.maxTierPaletteDeltaE of reference rules and all approved tierSeparation cases meet profile.minTierDeltaE.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Measure separation between distinct tiers independently of same-tier colour drift.
+Measure separation between each approved pair of distinct tiers, bound to their declared tier reference colours.
 
 Match each case in `profile.cases.tierSeparation` with one row in `receipts.tierSeparation` by id. Each row needs liveSha and a capture artifact ID. Required fields are first (color), second (color).
 
 Compute `distance` using `deltaE(first, second)`.
 
+- `first == case.first` caps the line at 1 on failure.
+- `second == case.second` caps the line at 1 on failure.
 - `distance >= profile.minTierDeltaE` caps the line at 2 on failure.
 
 ### texture-weight:1 Asset bytes per scene
@@ -144,18 +146,23 @@ Compute `distance` using `deltaE(first, second)`.
 ### hit-shape:1 Hit shapes traced to the gameplay code that uses them
 
 - **0**: Hit shape claims come only from a debug or diagnostic overlay instead of real gameplay logic.
-- **1**: An approved frameColliders receipt mismatches the frame, collider, pixel hash, pivot, trim or rotation consumed by gameplay code.
+- **1**: An approved frameColliders receipt mismatches the frame, caller function, collider id, box geometry (boxX, boxY, boxW, boxH), pixel hash, pivot, trim or rotation consumed by gameplay code.
 - **2**: Not awarded separately: diagnostic-only claims give level 0 and frameColliders mismatches give level 1.
 - **3**: Not awarded separately: real gameplay traces with matching frameColliders receipts earn level 4.
 - **4**: Hit shape claims trace the gameplay interaction logic (damage, collision, pickup or click), not diagnostics, and all approved frameColliders cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Match the frame and collider consumed by gameplay interaction logic to the exported frame manifest. Frames may share pixels while retaining distinct pivots.
+Match the frame, gameplay caller function, collider id and frame-local box geometry (boxX, boxY, boxW, boxH) consumed by gameplay interaction logic to the exported frame manifest. Frames may share pixels while retaining distinct pivots.
 
-Match each case in `profile.cases.frameColliders` with one row in `receipts.frameColliders` by id. Each row needs liveSha and a trace artifact ID. Required fields are sourceWidth (positive), sourceHeight (positive), trimX (count), trimY (count), rotated (bool), frame (text), collider (text), pixels (sha256), pivotX (number), pivotY (number).
+Match each case in `profile.cases.frameColliders` with one row in `receipts.frameColliders` by id. Each row needs liveSha and a trace artifact ID. Required fields are sourceWidth (positive), sourceHeight (positive), trimX (count), trimY (count), rotated (bool), frame (text), caller (text), collider (text), boxX (number), boxY (number), boxW (positive), boxH (positive), pixels (sha256), pivotX (number), pivotY (number).
 
 - `frame == case.frame` caps the line at 1 on failure.
+- `caller == case.caller` caps the line at 1 on failure.
 - `collider == case.collider` caps the line at 1 on failure.
+- `boxX == case.boxX` caps the line at 1 on failure.
+- `boxY == case.boxY` caps the line at 1 on failure.
+- `boxW == case.boxW` caps the line at 1 on failure.
+- `boxH == case.boxH` caps the line at 1 on failure.
 - `pixels == case.pixels` caps the line at 1 on failure.
 - `pivotX == case.pivotX` caps the line at 1 on failure.
 - `pivotY == case.pivotY` caps the line at 1 on failure.

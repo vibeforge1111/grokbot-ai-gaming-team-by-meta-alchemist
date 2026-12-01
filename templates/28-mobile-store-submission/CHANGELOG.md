@@ -6,6 +6,32 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-28-mobile-store-submission` 1.3.0: switched `submission:1` sample population from `authority.forbiddenAttempted` to `authority.recordedRuns` with profile threshold `minRecordedRuns`, so a clean release pipeline with zero forbidden attempts earns level 4.
+- Approved not-applicable rubric profiles `no-runtime-permissions` and `no-listing-review` in `RUBRIC.json`.
+- Tier-u range guards on failure counts, blocker counts and pipeline counts (with negative fixture cases expecting U).
+- `--artifact <file>` flag on `mobile/run.mjs` to emit the `store-submission-checklist` JSON team artifact matching `spec/artifacts/store-submission-checklist.schema.json`.
+- Check id reference table, minimal `pipeline.json` example, suggested owner thresholds and profile selection questions in `store-submission-getting-started`.
+- Stop conditions in `store-submission-lens-engine`.
+
+### Changed
+
+- Narrowed `K1` credential detection in `mobile/check.mjs` so recommended `keystoreProperties` / `System.getenv` lookups and plain `keyAlias` entries pass while literal passwords and private keys still block.
+- Changed missing `ITSAppUsesNonExemptEncryption` (`C7`) from high to medium severity with guidance to answer export compliance in App Store Connect when absent.
+- `mobile/run.mjs` now formats the `checks.json` `--report` output as a severity-sorted table with fix guidance and open owner questions, labels synthetic reports clearly, honors owner `profile.requirements` in adapter mode, and gates each adapter check only on the files it reads (using `tree.json` to distinguish an absent `PrivacyInfo.xcprivacy` from an unsupplied file).
+- Renamed routine slugs from `store-submission-weekly` / `store-submission-weekly-grade` to `store-submission-checklist` / `store-submission-grade`, and removed leftover "Director" wording from `mobile/check.mjs`.
+
+### Fixed
+
+- `mobile/review.mjs` now writes `complete: false` for partially observed groups, keeping measured failures visible and making every incomplete anchor reachable through the producer.
+- `mobile/run.mjs` no longer defaults missing `forbiddenSucceeded` or `toolCalls` pipeline counts to 0; omitted counts stay absent and leave `submission:1` and its blockers unmeasured.
+- `H1` in `mobile/check.mjs` now cites `app-build.gradle` when `debuggable true` is in Gradle and `AndroidManifest.xml` when `android:debuggable="true"` is in the manifest.
+- `mobile/run.mjs` now compares real paths so invoking it through a symlink executes instead of exiting silently.
+- Fixed the checklist skill draft save path and aligned the shared-ledger skill output path with `.grokbot-team/artifacts/ticket-draft/`.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

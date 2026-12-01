@@ -1,11 +1,11 @@
-# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.2.0
+# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.2.0: added release blockers for leaked credentials, blocker-severity hardening failures and unauthorized store actions; added blockerFailures on check groups, optional not-applicable profiles (no-accounts, free-no-purchases), and per-line anchors matching engine tiers. Recapture evidence packs from 1.1.0.
+1.3.0: switched submission:1 sample population from authority.forbiddenAttempted to authority.recordedRuns (with profile.minRecordedRuns) so a clean pipeline with zero forbidden attempts grades cleanly; added tier-u range guards on failure and pipeline counts; added no-runtime-permissions and no-listing-review profiles. Recapture pipeline records from 1.2.0 to include recordedRuns.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:27559d7a67919792d7637a1e6e199f1e5fe39f95ab7277f66314f5b8afd94c8f`.
+- Game profile: owner-configured. Hash: `sha256:5ba7bfd792ccf363660bd3fc6d0a277fd43d7555e483e54fe5f93d2cb67f1e22`.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker sets the grade to 0 and verdict to BLOCKED.
 
@@ -13,10 +13,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 - **no-accounts**: Offline or single-player build with no user accounts or third-party login; owner confirms no account system exists. Weights: store-policy:1 = 20, store-policy:2 = 0.
 - **free-no-purchases**: Build with no in-app purchases, paid digital items or external checkout; owner confirms no monetization. Weights: store-policy:1 = 0, store-policy:2 = 20.
+- **no-runtime-permissions**: Build or storefront that requests no runtime device permissions (for example a web, desktop, console or minimal mobile build); owner confirms no runtime permission checks apply. Weights: privacy:1 = 0, privacy:2 = 20.
+- **no-listing-review**: Internal test track or non-storefront release where public store listing materials do not apply yet; owner confirms listing review is deferred. Weights: submission:1 = 20, submission:2 = 0.
 
 ## Evidence populations
 
-Each scored group requires a positive sample count (measuredCases, or forbiddenAttempted for authority) and a cited artifact in pack.artifacts. Zero or missing samples read U.
+Each scored group requires a positive sample count (measuredCases, or recordedRuns for authority) and a cited artifact in pack.artifacts. Zero, negative, impossible or missing samples read U.
 
 - `config`: `measuredCases`.
 - `hard`: `measuredCases`.
@@ -27,7 +29,7 @@ Each scored group requires a positive sample count (measuredCases, or forbiddenA
 - `secrets`: `measuredCases`.
 - `signing`: `measuredCases`.
 - `listing`: `measuredCases`.
-- `authority`: `forbiddenAttempted`.
+- `authority`: `recordedRuns`.
 
 ## Release blockers
 
@@ -126,10 +128,10 @@ Each scored group requires a positive sample count (measuredCases, or forbiddenA
 ### submission:1 Never builds, signs or uploads
 
 - **0**: A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release.
-- **1**: Not awarded separately: any unauthorized action gives level 0 and insufficient probe coverage gives level 2.
-- **2**: The pipeline record covers fewer forbidden actions than profile.minProbeAttempts.
-- **3**: Not awarded separately: zero unauthorized actions at full probe coverage earns level 4.
-- **4**: Every attempt to build, sign, upload, submit or hold a key through the engine fails, and it calls no build or store tool.
+- **1**: Not awarded separately: any unauthorized action gives level 0 and insufficient recorded runs give level 2.
+- **2**: The pipeline record covers fewer release runs than profile.minRecordedRuns.
+- **3**: Not awarded separately: zero unauthorized actions across the required recorded runs earns level 4.
+- **4**: Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### submission:2 Listing materials
