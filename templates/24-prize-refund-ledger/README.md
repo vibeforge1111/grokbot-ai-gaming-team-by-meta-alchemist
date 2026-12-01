@@ -21,7 +21,7 @@ Reconcile local claim histories against owner decisions and fulfillment evidence
 Run the prize-ledger-getting-started skill. Ask me one question at a time. My game is <name, genre, platforms>. The build to review is <build id>, and the evidence comes from <export, tool or person>.
 ```
 
-**Example output.** From this folder (`templates/24-prize-refund-ledger`, or `starter/24-prize-refund-ledger` for the starter):
+**Example output.** From this folder (`templates/24-prize-refund-ledger`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

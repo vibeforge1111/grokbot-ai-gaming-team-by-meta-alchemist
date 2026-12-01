@@ -7,7 +7,8 @@
 //        node engine/build-pack.mjs --groups        (lists the intake files this template reads)
 //
 // Intake folder, all optional except profile.json:
-//   profile.json            your thresholds, plus gitSha, liveSha (and openP0, the number of open release-stopping bugs)
+//   profile.json            your thresholds, plus gitSha, liveSha (and openP0, the number of open release-stopping bugs).
+//                           A worked example sets "synthetic": true, so its pack is never graded as real evidence.
 //   <group>.json            one per metric group the lens reads (run --groups for the list). Its own file becomes the
 //                           group's artifact, unless it names one with "artifact" (and "artifactsByLine") from the folders below.
 //   <group>.<kind>.json     when two lines read one group but need different kinds of evidence
@@ -91,7 +92,8 @@ export function buildPack(intake, options = {}) {
   }
   const profileFile = path.join(dir, "profile.json");
   if (!fs.existsSync(profileFile)) throw new Error(`no profile.json in ${dir}. Supply profile.json and one <group>.json per metric group, or a pack.json to stamp. Run with --groups to list the files.`);
-  const { packId, gitSha, liveSha, device, profileId, openP0, ...profile } = readJson(profileFile);
+  // A worked example says so in profile.json ("synthetic": true); its pack stays labelled synthetic.
+  const { packId, gitSha, liveSha, device, profileId, openP0, synthetic, syntheticExample, ...profile } = readJson(profileFile);
   const metrics = {}, artifacts = [];
   // Evidence files first, so group files and receipts can cite them by id.
   for (const [kind, folder] of Object.entries(FOLDER)) {
@@ -148,7 +150,7 @@ export function buildPack(intake, options = {}) {
   return {
     packId: options.packId || packId || `${LENS.rubric.id}-intake`,
     status: "VALID",
-    synthetic: false,
+    synthetic: synthetic === true || syntheticExample === true,
     gitSha: options.gitSha || gitSha,
     liveSha: options.liveSha || liveSha,
     profile: { ...profile, ...(profileId ? { profileId } : {}), ...(device ? { device } : {}) },

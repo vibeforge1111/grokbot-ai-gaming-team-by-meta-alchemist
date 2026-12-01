@@ -29,7 +29,7 @@ Grade splat cleanup, continuity, and navigation proxies from owner-supplied capt
 Run the splat-cleaner-getting-started skill. Ask me one question at a time. My scene is <name or code name, capture source, engine or viewer>. The build or capture to grade is <id>. Evidence comes from <a before and after splat, held-out view fidelity scores, a cleanup report, a proxy or nav walk-test report, or a manual review>.
 ```
 
-**Example output.** From this folder (`templates/16-gaussian-splat-cleaner`, or `starter/16-gaussian-splat-cleaner` for the starter):
+**Example output.** From this folder (`templates/16-gaussian-splat-cleaner`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

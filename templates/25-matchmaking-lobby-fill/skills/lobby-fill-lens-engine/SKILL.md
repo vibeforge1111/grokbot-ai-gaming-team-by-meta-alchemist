@@ -33,14 +33,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### engine/lens-kit.mjs
 
 ```
-// lens-kit v1.3.2: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.3: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.2";
+export const KIT_VERSION = "1.3.3";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -245,7 +245,9 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
     if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${[a === undefined ? lhs : null, !UNARY.has(op) && b === undefined ? rhs : null].filter((x) => x !== null).join(" and ")} not in pack`; continue; }
     if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
+        (["true", "false"].includes(op) && typeof a !== "boolean") ||
+        // An equality between different types (a count written as the string "0") is a malformed field, not a failure.
+        (["==", "!="].includes(op) && (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b)))) {
       missing ||= `invalid measured type for ${lhs}`;
       continue;
     }

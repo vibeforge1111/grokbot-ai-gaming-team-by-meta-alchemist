@@ -31,7 +31,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the living-npc-lore-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The NPC role is <role>, and the scene or canon change under review is <change>. The build to check is <commit and build id>. Dialogue is <hand-written, generated or both>.
 ```
 
-**Example output.** From this folder (`templates/14-living-npc-lore`, or `starter/14-living-npc-lore` for the starter):
+**Example output.** From this folder (`templates/14-living-npc-lore`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

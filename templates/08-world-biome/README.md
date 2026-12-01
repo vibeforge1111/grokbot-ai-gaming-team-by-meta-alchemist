@@ -29,7 +29,7 @@ Grade seeded world generation, traversal, and encounter placement for any engine
 Run the world-biome-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms, generation method>. The build to grade is <commit and build id>. Evidence comes from <seeded exports, a nav report, an encounter report, or a manual capture>.
 ```
 
-**Example output.** From this folder (`templates/08-world-biome`, or `starter/08-world-biome` for the starter):
+**Example output.** From this folder (`templates/08-world-biome`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

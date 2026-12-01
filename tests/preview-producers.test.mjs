@@ -327,3 +327,34 @@ describe("every template's sample rebuilds as a real pack from an intake folder"
     });
   }
 });
+
+describe("type checks and synthetic labels", () => {
+  it("a count written as a string reads unmeasured, never a false failure or block", async () => {
+    const { grade: gradeIn } = await import("../shared/lens-kit/lens-kit.mjs");
+    const LENS = { lensVersion: "1.0.0", rubric: { id: "t", version: "1.0.0", hash: "x", lines: [{ id: "a:1", weight: 100, passAt: 3, evidence: "static" }] },
+      lines: { "a:1": { kind: "computed", conds: [["g.fails", "==", 0, "h"]] } }, checks: {} };
+    const pack = { packId: "p", status: "VALID", gitSha: "g", liveSha: "l", synthetic: true, profile: {}, artifacts: [{ id: "x", kind: "static" }], metrics: { g: { artifact: "x", measuredCases: 1, fails: "0" } } };
+    const line = gradeIn(LENS, pack).lines[0];
+    assert.equal(line.level, "U");
+    assert.match(line.reason, /invalid measured type/);
+  });
+
+  it("an intake whose profile says synthetic builds a pack labelled synthetic", () => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-synth-"));
+    const dir = path.join(root, "templates", "02-playtest-performance");
+    const good = JSON.parse(fs.readFileSync(path.join(dir, "fixtures", "good-pack.json"), "utf8"));
+    const intake = path.join(out, "intake");
+    fs.mkdirSync(path.join(intake, "traces"), { recursive: true });
+    fs.writeFileSync(path.join(intake, "profile.json"), JSON.stringify({ ...good.profile, gitSha: "abc", liveSha: "abc", synthetic: true }));
+    fs.writeFileSync(path.join(intake, "traces", "session.json"), "{}");
+    const [group, value] = Object.entries(good.metrics)[0];
+    const { artifact, artifactsByLine, ...rest } = value;
+    fs.writeFileSync(path.join(intake, `${group}.json`), JSON.stringify(rest));
+    const produced = run([path.join(dir, "engine", "build-pack.mjs"), intake, "--out", path.join(out, "pack")]);
+    assert.equal(produced.status, 0, produced.stderr);
+    const pack = JSON.parse(fs.readFileSync(path.join(out, "pack", "pack.json"), "utf8"));
+    assert.equal(pack.synthetic, true);
+    assert.equal("synthetic" in pack.profile, false);
+    fs.rmSync(out, { recursive: true, force: true });
+  });
+});

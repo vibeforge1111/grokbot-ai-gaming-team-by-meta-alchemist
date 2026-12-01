@@ -29,7 +29,7 @@ Grade playtest journeys and frame time for any game, then write a local evidence
 Run the playtest-performance-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The build to grade is <commit and build id>. The opening journey is <plain description>. The core journey is <plain description>. Evidence comes from <playtest sessions, a CI run, a manual capture, or a browser script I already have>.
 ```
 
-**Example output.** From this folder (`templates/02-playtest-performance`, or `starter/02-playtest-performance` for the starter):
+**Example output.** From this folder (`templates/02-playtest-performance`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

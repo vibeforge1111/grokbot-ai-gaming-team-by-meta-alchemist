@@ -73,7 +73,7 @@ ${setup}
 ${prompt}
 \`\`\`
 
-**Example output.** From this folder (\`templates/${man.slug}\`, or \`starter/${man.slug}\` for the starter):
+**Example output.** From this folder (\`${man.slug === "00-starter-template" ? "starter" : "templates"}/${man.slug}\`):
 
 \`\`\`
 node engine/lens.mjs fixtures/good-pack.json

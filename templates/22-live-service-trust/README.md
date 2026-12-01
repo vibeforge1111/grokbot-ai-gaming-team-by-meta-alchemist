@@ -21,7 +21,7 @@ Review progress saves, entitlements and recovery after service failures. Include
 Run the live-service-trust-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. It saves progress <on the device / in the cloud / on a server>, players <do / do not> sign in, and it <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-store` rubric profile applies.
 ```
 
-**Example output.** From this folder (`templates/22-live-service-trust`, or `starter/22-live-service-trust` for the starter):
+**Example output.** From this folder (`templates/22-live-service-trust`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

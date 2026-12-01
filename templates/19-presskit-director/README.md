@@ -27,7 +27,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the store-presskit-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-own-web-page` or `no-store-icons` rubric profiles apply.
 ```
 
-**Example output.** From this folder (`templates/19-presskit-director`, or `starter/19-presskit-director` for the starter):
+**Example output.** From this folder (`templates/19-presskit-director`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

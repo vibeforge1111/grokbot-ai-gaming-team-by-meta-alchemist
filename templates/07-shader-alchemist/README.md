@@ -29,7 +29,7 @@ Grade shader compile, backend parity, and GPU budgets for any engine, then write
 Run the shader-alchemist-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms, shader system>. The build to grade is <commit and build id>. Evidence comes from <compile logs, a parity report, GPU timings, or a manual capture>.
 ```
 
-**Example output.** From this folder (`templates/07-shader-alchemist`, or `starter/07-shader-alchemist` for the starter):
+**Example output.** From this folder (`templates/07-shader-alchemist`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

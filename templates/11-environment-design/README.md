@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the environment-design-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players see the world as <2D side view, top-down, isometric, 3D third-person or first-person, or a fixed board>, and scenes are built in <engine or level tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-location-overlays`, `fixed-board`, `single-display`).
 ```
 
-**Example output.** From this folder (`templates/11-environment-design`, or `starter/11-environment-design` for the starter):
+**Example output.** From this folder (`templates/11-environment-design`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

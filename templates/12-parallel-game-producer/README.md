@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the parallel-game-producer-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The milestone is <milestone>, the audience is <who decides> and the decision I need is <the ask>. The build to check is <commit and build id>. Tickets come from <tracker export file>.
 ```
 
-**Example output.** From this folder (`templates/12-parallel-game-producer`, or `starter/12-parallel-game-producer` for the starter):
+**Example output.** From this folder (`templates/12-parallel-game-producer`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

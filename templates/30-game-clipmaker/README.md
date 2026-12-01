@@ -30,7 +30,7 @@ Grade peak-moment detection and a local clip list from gameplay recordings, then
 Run the game-clipmaker-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The build and recordings to grade are <ids>. Evidence comes from <gameplay recordings, a moment log with timecodes, or a manual list>.
 ```
 
-**Example output.** From this folder (`templates/30-game-clipmaker`, or `starter/30-game-clipmaker` for the starter):
+**Example output.** From this folder (`templates/30-game-clipmaker`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

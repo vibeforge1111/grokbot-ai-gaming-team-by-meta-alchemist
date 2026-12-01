@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props` or `hand-authored` rubric profiles apply.
 ```
 
-**Example output.** From this folder (`templates/03-prop-rig`, or `starter/03-prop-rig` for the starter):
+**Example output.** From this folder (`templates/03-prop-rig`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

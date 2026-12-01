@@ -17,14 +17,14 @@ To build a real pack, put your files in an intake folder and run `node engine/bu
 ## engine/lens-kit.mjs
 
 ```js
-// lens-kit v1.3.2: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.3: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.2";
+export const KIT_VERSION = "1.3.3";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -229,7 +229,9 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
     if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${[a === undefined ? lhs : null, !UNARY.has(op) && b === undefined ? rhs : null].filter((x) => x !== null).join(" and ")} not in pack`; continue; }
     if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
+        (["true", "false"].includes(op) && typeof a !== "boolean") ||
+        // An equality between different types (a count written as the string "0") is a malformed field, not a failure.
+        (["==", "!="].includes(op) && (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b)))) {
       missing ||= `invalid measured type for ${lhs}`;
       continue;
     }
@@ -1041,7 +1043,8 @@ export function writeEvidencePack(directory, pack, meta) {
 //        node engine/build-pack.mjs --groups        (lists the intake files this template reads)
 //
 // Intake folder, all optional except profile.json:
-//   profile.json            your thresholds, plus gitSha, liveSha (and openP0, the number of open release-stopping bugs)
+//   profile.json            your thresholds, plus gitSha, liveSha (and openP0, the number of open release-stopping bugs).
+//                           A worked example sets "synthetic": true, so its pack is never graded as real evidence.
 //   <group>.json            one per metric group the lens reads (run --groups for the list). Its own file becomes the
 //                           group's artifact, unless it names one with "artifact" (and "artifactsByLine") from the folders below.
 //   <group>.<kind>.json     when two lines read one group but need different kinds of evidence
@@ -1125,7 +1128,8 @@ export function buildPack(intake, options = {}) {
   }
   const profileFile = path.join(dir, "profile.json");
   if (!fs.existsSync(profileFile)) throw new Error(`no profile.json in ${dir}. Supply profile.json and one <group>.json per metric group, or a pack.json to stamp. Run with --groups to list the files.`);
-  const { packId, gitSha, liveSha, device, profileId, openP0, ...profile } = readJson(profileFile);
+  // A worked example says so in profile.json ("synthetic": true); its pack stays labelled synthetic.
+  const { packId, gitSha, liveSha, device, profileId, openP0, synthetic, syntheticExample, ...profile } = readJson(profileFile);
   const metrics = {}, artifacts = [];
   // Evidence files first, so group files and receipts can cite them by id.
   for (const [kind, folder] of Object.entries(FOLDER)) {
@@ -1182,7 +1186,7 @@ export function buildPack(intake, options = {}) {
   return {
     packId: options.packId || packId || `${LENS.rubric.id}-intake`,
     status: "VALID",
-    synthetic: false,
+    synthetic: synthetic === true || syntheticExample === true,
     gitSha: options.gitSha || gitSha,
     liveSha: options.liveSha || liveSha,
     profile: { ...profile, ...(profileId ? { profileId } : {}), ...(device ? { device } : {}) },

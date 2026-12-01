@@ -21,7 +21,7 @@ For games with a server, compare scene data across engines and review whether th
 Run the mcp-anticheat-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Its server is <dedicated server, host player or backend service> and tests may run only against <local or staging server>, which I authorize. The build to grade is <URL or path>, and evidence packs come from <CI run or manual capture from that test server>. Ask me which rubric profiles apply (`turn-based`, `no-input-assist`, `no-bots`, `no-hidden-info`, `no-sessions`, `no-detector`).
 ```
 
-**Example output.** From this folder (`templates/15-mcp-anticheat`, or `starter/15-mcp-anticheat` for the starter):
+**Example output.** From this folder (`templates/15-mcp-anticheat`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

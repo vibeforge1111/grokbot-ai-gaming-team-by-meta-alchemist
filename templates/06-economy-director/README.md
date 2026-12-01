@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the economy-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players earn and spend <resources, for example coins, wood, lives, cards>. It <has / has no> combat, <has / has no> random rewards, uses <one / two or more> save paths, and <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`).
 ```
 
-**Example output.** From this folder (`templates/06-economy-director`, or `starter/06-economy-director` for the starter):
+**Example output.** From this folder (`templates/06-economy-director`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the hud-designer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`, `no-text`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
-**Example output.** From this folder (`templates/09-hud-designer`, or `starter/09-hud-designer` for the starter):
+**Example output.** From this folder (`templates/09-hud-designer`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

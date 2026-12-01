@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the game-vibes-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
-**Example output.** From this folder (`templates/01-game-feel`, or `starter/01-game-feel` for the starter):
+**Example output.** From this folder (`templates/01-game-feel`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

@@ -27,7 +27,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the access-input-localization-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`single-language`, `single-input`, `no-information-sound`, `no-motion-effects`).
 ```
 
-**Example output.** From this folder (`templates/21-access-input-localization`, or `starter/21-access-input-localization` for the starter):
+**Example output.** From this folder (`templates/21-access-input-localization`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

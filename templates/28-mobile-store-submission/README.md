@@ -21,7 +21,7 @@ Review target-specific evidence and draft a store readiness checklist for a huma
 Run the store-submission-getting-started skill. Ask me one question at a time. My game is <name, genre, platforms>. The build to review is <build id>, and the evidence comes from <export, tool or person>.
 ```
 
-**Example output.** From this folder (`templates/28-mobile-store-submission`, or `starter/28-mobile-store-submission` for the starter):
+**Example output.** From this folder (`templates/28-mobile-store-submission`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
