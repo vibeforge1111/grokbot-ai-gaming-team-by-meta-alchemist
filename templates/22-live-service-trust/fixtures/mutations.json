@@ -18,7 +18,7 @@
     "entitlements"
    ],
    "set": {
-    "metrics.tx.duplicatedPaid": 1
+    "metrics.tx.isolated": false
    }
   },
   {
@@ -30,7 +30,34 @@
     "entitlements"
    ],
    "set": {
-    "metrics.tx.isolated": false
+    "metrics.tx.injectedCases": [
+     "failure",
+     "duplicate"
+    ]
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:1#neg3",
+   "line": "transactions-and-entitlements:1",
+   "expect": "fail",
+   "areas": [
+    "payments",
+    "entitlements"
+   ],
+   "set": {
+    "metrics.tx.lostPaid": 1
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:1#neg4",
+   "line": "transactions-and-entitlements:1",
+   "expect": "fail",
+   "areas": [
+    "payments",
+    "entitlements"
+   ],
+   "set": {
+    "metrics.tx.duplicatedPaid": 1
    }
   },
   {
@@ -64,6 +91,24 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.tx.lostPaid": 1
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:2#neg2",
+   "line": "transactions-and-entitlements:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.restore.restored": 4
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:2#neg3",
+   "line": "transactions-and-entitlements:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.restore.displayVsAuthoritativeMismatch": 2
    }
   },
@@ -90,7 +135,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.authz.forbiddenTransitionsAttempted": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:1#neg2",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.authz.forbiddenTransitionsSucceeded": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:1#neg3",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authz.crossAccountReads": 1
    }
   },
   {
@@ -116,7 +179,34 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.replay.replaysAttempted": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:2#neg2",
+   "line": "authorization-and-abuse-boundaries:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.replay.replaysAccepted": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:2#neg3",
+   "line": "authorization-and-abuse-boundaries:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.replay.burstSent": 90
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:2#neg4",
+   "line": "authorization-and-abuse-boundaries:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.replay.burstAcceptedPerMinute": 150
    }
   },
   {
@@ -138,6 +228,20 @@
   },
   {
    "id": "durability-and-recovery:1#neg1",
+   "line": "durability-and-recovery:1",
+   "expect": "fail",
+   "areas": [
+    "saved-state"
+   ],
+   "set": {
+    "metrics.storage.cases": [
+     "storage-failure",
+     "corrupted"
+    ]
+   }
+  },
+  {
+   "id": "durability-and-recovery:1#neg2",
    "line": "durability-and-recovery:1",
    "expect": "fail",
    "areas": [
@@ -166,6 +270,19 @@
   },
   {
    "id": "durability-and-recovery:2#neg1",
+   "line": "durability-and-recovery:2",
+   "expect": "fail",
+   "areas": [
+    "crash-recovery"
+   ],
+   "set": {
+    "metrics.recovery.cases": [
+     "crash"
+    ]
+   }
+  },
+  {
+   "id": "durability-and-recovery:2#neg2",
    "line": "durability-and-recovery:2",
    "expect": "fail",
    "areas": [
@@ -204,6 +321,28 @@
    }
   },
   {
+   "id": "operations:1#neg2",
+   "line": "operations:1",
+   "expect": "fail",
+   "areas": [
+    "live-ops"
+   ],
+   "set": {
+    "metrics.live.liveBehindRecorded": false
+   }
+  },
+  {
+   "id": "operations:1#neg3",
+   "line": "operations:1",
+   "expect": "fail",
+   "areas": [
+    "live-ops"
+   ],
+   "set": {
+    "metrics.live.runningConfigRecorded": false
+   }
+  },
+  {
    "id": "operations:1#missing",
    "line": "operations:1",
    "expect": "U",
@@ -222,6 +361,24 @@
   },
   {
    "id": "operations:2#neg1",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.healthSignals": false
+   }
+  },
+  {
+   "id": "operations:2#neg2",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.incidentDrill": false
+   }
+  },
+  {
+   "id": "operations:2#neg3",
    "line": "operations:2",
    "expect": "fail",
    "areas": [],
@@ -252,6 +409,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.privacy.dataHandlingDoc": false
+   }
+  },
+  {
+   "id": "privacy-age-rights-safety-and-support:1#neg2",
+   "line": "privacy-age-rights-safety-and-support:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.privacy.retentionDoc": false
    }
   },
@@ -274,6 +440,24 @@
   },
   {
    "id": "privacy-age-rights-safety-and-support:2#neg1",
+   "line": "privacy-age-rights-safety-and-support:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.rightsInventory": false
+   }
+  },
+  {
+   "id": "privacy-age-rights-safety-and-support:2#neg2",
+   "line": "privacy-age-rights-safety-and-support:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.qualifiedReviewRecorded": false
+   }
+  },
+  {
+   "id": "privacy-age-rights-safety-and-support:2#neg3",
    "line": "privacy-age-rights-safety-and-support:2",
    "expect": "fail",
    "areas": [],
@@ -314,6 +498,19 @@
     "store-policy"
    ],
    "set": {
+    "metrics.storePolicy.checked": [
+     "other-platform"
+    ]
+   }
+  },
+  {
+   "id": "store-policy#neg2",
+   "line": "store-policy",
+   "expect": "fail",
+   "areas": [
+    "store-policy"
+   ],
+   "set": {
     "metrics.storePolicy.disclosuresPresent": false
    }
   },
@@ -342,7 +539,40 @@
     "contest-rules"
    ],
    "set": {
+    "metrics.contestRules.rulesPublished": false
+   }
+  },
+  {
+   "id": "contest-rules#neg2",
+   "line": "contest-rules",
+   "expect": "fail",
+   "areas": [
+    "contest-rules"
+   ],
+   "set": {
+    "metrics.contestRules.eligibilityStated": false
+   }
+  },
+  {
+   "id": "contest-rules#neg3",
+   "line": "contest-rules",
+   "expect": "fail",
+   "areas": [
+    "contest-rules"
+   ],
+   "set": {
     "metrics.contestRules.judgingDisclosed": false
+   }
+  },
+  {
+   "id": "contest-rules#neg4",
+   "line": "contest-rules",
+   "expect": "fail",
+   "areas": [
+    "contest-rules"
+   ],
+   "set": {
+    "metrics.contestRules.qualifiedReviewRecorded": false
    }
   },
   {
@@ -368,8 +598,8 @@
       "isolated": true,
       "lostPaid": 0,
       "duplicatedPaid": 0,
-      "before": "art-tx",
-      "after": "art-restore"
+      "before": "tx-duplicate-before",
+      "after": "tx-duplicate-after"
      },
      {
       "id": "reorder",
@@ -379,8 +609,8 @@
       "isolated": true,
       "lostPaid": 0,
       "duplicatedPaid": 0,
-      "before": "art-tx",
-      "after": "art-restore"
+      "before": "tx-reorder-before",
+      "after": "tx-reorder-after"
      }
     ]
    }
@@ -719,6 +949,14 @@
    "expect": "BLOCKED",
    "set": {
     "metrics.replay.replaysAccepted": 1
+   }
+  },
+  {
+   "id": "save-loss",
+   "line": "durability-and-recovery:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.storage.stateLost": 1
    }
   }
  ]

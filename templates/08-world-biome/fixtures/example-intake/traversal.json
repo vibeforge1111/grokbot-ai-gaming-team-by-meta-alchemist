@@ -1,0 +1,28 @@
+{
+  "note": "Synthetic example traversal and streaming trace. Not a measurement of any game.",
+  "unreachableRequired": 0,
+  "unwalkableTraps": 0,
+  "streamMs": [
+    11,
+    14,
+    16,
+    12,
+    18,
+    15,
+    21,
+    13,
+    17,
+    19,
+    14,
+    22,
+    16,
+    15,
+    24,
+    18,
+    13,
+    20,
+    26,
+    17
+  ],
+  "measuredCases": 20
+}

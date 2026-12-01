@@ -49,10 +49,11 @@ node ledger/scenario.mjs --digest
 
 Use an owner-prepared JSON journal with packId, gitSha, liveSha, profile, nowMs, deadlineMs, rows and a snapshot of subjectKey and prizeKey pairs. Each row supplies id, prizeKey, subjectKey and history. subjectKey is the kit's salted subject id (sub_ plus 32 lowercase hex); row ids, prize keys and references are short opaque keys. History events carry to, role (agent, owner or evidence-import), at and, when required, a decisionRef or evidence with kind and ref.
 
-Optional parts: a `claim` on a row (claimantKey, subjectKey, alreadyOwns) measures the eligibility lines; a `wallet` on a row, with `knownAddresses` and `exchangeAddresses` in the journal, measures the address lines; `audit` (attempted, succeeded, valueMovingFunctions) is your own record of the authority check, and without it the importer runs its own probe against `ledger/ledger.mjs`. Add `"synthetic": true` when the journal is made-up data. `node ledger/build-journal.mjs > sample-journal.json` prints a synthetic journal with every part.
+Optional parts: a `claim` on a row (claimantKey, subjectKey, alreadyOwns) measures the eligibility lines; a `wallet` on a row, with `knownAddresses` and `exchangeAddresses` in the journal, measures the address lines (only masked addresses leave the importer); optional `amount` and `currency` on rows and confirmation evidence feed the `amount-reconciliation` growth check; `audit` (attempted, succeeded, valueMovingFunctions) records your own authority check (`source: "owner-audit"`), and without it on a nonempty journal the importer probes `ledger/ledger.mjs` (`source: "template-self-probe"`). Set `slaDays` and `refundSlaDays` in `profile`. Add `"synthetic": true` when the journal is made-up data. `node ledger/build-journal.mjs > sample-journal.json` prints a synthetic journal with every part.
 
 ```sh
 node ledger/import-claim-ledger.mjs journal.json --out pack-dir
+node ledger/import-claim-ledger.mjs journal.json --team-artifact .grokbot-team/artifacts/entitlement-ledger/ledger.json
 node engine/lens.mjs pack-dir/pack.json
 ```
 
@@ -92,7 +93,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

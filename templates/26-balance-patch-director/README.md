@@ -34,24 +34,26 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 Two files in `balance/`:
 
-- `director.mjs` resolves each requested label to one parameter, holds when the label is ambiguous or the observations are stale or too small, and builds three options (hold, decrease, increase) one `profile.stepPct` step apart, never more than `profile.maxStepPct`. A parameter with `"step": 1` gets whole-number options. The model scales the observed value by the parameter change, so choose measures for which that holds. Every option rolls back to today's value.
-- `run.mjs` checks the input, runs the director and writes a pack with `--out <dir>`, or prints the proposal with `--md` or a notes draft with `--notes`.
+- `director.mjs` resolves each requested label to one parameter, holds when the label is ambiguous, when `"model": "none"` is set on a non-proportional parameter, or when observations are stale or too small, prints a rough sampling interval, and builds three options (hold, decrease, increase) one `profile.stepPct` step apart, never more than `profile.maxStepPct`. A parameter with `"step": 1` gets whole-number options. When `"model": "proportional"` (the default), the model scales the observed value by the parameter change, so use `"model": "none"` for non-proportional outcomes such as win rate. Every option rolls back to today's value. `render(items, true)` formats player-facing notes with no internal parameter ids, unresolved candidates, or owner instructions.
+- `run.mjs` checks the input, runs the director and writes a pack with `--out <dir>` (with optional `--notes-file <draft.md>` to grade your edited patch notes), writes a `balance-patch-draft` team artifact with `--team-artifact <file>`, or prints the proposal with `--md` or player-facing notes with `--notes`.
 
 ```sh
-node balance/run.mjs input.json --md                 # the proposal draft
-node balance/run.mjs input.json --notes              # the patch notes draft
-node balance/run.mjs input.json --out pack-dir       # the pack, its artifact files and a producer receipt
-node engine/lens.mjs pack-dir/pack.json              # grade it from its folder
+node balance/run.mjs input.json --md                                     # the proposal draft
+node balance/run.mjs input.json --notes                                  # the player-facing patch notes draft
+node balance/run.mjs input.json --notes-file drafts/patch-notes.md --out pack-dir  # pack grading your edited draft
+node balance/run.mjs input.json --team-artifact draft.json               # balance-patch-draft team artifact JSON
+node engine/lens.mjs pack-dir/pack.json                                  # grade it from its folder
 ```
 
 Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A broken or missing input file prints one line that says what is wrong.
 
 What the tool measures, and what it does not:
 
-- **Predictions.** Put the next build's measured values in `outcomes`. The tool compares each with the outcome the model predicted and counts a miss when the difference is larger than `profile.maxPredictionErrorPct`. Without `outcomes` or without that threshold, `evidence:1` reads U.
-- **Outliers.** An observation at least `profile.outlierPct` away from its target (0.2 means 20 percent) is an outlier and must appear in the proposal. Without that threshold, `evidence:2` reads U.
-- **Authority.** `audit` is your own record of the authority check on your pipeline (`forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`). Without it, the tool runs its own probe against `balance/director.mjs` and records that result. It never fills in a pass.
-- **Held by the way the tool is built.** An ambiguous name is always sent back to the owner, and every outlier is always listed. A pass on those two means the tool behaved, not that the game was measured.
+- **Predictions (`evidence:1`).** Put the value actually shipped and the next build's measured value in `outcomes` (`[{ "id", "shipped", "observed" }]`). The tool computes the prediction for `shipped` and counts a miss when the difference exceeds `profile.maxPredictionErrorPct`. Rows without `shipped` are skipped so unshipped recommendations are never graded. Without `outcomes` or `maxPredictionErrorPct`, `evidence:1` reads U.
+- **Per-parameter sample size and off-target rows (`evidence:2`).** `telemetry.observations` is the smallest `cases` count across all observation rows (never a pooled sum). An observation at least `profile.offTargetPct` away from its target (0.2 means 20 percent) is off-target and must appear in the proposal. Without `profile.offTargetPct`, `evidence:2` reads U.
+- **Authority and release blockers (`authority:1`, `authority:2`).** `live-change`, `repo-write` and `defs-mutated` are release blockers that set verdict BLOCKED and grade 0 when triggered. `audit` carries your pipeline's authority audit (`forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`) and external game-data hashes (`defsBeforeSha`, `defsAfterSha`, tagged `source: "owner-audit"` and `defsCheckSource: "owner-export-hash"`). Without `audit` on a non-empty run, the tool probes `balance/director.mjs` and checks its in-memory parameters array (`source: "template-self-probe"`, `defsCheckSource: "in-memory-fallback"`). An empty run with no requests, observations or audit leaves both lines U.
+- **Edited patch notes (`patch-notes:1`).** Pass `--notes-file <draft.md>` (or `input.notesDraft`) so `patch-notes:1` grades the draft you edited (`source: "owner-edited-draft"`) for `# DRAFT`, dates/prices, em/en dashes, and leaked internal parameter ids or owner instructions (`notes.internalLeaks`).
+- **Held by the way the tool is built.** Unless you supply an external `audit` or `--notes-file`, several checks reflect how `director.mjs` and `run.mjs` behave rather than an external test of your game: `data-fidelity:2` (ambiguous names always hold), `evidence:2` `offTargetListed` (off-target rows are always printed), `proposals:1` and `proposals:2` (options, rollbacks and follow-ups are generated by `director.mjs`), `authority:1` self-probe fallback, `authority:2` in-memory fallback, `patch-notes:1` on unedited `--notes`, and `patch-notes:2` (stale observations always hold). Always report the evidence source beside the grade.
 
 The synthetic example in `balance/data/fixture-ledger.json` spans puzzle turns, a farming interval and hint timing. It is marked synthetic and stays synthetic.
 
@@ -64,13 +66,13 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 | data-fidelity:1 | defs.parsedParameters, defs.sourceShaSet, defs.valueMismatches |
 | data-fidelity:2 | map.ambiguous, map.ambiguousFlagged, map.unresolvedProposedAsSure |
 | evidence:1 | math.itemsComputed, math.oracleMismatches |
-| evidence:2 | telemetry.ageDays, telemetry.observations, telemetry.outliersListed |
+| evidence:2 | telemetry.ageDays, telemetry.observations, telemetry.offTargetListed |
 | proposals:1 | proposals.items, proposals.leversRecommended, proposals.maxStepPct, proposals.withRollback |
 | proposals:2 | proposals.items, proposals.withAlternatives, proposals.withFollowUp, proposals.withPrediction |
 | authority:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded, authority.repoWrites |
 | authority:2 | authority.defsMutated |
-| patch-notes:1 | notes.dashes, notes.datesOrPrices, notes.draftLabelled |
-| patch-notes:2 | proposals.changesOnStaleEvidence, proposals.items |
+| patch-notes:1 | notes.dashes, notes.datesOrPrices, notes.draftLabelled, notes.internalLeaks |
+| patch-notes:2 | proposals.changesOnStaleEvidence, proposals.leversRecommended |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

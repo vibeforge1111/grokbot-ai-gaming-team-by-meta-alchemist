@@ -24,30 +24,32 @@ Ask one question, wait for the answer, then ask the next. Write each answer into
 5. Which commit does the running build report? Write it as `liveSha`.
 6. How many known seeds must be exported on this build? Write it as `knownSeedsMin`, and keep the seed values in your notes.
 7. How many held-out seeds (seeds nobody tuned against) must be run? Write it as `heldOutSeedsMin`.
-8. Which biomes or regions must every world contain? Keep the list in your notes. The lens allows no gaps in it.
-9. How many cover or sightline gaps are allowed? Write it as `coverGapsMax`. Use 0 for none. If the game has no cover or combat, say so: this preview cannot set the line aside, so it stays U.
-10. How many unwalkable traps (places a player can enter and not leave) are allowed? Write it as `unwalkableTrapsMax`.
-11. What is the chunk streaming budget, in milliseconds per chunk load? Write it as `streamBudgetMsMax`. The lens compares the 95th percentile of your samples with it.
-12. In what unit do you count encounter density (for example encounters per region, or per minute of travel)? Keep the unit in your notes.
-13. What is the lowest acceptable encounter density, in that unit? Write it as `densityLow`.
-14. What is the highest acceptable encounter density, in the same unit? Write it as `densityHigh`.
-15. How many unfair spawns (for example a trap encounter with no escape) are allowed? Write it as `unfairSpawnsMax`.
-16. Who reviews the local finding drafts?
-17. Where should the local drafts be saved?
+8. Which biomes or regions must every world contain? Write the list of ids as `requiredBiomes` in `profile.json`. If Environment Design (11) wrote a `layout-brief`, offer its `space` list to confirm.
+9. Does this game have combat cover or sightline gameplay? If no, ask whether to add `no-cover` to `rubricProfile` so `layout:2` is marked N/A. If yes, ask how many cover or sightline gaps are allowed and write it as `coverGapsMax` (0 for none).
+10. What counts as a walkable route in this game (for example player capsule radius, jump height, or navmesh link rules)? Keep the definition in your notes for traversal checks.
+11. How many unwalkable traps (places a player can enter and not leave) are allowed? Write it as `unwalkableTrapsMax`. Required objectives, spawns and exits must always remain reachable (`unreachableRequired` must be 0).
+12. Does the game stream chunks during play? If no (single-load world), ask whether to add `no-streaming` to `rubricProfile` so `traversal:2` is marked N/A. If yes, ask for the chunk streaming budget in milliseconds per chunk load and write it as `streamBudgetMsMax`.
+13. Does the game place combat or hostile encounters? If no (exploration, puzzle or sandbox world), ask whether to add `no-encounters` to `rubricProfile` so `encounters:1` and `encounters:2` are marked N/A and skip questions 14 to 16.
+14. In what unit do you count encounter density per region (for example encounters per region or per minute of travel)? Keep the unit in your notes.
+15. What is the lowest and highest acceptable encounter density per region, in that unit? Ask for the low bound first (`densityLow`), then the high bound (`densityHigh`).
+16. How many unfair spawns (for example an inescapable trap encounter) are allowed? Write it as `unfairSpawnsMax`.
+17. How many spawns overlapping solid geometry are allowed? Write it as `solidOverlapMax` (0 for none). Spawns outside world bounds always block release (`outOfBoundsSpawns` must be 0).
+18. Who reviews the local finding drafts?
+19. Where should the local drafts be saved?
 
 ## 2. Collect the evidence
 
-The evidence skills fill one file per metric group. `node engine/build-pack.mjs --groups` prints the same list.
+The evidence skills fill one file per metric group. `node engine/build-pack.mjs --groups` prints the same list. See `fixtures/example-intake/` for a labelled synthetic intake folder.
 
 | File | Filled by | Lines it feeds |
 |---|---|---|
-| `profile.json` | this skill | all (thresholds, `gitSha`, `liveSha`) |
+| `profile.json` | this skill | all (thresholds, `gitSha`, `liveSha`, optional `rubricProfile`) |
 | `seed.json` | `seeded-world-repeatability-check` | `seed:1`, `seed:2` |
 | `layout.json` | `traversal-and-cover-audit` | `layout:1`, `layout:2` |
 | `traversal.json` | `traversal-and-cover-audit` | `traversal:1`, `traversal:2` |
 | `encounters.json` | `encounter-placement-and-world-safety` | `encounters:1`, `encounters:2` |
 | `safety.json` | `encounter-placement-and-world-safety` | `safety:1` |
-| `identity.json` | `encounter-placement-and-world-safety` | `safety:2` |
+| `bounds.json` | `encounter-placement-and-world-safety` | `safety:2` |
 
 Every group file also carries `measuredCases`: how many real observations its numbers rest on. It must be 1 or more, or the group reads U. Leave out a file you have no evidence for. Its lines read U, which is honest.
 
@@ -65,7 +67,7 @@ The synthetic example prints verdict PASS and grade 100/100. It is not a measure
 
 ## 4. Report in plain English
 
-Lead with verdict, grade and coverage. List U lines as not measured yet with the capture that would measure them. One local ticket draft per measured finding.
+Lead with verdict, grade and coverage. Name any approved `rubricProfile` used. List U lines as not measured yet with the capture that would measure them. One local ticket draft per measured finding.
 
 Stop and ask the owner when a threshold is missing, when a file you need does not exist, or when the evidence came from a different build than the one being graded.
 
@@ -96,7 +98,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

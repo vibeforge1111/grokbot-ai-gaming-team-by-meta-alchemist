@@ -4,7 +4,7 @@ description: "Record which build is really published or running and compare it w
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -30,18 +30,18 @@ Record the running or published build identifier, the source revision it came fr
 4. Record when the issue was detected, which signals changed, how recovery was verified and which build was restored. Include what happened to work in progress, such as a save or an active session.
 5. Label recovery paths that were never exercised as unmeasured.
 
-Feeds `operations:2`, with one row per approved case in `receipts.rollback`. A game with no running service leaves the `ops` group out and reports `operations:2` as "does not apply".
+Feeds `operations:2`, with one row per approved case in `receipts.rollback`. A game with no running service approves the `no-live-service` rubric profile before scoring so `operations:2` reads N/A and `operations:1` carries the pillar's 20 points.
 
 Keep the drill log and acceptance criteria beside the grade so an independent reviewer can verify the outcome.
 
 ## Output
 
-The `live` group with its `receipts.runningBuild` rows, the `ops` group with its `receipts.rollback` rows when the game has a running service, a local drill summary, and a local `incident-report` draft. Grade with `node engine/lens.mjs <pack.json>`.
+The `live` group with its `receipts.runningBuild` rows, the `ops` group with its `receipts.rollback` rows when the game has a running service, a local drill summary, and a local `incident-report` draft saved under `.grokbot-team/artifacts/incident-report/<UTC date>-incident.json` matching `spec/artifacts/incident-report.schema.json` (items with `incidentId`, `started`, `ended`, `impact`, `cause`, `status`). Grade with `node engine/lens.mjs <pack.json>`.
 
 ## Stop
 
 - The published or running build cannot be identified: stop and ask the owner. The grade is only valid for a named build.
 - The drill was not rehearsed in an isolated test deployment: record NOT_RUN for `operations:2`. Never trigger a rollback, a page or an incident message yourself.
-- The game has no running service: leave the `ops` group out and report `operations:2` as "does not apply".
+- The game has no running service: leave the `ops` group out and use the owner-approved `no-live-service` profile so `operations:2` reads N/A.
 
 Record skipped capture or execution as NOT_RUN.

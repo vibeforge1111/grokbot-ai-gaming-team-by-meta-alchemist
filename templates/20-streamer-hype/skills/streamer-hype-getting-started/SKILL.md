@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -22,39 +22,42 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Start every profile value from `fixtures/good-pack.json` and ask the owner to confirm or replace it; the sample values are synthetic examples, never defaults.
 
-1. Which game are we working on? Then ask, one at a time: which build should we check (a build id or commit), and what produces the evidence pack (a CI job or a manual capture)?
-2. How do you update the game: one release with occasional patches, regular updates, or seasons? This sets the rhythm for patch notes. Season wording is used only if you run seasons.
-3. Does your game record replays or clips?
-   Then ask: does it have a streamer mode, or ever show player names, chat or account details on screen? If the answer to both parts is no, we use the `no-streamer-mode` profile: `creator-controls:1` reads N/A, `creator-controls:2` takes its points and the redaction blockers no longer apply.
-4. Does your game have a spectator mode, a live watch view or a public feed of live play? If not, we use the `no-spectator-mode` profile: the spectator lines read N/A, their 20 points are shared over the other eight lines, and the spectator release blockers no longer apply.
-5. Does your game create share or watch links? If not, we use the `no-share-links` profile: `creator-controls:2` reads N/A and `creator-controls:1` takes the pillar's 20 points.
-6. How much frame time may recording add on each device? This sets `maxCaptureOverheadMs`.
-7. At which resolutions do creators stream or record your game? This sets `streamResolutions`.
-8. Only if your game has share links: what tag should every link carry, so you can tell where visits come from? This sets `shareTag`.
-9. Only if your game has a spectator or streaming mode: what may a spectator see? This sets the information policy.
-   Then ask: how long must a feed lag behind live play? This sets `minStreamDelayMs`. The delay has to be long enough that what a viewer sees is no longer useful to a player in the same match. That is usually tens of seconds to a few minutes, not a fraction of a second. The worked example uses 120000 (two minutes) as a sample, not a default.
-10. Which creators or communities already play games like yours? These are starting points for the shortlist.
-11. Who reviews the local drafts: patch notes, outreach messages and findings?
+1. Which game are we working on?
+2. Which build should we check (a build id or commit)?
+3. What produces the evidence pack: a CI job or a manual capture?
+4. How do you update the game: one release with occasional patches, regular updates, or seasons? This sets the rhythm for patch notes. Season wording is used only if you run seasons.
+5. Does your game have built-in recording, replays or clip export? If not (creators capture externally with OBS or system capture), we use the `no-built-in-recording` profile: `capture-reliability:1` and `:2` read N/A and their 20 points are shared over the remaining lines.
+6. Does your game have a streamer mode, or ever show player names, chat or account details on screen? If the answer to both is no, we use the `no-streamer-mode` profile: `creator-controls:1` reads N/A, `creator-controls:2` takes its points and the redaction blockers no longer apply.
+7. Does your game have a spectator mode, a live watch view or a public feed of live play? If not, we use the `no-spectator-mode` profile: the spectator lines read N/A, their 20 points are shared over the other eight lines, and the spectator release blockers no longer apply.
+8. Does your game create share or watch links? If not, we use the `no-share-links` profile: `creator-controls:2` reads N/A and `creator-controls:1` takes the pillar's 20 points.
+9. Only if your game has built-in recording: how much frame time may recording add on each device? This sets `maxCaptureOverheadMs`.
+10. Only if your game has a spectator mode: at which resolutions do creators stream or record your game? This sets `streamResolutions`.
+11. Only if your game has share links: what tag should every link carry, so you can tell where visits come from? This sets `shareTag`.
+12. Only if your game has a spectator or streaming mode: what may a spectator see? This sets the information policy.
+13. Only if your game has a spectator or streaming mode: how long must a feed lag behind live play? This sets `minStreamDelayMs`. The delay has to be long enough that what a viewer sees is no longer useful to a player in the same match. That is usually tens of seconds to a few minutes, not a fraction of a second. The worked example uses 120000 (two minutes) as a sample, not a default.
+14. Which creators or communities already play games like yours? These are starting points for the shortlist.
+15. Who reviews the local drafts: patch notes, outreach messages and findings?
 
-Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-spectator-mode"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
+Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-built-in-recording", "no-spectator-mode"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
 
 Before grading a real pack, match its build and profile to what the owner approved. Record unavailable capture or execution as NOT_RUN. Run `node engine/lens.mjs --meta` to see the population each line needs (the list or count of things measured, such as share links or patch note lines).
 
 ## 2. What you provide
 
 - An evidence pack (JSON) with `status: "VALID"`, a `liveSha`, a `gitSha` and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
-- Metric groups this engine reads: `recording` (capture), `captureCost` (trace), `spectatorPolicy` (capture), `spectatorRead` (capture), `streamerMode` (capture), `links` (trace), `notes` (static), `claims` (static), `fairness` (trace), `receipts` (static), `spectatorLinks` (capture).
+- Metric groups this engine reads: `recording` (capture), `captureCost` (trace), `spectatorPolicy` (capture), `spectatorRead` (capture), `streamerMode` (capture), `links` (trace), `notes` (static), `claims` (static), `fairness` (trace), `creatorLog` (static), and `spectatorLinks` (capture, growth check).
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
 - Receipts: one result row per test case agreed in `profile.cases`, with the measured values. For example, one `shippedClaims` row per patch note line with its commit and whether its feature switch is on in the shipped build.
-- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. A feature your game does not have (for example a spectator mode) also stays out of the pack; when an approved profile covers it, its lines read N/A instead of U.
+- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. A feature your game does not have (for example built-in recording or a spectator mode) also stays out of the pack; when an approved profile covers it, its lines read N/A instead of U.
 
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
-node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json                     # worked example, synthetic, not a measurement
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build a real pack with producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                     # your build
+node engine/lens.mjs --meta                                      # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json          # negative and missing-input self-test
 ```
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `checks` (growth checks reported beside the grade) and `tickets` (deduplicated candidates).
@@ -68,14 +71,14 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 ## 5. Skills in this template
 
-- `git-diff-patch-notes-hype-compiler`: patch notes where every line maps to a commit and every claim matches the shipped build. Fills `notes` and `claims` (truthful-claims:1 and 2).
-- `stream-and-replay-features-review`: recording, capture cost, streamer mode, share links, fairness and, if your game has one, the spectator view and stream delay. Fills `recording`, `captureCost`, `streamerMode`, `links`, `fairness`, `receipts`, and for spectator games `spectatorPolicy`, `spectatorRead` and `spectatorLinks`.
-- `creator-shortlist-scout`: a creator shortlist with dated sources and outreach drafts for the owner. Fills `creatorLog` (a growth check, not scored).
+- `git-diff-patch-notes-hype-compiler`: patch notes where every line maps to a commit and every claim matches the shipped build. Fills `notes` and `claims` (truthful-claims:1 and 2) and writes `.grokbot-team/artifacts/patch-notes-draft/`.
+- `stream-and-replay-features-review`: recording, capture cost, streamer mode, share links, fairness and, if your game has one, the spectator view and stream delay. Fills `recording`, `captureCost`, `streamerMode`, `links`, `fairness`, and for spectator games `spectatorPolicy`, `spectatorRead` and `spectatorLinks`.
+- `creator-shortlist-scout`: a creator shortlist with opened dated sources, brand-safety checks, disclosure-ready local outreach drafts and zero automated sends. Fills `creatorLog` (`player-safety:2`) and writes `.grokbot-team/artifacts/creator-shortlist/`.
 - `streamer-hype-lens-engine`: the engine source and how to run it.
 
 ## Blockers to tell the owner about
 
-- Recording checks need a real capture of your build; nothing is published by the agent.
+- Recording checks need a real capture of your build; nothing is published or sent by the agent. Automated outreach (`creatorLog.outreachAutoSent > 0`) blocks release.
 - If your game has a spectator or streaming mode, a measured stream delay or spectator information failure blocks release. If your game has a streamer mode or shows names, an exposed name or sensitive detail in a capture blocks release; without either, the `no-streamer-mode` profile switches those blockers off.
 
 Use the same scene and build for paired capture-on and capture-off runs. Reopen the export and, if your game has spectators, compare spectator views to the approved information and delay policy.
@@ -117,7 +120,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

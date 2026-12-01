@@ -5,7 +5,7 @@
   "slug": "08-world-biome",
   "name": "Procedural World and Biome Architect",
   "shortName": "World and Biome",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "preview",
   "summary": "Grade seeded world generation, traversal, and encounter placement for any engine, then write a local evidence pack and ticket drafts.",
   "stage": "Production",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-08-world-biome",
-    "version": "0.1.0",
-    "hash": "sha256:b9e0b18323b07c5a9ee35ae7f697cc728ba01c0133ff6302a1816011a3b0ec83"
+    "version": "0.2.0",
+    "hash": "sha256:6e4ba90e6ce57992c53d99ee583da1263b3c2b5b99d6d2c5860592af77560178"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

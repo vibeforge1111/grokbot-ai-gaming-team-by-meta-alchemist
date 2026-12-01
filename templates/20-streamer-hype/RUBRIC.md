@@ -1,17 +1,18 @@
-# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.4.0
+# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged. 1.1.1 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. Measured release blockers override the numerical grade. Check the attribution query key and score commit-backed draft notes. 1.1.4 to 1.1.5: Adds partner-feed delay and disclosure blockers, paired capture overhead and per-claim shipped switch evidence. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles no-spectator-mode, no-share-links. 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (spectateLinks to spectatorLinks; spectateRead to spectatorRead; openedLiveMatch to openedIntendedView; spectate-links to spectator-links; spectate to spectatorPolicy). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0. 1.3.0 to 1.4.0: adds the owner-selected no-streamer-mode profile (creator-controls:1 not applicable, its redaction blockers do not apply). Lines, weights, conditions and pass marks unchanged.
+1.4.0 to 1.5.0: added approved not-applicable profile no-built-in-recording; replaced the process self-check on player-safety:2 (and colliding metrics.receipts group) with scored creator shortlist provenance, brand-safety, disclosure and no-auto-send checks (with release blocker outreach-auto-sent); required 60+ paired capture frames for level 4 on capture-reliability:2; replaced generic level 1 to 3 anchors and removed leftover Spectate wording. (Earlier 1.3.0 field renames: spectateLinks to spectatorLinks, spectateRead to spectatorRead, openedLiveMatch to openedIntendedView, spectate to spectatorPolicy; full history in CHANGELOG.md.)
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:fdc88981a6561afc9abeaba8f148fdaeb64950463794d0271511cb08686530f4`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:bbf01f871cbe78366f86103f62fa567fa015651ef4b213e960f918e626e3be79`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
-- Evidence: Gameplay recordings, spectator captures, redaction checks and release records for published claims.
+- Evidence: Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.
 
 ## Approved profiles
 
+- **no-built-in-recording**: The game has no built-in recording, replay or clip export feature (creators capture externally); capture-reliability:1 and :2 do not apply and their 20 points are shared over the remaining lines. Select only after the owner approves it, before scoring. Weights: capture-reliability:1 = 0, capture-reliability:2 = 0, spectator-comprehension:1 = 12.5, spectator-comprehension:2 = 12.5, creator-controls:1 = 12.5, creator-controls:2 = 12.5, truthful-claims:1 = 12.5, truthful-claims:2 = 12.5, player-safety:1 = 12.5, player-safety:2 = 12.5.
 - **no-spectator-mode**: The game has no spectator or live viewing mode; its 20 points are shared over the other lines and the spectator feed blockers do not apply. Select only after the owner approves it, before scoring. Weights: capture-reliability:1 = 12.5, capture-reliability:2 = 12.5, spectator-comprehension:1 = 0, spectator-comprehension:2 = 0, creator-controls:1 = 12.5, creator-controls:2 = 12.5, truthful-claims:1 = 12.5, truthful-claims:2 = 12.5, player-safety:1 = 12.5, player-safety:2 = 12.5.
 - **no-share-links**: The game offers no share or watch links. Select only after the owner approves it, before scoring. Weights: creator-controls:1 = 20, creator-controls:2 = 0.
 - **no-streamer-mode**: The game has no streamer mode and never shows player names, chat or account details on screen, so there is nothing to redact; the redaction blockers do not apply. Select only after the owner approves it, before scoring. Weights: creator-controls:1 = 0, creator-controls:2 = 20.
@@ -35,6 +36,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - A player name exposed in the streamer capture blocks release. (`creator-controls:1`).
 - Sensitive information exposed in the streamer capture blocks release. (`creator-controls:1`).
 - A tested spectator feed that fails to open as intended blocks release. (`spectator-links`).
+- Automated creator outreach without human delivery blocks release. (`player-safety:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -46,27 +48,27 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Creator controls | creator-controls:2 | Share links | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line creator-controls:2 |
 | Truthful claims | truthful-claims:1 | Patch notes checked against commits | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line truthful-claims:1 |
 | Truthful claims | truthful-claims:2 | Technical claims match the code | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line truthful-claims:2 |
-| Player safety | player-safety:1 | Creator and viewer features cannot change results | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line player-safety:1 |
-| Player safety | player-safety:2 | Test results carry measured values | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line player-safety:2 |
+| Player safety and creator outreach | player-safety:1 | Creator and viewer features cannot change results | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line player-safety:1 |
+| Player safety and creator outreach | player-safety:2 | Creator shortlist grounded in opened sources, safety review and local drafts | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line player-safety:2 |
 
 ## Level anchors
 
 ### capture-reliability:1 Recording replays and exports
 
-- **0**: Export fails
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: A complete recording replays and exports with correct sound and attribution
+- **0**: Recording fails to export (recording.exported is false).
+- **1**: Export succeeds, but the recording fails to replay cleanly (recording.replayed is false).
+- **2**: Replay and export work, but exported audio or creator attribution fails.
+- **3**: Reserved by the lens: passing replay, export, sound and attribution scores level 4 directly.
+- **4**: A complete recording replays and exports with correct sound and attribution.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### capture-reliability:2 Capture performance budget
 
-- **0**: Capture adds frame time beyond the budget on a tested device
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Capture mode meets its own performance budget with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.
+- **0**: Not emitted by the lens; paired capture failures drop to level 1 or 2.
+- **1**: A capturePairs receipt used mismatched replays, devices or tick counts.
+- **2**: Capture adds p95 frame time beyond profile.maxCaptureOverheadMs on a tested device.
+- **3**: Capture overhead stays within profile.maxCaptureOverheadMs, but fewer than 60 paired frames were sampled (pass; 60 or more frames earn level 4).
+- **4**: Capture mode meets profile.maxCaptureOverheadMs across at least 60 paired frames with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Use the same replay, build and device with capture on and off. Compare observed p95 frame time for each pair.
@@ -82,10 +84,10 @@ Compute `overheadMs` using `diff(onP95Ms, offP95Ms)`.
 
 ### spectator-comprehension:1 Spectator view shows only allowed information
 
-- **0**: A tested feed fails to open, exposes restricted fields or falls short of its required delay.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **0**: A tested feed fails to open, exposes restricted fields, violates the information policy (release blocker), or falls short of minStreamDelayMs.
+- **1**: A partnerFeeds receipt feed name disagrees with the approved case.
+- **2**: Not emitted by the lens; policy, delay or feed failures drop to level 0 or 1.
+- **3**: Reserved by the lens: zero policy violations and all partnerFeeds passing score level 4 directly.
 - **4**: Spectator information follows the approved information policy. All approved `partnerFeeds` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -102,37 +104,37 @@ A confirmed failure on delayMs, restrictedFields, opened blocks release, includi
 
 ### spectator-comprehension:2 Spectator view readable at stream resolutions
 
-- **0**: Unreadable
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Spectate view is readable on stream resolutions
+- **0**: One or more critical elements in the spectator view are unreadable at a tested stream resolution (unreadable > 0).
+- **1**: Not emitted by the lens; readability failures drop to level 0 and incomplete resolution coverage drops to level 2.
+- **2**: Tested captures did not cover every resolution in profile.streamResolutions.
+- **3**: Reserved by the lens: readable captures across every approved stream resolution score level 4 directly.
+- **4**: The spectator view is readable at every stream resolution in the profile.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### creator-controls:1 Streamer mode and redaction
 
-- **0**: Names leak
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Streamer mode hides names and sensitive info
+- **0**: Player names or sensitive account details leak in a streamer-mode capture (release blocker).
+- **1**: Not emitted by the lens; any leaked name or sensitive detail drops to level 0 and blocks release.
+- **2**: Not emitted by the lens; use the no-streamer-mode profile when the game never shows names, chat or account details.
+- **3**: Reserved by the lens: zero leaked names and zero leaked sensitive details score level 4 directly.
+- **4**: Streamer mode hides player names and sensitive information in captures.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### creator-controls:2 Share links
 
-- **0**: Share links broken
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Share links carry the profile's source tag and resolve
+- **0**: One or more tested share links fail to resolve (links.resolved < len(links.links)).
+- **1**: Not emitted by the lens; broken links drop to level 0 and missing source tags drop to level 2.
+- **2**: All share links resolve, but one or more omit the profile.shareTag attribution query key.
+- **3**: Reserved by the lens: all links resolving with profile.shareTag score level 4 directly.
+- **4**: Every share link carries the profile's source tag and resolves.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### truthful-claims:1 Patch notes checked against commits
 
 - **0**: A draft describes a feature whose switch is disabled on the shipped build.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
+- **1**: A shippedClaims receipt claim or commit disagrees with the approved case.
+- **2**: One or more player-facing patch note lines lack a mapped commit (notes.mappedToCommits < notes.lines).
+- **3**: Reserved by the lens: every line mapped to a commit and enabled in shippedClaims scores level 4 directly.
 - **4**: Every player-facing draft line maps to a verified change on the reviewed build. All approved `shippedClaims` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -148,27 +150,27 @@ The row count must match `metrics.notes.lines`.
 
 ### truthful-claims:2 Technical claims match the code
 
-- **0**: Claim not in code
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every technical claim (for example crash recovery or faster loading) matches the code
+- **0**: One or more technical claims (such as crash recovery or faster loading) do not match the shipped code.
+- **1**: Not emitted by the lens; any unbacked technical claim drops directly to level 0.
+- **2**: Not emitted by the lens; every technical claim must match code before release.
+- **3**: Reserved by the lens: all technical claims matching code score level 4 directly.
+- **4**: Every technical claim (for example crash recovery or faster loading) matches the code.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### player-safety:1 Creator and viewer features cannot change results
 
-- **0**: A creator feature changes outcomes
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Creator and viewer features cannot change results, saves or rankings
+- **0**: A creator or viewer feature alters gameplay outcomes, saves or rankings.
+- **1**: Not emitted by the lens; any gameplay outcome effect drops directly to level 0.
+- **2**: Not emitted by the lens; creator and viewer features must stay strictly read-only on results.
+- **3**: Reserved by the lens: zero outcome effects score level 4 directly.
+- **4**: Creator and viewer features cannot change results, saves or rankings.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### player-safety:2 Test results carry measured values
+### player-safety:2 Creator shortlist grounded in opened sources, safety review and local drafts
 
-- **0**: Unconditional PASS receipt
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Receipts carry measured values; unconditional PASS/100 is rejected
+- **0**: An outreach message was sent automatically (outreachAutoSent > 0, release blocker) or a shortlist entry lacks a reviewed, opened source and fit reason.
+- **1**: One or more shortlisted creators were not checked against the owner's brand and age rules.
+- **2**: One or more outreach drafts omit the required disclosure note for paid offers or free keys.
+- **3**: Reserved by the lens: opened sources, brand-safety checks, disclosure notes and local-only drafts score level 4 directly.
+- **4**: Every shortlisted creator has an opened dated source, fit reason, human review, brand-safety check and disclosure-ready local draft, with zero automated sends.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

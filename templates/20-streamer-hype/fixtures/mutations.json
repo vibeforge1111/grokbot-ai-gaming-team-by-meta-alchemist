@@ -15,6 +15,33 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.recording.exported": false
+   }
+  },
+  {
+   "id": "capture-reliability:1#neg2",
+   "line": "capture-reliability:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.recording.replayed": false
+   }
+  },
+  {
+   "id": "capture-reliability:1#neg3",
+   "line": "capture-reliability:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.recording.soundOk": false
+   }
+  },
+  {
+   "id": "capture-reliability:1#neg4",
+   "line": "capture-reliability:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.recording.attributionOk": false
    }
   },
@@ -24,7 +51,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.recording.replayed"
+    "metrics.recording.exported"
    ]
   },
   {
@@ -50,8 +77,65 @@
    "areas": [],
    "set": {
     "metrics.captureCost.frameMsOn": [
-     10,
-     11,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
+     12.5,
      12.5
     ]
    }
@@ -107,6 +191,19 @@
     "spectator-camera"
    ],
    "set": {
+    "metrics.spectatorRead.resolutionsChecked": [
+     "1920x1080"
+    ]
+   }
+  },
+  {
+   "id": "spectator-comprehension:2#neg2",
+   "line": "spectator-comprehension:2",
+   "expect": "fail",
+   "areas": [
+    "spectator-camera"
+   ],
+   "set": {
     "metrics.spectatorRead.unreadable": 2
    }
   },
@@ -137,6 +234,18 @@
    ],
    "set": {
     "metrics.streamerMode.namesLeaked": 1
+   }
+  },
+  {
+   "id": "creator-controls:1#neg2",
+   "line": "creator-controls:1",
+   "expect": "fail",
+   "areas": [
+    "redaction",
+    "streamer-mode"
+   ],
+   "set": {
+    "metrics.streamerMode.sensitiveLeaked": 1
    }
   },
   {
@@ -185,6 +294,17 @@
    }
   },
   {
+   "id": "creator-controls:2#neg3",
+   "line": "creator-controls:2",
+   "expect": "fail",
+   "areas": [
+    "share-links"
+   ],
+   "set": {
+    "metrics.links.resolved": 1
+   }
+  },
+  {
    "id": "creator-controls:2#missing",
    "line": "creator-controls:2",
    "expect": "U",
@@ -207,7 +327,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.notes.mappedToCommits": 1
+    "metrics.notes.mappedToCommits": 3
    }
   },
   {
@@ -274,20 +394,59 @@
    ]
   },
   {
-   "id": "player-safety:2#empty-receipts.measuredCases",
+   "id": "player-safety:2#empty-creatorLog.choices",
    "line": "player-safety:2",
    "expect": "U",
    "set": {
-    "metrics.receipts.measuredCases": 0
+    "metrics.creatorLog.choices": []
    }
   },
   {
    "id": "player-safety:2#neg1",
    "line": "player-safety:2",
    "expect": "fail",
-   "areas": [],
+   "areas": [
+    "creator-research",
+    "outreach-safety"
+   ],
    "set": {
-    "metrics.receipts.unconditionalPassAccepted": true
+    "metrics.creatorLog.choices.0.reviewed": false
+   }
+  },
+  {
+   "id": "player-safety:2#neg2",
+   "line": "player-safety:2",
+   "expect": "fail",
+   "areas": [
+    "creator-research",
+    "outreach-safety"
+   ],
+   "set": {
+    "metrics.creatorLog.brandSafetyChecked": 1
+   }
+  },
+  {
+   "id": "player-safety:2#neg3",
+   "line": "player-safety:2",
+   "expect": "fail",
+   "areas": [
+    "creator-research",
+    "outreach-safety"
+   ],
+   "set": {
+    "metrics.creatorLog.disclosureIncluded": 1
+   }
+  },
+  {
+   "id": "player-safety:2#neg4",
+   "line": "player-safety:2",
+   "expect": "fail",
+   "areas": [
+    "creator-research",
+    "outreach-safety"
+   ],
+   "set": {
+    "metrics.creatorLog.outreachAutoSent": 1
    }
   },
   {
@@ -296,7 +455,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.receipts.unconditionalPassAccepted"
+    "metrics.creatorLog.choices"
    ]
   },
   {
@@ -336,34 +495,6 @@
    "areas": [],
    "del": [
     "metrics.spectatorLinks"
-   ]
-  },
-  {
-   "id": "creator-sources#empty-creatorLog.choices",
-   "line": "creator-sources",
-   "expect": "U",
-   "set": {
-    "metrics.creatorLog.choices": []
-   }
-  },
-  {
-   "id": "creator-sources#neg1",
-   "line": "creator-sources",
-   "expect": "fail",
-   "areas": [
-    "creator-research"
-   ],
-   "set": {
-    "metrics.creatorLog.choices.0.reviewed": false
-   }
-  },
-  {
-   "id": "creator-sources#missing",
-   "line": "creator-sources",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.creatorLog.choices"
    ]
   },
   {
@@ -438,6 +569,24 @@
       "commit": "sample-change-overlay",
       "switchEnabled": true,
       "buildReceipt": "art-recording"
+     },
+     {
+      "id": "audio-mix",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-shippedClaims-audio-mix",
+      "claim": "audio-mix",
+      "commit": "sample-change-audio",
+      "switchEnabled": true,
+      "buildReceipt": "art-recording"
+     },
+     {
+      "id": "save-fix",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-shippedClaims-save-fix",
+      "claim": "save-fix",
+      "commit": "sample-change-save",
+      "switchEnabled": true,
+      "buildReceipt": "art-recording"
      }
     ]
    }
@@ -457,6 +606,23 @@
    "set": {
     "receipts.shippedClaims.0.artifact": "unknown-artifact"
    }
+  },
+  {
+   "id": "captureCost#short-sample",
+   "expect": 3,
+   "set": {
+    "metrics.captureCost.frameMsOn": [
+     8.5,
+     9.1,
+     9.9
+    ],
+    "metrics.captureCost.frameMsOff": [
+     7.8,
+     8.4,
+     9
+    ]
+   },
+   "line": "capture-reliability:2"
   },
   {
    "id": "capturePairs#unpaired",
@@ -536,6 +702,14 @@
    "expect": "BLOCKED",
    "set": {
     "metrics.spectatorLinks.openedIntendedView": 4
+   }
+  },
+  {
+   "id": "outreach-auto-sent",
+   "line": "player-safety:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.creatorLog.outreachAutoSent": 1
    }
   }
  ]

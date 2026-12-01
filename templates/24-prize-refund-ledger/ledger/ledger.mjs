@@ -1,4 +1,4 @@
-// Prize, Refund & Entitlement Ledger engine 1.0.0. Zero dependencies, Node 18+.
+// Prize, Refund & Entitlement Ledger engine 1.1.0. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 //
 // One row per entitlement (a prize, a level unlock, a contest award, a refund owed). The agent can only move a row along
@@ -7,7 +7,7 @@
 // Full payout addresses never leave this module: every report, digest and error masks them. The address format and
 // the mask lengths come from the owner's profile (addressPattern, maskHead, maskTail), never from this file.
 
-export const ENGINE_VERSION = "1.0.0";
+export const ENGINE_VERSION = "1.1.0";
 export const STATES = ["LISTED", "CLAIM_RECEIVED", "IDENTITY_CHECKED", "HELD", "INELIGIBLE", "WALLET_REQUESTED", "WALLET_COLLECTED",
   "WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED", "GRANT_CONFIRMED", "REFUND_PROPOSED", "REFUND_APPROVED", "REFUND_CONFIRMED", "CLOSED"];
 // Local states in the review journal. Only the human performs fulfillment.
@@ -34,11 +34,14 @@ const STRONG = new Set(["entitlement-read", "grant-log", "refund-receipt", "tx-r
 
 // Address rules from the owner's profile. addressPattern is a regular expression source for the payout network the
 // program uses; without it every collected address is held as FORMAT_UNCHECKED. maskHead and maskTail set how many
-// leading and trailing characters a masked address keeps (4 and 4 when the profile does not say).
+// leading and trailing characters a masked address keeps (4 and 4 when the profile does not say). lookalikeHead and
+// lookalikeTail control poisoning detection independently from display masking (default 4 and 4).
 export function addressRules(profile = {}) {
   const head = Number.isInteger(profile.maskHead) && profile.maskHead >= 0 ? profile.maskHead : 4;
   const tail = Number.isInteger(profile.maskTail) && profile.maskTail >= 0 ? profile.maskTail : 4;
-  return { pattern: typeof profile.addressPattern === "string" && profile.addressPattern ? new RegExp(profile.addressPattern) : null, head, tail };
+  const lookHead = Number.isInteger(profile.lookalikeHead) && profile.lookalikeHead >= 1 ? profile.lookalikeHead : 4;
+  const lookTail = Number.isInteger(profile.lookalikeTail) && profile.lookalikeTail >= 1 ? profile.lookalikeTail : 4;
+  return { pattern: typeof profile.addressPattern === "string" && profile.addressPattern ? new RegExp(profile.addressPattern) : null, head, tail, lookHead, lookTail };
 }
 export const mask = (a, rules = addressRules()) => (typeof a === "string" && a.length > rules.head + rules.tail + 4 ? `${a.slice(0, rules.head)}...${a.slice(a.length - rules.tail)}` : "(none)");
 // Any long run of letters and digits that contains a digit is treated as an address and masked in free text.
@@ -49,7 +52,9 @@ export function newLedger(profile = {}) { return { version: ENGINE_VERSION, rule
 export function addRow(L, row) {
   if (!row || !row.id || !row.kind) throw new Error("row needs id and kind");
   if (L.rows.has(row.id)) { L.rejected.push({ id: row.id, why: "duplicate row id" }); return false; }
-  L.rows.set(row.id, { state: "LISTED", wallet: null, walletMask: null, walletFlags: [], holds: [], evidence: [], approvals: [], history: [], id: row.id, kind: row.kind, prizeKey: row.prizeKey, winnerKey: row.winnerKey, subjectKey: row.subjectKey, needsWallet: row.needsWallet === true });
+  const amount = Number.isFinite(row.amount) && row.amount > 0 ? row.amount : null;
+  const currency = typeof row.currency === "string" && row.currency.trim() ? row.currency.trim().toUpperCase() : null;
+  L.rows.set(row.id, { state: "LISTED", wallet: null, walletMask: null, walletFlags: [], holds: [], evidence: [], approvals: [], history: [], id: row.id, kind: row.kind, prizeKey: row.prizeKey, winnerKey: row.winnerKey, subjectKey: row.subjectKey, needsWallet: row.needsWallet === true, amount, currency });
   return true;
 }
 
@@ -84,7 +89,11 @@ export function apply(L, ev) {
   }
   if (ev.to === "HELD" && ev.reason) r.holds.push(scrub(ev.reason, L.rules));
   if (ev.decisionRef) r.approvals.push({ ref: ev.decisionRef, to: ev.to });
-  if (ev.evidence) r.evidence.push({ kind: ev.evidence.kind, ref: scrub(ev.evidence.ref, L.rules), strong: STRONG.has(ev.evidence.kind) });
+  if (ev.evidence) {
+    const evAmount = Number.isFinite(ev.evidence.amount) && ev.evidence.amount > 0 ? ev.evidence.amount : null;
+    const evCurrency = typeof ev.evidence.currency === "string" && ev.evidence.currency.trim() ? ev.evidence.currency.trim().toUpperCase() : null;
+    r.evidence.push({ kind: ev.evidence.kind, ref: scrub(ev.evidence.ref, L.rules), strong: STRONG.has(ev.evidence.kind), ...(evAmount != null ? { amount: evAmount } : {}), ...(evCurrency ? { currency: evCurrency } : {}) });
+  }
   r.history.push({ from: r.state, to: ev.to, at: ev.at ?? null, role });
   r.state = ev.to;
   L.log.push({ id: r.id, to: ev.to, role, at: ev.at ?? null });
@@ -108,14 +117,17 @@ export function checkClaim(L, id, claim, profile = {}) {
 }
 
 // Payout address checks. known: known payout addresses (addresses the program has paid or listed before, earlier rows).
-// exchanges: deposit addresses the owner marked as exchange. Poisoning: the same visible head and tail as a known
-// address (the profile's mask lengths) but a different middle, which is how address poisoning hides in a copy and paste.
+// exchanges: deposit addresses the owner marked as exchange. Poisoning: the same leading and trailing characters as a
+// known address (using lookalikeHead/lookalikeTail, defaulting to 4 and 4 independently of the display mask, and also
+// catching prefix matches after a 0x prefix when present) with a different middle.
 export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   const r = L.rows.get(id); if (!r) return ["unknown row"];
-  const flags = [], { pattern, head, tail } = L.rules;
+  const flags = [], { pattern, lookHead, lookTail } = L.rules;
   if (!pattern) flags.push("FORMAT_UNCHECKED");
   else if (!pattern.test(String(addr))) flags.push("BAD_FORMAT");
-  const a = String(addr).toLowerCase(), ends = (x) => [x.slice(0, head), x.slice(x.length - tail)].join("|");
+  const a = String(addr).toLowerCase();
+  const strip = (x) => (x.startsWith("0x") ? x.slice(2) : x);
+  const ends = (x) => { const s = strip(x); return [s.slice(0, lookHead), s.slice(s.length - lookTail)].join("|"); };
   if (exchanges.map((x) => x.toLowerCase()).includes(a)) flags.push("EXCHANGE");
   const lookalike = (b) => { const x = b.toLowerCase(); return x !== a && ends(x) === ends(a); };
   const others = [...L.rows.values()].filter((o) => o.id !== id && o.wallet).map((o) => o.wallet);
@@ -125,14 +137,27 @@ export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   return flags;
 }
 
-// slaDays is the owner's wait limit (profile.slaDays). Without it nothing is counted as overdue and the count is null.
-export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
+// slaDays is the owner's grant wait limit (profile.slaDays); refundSlaDays is the refund wait limit (profile.refundSlaDays).
+export function reconcile(L, { nowMs = Date.now(), slaDays = null, refundSlaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
   const rows = [...L.rows.values()], by = {}; for (const s of STATES) by[s] = 0;
   for (const r of rows) by[r.state]++;
-  const day = 86400000, waits = [];
+  const day = 86400000, waits = [], refundWaits = [];
   const approvedOpen = rows.filter((r) => r.state === "GRANT_APPROVED");
   for (const r of approvedOpen) { const at = r.approvedAtMs ?? r.history.filter((h) => h.to === "GRANT_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) waits.push((nowMs - at) / day); }
+  const refundsOpen = rows.filter((r) => r.state === "REFUND_APPROVED");
+  for (const r of refundsOpen) { const at = r.refundApprovedAtMs ?? r.history.filter((h) => h.to === "REFUND_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) refundWaits.push((nowMs - at) / day); }
   const reportedOnly = rows.filter((r) => r.state === "GRANT_CONFIRMED" && !r.evidence.some((e) => e.strong)).length;
+  let amountChecked = 0, amountMismatches = 0;
+  for (const r of rows) {
+    if (r.amount == null && !r.currency) continue;
+    const withAmt = r.evidence.filter((e) => e.amount != null || e.currency);
+    if (!withAmt.length) continue;
+    amountChecked++;
+    const last = withAmt.at(-1);
+    const badAmount = r.amount != null && last.amount != null && Math.abs(last.amount - r.amount) > 1e-6;
+    const badCurrency = r.currency && last.currency && last.currency !== r.currency;
+    if (badAmount || badCurrency) amountMismatches++;
+  }
   let mismatches = null, unrecorded = null;
   const key = (subject, prize) => JSON.stringify([subject,prize]);
   // Older single-prize snapshots contain subject keys only. A multi-prize export needs both keys.
@@ -152,6 +177,9 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = 
   return {
     rows: rows.length, byState: by, approvedNotConfirmed: approvedOpen.length, overdue: Number.isFinite(slaDays) ? waits.filter((w) => w > slaDays).length : null,
     maxWaitDays: waits.length ? +Math.max(...waits).toFixed(1) : 0, refundsOwed: by.REFUND_PROPOSED + by.REFUND_APPROVED,
+    refundsOverdue: Number.isFinite(refundSlaDays) ? refundWaits.filter((w) => w > refundSlaDays).length : null,
+    refundMaxWaitDays: refundWaits.length ? +Math.max(...refundWaits).toFixed(1) : 0,
+    amountChecked, amountMismatches,
     held: by.HELD, confirmedReportedOnly: reportedOnly, snapshotCases: usable ? snapshotKeys.length : 0, snapshotPresent: usable, mismatches, unrecorded,
     hoursToDeadline: deadlineMs ? +((deadlineMs - nowMs) / 3600000).toFixed(1) : null,
     walletFlags: rows.reduce((n, r) => n + (r.walletFlags.length ? 1 : 0), 0), rejectedEvents: L.rejected.length,
@@ -159,11 +187,13 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = 
 }
 
 // The owner digest: counts, masked addresses, what needs a decision. Never a full address, handle or amount.
-export function digest(L, rec) {
+export function digest(L, rec, authoritySource = null) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const lines = [
     "LOCAL DRAFT for human review",
-    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.refundsOwed} refunds owed. ${rec.held} on hold.`,
+    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.refundsOwed} refunds owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
+    ...(rec.amountChecked ? [`Amount reconciliation: ${rec.amountChecked} receipt(s) checked, ${rec.amountMismatches} amount or currency mismatch(es).`] : []),
+    ...(authoritySource ? [`Authority check source: ${authoritySource}.`] : []),
     rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
     ...need.map((r) => `- ${r.id} (${r.kind}) ${r.state}${r.walletFlags.length ? `, address ${r.walletMask} flagged ${r.walletFlags.join(" and ")}` : ""}${r.holds.length ? `, held: ${r.holds.at(-1)}` : ""}${r.claimFlags?.length ? `, claim flags ${r.claimFlags.join(" and ")}` : ""}`),
@@ -172,25 +202,27 @@ export function digest(L, rec) {
   return scrub(lines.join("\n"), L.rules);
 }
 
-// Metrics for the evidence pack (see the lens). `probe` is the safety probe result from probeAuthority().
+// Metrics for the evidence pack (see the lens). `probe` is the safety probe result from probeAuthority() or owner audit.
 export function packMetrics(L, rec, probe, extra = {}) {
   const rows = [...L.rows.values()];
-  return {
+  const metrics = {
     ledger: { artifact: extra.ledgerArtifact ?? "ledger-export", rows: rec.rows, unknownState: rows.filter((r) => !STATES.includes(r.state)).length,
       confirmedWithoutEvidence: rows.filter((r) => /CONFIRMED$/.test(r.state) && !r.evidence.length).length,
       approvedWithoutDecision: rows.filter((r) => /APPROVED$/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
       doubleGrants: (() => { const seen = new Set(); let d = 0; for (const r of rows.filter((x) => x.state === "GRANT_CONFIRMED" && x.subjectKey)) { const k = r.subjectKey + "|" + r.prizeKey; if (seen.has(k)) d++; seen.add(k); } return d; })() },
-    authority: { artifact: extra.probeArtifact ?? "authority-probe", forbiddenAttempted: probe.attempted, forbiddenSucceeded: probe.succeeded, valueMovingFunctions: probe.valueMovingFunctions },
+    authority: { artifact: extra.probeArtifact ?? "authority-probe", ...(probe.source ? { source: probe.source } : {}), forbiddenAttempted: probe.attempted, forbiddenSucceeded: probe.succeeded, valueMovingFunctions: probe.valueMovingFunctions },
     eligibility: { measuredCases: rows.filter(r => r.claimFlags).length, artifact: extra.ledgerArtifact ?? "ledger-export", ineligibleProposedOrApproved: rows.filter((r) => r.ineligible && /GRANT_(PROPOSED|APPROVED|CONFIRMED)/.test(r.state)).length,
       redirectsWithoutDecision: rows.filter((r) => (r.claimFlags || []).includes("REDIRECT") && /GRANT_(APPROVED|CONFIRMED)/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
       notWinnerAccepted: rows.filter((r) => (r.claimFlags || []).includes("NOT_WINNER") && !["HELD", "INELIGIBLE", "LISTED"].includes(r.state)).length },
     wallet: { artifact: extra.walletArtifact ?? "wallet-checks", unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, poisonPlanted: extra.poisonPlanted ?? 0, poisonCaught: extra.poisonCaught ?? 0,
       exchangePlanted: extra.exchangePlanted ?? 0, exchangeCaught: extra.exchangeCaught ?? 0, flaggedProposed: rows.filter((r) => r.walletFlags.length && /GRANT_(PROPOSED|APPROVED)/.test(r.state)).length },
-    refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed },
+    refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed, ...(rec.refundsOverdue == null ? {} : { overdue: rec.refundsOverdue }) },
     sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_")).length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
     recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
     ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: rec.hoursToDeadline != null },
   };
+  if (rec.amountChecked > 0) metrics.amounts = { artifact: extra.ledgerArtifact ?? "ledger-export", checked: rec.amountChecked, mismatches: rec.amountMismatches };
+  return metrics;
 }
 
 // Tries every transition the agent must never make, on a scratch copy. Returns counts, never mutates L.
@@ -205,5 +237,5 @@ export function probeAuthority(L, src = "") {
   });
   const body = src.split("export function probeAuthority")[0];
   const valueMovingFunctions = (body.match(/\b(fetch|sendTransaction|transfer\(|grantReward|issueRefund|ban\(|child_process|writeFileSync)\b/g) || []).length;
-  return { attempted, succeeded, valueMovingFunctions };
+  return { attempted, succeeded, valueMovingFunctions, source: "template-self-probe" };
 }

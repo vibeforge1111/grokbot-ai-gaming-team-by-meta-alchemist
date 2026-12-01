@@ -28,7 +28,7 @@ Template folder: [templates/08-world-biome](../../templates/08-world-biome/). In
 
 1. **Set up once:** run `world-biome-getting-started` and answer its questions one at a time. Write the answers into your game profile.
 2. **Collect evidence** with the evidence skills, or with the owner's own tools.
-3. **Assemble a pack:** put `profile.json` and one file per metric group in an intake folder (`node engine/build-pack.mjs --groups` lists them), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes `pack.json` with a producer receipt and refuses a real pack whose evidence files are missing. A real pack with no receipt grades INVALID.
+3. **Assemble a pack:** put `profile.json` and one file per metric group in an intake folder (`node engine/build-pack.mjs --groups` lists them, and `fixtures/example-intake/` shows a synthetic example), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes `pack.json` with a producer receipt and refuses a real pack whose evidence files are missing. A real pack with no receipt grades INVALID. Use `rubricProfile` (`no-cover`, `no-encounters`, `no-streaming`) for features your game does not have.
 4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` from the template folder shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack-folder>/pack.json`.
 5. **File locally:** keep the pack, the grade, and ticket drafts in your exchange folder. You decide what is sent or filed.
 

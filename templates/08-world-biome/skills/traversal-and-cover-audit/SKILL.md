@@ -1,6 +1,6 @@
 ---
 name: traversal-and-cover-audit
-description: "Use when checking navmesh or walkable routes, cover or sightlines, and chunk streaming cost on a generated world."
+description: "Use when checking required biomes, cover or sightlines, reachability, unwalkable traps, and chunk streaming cost on a generated world."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -15,46 +15,59 @@ Use this skill to fill `layout.json` and `traversal.json`, and to write the layo
 
 ## You need
 
-- `coverGapsMax`, `unwalkableTrapsMax` and `streamBudgetMsMax` in the profile, and the owner's list of required biomes or regions. Stop and ask the owner if one is missing.
-- A nav or walkability report, a cover or sightline report, and chunk streaming timings from a generated world on the build being graded.
+- `requiredBiomes`, `unwalkableTrapsMax`, and (unless `no-cover` is approved) `coverGapsMax` and (unless `no-streaming` is approved) `streamBudgetMsMax` in `profile.json`. Stop and ask the owner if a needed key is missing.
+- The owner's definition of a walkable route (capsule size, climb/jump rules, or navmesh connectivity).
+- A navmesh or flood-fill reachability report, a biome and cover report, and chunk streaming timings from generated worlds on the build being graded.
 
-## Layout (`layout.json`, static)
+## Step 1. Check for an incoming layout brief
 
-1. Record `biomeGaps`: how many required biomes or regions are missing from the generated worlds you checked. It must be 0.
-2. Record `coverGaps`: how many cover or sightline gaps the owner cares about were found.
-3. Record `measuredCases`: how many generated worlds you checked.
+Look for the newest `layout-brief` file in `.grokbot-team/artifacts/layout-brief/` (for example from Environment Design, 11). If present, use its `items[].space` list to cross-check `profile.requiredBiomes` and its `items[].routes` list as required routes to verify. If absent, write `ASSUMPTION: no layout-brief available` in your report and use only the owner's `profile.json` list and notes.
 
-## Traversal (`traversal.json`, a trace)
+## Step 2. Layout (`layout.json`, static)
 
-1. Record `unwalkableTraps`: how many places a player can enter and not leave.
-2. Record `streamMs`: a list of chunk load times, in milliseconds, one entry per chunk load. Keep the raw samples. The lens compares the 95th percentile with `streamBudgetMsMax`. Three or more samples are needed for full marks on `traversal:2`.
-3. Record `measuredCases`: how many traversal runs the numbers come from.
+1. Record `biomesFound`: the list of biome or region ids actually generated across the inspected worlds. The lens checks `missing(layout.biomesFound, P.requiredBiomes) == 0`.
+2. Record `biomeGaps`: how many agreed coverage, adjacency or transition gaps were found even when the biome id appeared (0 for none).
+3. Unless the owner approved the `no-cover` profile, record `coverGaps`: how many cover or sightline gaps the owner cares about were found.
+4. Record `measuredCases`: how many generated worlds you checked.
 
 ```json
-{ "unwalkableTraps": 0, "streamMs": [12, 16, 18, 14], "measuredCases": 4 }
+{ "biomesFound": ["forest", "coast", "highlands"], "biomeGaps": 0, "coverGaps": 0, "measuredCases": 3 }
 ```
 
 The values above are a synthetic example.
 
-## Layout brief
+## Step 3. Traversal (`traversal.json`, trace)
 
-Write a layout brief to `.grokbot-team/artifacts/layout-brief/` so Prop and Rig (03) and Server Fairness (15) can read it. It has one item per region or biome you checked:
+1. Run the owner's navmesh path check or flood fill from the start/spawn point to every required objective, exit and spawn point across the inspected worlds. Record the count of unreachable required points as `unreachableRequired` (it must be 0).
+2. Record `unwalkableTraps`: how many places a player can enter and not leave (pits, one-way dead ends, broken nav links).
+3. Unless the owner approved the `no-streaming` profile, record `streamMs`: a list of chunk load times in milliseconds, one entry per chunk load. Keep the raw samples. The lens compares the 95th percentile with `streamBudgetMsMax`. Capture at least 20 samples for level 4 (3 to 19 samples within budget earn level 3; fewer than 3 fail at level 2).
+4. Record `measuredCases`: how many traversal runs or chunk loads the numbers come from.
+
+```json
+{ "unreachableRequired": 0, "unwalkableTraps": 0, "streamMs": [11, 14, 16, 12, 18, 15, 21, 13, 17, 19, 14, 22, 16, 15, 24, 18, 13, 20, 26, 17], "measuredCases": 20 }
+```
+
+The values above are a synthetic example.
+
+## Step 4. Write the layout brief
+
+Write a layout brief JSON to `.grokbot-team/artifacts/layout-brief/<UTC date>-world-layout.json` matching `spec/artifacts/layout-brief.schema.json` so Prop and Rig (03) and Server Fairness (15) can read it. See `fixtures/example-layout-brief.json` for a valid synthetic example. Each item has:
 
 - `space`: the region or biome id.
 - `purpose`: what the player does there.
-- `routes`: the walkable routes through it.
+- `routes`: the verified walkable routes through it.
 - `landmarks`: what players use to find their way.
 - `assetRequests`: props or tiles the region still needs.
 
-Mark it synthetic when it comes from a worked example.
+Set `synthetic` to true for worked examples and false for real runs. Validate with `node scripts/check-artifact.mjs <file>` when the kit repo is present.
 
 ## Output
 
-Two files for the intake folder, the layout brief, and one local ticket draft per measured finding.
+`layout.json` and `traversal.json` for the intake folder, the `layout-brief` artifact, and one local ticket draft per measured finding.
 
 ## Stop when
 
-- There is no report from the build being graded. Leave the file out so the lines read U.
+- There is no report from the build being graded. Leave the missing file out so its lines read U.
 - You cannot tell whether a route is walkable. Ask the owner what a walkable route means in this game.
 
-There is no bundled navmesh tool here. Use the owner's exporter.
+There is no bundled navmesh tool here. Use the owner's exporter or flood fill.

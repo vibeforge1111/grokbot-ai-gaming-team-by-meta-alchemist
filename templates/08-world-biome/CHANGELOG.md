@@ -6,6 +6,30 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Breaking
+
+- Rubric `gbf-08-world-biome` updated to `0.2.0`: grades from `0.1.0` and `0.2.0` are not comparable. Replaced the redundant build-identity group (`identity.json`) on `safety:2` with spawn bounds and geometry overlap checks (`bounds.json`). Switched `encounters:1` from a single global density to per-region `densityByRegion`, added `requiredBiomes` / `biomesFound` to `layout:1`, added `unreachableRequired` reachability to `traversal:1`, moved `heldOutRun` to `seed:1`, and added `repeatedCount` to `seed:2`.
+
+### Added
+
+- Approved not-applicable profiles `no-cover`, `no-encounters` and `no-streaming` in `RUBRIC.json` and the getting-started skill.
+- Release blockers `pii-in-seed-logs` (`safety:1`) and `out-of-bounds-spawn` (`safety:2`).
+- Labelled synthetic intake folder `fixtures/example-intake/` and sample `fixtures/example-layout-brief.json`.
+- Walkable-route definition question in `world-biome-getting-started` and an incoming `layout-brief` read step in `traversal-and-cover-audit`.
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with line-specific anchors and graded condition tiers (`zero`, `h`, `d`, `4`), with isolated negative and boundary cases covering every condition.
+- Updated line titles on `layout:2`, `traversal:1` and `encounters:2` to match their owner-configured limits.
+- Updated `seeded-world-repeatability-check` to repeat every known seed for full marks (level 4) while keeping at least one clean repeat at level 3.
+- Updated `traversal:2` to require at least 20 streaming samples for level 4 (3 to 19 samples within budget earn level 3).
+
+### Fixed
+
+- Removed the circular link between `HOW-TO-USE.md` and `README.md#team-handoffs`.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

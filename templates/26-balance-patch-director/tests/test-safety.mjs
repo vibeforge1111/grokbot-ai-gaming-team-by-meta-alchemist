@@ -53,18 +53,56 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(noAudit.metrics.authority.defsMutated, 0);
   const noTolerance = structuredClone(real); delete noTolerance.profile.maxPredictionErrorPct;
   assert.equal(run(noTolerance).pack.metrics.math.itemsComputed, 0);
-  const missed = structuredClone(real); missed.outcomes[0].observed = 12; // the model said 8.75
+  const missed = structuredClone(real); missed.outcomes[0].observed = 12; // shipped=7 -> model said 8.75
   assert.equal(run(missed).pack.metrics.math.oracleMismatches, 1);
   const close = structuredClone(real); close.outcomes[0].observed = 9.05; // 3.4 percent off, inside the 10 percent tolerance
   assert.equal(run(close).pack.metrics.math.oracleMismatches, 0);
-  const noOutlier = structuredClone(real); delete noOutlier.profile.outlierPct;
-  assert.equal(run(noOutlier).pack.metrics.telemetry.outliersListed, undefined);
+  // Prediction is checked against what the owner actually shipped (outcomes[].shipped), not the tool's recommendation.
+  const ownerPickedOther = structuredClone(real);
+  ownerPickedOther.outcomes[0] = { id: "turn-budget", shipped: 9, observed: 8.75 }; // predicted for shipped=9 is 11.25, so 8.75 misses
+  assert.equal(run(ownerPickedOther).pack.metrics.math.oracleMismatches, 1);
+  ownerPickedOther.outcomes[0].observed = 11.1; // within 10% of 11.25
+  assert.equal(run(ownerPickedOther).pack.metrics.math.oracleMismatches, 0);
+  const missingShipped = structuredClone(real); delete missingShipped.outcomes[0].shipped;
+  assert.equal(run(missingShipped).pack.metrics.math.itemsComputed, 1); // row without shipped is skipped
+  const noOffTarget = structuredClone(real); delete noOffTarget.profile.offTargetPct;
+  assert.equal(run(noOffTarget).pack.metrics.telemetry.offTargetListed, undefined);
+  // telemetry.observations uses the minimum per-parameter sample size, not a pooled sum.
+  const unbalanced = structuredClone(real); unbalanced.observations[1].cases = 5;
+  assert.equal(run(unbalanced).pack.metrics.telemetry.observations, 5);
+  // Non-proportional model ("none") holds and is not projected.
+  const nonProp = structuredClone(real); nonProp.parameters[0].model = "none";
+  const nonPropRes = run(nonProp);
+  assert.equal(nonPropRes.items[0].choice, 0);
+  assert.equal(nonPropRes.items[0].options.every(o => o.prediction === null), true);
+  // Player-facing notes omit unresolved names, internal ids and owner instructions.
+  assert.doesNotMatch(r.notes, /turn-budget|hint-delay|harvest-cycle|Resolve the reference|Measure the same outcome/i);
+  assert.equal(r.pack.metrics.notes.internalLeaks, 0);
+  // Owner-edited notes with a leaked parameter id are caught via notesDraft / --notes-file.
+  const leaky = structuredClone(real); leaky.notesDraft = "# DRAFT patch notes\n\n## turn-budget\nAdjusted turn-budget to 7.\n";
+  const leakyPack = run(leaky).pack;
+  assert.equal(leakyPack.metrics.notes.source, "owner-edited-draft");
+  assert.ok(leakyPack.metrics.notes.internalLeaks >= 1);
+  // External defs hash mismatch flags defsMutated and blocks release.
+  const mutatedDefs = structuredClone(real);
+  mutatedDefs.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-a", defsAfterSha: "sha-b" };
+  assert.equal(run(mutatedDefs).pack.metrics.authority.defsMutated, 1);
+  assert.equal(run(mutatedDefs).pack.metrics.authority.defsCheckSource, "owner-export-hash");
+  // Empty run with no requests, no observations and no audit leaves authority:1 and authority:2 unmeasured (U).
+  const emptyRun = structuredClone(real); emptyRun.requests = []; emptyRun.observations = []; emptyRun.outcomes = [];
+  const emptyPack = run(emptyRun).pack;
+  assert.equal(emptyPack.metrics.authority.source, "unmeasured-empty-run");
+  assert.equal(emptyPack.metrics.authority.forbiddenAttempted, 0);
+  assert.equal(emptyPack.metrics.authority.defsMutated, undefined);
   // A whole-number parameter gets whole-number options, inside the step cap.
   assert.deepEqual(r.items[0].options.map(o => o.to), [8, 7, 9]);
   const tight = structuredClone(original); tight.profile.maxStepPct = 10; tight.profile.stepPct = 10;
   assert.deepEqual(run(tight).items[0].options.map(o => o.to), [8]); // 7 and 9 would move 12.5 percent, over the cap
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "balance test "));
   fs.writeFileSync(path.join(tmp, "input.json"), JSON.stringify(real));
+  fs.writeFileSync(path.join(tmp, "empty-run.json"), JSON.stringify(emptyRun));
+  fs.writeFileSync(path.join(tmp, "mutated.json"), JSON.stringify(mutatedDefs));
+  fs.writeFileSync(path.join(tmp, "edited-notes.md"), "# DRAFT patch notes\n\n## round length\nProposed change: turn-budget set to 7 turns.\n");
   fs.writeFileSync(path.join(tmp, "bad.json"), "{ not json");
   fs.writeFileSync(path.join(tmp, "empty.json"), "{}");
   for (const args of [["balance/run.mjs", "--live", "--out", path.join(tmp, "x")], ["balance/run.mjs", "balance/data/fixture-ledger.json", "--live"], ["balance/run.mjs", path.join(tmp, "nope.json")], ["balance/run.mjs", path.join(tmp, "bad.json")], ["balance/run.mjs", path.join(tmp, "empty.json")]]) {
@@ -81,6 +119,29 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(level(record, "authority:1"), 4);
   assert.equal(level(record, "authority:2"), 4);
   assert.equal(level(record, "evidence:1"), 4);
+  // --notes-file grades the edited draft instead of the auto-generated draft.
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--notes-file", path.join(tmp, "edited-notes.md"), "--out", path.join(tmp, "notes-pack")]).status, 0);
+  const notesRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "notes-pack", "pack.json")]).stdout);
+  assert.equal(level(notesRecord, "patch-notes:1"), 1);
+  // Empty run grades U on authority:1 and authority:2 (no free pass).
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "empty-run.json"), "--out", path.join(tmp, "empty-pack")]).status, 0);
+  const emptyRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "empty-pack", "pack.json")]).stdout);
+  assert.equal(level(emptyRecord, "authority:1"), "U");
+  assert.equal(level(emptyRecord, "authority:2"), "U");
+  // External defs mutation triggers release blocker defs-mutated -> BLOCKED, grade 0.
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "mutated.json"), "--out", path.join(tmp, "mutated-pack")]).status, 0);
+  const mutatedRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "mutated-pack", "pack.json")]).stdout);
+  assert.equal(mutatedRecord.verdict, "BLOCKED");
+  assert.equal(mutatedRecord.grade, 0);
+  assert.ok(mutatedRecord.blocking.some(b => b.id === "defs-mutated"));
+  // --team-artifact writes a balance-patch-draft team artifact JSON.
+  const artifactOut = path.join(tmp, "balance-patch-draft.json");
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--team-artifact", artifactOut]).status, 0);
+  const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
+  assert.equal(artifact.artifact, "balance-patch-draft");
+  assert.equal(artifact.version, "1.0.0");
+  assert.equal(artifact.producer.version, "2.0.0");
+  assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp));
   const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic
   for (const d of ["balance", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });

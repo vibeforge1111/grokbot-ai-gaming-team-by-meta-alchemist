@@ -6,6 +6,31 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
+### Breaking
+
+- Rubric `gbf-20-streamer-hype-director` updated to `1.5.0`: replaced the process self-check on `player-safety:2` (and removed the colliding `metrics.receipts` group) with scored creator shortlist provenance, brand-safety, disclosure and local-draft checks (`creatorLog`, with release blocker `outreach-auto-sent`).
+
+### Added
+
+- Approved not-applicable profile `no-built-in-recording` for games without built-in recording or replay export (creators capture externally).
+- Release blocker `outreach-auto-sent` on `player-safety:2` blocking automated creator outreach without human delivery.
+- Minimum 60-frame sample check (tier `4`) on `capture-reliability:2` and isolated negative cases covering every condition on every line and growth check (0 untested conditions in `lens-coverage.mjs`).
+- Explicit team artifact output paths for `creator-shortlist` and `patch-notes-draft` in the corresponding skills.
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with line-specific anchors and trimmed internal migration history from the public rubric header.
+- Expanded `fixtures/good-pack.json` to 60 paired capture frames and 4 commit-backed patch note lines matching `claims: 4`.
+- Split the ambiguous onboarding question in `streamer-hype-getting-started` into separate single questions for built-in recording, streamer mode, spectator mode and share links.
+- Aligned `creator-shortlist-scout` with the engine's `sourceRef` check and updated `template.json` `handoffs.takesFrom` to match `HOW-TO-USE.md`.
+
+### Fixed
+
+- Fixed `art-creatorLog` sharing `static/notes.json` in `fixtures/good-pack.json` (now `static/creatorLog.json`).
+- Removed leftover "Spectate" and live-match wording from `RUBRIC.json` and `engine/lens.mjs` `--meta` strings.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

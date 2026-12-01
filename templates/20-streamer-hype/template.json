@@ -5,7 +5,7 @@
   "slug": "20-streamer-hype",
   "name": "Streamer Scout, Patch Notes & Update Hype Director",
   "shortName": "Patch Notes",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Match creators to your intended audience and turn verified build changes into patch notes and updates for players.",
   "stage": "Ship, Live",
@@ -29,15 +29,15 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-20-streamer-hype-director",
-    "version": "1.4.0",
-    "hash": "sha256:fdc88981a6561afc9abeaba8f148fdaeb64950463794d0271511cb08686530f4"
+    "version": "1.5.0",
+    "hash": "sha256:bbf01f871cbe78366f86103f62fa567fa015651ef4b213e960f918e626e3be79"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "Economy Director, Trailer Director.",
+    "takesFrom": "A verified change list (repo or Bug Desk, 18), Economy Director (06), Trailer Director (10), Store Page (19, press kit link).",
     "handsTo": "The owner (every post and DM stays a draft). Support Desk reads the patch notes draft."
   },
   "teamSpec": "1.0.0",

@@ -1,0 +1,61 @@
+{
+  "artifact": "layout-brief",
+  "version": "1.0.0",
+  "producer": {
+    "id": "gbf-08-world-biome",
+    "version": "0.3.0"
+  },
+  "createdAt": "1970-01-01T00:00:00Z",
+  "synthetic": true,
+  "build": {
+    "gitSha": "example-git-sha",
+    "liveSha": "example-live-sha"
+  },
+  "items": [
+    {
+      "space": "forest",
+      "purpose": "Opening exploration and light encounters",
+      "routes": [
+        "spawn-to-clearing",
+        "clearing-to-coast-pass"
+      ],
+      "landmarks": [
+        "stone-arch",
+        "river-bridge"
+      ],
+      "assetRequests": [
+        "fallen-log-cover-set"
+      ]
+    },
+    {
+      "space": "coast",
+      "purpose": "Mid-run traversal with open sightlines",
+      "routes": [
+        "coast-pass-to-harbor",
+        "harbor-to-cliff-stairs"
+      ],
+      "landmarks": [
+        "broken-lighthouse",
+        "wooden-pier"
+      ],
+      "assetRequests": [
+        "sea-wall-low-cover"
+      ]
+    },
+    {
+      "space": "highlands",
+      "purpose": "Late-run encounter arena and exit route",
+      "routes": [
+        "cliff-stairs-to-plateau",
+        "plateau-to-exit-gate"
+      ],
+      "landmarks": [
+        "ridge-beacon",
+        "exit-gate"
+      ],
+      "assetRequests": [
+        "ridge-boulder-cluster"
+      ]
+    }
+  ]
+}

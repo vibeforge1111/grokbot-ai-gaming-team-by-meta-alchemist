@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -36,12 +36,13 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 6. Which interruptions should the game survive? For example a crash, the same account on two devices at once, and an update deployed during play. These become `recoveryCases`.
 7. Does the game sell anything for real money: items, currency, a pass, an ad-free upgrade or a subscription? If not, we use the `no-store` profile: the payment lines read N/A and the paid-item blockers no longer apply.
 8. If it does: is there an isolated test service or store sandbox (no real money) where you can run failed, duplicate and out-of-order purchases yourself? Without one, the transaction lines are NOT_RUN and stay unmeasured: never test against real payments. I only review your sandbox results; I never make a charge, refund or grant, real or sandbox.
-9. Do players sign in to accounts or an online service?
-10. If so, how many requests per minute should one player be allowed before the service limits them? This becomes `maxRequestsPerMinute`.
-11. Who is the qualified person (for example a lawyer or a privacy lead) who reviews privacy, rights and age? I only check that the records exist and are complete; I never give legal sign-off.
-12. Who reviews the local finding drafts before anything is filed?
+9. Do players sign in to accounts or an online service? If not, ask whether to add `no-accounts` to `rubricProfile` so `authorization-and-abuse-boundaries:1` and `:2` and the replay blocker are marked N/A.
+10. If players do sign in, how many requests per minute should one player be allowed before the service limits them? This becomes `maxRequestsPerMinute` (your load test will send `burstSent` above this limit and check `burstAcceptedPerMinute <= maxRequestsPerMinute`).
+11. Does the game run a service you deploy: servers, a backend or a hosted web build? If not (offline or client-only build), ask whether to add `no-live-service` to `rubricProfile` so `operations:2` is marked N/A.
+12. Who is the qualified person (for example a lawyer or a privacy lead) who reviews privacy, rights and age? I only check that the records exist and are complete; I never give legal sign-off.
+13. Who reviews the local finding drafts before anything is filed?
 
-Start from the synthetic values in `fixtures/good-pack.json` and confirm or replace each profile value with the owner's answers. If the game sells nothing, read the `no-store` pick back to the owner and, once they approve, set `"rubricProfile": ["no-store"]` in `pack.profile` before scoring. Before grading a real pack, check that its build and profile match those answers. Record a capture or run that could not happen as NOT_RUN. Use the sample sizes listed by `node engine/lens.mjs --meta`.
+Start from the synthetic values in `fixtures/good-pack.json` and confirm or replace each profile value with the owner's answers. Read back any selected rubric profiles (`no-store`, `no-accounts`, `no-live-service`) and, once the owner approves them before scoring, set `"rubricProfile": [...]` in `pack.profile`. Before grading a real pack, check that its build and profile match those answers. Record a capture or run that could not happen as NOT_RUN. Use the sample sizes listed by `node engine/lens.mjs --meta`.
 
 ## 2. What you provide
 
@@ -53,15 +54,16 @@ Start from the synthetic values in `fixtures/good-pack.json` and confirm or repl
   - Something sold for real money: `tx` (trace), `restore` (trace), and the growth check `storePolicy` (static).
   - A contest or prize event: the growth check `contestRules` (static).
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
-- Anything you cannot capture yet, or a system your game does not have, stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. Under the approved `no-store` profile the transaction lines read N/A instead.
+- Anything you cannot capture yet stays out of the pack and grades U (UNMEASURED), which is honest and costs no false defect. Under approved profiles (`no-store`, `no-accounts`, `no-live-service`), excluded lines read N/A instead.
 
 ## 3. Run the first grade
 
 ```
-node engine/lens.mjs fixtures/good-pack.json   # worked example, synthetic, not a measurement
-node engine/lens.mjs your-pack.json            # your build
-node engine/lens.mjs --meta                    # rubric lines, weights and what each reads
-node engine/lens.mjs --fixtures fixtures/good-pack.json  # negative and missing-input self-test
+node engine/lens.mjs fixtures/good-pack.json                     # worked example, synthetic, not a measurement
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build a real pack with producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                     # your build
+node engine/lens.mjs --meta                                      # rubric lines, weights and what each reads
+node engine/lens.mjs --fixtures fixtures/good-pack.json          # negative and missing-input self-test
 ```
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `blocking` and `unmeasuredBlockers`, then `checks` (growth checks reported beside the grade) and `tickets` (deduplicated candidates).
@@ -79,20 +81,25 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
   - A running service: operations:2.
   - Something sold for real money: transactions-and-entitlements:1, transactions-and-entitlements:2.
 
-## If your game sells nothing
+## If your game sells nothing or runs offline
 
-You still get save durability, crash and interruption recovery, build identity, privacy and data handling, and rights, age and support records, plus account isolation and replay checks if players sign in. With the owner's approval before scoring, select the `no-store` profile (`"rubricProfile": ["no-store"]`). The two transaction lines then read N/A, never U and never a defect, their 20 points are shared over the other eight lines (12.5 each), the three paid-item release blockers no longer apply, and the verdict can reach PASS when the account and service lines are measured too. A game with no accounts and no running service has no profile for those three lines: they stay U and the verdict stays CONDITIONAL.
+You still get save durability, crash and interruption recovery, build identity, privacy and data handling, and rights, age and support records. With the owner's approval before scoring, combine the profiles that fit the game:
 
-Accounts, an online service and a running service have no profile. A game without them leaves `authz`, `replay` and `ops` out: those lines stay U, the replay blocker stays unmeasured and the verdict stays CONDITIONAL. Write in the report that those systems do not apply, so the CONDITIONAL is not read as a defect.
+- `no-store`: the game sells nothing; both `transactions-and-entitlements` lines read N/A and the three paid-item blockers do not apply.
+- `no-accounts`: no player accounts or online API endpoints; both `authorization-and-abuse-boundaries` lines read N/A and the replay blocker does not apply.
+- `no-live-service`: no deployed backend, server or hosted web build; `operations:2` reads N/A and `operations:1` carries the 20 operations points.
+
+An offline single-player game with `["no-store", "no-accounts", "no-live-service"]` can reach PASS when all five remaining lines are measured and pass.
 
 ## Blockers to tell the owner about
 
-A confirmed release blocker sets the verdict to BLOCKED and the grade to 0, even if other cases are missing. The first three apply to every game that sells something and do not apply under the approved `no-store` profile; the replay blocker applies to any game with an online service:
+A confirmed release blocker sets the verdict to BLOCKED and the grade to 0, even if other cases are missing. Payment blockers do not apply under `no-store`, and the replay blocker does not apply under `no-accounts`:
 
 - Confirmed paid-item loss blocks release: a player paid and did not get the item.
 - A duplicate paid grant blocks release: one payment granted the item twice.
 - A measured entitlement shortfall after restore blocks release: restoring purchases (for example on a new phone) gave back less than the player owns.
 - An accepted transaction replay blocks release: a resent request (a purchase, a reward claim, a save) was accepted again.
+- Confirmed loss of acknowledged saved progress blocks release (`storage.stateLost > 0`).
 - Legal sign-off is never given by the agent; it needs a qualified person.
 
 ## 5. Skills in this template
@@ -138,7 +145,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

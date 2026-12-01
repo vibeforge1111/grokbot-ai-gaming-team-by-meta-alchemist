@@ -4,7 +4,7 @@
   "slug": "26-balance-patch-director",
   "name": "Live-Ops Balance Patch Director",
   "shortName": "Balance Patch",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes.",
   "stage": "Balance review",
@@ -32,8 +32,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-26-balance-patch-director",
-    "version": "1.1.0",
-    "hash": "sha256:9cb5e3a3969dd9c0416acab9708abfff51e427847dbd32371c8dc06734c15da9"
+    "version": "1.2.0",
+    "hash": "sha256:1e7b82516541fc2aba8d6282ea8f4e3385edf183a09d2ab610308566a3702724"
   },
   "engine": {
     "cmd": [

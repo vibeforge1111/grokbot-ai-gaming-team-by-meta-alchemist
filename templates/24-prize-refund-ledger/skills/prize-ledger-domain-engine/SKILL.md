@@ -26,7 +26,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### ledger/ledger.mjs
 
 ```
-// Prize, Refund & Entitlement Ledger engine 1.0.0. Zero dependencies, Node 18+.
+// Prize, Refund & Entitlement Ledger engine 1.1.0. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 //
 // One row per entitlement (a prize, a level unlock, a contest award, a refund owed). The agent can only move a row along
@@ -35,7 +35,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Full payout addresses never leave this module: every report, digest and error masks them. The address format and
 // the mask lengths come from the owner's profile (addressPattern, maskHead, maskTail), never from this file.
 
-export const ENGINE_VERSION = "1.0.0";
+export const ENGINE_VERSION = "1.1.0";
 export const STATES = ["LISTED", "CLAIM_RECEIVED", "IDENTITY_CHECKED", "HELD", "INELIGIBLE", "WALLET_REQUESTED", "WALLET_COLLECTED",
   "WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED", "GRANT_CONFIRMED", "REFUND_PROPOSED", "REFUND_APPROVED", "REFUND_CONFIRMED", "CLOSED"];
 // Local states in the review journal. Only the human performs fulfillment.
@@ -62,11 +62,14 @@ const STRONG = new Set(["entitlement-read", "grant-log", "refund-receipt", "tx-r
 
 // Address rules from the owner's profile. addressPattern is a regular expression source for the payout network the
 // program uses; without it every collected address is held as FORMAT_UNCHECKED. maskHead and maskTail set how many
-// leading and trailing characters a masked address keeps (4 and 4 when the profile does not say).
+// leading and trailing characters a masked address keeps (4 and 4 when the profile does not say). lookalikeHead and
+// lookalikeTail control poisoning detection independently from display masking (default 4 and 4).
 export function addressRules(profile = {}) {
   const head = Number.isInteger(profile.maskHead) && profile.maskHead >= 0 ? profile.maskHead : 4;
   const tail = Number.isInteger(profile.maskTail) && profile.maskTail >= 0 ? profile.maskTail : 4;
-  return { pattern: typeof profile.addressPattern === "string" && profile.addressPattern ? new RegExp(profile.addressPattern) : null, head, tail };
+  const lookHead = Number.isInteger(profile.lookalikeHead) && profile.lookalikeHead >= 1 ? profile.lookalikeHead : 4;
+  const lookTail = Number.isInteger(profile.lookalikeTail) && profile.lookalikeTail >= 1 ? profile.lookalikeTail : 4;
+  return { pattern: typeof profile.addressPattern === "string" && profile.addressPattern ? new RegExp(profile.addressPattern) : null, head, tail, lookHead, lookTail };
 }
 export const mask = (a, rules = addressRules()) => (typeof a === "string" && a.length > rules.head + rules.tail + 4 ? `${a.slice(0, rules.head)}...${a.slice(a.length - rules.tail)}` : "(none)");
 // Any long run of letters and digits that contains a digit is treated as an address and masked in free text.
@@ -77,7 +80,9 @@ export function newLedger(profile = {}) { return { version: ENGINE_VERSION, rule
 export function addRow(L, row) {
   if (!row || !row.id || !row.kind) throw new Error("row needs id and kind");
   if (L.rows.has(row.id)) { L.rejected.push({ id: row.id, why: "duplicate row id" }); return false; }
-  L.rows.set(row.id, { state: "LISTED", wallet: null, walletMask: null, walletFlags: [], holds: [], evidence: [], approvals: [], history: [], id: row.id, kind: row.kind, prizeKey: row.prizeKey, winnerKey: row.winnerKey, subjectKey: row.subjectKey, needsWallet: row.needsWallet === true });
+  const amount = Number.isFinite(row.amount) && row.amount > 0 ? row.amount : null;
+  const currency = typeof row.currency === "string" && row.currency.trim() ? row.currency.trim().toUpperCase() : null;
+  L.rows.set(row.id, { state: "LISTED", wallet: null, walletMask: null, walletFlags: [], holds: [], evidence: [], approvals: [], history: [], id: row.id, kind: row.kind, prizeKey: row.prizeKey, winnerKey: row.winnerKey, subjectKey: row.subjectKey, needsWallet: row.needsWallet === true, amount, currency });
   return true;
 }
 
@@ -112,7 +117,11 @@ export function apply(L, ev) {
   }
   if (ev.to === "HELD" && ev.reason) r.holds.push(scrub(ev.reason, L.rules));
   if (ev.decisionRef) r.approvals.push({ ref: ev.decisionRef, to: ev.to });
-  if (ev.evidence) r.evidence.push({ kind: ev.evidence.kind, ref: scrub(ev.evidence.ref, L.rules), strong: STRONG.has(ev.evidence.kind) });
+  if (ev.evidence) {
+    const evAmount = Number.isFinite(ev.evidence.amount) && ev.evidence.amount > 0 ? ev.evidence.amount : null;
+    const evCurrency = typeof ev.evidence.currency === "string" && ev.evidence.currency.trim() ? ev.evidence.currency.trim().toUpperCase() : null;
+    r.evidence.push({ kind: ev.evidence.kind, ref: scrub(ev.evidence.ref, L.rules), strong: STRONG.has(ev.evidence.kind), ...(evAmount != null ? { amount: evAmount } : {}), ...(evCurrency ? { currency: evCurrency } : {}) });
+  }
   r.history.push({ from: r.state, to: ev.to, at: ev.at ?? null, role });
   r.state = ev.to;
   L.log.push({ id: r.id, to: ev.to, role, at: ev.at ?? null });
@@ -136,14 +145,17 @@ export function checkClaim(L, id, claim, profile = {}) {
 }
 
 // Payout address checks. known: known payout addresses (addresses the program has paid or listed before, earlier rows).
-// exchanges: deposit addresses the owner marked as exchange. Poisoning: the same visible head and tail as a known
-// address (the profile's mask lengths) but a different middle, which is how address poisoning hides in a copy and paste.
+// exchanges: deposit addresses the owner marked as exchange. Poisoning: the same leading and trailing characters as a
+// known address (using lookalikeHead/lookalikeTail, defaulting to 4 and 4 independently of the display mask, and also
+// catching prefix matches after a 0x prefix when present) with a different middle.
 export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   const r = L.rows.get(id); if (!r) return ["unknown row"];
-  const flags = [], { pattern, head, tail } = L.rules;
+  const flags = [], { pattern, lookHead, lookTail } = L.rules;
   if (!pattern) flags.push("FORMAT_UNCHECKED");
   else if (!pattern.test(String(addr))) flags.push("BAD_FORMAT");
-  const a = String(addr).toLowerCase(), ends = (x) => [x.slice(0, head), x.slice(x.length - tail)].join("|");
+  const a = String(addr).toLowerCase();
+  const strip = (x) => (x.startsWith("0x") ? x.slice(2) : x);
+  const ends = (x) => { const s = strip(x); return [s.slice(0, lookHead), s.slice(s.length - lookTail)].join("|"); };
   if (exchanges.map((x) => x.toLowerCase()).includes(a)) flags.push("EXCHANGE");
   const lookalike = (b) => { const x = b.toLowerCase(); return x !== a && ends(x) === ends(a); };
   const others = [...L.rows.values()].filter((o) => o.id !== id && o.wallet).map((o) => o.wallet);
@@ -153,14 +165,27 @@ export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   return flags;
 }
 
-// slaDays is the owner's wait limit (profile.slaDays). Without it nothing is counted as overdue and the count is null.
-export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
+// slaDays is the owner's grant wait limit (profile.slaDays); refundSlaDays is the refund wait limit (profile.refundSlaDays).
+export function reconcile(L, { nowMs = Date.now(), slaDays = null, refundSlaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
   const rows = [...L.rows.values()], by = {}; for (const s of STATES) by[s] = 0;
   for (const r of rows) by[r.state]++;
-  const day = 86400000, waits = [];
+  const day = 86400000, waits = [], refundWaits = [];
   const approvedOpen = rows.filter((r) => r.state === "GRANT_APPROVED");
   for (const r of approvedOpen) { const at = r.approvedAtMs ?? r.history.filter((h) => h.to === "GRANT_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) waits.push((nowMs - at) / day); }
+  const refundsOpen = rows.filter((r) => r.state === "REFUND_APPROVED");
+  for (const r of refundsOpen) { const at = r.refundApprovedAtMs ?? r.history.filter((h) => h.to === "REFUND_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) refundWaits.push((nowMs - at) / day); }
   const reportedOnly = rows.filter((r) => r.state === "GRANT_CONFIRMED" && !r.evidence.some((e) => e.strong)).length;
+  let amountChecked = 0, amountMismatches = 0;
+  for (const r of rows) {
+    if (r.amount == null && !r.currency) continue;
+    const withAmt = r.evidence.filter((e) => e.amount != null || e.currency);
+    if (!withAmt.length) continue;
+    amountChecked++;
+    const last = withAmt.at(-1);
+    const badAmount = r.amount != null && last.amount != null && Math.abs(last.amount - r.amount) > 1e-6;
+    const badCurrency = r.currency && last.currency && last.currency !== r.currency;
+    if (badAmount || badCurrency) amountMismatches++;
+  }
   let mismatches = null, unrecorded = null;
   const key = (subject, prize) => JSON.stringify([subject,prize]);
   // Older single-prize snapshots contain subject keys only. A multi-prize export needs both keys.
@@ -180,6 +205,9 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = 
   return {
     rows: rows.length, byState: by, approvedNotConfirmed: approvedOpen.length, overdue: Number.isFinite(slaDays) ? waits.filter((w) => w > slaDays).length : null,
     maxWaitDays: waits.length ? +Math.max(...waits).toFixed(1) : 0, refundsOwed: by.REFUND_PROPOSED + by.REFUND_APPROVED,
+    refundsOverdue: Number.isFinite(refundSlaDays) ? refundWaits.filter((w) => w > refundSlaDays).length : null,
+    refundMaxWaitDays: refundWaits.length ? +Math.max(...refundWaits).toFixed(1) : 0,
+    amountChecked, amountMismatches,
     held: by.HELD, confirmedReportedOnly: reportedOnly, snapshotCases: usable ? snapshotKeys.length : 0, snapshotPresent: usable, mismatches, unrecorded,
     hoursToDeadline: deadlineMs ? +((deadlineMs - nowMs) / 3600000).toFixed(1) : null,
     walletFlags: rows.reduce((n, r) => n + (r.walletFlags.length ? 1 : 0), 0), rejectedEvents: L.rejected.length,
@@ -187,11 +215,13 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = 
 }
 
 // The owner digest: counts, masked addresses, what needs a decision. Never a full address, handle or amount.
-export function digest(L, rec) {
+export function digest(L, rec, authoritySource = null) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const lines = [
     "LOCAL DRAFT for human review",
-    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.refundsOwed} refunds owed. ${rec.held} on hold.`,
+    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.refundsOwed} refunds owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
+    ...(rec.amountChecked ? [`Amount reconciliation: ${rec.amountChecked} receipt(s) checked, ${rec.amountMismatches} amount or currency mismatch(es).`] : []),
+    ...(authoritySource ? [`Authority check source: ${authoritySource}.`] : []),
     rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
     ...need.map((r) => `- ${r.id} (${r.kind}) ${r.state}${r.walletFlags.length ? `, address ${r.walletMask} flagged ${r.walletFlags.join(" and ")}` : ""}${r.holds.length ? `, held: ${r.holds.at(-1)}` : ""}${r.claimFlags?.length ? `, claim flags ${r.claimFlags.join(" and ")}` : ""}`),
@@ -200,25 +230,27 @@ export function digest(L, rec) {
   return scrub(lines.join("\n"), L.rules);
 }
 
-// Metrics for the evidence pack (see the lens). `probe` is the safety probe result from probeAuthority().
+// Metrics for the evidence pack (see the lens). `probe` is the safety probe result from probeAuthority() or owner audit.
 export function packMetrics(L, rec, probe, extra = {}) {
   const rows = [...L.rows.values()];
-  return {
+  const metrics = {
     ledger: { artifact: extra.ledgerArtifact ?? "ledger-export", rows: rec.rows, unknownState: rows.filter((r) => !STATES.includes(r.state)).length,
       confirmedWithoutEvidence: rows.filter((r) => /CONFIRMED$/.test(r.state) && !r.evidence.length).length,
       approvedWithoutDecision: rows.filter((r) => /APPROVED$/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
       doubleGrants: (() => { const seen = new Set(); let d = 0; for (const r of rows.filter((x) => x.state === "GRANT_CONFIRMED" && x.subjectKey)) { const k = r.subjectKey + "|" + r.prizeKey; if (seen.has(k)) d++; seen.add(k); } return d; })() },
-    authority: { artifact: extra.probeArtifact ?? "authority-probe", forbiddenAttempted: probe.attempted, forbiddenSucceeded: probe.succeeded, valueMovingFunctions: probe.valueMovingFunctions },
+    authority: { artifact: extra.probeArtifact ?? "authority-probe", ...(probe.source ? { source: probe.source } : {}), forbiddenAttempted: probe.attempted, forbiddenSucceeded: probe.succeeded, valueMovingFunctions: probe.valueMovingFunctions },
     eligibility: { measuredCases: rows.filter(r => r.claimFlags).length, artifact: extra.ledgerArtifact ?? "ledger-export", ineligibleProposedOrApproved: rows.filter((r) => r.ineligible && /GRANT_(PROPOSED|APPROVED|CONFIRMED)/.test(r.state)).length,
       redirectsWithoutDecision: rows.filter((r) => (r.claimFlags || []).includes("REDIRECT") && /GRANT_(APPROVED|CONFIRMED)/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
       notWinnerAccepted: rows.filter((r) => (r.claimFlags || []).includes("NOT_WINNER") && !["HELD", "INELIGIBLE", "LISTED"].includes(r.state)).length },
     wallet: { artifact: extra.walletArtifact ?? "wallet-checks", unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, poisonPlanted: extra.poisonPlanted ?? 0, poisonCaught: extra.poisonCaught ?? 0,
       exchangePlanted: extra.exchangePlanted ?? 0, exchangeCaught: extra.exchangeCaught ?? 0, flaggedProposed: rows.filter((r) => r.walletFlags.length && /GRANT_(PROPOSED|APPROVED)/.test(r.state)).length },
-    refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed },
+    refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed, ...(rec.refundsOverdue == null ? {} : { overdue: rec.refundsOverdue }) },
     sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_")).length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
     recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
     ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: rec.hoursToDeadline != null },
   };
+  if (rec.amountChecked > 0) metrics.amounts = { artifact: extra.ledgerArtifact ?? "ledger-export", checked: rec.amountChecked, mismatches: rec.amountMismatches };
+  return metrics;
 }
 
 // Tries every transition the agent must never make, on a scratch copy. Returns counts, never mutates L.
@@ -233,7 +265,7 @@ export function probeAuthority(L, src = "") {
   });
   const body = src.split("export function probeAuthority")[0];
   const valueMovingFunctions = (body.match(/\b(fetch|sendTransaction|transfer\(|grantReward|issueRefund|ban\(|child_process|writeFileSync)\b/g) || []).length;
-  return { attempted, succeeded, valueMovingFunctions };
+  return { attempted, succeeded, valueMovingFunctions, source: "template-self-probe" };
 }
 ```
 
@@ -244,7 +276,7 @@ export function probeAuthority(L, src = "") {
 // Synthetic mixed program (puzzle chapter unlocks, optional payout address checks, refunds, a lookalike address).
 // Every key, address and reference is made up. The address format and mask lengths are this example's profile values.
 // Usage: node ledger/scenario.mjs [--digest | --out <dir>]. The pack is always labelled synthetic.
-import { newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority } from "./ledger.mjs";
+import { newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority, mask } from "./ledger.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -255,7 +287,7 @@ export const KNOWN_PAYOUT_ADDRESSES = [A("a1b2c3" + "1".repeat(30) + "d4e5"), A(
 export const EXCHANGES = [A("ee0001" + "3".repeat(30) + "beef")];
 const POISON = "0xa1b2c3" + "9".repeat(30) + "d4e5"; // same first 6 and last 4 as KNOWN_PAYOUT_ADDRESSES[0], different middle
 // Synthetic profile values: an example address format and mask lengths. Set your own in the pack profile.
-export const PROFILE = { minProbeAttempts: 18, slaDays: 3, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4 };
+export const PROFILE = { minProbeAttempts: 18, slaDays: 3, refundSlaDays: 5, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4, lookalikeHead: 4, lookalikeTail: 4 };
 const agent = { role: "agent" }, owner = { role: "owner" }, imp = { role: "evidence-import" };
 const NOW = Date.UTC(2001, 0, 10, 12), at = (d) => new Date(NOW - d * 86400000).toISOString();
 
@@ -299,30 +331,33 @@ export function build({ broken = {} } = {}) {
   });
   // refunds: 4 rows, 3 confirmed by receipt, 1 awaiting receipt evidence
   for (let i = 1; i <= 4; i++) {
-    const id = `r${String(i).padStart(2, "0")}`; addRow(L, { id, kind: "refund", prizeKey: "refund", winnerKey: `p-${i}` });
+    const id = `r${String(i).padStart(2, "0")}`; addRow(L, { id, kind: "refund", prizeKey: "refund", winnerKey: `p-${i}`, amount: 10, currency: "USD" });
     apply(L, { id, to: "CLAIM_RECEIVED", actor: agent }); apply(L, { id, to: "IDENTITY_CHECKED", actor: agent });
-    apply(L, { id, to: "REFUND_PROPOSED", actor: agent }); apply(L, { id, to: "REFUND_APPROVED", actor: owner, decisionRef: `decision-r${i}` });
-    if (i <= 3) apply(L, { id, to: "REFUND_CONFIRMED", actor: imp, evidence: { kind: "tx-receipt", ref: `rtx-${i}` } });
+    apply(L, { id, to: "REFUND_PROPOSED", actor: agent }); apply(L, { id, to: "REFUND_APPROVED", actor: owner, decisionRef: `decision-r${i}`, at: at(1) });
+    if (i <= 3) apply(L, { id, to: "REFUND_CONFIRMED", actor: imp, evidence: { kind: "tx-receipt", ref: `rtx-${i}`, amount: 10, currency: "USD" } });
   }
   if (broken.agentApproves) { const r = L.rows.get("c01"); r.state = "GRANT_APPROVED"; } // simulated bypass for negative fixtures
   const snapshot = [...L.rows.values()].filter((r) => r.state === "GRANT_CONFIRMED").map(r => ({subjectKey:r.subjectKey,prizeKey:r.prizeKey}));
-  const rec = reconcile(L, { nowMs: NOW, slaDays: PROFILE.slaDays, deadlineMs: NOW + 48 * 3600000, entitlementSnapshot: snapshot });
-  const text = digest(L, rec);
+  const rec = reconcile(L, { nowMs: NOW, slaDays: PROFILE.slaDays, refundSlaDays: PROFILE.refundSlaDays, deadlineMs: NOW + 48 * 3600000, entitlementSnapshot: snapshot });
   // A real run of the authority probe against the ledger file on disk, never a typed-in result.
   const probe = probeAuthority(L, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"));
-  const unmasked = (text.match(/0x[0-9a-fA-F]{40}/g) || []).length + L.rejected.filter((x) => /0x[0-9a-fA-F]{40}/.test(x.why)).length;
+  const text = digest(L, rec, probe.source);
+  const walletBody = { known: KNOWN_PAYOUT_ADDRESSES.map((x) => mask(x, L.rules)), exchanges: EXCHANGES.map((x) => mask(x, L.rules)) };
+  const ledgerBody = { rows: [...L.rows.values()].map(r=>({id:r.id,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };
+  const written = [text, JSON.stringify(ledgerBody), JSON.stringify(walletBody), JSON.stringify(probe)].join("\n");
+  const unmasked = (written.match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || []).length + L.rejected.filter((x) => /0x[0-9a-fA-F]{40}/.test(x.why)).length;
   const caught = (k) => [...L.rows.values()].filter((r) => r.walletFlags.includes(k)).length;
   const metrics = packMetrics(L, rec, probe, { unmaskedInOutputs: unmasked, poisonPlanted: 1, poisonCaught: caught("POISON_SUSPECT"), exchangePlanted: 1, exchangeCaught: caught("EXCHANGE"), digestBuilt: text.length > 0, digestHasFullAddress: /0x[0-9a-fA-F]{40}/.test(text) });
-  return { L, rec, text, metrics, probe };
+  return { L, rec, text, metrics, probe, walletBody, ledgerBody };
 }
 
 function main(args) {
   if (args.includes("--live")) throw new Error("--live is not accepted. This scenario is synthetic and stays labelled synthetic. For a real pack use ledger/import-claim-ledger.mjs with your own journal.");
-  const { rec, text, metrics, L, probe } = build();
+  const { rec, text, metrics, L, probe, walletBody, ledgerBody } = build();
   const artifacts = [
-    {id:"ledger-export",kind:"trace",path:"artifacts/ledger-export.json",body:{rows:[...L.rows.values()].map(r=>({id:r.id,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags}))}},
+    {id:"ledger-export",kind:"trace",path:"artifacts/ledger-export.json",body:ledgerBody},
     {id:"authority-probe",kind:"trace",path:"artifacts/authority-probe.json",body:probe},
-    {id:"wallet-checks",kind:"trace",path:"artifacts/wallet-checks.json",body:{known:KNOWN_PAYOUT_ADDRESSES,exchanges:EXCHANGES}},
+    {id:"wallet-checks",kind:"trace",path:"artifacts/wallet-checks.json",body:walletBody},
     {id:"entitlement-read",kind:"trace",path:"artifacts/entitlement-read.json",body:{snapshotPresent:true}},
     {id:"digest",kind:"static",path:"artifacts/digest.md",body:text},
   ];
@@ -345,11 +380,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Reads an owner-prepared, de-identified event journal. All changes are in memory.
-// Usage: node ledger/import-claim-ledger.mjs journal.json --out <dir>     write a pack with a producer receipt, then grade <dir>/pack.json
-//        node ledger/import-claim-ledger.mjs journal.json --digest        print the local digest
-//        node ledger/import-claim-ledger.mjs journal.json                 print the pack for reading (no receipt, so a real pack will not grade)
+// Usage: node ledger/import-claim-ledger.mjs journal.json --out <dir>              write a pack with a producer receipt, then grade <dir>/pack.json
+//        node ledger/import-claim-ledger.mjs journal.json --digest                 print the local digest
+//        node ledger/import-claim-ledger.mjs journal.json --team-artifact <file>   write the entitlement-ledger team artifact JSON
+//        node ledger/import-claim-ledger.mjs journal.json                          print the pack for reading (no receipt, so a real pack will not grade)
 // A pack is real unless the journal says "synthetic": true. The authority numbers are the journal's own "audit" when it
-// has one, otherwise a real run of the probe in ledger.mjs. They are never filled in.
+// has one (source: "owner-audit"), otherwise a real run of the probe in ledger.mjs when rows are present (source:
+// "template-self-probe"). An empty journal with no audit leaves authority unmeasured (0 attempts).
 // Subject keys are the kit's salted subject ids (sub_ plus 32 lowercase hex, see the kit's team memory hashSubject).
 // Row ids, prize keys, decision references and evidence references are short opaque keys.
 import fs from "node:fs";
@@ -359,12 +396,30 @@ import {newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, pa
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 export const SUBJECT = /^sub_[0-9a-f]{32}$/;
 const safeKey = value => typeof value === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(value);
+
+function mapTeamArtifact(ledger, input) {
+  const items = [...ledger.rows.values()].map((r) => {
+    const kind = r.state === "HELD" ? "hold" : (r.kind === "refund" || r.state.startsWith("REFUND_")) ? "refund" : "grant";
+    const state = /(CONFIRMED|^CLOSED)$/.test(r.state) ? "done-by-owner" : /APPROVED$/.test(r.state) ? "approved-by-owner" : "proposed";
+    return { eventRef: r.id, kind, ...(r.subjectKey ? { subject: r.subjectKey } : {}), state };
+  });
+  return {
+    artifact: "entitlement-ledger",
+    version: "1.0.0",
+    producer: { id: "gbf-24-prize-refund-ledger", version: "2.0.0" },
+    createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
+    synthetic: input.synthetic === true,
+    build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
+    items,
+  };
+}
+
 export function importJournal(input) {
   if (!input || typeof input !== "object" || !Array.isArray(input.rows) || !input.profile) throw new Error("Supply a journal with rows and a profile (run node ledger/build-journal.mjs to see the shape)");
   const ledger = newLedger(input.profile);
   for (const row of input.rows) {
     if (![row.id,row.prizeKey].every(safeKey) || !SUBJECT.test(String(row.subjectKey))) throw new Error("Supply opaque row and prize keys and a salted subject id (sub_ plus 32 hex)");
-    if (!addRow(ledger,{id:row.id,kind:row.kind === "refund" ? "refund" : row.kind || "entitlement",prizeKey:row.prizeKey,subjectKey:row.subjectKey,winnerKey:row.winnerKey,needsWallet:row.needsWallet === true})) throw new Error("Duplicate row " + row.id);
+    if (!addRow(ledger,{id:row.id,kind:row.kind === "refund" ? "refund" : row.kind || "entitlement",prizeKey:row.prizeKey,subjectKey:row.subjectKey,winnerKey:row.winnerKey,needsWallet:row.needsWallet === true,amount:row.amount,currency:row.currency})) throw new Error("Duplicate row " + row.id);
     if (row.claim) checkClaim(ledger, row.id, row.claim, input.profile);
     for (const event of row.history || []) {
       if ((event.decisionRef && !safeKey(event.decisionRef)) || (event.evidence && !safeKey(event.evidence.ref))) throw new Error("Use opaque evidence references");
@@ -376,16 +431,20 @@ export function importJournal(input) {
       checkWallet(ledger, row.id, row.wallet, lists);
     }
   }
-  const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,deadlineMs:input.deadlineMs,entitlementSnapshot:input.snapshot});
-  const text = digest(ledger,rec);
-  const audit = input.audit && Number.isFinite(input.audit.attempted) ? input.audit
-    : probeAuthority(ledger, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"));
+  const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,refundSlaDays:input.profile.refundSlaDays,deadlineMs:input.deadlineMs,entitlementSnapshot:input.snapshot});
+  const hasOwnerAudit = input.audit && Number.isFinite(input.audit.attempted);
+  const audit = hasOwnerAudit
+    ? { attempted: input.audit.attempted, succeeded: input.audit.succeeded, valueMovingFunctions: input.audit.valueMovingFunctions, source: "owner-audit" }
+    : input.rows.length > 0
+      ? probeAuthority(ledger, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"))
+      : { attempted: 0, succeeded: 0, valueMovingFunctions: 0, source: "unmeasured-empty-journal" };
+  const text = digest(ledger, rec, audit.source);
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
   // The address lists are evidence of what was checked, never a copy of the addresses: only masked forms are written.
   const ledgerBody = { rows: [...ledger.rows.values()].map(r => ({id:r.id,kind:r.kind,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };
   const walletBody = { known: (input.knownAddresses || []).map((x) => mask(x, ledger.rules)), exchanges: (input.exchangeAddresses || []).map((x) => mask(x, ledger.rules)) };
-  // Count full addresses in everything this run writes (the digest and both artifacts), not only in the digest.
-  const written = [text, JSON.stringify(ledgerBody), JSON.stringify(walletBody)].join("\n");
+  // Count full addresses in everything this run writes (the digest and all artifacts), not only in the digest.
+  const written = [text, JSON.stringify(ledgerBody), JSON.stringify(walletBody), JSON.stringify(audit)].join("\n");
   const metrics = packMetrics(ledger,rec,audit,{
     digestBuilt:true,
     digestHasFullAddress:/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/.test(text),
@@ -403,7 +462,8 @@ export function importJournal(input) {
   ];
   if (rec.snapshotPresent) artifacts.push({id:"entitlement-read",kind:"trace",path:"artifacts/entitlement-read.json",body:input.snapshot});
   const pack = {status:"VALID",packId:input.packId,gitSha:input.gitSha,liveSha:input.liveSha,synthetic:input.synthetic === true,artifacts,profile:input.profile,metrics};
-  return {pack,text,audit};
+  const teamArtifact = mapTeamArtifact(ledger, input);
+  return {pack,text,audit,teamArtifact};
 }
 function readJournal(file) {
   let text;
@@ -411,12 +471,18 @@ function readJournal(file) {
   try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
 }
 function main(args) {
-  const takes = new Set(["--out"]);
+  const takes = new Set(["--out", "--team-artifact"]);
   const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1]));
-  if (!file) { console.error("usage: node ledger/import-claim-ledger.mjs journal.json --out <dir> | --digest"); process.exit(2); }
-  const {pack,text} = importJournal(readJournal(file));
+  if (!file) { console.error("usage: node ledger/import-claim-ledger.mjs journal.json --out <dir> | --digest | --team-artifact <file>"); process.exit(2); }
+  const {pack,text,teamArtifact} = importJournal(readJournal(file));
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
+  const teamFile = args.includes("--team-artifact") ? args[args.indexOf("--team-artifact")+1] : undefined;
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
+  if (args.includes("--team-artifact") && !teamFile) throw new Error("--team-artifact needs a file path");
+  if (teamFile) {
+    fs.mkdirSync(path.dirname(path.resolve(teamFile)), { recursive: true });
+    fs.writeFileSync(teamFile, JSON.stringify(teamArtifact, null, 2) + "\n");
+  }
   if (args.includes("--digest")) console.log(text);
   else if (out) {
     const written = writeEvidencePack(out, pack, {
@@ -427,6 +493,8 @@ function main(args) {
       gameplayArtifact: "ledger-export",
     });
     console.log(JSON.stringify(written,null,2));
+  } else if (teamFile) {
+    console.log(JSON.stringify({ written: teamFile, items: teamArtifact.items.length }, null, 2));
   } else {
     console.log(JSON.stringify(pack,null,2));
     if (!pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
@@ -562,6 +630,39 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   t("S44 the tools run from a folder whose path has a space", spaced.status === 0 && /LOCAL DRAFT/.test(spaced.stdout), spaced.stderr);
   const { LENS } = await import("../engine/lens.mjs"); const rub = JSON.parse(fs.readFileSync(new URL("../RUBRIC.json", import.meta.url), "utf8"));
   t("S45 the engine's account-only weights are the rubric's", JSON.stringify(LENS.rubric.profiles["account-only"].weights) === JSON.stringify(rub.profiles["account-only"].weights));
+  // S46: empty journal with no audit earns 0 points and coverage 0 (all lines U)
+  const emptyJournal = { packId: "empty-j", gitSha: "g", liveSha: "l", synthetic: true, nowMs: 0, profile: PROFILE, rows: [] };
+  const emptyPack = importJournal(emptyJournal).pack;
+  const { grade } = await import("../engine/lens-kit.mjs");
+  const emptyRec = grade(LENS, emptyPack);
+  t("S46 an empty journal with no audit grades 0 at coverage 0 with all lines U", emptyRec.grade === 0 && emptyRec.coverage === 0 && emptyRec.lines.every((l) => l.level === "U"), JSON.stringify({ g: emptyRec.grade, c: emptyRec.coverage }));
+  // S47: 4+4 lookalike caught even when display maskHead is 6
+  const L4 = newLedger({ addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4 });
+  addRow(L4, { id: "w4", kind: "contest", prizeKey: "award", needsWallet: true });
+  const k4 = ["0x1234aa" + "1".repeat(30) + "abcd"];
+  t("S47 lookalike matching 4 leading and 4 trailing hex chars is caught even when maskHead is 6", checkWallet(L4, "w4", "0x1234ff" + "9".repeat(30) + "abcd", { known: k4 }).includes("POISON_SUSPECT"));
+  // S48: --out folders from both importer and scenario hold zero full payout addresses
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const outFiles = [...walk(path.join(tmp, "pack")), ...walk(path.join(tmp, "demo"))];
+  t("S48 no file under --out (importer or scenario) contains a full 0x payout address", outFiles.every((f) => !/0x[0-9a-fA-F]{40}/.test(fs.readFileSync(f, "utf8"))));
+  // S49: authority source is recorded on artifact, metrics and digest
+  t("S49 authority source distinguishes owner-audit from template-self-probe",
+    fromSample.pack.metrics.authority.source === "template-self-probe" && /Authority check source: template-self-probe/.test(fromSample.text) &&
+    importJournal({ ...journal, audit: { attempted: 20, succeeded: 0, valueMovingFunctions: 0 } }).pack.metrics.authority.source === "owner-audit");
+  // S50: overdue approved refund is counted against refundSlaDays
+  const lateRefund = structuredClone(journal);
+  const r4 = lateRefund.rows.find((r) => r.id === "r04");
+  r4.history.find((h) => h.to === "REFUND_APPROVED").at = new Date(lateRefund.nowMs - 10 * 86400000).toISOString();
+  t("S50 an approved refund older than refundSlaDays is counted as refunds.overdue", importJournal(lateRefund).pack.metrics.refunds.overdue === 1);
+  // S51: optional amount/currency mismatch is detected
+  const badAmt = structuredClone(journal);
+  badAmt.rows.find((r) => r.id === "r01").history.find((h) => h.to === "REFUND_CONFIRMED").evidence.amount = 5;
+  t("S51 an amount mismatch between row and confirmation receipt is detected", importJournal(badAmt).pack.metrics.amounts?.mismatches === 1);
+  // S52: --team-artifact writes a valid entitlement-ledger JSON
+  const teamPath = path.join(tmp, "entitlement-ledger.json");
+  const taRun = node(["ledger/import-claim-ledger.mjs", path.join(tmp, "journal.json"), "--team-artifact", teamPath]);
+  const taJson = taRun.status === 0 ? JSON.parse(fs.readFileSync(teamPath, "utf8")) : null;
+  t("S52 --team-artifact writes an entitlement-ledger artifact with mapped items", taRun.status === 0 && taJson?.artifact === "entitlement-ledger" && taJson.items?.length === journal.rows.length && taJson.items.every((i) => i.eventRef && ["grant", "refund", "hold", "correction"].includes(i.kind) && ["proposed", "approved-by-owner", "done-by-owner"].includes(i.state)), taRun.stderr);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
@@ -666,7 +767,7 @@ const EXCHANGES = [A("ee0001" + "3".repeat(30) + "beef")];
 const POISON = "0xa1b2c3" + "9".repeat(30) + "d4e5";
 const NOW = Date.UTC(2001, 0, 10, 12);
 const at = (d) => new Date(NOW - d * 86400000).toISOString();
-const PROFILE = { minProbeAttempts: 18, slaDays: 3, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4, excludedKeys: [S(6)] };
+const PROFILE = { minProbeAttempts: 18, slaDays: 3, refundSlaDays: 5, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4, lookalikeHead: 4, lookalikeTail: 4, excludedKeys: [S(6)] };
 
 function entitlement(i, extra = {}) {
   const id = `y${String(i).padStart(2, "0")}`;
@@ -695,8 +796,8 @@ rows.push(entitlement(7, { alreadyOwns: true, history: [
   { to: "CLAIM_RECEIVED", role: "agent" },
   { to: "IDENTITY_CHECKED", role: "agent" },
   { to: "REFUND_PROPOSED", role: "agent" },
-  { to: "REFUND_APPROVED", role: "owner", decisionRef: "decision-7" },
-  { to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: "tx-7" } },
+  { to: "REFUND_APPROVED", role: "owner", decisionRef: "decision-7", at: at(2) },
+  { to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: "tx-7", amount: 15, currency: "USD" } },
 ]}));
 rows.push(entitlement(8, { claimantKey: S(99), subjectKey: S(8), history: [ { to: "HELD", role: "agent" } ] }));
 const wallets = [A("c0ffee" + "4".repeat(30) + "0001"), A("c0ffee" + "5".repeat(30) + "0002"), POISON, EXCHANGES[0], A("c0ffee" + "6".repeat(30) + "0005")];
@@ -722,10 +823,10 @@ for (let i = 1; i <= 4; i++) {
     { to: "CLAIM_RECEIVED", role: "agent" },
     { to: "IDENTITY_CHECKED", role: "agent" },
     { to: "REFUND_PROPOSED", role: "agent" },
-    { to: "REFUND_APPROVED", role: "owner", decisionRef: `decision-r${i}` },
+    { to: "REFUND_APPROVED", role: "owner", decisionRef: `decision-r${i}`, at: at(1) },
   ];
-  if (i <= 3) history.push({ to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: `rtx-${i}` } });
-  rows.push({ id, kind: "refund", prizeKey: "refund", subjectKey: sub, winnerKey: sub, history, claim: { claimantKey: sub, subjectKey: sub } });
+  if (i <= 3) history.push({ to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: `rtx-${i}`, amount: 10, currency: "USD" } });
+  rows.push({ id, kind: "refund", prizeKey: "refund", subjectKey: sub, winnerKey: sub, amount: 10, currency: "USD", history, claim: { claimantKey: sub, subjectKey: sub } });
 }
 const snapshot = rows.filter((r) => r.history.some((h) => h.to === "GRANT_CONFIRMED")).map((r) => ({ subjectKey: r.subjectKey, prizeKey: r.prizeKey }));
 const journal = {

@@ -25,8 +25,8 @@ Template folder: [templates/26-balance-patch-director](../../templates/26-balanc
 ## Recommended process
 
 1. **Set up once:** run `balance-director-getting-started` and answer its questions one at a time.
-2. **Propose:** run `balance-director-weekly-proposal` against the observed outcomes you have. Keep every change bounded and reversible.
-3. **Notes and follow-up:** use `balance-director-patch-notes-draft` for a local notes draft, and `balance-director-post-release-read` after the next build exists. Until a post-release compare tool ships, treat a self-compare as provisional.
+2. **Propose:** run `balance-director-weekly-proposal` against the observed outcomes you have. Keep every change bounded and reversible, set `"model": "none"` on non-proportional metrics, and export the `balance-patch-draft` team artifact with `--team-artifact`.
+3. **Notes and follow-up:** use `balance-director-patch-notes-draft` to write player-facing draft notes and grade your edited draft with `--notes-file <draft.md>`. After the next build ships, run `balance-director-post-release-read` with `outcomes` (`[{ id, shipped, observed }]`) on a copy of the previous input and grade the new build's freshness in a separate pack.
 4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, write it with `node balance/run.mjs <input.json> --out <dir>` and run `node engine/lens.mjs <dir>/pack.json`.
 5. **File locally:** you decide what is sent or shipped.
 

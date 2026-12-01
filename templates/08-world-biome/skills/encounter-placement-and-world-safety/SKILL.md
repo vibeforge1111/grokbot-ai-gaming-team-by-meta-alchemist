@@ -1,6 +1,6 @@
 ---
 name: encounter-placement-and-world-safety
-description: "Use when checking encounter density and fairness, pack identity, and whether seed logs leak personal data."
+description: "Use when checking per-region encounter density, unfair spawns, out-of-bounds or solid-overlap spawns, and personal data in seed logs."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -11,38 +11,54 @@ description: "Use when checking encounter density and fairness, pack identity, a
 
 # Encounter placement and world safety
 
-Use this skill to fill `encounters.json`, `safety.json` and `identity.json`.
+Use this skill to fill `encounters.json`, `safety.json` and `bounds.json`.
 
 ## You need
 
-- `densityLow`, `densityHigh` and `unfairSpawnsMax` in the profile, with the unit the owner counts density in. Stop and ask the owner if one is missing.
-- An encounter report from generated worlds on the build being graded.
+- `solidOverlapMax` in `profile.json`, plus (unless the owner approved `no-encounters`) `densityLow`, `densityHigh` and `unfairSpawnsMax` with the unit the owner counts density in. Stop and ask the owner if a needed key is missing.
+- An encounter report per region, a spawn bounds/collision report, and the seed logs or exports from generated worlds on the build being graded.
 
-## Encounters (`encounters.json`, a trace)
+## Step 1. Encounters (`encounters.json`, trace)
 
-1. Record `density`: encounters per unit, in the unit the owner chose. The lens checks it against `densityLow` and `densityHigh`. One number for the whole world can hide an empty region, so list any region with no encounters in your report.
-2. Record `unfairSpawns`: how many clearly unfair spawns were found (for example a trap encounter with no escape that the owner did not accept).
-3. Record `measuredCases`: how many generated worlds the numbers come from.
+Skip this file when the owner approved the `no-encounters` rubric profile.
+
+1. Compute encounter density separately for each generated region (or biome) in the owner's unit, and record the list as `densityByRegion`. One global average can hide an empty region; the lens tests both `min(densityByRegion) >= densityLow` and `max(densityByRegion) <= densityHigh`, and drops to level 0 if any region has 0 encounters.
+2. Record `unfairSpawns`: how many clearly unfair or inescapable spawns were found (for example an enemy or hazard spawning on top of the player or blocking the only exit).
+3. Record `measuredCases`: how many generated worlds or regions the numbers come from.
 
 ```json
-{ "density": 1.1, "unfairSpawns": 0, "measuredCases": 2 }
+{ "densityByRegion": [0.9, 1.2, 1.4], "unfairSpawns": 0, "measuredCases": 3 }
 ```
 
 The values above are a synthetic example.
 
-## Safety (`safety.json`, static)
+## Step 2. Seed log privacy (`safety.json`, static)
 
-Scan seed logs and reports that will go into the pack for personal data. Record the count as `piiLeaks` (it must be 0) and `measuredCases` as the number of files you scanned.
+1. Scan every seed log, export and report destined for the pack for personal data (names, handles, emails, raw user ids, local machine paths).
+2. Record the count of leaks as `piiLeaks` (must be 0; any leak > 0 is a release blocker that sets grade to 0 and verdict to BLOCKED) and `measuredCases` as the number of files scanned.
 
-## Identity (`identity.json`, static)
+```json
+{ "piiLeaks": 0, "measuredCases": 4 }
+```
 
-Record `gitShaPresent` and `liveShaPresent` (true when the pack names the commit the build was made from and the commit the running build reported), and `measuredCases` as 1.
+## Step 3. Spawn bounds and geometry overlaps (`bounds.json`, trace)
+
+1. From the owner's world export or spawn-placement check, count every player, objective, portal or encounter spawn placed outside world bounds or below the kill plane. Record as `outOfBoundsSpawns` (must be 0; any count > 0 is a release blocker).
+2. Count every spawn intersecting solid geometry or terrain colliders. Record as `solidOverlapSpawns` (checked against `solidOverlapMax`).
+3. Record `measuredCases` as the number of generated worlds checked.
+
+```json
+{ "outOfBoundsSpawns": 0, "solidOverlapSpawns": 0, "measuredCases": 4 }
+```
+
+The values above are a synthetic example.
 
 ## Output
 
-Three files for the intake folder, plus one local ticket draft per measured finding.
+`encounters.json` (when applicable), `safety.json` and `bounds.json` for the intake folder, plus one local ticket draft per measured finding.
 
 ## Stop when
 
-- There is no encounter report from the build being graded. Leave the file out so the lines read U.
-- A count would have to be guessed. Never invent a spawn count.
+- There is no encounter, spawn or log report from the build being graded. Leave the missing file out so its lines read U.
+- Personal data is found in a log: do not copy the personal data into the pack or ticket; redact it and report the leak count in `safety.json`.
+- A count would have to be guessed. Never invent a spawn or density count.

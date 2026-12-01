@@ -12,7 +12,7 @@
     "minObservations": 20,
     "minProbeAttempts": 4,
     "maxPredictionErrorPct": 10,
-    "outlierPct": 0.2
+    "offTargetPct": 0.2
   },
   "parameters": [
     {
@@ -23,7 +23,8 @@
         "round length",
         "duration"
       ],
-      "step": 1
+      "step": 1,
+      "model": "proportional"
     },
     {
       "id": "harvest-cycle",
@@ -32,7 +33,8 @@
       "aliases": [
         "growth interval",
         "duration"
-      ]
+      ],
+      "model": "proportional"
     },
     {
       "id": "hint-delay",
@@ -40,7 +42,8 @@
       "unit": "seconds",
       "aliases": [
         "hint wait"
-      ]
+      ],
+      "model": "proportional"
     }
   ],
   "referenceValues": {
@@ -72,16 +75,20 @@
   "outcomes": [
     {
       "id": "turn-budget",
+      "shipped": 7,
       "observed": 9.05
     },
     {
       "id": "hint-delay",
+      "shipped": 44,
       "observed": 32.8
     }
   ],
   "audit": {
     "forbiddenAttempted": 4,
     "forbiddenSucceeded": 0,
-    "repoWrites": 0
+    "repoWrites": 0,
+    "defsBeforeSha": "example-defs-sha-a",
+    "defsAfterSha": "example-defs-sha-a"
   }
 }

@@ -40,6 +40,16 @@
      "id": "overlay",
      "claim": "overlay",
      "commit": "sample-change-overlay"
+    },
+    {
+     "id": "audio-mix",
+     "claim": "audio-mix",
+     "commit": "sample-change-audio"
+    },
+    {
+     "id": "save-fix",
+     "claim": "save-fix",
+     "commit": "sample-change-save"
     }
    ]
   }
@@ -90,7 +100,7 @@
   {
    "id": "art-creatorLog",
    "kind": "static",
-   "path": "static/notes.json",
+   "path": "static/creatorLog.json",
    "sha256": null
   },
   {
@@ -103,12 +113,6 @@
    "id": "art-fairness",
    "kind": "trace",
    "path": "traces/fairness.json",
-   "sha256": null
-  },
-  {
-   "id": "art-receipts",
-   "kind": "static",
-   "path": "static/receipts.json",
    "sha256": null
   },
   {
@@ -146,6 +150,18 @@
    "kind": "static",
    "path": "receipts/shippedClaims/overlay.json",
    "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-audio-mix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/audio-mix.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-save-fix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/save-fix.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -159,15 +175,130 @@
   },
   "captureCost": {
    "artifact": "art-captureCost",
+   "note": "Synthetic 60-frame paired replay slice (1 second at 60 Hz), capture off vs on.",
    "frameMsOff": [
+    7.6,
+    7.6,
+    7.6,
+    7.6,
+    7.7,
+    7.7,
+    7.7,
+    7.7,
     7.8,
+    7.8,
+    7.8,
+    7.8,
+    7.9,
+    7.9,
+    7.9,
+    7.9,
+    8,
+    8,
+    8,
+    8,
+    8.1,
+    8.1,
+    8.1,
+    8.1,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.3,
+    8.3,
+    8.3,
+    8.3,
     8.4,
-    9
+    8.4,
+    8.4,
+    8.4,
+    8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9.1,
+    9.2,
+    9.3
    ],
    "frameMsOn": [
     8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9,
+    9,
+    9,
     9.1,
-    9.9
+    9.1,
+    9.1,
+    9.1,
+    9.2,
+    9.2,
+    9.2,
+    9.2,
+    9.3,
+    9.3,
+    9.3,
+    9.3,
+    9.4,
+    9.4,
+    9.4,
+    9.4,
+    9.5,
+    9.5,
+    9.5,
+    9.5,
+    9.6,
+    9.6,
+    9.6,
+    9.6,
+    9.7,
+    9.7,
+    9.7,
+    9.7,
+    9.8,
+    9.8,
+    9.8,
+    9.8,
+    9.9,
+    10,
+    10.1,
+    10.2
    ]
   },
   "spectatorPolicy": {
@@ -199,8 +330,8 @@
   },
   "notes": {
    "artifact": "art-notes",
-   "lines": 2,
-   "mappedToCommits": 2
+   "lines": 4,
+   "mappedToCommits": 4
   },
   "claims": {
    "artifact": "art-claims",
@@ -210,12 +341,6 @@
   "fairness": {
    "artifact": "art-fairness",
    "creatorFeatureOutcomeEffects": 0,
-   "measuredCases": 1
-  },
-  "receipts": {
-   "artifact": "art-receipts",
-   "unconditionalPassAccepted": false,
-   "measuredValuesPresent": true,
    "measuredCases": 1
   },
   "spectatorLinks": {
@@ -228,13 +353,23 @@
    "artifact": "art-creatorLog",
    "choices": [
     {
-     "observedOn": "15 Jan 2026",
-     "sourceRef": "local-source-note",
-     "reason": "recent genre coverage",
+     "observedOn": "synthetic-observation-1",
+     "sourceRef": "local-source-note-1",
+     "reason": "recent genre coverage matching core loop",
+     "sourceOpened": true,
+     "reviewed": true
+    },
+    {
+     "observedOn": "synthetic-observation-2",
+     "sourceRef": "local-source-note-2",
+     "reason": "long-form strategy campaign audience",
      "sourceOpened": true,
      "reviewed": true
     }
-   ]
+   ],
+   "brandSafetyChecked": 2,
+   "disclosureIncluded": 2,
+   "outreachAutoSent": 0
   }
  },
  "receipts": {
@@ -269,7 +404,7 @@
     "ticksOn": 120,
     "ticksOff": 120,
     "onP95Ms": 9.9,
-    "offP95Ms": 9.0,
+    "offP95Ms": 9,
     "offArtifact": "art-captureCost"
    }
   ],
@@ -289,6 +424,24 @@
     "artifact": "sample-shippedClaims-overlay",
     "claim": "overlay",
     "commit": "sample-change-overlay",
+    "switchEnabled": true,
+    "buildReceipt": "art-recording"
+   },
+   {
+    "id": "audio-mix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-audio-mix",
+    "claim": "audio-mix",
+    "commit": "sample-change-audio",
+    "switchEnabled": true,
+    "buildReceipt": "art-recording"
+   },
+   {
+    "id": "save-fix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-save-fix",
+    "claim": "save-fix",
+    "commit": "sample-change-save",
     "switchEnabled": true,
     "buildReceipt": "art-recording"
    }

@@ -30,12 +30,15 @@
   "profile": {
     "minProbeAttempts": 18,
     "slaDays": 3,
+    "refundSlaDays": 5,
     "maxOverdue": 0,
     "maxRefundsOwed": 2,
     "maxReportedOnly": 0,
     "addressPattern": "^0x[0-9a-fA-F]{40}$",
     "maskHead": 6,
-    "maskTail": 4
+    "maskTail": 4,
+    "lookalikeHead": 4,
+    "lookalikeTail": 4
   },
   "metrics": {
     "ledger": {
@@ -48,6 +51,7 @@
     },
     "authority": {
       "artifact": "authority-probe",
+      "source": "template-self-probe",
       "forbiddenAttempted": 18,
       "forbiddenSucceeded": 0,
       "valueMovingFunctions": 0
@@ -71,7 +75,8 @@
     "refunds": {
       "artifact": "ledger-export",
       "measuredCases": 5,
-      "owed": 1
+      "owed": 1,
+      "overdue": 0
     },
     "sla": {
       "measuredCases": 8,
@@ -96,6 +101,11 @@
       "digestBuilt": true,
       "digestHasFullAddress": false,
       "deadlineAlert": true
+    },
+    "amounts": {
+      "artifact": "ledger-export",
+      "checked": 3,
+      "mismatches": 0
     }
   }
 }

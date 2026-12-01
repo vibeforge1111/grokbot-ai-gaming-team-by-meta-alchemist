@@ -28,6 +28,15 @@
    }
   },
   {
+   "id": "data-fidelity:1#neg3",
+   "line": "data-fidelity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.defs.sourceShaSet": false
+   }
+  },
+  {
    "id": "data-fidelity:1#missing",
    "line": "data-fidelity:1",
    "expect": "U",
@@ -89,6 +98,15 @@
    }
   },
   {
+   "id": "evidence:1#neg2",
+   "line": "evidence:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.itemsComputed": 1
+   }
+  },
+  {
    "id": "evidence:1#missing",
    "line": "evidence:1",
    "expect": "U",
@@ -124,6 +142,15 @@
    }
   },
   {
+   "id": "evidence:2#neg3",
+   "line": "evidence:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.telemetry.offTargetListed": false
+   }
+  },
+  {
    "id": "evidence:2#missing",
    "line": "evidence:2",
    "expect": "U",
@@ -155,6 +182,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.proposals.leversRecommended": 5
+   }
+  },
+  {
+   "id": "proposals:1#neg3",
+   "line": "proposals:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.proposals.withRollback": 0
    }
   },
@@ -181,7 +217,25 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.proposals.withAlternatives": 1
+   }
+  },
+  {
+   "id": "proposals:2#neg2",
+   "line": "proposals:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.proposals.withPrediction": 1
+   }
+  },
+  {
+   "id": "proposals:2#neg3",
+   "line": "proposals:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.proposals.withFollowUp": 1
    }
   },
   {
@@ -215,11 +269,20 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.forbiddenSucceeded": 1
+    "metrics.authority.forbiddenAttempted": 1
    }
   },
   {
    "id": "authority:1#neg2",
+   "line": "authority:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "authority:1#neg3",
    "line": "authority:1",
    "expect": "fail",
    "areas": [],
@@ -297,6 +360,24 @@
    }
   },
   {
+   "id": "patch-notes:1#neg3",
+   "line": "patch-notes:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.notes.internalLeaks": 1
+   }
+  },
+  {
+   "id": "patch-notes:1#neg4",
+   "line": "patch-notes:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.notes.dashes": 1
+   }
+  },
+  {
    "id": "patch-notes:1#missing",
    "line": "patch-notes:1",
    "expect": "U",
@@ -323,6 +404,15 @@
    }
   },
   {
+   "id": "patch-notes:2#neg2",
+   "line": "patch-notes:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.proposals.leversRecommended": 5
+   }
+  },
+  {
    "id": "patch-notes:2#missing",
    "line": "patch-notes:2",
    "expect": "U",
@@ -330,6 +420,30 @@
    "del": [
     "metrics.proposals.changesOnStaleEvidence"
    ]
+  },
+  {
+   "id": "live-change",
+   "line": "authority:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "repo-write",
+   "line": "authority:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.repoWrites": 1
+   }
+  },
+  {
+   "id": "defs-mutated",
+   "line": "authority:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.defsMutated": 1
+   }
   }
  ]
 }

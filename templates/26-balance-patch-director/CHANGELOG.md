@@ -6,6 +6,34 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
+### Breaking
+
+- Bumped rubric `gbf-26-balance-patch-director` from 1.1.0 to 1.2.0: renamed `profile.outlierPct` and `metrics.telemetry.outliersListed` to `profile.offTargetPct` and `metrics.telemetry.offTargetListed`, added `metrics.notes.internalLeaks` on `patch-notes:1`, replaced `proposals.items >= 1` with `proposals.leversRecommended <= P.maxLevers` on `patch-notes:2`, and added release blockers `live-change`, `repo-write` and `defs-mutated`.
+- Post-release `outcomes` rows now require `shipped` (`{ id, shipped, observed }`) so predictions are checked against the value actually shipped rather than the tool's recommendation; rows missing `shipped` are skipped.
+- `metrics.telemetry.observations` now reports the minimum `cases` count across all observations instead of a pooled sum.
+
+### Added
+
+- Release blockers `live-change` (`authority:1`), `repo-write` (`authority:1`) and `defs-mutated` (`authority:2`) that set verdict BLOCKED and grade 0 when triggered.
+- External game-data integrity check via `audit.defsBeforeSha` and `audit.defsAfterSha` (`defsCheckSource: "owner-export-hash"`).
+- `--notes-file <draft.md>` flag and `input.notesDraft` support in `balance/run.mjs` so `patch-notes:1` can grade owner-edited patch notes (`notes.source: "owner-edited-draft"`) and catch leaked internal parameter ids or owner instructions (`notes.internalLeaks`).
+- `--team-artifact <file>` flag in `balance/run.mjs` to write a schema-valid `balance-patch-draft` JSON artifact.
+- Per-parameter `model: "proportional" | "none"` in `balance/director.mjs` (holding non-proportional metrics instead of projecting) plus sampling interval notes (95% Wilson or rough `+/-100/sqrt(n)%`) in proposal drafts.
+- Isolated failing fixtures for every condition across all 10 rubric lines (0 untested conditions) and expanded safety tests in `tests/test-safety.mjs`.
+
+### Changed
+
+- Made `director.render(items, true)` (`--notes`) player-facing: skips unresolved requests, drops internal follow-up instructions, and uses player-facing labels instead of internal parameter ids.
+- Updated `balance-director-post-release-read` to keep previous-build `evidence:1` checks and new-build `evidence:2` packs strictly build-separated.
+- Replaced generic level 1 to 3 anchors in `RUBRIC.json` with line-specific anchors and `zero` tiers for critical failures; expanded `file-to-shared-ledger` with Audit contract v1, Inputs, Steps, Output and Stop; disclosed all by-construction tool checks in `README.md` and `balance-director-getting-started`.
+- Removed stale "preview engine" wording from memory facts, routines and pipeline guide.
+
+### Fixed
+
+- Empty capture with no requests, no observations and no `audit` now leaves `authority:1` and `authority:2` UNMEASURED (`U`) instead of running the self-probe for a free pass.
+
 ## [1.1.0] - 2026-12-01
 
 ### Changed

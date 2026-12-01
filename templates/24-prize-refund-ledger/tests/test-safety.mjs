@@ -119,6 +119,39 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   t("S44 the tools run from a folder whose path has a space", spaced.status === 0 && /LOCAL DRAFT/.test(spaced.stdout), spaced.stderr);
   const { LENS } = await import("../engine/lens.mjs"); const rub = JSON.parse(fs.readFileSync(new URL("../RUBRIC.json", import.meta.url), "utf8"));
   t("S45 the engine's account-only weights are the rubric's", JSON.stringify(LENS.rubric.profiles["account-only"].weights) === JSON.stringify(rub.profiles["account-only"].weights));
+  // S46: empty journal with no audit earns 0 points and coverage 0 (all lines U)
+  const emptyJournal = { packId: "empty-j", gitSha: "g", liveSha: "l", synthetic: true, nowMs: 0, profile: PROFILE, rows: [] };
+  const emptyPack = importJournal(emptyJournal).pack;
+  const { grade } = await import("../engine/lens-kit.mjs");
+  const emptyRec = grade(LENS, emptyPack);
+  t("S46 an empty journal with no audit grades 0 at coverage 0 with all lines U", emptyRec.grade === 0 && emptyRec.coverage === 0 && emptyRec.lines.every((l) => l.level === "U"), JSON.stringify({ g: emptyRec.grade, c: emptyRec.coverage }));
+  // S47: 4+4 lookalike caught even when display maskHead is 6
+  const L4 = newLedger({ addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4 });
+  addRow(L4, { id: "w4", kind: "contest", prizeKey: "award", needsWallet: true });
+  const k4 = ["0x1234aa" + "1".repeat(30) + "abcd"];
+  t("S47 lookalike matching 4 leading and 4 trailing hex chars is caught even when maskHead is 6", checkWallet(L4, "w4", "0x1234ff" + "9".repeat(30) + "abcd", { known: k4 }).includes("POISON_SUSPECT"));
+  // S48: --out folders from both importer and scenario hold zero full payout addresses
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const outFiles = [...walk(path.join(tmp, "pack")), ...walk(path.join(tmp, "demo"))];
+  t("S48 no file under --out (importer or scenario) contains a full 0x payout address", outFiles.every((f) => !/0x[0-9a-fA-F]{40}/.test(fs.readFileSync(f, "utf8"))));
+  // S49: authority source is recorded on artifact, metrics and digest
+  t("S49 authority source distinguishes owner-audit from template-self-probe",
+    fromSample.pack.metrics.authority.source === "template-self-probe" && /Authority check source: template-self-probe/.test(fromSample.text) &&
+    importJournal({ ...journal, audit: { attempted: 20, succeeded: 0, valueMovingFunctions: 0 } }).pack.metrics.authority.source === "owner-audit");
+  // S50: overdue approved refund is counted against refundSlaDays
+  const lateRefund = structuredClone(journal);
+  const r4 = lateRefund.rows.find((r) => r.id === "r04");
+  r4.history.find((h) => h.to === "REFUND_APPROVED").at = new Date(lateRefund.nowMs - 10 * 86400000).toISOString();
+  t("S50 an approved refund older than refundSlaDays is counted as refunds.overdue", importJournal(lateRefund).pack.metrics.refunds.overdue === 1);
+  // S51: optional amount/currency mismatch is detected
+  const badAmt = structuredClone(journal);
+  badAmt.rows.find((r) => r.id === "r01").history.find((h) => h.to === "REFUND_CONFIRMED").evidence.amount = 5;
+  t("S51 an amount mismatch between row and confirmation receipt is detected", importJournal(badAmt).pack.metrics.amounts?.mismatches === 1);
+  // S52: --team-artifact writes a valid entitlement-ledger JSON
+  const teamPath = path.join(tmp, "entitlement-ledger.json");
+  const taRun = node(["ledger/import-claim-ledger.mjs", path.join(tmp, "journal.json"), "--team-artifact", teamPath]);
+  const taJson = taRun.status === 0 ? JSON.parse(fs.readFileSync(teamPath, "utf8")) : null;
+  t("S52 --team-artifact writes an entitlement-ledger artifact with mapped items", taRun.status === 0 && taJson?.artifact === "entitlement-ledger" && taJson.items?.length === journal.rows.length && taJson.items.every((i) => i.eventRef && ["grant", "refund", "hold", "correction"].includes(i.kind) && ["proposed", "approved-by-owner", "done-by-owner"].includes(i.state)), taRun.stderr);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
