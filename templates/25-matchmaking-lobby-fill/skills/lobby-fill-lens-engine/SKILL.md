@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -795,11 +795,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.4.0",
+  "lensVersion": "1.5.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.5.0",
-    "hash": "sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8",
+    "version": "1.6.0",
+    "hash": "sha256:457496ad6c53eeac64f078e2a8d4386288c514ae24aa8b171f61faa66c1fdaaf",
     "sampleFields": {
       "fill": [
         "regions",
@@ -946,7 +946,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Humans and bots counted apart",
-        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified (fill.publicCountsVerified is true).",
+        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified across the full observation window (fill.publicCountsVerified is true).",
         "level0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0)."
       },
       {
@@ -1000,7 +1000,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Queue wait (worst region)",
-        "level4": "Every region's human queue wait p50 (worstRegionP50S) and p90 (worstRegionP90S) sit inside the owner's limits.",
+        "level4": "Every region with at least profile minWaitSamplesPerRegion human wait samples keeps its p50 (worstRegionP50S) and p90 (worstRegionP90S) inside the owner's limits; smaller regions are reported as unmeasured.",
         "level0": "The worst region's p90 human queue wait exceeded profile maxWaitP90S."
       },
       {
@@ -1330,8 +1330,14 @@ export const LENS = {
     "wait-and-devices:1": {
       "kind": "computed",
       "areas": [],
-      "why": "worst-region human queue wait p50 and p90 stay inside profile limits",
+      "why": "worst-region human queue wait p50 and p90 stay inside profile limits across regions meeting minWaitSamplesPerRegion",
       "conds": [
+        [
+          "P.minWaitSamplesPerRegion",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "wait.worstRegionP90S",
           ">=",
@@ -1366,6 +1372,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "wait-and-devices:1#minWaitSamplesPerRegion-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minWaitSamplesPerRegion": 0
+          }
+        },
         {
           "id": "wait-and-devices:1#neg-p90",
           "expect": "U",
@@ -1905,8 +1918,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-25-matchmaking-lobby-fill",
-  "version": "1.5.0",
-  "migration": "1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added tier-u profile threshold guards and non-negative range guards; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured counts hours with observed seat events. 1.4.0 to 1.5.0: Added owner-approved not-applicable profiles (no-bots, single-input, single-region); switched merge sampleFields from [proposals, thinRegions] to [measuredCases] so healthy games with zero thin regions pass cleanly; capped fill-measurement:1 at level 3 unless publicCountsVerified is true and safety-and-privacy:1 at level 3 unless authority.source is owner-audit; replaced hard-coded fill.thinListed with fill.windowDeclared; made wait-and-devices:2 primaryInputWaitGapS two-sided (absolute gap with >= 0 range guard); counted latency.pairs across all evaluated regions; emitted bot-cap-reduction proposals for non-thin regions over maxBotShare; replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.",
+  "version": "1.6.0",
+  "migration": "1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added profile threshold guards and non-negative range guards; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured counts hours with observed seat events. 1.4.0 to 1.5.0: Added owner-approved not-applicable profiles (no-bots, single-input, single-region); switched merge sampleFields from [proposals, thinRegions] to [measuredCases] so healthy games with zero thin regions pass cleanly; capped fill-measurement:1 at level 3 unless publicCountsVerified is true and safety-and-privacy:1 at level 3 unless authority.source is owner-audit; replaced hard-coded fill.thinListed with fill.windowDeclared; made wait-and-devices:2 primaryInputWaitGapS two-sided (absolute gap with >= 0 range guard); counted latency.pairs across all evaluated regions; emitted bot-cap-reduction proposals for non-thin regions over maxBotShare; replaced computed-gate anchor wording with plain lens wording. 1.5.0 to 1.6.0: Added minWaitSamplesPerRegion profile guard on wait-and-devices:1 so regions with too few wait samples are skipped as unmeasured instead of skewing worst-region waits; required full-window finite publicCounts coverage for fill.publicCountsVerified; supported optional maxShareHoursBelowFloor for thin-hour detection; refused merges when pingCapMs is unset; included input-queue-review proposals in lobby-fill-proposal handoff items. Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1952,8 +1965,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0).",
         "1": "Zero bots were counted as humans, but fewer than profile minRegionHours region-hours were measured.",
         "2": "Region-hours met budget, but fewer than profile minRegions regions were measured.",
-        "3": "Bots are separated from humans across at least minRegions regions and minRegionHours hours, but public player counts were not supplied to verify against (fill.publicCountsVerified is false).",
-        "4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified (fill.publicCountsVerified is true).",
+        "3": "Bots are separated from humans across at least minRegions regions and minRegionHours hours, but public player counts were not supplied for every cell in the observation window (fill.publicCountsVerified is false).",
+        "4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified across the full observation window (fill.publicCountsVerified is true).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2078,8 +2091,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "The worst region's p90 human queue wait exceeded profile maxWaitP90S.",
         "1": "Every region's p90 met budget, but the worst region's p50 human queue wait exceeded profile maxWaitS.",
         "2": "Not emitted by this lens; worst-region p50 over budget scores 1 and worst-region p90 over budget scores 0.",
-        "3": "Not emitted by this lens; keeping every region's p50 and p90 inside limits earns level 4.",
-        "4": "Every region's human queue wait p50 (worstRegionP50S) and p90 (worstRegionP90S) sit inside the owner's limits.",
+        "3": "Not emitted by this lens; keeping every measured region's p50 and p90 inside limits earns level 4.",
+        "4": "Every region with at least profile minWaitSamplesPerRegion human wait samples keeps its p50 (worstRegionP50S) and p90 (worstRegionP90S) inside the owner's limits; smaller regions are reported as unmeasured.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2243,7 +2256,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8",
+  "hash": "sha256:457496ad6c53eeac64f078e2a8d4386288c514ae24aa8b171f61faa66c1fdaaf",
   "profiles": {
     "no-bots": {
       "reason": "The game does not use matchmaking bots, so bot-honesty lines and the bots-as-players blocker do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
@@ -2308,10 +2321,12 @@ export function writeEvidencePack(directory, pack, meta) {
  "liveSha": "synthetic",
  "profile": {
   "minHumansPerHour": 4,
+  "maxShareHoursBelowFloor": 0.25,
   "pingCapMs": 120,
   "maxBotShare": 0.6,
   "maxWaitS": 45,
   "maxWaitP90S": 90,
+  "minWaitSamplesPerRegion": 20,
   "primaryInput": "input-a",
   "comparisonInput": "input-b",
   "maxInputWaitGapS": 15,
@@ -2374,11 +2389,11 @@ export function writeEvidencePack(directory, pack, meta) {
     "proposals:1": "rtt-matrix"
    },
    "artifact": "proposal-report",
-   "proposals": 2,
-   "totalProposals": 2,
+   "proposals": 3,
+   "totalProposals": 3,
    "overCap": 0,
-   "thinRegions": 2,
-   "thinWithAlternatives": 2,
+   "thinRegions": 3,
+   "thinWithAlternatives": 3,
    "unknownPingProposed": 0
   },
   "authority": {
@@ -2401,7 +2416,8 @@ export function writeEvidencePack(directory, pack, meta) {
    "p50S": 23,
    "p90S": 35,
    "worstRegionP50S": 35,
-   "worstRegionP90S": 50
+   "worstRegionP90S": 50,
+   "regionsSkippedLowWaitSample": 0
   },
   "device": {
    "measuredCases": 5,
@@ -2907,6 +2923,14 @@ export function writeEvidencePack(directory, pack, meta) {
     "metrics.bots.overCapWithoutProposal": -1
    },
    "line": "bot-honesty:2"
+  },
+  {
+   "id": "wait-and-devices:1#minWaitSamplesPerRegion-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minWaitSamplesPerRegion": 0
+   },
+   "line": "wait-and-devices:1"
   },
   {
    "id": "wait-and-devices:1#neg-p90",

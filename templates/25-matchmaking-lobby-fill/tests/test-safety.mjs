@@ -162,11 +162,44 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   const soloRun = run({ packId: "solo-profiles", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, minRegions: 1, windowStartHour: 0, windowEndHour: 23, rubricProfile: ["no-bots", "single-input", "single-region"] }, regions: ["west"], rtt: { west: {} }, events: [...soloRows, plantedRow], planted: 1, plantedIndexes: [soloRows.length], publicCounts: { west: healthyPublic.west }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 } });
   const soloGrade = grade(LENS, soloRun.pack);
   t("M41 combined no-bots, single-input and single-region profiles reach PASS 100 with N/A lines", soloGrade.verdict === "PASS" && soloGrade.grade === 100 && ["proposals:1", "proposals:2", "bot-honesty:1", "bot-honesty:2", "wait-and-devices:2"].every((id) => soloGrade.lines.find((l) => l.id === id).level === "NA"), JSON.stringify({ v: soloGrade.verdict, g: soloGrade.grade }));
-  // M42 --team-artifact supports optional --change-day and --mode for Retention (27) handoff
+  // M42 --team-artifact supports optional --change-day and --mode for Retention (27) handoff and includes input-queue-review
   const artFile2 = path.join(tmp, "proposal-meta.json");
   const artRun2 = node(["mm/scenario.mjs", "--team-artifact", artFile2, "--change-day", "day-14", "--mode", "ranked-squads"]);
   const art2 = artRun2.status === 0 ? JSON.parse(fs.readFileSync(artFile2, "utf8")) : null;
-  t("M42 --team-artifact carries optional changeDay and mode", art2?.changeDay === "day-14" && art2?.mode === "ranked-squads", artRun2.stderr);
+  t("M42 --team-artifact carries optional changeDay, mode and input-queue-review findings", art2?.changeDay === "day-14" && art2?.mode === "ranked-squads" && art2?.items?.some((it) => it.region === "east" && /input-queue-review/.test(it.finding)), artRun2.stderr);
+  // M43 publicCounts with bogus region or partial window leaves publicCountsVerified false, while partial inflated cell still fails
+  const bogusPublicRun = run({ ...real, synthetic: true, publicCounts: { zz: { 0: 1 } } });
+  const bogusPublicGrade = grade(LENS, bogusPublicRun.pack);
+  const partialInflated = { west: { 0: 99 } };
+  const inflatedRows = [...healthyRows, { seat: S(999991), bot: true, region: "west", hour: 0, device: "unknown" }];
+  const partialInflatedRun = run({ packId: "partial-inflated", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: inflatedRows, publicCounts: partialInflated });
+  t("M43 publicCountsVerified requires full-window coverage, and partial publicCounts still catches bot inflation",
+    bogusPublicRun.pack.metrics.fill.publicCountsVerified === false
+    && bogusPublicGrade.lines.find((l) => l.id === "fill-measurement:1").level === 3
+    && partialInflatedRun.pack.metrics.fill.publicCountsVerified === false
+    && partialInflatedRun.pack.metrics.fill.botsCountedAsHumans >= 1);
+  // M44 missing pingCapMs proposes zero merges instead of merging at any latency
+  const noCapPlan = propose([{ region: "a", humansPerHour: 1, botShare: 0, primaryShare: 0 }, { region: "b", humansPerHour: 9, botShare: 0, primaryShare: 0 }], { a: { b: 175 } }, { minHumansPerHour: 4, maxBotShare: 0.6, inputQueueMinShare: 0.6 });
+  t("M44 missing pingCapMs proposes zero merges", noCapPlan.proposals[0].options.every((o) => o.kind !== "merge"));
+  // M45 tiny region below minWaitSamplesPerRegion is skipped from worst-region waits and reported as unmeasured
+  const tinyWaitRows = [...healthyRows, { seat: S(999992), bot: false, region: "tiny", hour: 0, device: "input-a", waitS: 200 }];
+  const tinyWaitRun = run({ packId: "tiny-wait", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23, minWaitSamplesPerRegion: 20 }, regions: ["west", "east", "tiny"], rtt: { west: { east: 40 }, east: { west: 40 }, tiny: { west: 60 } }, events: tinyWaitRows });
+  const tinyWaitGrade = grade(LENS, tinyWaitRun.pack);
+  const allTooSmallRun = run({ packId: "all-too-small", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23, minWaitSamplesPerRegion: 999 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: healthyRows });
+  t("M45 regions below minWaitSamplesPerRegion are skipped from worst-region waits and shown as low-sample",
+    tinyWaitRun.pack.metrics.wait.worstRegionP90S < 200
+    && tinyWaitRun.pack.metrics.wait.regionsSkippedLowWaitSample === 1
+    && tinyWaitGrade.lines.find((l) => l.id === "wait-and-devices:1").level === 4
+    && /n\/a \(1 samples\)/.test(tinyWaitRun.rep)
+    && allTooSmallRun.pack.metrics.wait === undefined);
+  // M46 maxShareHoursBelowFloor flags central (thin-hours) and agrees with oracleThin
+  t("M46 maxShareHoursBelowFloor flags thin-hours regions and oracleThin agrees",
+    r.plan.thin.includes("central")
+    && r.plan.proposals.some((p) => p.region === "central" && p.reason === "thin-hours")
+    && r.pack.metrics.fill.thinMismatch === 0);
+  // M47 PII-like shapes in --mode or --change-day are refused
+  const badMode = node(["mm/scenario.mjs", "--team-artifact", artFile2, "--mode", "owner@example.com"]);
+  t("M47 --mode with email or handle shape is refused", badMode.status === 1 && /must not contain email/.test(badMode.stderr), badMode.stderr);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

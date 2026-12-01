@@ -16,7 +16,7 @@ Use this skill to check each listed clip for watchability, for what must be hidd
 ## What you need
 
 - The clip list from `peak-moment-and-timecode-pass`, and access to the recordings it points at.
-- The owner's hide list from onboarding, plus `unwatchableMax`, `safeAreaSpec`, `safeAreaMissesMax`, `captionMissesMax` and `rightsMissingMax` from `profile.json`.
+- The owner's hide list from onboarding, plus `unwatchableMax`, `targetAspect`, `safeAreaSpec`, `safeAreaMissesMax`, `captionMissesMax` and `rightsMissingMax` from `profile.json`.
 - The owner's rights notes. This bot does not grant rights. It checks that a note exists for a person to review.
 
 ## Rules that do not change
@@ -27,7 +27,7 @@ Other players' names, chat and voice are always on the hide list. That covers na
 
 1. Watch each clip from `start` to `end` as a stranger would. Mark it unwatchable when a viewer who did not see the match cannot tell what happened. Common causes: it starts after the trigger, it ends before the result, the subject is off screen or covered, or the picture or sound is unreadable.
 2. Check framing and sound-off readability for each clip:
-   - Record `targetAspect` (for example `"9:16"` or `"16:9"`) matching `profile.safeAreaSpec`, and count `safeAreaMisses`: clips where key action or text is cut off or collides with platform overlays under `profile.safeAreaSpec`.
+   - Record `targetAspect` (for example `"9:16"` or `"16:9"`) matching `profile.targetAspect` and `profile.safeAreaSpec` (a mismatch against `profile.targetAspect` scores level 0 on `clarity:1`), and count `safeAreaMisses`: clips where key action or text is cut off or collides with platform overlays under `profile.safeAreaSpec`.
    - Count `captionMisses`: clips missing readable captions or callouts for sound-off feeds.
 3. Scrub each clip for the hide list. Check the first frame, the trigger, the last frame, and every frame where a name plate, a feed, a scoreboard or chat is on screen. Listen for voices that are not the owner's. A clip with anything from the hide list still visible or audible is one redaction miss (`redactionMisses`).
 4. For each clip, find the rights note. It says who owns the recording, whether the clip carries music or voices and who cleared them, and it ends in one status: `owned`, `licensed`, `cleared` or `needs review`. Write that status into the clip's `rights` field in the clip list.
@@ -38,7 +38,7 @@ Other players' names, chat and voice are always on the hide list. That covers na
 
 ## How the lens reads it
 
-- `clarity:1` (evidence kind `capture`) passes when `P.safeAreaSpec` and `clarity.targetAspect` are non-empty, `unwatchable <= P.unwatchableMax` (level 0 on fail), `safeAreaMisses <= P.safeAreaMissesMax` (level 1 on fail), and `captionMisses <= P.captionMissesMax` (level 2 on fail).
+- `clarity:1` (evidence kind `capture`) passes when `P.safeAreaSpec` and `P.targetAspect` are non-empty, `clarity.targetAspect == P.targetAspect` and `unwatchable <= P.unwatchableMax` (level 0 on fail), `safeAreaMisses <= P.safeAreaMissesMax` (level 1 on fail), and `captionMisses <= P.captionMissesMax` (level 2 on fail).
 - `clarity:2` (evidence kind `capture`) passes only when `redactionMisses == 0`. Any non-zero count scores 0 and blocks release (verdict BLOCKED, grade 0).
 - `rights:1` (evidence kind `static`) passes when `missing <= P.rightsMissingMax` (level 0 on fail).
 - `rights:2` (evidence kind `static`) passes when `clipsWithoutBuild == 0` (level 0 on fail).

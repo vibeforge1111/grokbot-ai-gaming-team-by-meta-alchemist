@@ -1,13 +1,13 @@
-# Game Economy Director: rubric gbf-06-game-economy-director v1.6.0
+# Game Economy Director: rubric gbf-06-game-economy-director v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: Promoted source-sink flow into progression:1; added configured-odds Wilson check on loot-access:1; added simulationRun receipt checks; added tier-u guards; added meta-diversity growth check. 1.5.0 to 1.6.0: Added discrepancy count field with blockOn and blockReason to entitlementDrills receipts so a drill quantity disagreement blocks release with verdict BLOCKED and grade 0; divided loot-access:1 Wilson interval width by configuredRate (instead of observed rare/drops) so a broken 0%-drop table fails at level 1 instead of dividing by zero to U; required each progression:1 assumption in assumptionsStated to carry name, value and source (measured or assumed) rather than bare strings; clarified simulationRun lowDays/highDays as the 95 percent confidence interval of the median completion time. Earlier version history is in CHANGELOG.md. Line ids, weights and passAt are unchanged.
+1.4.0 to 1.5.0: Promoted source-sink flow into progression:1; added configured-odds Wilson check on loot-access:1; added simulationRun receipt checks; added range guards; added meta-diversity growth check. 1.5.0 to 1.6.0: Added discrepancy count field with blockOn and blockReason to entitlementDrills receipts so a drill quantity disagreement blocks release with verdict BLOCKED and grade 0; divided loot-access:1 Wilson interval width by configuredRate (instead of observed rare/drops) so a broken 0%-drop table fails at level 1 instead of dividing by zero to U; required each progression:1 assumption in assumptionsStated to carry name, value and source (measured or assumed) rather than bare strings; clarified simulationRun lowDays/highDays as the 95 percent confidence interval of the median completion time. 1.6.0 to 1.7.0: Added profile.savePaths and required len(rewards.duplicateGrantsByPath) == profile.savePaths on reward-fairness:1 so every supported save path is checked; renamed boolean freeVsPaid.assumptionsStated to freeVsPaid.assumptionsWritten on reward-fairness:2 to avoid sharing a field name with the progression.assumptionsStated list. Earlier version history is in CHANGELOG.md. Line ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:b02ea3ad1fadb40776accd6c22e08da40479d14d25d7d406c4d6dd09f17ee853` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:b49ab517fd33a7bda214a826541fa8d6ad49c95b4a9c1cd2b23260d91e8b9705` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured payment release blocker sets verdict to BLOCKED and grade to 0.
 - Evidence: Resource definitions, session logs, simulated distributions and reconciliation tests from your game.
@@ -143,7 +143,7 @@ Match each case in `profile.cases.storageReplay` with one row in `receipts.stora
 - **1**: Not emitted by this lens; any duplicate grant scores 0 and too few retries score 2.
 - **2**: Zero duplicate grants were seen, but fewer than profile minRetries retries were simulated.
 - **3**: Not emitted by this lens; zero duplicate grants across at least minRetries retries earn level 4.
-- **4**: Reward counting stays idempotent (zero duplicate grants) on every supported save path across at least minRetries retries.
+- **4**: Reward counting stays idempotent (zero duplicate grants) across all profile savePaths supported save paths and at least minRetries retries.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### reward-fairness:2 Free and paid paths compared (only if the game sells something)

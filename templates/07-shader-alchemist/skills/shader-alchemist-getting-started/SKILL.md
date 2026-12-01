@@ -15,7 +15,7 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Skip any question the owner already answered in their first message; confirm it briefly instead. Write each answer into the intake folder's `profile.json` (your game profile, separate from the template root's `bot-profile.json` avatar file) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or replace; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Skip any question the first prompt already answered, and say which answers you took from it. Write each answer into the intake folder's `profile.json` (your game profile, separate from the template root's `bot-profile.json` avatar file) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or replace; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
 
 1. Which game are we reviewing?
 2. Which engine does it use?
@@ -23,7 +23,7 @@ Ask one question, wait for the answer, then ask the next. Skip any question the 
 4. Which commit was the build we are grading made from? Write it as `gitSha` in the intake folder's `profile.json`, beside the thresholds.
 5. Which commit does the running build report? Write it as `liveSha`. If there is no live deployment yet, use the commit id for both `gitSha` and `liveSha` and add a `note` saying it is a local build.
 6. Does this build ship on one graphics backend, or two or more? If only one backend ships, ask up front: "Do you approve the `single-backend` rubric profile so `parity:1` and `parity:2` read N/A and their 20 points are shared over the other eight lines?" If approved, write `"rubricProfile": "single-backend"`.
-7. If two or more backends ship, which graphics backends must give matching results (suggested starting list: `["webgpu", "webgl2"]`)? Write the list of backend names as `requiredBackends`.
+7. Which graphics backends must compile cleanly (suggested starting list: `["webgpu", "webgl2"]` for two backends, or `["webgpu"]` for a single-backend build)? Write the list of backend names as `requiredBackends` (used by `compile:1` for every build, and by `parity:1` when two or more backends ship).
 8. If two or more backends ship, which image comparison method will you use (suggested starting value: `"flip-mean"` or `"pct-pixels-over-delta"`; perceptual or pixel-share metrics are far less brittle across rasterization backends than single-pixel max-channel diff)? Write it as `parityMethod`.
 9. Under `parityMethod`, what is the maximum allowed difference on any unaccepted compared view (suggested starting value: `0.05` for `flip-mean`)? Write it as `parityToleranceMax`.
 10. If two or more backends ship, how many compared views may the owner explicitly accept as benign differences before `parity:2` drops below pass (suggested starting value: `1`)? Write it as `acceptedViewsMax`.
@@ -58,12 +58,12 @@ Every group file also carries `measuredCases`: how many real observations its nu
 
 ## 3. Build the pack and run the first grade
 
-If the engine files are not on disk yet, write them from the `shader-alchemist-lens-engine` skill first.
+If the engine files are not on disk yet, write them from the `shader-alchemist-lens-engine` skill first, and write `engine/check-intake.mjs` from the `shader-safety-and-log-check` skill.
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                           # synthetic worked example
-node engine/check-intake.mjs <intake-folder>                           # scan evidence files for secrets and check logReportedSha
-node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # your files, with a producer receipt
+node engine/check-intake.mjs <intake-folder>                           # optional standalone check (also runs automatically inside build-pack.mjs)
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # runs check-intake.mjs automatically and builds with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                           # your build
 ```
 
@@ -103,7 +103,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

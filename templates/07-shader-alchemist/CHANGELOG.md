@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.5.0 adds per-backend compile coverage (`compile.backendsCompiled` covering `profile.requiredBackends`) on `compile:1` so every required backend translation (such as WGSL and GLSL) must compile cleanly, and updates `fixtures/example-intake/traces/compile-log.txt` and `compile.json` to compile both `webgpu` and `webgl2`.
+- `engine/build-pack.mjs` now runs `engine/check-intake.mjs` automatically (verified in `tests/test-check-intake.mjs`), refusing intake files with secrets or mismatched `logReportedSha` claims before packing or copying files.
+
+### Changed
+
+- Redefined `parity.maxDiff` on `parity:2` to record the real measured diff for every compared view (`len(parity.maxDiff) == parity.measuredCases`) and checked `countGt(parity.maxDiff, parityToleranceMax) <= parity.acceptedViews`, removing the synthetic `[0]` placeholder workaround when every view is accepted.
+- Aligned `HOW-TO-USE.md` first-run order with `shader-alchemist-getting-started` (onboarding questions first, then synthetic check and real pack), noted writing `engine/check-intake.mjs` from `shader-safety-and-log-check` for skills-only installs, and added the skip-answered-questions instruction.
+
+### Fixed
+
+- Added raw trace/static file steps and `"artifact"` fields to `compile.json` and `variants.json` instructions and examples in `skills/shader-graph-and-compile-check/SKILL.md` so following the skill literally no longer leaves `compile:1`, `compile:2` and the compile-failure blocker unmeasured (U).
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

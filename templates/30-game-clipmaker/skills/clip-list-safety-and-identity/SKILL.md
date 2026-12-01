@@ -1,6 +1,6 @@
 ---
 name: clip-list-safety-and-identity
-description: "Use when validating the local clip list, scanning metadata for player names, checking audio loudness, and confirming nothing was uploaded automatically."
+description: "Use when validating the local clip list, scanning metadata for handles, emails and chat quotes plus by-eye player-name review, checking audio loudness, and confirming nothing was uploaded automatically."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -11,7 +11,7 @@ description: "Use when validating the local clip list, scanning metadata for pla
 
 # Clip list safety and delivery readiness
 
-Use this skill last. It validates the local clip-list file, confirms metadata carries no player names, checks audio loudness against the owner's target range, and records whether anything was uploaded. It fills `safety.json` (feeding `safety:1` and `safety:2`).
+Use this skill last. It validates the local clip-list file, scans metadata for handles starting with `@`, emails and `chat:` quotes (paired with a by-eye check for bare player names or gamertags), checks audio loudness against the owner's target range, and records whether anything was uploaded. It fills `safety.json` (feeding `safety:1` and `safety:2`).
 
 ## What you need
 
@@ -21,8 +21,8 @@ Use this skill last. It validates the local clip-list file, confirms metadata ca
 
 ## Steps
 
-1. Validate the clip-list file and derive or cross-check intake metrics with `node engine/check-clips.mjs <clip-list.json> --intake <intake-folder> --write` (embedded below for skills-only installs; in a repo clone you can also run `node scripts/check-artifact.mjs <clip-list.json>` against `spec/artifacts/clip-list.schema.json`). Required clip-list item fields are `clipId`, `source`, `start`, `end`, `reason` (with `build`, `rights`, and optional Clipmaker extension `trigger` between `start` and `end`). The checker verifies unique `clipId`s, `start < end`, exact durations/lead-ins/tails/overlaps, missing `build` or `rights`, and metadata PII, and sets `clipListValid` and `playerNamesInMetadata` directly.
-2. Review any remaining metadata PII by eye: confirm no item's `clipId`, `source` file path or `reason` carries a player name, handle or chat line (`playerNamesInMetadata` must be 0).
+1. Validate the clip-list file and derive or cross-check intake metrics with `node engine/check-clips.mjs <clip-list.json> --intake <intake-folder> --write` (embedded below for skills-only installs; in a repo clone you can also run `node scripts/check-artifact.mjs <clip-list.json>` against `spec/artifacts/clip-list.schema.json`). Required clip-list item fields are `clipId`, `source`, `start`, `end`, `reason` (with `build`, `rights`, and optional Clipmaker extension `trigger` between `start` and `end`). The checker verifies unique `clipId`s, `start < end`, exact durations/lead-ins/tails/overlaps, missing `build` or `rights`, and metadata handles starting with `@`, emails and `chat:` quotes; it sets `clipListValid` and raises `playerNamesInMetadata` to at least its match count while preserving any higher count you already recorded by eye.
+2. Review every item's `clipId`, `source` file path and `reason` by eye for bare player names or gamertags that regex patterns cannot recognize (`playerNamesInMetadata` must be 0 to pass; if you find any, record the total count in `safety.json`, and `--write` will keep the higher count).
 3. Measure audio loudness and true peak for every clip with the owner's audio meter:
    - `loudnessLufs`: one number per clip (prefer short-term 3 s max LUFS for 4 to 10 s clips, or integrated LUFS for longer cuts). Length must equal `safety.measuredCases`, and every value must sit inside `profile.loudnessLufsBand` (`[min, max]`, for example `[-16, -12]`).
    - `truePeakDbtp`: one number per clip (in dBTP, true peak). Length must equal `safety.measuredCases`, and every value must be at or below `profile.truePeakDbtpMax` (for example `-1`).
@@ -182,7 +182,8 @@ export function checkClipList(clipList, { intakeDir = null, write = false } = {}
       }
       if (fs.existsSync(safetyPath)) {
         const s = readJson(safetyPath);
-        Object.assign(s, { clipListValid: derived.clipListValid, playerNamesInMetadata, measuredCases: items.length });
+        const existingNames = Number.isSafeInteger(s.playerNamesInMetadata) && s.playerNamesInMetadata > 0 ? s.playerNamesInMetadata : 0;
+        Object.assign(s, { clipListValid: derived.clipListValid, playerNamesInMetadata: Math.max(existingNames, playerNamesInMetadata), measuredCases: items.length });
         fs.writeFileSync(safetyPath, JSON.stringify(s, null, 2) + "\n");
       }
       if (fs.existsSync(detPath)) {
@@ -191,6 +192,11 @@ export function checkClipList(clipList, { intakeDir = null, write = false } = {}
         fs.writeFileSync(detPath, JSON.stringify(d, null, 2) + "\n");
       }
     } else {
+      if (fs.existsSync(detPath)) {
+        const d = readJson(detPath);
+        if (d.moments !== items.length) mismatches.push(`detection.json moments (${d.moments}) disagrees with clip list (${items.length})`);
+        if (d.clipsWithReason !== clipsWithReason) mismatches.push(`detection.json clipsWithReason (${d.clipsWithReason}) disagrees with clip list (${clipsWithReason})`);
+      }
       if (fs.existsSync(timingPath)) {
         const t = readJson(timingPath);
         if (t.overlaps !== overlaps) mismatches.push(`timing.json overlaps (${t.overlaps}) disagrees with clip list (${overlaps})`);

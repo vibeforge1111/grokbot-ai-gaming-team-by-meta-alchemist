@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Rubric 1.6.0 adds `minWaitSamplesPerRegion` on `wait-and-devices:1` so regions with too few human wait samples are reported as unmeasured instead of letting a single seat skew worst-region p50/p90 waits.
+- Added optional `maxShareHoursBelowFloor` in the profile so regions that sit below the human floor for too many hours in the window are flagged as thin (`thin-hours`) in both `propose()` and `oracleThin()` even when their window mean is above floor.
+
+### Changed
+
+- Updated `teamArtifact()` in `mm/fill.mjs` to include `input-queue-review` proposals in region findings for the Retention (27) handoff, and bumped default producer version to `1.5.0`.
+- Updated `MEMORY.md` / `recipe.json` memory facts to list `publicCounts`, `plantedIndexes`, `minWaitSamplesPerRegion`, and optional `maxShareHoursBelowFloor`.
+- Completed the by-construction list in `README.md` and `lobby-fill-getting-started` with `bots.overCapWithoutProposal` and `fill.botsCountedAsHumans` (when `publicCounts` is omitted), added explicit units and skip-answered-questions wording to `lobby-fill-getting-started`, and updated `HOW-TO-USE.md` to say "up to 14 single questions".
+
+### Fixed
+
+- Fixed `fill.publicCountsVerified` in `mm/fill.mjs` so it is true only when `publicCounts` supplies finite non-negative counts for every cell in the observation window (while partial `publicCounts` still catches bot inflation in covered cells).
+- Fixed `propose()` in `mm/fill.mjs` to skip all merge proposals when `pingCapMs` is unset or non-positive instead of proposing merges at any latency.
+- Fixed `lobby-fill-count-snapshots` line 17 to state that `safety-and-privacy:1` is informed only when snapshots are nonempty and `--audit` is supplied.
+- Refused email, handle, and long-number shapes in `mode` and `changeDay` flags/fields.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

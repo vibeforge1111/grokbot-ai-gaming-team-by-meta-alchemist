@@ -6,10 +6,12 @@
  "liveSha": "synthetic",
  "profile": {
   "minHumansPerHour": 4,
+  "maxShareHoursBelowFloor": 0.25,
   "pingCapMs": 120,
   "maxBotShare": 0.6,
   "maxWaitS": 45,
   "maxWaitP90S": 90,
+  "minWaitSamplesPerRegion": 20,
   "primaryInput": "input-a",
   "comparisonInput": "input-b",
   "maxInputWaitGapS": 15,
@@ -72,11 +74,11 @@
     "proposals:1": "rtt-matrix"
    },
    "artifact": "proposal-report",
-   "proposals": 2,
-   "totalProposals": 2,
+   "proposals": 3,
+   "totalProposals": 3,
    "overCap": 0,
-   "thinRegions": 2,
-   "thinWithAlternatives": 2,
+   "thinRegions": 3,
+   "thinWithAlternatives": 3,
    "unknownPingProposed": 0
   },
   "authority": {
@@ -99,7 +101,8 @@
    "p50S": 23,
    "p90S": 35,
    "worstRegionP50S": 35,
-   "worstRegionP90S": 50
+   "worstRegionP90S": 50,
+   "regionsSkippedLowWaitSample": 0
   },
   "device": {
    "measuredCases": 5,

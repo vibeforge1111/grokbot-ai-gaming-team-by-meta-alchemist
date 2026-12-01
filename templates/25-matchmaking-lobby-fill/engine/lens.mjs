@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.4.0",
+  "lensVersion": "1.5.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.5.0",
-    "hash": "sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8",
+    "version": "1.6.0",
+    "hash": "sha256:457496ad6c53eeac64f078e2a8d4386288c514ae24aa8b171f61faa66c1fdaaf",
     "sampleFields": {
       "fill": [
         "regions",
@@ -153,7 +153,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Humans and bots counted apart",
-        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified (fill.publicCountsVerified is true).",
+        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified across the full observation window (fill.publicCountsVerified is true).",
         "level0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0)."
       },
       {
@@ -207,7 +207,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Queue wait (worst region)",
-        "level4": "Every region's human queue wait p50 (worstRegionP50S) and p90 (worstRegionP90S) sit inside the owner's limits.",
+        "level4": "Every region with at least profile minWaitSamplesPerRegion human wait samples keeps its p50 (worstRegionP50S) and p90 (worstRegionP90S) inside the owner's limits; smaller regions are reported as unmeasured.",
         "level0": "The worst region's p90 human queue wait exceeded profile maxWaitP90S."
       },
       {
@@ -537,8 +537,14 @@ export const LENS = {
     "wait-and-devices:1": {
       "kind": "computed",
       "areas": [],
-      "why": "worst-region human queue wait p50 and p90 stay inside profile limits",
+      "why": "worst-region human queue wait p50 and p90 stay inside profile limits across regions meeting minWaitSamplesPerRegion",
       "conds": [
+        [
+          "P.minWaitSamplesPerRegion",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "wait.worstRegionP90S",
           ">=",
@@ -573,6 +579,13 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "wait-and-devices:1#minWaitSamplesPerRegion-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minWaitSamplesPerRegion": 0
+          }
+        },
         {
           "id": "wait-and-devices:1#neg-p90",
           "expect": "U",

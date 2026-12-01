@@ -65,7 +65,8 @@
    ]
   },
   "minSimulationRuns": 30,
-  "minChoiceEntropy": 0.6
+  "minChoiceEntropy": 0.6,
+  "savePaths": 2
  },
  "artifacts": [
   {
@@ -286,9 +287,9 @@
   },
   "freeVsPaid": {
    "artifact": "art-freeVsPaid",
-   "assumptionsStated": true,
    "freeItemsPerPeriod": 42,
-   "paidItemsPerPeriod": 60
+   "paidItemsPerPeriod": 60,
+   "assumptionsWritten": true
   },
   "payments": {
    "artifact": "art-payments",

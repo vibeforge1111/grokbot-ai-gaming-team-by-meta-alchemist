@@ -27,12 +27,18 @@ This skill does not ship a Playwright runner or any other driver. Use a runner t
 ## Opening journey (`opening.json`, a capture)
 
 1. Run the opening journey, from launch to the first meaningful activity, at least `minOpeningAttempts` times.
-2. Record `durationS`: a list with the time each finished attempt took, in seconds. The lens compares the 95th percentile with `openingBudgetS`.
-3. Record `completedShare`: finished attempts divided by attempts (a number from 0 to 1, checked against `openingShareFloor` and `openingShareMin`).
-4. Record `measuredCases`: how many attempts you ran.
+2. Save the raw session log or capture under `captures/` (for example `captures/opening-runs.txt`) and set `"artifact"` in `opening.json` to that file's base name without the extension (`"opening-runs"`). Without a cited file under `captures/`, `journeys:1` reads U.
+3. Record `durationS`: a list with the time each finished attempt took, in seconds. The lens compares the 95th percentile with `openingBudgetS`.
+4. Record `completedShare`: finished attempts divided by attempts (a number from 0 to 1, checked against `openingShareFloor` and `openingShareMin`).
+5. Record `measuredCases`: how many attempts you ran.
 
 ```json
-{ "durationS": [8, 9, 10], "completedShare": 1, "measuredCases": 3 }
+{
+  "artifact": "opening-runs",
+  "durationS": [8, 9, 10],
+  "completedShare": 1,
+  "measuredCases": 3
+}
 ```
 
 The values above are a synthetic example.
@@ -40,30 +46,33 @@ The values above are a synthetic example.
 ## Core journey (`core.json`, a trace)
 
 1. Run the core journey on each viewport listed in `requiredViewports`.
-2. Record `viewportsCompleted`: the list of viewport names that finished it, spelled as in `requiredViewports`.
-3. Record `completedShare` and `measuredCases` (attempts run) as above.
+2. Save the run trace under `traces/` (for example `traces/core-journey.txt`) and set `"artifact": "core-journey"` in `core.json`. Without a cited file under `traces/`, `journeys:2` reads U.
+3. Record `viewportsCompleted`: the list of viewport names that finished it, spelled as in `requiredViewports`.
+4. Record `completedShare` and `measuredCases` (attempts run) as above.
 
 ## Scenarios (`scenarios.json`, a trace, and `scenarios.static.json`)
 
-1. Record `planned`: how many scenarios were planned. Must meet `profile.scenariosMin`.
-2. Record `missingTrace`: planned scenarios that have no trace. Must be 0 (feeds `scenarios:1`).
-3. Record `failedUnrecorded`: scenarios that failed and left no failure record. Must be 0 (feeds `scenarios:2`).
-4. Record `unexplainedFails`: failed scenarios that are neither explained nor tagged as a known issue the owner already accepted. Must be 0 (feeds `scenarios:2`).
-5. Record `measuredCases`: how many scenarios you ran.
-6. Write `scenarios.static.json` as either an object `{ "note": "...", "failedScenarios": [...] }` or a list of failed-scenario entries (each naming the scenario and its explanation or known-issue tag; empty list if none failed). This file is the static evidence for `scenarios:2`.
+1. Save the scenario run trace under `traces/` (for example `traces/scenarios-log.txt`) and set `"artifact": "scenarios-log"` in `scenarios.json`. Without a cited file under `traces/`, `scenarios:1` reads U.
+2. Record `planned`: how many scenarios were planned. Must meet `profile.scenariosMin`.
+3. Record `missingTrace`: planned scenarios that have no trace. Must be 0 (feeds `scenarios:1`).
+4. Record `failedUnrecorded`: scenarios that failed and left no failure record. Must be 0 (feeds `scenarios:2`).
+5. Record `unexplainedFails`: failed scenarios that are neither explained nor tagged as a known issue the owner already accepted. Must be 0 (feeds `scenarios:2`).
+6. Record `measuredCases`: how many scenarios you ran.
+7. For `scenarios:2` (static evidence), either save the failure review under `static/` (for example `static/scenarios-review.md`) and cite `"artifactsByLine": { "scenarios:2": "scenarios-review" }` in `scenarios.json`, or write `scenarios.static.json` as an object `{ "note": "...", "failedScenarios": [...] }` (or a list of failed-scenario entries, empty list if none failed).
 
 ## Stability (`stability.json`, a trace)
 
-1. Record `crashFreeShare`: sessions with no crash divided by sessions run (checked against `crashFreeMin`).
-2. Record `unexplainedErrors`: errors in the console or log that nobody has explained. Must be 0.
-3. Record `measuredCases`: how many sessions you ran. The `heapPostCleanupMb` list in this file comes from the `frame-time-and-pacing-capture` skill.
+1. Save the stability session trace under `traces/` (for example `traces/stability-sessions.txt`) and set `"artifact": "stability-sessions"` in `stability.json`. Without a cited file under `traces/`, `stability:1` and `stability:2` read U.
+2. Record `crashFreeShare`: sessions with no crash divided by sessions run (checked against `crashFreeMin`).
+3. Record `unexplainedErrors`: errors in the console or log that nobody has explained. Must be 0.
+4. Record `measuredCases`: how many sessions you ran. The `heapPostCleanupMb` list in this file comes from the `frame-time-and-pacing-capture` skill.
 
 ## Coverage and trace verification (`coverage.json` and `identity.json`, static)
 
-1. In `coverage.json`, record `viewportsRun` (the list of viewport names actually run), `knownSeedsRun` and `heldOutSeedsRun` (counts), and `measuredCases` (runs completed).
-2. In `identity.json`, record:
+1. In `coverage.json`, save the coverage log under `static/` (for example `static/coverage-log.txt`) and set `"artifact": "coverage-log"`, then record `viewportsRun` (the list of viewport names actually run), `knownSeedsRun` and `heldOutSeedsRun` (counts), and `measuredCases` (runs completed).
+2. In `identity.json`, save the build-match and capture-conditions check under `static/` (for example `static/identity-check.txt`) and set `"artifact": "identity-check"`, then record:
    - `traceReportedSha`: the exact commit or build string printed inside the captured trace (a non-empty string; if blank or omitted, `coverage:2` reads U).
-   - `traceMatchesLiveSha`: `true` only when `traceReportedSha` equals `profile.liveSha` (`false` if any trace disagreed or came from another build; a mismatch is a release blocker `wrong-build-trace`, setting verdict BLOCKED and grade 0). Run `node engine/prepare-intake.mjs <intake-folder>` to verify `traceReportedSha === profile.liveSha` automatically before packing.
+   - `traceMatchesLiveSha`: `true` only when `traceReportedSha` equals `profile.liveSha` (`false` if any trace disagreed or came from another build; a mismatch is a release blocker `wrong-build-trace`, setting verdict BLOCKED and grade 0). `engine/build-pack.mjs` runs `engine/check-intake.mjs` automatically and refuses an intake that sets `traceMatchesLiveSha: true` when `traceReportedSha` differs from `profile.liveSha`. Run `node engine/prepare-intake.mjs <intake-folder> --write` to set it automatically.
    - `captureConditionsRecorded`: `true` only when capture length, vertical sync state and power mode are written into the capture notes.
    - `measuredCases`: how many captured sessions were checked against `liveSha` and capture conditions.
 

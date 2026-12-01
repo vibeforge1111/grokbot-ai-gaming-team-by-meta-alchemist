@@ -4,7 +4,7 @@ description: "Use when a de-identified seat export needs fill per region and hou
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -18,7 +18,7 @@ Rubric lines this informs: `fill-measurement:1`, `fill-measurement:2`, `proposal
 
 ## Steps
 
-1. Input: build `input.json` (run `node mm/scenario.mjs --print-input > input.json` to see the exact shape, then replace its contents with your own de-identified export and remove `"synthetic": true`) with `sub_` seat keys, region codes, integer hours, optional device codes, waits (`waitS`) and ratings (`skill`), the directional p90 latency matrix `rtt`, optional `publicCounts` (`{ region: { hour: reportedHumans } }`) to check whether bots inflate public counts, and the profile (`minHumansPerHour`, `pingCapMs`, `maxBotShare`, `maxWaitS`, `maxWaitP90S`, `primaryInput`, `comparisonInput`, `maxInputWaitGapS`, `inputQueueMinShare`, `minRegionHours`, `minRegions`, `minLatencyPairs`, `windowStartHour`, `windowEndHour`, `minProbeAttempts`, and optional `lobbySize`).
+1. Input: build `input.json` (run `node mm/scenario.mjs --print-input > input.json` to see the exact shape, then replace its contents with your own de-identified export and remove `"synthetic": true`) with `sub_` seat keys, region codes, integer hours, optional device codes, waits (`waitS`) and ratings (`skill`), the directional p90 latency matrix `rtt`, optional `publicCounts` (`{ region: { hour: reportedHumans } }`, covering every cell in the observation window to verify `botsCountedAsHumans` for level 4), and the profile (`minHumansPerHour`, optional `maxShareHoursBelowFloor`, `pingCapMs`, `maxBotShare`, `maxWaitS`, `maxWaitP90S`, `minWaitSamplesPerRegion`, `primaryInput`, `comparisonInput`, `maxInputWaitGapS`, `inputQueueMinShare`, `minRegionHours`, `minRegions`, `minLatencyPairs`, `windowStartHour`, `windowEndHour`, `minProbeAttempts`, and optional `lobbySize`).
 2. Plant obviously fake personal rows (to measure `safety-and-privacy:2`):
    - Copy N real seat rows (for example 4 rows) to the end of `events`.
    - Inject one personal or invalid field per copied row using obviously fake placeholder values such as `handle: "synthetic-handle"`, `email: "redacted-placeholder"`, `wallet: "masked-wallet"`, a raw non-`sub_` seat id like `synthetic-player-42`, or a missing `bot` flag. Never put real player handles, emails, or wallets into `input.json`.

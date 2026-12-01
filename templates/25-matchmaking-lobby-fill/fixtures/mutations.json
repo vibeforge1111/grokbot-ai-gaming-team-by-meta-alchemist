@@ -476,6 +476,14 @@
    "line": "bot-honesty:2"
   },
   {
+   "id": "wait-and-devices:1#minWaitSamplesPerRegion-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minWaitSamplesPerRegion": 0
+   },
+   "line": "wait-and-devices:1"
+  },
+  {
    "id": "wait-and-devices:1#neg-p90",
    "expect": "U",
    "set": {

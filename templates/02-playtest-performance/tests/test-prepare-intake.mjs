@@ -28,6 +28,42 @@ try {
   fs.writeFileSync(idPath, JSON.stringify(id, null, 2));
   const badSha = prepareIntake(work);
   ok(badSha.status === "FAIL" && badSha.shaCheck === "mismatch", "mismatched traceReportedSha with traceMatchesLiveSha true is caught");
+  // build-pack.mjs must automatically refuse wrong-build claims via engine/check-intake.mjs
+  const badShaPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), work, "--out", path.join(tmp, "bad-sha-pack")], { encoding: "utf8" });
+  ok(badShaPack.status === 1 && /traceReportedSha/.test(badShaPack.stderr), "build-pack refuses wrong-build traceReportedSha automatically: " + badShaPack.stderr);
+
+  // Tampered frameDeltaMs (alternating 12/16 ms with all-zero deltas) must be refused by build-pack.mjs
+  const workDelta = path.join(tmp, "intake-delta");
+  fs.cpSync(example, workDelta, { recursive: true });
+  fs.rmSync(path.join(workDelta, "traces", "present-frames.csv"));
+  const pDeltaPath = path.join(workDelta, "performance.json");
+  const pDelta = JSON.parse(fs.readFileSync(pDeltaPath, "utf8"));
+  pDelta.artifact = "core-journey";
+  pDelta.primaryFrameMs = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? 12 : 16));
+  pDelta.frameDeltaMs = Array(19).fill(0);
+  fs.writeFileSync(pDeltaPath, JSON.stringify(pDelta, null, 2));
+  const badDeltaPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), workDelta, "--out", path.join(tmp, "bad-delta-pack")], { encoding: "utf8" });
+  ok(badDeltaPack.status === 1 && /frameDeltaMs/.test(badDeltaPack.stderr), "build-pack refuses tampered frameDeltaMs: " + badDeltaPack.stderr);
+
+  // Extra device row with only hand-typed p95Ms (no raw frameMs) must be refused by build-pack.mjs
+  const workDev = path.join(tmp, "intake-dev");
+  fs.cpSync(example, workDev, { recursive: true });
+  const pDevPath = path.join(workDev, "performance.json");
+  const pDev = JSON.parse(fs.readFileSync(pDevPath, "utf8"));
+  pDev.deviceProfiles = [{ caseId: "dev-desktop", device: "desktop", task: "frame-p95", p95Ms: 13.8 }];
+  fs.writeFileSync(pDevPath, JSON.stringify(pDev, null, 2));
+  const badDevPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), workDev, "--out", path.join(tmp, "bad-dev-pack")], { encoding: "utf8" });
+  ok(badDevPack.status === 1 && /frameMs/.test(badDevPack.stderr), "build-pack refuses extra device without raw frameMs: " + badDevPack.stderr);
+
+  // Extra device row with mismatched p95Ms vs raw frameMs must be refused by build-pack.mjs
+  const workDevMismatch = path.join(tmp, "intake-dev-mismatch");
+  fs.cpSync(example, workDevMismatch, { recursive: true });
+  const pDevMPath = path.join(workDevMismatch, "performance.json");
+  const pDevM = JSON.parse(fs.readFileSync(pDevMPath, "utf8"));
+  pDevM.deviceProfiles[0].p95Ms = 5.0;
+  fs.writeFileSync(pDevMPath, JSON.stringify(pDevM, null, 2));
+  const badDevMPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), workDevMismatch, "--out", path.join(tmp, "bad-dev-m-pack")], { encoding: "utf8" });
+  ok(badDevMPack.status === 1 && /does not match p95\(frameMs\)/.test(badDevMPack.stderr), "build-pack refuses extra device whose p95Ms disagrees with frameMs: " + badDevMPack.stderr);
 
   const failPackDir = path.join(tmp, "fail-pack");
   const b = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), failingExample, "--out", failPackDir], { encoding: "utf8" });

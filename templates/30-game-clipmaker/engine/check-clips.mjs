@@ -131,7 +131,8 @@ export function checkClipList(clipList, { intakeDir = null, write = false } = {}
       }
       if (fs.existsSync(safetyPath)) {
         const s = readJson(safetyPath);
-        Object.assign(s, { clipListValid: derived.clipListValid, playerNamesInMetadata, measuredCases: items.length });
+        const existingNames = Number.isSafeInteger(s.playerNamesInMetadata) && s.playerNamesInMetadata > 0 ? s.playerNamesInMetadata : 0;
+        Object.assign(s, { clipListValid: derived.clipListValid, playerNamesInMetadata: Math.max(existingNames, playerNamesInMetadata), measuredCases: items.length });
         fs.writeFileSync(safetyPath, JSON.stringify(s, null, 2) + "\n");
       }
       if (fs.existsSync(detPath)) {
@@ -140,6 +141,11 @@ export function checkClipList(clipList, { intakeDir = null, write = false } = {}
         fs.writeFileSync(detPath, JSON.stringify(d, null, 2) + "\n");
       }
     } else {
+      if (fs.existsSync(detPath)) {
+        const d = readJson(detPath);
+        if (d.moments !== items.length) mismatches.push(`detection.json moments (${d.moments}) disagrees with clip list (${items.length})`);
+        if (d.clipsWithReason !== clipsWithReason) mismatches.push(`detection.json clipsWithReason (${d.clipsWithReason}) disagrees with clip list (${clipsWithReason})`);
+      }
       if (fs.existsSync(timingPath)) {
         const t = readJson(timingPath);
         if (t.overlaps !== overlaps) mismatches.push(`timing.json overlaps (${t.overlaps}) disagrees with clip list (${overlaps})`);

@@ -34,7 +34,7 @@ Use this skill to pick peak moments, write their timecodes, write the clip list,
    ```json
    {
      "artifact": "clip-list", "version": "1.0.0",
-     "producer": { "id": "gbf-30-game-clipmaker", "version": "0.5.0" },
+     "producer": { "id": "gbf-30-game-clipmaker", "version": "0.6.0" },
      "createdAt": "2000-01-01T00:00:00Z", "synthetic": true,
      "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
      "items": [{ "clipId": "clip-01", "source": "recordings/match-a.mp4", "build": "example-live-sha", "start": 312.0, "trigger": 315.0, "end": 320.0, "reason": "Round decided on the last action.", "rights": "needs review" }]
