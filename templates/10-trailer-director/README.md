@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.
 
-Rubric: `gbf-10-trailer-cut-director` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-10-trailer-cut-director` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -38,6 +38,8 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Quick start
 
+Run these commands from `templates/10-trailer-director`:
+
 ```
 node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
@@ -62,24 +64,40 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `authentic-gameplay:1` | Build-bound shots | computed | `shots.fromGradedBuild`, `shots.total`, `shots.namedInPack` | shots.fromGradedBuild == shots.total (hard: level 1 on failure); shots.namedInPack == shots.total |
-| `authentic-gameplay:2` | No unavailable features implied | computed | `claims.claimsChecked`, `claims.unavailableImplied` | claims.claimsChecked >= 1; claims.unavailableImplied == 0 (hard: level 1 on failure) |
-| `readable-story:1` | Edit decisions recorded | computed | `edl.sourceClipsRecorded`, `edl.decisionsRecorded`, `shots.total`, `receipts.editDecisions` | `edl.sourceClipsRecorded` is true, `edl.decisionsRecorded >= shots.total`, approved receipt cases pass |
-| `readable-story:2` | Action readable in the main wide cut | judged | judgements["readable-story:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
-| `composition:1` | Action and essential UI kept in the approved crop | computed | `cropFraming.shotsWithActionPoint`, `cropFraming.shots`, `cropFraming.hudContextKept` | cropFraming.shotsWithActionPoint == cropFraming.shots; cropFraming.hudContextKept is true, and the cut appears in deliveryCuts |
-| `composition:2` | Sensitive information redacted | computed | `redaction.framesScanned`, `redaction.namesVisibleUnredacted`, `redaction.totalFrames`, `receipts.finalReview` | `redaction.framesScanned > 0`, `redaction.namesVisibleUnredacted == 0`, `redaction.framesScanned == redaction.totalFrames`, approved receipt cases pass |
-| `technical-export:1` | Approved delivery cuts exported and decoded | computed | `exports.rendered`, `exports.lengthS`, `exports.independentDecodeOk`, `exports.avSyncMs`, `receipts.decodedCuts` | `exports.rendered` is true, `exports.lengthS <= P.maxLengthS`, `exports.independentDecodeOk` is true, `exports.avSyncMs <= P.maxAvSyncMs`, approved receipt cases pass |
-| `technical-export:2` | Recovery after interruption | computed | `recovery.interruptionsInjected`, `recovery.corruptedOutputs` | recovery.interruptionsInjected >= 1; recovery.corruptedOutputs == 0 (hard: level 1 on failure) |
-| `accessible-delivery:1` | Captions | computed | `captions.matchedCues`, `captions.totalCues`, `receipts.captionAlignment` | `ratio(captions.matchedCues,captions.totalCues) >= P.minCaptionMatch`, `captions.matchedCues <= captions.totalCues`, approved receipt cases pass |
-| `accessible-delivery:2` | Sound check | computed | `sound.checkedOnDecodedFile`, `sound.integratedLufs`, `sound.truePeakDb` | sound.checkedOnDecodedFile is true (hard: level 1 on failure); absdiff(sound.integratedLufs,P.targetLufs) <= P.lufsTolerance; sound.truePeakDb <= P.maxTruePeakDb |
+| `authentic-gameplay:1` | Build-bound shots | computed | `shots.fromGradedBuild`, `shots.labelledComparisonShots`, `shots.unlabelledOlderBuildShots`, `shots.total`, `shots.namedInPack` | `diff(shots.total,shots.labelledComparisonShots) == shots.fromGradedBuild` and `shots.unlabelledOlderBuildShots == 0` (level 0 on failure); `shots.namedInPack == shots.total` |
+| `authentic-gameplay:2` | No unavailable features implied | computed | `claims.claimsChecked`, `claims.unavailableImplied` | `claims.claimsChecked >= P.minClaimsChecked`; `claims.unavailableImplied == 0` (level 0 on failure) |
+| `readable-story:1` | Opening hook, end card and edit decisions | computed | `edl.sourceClipsRecorded`, `edl.decisionsRecorded`, `edl.firstGameplayS`, `edl.endCardHas`, `shots.total`, `receipts.editDecisions` | `edl.sourceClipsRecorded` is true, `edl.decisionsRecorded >= shots.total`, `edl.firstGameplayS <= P.maxHookS`, `edl.endCardHas covers P.endCardItems`, and approved `editDecisions` receipt cases pass |
+| `readable-story:2` | Action readable in the main wide cut | judged | `judgements["readable-story:2"]` with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
+| `composition:1` | Action and essential UI kept in the approved crop | computed | `cropFraming.shotsWithActionPoint`, `cropFraming.shots`, `cropFraming.hudContextKept`, `cropFraming.cut` | `cropFraming.shotsWithActionPoint == cropFraming.shots`; `cropFraming.hudContextKept` is true; `cropFraming.cut` is in `deliveryCuts` |
+| `composition:2` | Sensitive information redacted | computed | `redaction.framesScanned`, `redaction.namesVisibleUnredacted`, `redaction.totalFrames`, `receipts.finalReview` | `redaction.framesScanned > 0`, `redaction.namesVisibleUnredacted == 0`, `redaction.framesScanned == redaction.totalFrames`, and approved `finalReview` receipt cases pass |
+| `technical-export:1` | Approved delivery cuts exported and decoded | computed | `exports.rendered`, `exports.lengthS`, `exports.independentDecodeOk`, `exports.avSyncMs`, `receipts.decodedCuts` | `exports.rendered` is true, `exports.lengthS <= P.maxLengthS`, `exports.independentDecodeOk` is true, `exports.avSyncMs <= P.maxAvSyncMs`, and approved `decodedCuts` receipt cases pass |
+| `technical-export:2` | Safe areas and platform overlay clearance | computed | `safeAreas.cutsChecked`, `safeAreas.clippedCaptionsOrUi`, `safeAreas.platformOverlayCollisions` | `safeAreas.cutsChecked covers P.deliveryCuts`, `safeAreas.clippedCaptionsOrUi == 0`, `safeAreas.platformOverlayCollisions == 0` |
+| `accessible-delivery:1` | Captions | computed | `captions.matchedCues`, `captions.totalCues`, `receipts.captionAlignment` | `ratio(captions.matchedCues,captions.totalCues) >= P.minCaptionMatch`, `captions.matchedCues <= captions.totalCues`, and approved `captionAlignment` receipt cases pass |
+| `accessible-delivery:2` | Sound check | computed | `sound.checkedOnDecodedFile`, `sound.integratedLufs`, `sound.truePeakDb` | `sound.checkedOnDecodedFile` is true (hard: level 1 on failure); `absdiff(sound.integratedLufs,P.targetLufs) <= P.lufsTolerance`; `sound.truePeakDb <= P.maxTruePeakDb` |
+
+## Release blockers (checked alongside the score; any failure gives BLOCKED)
+
+| Blocker | Reads | Blocks when |
+|---|---|---|
+| `unlicensed-music` | `licensing.licensedTracks`, `licensing.tracks` | `licensing.licensedTracks != licensing.tracks` (skipped under the `no-music` profile) |
+| `unredacted-sensitive` | `redaction.namesVisibleUnredacted` | `redaction.namesVisibleUnredacted > 0` |
 
 ## Growth checks (reported beside the grade, not scored)
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `licensed-music` | licensing | `licensing.licensedTracks`, `licensing.tracks` | licensing.licensedTracks == licensing.tracks |
+| `licensed-music` | licensing | `licensing.licensedTracks`, `licensing.tracks` | `licensing.licensedTracks == licensing.tracks` |
+| `export-recovery` | export-recovery | `recovery.interruptionsInjected`, `recovery.corruptedOutputs` | `recovery.interruptionsInjected >= 1` and `recovery.corruptedOutputs == 0` |
 
-`licensed-music` is not scored, so a cut with an unlicensed track can still grade PASS. The grade does not hold that file back. You do: the report names the track, and the file stays out of the handoff until the owner clears or replaces it.
+## Profiles (mark lines or blockers not applicable)
+
+Add any of these names to `pack.profile.rubricProfile` (as a string or array of strings) when they fit your cut:
+
+| Profile | Effect | Use when |
+|---|---|---|
+| `wide-only` | `composition:1` is N/A and `composition:2` carries the full 20 points of Composition | You ship only a wide 16:9 cut with no cropped format |
+| `no-captions-needed` | `accessible-delivery:1` is N/A and `accessible-delivery:2` carries the full 20 points of Accessible delivery | The cut has no speech and no sounds or text that require captions |
+| `no-music` | Skips the `unlicensed-music` release blocker | The cut uses no music tracks (gameplay SFX or voice only) |
 
 ## Adapt to your game
 
@@ -95,9 +113,9 @@ Start from the moment a viewer needs to understand, such as completing a level o
 
 If your game logs no events, pick moments by hand while watching and record why (see `gameplay-moment-finder`).
 
-Choose the delivery formats before capturing. The profile's `deliveryCuts` list is the only promise of formats, and each cut needs a `decodedCuts` case. The sample profile has one wide (16:9) and one vertical (9:16) cut. Add a square (1:1) or portrait feed (4:5) cut only if you will post one. `readable-story:2` is judged on the wide cut, and `composition:1` checks the one cropped cut named in `cropFraming.cut` (any approved crop, despite the 9:16 in the group name).
+Choose the delivery formats before capturing. The profile's `deliveryCuts` list is the only promise of formats, and each cut needs a `decodedCuts` case. The sample profile has one wide (16:9) and one vertical (9:16) cut. Add a square (1:1) or portrait feed (4:5) cut only if you will post one. `readable-story:2` is judged on the wide cut, and `composition:1` checks the cropped cut named in `cropFraming.cut` (any approved crop, such as 9:16, 1:1 or 4:5).
 
-If your game has no HUD, no voices or no player names, the matching checks still apply to what is on screen: the essential information the crop must keep, the key sounds to caption, and anything private that could leak (desktop notifications, save names, debug text). If there is truly nothing to measure for a line, leave it out of the pack. It grades U, which lowers coverage but is never a defect. This rubric has no profiles that mark a line not applicable, so a line left out keeps the verdict at CONDITIONAL. A cut delivered in the wide format only, with no cropped version, leaves `composition:1` unmeasured for that reason. Say so in the report.
+If your cut ships only a wide format, has no captionable speech or sound, or uses no music, declare the matching profile (`wide-only`, `no-captions-needed`, `no-music`) in `pack.profile.rubricProfile`. Without a profile, any line you omit grades U, which lowers coverage and holds the verdict at CONDITIONAL (never a defect). For devlogs that compare an older build against the graded build, mark comparison shots in `shots.labelledComparisonShots` and set `requireBuildLabel: true` on their `editDecisions` cases so the on-screen earlier-build label is verified.
 
 - Run ffprobe and an EBU R128 loudness pass on the decoded exports and write the numbers into exports and sound.
 - Record every shot's build id in the pack so authenticity is checkable.
@@ -106,12 +124,18 @@ If your game has no HUD, no voices or no player names, the matching checks still
 
 ## Owner calls
 
-- Which delivery formats you need, and the loudness target, true-peak limit (`maxTruePeakDb`) and maximum length for each platform.
+- Which delivery formats you need, which profiles apply (`wide-only`, `no-captions-needed`, `no-music`), and the hook time (`maxHookS`), required end-card items (`endCardItems`), loudness target, true-peak limit (`maxTruePeakDb`) and maximum length for each platform.
 - Who reviews the story in each delivery format.
+
+## Team handoffs
+
+- **Takes from:** playtest captures, live streams, HUD capture sets (template 09), audio mix reports (template 13), change lists (templates 16 and 18) and pitch drafts (template 12).
+- **Hands to:** Store Page & Presskit Director (template 19), Streamer Scout & Patch Notes (template 20), Studio Dashboard (template 29), Bug Desk (template 18) and Indie Producer (template 12) as local drafts.
 
 ## Blockers
 
 - Action readable in the main wide cut (`readable-story:2`) needs a person to watch the wide cut; it stays U until a named reviewer records a judgement.
+- Unlicensed music (`unlicensed-music`, unless `no-music` is active) and unredacted sensitive data (`unredacted-sensitive`) block the release verdict until resolved.
 
 ## Files
 

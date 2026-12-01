@@ -27,6 +27,29 @@
    }
   },
   {
+   "id": "information-priority:1#neg2",
+   "line": "information-priority:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.priority.statesCaptured": [
+     "busiest-moment",
+     "inventory"
+    ]
+   }
+  },
+  {
+   "id": "information-priority:1#neg3",
+   "line": "information-priority:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.priority.viewports": [
+     "desktop-1280"
+    ]
+   }
+  },
+  {
    "id": "information-priority:1#missing",
    "line": "information-priority:1",
    "expect": "U",
@@ -45,6 +68,17 @@
   },
   {
    "id": "information-priority:2#neg1",
+   "line": "information-priority:2",
+   "expect": "fail",
+   "areas": [
+    "string-inventory"
+   ],
+   "set": {
+    "metrics.strings.inventoryComplete": false
+   }
+  },
+  {
+   "id": "information-priority:2#neg2",
    "line": "information-priority:2",
    "expect": "fail",
    "areas": [
@@ -129,11 +163,33 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.cvd.paletteA": [
+     "#cc6666",
+     "#669966",
+     "#1565c0"
+    ]
+   }
+  },
+  {
+   "id": "readable-combat-states:2#neg2",
+   "line": "readable-combat-states:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.cvd.paletteB": [
      "#cc6666",
      "#669966",
      "#3949ab"
     ]
+   }
+  },
+  {
+   "id": "readable-combat-states:2#neg3",
+   "line": "readable-combat-states:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cvd.infoSurvivesGreyscale": false
    }
   },
   {
@@ -161,7 +217,29 @@
     "hud-accessibility"
    ],
    "set": {
-    "metrics.focus.navReachableActions": 15
+    "metrics.focus.focusVisible": false
+   }
+  },
+  {
+   "id": "operability:1#neg2",
+   "line": "operability:1",
+   "expect": "fail",
+   "areas": [
+    "hud-accessibility"
+   ],
+   "set": {
+    "metrics.focus.focusReturnsAfterDialog": false
+   }
+  },
+  {
+   "id": "operability:1#neg3",
+   "line": "operability:1",
+   "expect": "fail",
+   "areas": [
+    "hud-accessibility"
+   ],
+   "set": {
+    "metrics.focus.navReachableActions": 1
    }
   },
   {
@@ -217,6 +295,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.text.minPxLargeViewport": 10
+   }
+  },
+  {
+   "id": "responsive-behaviour:1#neg2",
+   "line": "responsive-behaviour:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.text.minPxSmallViewport": 10
    }
   },
@@ -244,6 +331,15 @@
    "areas": [],
    "set": {
     "metrics.orientation.clippedEssential": 1
+   }
+  },
+  {
+   "id": "responsive-behaviour:2#neg2",
+   "line": "responsive-behaviour:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.orientation.obscuredEssential": 1
    }
   },
   {
@@ -301,6 +397,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.expansion.factorTested": 1.1
+   }
+  },
+  {
+   "id": "measured-ui-cost:2#neg2",
+   "line": "measured-ui-cost:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.expansion.overflowingLayouts": 3
    }
   },
@@ -339,6 +444,34 @@
    "areas": [],
    "del": [
     "metrics.hudChrome.screenCoverPctMaxDuringPlay"
+   ]
+  },
+  {
+   "id": "hud-hierarchy#empty-hierarchy.measuredCases",
+   "line": "hud-hierarchy",
+   "expect": "U",
+   "set": {
+    "metrics.hierarchy.measuredCases": 0
+   }
+  },
+  {
+   "id": "hud-hierarchy#neg1",
+   "line": "hud-hierarchy",
+   "expect": "fail",
+   "areas": [
+    "hud-clarity"
+   ],
+   "set": {
+    "metrics.hierarchy.glancePassRate": 0.55
+   }
+  },
+  {
+   "id": "hud-hierarchy#missing",
+   "line": "hud-hierarchy",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.hierarchy.glancePassRate"
    ]
   },
   {
@@ -511,219 +644,11 @@
    "set": {
     "receipts.actionBounds": [
      {
-      "id": "pad-select-phone-portrait",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-pad-select-phone-portrait",
-      "control": "select",
-      "input": "pad",
-      "viewport": "phone-portrait",
-      "left": 123,
-      "top": 740,
-      "right": 267,
-      "bottom": 796,
-      "viewportWidth": 390,
-      "viewportHeight": 844,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "touch-select-phone-portrait",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-touch-select-phone-portrait",
-      "control": "select",
-      "input": "touch",
-      "viewport": "phone-portrait",
-      "left": 123,
-      "top": 740,
-      "right": 267,
-      "bottom": 796,
-      "viewportWidth": 390,
-      "viewportHeight": 844,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "keyboard-dismiss-phone-portrait",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-keyboard-dismiss-phone-portrait",
-      "control": "dismiss",
-      "input": "keyboard",
-      "viewport": "phone-portrait",
-      "left": 326,
-      "top": 24,
-      "right": 374,
-      "bottom": 72,
-      "viewportWidth": 390,
-      "viewportHeight": 844,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "pad-dismiss-phone-portrait",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-pad-dismiss-phone-portrait",
-      "control": "dismiss",
-      "input": "pad",
-      "viewport": "phone-portrait",
-      "left": 326,
-      "top": 24,
-      "right": 374,
-      "bottom": 72,
-      "viewportWidth": 390,
-      "viewportHeight": 844,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "touch-dismiss-phone-portrait",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-touch-dismiss-phone-portrait",
-      "control": "dismiss",
-      "input": "touch",
-      "viewport": "phone-portrait",
-      "left": 326,
-      "top": 24,
-      "right": 374,
-      "bottom": 72,
-      "viewportWidth": 390,
-      "viewportHeight": 844,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "keyboard-select-phone-landscape",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-keyboard-select-phone-landscape",
-      "control": "select",
-      "input": "keyboard",
-      "viewport": "phone-landscape",
-      "left": 350,
-      "top": 318,
-      "right": 494,
-      "bottom": 366,
-      "viewportWidth": 844,
-      "viewportHeight": 390,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "pad-select-phone-landscape",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-pad-select-phone-landscape",
-      "control": "select",
-      "input": "pad",
-      "viewport": "phone-landscape",
-      "left": 350,
-      "top": 318,
-      "right": 494,
-      "bottom": 366,
-      "viewportWidth": 844,
-      "viewportHeight": 390,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "touch-select-phone-landscape",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-touch-select-phone-landscape",
-      "control": "select",
-      "input": "touch",
-      "viewport": "phone-landscape",
-      "left": 350,
-      "top": 318,
-      "right": 494,
-      "bottom": 366,
-      "viewportWidth": 844,
-      "viewportHeight": 390,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "keyboard-dismiss-phone-landscape",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-keyboard-dismiss-phone-landscape",
-      "control": "dismiss",
-      "input": "keyboard",
-      "viewport": "phone-landscape",
-      "left": 780,
-      "top": 16,
-      "right": 828,
-      "bottom": 64,
-      "viewportWidth": 844,
-      "viewportHeight": 390,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "pad-dismiss-phone-landscape",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-pad-dismiss-phone-landscape",
-      "control": "dismiss",
-      "input": "pad",
-      "viewport": "phone-landscape",
-      "left": 780,
-      "top": 16,
-      "right": 828,
-      "bottom": 64,
-      "viewportWidth": 844,
-      "viewportHeight": 390,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "touch-dismiss-phone-landscape",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-touch-dismiss-phone-landscape",
-      "control": "dismiss",
-      "input": "touch",
-      "viewport": "phone-landscape",
-      "left": 780,
-      "top": 16,
-      "right": 828,
-      "bottom": 64,
-      "viewportWidth": 844,
-      "viewportHeight": 390,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "keyboard-select-desktop-1280",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-keyboard-select-desktop-1280",
-      "control": "select",
-      "input": "keyboard",
-      "viewport": "desktop-1280",
-      "left": 560,
-      "top": 620,
-      "right": 720,
-      "bottom": 676,
-      "viewportWidth": 1280,
-      "viewportHeight": 720,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
       "id": "pad-select-desktop-1280",
       "liveSha": "example-live-sha",
       "artifact": "sample-actionBounds-pad-select-desktop-1280",
       "control": "select",
       "input": "pad",
-      "viewport": "desktop-1280",
-      "left": 560,
-      "top": 620,
-      "right": 720,
-      "bottom": 676,
-      "viewportWidth": 1280,
-      "viewportHeight": 720,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "touch-select-desktop-1280",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-touch-select-desktop-1280",
-      "control": "select",
-      "input": "touch",
       "viewport": "desktop-1280",
       "left": 560,
       "top": 620,
@@ -756,22 +681,6 @@
       "artifact": "sample-actionBounds-pad-dismiss-desktop-1280",
       "control": "dismiss",
       "input": "pad",
-      "viewport": "desktop-1280",
-      "left": 1200,
-      "top": 16,
-      "right": 1256,
-      "bottom": 72,
-      "viewportWidth": 1280,
-      "viewportHeight": 720,
-      "reached": true,
-      "focusReturned": true
-     },
-     {
-      "id": "touch-dismiss-desktop-1280",
-      "liveSha": "example-live-sha",
-      "artifact": "sample-actionBounds-touch-dismiss-desktop-1280",
-      "control": "dismiss",
-      "input": "touch",
       "viewport": "desktop-1280",
       "left": 1200,
       "top": 16,
@@ -821,7 +730,7 @@
    "id": "actionBounds#outside-viewport",
    "expect": 1,
    "set": {
-    "receipts.actionBounds.0.right": 900
+    "receipts.actionBounds.0.right": 1400
    },
    "line": "operability:1"
   }

@@ -6,7 +6,7 @@ Build and optimize props and rigs for your runtime. Compare their appearance, an
 
 A prop is any modelled object in the game world: furniture, vehicles, plants, tools, creatures, buildings, doors or held items. A rig is the set of joints that lets it animate. The template works with any 3D pipeline (Unity, Unreal, Godot, Blender export, Three.js and others); the bot asks which one you use before giving setup steps. For flat 2D sprites, use template 17 (2D Sprite Atlas & Hitbox Packer).
 
-Rubric: `gbf-03-procedural-rig-crafter` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-03-procedural-rig-crafter` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -26,7 +26,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props` rubric profile applies.
+Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props` or `hand-authored` rubric profiles apply.
 ```
 
 **Example output.** From this folder (`templates/03-prop-rig`, or `starter/03-prop-rig` for the starter):
@@ -40,6 +40,8 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Quick start
 
+Run these from this folder (`templates/03-prop-rig`):
+
 ```
 node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
@@ -47,12 +49,12 @@ node tests/test-lens-contract.mjs                 # rubric match, recipe embed a
 node engine/lens.mjs your-pack.json               # grade your own evidence pack
 ```
 
-The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
+The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, lacks liveSha, gitSha or packId, or (for real non-synthetic packs) lacks a valid producer receipt and matching local artifact bytes.
 
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) have the caps shown in the rubric. All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -64,22 +66,24 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `silhouette:1` | Readable silhouettes at the gameplay camera | computed | `silhouette.viewports`, `silhouette.minContrast`, `silhouette.minHeightPx`, `silhouette.unreadableMembers` | silhouette.viewports covers P.viewports; silhouette.minContrast >= P.minSilhouetteContrast; silhouette.minHeightPx >= P.minSilhouettePx; silhouette.unreadableMembers == 0 |
-| `silhouette:2` | Held or attached prop silhouette at extreme poses | computed | `attachedPropSilhouette.extremesChecked`, `attachedPropSilhouette.unreadableAtExtremes` | attachedPropSilhouette.extremesChecked covers P.requiredExtremes; attachedPropSilhouette.unreadableAtExtremes == 0 |
-| `animation-and-weapon-clearance:1` | Clip capture of extreme poses | computed | `clearance.penetrationCm`, `clearance.posesChecked`, `receipts.poseSweep` | `max(clearance.penetrationCm) <= P.maxPenetrationCm`, `clearance.posesChecked >= P.minimumPoses`, approved receipt cases pass |
-| `animation-and-weapon-clearance:2` | Grounding on slopes | computed | `grounding.footGapCm`, `grounding.slopeDegTested`, `receipts.slopeContacts` | `max(grounding.footGapCm) <= P.maxFootGapCm`, `grounding.slopeDegTested covers P.requiredSlopesDeg`, approved receipt cases pass |
-| `collider-agreement:1` | Visible shape vs collision shape overlay | computed | `colliders.iou`, `receipts.colliderViews` | `min(colliders.iou) >= P.minColliderIoU`, approved receipt cases pass |
-| `collider-agreement:2` | Floor probe cost | computed | `probe.msPerFrame`, `probe.allocBytesPerFrame` | p95(probe.msPerFrame) <= P.floorProbeBudgetMs; probe.allocBytesPerFrame == 0 |
-| `scene-budget:1` | Full-scene draw and CPU cost | computed | `scene.frameMs`, `scene.drawCalls` | p95(scene.frameMs) <= P.frameP95BudgetMs; scene.drawCalls <= P.maxDrawCalls |
-| `scene-budget:2` | LOD transitions | computed | `lod.swapsPerSecondMax`, `lod.popEventsAtGameplayDistance` | lod.swapsPerSecondMax <= P.maxLodSwapsPerSecond; lod.popEventsAtGameplayDistance == 0 |
-| `visual-consistency:1` | One current art reference | computed | `artRef.paletteDeltaE`, `artRef.scaleRefMismatch`, `artRef.referenceVersion` | max(artRef.paletteDeltaE) <= P.maxPaletteDeltaE; artRef.scaleRefMismatch == 0; artRef.referenceVersion is nonEmpty |
-| `visual-consistency:2` | Reproducible variation | computed | `variation.sameSeedHashes`, `receipts.seedRuns` | `allEq(variation.sameSeedHashes) true `, approved receipt cases pass |
+| `silhouette:1` | Readable silhouettes at the gameplay camera | computed | `silhouette.viewports`, `silhouette.minContrast`, `silhouette.minHeightPx`, `silhouette.unreadableMembers` | silhouette.unreadableMembers == 0 (level 0); silhouette.viewports covers P.viewports (level 1); silhouette.minContrast >= P.minSilhouetteContrast and silhouette.minHeightPx >= P.minSilhouettePx (level 2) |
+| `silhouette:2` | Held or attached prop silhouette at extreme poses | computed | `attachedPropSilhouette.extremesChecked`, `attachedPropSilhouette.unreadableAtExtremes` | attachedPropSilhouette.unreadableAtExtremes == 0 (level 0); attachedPropSilhouette.extremesChecked covers P.requiredExtremes (level 2) |
+| `animation-and-weapon-clearance:1` | Clip capture of extreme poses | computed | `clearance.penetrationCm`, `clearance.posesChecked`, `receipts.poseSweep` | `max(clearance.penetrationCm) <= P.maxPenetrationCm` (level 2), `clearance.posesChecked >= P.minimumPoses` (level 3 on shortfall), approved receipt cases pass |
+| `animation-and-weapon-clearance:2` | Grounding on slopes | computed | `grounding.footGapCm`, `grounding.slopeDegTested`, `receipts.slopeContacts` | `max(grounding.footGapCm) <= P.maxFootGapCm` (level 2), `grounding.slopeDegTested covers P.requiredSlopesDeg` (level 3 on shortfall), approved receipt cases pass |
+| `collider-agreement:1` | Visible shape vs collision shape overlay | computed | `colliders.iou`, `receipts.colliderViews` | `min(colliders.iou) >= P.minColliderIoU`, approved `colliderViews` receipt cases match `colliderType` and meet per-case `case.minIoU` |
+| `collider-agreement:2` | Floor probe cost | computed | `probe.msPerFrame`, `probe.allocBytesPerFrame` | probe.allocBytesPerFrame == 0 (level 0); p95(probe.msPerFrame) <= P.floorProbeBudgetMs (level 2) |
+| `scene-budget:1` | Full-scene draw and CPU cost | computed | `scene.frameMs`, `scene.drawCalls` | p95(scene.frameMs) <= P.frameP95BudgetMs (level 0); scene.drawCalls <= P.maxDrawCalls (level 2) |
+| `scene-budget:2` | LOD transitions | computed | `lod.swapsPerSecondMax`, `lod.popEventsAtGameplayDistance` | lod.popEventsAtGameplayDistance == 0 (level 0); lod.swapsPerSecondMax <= P.maxLodSwapsPerSecond (level 2) |
+| `visual-consistency:1` | One current art reference | computed | `artRef.paletteDeltaE`, `artRef.scaleRefMismatch`, `artRef.referenceVersion` | artRef.scaleRefMismatch == 0 and artRef.referenceVersion == P.currentArtRefVersion (level 0); max(artRef.paletteDeltaE) <= P.maxPaletteDeltaE (level 2) |
+| `visual-consistency:2` | Reproducible variation | computed | `variation.sameSeedHashes`, `receipts.seedRuns` | `allEq(variation.sameSeedHashes) true` (level 0), approved receipt cases pass |
 
 ## Growth checks (reported beside the grade, not scored)
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
 | `animation-foot-slide` | animation | `animation.clipsWithFootSlide` | animation.clipsWithFootSlide == 0 |
+| `rig-quality` | rigging | `rig.jointCount`, `rig.maxInfluences`, `rig.rootOrientationOk`, `rig.unmappedBones` | rig.jointCount <= P.maxJoints; rig.maxInfluences <= P.maxSkinInfluences; rig.rootOrientationOk is true; rig.unmappedBones == 0 |
+| `asset-budgets` | scene-budget | `assetBudget.triangles`, `assetBudget.textureBytes` | max(assetBudget.triangles) <= P.maxTriangles; max(assetBudget.textureBytes) <= P.maxTextureBytes |
 
 ## Adapt to your game
 
@@ -102,25 +106,40 @@ Use this template when your project has 3D assets. The engine only reads numbers
 
 ### Lines that may not apply
 
-One approved profile in `RUBRIC.json` covers props that never move. The owner approves it before scoring and sets it in the game profile, `"rubricProfile": ["static-props"]` in `pack.profile`:
+Two approved profiles in `RUBRIC.json` cover static props and hand-authored assets. The owner approves the profiles before scoring and sets them in `pack.profile`, for example `"rubricProfile": ["static-props", "hand-authored"]`:
 
 | Profile | Use when | Lines that read N/A | Lines that take each pillar's 20 points | Groups you can leave out |
 |---|---|---|---|---|
-| `static-props` | Props are never held, attached or animated through extreme poses | `silhouette:2`, `animation-and-weapon-clearance:1` | `silhouette:1`, `animation-and-weapon-clearance:2` | `attachedPropSilhouette`, `clearance` and `receipts.poseSweep` |
+| `static-props` | Props are never held, attached, animated through extreme poses or using a per-frame floor probe | `silhouette:2`, `animation-and-weapon-clearance:1`, `collider-agreement:2` | `silhouette:1`, `animation-and-weapon-clearance:2`, `collider-agreement:1` | `attachedPropSilhouette`, `clearance`, `probe` and `receipts.poseSweep` |
+| `hand-authored` | Props and rigs are hand-authored with no procedural seed generator | `visual-consistency:2` | `visual-consistency:1` | `variation` and `receipts.seedRuns` |
 
-An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name the profile next to the grade.
-
-The other lines have no profile. A line you cannot measure stays U (0 points, lower coverage, never a defect) and the verdict stays CONDITIONAL. Say so in the report, and never fill a line with made-up values.
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name the profiles next to the grade.
 
 ## Decisions only you make
 
-- How closely must collision shapes match the visible model (`minColliderIoU`), and how deep may an attached part pass into the body (`maxPenetrationCm`)?
-- Which art reference is current?
-- Do any props attach to an animated character or move through extreme poses? If none do, approve the `static-props` profile before scoring.
+- Per-collider-type IoU targets (`minColliderIoUByType` and floor `minColliderIoU`), and how deep an attached part may pass into the body (`maxPenetrationCm`).
+- Rig and asset class limits (`maxJoints`, `maxSkinInfluences`, `maxTriangles`, `maxTextureBytes`).
+- Which art reference is current.
+- Whether `static-props` and/or `hand-authored` profiles apply, approved before scoring.
 
 ## Blockers
 
 - Silhouette and palette numbers need captures from your gameplay camera; the worked example is synthetic.
+
+## Team handoffs
+
+Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
+
+| Artifact | Direction | Required | Other end | If it is missing |
+|---|---|---|---|---|
+| `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first; lines with no threshold grade U |
+| `evidence-pack` | consumes | required | Your CI run, editor script or manual capture | No grade; the engine refuses the pack (INVALID) |
+| `layout-brief` | consumes | optional | World and Biome (08), Environment (11) | Take the asset list from the owner and note the assumption |
+| `asset-budget-report` | produces | optional | Environment (11) | Environment reviews without per-asset budget counts |
+| `grade-record` | produces | required | Producer (12), the owner | Nothing to compare next week; run the engine again |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only |
+
+The same list, with where each file lives, is in [HOW-TO-USE.md](HOW-TO-USE.md#works-with-other-templates).
 
 ## Files
 

@@ -16,7 +16,7 @@ const USAGE = "usage: node cohorts/probe-only.mjs --profile profile.json --git-s
 export function probeOnlyPack({ profile, gitSha, liveSha, label = "today" }) {
   if (!profile || !Number.isSafeInteger(profile.minCellSize) || profile.minCellSize < 1) throw new Error("profile.json needs a positive minCellSize");
   if (!gitSha || !liveSha) throw new Error("pass --git-sha and --live-sha so the pack names the build it measured");
-  const { rejected } = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile);
+  const { rejected } = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile, { authoritySource: "bundled-self-check" });
   const probe = probeAuthority(fs.readFileSync(new URL("./cohorts.mjs", import.meta.url), "utf8"));
   const metrics = packMetrics({ events: PLANTED, rows: [], rejected, planted: PLANTED.length, plantedRejected: rejected.length, cs, pool, segs: {}, rep, P: profile, probe, individualExports: probe.individualExports, today: 0, orc: oracle([], 0) });
   return { packId: "real-no-export-" + label, status: "VALID", synthetic: false, gitSha, liveSha, profile,

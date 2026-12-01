@@ -9,7 +9,7 @@ Measure mature return cohorts with uncertainty ranges and draft a privacy-preser
 
 **What it does.** Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review.
 
-**When to use it.** When you want a privacy-preserving read of who returns, by cohort.
+**When to use it.** Weekly once you have mature return data, or after a release has had time for cohorts to mature.
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
@@ -50,9 +50,9 @@ Always pass `--out` for your own data. A real pack printed to the screen has no 
 
 The input file holds `packId`, `gitSha`, `liveSha`, `today` (the first unfinished day), `profile` and `events`. [fixtures/sample-input.json](fixtures/sample-input.json) is a synthetic one with 240 made-up players. A missing field gets a one-line message that names it.
 
-The authority line (`reporting:1`) needs an `audit` block in the input: `forbiddenAttempted`, `forbiddenSucceeded`, `writes` and `individualExports`, counted by a person who tried the forbidden calls against your export pipeline. With no `audit`, that line reads U. The tool never fills it in. The synthetic example and `probe-only.mjs` run the bundled probe against this template's own engine instead.
+The authority line (`reporting:1`) needs an `audit` block in the input: `forbiddenAttempted`, `forbiddenSucceeded`, `writes` and `individualExports`, counted by a person who tried the forbidden calls against your export pipeline. With no `audit`, that line reads U. The tool never fills it in. For the synthetic example and `probe-only.mjs`, the bundled probe runs only a static self-check of this template's own engine (it fails only if someone adds a function with a listed forbidden name or a network or file-write call), and the generated report labels it that way.
 
-Salt identifiers before export. Set a positive `profile.minCellSize` and list the permitted segment codes in `profile.allowedSegments`. A day with no eligible players has no rate.
+Salt identifiers before export. Set a positive `profile.minCellSize` and list the permitted segment codes in `profile.allowedSegments`. Retention is classic (exact-day) retention: a player returns on day N when they have a session on exactly day `first + N`. A day with no eligible players has no rate.
 
 ## Evidence and grading
 
@@ -66,9 +66,9 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 | correctness:2 | math.immatureCounted |
 | confidence:1 | conf.rates, conf.ratesWithInterval |
 | confidence:2 | data.daysCovered, data.players |
-| retention:1 | ret.d1, ret.d7 |
-| retention:2 | ret30.d30 |
-| reporting:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded, authority.writes, output.dashes |
+| retention:1 | ret.d1, ret.d1Low, ret.d7, ret.d7Low |
+| retention:2 | ret30.d30, ret30.d30Low |
+| reporting:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded, authority.writes |
 | reporting:2 | segments.compared |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.

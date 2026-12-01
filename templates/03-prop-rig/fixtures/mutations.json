@@ -17,7 +17,42 @@
     "art-direction"
    ],
    "set": {
+    "metrics.silhouette.viewports": [
+     "desktop"
+    ]
+   }
+  },
+  {
+   "id": "silhouette:1#neg2",
+   "line": "silhouette:1",
+   "expect": "fail",
+   "areas": [
+    "art-direction"
+   ],
+   "set": {
     "metrics.silhouette.minContrast": 1.6
+   }
+  },
+  {
+   "id": "silhouette:1#neg3",
+   "line": "silhouette:1",
+   "expect": "fail",
+   "areas": [
+    "art-direction"
+   ],
+   "set": {
+    "metrics.silhouette.minHeightPx": 14
+   }
+  },
+  {
+   "id": "silhouette:1#neg4",
+   "line": "silhouette:1",
+   "expect": "fail",
+   "areas": [
+    "art-direction"
+   ],
+   "set": {
+    "metrics.silhouette.unreadableMembers": 2
    }
   },
   {
@@ -39,6 +74,18 @@
   },
   {
    "id": "silhouette:2#neg1",
+   "line": "silhouette:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.attachedPropSilhouette.extremesChecked": [
+     "turn-left",
+     "turn-right"
+    ]
+   }
+  },
+  {
+   "id": "silhouette:2#neg2",
    "line": "silhouette:2",
    "expect": "fail",
    "areas": [],
@@ -185,6 +232,15 @@
    }
   },
   {
+   "id": "collider-agreement:2#neg2",
+   "line": "collider-agreement:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.probe.allocBytesPerFrame": 128
+   }
+  },
+  {
    "id": "collider-agreement:2#missing",
    "line": "collider-agreement:2",
    "expect": "U",
@@ -203,6 +259,21 @@
   },
   {
    "id": "scene-budget:1#neg1",
+   "line": "scene-budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.scene.frameMs": [
+     12.1,
+     13.4,
+     14.2,
+     15,
+     16.1
+    ]
+   }
+  },
+  {
+   "id": "scene-budget:1#neg2",
    "line": "scene-budget:1",
    "expect": "fail",
    "areas": [],
@@ -237,6 +308,15 @@
    }
   },
   {
+   "id": "scene-budget:2#neg2",
+   "line": "scene-budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.lod.popEventsAtGameplayDistance": 2
+   }
+  },
+  {
    "id": "scene-budget:2#missing",
    "line": "scene-budget:2",
    "expect": "U",
@@ -266,6 +346,28 @@
      11.5,
      3
     ]
+   }
+  },
+  {
+   "id": "visual-consistency:1#neg2",
+   "line": "visual-consistency:1",
+   "expect": "fail",
+   "areas": [
+    "art-direction"
+   ],
+   "set": {
+    "metrics.artRef.scaleRefMismatch": 1
+   }
+  },
+  {
+   "id": "visual-consistency:1#neg3",
+   "line": "visual-consistency:1",
+   "expect": "fail",
+   "areas": [
+    "art-direction"
+   ],
+   "set": {
+    "metrics.artRef.referenceVersion": "art-ref-v2"
    }
   },
   {
@@ -344,6 +446,122 @@
    "areas": [],
    "del": [
     "metrics.animation.clipsWithFootSlide"
+   ]
+  },
+  {
+   "id": "rig-quality#empty-rig.measuredCases",
+   "line": "rig-quality",
+   "expect": "U",
+   "set": {
+    "metrics.rig.measuredCases": 0
+   }
+  },
+  {
+   "id": "rig-quality#neg1",
+   "line": "rig-quality",
+   "expect": "fail",
+   "areas": [
+    "rigging"
+   ],
+   "set": {
+    "metrics.rig.jointCount": 96
+   }
+  },
+  {
+   "id": "rig-quality#neg2",
+   "line": "rig-quality",
+   "expect": "fail",
+   "areas": [
+    "rigging"
+   ],
+   "set": {
+    "metrics.rig.maxInfluences": 8
+   }
+  },
+  {
+   "id": "rig-quality#neg3",
+   "line": "rig-quality",
+   "expect": "fail",
+   "areas": [
+    "rigging"
+   ],
+   "set": {
+    "metrics.rig.rootOrientationOk": false
+   }
+  },
+  {
+   "id": "rig-quality#neg4",
+   "line": "rig-quality",
+   "expect": "fail",
+   "areas": [
+    "rigging"
+   ],
+   "set": {
+    "metrics.rig.unmappedBones": 2
+   }
+  },
+  {
+   "id": "rig-quality#missing",
+   "line": "rig-quality",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.rig.jointCount"
+   ]
+  },
+  {
+   "id": "asset-budgets#empty-assetBudget.triangles",
+   "line": "asset-budgets",
+   "expect": "U",
+   "set": {
+    "metrics.assetBudget.triangles": []
+   }
+  },
+  {
+   "id": "asset-budgets#empty-assetBudget.textureBytes",
+   "line": "asset-budgets",
+   "expect": "U",
+   "set": {
+    "metrics.assetBudget.textureBytes": []
+   }
+  },
+  {
+   "id": "asset-budgets#neg1",
+   "line": "asset-budgets",
+   "expect": "fail",
+   "areas": [
+    "scene-budget"
+   ],
+   "set": {
+    "metrics.assetBudget.triangles": [
+     1200,
+     9500,
+     3400
+    ]
+   }
+  },
+  {
+   "id": "asset-budgets#neg2",
+   "line": "asset-budgets",
+   "expect": "fail",
+   "areas": [
+    "scene-budget"
+   ],
+   "set": {
+    "metrics.assetBudget.textureBytes": [
+     524288,
+     8388608,
+     1048576
+    ]
+   }
+  },
+  {
+   "id": "asset-budgets#missing",
+   "line": "asset-budgets",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.assetBudget.triangles"
    ]
   },
   {
@@ -512,6 +730,7 @@
       "artifact": "sample-colliderViews-side",
       "asset": "sample-lantern",
       "view": "side",
+      "colliderType": "convex-hull",
       "tool": "sample-export-v1",
       "intersection": 90,
       "union": 100
@@ -522,6 +741,7 @@
       "artifact": "sample-colliderViews-rear",
       "asset": "sample-lantern",
       "view": "rear",
+      "colliderType": "convex-hull",
       "tool": "sample-export-v1",
       "intersection": 90,
       "union": 100
@@ -532,6 +752,7 @@
       "artifact": "sample-colliderViews-top",
       "asset": "sample-lantern",
       "view": "top",
+      "colliderType": "convex-hull",
       "tool": "sample-export-v1",
       "intersection": 90,
       "union": 100
@@ -588,6 +809,14 @@
    "line": "animation-and-weapon-clearance:1"
   },
   {
+   "id": "clearance#below-minimum-poses",
+   "expect": 3,
+   "set": {
+    "profile.minimumPoses": 16
+   },
+   "line": "animation-and-weapon-clearance:1"
+  },
+  {
    "id": "slopeContacts#floating",
    "expect": 2,
    "set": {
@@ -596,10 +825,29 @@
    "line": "animation-and-weapon-clearance:2"
   },
   {
+   "id": "grounding#missing-slope",
+   "expect": 3,
+   "set": {
+    "metrics.grounding.slopeDegTested": [
+     0,
+     15
+    ]
+   },
+   "line": "animation-and-weapon-clearance:2"
+  },
+  {
    "id": "colliderViews#bad-view",
    "expect": 2,
    "set": {
     "receipts.colliderViews.0.intersection": 30
+   },
+   "line": "collider-agreement:1"
+  },
+  {
+   "id": "colliderViews#wrong-type",
+   "expect": 1,
+   "set": {
+    "receipts.colliderViews.0.colliderType": "capsule"
    },
    "line": "collider-agreement:1"
   },

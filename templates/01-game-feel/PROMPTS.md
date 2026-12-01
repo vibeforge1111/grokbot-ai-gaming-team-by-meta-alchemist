@@ -9,15 +9,15 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the game-vibes-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`) and tell me which other lines do not apply and will stay unmeasured.
+Run the game-vibes-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
 Questions the bot will ask you to settle early:
 
-- How fast must each action answer on each device, and how soon must its first cue appear?
-- If players aim: what aim error is acceptable, and how equal must aim help be across controls?
-- Does the game have aiming, selecting or steering toward a target, anything that can hurt the player from off screen, and an online predicted mode? Each "no" selects a profile (`no-aiming`, `no-hazards`, `offline-only`) once you approve it.
-- Which style effects are in the game on purpose (hitstop, screen shake, platformer moves such as coyote time), so they are never marked down?
+- How fast must each action answer on each device, how many latency samples per run count for p95 (`minLatencySamples`), and how soon must its first cue appear?
+- If players aim: which devices receive assist (`assistedDevices`), what aim error is acceptable, and how equal must assist strength stay across those controls?
+- Which features does the game omit so we can apply an approved profile (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`)?
+- Which style effects are in the game on purpose (hitstop, screen shake, platformer moves such as coyote time), and which ones intentionally pause simulation time so they stay on in both runs of a `parity:1` replay pair?
 
 ## 2. Routine prompts
 

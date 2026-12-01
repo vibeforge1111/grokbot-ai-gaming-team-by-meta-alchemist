@@ -1,14 +1,20 @@
-# Stream-to-Devlog & Trailer Cut Director: rubric gbf-10-trailer-cut-director v1.3.0
+# Stream-to-Devlog & Trailer Cut Director: rubric gbf-10-trailer-cut-director v1.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged. 1.1.1 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. Redaction covers the final frame count and matched caption counts cannot exceed the cue count. 1.1.4 to 1.1.5: Adds final-cut channel coverage, profile-specific decoder results and timed speech matches. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged). 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (framing916 to cropFraming). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0.
+1.3.0 to 1.4.0: adds wide-only, no-captions-needed and no-music profiles; adds release blockers for unlicensed music and unredacted sensitive data; upgrades readable-story:1 to check opening hook timing and end-card items alongside editDecisions; supports labelled older-build comparison shots for devlogs in authentic-gameplay:1 and editDecisions; replaces technical-export:2 with safe-area and platform-overlay checks (moving interrupted-export recovery to the export-recovery growth check); replaces generic level 1 to 3 anchors with per-line anchors.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:182be69cbbd9d39c54901a50a5cff6029488eb546263cc8ddddc125a00779b6e`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:0e4d60954b0f8d8e2858cb8c749bfd44542fd27b52eb31c060169b047d94626e`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
-- Evidence: Source recordings, an edit list, decoded exports and caption tracks from the reviewed cut.
+- PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.
+- Evidence: Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.
+
+## Approved profiles
+
+- **wide-only**: The trailer or devlog ships in wide format only, with no cropped cut. Select only after the owner approves it, before scoring. Weights: composition:1 = 0, composition:2 = 20.
+- **no-captions-needed**: The cut has no speech, narration or essential non-visual audio cues to caption. Select only after the owner approves it, before scoring. Weights: accessible-delivery:1 = 0, accessible-delivery:2 = 20.
+- **no-music**: The cut contains no music tracks, so the unlicensed-music release blocker does not apply. Select only after the owner approves it, before scoring. Weights: .
 
 ## Evidence populations
 
@@ -19,20 +25,26 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - `edl`: `decisionsRecorded`.
 - `cropFraming`: `shots`.
 - `redaction`: `framesScanned`, `totalFrames`.
+- `safeAreas`: `cutsChecked`.
 - `recovery`: `interruptionsInjected`.
 - `captions`: `totalCues`.
 - `licensing`: `tracks`.
+
+## Release blockers
+
+- The cut uses an unlicensed music track (licensing.licensedTracks != licensing.tracks). Clear or replace every track before release. (`technical-export:1`).
+- Unredacted player names or sensitive information appear in the exported cut (redaction.namesVisibleUnredacted > 0). (`composition:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
 | Authentic gameplay | authentic-gameplay:1 | Build-bound shots | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line authentic-gameplay:1 |
 | Authentic gameplay | authentic-gameplay:2 | No unavailable features implied | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line authentic-gameplay:2 |
-| Readable story | readable-story:1 | Edit decisions recorded | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line readable-story:1 |
+| Readable story | readable-story:1 | Opening hook, end card and edit decisions | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line readable-story:1 |
 | Readable story | readable-story:2 | Action readable in the main wide cut | 10 | 3 | capture | Judged |
 | Composition | composition:1 | Action and essential UI kept in the approved crop | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line composition:1 |
 | Composition | composition:2 | Sensitive information redacted | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line composition:2 |
 | Technical export | technical-export:1 | Approved delivery cuts exported and decoded | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line technical-export:1 |
-| Technical export | technical-export:2 | Recovery after interruption | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line technical-export:2 |
+| Technical export | technical-export:2 | Safe areas and platform overlay clearance | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line technical-export:2 |
 | Accessible delivery | accessible-delivery:1 | Captions | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line accessible-delivery:1 |
 | Accessible delivery | accessible-delivery:2 | Sound check | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line accessible-delivery:2 |
 
@@ -40,66 +52,67 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### authentic-gameplay:1 Build-bound shots
 
-- **0**: Shots from an unknown build
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every shot is from the graded build and named in the pack
+- **0**: A shot comes from an unapproved build or an older-build devlog comparison shot lacks an on-screen label (shots.unlabelledOlderBuildShots > 0 or non-comparison shots != shots.fromGradedBuild).
+- **1**: Not emitted by this automated line; unapproved or unlabelled older-build shots give level 0 and unnamed shots give level 2.
+- **2**: All shots match approved builds and labels, but at least one shot is not named in the pack (shots.namedInPack != shots.total).
+- **3**: Not emitted by this automated line; binding every shot to the graded build (or an approved, on-screen-labelled comparison build for devlogs) and naming every shot gives level 4.
+- **4**: Every shot is named in the pack and comes from the graded build (or, for a before-and-after devlog, is an approved comparison shot visibly labelled on screen as an earlier build).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### authentic-gameplay:2 No unavailable features implied
 
-- **0**: A shot or line implies an unavailable feature
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: No claim implies gameplay that is not in the build
+- **0**: A shot, caption or title implies gameplay or a feature absent from the build (claims.unavailableImplied > 0).
+- **1**: Not emitted by this automated line; implying an unavailable feature gives level 0 and checking fewer than profile.minClaimsChecked claims gives level 2.
+- **2**: No unavailable feature was flagged, but claims.claimsChecked is below profile.minClaimsChecked.
+- **3**: Not emitted by this automated line; auditing at least profile.minClaimsChecked claims with zero unavailable features implied gives level 4.
+- **4**: Every claim in the cut is checked against the build and none implies unavailable gameplay.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### readable-story:1 Edit decisions recorded
+### readable-story:1 Opening hook, end card and edit decisions
 
-- **0**: No edit record
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Source clips and edit decisions are recorded. Every approved editDecisions case passes.
+- **0**: No source clip record exists (edl.sourceClipsRecorded is false).
+- **1**: Source clips exist, but edit decisions are incomplete (edl.decisionsRecorded < shots.total) or an editDecisions receipt fails shot, expectedBuild, buildLabelVisible or frame-order checks.
+- **2**: Edit decisions are complete, but the opening hook delays gameplay past profile.maxHookS (edl.firstGameplayS) or the end card omits required items in profile.endCardItems (edl.endCardHas).
+- **3**: Not emitted by this automated line; passing hook timing, end-card items and all editDecisions receipts gives level 4.
+- **4**: Real gameplay appears within profile.maxHookS, the end card includes every item in profile.endCardItems, and every approved editDecisions receipt passes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Match each source shot and build to its final edit decision. Store in and out frames on the same timeline.
+Match each source shot and its owner-approved expectedBuild to its final edit decision on the same timeline. For devlog before-and-after comparison shots from an earlier build, set case.requireBuildLabel to true and verify the on-screen earlier-build label.
 
-Match each case in `profile.cases.editDecisions` with one row in `receipts.editDecisions` by id. Each row needs liveSha and a static artifact ID. Required fields are shot (text), sourceBuild (text), sourceClip (artifact:capture), inFrame (count), outFrame (positive), decision (text).
+Match each case in `profile.cases.editDecisions` with one row in `receipts.editDecisions` by id. Each row needs liveSha and a static artifact ID. Required fields are shot (text), sourceBuild (text), buildLabelVisible (bool), sourceClip (artifact:capture), inFrame (count), outFrame (positive), decision (text).
 
 The row count must match `metrics.shots.total`.
 
 - `shot == case.shot` caps the line at 1 on failure.
-- `sourceBuild == pack.liveSha` caps the line at 1 on failure.
+- `sourceBuild == case.expectedBuild` caps the line at 1 on failure.
+- `buildLabelVisible == case.requireBuildLabel` caps the line at 1 on failure.
 - `outFrame > row.inFrame` caps the line at 1 on failure.
 
 ### readable-story:2 Action readable in the main wide cut
 
-- **0**: Action unreadable
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Subjects and intended action read in the main wide cut at playback size
+- **0**: A named reviewer judges the action unreadable at playback size in the main wide cut.
+- **1**: Major moments or transitions lose the subject or cause and effect at playback size.
+- **2**: Some moments read, but pacing or framing obscures key actions in the main wide cut.
+- **3**: Subjects and intended action read clearly across the cut with only minor pacing blemishes (pass).
+- **4**: Subjects, pacing and intended action read effortlessly at playback size throughout the main wide cut.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### composition:1 Action and essential UI kept in the approved crop
 
-- **0**: Crop loses the action
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Required action and UI context survive the approved crop.
+- **0**: The cropped cut loses an action point in at least one shot (cropFraming.shotsWithActionPoint != cropFraming.shots).
+- **1**: The named crop cut (cropFraming.cut) is not listed in profile.deliveryCuts.
+- **2**: Action points survive the crop, but essential UI context is lost (cropFraming.hudContextKept is false).
+- **3**: Not emitted by this automated line; keeping every action point and essential UI context in an approved delivery cut gives level 4.
+- **4**: Every shot in the approved cropped cut keeps its action point and essential UI context (wide-only deliveries mark this N/A via wide-only).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### composition:2 Sensitive information redacted
 
-- **0**: A final cut contains a confirmed unredacted sensitive item.
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Player names and other sensitive items are redacted where required. All approved `finalReview` cases pass on the reviewed build.
+- **0**: A final cut contains a confirmed unredacted sensitive item (redaction.namesVisibleUnredacted > 0 or a finalReview receipt hits > 0; also blocks release).
+- **1**: No hit was reported, but frame scanning was incomplete (redaction.framesScanned != redaction.totalFrames) or a finalReview receipt failed cut, channel or checkedUnits coverage.
+- **2**: Not emitted by this automated line; unredacted sensitive items give level 0 (and block release) and incomplete scanning gives level 1.
+- **3**: Not emitted by this automated line; full-frame scanning and clean finalReview receipts across every cut and channel give level 4.
+- **4**: Every frame and review channel of every final cut is scanned with zero unredacted player names or sensitive items, and all finalReview receipts pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Review every final cut and channel, including audio, picture, captions, titles, filename and embedded metadata. Review the rendered file after packaging.
@@ -116,11 +129,11 @@ Cover every combination of cut from profile.deliveryCuts, channel from profile.r
 
 ### technical-export:1 Approved delivery cuts exported and decoded
 
-- **0**: No real export (unrendered scores 0)
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every approved delivery cut: size, length, frames, independent decode and audio sync all pass; unrendered means 0. All approved `decodedCuts` cases pass on the reviewed build.
+- **0**: No real rendered export exists (exports.rendered is false).
+- **1**: An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps or codec checks.
+- **2**: Exports decode cleanly, but length exceeds profile.maxLengthS or audio-video sync drift exceeds profile.maxAvSyncMs.
+- **3**: Not emitted by this automated line; passing render, decode, length, sync and all decodedCuts cases gives level 4.
+- **4**: Every approved delivery cut renders and decodes independently at its target width, height, fps and codec within profile.maxLengthS and profile.maxAvSyncMs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Compare independent decoder output against each required delivery format, including dimensions, frame rate and encoding.
@@ -134,22 +147,22 @@ Cover every combination of id from profile.deliveryCuts.
 - `fps == case.fps` caps the line at 1 on failure.
 - `codec == case.codec` caps the line at 1 on failure.
 
-### technical-export:2 Recovery after interruption
+### technical-export:2 Safe areas and platform overlay clearance
 
-- **0**: An interrupted export corrupts the clip
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Recording and export recover after interruption without corrupting the clip
+- **0**: Captions, titles or essential UI are clipped outside safe areas in an exported cut (safeAreas.clippedCaptionsOrUi > 0).
+- **1**: No clipped items were recorded, but one or more delivery cuts in profile.deliveryCuts were not checked (safeAreas.cutsChecked).
+- **2**: All cuts were checked with no clipping, but captions or titles collide with destination platform buttons or overlays (safeAreas.platformOverlayCollisions > 0).
+- **3**: Not emitted by this automated line; checking every delivery cut with zero clipping and zero platform overlay collisions gives level 4.
+- **4**: Every delivery cut in profile.deliveryCuts keeps titles, captions and essential UI inside safe areas and clear of destination platform buttons.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### accessible-delivery:1 Captions
 
-- **0**: No captions
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: Every speech cue has a decoded observation and the measured match rate meets the approved minimum, with at least one mismatch.
-- **4**: Captions match speech and key sounds. All approved `captionAlignment` cases pass on the reviewed build.
+- **0**: Reported caption counts are invalid (captions.matchedCues > captions.totalCues) or no valid caption track exists.
+- **1**: A captionAlignment receipt mismatches cue identity or caption text below profile.minCaptionMatch, or reported matches disagree with decoded cues.
+- **2**: Decoded caption match rate falls below profile.minCaptionMatch or cue timing offset exceeds case.maxOffsetMs below the approved minimum.
+- **3**: Every speech cue has a decoded observation and the measured match rate meets profile.minCaptionMatch, with at least one minor mismatch (pass).
+- **4**: Decoded captions match speech and key sounds across every approved captionAlignment case (cuts with no speech or key sounds to caption mark this N/A via no-captions-needed).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Match each expected speech cue to the decoded caption track by ID and time.
@@ -166,9 +179,9 @@ For caption and offsetMs, count matched cases against `metrics.captions.matchedC
 
 ### accessible-delivery:2 Sound check
 
-- **0**: Loudness or true peak outside the profile on the decoded file
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Loudness and sync checked on the decoded file
+- **0**: Loudness was not measured on the decoded export file (sound.checkedOnDecodedFile is false).
+- **1**: Decoded file was measured, but true peak (sound.truePeakDb) exceeds profile.maxTruePeakDb.
+- **2**: True peak passes, but integrated loudness (sound.integratedLufs) is outside profile.targetLufs plus or minus profile.lufsTolerance.
+- **3**: Not emitted by this automated line; measuring integrated loudness and true peak on the decoded file within profile bounds gives level 4.
+- **4**: Integrated loudness and true peak are measured on the decoded file and stay within profile.targetLufs, profile.lufsTolerance and profile.maxTruePeakDb.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

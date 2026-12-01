@@ -1,7 +1,7 @@
 {
   "id": "gbf-03-procedural-rig-crafter",
-  "version": "1.3.0",
-  "migration": "1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Public frame-budget wording now reflects the device profile. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. Seed repeatability requires two runs. The owner profile supplies the pose and slope coverage. 1.1.4 to 1.1.5: Adds per-view overlap measurements, clip and pose coverage and independently identified repeat exports. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles static-props. 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (weaponSilhouette to attachedPropSilhouette; aim-up to reach-up; aim-down to reach-down). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0.",
+  "version": "1.4.0",
+  "migration": "1.3.0 to 1.4.0: static-props now also marks collider-agreement:2 N/A; adds hand-authored profile for non-procedural props (visual-consistency:2 N/A); colliderViews receipts bind colliderType and per-case minIoU from profile.minColliderIoUByType; adds rig-quality and asset-budgets growth checks; replaces generic level 1 to 3 anchors with per-line anchors matching engine tiers.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -44,11 +44,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "An asset cannot be identified at the gameplay camera",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Players can distinguish the required assets at the gameplay camera distances and sizes in the profile",
+        "0": "One or more required assets cannot be identified at the gameplay camera (silhouette.unreadableMembers > 0).",
+        "1": "All members were identifiable, but one or more viewports in profile.viewports were not captured (silhouette.viewports).",
+        "2": "Viewports and readability pass, but silhouette contrast falls below profile.minSilhouetteContrast or on-screen height falls below profile.minSilhouettePx.",
+        "3": "Not emitted by this automated line; passing readability, viewport coverage, contrast and height checks gives level 4.",
+        "4": "Players can distinguish every required asset across all profile viewports at or above profile.minSilhouetteContrast and profile.minSilhouettePx.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -66,11 +66,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "A prop disappears or is mistaken for another",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Held or attached props remain identifiable at the extremes of their motion in recorded clips",
+        "0": "A held or attached prop disappears or becomes unreadable at an extreme pose (attachedPropSilhouette.unreadableAtExtremes > 0).",
+        "1": "Not emitted by this automated line; unreadable props give level 0 and omitted extreme poses give level 2.",
+        "2": "No tested extreme pose was unreadable, but one or more poses in profile.requiredExtremes were not checked (attachedPropSilhouette.extremesChecked).",
+        "3": "Not emitted by this automated line; checking every pose in profile.requiredExtremes with zero unreadable props gives level 4.",
+        "4": "Held or attached props remain identifiable across every extreme pose in profile.requiredExtremes in recorded clips.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -88,11 +88,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Visible clipping in a clip capture",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Attached geometry stays clear of the animated body across the agreed extreme poses. All approved `poseSweep` cases pass on the reviewed build.",
+        "0": "Severe attachment clipping (this automated line emits level 1 for receipt identity mismatches and level 2 when penetration exceeds profile.maxPenetrationCm).",
+        "1": "A poseSweep receipt row fails clip or pose identity against profile.cases.poseSweep.",
+        "2": "Measured penetration (max(clearance.penetrationCm) or a poseSweep receipt depthCm) exceeds profile.maxPenetrationCm.",
+        "3": "All checked poses pass profile.maxPenetrationCm, but clearance.posesChecked is below profile.minimumPoses (pass).",
+        "4": "Attached geometry stays within profile.maxPenetrationCm across at least profile.minimumPoses extreme poses, and every poseSweep receipt passes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -142,11 +142,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Feet float or sink on a slope in a capture",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Grounding stays correct on slopes and during cheap animation ticks. Every approved slopeContacts case passes.",
+        "0": "Severe floating or sinking on slopes (this automated line emits level 1 for slopeContacts identity mismatches and level 2 when foot or base gap exceeds profile.maxFootGapCm).",
+        "1": "A slopeContacts receipt row does not match its approved slopeDeg in profile.cases.slopeContacts.",
+        "2": "Foot or base gap (max(grounding.footGapCm) or a slopeContacts gapCm) exceeds profile.maxFootGapCm.",
+        "3": "All tested slopes stay within profile.maxFootGapCm, but grounding.slopeDegTested omits a slope listed in profile.requiredSlopesDeg (pass).",
+        "4": "Grounding stays within profile.maxFootGapCm on every slope in profile.requiredSlopesDeg, and every slopeContacts receipt passes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -192,11 +192,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "The collision shape visibly disagrees with the rendered body",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Rendered and collision shapes meet approved tolerances in an overlay capture. All approved `colliderViews` cases pass on the reviewed build.",
+        "0": "Collision shape visibly disagrees with the rendered body (this automated line emits level 1 for colliderViews identity or invalid area mismatches and level 2 when IoU falls below the approved threshold).",
+        "1": "A colliderViews receipt row fails asset, view, colliderType, tool or valid area (intersection <= union) checks.",
+        "2": "Overlay IoU falls below profile.minColliderIoU or the per-collider-type case.minIoU on at least one turntable view.",
+        "3": "Not emitted by this automated line; passing every turntable view at or above its collider-type IoU minimum gives level 4.",
+        "4": "Rendered and collision shapes meet their approved per-collider-type IoU tolerances across every turntable view in colliderViews.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -208,10 +208,11 @@
       "receipts": [
         {
           "name": "colliderViews",
-          "description": "Identify the asset, overlay view and toolchain version for each turntable sample. Measure silhouette intersection and union areas in the same pixel space.",
+          "description": "Identify the asset, view, collider proxy type (box, capsule, convex-hull or mesh) and toolchain version for each turntable sample. Set each case.minIoU from profile.minColliderIoUByType so simple gameplay proxies are judged against realistic overlap targets.",
           "fields": {
             "asset": "text",
             "view": "text",
+            "colliderType": "text",
             "tool": "text",
             "intersection": "count",
             "union": "positive"
@@ -230,6 +231,12 @@
               1
             ],
             [
+              "colliderType",
+              "==",
+              "case.colliderType",
+              1
+            ],
+            [
               "tool",
               "==",
               "case.tool",
@@ -244,7 +251,7 @@
             [
               "iou",
               ">=",
-              "profile.minColliderIoU",
+              "case.minIoU",
               2
             ]
           ],
@@ -267,11 +274,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Floor probe cost exceeds its allocation in a trace",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Floor probe cost (the traced probe function) is measured per frame and within its allocation",
+        "0": "Per-frame floor probe allocates heap memory every frame (probe.allocBytesPerFrame > 0).",
+        "1": "Not emitted by this automated line; per-frame allocations give level 0 and exceeding profile.floorProbeBudgetMs gives level 2.",
+        "2": "Zero per-frame allocations, but p95 floor probe time (p95(probe.msPerFrame)) exceeds profile.floorProbeBudgetMs.",
+        "3": "Not emitted by this automated line; zero allocations and p95 within profile.floorProbeBudgetMs give level 4.",
+        "4": "For rigged or moving assets that probe the ground each frame, p95 probe time stays within profile.floorProbeBudgetMs with zero per-frame allocations (static props mark this N/A via static-props).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -289,11 +296,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A representative full scene breaks the budget",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Representative scenes meet frame-time and draw-call budgets in the target device profile",
+        "0": "A representative full scene exceeds the target frame-time budget (p95(scene.frameMs) > profile.frameP95BudgetMs).",
+        "1": "Not emitted by this automated line; exceeding frame time gives level 0 and exceeding draw calls gives level 2.",
+        "2": "Frame time passes, but scene draw calls (scene.drawCalls) exceed profile.maxDrawCalls.",
+        "3": "Not emitted by this automated line; staying within both frame-time and draw-call budgets gives level 4.",
+        "4": "Representative scenes meet both profile.frameP95BudgetMs and profile.maxDrawCalls on the target device.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -311,11 +318,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Visible LOD popping in a capture",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "LOD transitions show no popping at gameplay distances",
+        "0": "Visible LOD popping occurs at gameplay distances (lod.popEventsAtGameplayDistance > 0).",
+        "1": "Not emitted by this automated line; visible LOD pops give level 0 and excess LOD swap thrashing gives level 2.",
+        "2": "No visible LOD popping was seen, but LOD swap rate (lod.swapsPerSecondMax) exceeds profile.maxLodSwapsPerSecond.",
+        "3": "Not emitted by this automated line; zero visible pops and swap rate within profile.maxLodSwapsPerSecond give level 4.",
+        "4": "LOD transitions show zero visible popping at gameplay distances and stay within profile.maxLodSwapsPerSecond.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -333,11 +340,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "The art reference is out of date (camera, palette or scale) and assets no longer match it",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Characters, props and scenery match the current camera, palette and scale reference in a contact sheet",
+        "0": "The art reference version does not match profile.currentArtRefVersion (artRef.referenceVersion) or assets fail scale reference matching (artRef.scaleRefMismatch > 0).",
+        "1": "Not emitted by this automated line; missing reference or scale mismatch gives level 0 and palette drift gives level 2.",
+        "2": "Reference version and scale match pass, but palette colour drift (max(artRef.paletteDeltaE)) exceeds profile.maxPaletteDeltaE.",
+        "3": "Not emitted by this automated line; matching the current art reference on version, scale and palette gives level 4.",
+        "4": "Characters, props and scenery match the current artRef.referenceVersion on scale and stay within profile.maxPaletteDeltaE on a contact sheet.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -355,11 +362,11 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "The same seed produces different geometry in two independent export runs.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Decorative variation is reproducible from a seed where capture reproducibility is required. All approved `seedRuns` cases pass on the reviewed build.",
+        "0": "The same seed produces different geometry digests in two independent export runs (seedRuns mesh != repeatMesh or variation.sameSeedHashes disagree).",
+        "1": "A seedRuns receipt reused the same run id (firstRun == repeatRun) or compared different seeds.",
+        "2": "Not emitted by this automated line; mesh drift gives level 0 and invalid repeat-run receipts give level 1.",
+        "3": "Not emitted by this automated line; identical digests across independent repeat exports give level 4.",
+        "4": "Procedural variation is reproducible from a seed across independent export runs, and every approved seedRuns case passes (hand-authored assets mark this N/A via hand-authored).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -406,7 +413,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Gameplay-camera captures, collider overlays, art references and render measurements for the target build.",
-  "hash": "sha256:18c7a65ccec58d7330a34fbfba8716afa4e2b84871a78a8cb61283515dafbb3a",
+  "hash": "sha256:3234bcc3a965c390cf53a100b5b24aed7d0cac20bb869259f737528bd0ebd313",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "silhouette": [
@@ -438,16 +445,28 @@
     ],
     "animation": [
       "clipsChecked"
+    ],
+    "assetBudget": [
+      "triangles"
     ]
   },
   "profiles": {
     "static-props": {
-      "reason": "Props are never held, attached or animated through extreme poses. Select only after the owner approves it, before scoring.",
+      "reason": "Props are static (never held, attached, animated through extreme poses or using a per-frame floor probe). Select only after the owner approves it, before scoring.",
       "weights": {
         "silhouette:1": 20,
         "silhouette:2": 0,
         "animation-and-weapon-clearance:1": 0,
-        "animation-and-weapon-clearance:2": 20
+        "animation-and-weapon-clearance:2": 20,
+        "collider-agreement:1": 20,
+        "collider-agreement:2": 0
+      }
+    },
+    "hand-authored": {
+      "reason": "Props and rigs are hand-authored with no procedural seed generator. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "visual-consistency:1": 20,
+        "visual-consistency:2": 0
       }
     }
   }

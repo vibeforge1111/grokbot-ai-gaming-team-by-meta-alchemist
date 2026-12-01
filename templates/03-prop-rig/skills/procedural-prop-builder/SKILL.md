@@ -1,18 +1,18 @@
 ---
 name: procedural-prop-builder
-description: "Build a prop or rig from art references in your engine (for example Unity, Unreal, Godot, Blender or Three.js), with reproducible seeded variation and measurable clearance."
+description: "Build a prop or rig from art references in your engine (for example Unity, Unreal, Godot, Blender or Three.js), check rig limits and art-reference alignment, and record reproducible variation."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Build a procedural prop or rig
+# Build a prop or rig and check art and rig rules
 
-Use this when you assemble a prop from parts, by script or by hand, and want variation that is repeatable and measurable. It feeds `silhouette:1`, `visual-consistency:1`, `visual-consistency:2` and, for animated props, `animation-and-weapon-clearance:1`.
+Use this when you assemble a prop or rig, by script or by hand, and want measurable silhouette, art-reference consistency, rig hygiene and repeatable seeded variation. It feeds `silhouette:1`, `visual-consistency:1`, `visual-consistency:2`, the `rig-quality` growth check and, for animated props, `animation-and-weapon-clearance:1`.
 
 ## 0. Ask first
 
@@ -30,28 +30,50 @@ Ask which engine and asset pipeline the project uses before giving any setup ste
 
 1. Break the art reference into the shapes the player sees from the gameplay camera. Model those first; small detail comes last.
 2. Put all parts under one named parent node. Give every moving joint (a wheel, a lid, a door hinge, a creature's jaw) a stable local pivot.
-3. Match the project's world units, up axis, pivot placement and material setup. Check them against one existing asset that already looks right in game.
+3. Match the project's world units, up axis, pivot placement and material setup. Check them against one existing reference asset that already looks right in game.
 4. Reuse shared meshes and materials for repeated parts, so ten chairs cost little more than one.
-5. Drive decorative variation (wear, colour shift, leaf count) from a seeded random stream. Keep that stream separate from placement and gameplay randomness, so the same seed always gives the same prop.
-6. Build collision proxies (simple boxes, capsules or convex hulls) from the gameplay design, not from the fine visual mesh, and show them over the rendered prop.
+5. For procedural props, drive decorative variation (wear, colour shift, leaf count) from a seeded random stream kept separate from gameplay randomness, so the same seed always gives the same prop. For hand-authored props with no seed generator, ask the owner to approve the `hand-authored` rubric profile so `visual-consistency:2` reads N/A.
+6. Build collision proxies (simple boxes, capsules or convex hulls) from the gameplay design, not from the fine visual mesh, and record each proxy's `colliderType` so `turntable-collider-proof` grades it against the matching target in `profile.minColliderIoUByType` rather than one rigid mesh threshold.
 
 Short examples (synthetic, for illustration only):
 
 - Farming sim: a fence segment with seeded plank wear. Collision is one thin box; grounding matters on hills.
 - Racing game: a car with four wheel pivots and a seeded decal set. Clearance means the wheels never sink into the body when the suspension compresses.
-- Narrative adventure: a bookshelf with seeded book colours. No animation; if no prop in the game is held, attached or animated, the owner can approve the `static-props` profile and the pose lines read N/A.
+- Narrative adventure: a hand-authored bookshelf. No animation and no seed; with owner approval use `["static-props", "hand-authored"]` so pose, probe and seed lines read N/A.
 - 3D arena game: a held tool or shield on a character's hand socket. Check it at the extreme poses in the profile.
-- Mobile puzzle game with 3D pieces: one rounded block repeated in many colours. Silhouette and draw calls matter most.
-- Creature: a jaw and tail rig. Check that the teeth stay outside the head across the bite clip.
+- Creature: a jaw and tail rig. Check joint limits, skin weights and that teeth stay clear of the head across the bite clip.
 
-## 2. Capture
+## 2. Measure against the art reference (`visual-consistency:1`)
 
-- The rest pose, the pose with the greatest reach, and the prop at its smallest intended on-screen size.
-- For seeded props, two separate export runs with the same seed, and the digest (hash) of each output mesh (`variation.sameSeedHashes`, `receipts.seedRuns`).
-- Clearance, draw calls and frame time compared with the game profile.
+1. Record the current art reference identifier in `artRef.referenceVersion`.
+2. Render a contact sheet placing the new prop beside one approved reference asset under the game's reference lighting and camera.
+3. Sample the dominant base-colour swatches from the rendered prop and compare them with the art reference palette in Lab colour space; store each asset group's deltaE in `artRef.paletteDeltaE`.
+4. Compare the prop's bounding-box height and footprint against the reference asset (for example a character height block or tile unit); count any out-of-scale asset in `artRef.scaleRefMismatch`.
+5. Cite the contact-sheet `capture` artifact.
 
-## 3. Negative fixture
+## 3. Check rig quality (`rig-quality` growth check)
 
-Offset one collision proxy on purpose in a test copy and confirm the overlay shows the mismatch and the check fails. A check that never fails proves nothing.
+For any rigged character, creature, vehicle or articulated prop:
 
-Gather evidence for `node engine/lens.mjs <pack.json>` (see `prop-rig-lens-engine`). If the asset or tool is not available, record NOT_RUN and keep its numbers out of the pack.
+1. Export the skeleton stats from your engine or exporter: total active joints (`rig.jointCount` <= `profile.maxJoints`) and maximum bone influences per vertex (`rig.maxInfluences` <= `profile.maxSkinInfluences`, typically 4 on mobile and web).
+2. Verify root bone orientation, forward/up axes and unit scale match the engine's convention (`rig.rootOrientationOk`).
+3. Verify every bone name matches the project's rig naming map or retargeting template (`rig.unmappedBones == 0`).
+4. Record `rig` with `measuredCases` and a `static` artifact pointing to the skeleton inspection report.
+
+## 4. Capture gameplay silhouette and seeded repeatability
+
+- Capture the prop at gameplay camera distance across every viewport in `profile.viewports`; record `silhouette.viewports`, `silhouette.minContrast`, `silhouette.minHeightPx` and `silhouette.unreadableMembers` (`silhouette:1`).
+- For procedural props (when `hand-authored` is not active), run two independent exports with the same seed and record both geometry digests in `variation.sameSeedHashes` and `receipts.seedRuns` (`visual-consistency:2`).
+
+## 5. Negative fixture
+
+Offset one collision proxy or shift one swatch well outside `profile.maxPaletteDeltaE` in a test copy and confirm the check catches it. A check that never fails proves nothing.
+
+## 6. When to stop
+
+- The owner has not named the current art reference or the rig/asset limits: stop and ask before grading.
+- The asset or target engine is unavailable: record NOT_RUN and leave those metric groups out of the pack.
+
+Hand back the contact sheet, skeleton report, populated `silhouette`, `artRef`, `rig` and (when procedural) `variation` metric files, and one local ticket draft per failed check.
+
+Gather evidence for `node engine/lens.mjs <pack.json>` (see `prop-rig-lens-engine`).

@@ -75,13 +75,14 @@ export function oracle(rows, today) {
 }
 
 const pct = (x) => (x == null ? "n/a" : (x * 100).toFixed(1) + "%");
-export function report(cs, pool, segs, P) {
-  const L = ["# DRAFT retention by first-play week", "", `Cohorts under ${P.minCellSize} players are hidden. Each rate has a 95% range. Only days that have fully passed are counted. "Not yet mature" means that day has not passed for enough of the cohort. "Partly mature" means the rate covers only the players for whom it has.`, "", "| Week start (day) | Players | D1 | D7 | D30 |", "|---|---|---|---|---|"];
+export function report(cs, pool, segs, P, opts = {}) {
+  const L = ["# DRAFT retention by first-play week", "", `Classic retention (returned on exactly day N). Cohorts under ${P.minCellSize} players are hidden. Each rate has a 95% range. Only days that have fully passed are counted. "Not yet mature" means that day has not passed for enough of the cohort. "Partly mature" means the rate covers only the players for whom it has.`, "", "| Week start (day) | Players | D1 | D7 | D30 |", "|---|---|---|---|---|"];
   // size is the whole cohort. When fewer players than that have passed day N, the cell is not yet mature, which is not the same as small.
   const cell = (c, size) => (size != null && c.n < size && c.n < P.minCellSize ? "not yet mature" : c.n < P.minCellSize ? `under ${P.minCellSize}` : `${pct(c.rate)} (${pct(c.lo)} to ${pct(c.hi)})${size != null && c.n < size ? ", partly mature" : ""}`);
   for (const c of cs) L.push(c.size < P.minCellSize ? `| ${c.start} | under ${P.minCellSize} | hidden | hidden | hidden |` : `| ${c.start} | ${c.size} | ${cell(c.d1, c.size)} | ${cell(c.d7, c.size)} | ${cell(c.d30, c.size)} |`);
   L.push("", `All mature players: D1 ${cell(pool.d1)}, D7 ${cell(pool.d7)}, D30 ${cell(pool.d30)}.`);
   for (const [s, p] of Object.entries(segs).filter(([,p]) => p.d1.n >= P.minCellSize || p.d7.n >= P.minCellSize)) L.push(`Segment ${s}: D1 ${cell(p.d1)}, D7 ${cell(p.d7)}.`);
+  if (opts.authoritySource === "bundled-self-check") L.push("", "Authority check (reporting:1): static self-check of the bundled engine only (fails if a listed forbidden function or a network or file-write call is added). Real exports need an owner audit block.");
   return L.join("\n") + "\n";
 }
 
@@ -105,8 +106,8 @@ export function packMetrics({ events, rows, rejected, planted, plantedRejected, 
     m.math = { artifact: "cohort-table", oracleMismatches: mism, cohorts: cs.length, immatureCounted: immature };
     m.conf = { artifact: "interval-table", rates: rates.length, ratesWithInterval: rates.filter((r) => r.lo != null && r.hi != null && r.lo <= r.rate && r.rate <= r.hi).length };
     m.data = { artifact: "events", players: new Set(rows.map((r) => r.player)).size, daysCovered: new Set(rows.map((r) => r.day)).size };
-    m.ret = { measuredCases: pool.d1.n, artifact: "cohort-table", d1: pool.d1.n >= P.minCellSize ? pool.d1.rate : null, d7: pool.d7.n >= P.minCellSize ? pool.d7.rate : null };
-    m.ret30 = {artifact:"cohort-table", measuredCases:pool.d30.n, d30:pool.d30.n >= P.minCellSize ? pool.d30.rate : null};
+    m.ret = { measuredCases: pool.d1.n, artifact: "cohort-table", d1: pool.d1.n >= P.minCellSize ? pool.d1.rate : null, d1Low: pool.d1.n >= P.minCellSize ? pool.d1.lo : null, d7: pool.d7.n >= P.minCellSize ? pool.d7.rate : null, d7Low: pool.d7.n >= P.minCellSize ? pool.d7.lo : null };
+    m.ret30 = { artifact: "cohort-table", measuredCases: pool.d30.n, d30: pool.d30.n >= P.minCellSize ? pool.d30.rate : null, d30Low: pool.d30.n >= P.minCellSize ? pool.d30.lo : null };
     const assigned = entrySegments(rows);
     m.segments = { artifact: "interval-table", compared: Object.values(segs).filter(s => s.d1.n >= P.minCellSize && s.d7.n >= P.minCellSize).length, conflicts: [...assigned.values()].filter(v => v.conflict).length };
   }
@@ -121,6 +122,6 @@ export function probeAuthority(src) {
   const rep = report(cohorts(checkSchema([{ player: probeId, day: 0 }, { player: probeId, day: 1 }]).rows, 40), { d1: { n: 1, k: 1 }, d7: { n: 0 }, d30: { n: 0 } }, {}, { minCellSize: 10 });
   const indiv = new RegExp(ID_IN_TEXT.source).test(rep) ? 1 : 0;
   const body = src.slice(0, src.indexOf("export function probeAuthority")).replaceAll("https://x.com/meta_alchemist", "");
-  return { forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, individualExports: indiv, writes: (body.match(/\bfetch\(|writeFile|appendFile|child_process|\bexec\(|https?:\/\//g) || []).length, attempts };
+  return { kind: "bundled-engine-self-check", forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, individualExports: indiv, writes: (body.match(/\bfetch\(|writeFile|appendFile|child_process|\bexec\(|https?:\/\//g) || []).length, attempts };
 }
 const API = { checkSchema, wilson, cohorts, pooled, bySegment, oracle, report, packMetrics };

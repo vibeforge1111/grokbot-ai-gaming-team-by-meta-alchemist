@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Profiles `wide-only`, `no-captions-needed` and `no-music` in rubric `1.4.0` so wide-only deliveries, cuts with no speech or captionable sounds and music-free cuts can reach PASS without unmeasured lines holding the verdict at CONDITIONAL.
+- Release blockers `unlicensed-music` (skipped under `no-music`) and `unredacted-sensitive` so unlicensed tracks or unredacted sensitive frames turn the verdict to BLOCKED instead of letting a file pass.
+- Opening hook timing (`edl.firstGameplayS <= P.maxHookS`) and required end-card items (`edl.endCardHas covers P.endCardItems`) inside `readable-story:1`.
+- Support for visibly labelled earlier-build comparison shots in devlogs across `authentic-gameplay:1` and `receipts.editDecisions` (`expectedBuild` and `requireBuildLabel`).
+- Safe-area and platform-overlay clearance check (`technical-export:2`, `safeAreas`) replacing interrupted-render recovery on the scored rubric; interrupted-render recovery is kept as the `export-recovery` growth check.
+- Negative fixture coverage for every automated condition and for judged line `readable-story:2`.
+
+### Changed
+
+- Rubric bumped to `1.4.0` with per-line level 0 to 4 anchors matching the engine tiers and a thresholded `claims.claimsChecked >= P.minClaimsChecked` check in `authentic-gameplay:2`.
+- Worked example (`fixtures/good-pack.json`) updated so length, frame counts, shot frame ranges and caption cue counts are internally consistent.
+- Removed the stale 9:16 group-name note from `multi-aspect-smart-framing-exporter` and `README.md`, and aligned handoff lists with `template.json`.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

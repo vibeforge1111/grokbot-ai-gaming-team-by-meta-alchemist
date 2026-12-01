@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
+### Added
+
+- Approved `hand-authored` rubric profile (`visual-consistency:2` N/A, `visual-consistency:1` = 20) so hand-modelled props with no procedural seed can reach PASS.
+- Two growth checks reported beside the grade: `rig-quality` (`rig.jointCount`, `rig.maxInfluences`, `rig.rootOrientationOk`, `rig.unmappedBones`) and `asset-budgets` (`assetBudget.triangles`, `assetBudget.textureBytes`).
+- Per-collider-type IoU guidance (`profile.minColliderIoUByType`) and `colliderType` plus `case.minIoU` fields on `colliderViews` receipts so simple box or capsule proxies are judged against realistic targets.
+- Capture steps for `attachedPropSilhouette`, `probe`, `artRef`, `animation.clipsWithFootSlide`, `rig` and `assetBudget` across `procedural-prop-builder`, `turntable-collider-proof` and `asset-lod-and-compression-pipeline`.
+- Failing negative fixtures for every rubric and growth-check condition, and a Team handoffs table in `README.md`.
+
+### Changed
+
+- Rubric `gbf-03-procedural-rig-crafter` updated from 1.3.0 to 1.4.0: `static-props` now also marks `collider-agreement:2` (per-frame floor probe) N/A (`collider-agreement:1` = 20); level 0 to 4 anchors are written per line to match engine condition tiers.
+- Rewrote `silhouette:2` engine wording to "held or attached props" and added the working directory note to the README Quick start block.
+
 ## [2.0.2] - 2026-12-01
 
 ### Changed

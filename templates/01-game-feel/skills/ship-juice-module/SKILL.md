@@ -4,7 +4,7 @@ description: "Add visual, audio or haptic feedback (often called juice) to an ac
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -49,13 +49,15 @@ Hitstop, shake and similar effects are style choices. Add them only when the own
 
 ## 2. Keep game logic and presentation apart
 
-Run the game simulation and the presentation on separate clocks: effects read the game state and never write to it. Drive fades from elapsed time so they look the same at any frame rate. Apply camera offsets to the rendered camera after aiming, picking or targeting has been computed, so a shake never moves where the player's input lands. Expose duration, strength and a reduced-motion option in the game's settings. Cap simultaneous effects with measured CPU, GPU and audio budgets.
+Run the game simulation and presentation effects on separate clocks: presentation effects (flashes, particles, camera shake, sound, haptics) read the game state and never write to it. Drive fades from elapsed time so they look the same at any frame rate. Apply camera offsets to the rendered camera after aiming, picking or targeting has been computed, so a shake never moves where the player's input lands. Expose duration, strength and a reduced-motion option in the game's settings. Cap simultaneous effects with measured CPU, GPU and audio budgets.
+
+If the owner's design contract explicitly includes a simulation-time effect such as gameplay hitstop (freezing simulation ticks for a few frames on impact), keep that contracted effect ON in both traces of a `parity:1` paired replay so the on/off parity test isolates presentation-only effects.
 
 For a camera shake that decays the same way at any frame rate, scale its strength each frame by `exp(-decayPerSecond * elapsedSeconds)`. In JavaScript: `intensity *= Math.exp(-decayPerSecond * elapsedSeconds)`. Sample the result only when rendering, and keep the unshaken camera for input and simulation.
 
 ## 3. Prove it changed nothing else
 
-Capture a replay twice with the same input and seed, with the feedback on and off. Check that the game state matches, that the cue appears at the intended time, and that the reduced-motion run removes or softens the promised effects. Measure frame time on a target device at the busiest moment of effects.
+Capture a replay twice with the same input and seed, toggling presentation-only feedback on and off (while keeping any contracted simulation-time effect such as gameplay hitstop identical in both runs). Check that the game state matches, that the cue appears at the intended time, and that the reduced-motion run removes or softens the promised effects. Measure frame time on a target device at the busiest moment of effects.
 
 The new feedback sits behind a switch that is off by default. Test the switch missing, invalid and explicitly off: each case must keep the original input and timing. Then test the effects switched on, with reduced motion on, and keep both captures.
 

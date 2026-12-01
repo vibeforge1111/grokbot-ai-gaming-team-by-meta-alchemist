@@ -4,14 +4,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.
 
-Game Vibes Director is this template's name. Its folder is `01-game-feel` and other templates call it Game Feel (01), because it measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. For a game without aiming, hazards or online prediction the owner selects a rubric profile so that line reads N/A. Lines for other missing features (held input, ready cues, motion effects) stay unmeasured, and the verdict then stays CONDITIONAL. The getting-started skill asks about each.
+Game Vibes Director is this template's name. Its folder is `01-game-feel` and other templates call it Game Feel (01), because it measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. For a game without aiming, hazards, online prediction, held input, ready-again cues or motion effects, the owner can approve the matching rubric profile so that line reads N/A. The getting-started skill asks about each.
 
 - **Pipeline stage:** Prototype, Polish
 - **When:** As soon as the core loop is playable, and again after changes to an action, input or camera.
 - **You provide:** A playable build, input and camera captures, and an evidence pack (`evidence-pack`) for that build.
-- **You get:** A 100-point feel grade (`grade-record`), a plan for added feedback (juice), before and after proof clips, and local ticket drafts.
-- **Takes from:** Your game profile (`game-profile`) and evidence pack (`evidence-pack`); optionally `hud-capture-set` from HUD Designer (09) and `audio-mix-report` from Audio Director (13).
-- **Hands to:** HUD Designer (09) and Audio Director (13) through `feel-findings`, then playtesters for a repeat capture. See Team handoffs in [README.md](README.md#team-handoffs).
+- **You get:** A 100-point feel grade (`grade-record`), a plan for added feedback (juice), before and after proof clips, `feel-findings` and local ticket drafts.
+- **Takes from:** Your game profile (`game-profile`) and evidence pack (`evidence-pack`); optionally `hud-capture-set` from HUD Designer (09), `audio-mix-report` from Audio Director (13), `atlas-manifest` from Sprites (17) and `loop-report` from Game Loop (05).
+- **Hands to:** Playtest (02), Game Loop (05), HUD Designer (09), Audio Director (13) and Sprites (17) through `feel-findings`; Producer (12) through `grade-record` and `ticket-draft`; Bug Desk (18) through `ticket-draft`. See Team handoffs in [README.md](README.md#team-handoffs).
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -59,7 +59,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-01-game-feel` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-01-game-feel` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -71,22 +71,20 @@ node engine/lens.mjs your-pack.json               # your build
 | `control-intent:2` | Input intent and assist parity | 10 | capture |
 | `camera-comfort:1` | Camera framing of hazards | 10 | capture |
 | `camera-comfort:2` | Reduced motion respected | 10 | capture |
-| `parity:1` | Feedback preserves simulation timing | 10 | trace |
-| `parity:2` | Style effects are owner calls | 10 | static |
+| `parity:1` | Presentation feedback preserves simulation timing | 10 | trace |
+| `parity:2` | Contracted style effects verified in captures | 10 | capture |
 
 ## Decisions only you make
 
-- How fast each action must answer on each device, and how soon its first cue must appear.
-- If players aim: the acceptable aim error and how equal aim help must be across controls.
-- Which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`), approved before scoring and set as `rubricProfile` in the game profile.
-- Which style effects are in the game on purpose (hitstop, a freeze of a few frames on impact; screen shake; platformer moves such as coyote time). This written list is the design contract, and nothing on it is ever marked down.
+- How fast each action must answer on each device, how many samples per run count for p95 (`minLatencySamples`), and how soon its first cue must appear.
+- If players aim: which devices receive assist (`assistedDevices`), the acceptable aim error and how equal assist strength must be across those controls.
+- Which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`), approved before scoring and set as `rubricProfile` in the game profile.
+- Which style effects are in the game on purpose (hitstop, a freeze of a few frames on impact; screen shake; platformer moves such as coyote time). This written list is the design contract; contracted effects are verified in captures under `parity:2`, and contracted simulation-time effects stay on in both runs of a `parity:1` pair.
 
 ## Known limits
 
 - Latency and aim evidence needs captures from each supported control; the shipped fixture is synthetic.
-- Three approved profiles mark a line not applicable: `no-aiming` (`control-intent:2`), `no-hazards` (`camera-comfort:1`) and `offline-only` (`parity:1`). The owner approves them before scoring and sets `rubricProfile` in the game profile. The line then reads N/A, its partner line takes the pillar's 20 points, and the verdict can reach PASS.
-- A game without held input (`response:2`), a ready-again cue (`readable-feedback:2`) or motion effects (`camera-comfort:2`) has no profile for that line: it stays U and the verdict stays CONDITIONAL. The report says the line does not apply.
-- `control-intent:2` compares aim help on touch with aim help on gamepad. A game that aims but supports only one of those two controls leaves the line U.
+- Six approved profiles mark a line not applicable: `no-aiming` (`control-intent:2`), `no-hazards` (`camera-comfort:1`), `offline-only` (`parity:1`), `no-held-input` (`response:2`), `no-ready-cue` (`readable-feedback:2`) and `no-motion-fx` (`camera-comfort:2`). The owner approves them before scoring and sets `rubricProfile` in the game profile. The line then reads N/A, its partner line takes the pillar's 20 points (or a missing pillar's 20 points are shared proportionally), and the verdict can reach PASS.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -118,7 +116,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
