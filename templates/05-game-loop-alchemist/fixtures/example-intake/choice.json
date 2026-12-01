@@ -3,16 +3,19 @@
   "samples": [
     {
       "caseId": "choice-p1",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
     },
     {
       "caseId": "choice-p2",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
     },
     {
       "caseId": "choice-p3",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
     }

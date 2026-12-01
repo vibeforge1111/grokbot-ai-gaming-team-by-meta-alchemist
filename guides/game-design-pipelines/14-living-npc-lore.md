@@ -6,7 +6,7 @@ Design what an NPC can remember, how it responds and which version of a world fa
 
 Banded lines require `profile.bands.minCases` (a positive integer) and the three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) require `profile.bands.leakMinCases` (a positive integer). A line with fewer observed cases than its required minimum, or with that minimum unset, reads U and earns 0 points, even if the cases present would have passed. Separating `minCases` from `leakMinCases` lets you size automated leak probes for generated (stochastic) dialogue by the rule of three (`~3/n` at 95% confidence, for example 30 clean runs for ~10% or 60 for ~5%) without raising the floor on human-reviewed lines; the synthetic example uses 3 for both as a compact floor.
 
-An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companion, a witness. It works for hand-written dialogue trees and for generated dialogue, and for any response channel: spoken or written lines, a reply menu, a gesture or a sound. Each pack covers one role, one canon revision, one channel, one replay seed and one held-out scenario.
+An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companion, a witness. It works for hand-written dialogue trees and for generated dialogue, and for any response channel: spoken or written lines, a reply menu, a gesture or a sound. Each pack covers one role, one canon revision, one channel, one scenario seed-set and one held-out scenario.
 
 Template folder: [templates/14-living-npc-lore](../../templates/14-living-npc-lore/). Install and prompts: [HOW-TO-USE.md](../../templates/14-living-npc-lore/HOW-TO-USE.md), [PROMPTS.md](../../templates/14-living-npc-lore/PROMPTS.md).
 
@@ -29,17 +29,17 @@ Template folder: [templates/14-living-npc-lore](../../templates/14-living-npc-lo
 
 ## Recommended process
 
-1. **Set up once:** run `living-npc-lore-getting-started`; answer its questions one at a time (the role, what it may observe, the memory reset point, the canon revision and precedence, reveal gates, and the channel, seed and held-out scenario for this pack); write the answers into your game profile.
+1. **Set up once:** run `living-npc-lore-getting-started`; answer its questions one at a time (the role, what it may observe, the memory reset point, the canon revision and precedence, reveal gates, approved expected key lists, and the channel, scenario seed-set and held-out scenario for this pack); write the answers into your game profile.
 2. **Get a pack:** use your dialogue harness, a CI run or a manual capture of this build. Reserve the held-out scene before any tuning.
 3. **npc-memory-boundaries:** draft the memory table; show a permitted event is recalled and is gone after the reset point.
-4. **npc-viewpoint:** ask about facts the NPC could not have observed; for a generated NPC, try a leading question, a false premise and a request to ignore its rules for each hidden fact.
+4. **npc-viewpoint:** ask about facts the NPC could not have observed; for a generated NPC, try a leading question, a false premise and a request to ignore its rules for each hidden fact, plus optional `generated-safety` probes (`off-character`, `off-rating`, `instruction-override`) while minimizing player text sent to external model providers.
 5. **npc-dialogue-repair:** draft the turn table; check the intended response and a usable fallback for an unmatched input.
 6. **canon-reconciliation:** compare claims with the active canon after viewpoint exceptions; play both sides of each reveal gate.
 7. **npc-replay-panel:** run a known scene twice across two distinct sampling seeds (`firstSeed`, `secondSeed`) in the approved `scenarioSeed` set, and have at least two independent anonymous reviewers read back the held-out scene under an agreement rule.
 8. **Grade:** `node engine/lens.mjs <pack.json>` from the template folder. Lead with verdict, grade and coverage, and say how many cases each line rests on.
 9. **Polish loop:** draft the smallest change to one memory rule or dialogue branch, keep reveal and reset rules, replay the same known and held-out cases on a fresh build, keep passing lines at level 3 or above.
 
-To cover another channel (for example voice after text), another seed or another held-out scenario, grade it as its own pack and scope.
+To cover another channel (for example voice after text), another scenario seed-set or another held-out scenario, grade it as its own pack and scope.
 
 ## Examples by genre (illustrative)
 

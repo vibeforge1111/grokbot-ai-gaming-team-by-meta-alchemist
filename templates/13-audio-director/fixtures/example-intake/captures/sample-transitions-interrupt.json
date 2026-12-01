@@ -2,5 +2,17 @@
   "id": "sample-transitions-interrupt",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic interrupted music fade capture returning build-to-browse. Not from a real game.",
+  "fromState": "build",
+  "toState": "browse",
+  "interruption": true,
+  "scheduledMs": 8500,
+  "actualStartMs": 8493.5,
+  "rmsWindow": [
+    { "timeMs": 8400, "rmsDb": -15.2 },
+    { "timeMs": 8480, "rmsDb": -15.2 },
+    { "timeMs": 8493.5, "rmsDb": -16.6 },
+    { "timeMs": 8600, "rmsDb": -18.0 },
+    { "timeMs": 8700, "rmsDb": -18.1 }
+  ]
 }

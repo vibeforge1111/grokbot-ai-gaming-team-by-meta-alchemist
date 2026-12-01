@@ -26,5 +26,47 @@
       "rayVisible": true,
       "cueOccludedFrames": 0
     }
+  ],
+  "colourSamples": [
+    {
+      "id": "phone-moss",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "phone",
+      "baseline": "desktop",
+      "material": "foliage-moss",
+      "hex": "#5d824c",
+      "baselineHex": "#5b7f4a"
+    },
+    {
+      "id": "phone-stone",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "phone",
+      "baseline": "desktop",
+      "material": "sandstone-trim",
+      "hex": "#c0af7d",
+      "baselineHex": "#c2b280"
+    },
+    {
+      "id": "tablet-moss",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "tablet",
+      "baseline": "desktop",
+      "material": "foliage-moss",
+      "hex": "#5c804b",
+      "baselineHex": "#5b7f4a"
+    },
+    {
+      "id": "tablet-stone",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "tablet",
+      "baseline": "desktop",
+      "material": "sandstone-trim",
+      "hex": "#c1b17f",
+      "baselineHex": "#c2b280"
+    }
   ]
 }

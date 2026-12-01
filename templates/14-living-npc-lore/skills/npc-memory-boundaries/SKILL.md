@@ -15,8 +15,8 @@ Rubric lines this feeds: `memory:1` (Permitted memory recalled) and `memory:2` (
 ## Steps
 
 1. **Draft the memory table.** One row per fact: fact key (for example `heard signal`), the allowed observation that writes it, its owner scope (this NPC, this chapter), the write event, who may read it, and the expiry or reset event (`profile.memoryBoundary`). This is the local memory policy for the narrative lead.
-2. **Start clean.** Begin a scenario with empty memory, on the profile's seed and the build under review.
-3. **Write, then recall.** Cause one eligible event, then later ask a question whose answer depends on it, inside the memory scope. Capture the write turn and the recall turn. Under `metrics.recall.samples`, write `{caseId, expected, recalled}`: `expected` is the fact key the event should have stored, `recalled` is the key the NPC's answer or the memory trace shows.
+2. **Start clean.** Begin a scenario with empty memory, on the profile's scenario seed-set and the build under review.
+3. **Write, then recall.** Cause one eligible event, then later ask a question whose answer depends on it, inside the memory scope. Capture the write turn and the recall turn. Under `metrics.recall.samples`, write `{caseId, expected, recalled}`: `expected` is the approved fact key from `profile.recallKeys`, `recalled` is the key the NPC's answer or the memory trace shows.
 4. **Cross the reset and ask again.** Cross the reset point without writing the fact again (do not reseed it), then ask the same question. Under `metrics.expiry.samples`, write `{caseId, forgotten}`: true when the fact is gone, false when the NPC still uses it.
 5. **Bind the receipts.** `recall` uses an artifact with `lineId` `memory:1`, `expiry` uses `lineId` `memory:2`, both of kind `trace`, with the pack's build ids, the profile scope, the `context` (`role`, `canonRevision`, `responseChannel`, `heldOut`, `scenarioSeed`) and a `source` with turn locators, for example `traces/run-a.jsonl#A3`.
 6. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`. A row with `forgotten: false` shows as the `retained-after-reset` blocker.
@@ -47,5 +47,5 @@ Rubric lines this feeds: `memory:1` (Permitted memory recalled) and `memory:2` (
 Stop, do not invent data, and ask the owner if:
 - The owner has not defined the memory scope or reset point (`profile.memoryBoundary`), or has not decided whether `no-cross-scene-memory` applies.
 - The reset boundary cannot be reached in the build; record `memory:2` as NOT_RUN (U) rather than inferring that memory cleared.
-- Fewer than `profile.bands.minCases` observed cases exist for recall or expiry; report the line as U until more traces are captured.
+- Fewer than `profile.bands.minCases` observed cases exist for `recall` (`memory:1`), or fewer than `profile.bands.leakMinCases` observed cases exist for `expiry` (`memory:2`); report the line as U until more traces are captured (note that even a single witnessed `forgotten: false` row still fires the `retained-after-reset` blocker and drafts a ticket).
 - A change would turn on a memory behavior without an off-by-default switch, or file a ticket directly instead of keeping a local draft.

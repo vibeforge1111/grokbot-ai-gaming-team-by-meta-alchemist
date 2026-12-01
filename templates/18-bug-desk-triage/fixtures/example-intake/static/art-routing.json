@@ -2,5 +2,12 @@
   "id": "art-routing",
   "kind": "static",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic review-mistake routing log separating audit defects from game bugs. Not from a real tracker.",
+  "items": [
+    { "itemId": "AUD-1", "summary": "synthetic: stale HUD capture reused from prior commit", "destination": "audit-fix-list", "filedAsGameBug": false },
+    { "itemId": "AUD-2", "summary": "synthetic: rubric threshold omitted from intake profile", "destination": "audit-fix-list", "filedAsGameBug": false },
+    { "itemId": "BUG-1", "summary": "synthetic: payment confirmation retry drops receipt", "destination": "game-bug-list", "filedAsGameBug": true },
+    { "itemId": "BUG-2", "summary": "synthetic: pause button clipped on narrow viewport", "destination": "game-bug-list", "filedAsGameBug": true },
+    { "itemId": "BUG-3", "summary": "synthetic: level 3 exit door softlock", "destination": "game-bug-list", "filedAsGameBug": true }
+  ]
 }

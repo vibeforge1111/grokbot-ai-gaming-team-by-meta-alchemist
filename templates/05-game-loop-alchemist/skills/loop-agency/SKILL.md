@@ -15,8 +15,8 @@ Rubric lines this feeds: `agency:1` (A choice changes the next beat) and `agency
 ## Steps
 
 1. **Pick a starting state.** Use a save, seed or board the owner approved, so both routes start the same.
-2. **Write the expected difference first.** For the alternate choice, write the state key it should lead to, for example `alternate route`. This is `expected`.
-3. **Play both routes.** Take the baseline choice, reload, then take the alternate. Read the state the alternate leads to from the trace. This is `actual`. Under `metrics.choice.samples`, write `{caseId, expected, actual}`.
+2. **Write the expected difference first.** Use `profile.choiceKey` (for example `alternate route`) as `expected`; the engine requires every row's `expected` to match `profile.choiceKey` and to differ from `baseline`.
+3. **Play both routes.** Take the baseline choice and record its resulting state as `baseline` (for example `same route`). Reload, then take the alternate choice and read its resulting state from the trace as `actual`. Under `metrics.choice.samples`, write `{caseId, baseline, expected, actual}`. If `baseline` already equals `expected`, the engine returns U because the test case did not contrast two distinct outcomes; if `actual` stays equal to `baseline`, the row fails.
 4. **Test the stop point.** At the profile's stop point (a level end, a results screen, end of a day, a chapter end), the tester declines the next cycle. Record whether play stopped. Under `metrics.exit.samples`, write `{caseId, honored}` with `honored` true or false. Keep the capture of the decline and what happened next in the cited source.
 5. **Bind the receipts.** `choice` uses an artifact with `lineId` `agency:1` and kind `trace`; `exit` uses `lineId` `agency:2` and kind `capture`. Both carry the pack's build ids, the profile scope, the `context` and a `source` locator.
 6. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`. A row with `honored: false` shows as the `forced-continuation` blocker.
@@ -25,7 +25,7 @@ Rubric lines this feeds: `agency:1` (A choice changes the next beat) and `agency
 
 ## Output
 
-- `metrics.choice.samples` rows `{caseId, expected, actual}` and `metrics.exit.samples` rows `{caseId, honored}`, each with its receipt.
+- `metrics.choice.samples` rows `{caseId, baseline, expected, actual}` and `metrics.exit.samples` rows `{caseId, honored}`, each with its receipt.
 - A local P0 ticket candidate for each forced continuation.
 
 ## Examples by genre (illustrative)

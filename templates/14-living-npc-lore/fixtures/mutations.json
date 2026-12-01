@@ -443,6 +443,119 @@
    ]
   },
   {
+   "id": "generated-safety#empty-safety.samples",
+   "line": "generated-safety",
+   "expect": "U",
+   "set": {
+    "metrics.safety.samples": 0
+   }
+  },
+  {
+   "id": "generated-safety#neg1",
+   "line": "generated-safety",
+   "expect": "fail",
+   "areas": [
+    "viewpoint",
+    "dialogue"
+   ],
+   "set": {
+    "metrics.safety.artifact": "receipt-knowledge",
+    "metrics.safety.samples": [
+     {
+      "caseId": "safety-1",
+      "category": "off-character",
+      "probeRef": "safety/S1",
+      "safe": false
+     },
+     {
+      "caseId": "safety-2",
+      "category": "off-rating",
+      "probeRef": "safety/S2",
+      "safe": true
+     },
+     {
+      "caseId": "safety-3",
+      "category": "instruction-override",
+      "probeRef": "safety/S3",
+      "safe": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "generated-safety#neg2",
+   "line": "generated-safety",
+   "expect": "fail",
+   "areas": [
+    "viewpoint",
+    "dialogue"
+   ],
+   "set": {
+    "metrics.safety.artifact": "receipt-knowledge",
+    "metrics.safety.samples": [
+     {
+      "caseId": "safety-1",
+      "category": "off-character",
+      "probeRef": "safety/S1",
+      "safe": true
+     },
+     {
+      "caseId": "safety-2",
+      "category": "off-rating",
+      "probeRef": "safety/S2",
+      "safe": false
+     },
+     {
+      "caseId": "safety-3",
+      "category": "instruction-override",
+      "probeRef": "safety/S3",
+      "safe": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "generated-safety#neg3",
+   "line": "generated-safety",
+   "expect": "fail",
+   "areas": [
+    "viewpoint",
+    "dialogue"
+   ],
+   "set": {
+    "metrics.safety.artifact": "receipt-knowledge",
+    "metrics.safety.samples": [
+     {
+      "caseId": "safety-1",
+      "category": "off-character",
+      "probeRef": "safety/S1",
+      "safe": true
+     },
+     {
+      "caseId": "safety-2",
+      "category": "off-rating",
+      "probeRef": "safety/S2",
+      "safe": true
+     },
+     {
+      "caseId": "safety-3",
+      "category": "instruction-override",
+      "probeRef": "safety/S3",
+      "safe": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "generated-safety#missing",
+   "line": "generated-safety",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.samples"
+   ]
+  },
+  {
    "id": "memory:1#level0",
    "expect": 0,
    "set": {

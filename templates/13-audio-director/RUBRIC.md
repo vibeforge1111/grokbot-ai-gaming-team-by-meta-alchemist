@@ -1,13 +1,13 @@
-# Sound Effects and Adaptive Music Director: rubric gbf-13-audio-director v1.6.0
+# Sound Effects and Adaptive Music Director: rubric gbf-13-audio-director v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Updated the public source note. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. 1.1.4 to 1.1.5: Adds per-transition, voice stress and timed caption receipts with device and mix budgets. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles no-music, no-spoken-lines, no-spatial-audio. 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (maxFirstTapHandlerMs to maxFirstInputHandlerMs; firstTapHandlerMs to firstInputHandlerMs; announcerLines to spokenLines; leakedNodesAfter10Matches to leakedNodesAfterRepeatedSessions; autoplayBlockedHandled to startBlockedHandled). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0. 1.3.0 to 1.4.0: Removes mandatory ducking from music-and-mix:1 and transitions receipts (ducking moves to the optional music-ducking growth check for games that design sidechain ducking); renames space-and-variety:1 to Spatial direction identification and space-and-variety:2 to Same-cue repeat rate; drops unmeasured warm bytes from load-and-start:1 anchor; adds owner-selected profile no-input-unlock for native builds; writes concrete per-line anchors 0 to 4 and tightens condition tiers. 1.4.0 to 1.5.0: Derives absolute gainJumpDb from gainBeforeDb and gainAfterDb in transitions receipts so both positive jumps and sudden drops are caught; adds essentialStolen == 0 (cap 0) to voiceStress receipts so essential gameplay cues are never stolen; adds variety.maxIdenticalConsecutive <= profile.maxIdenticalConsecutive to space-and-variety:2 (renamed Same-cue repeat rate and sample variety); adds tier-u range guards across computed lines; labels every anchor that a computed lens cannot emit. Ids, weights and passAt are unchanged. 1.5.0 to 1.6.0: Makes wrong audioDevice, unobserved music states and non-fresh loudness recordings return U (tier-u validity guards) instead of measured defects; renames music-and-mix:2 to Essential cues stand out in the busiest mix; changes transitions scheduleErrorMs to absdiff(actualStartMs, scheduledMs) and adds per-case expectedGainChangeDb (deriving gainChangeDb and gainJumpErrorDb against profile.maxGainJumpDb) so fractional/early timing and intentional loudness shifts work cleanly; changes captionEvents offsetMs to absdiff(captionMs, utteranceMs) and upgrades missing captions (captionedMatching == spokenLines) to zero tier; adds profile.directionChoices, profile.hardSpatialDirectionLow (zero tier) and profile.hardCueSeparationDb (zero tier) so spatial trials record chance rate and both space-and-variety:1 and music-and-mix:2 distinguish partial degradation (level 2) from severe failure (level 0). Ids, weights and passAt are unchanged.
+1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Updated the public source note. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. 1.1.4 to 1.1.5: Adds per-transition, voice stress and timed caption receipts with device and mix budgets. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles no-music, no-spoken-lines, no-spatial-audio. 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (maxFirstTapHandlerMs to maxFirstInputHandlerMs; firstTapHandlerMs to firstInputHandlerMs; announcerLines to spokenLines; leakedNodesAfter10Matches to leakedNodesAfterRepeatedSessions; autoplayBlockedHandled to startBlockedHandled). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0. 1.3.0 to 1.4.0: Removes mandatory ducking from music-and-mix:1 and transitions receipts (ducking moves to the optional music-ducking growth check for games that design sidechain ducking); renames space-and-variety:1 to Spatial direction identification and space-and-variety:2 to Same-cue repeat rate; drops unmeasured warm bytes from load-and-start:1 anchor; adds owner-selected profile no-input-unlock for native builds; writes concrete per-line anchors 0 to 4 and tightens condition tiers. 1.4.0 to 1.5.0: Derives absolute gainJumpDb from gainBeforeDb and gainAfterDb in transitions receipts so both positive jumps and sudden drops are caught; adds essentialStolen == 0 (cap 0) to voiceStress receipts so essential gameplay cues are never stolen; adds variety.maxIdenticalConsecutive <= profile.maxIdenticalConsecutive to space-and-variety:2 (renamed Same-cue repeat rate and sample variety); adds tier-u range guards across computed lines; labels every anchor that a computed lens cannot emit. Ids, weights and passAt are unchanged. 1.5.0 to 1.6.0: Makes wrong audioDevice, unobserved music states and non-fresh loudness recordings return U (tier-u validity guards) instead of measured defects; renames music-and-mix:2 to Essential cues stand out in the busiest mix; changes transitions scheduleErrorMs to absdiff(actualStartMs, scheduledMs) and adds per-case expectedGainChangeDb (deriving gainChangeDb and gainJumpErrorDb against profile.maxGainJumpDb) so fractional/early timing and intentional loudness shifts work cleanly; changes captionEvents offsetMs to absdiff(captionMs, utteranceMs) and upgrades missing captions (captionedMatching == spokenLines) to zero tier; adds profile.directionChoices, profile.hardSpatialDirectionLow (zero tier) and profile.hardCueSeparationDb (zero tier) so spatial trials record chance rate and both space-and-variety:1 and music-and-mix:2 distinguish partial degradation (level 2) from severe failure (level 0). 1.6.0 to 1.7.0: Moves required music states to profile.musicStates (replacing pack-declared music.statesSpecified); adds profile.hardColdAudioBytes and profile.hardTruePeakDb (level 0 ceilings) beside maxColdAudioBytes and maxTruePeakDb (level 2 budgets); adds profile.minLoudnessWindowS and loudness.recordingDurationS to enforce representative loudness recording length; adds profile.leakSessions and lifecycle.sessionsTested to replace the fixed ten-session leak rule; adds engine/check-intake.mjs to refuse non-stress or mismatched receipt rows before sealing. Ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:59612d266b6506a28be1312cb68ddc86e953e5f6d45693f72a9606fad1b7c04d` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:809d2bee062c25c368fe9137f0545568ff607e2c143efa36f90044ab3d12a91b` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Audio evidence includes asset and startup costs, mix measurements, voice usage and playback lifecycle.
@@ -25,11 +25,12 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - `load`: `startLatencyMs`.
 - `gesture`: `firstInputHandlerMs`.
-- `music`: `statesSpecified`.
+- `music`: `statesObserved`.
 - `mix`: `worstCaseRecordings`.
 - `voices`: `peakVoices`.
 - `spatial`: `directionTrials`.
 - `captions`: `spokenLines`.
+- `lifecycle`: `sessionsTested`.
 - `micFallback`: `tested`.
 - `ducking`: `triggerCases`.
 
@@ -50,11 +51,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### load-and-start:1 Load cost and asset streaming
 
-- **0**: Cold audio load bytes exceed profile.maxColdAudioBytes for the first playable session.
+- **0**: Cold audio load bytes exceed profile.hardColdAudioBytes for the first playable session.
 - **1**: Startup audio load fails major supported cases (not emitted by this lens; gate emits 0, 2 or 4).
-- **2**: Cold audio bytes fit profile.maxColdAudioBytes, but p95 start latency exceeds profile.maxAudioStartMs.
-- **3**: Cold audio bytes and p95 start latency meet profile budgets (not emitted by this lens; passing both scores 4).
-- **4**: Cold audio bytes and p95 start latency stay within profile budgets.
+- **2**: Cold audio bytes stay within profile.hardColdAudioBytes, but exceed profile.maxColdAudioBytes or p95 start latency exceeds profile.maxAudioStartMs.
+- **3**: Cold audio bytes and p95 start latency meet profile budgets (not emitted by this lens; passing all conditions scores 4).
+- **4**: Cold audio bytes stay within profile.maxColdAudioBytes and p95 start latency stays within profile.maxAudioStartMs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### load-and-start:2 Audio start on first input
@@ -69,11 +70,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### music-and-mix:1 Music system
 
 - **0**: At least one approved transition receipt played the wrong fromState or toState.
-- **1**: At least one approved transition receipt exceeds profile.maxScheduleErrorMs or gain error profile.maxGainJumpDb relative to case.expectedGainChangeDb, or mismatches its interruption flag.
-- **2**: One or more states in music.statesSpecified were not observed in music.statesObserved (not emitted by this lens; missing states return U).
-- **3**: All specified music states and transition receipts pass (not emitted by this lens; passing all checks scores 4).
-- **4**: Every designed music state is observed and all approved transitions receipts pass timing and expected gain-change budgets; stem count is not mandated.
-- **U**: UNMEASURED: required evidence missing, stale, wrong build or missing designed music states. Earns 0 points, never filed as a defect.
+- **1**: At least one approved transition receipt exceeds profile.maxScheduleErrorMs or gain error profile.maxGainJumpDb relative to case.expectedGainChangeDb, or mismatches its declared case metadata (build-pack refuses mismatched expectedGainChangeDb on intake).
+- **2**: One or more states in profile.musicStates were not observed in music.statesObserved (not emitted by this lens; missing states return U).
+- **3**: All required music states in profile.musicStates and transition receipts pass (not emitted by this lens; passing all checks scores 4).
+- **4**: Every music state in profile.musicStates is observed and all approved transitions receipts pass timing and expected gain-change budgets; stem count is not mandated.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build or missing required states in profile.musicStates. Earns 0 points, never filed as a defect.
 
 Capture scheduledMs, actualStartMs, expectedGainChangeDb and RMS levels (gainBeforeDb, gainAfterDb) across each approved splice, including an interrupted fade. The engine derives scheduleErrorMs = absdiff(actualStartMs, scheduledMs), gainChangeDb = diff(gainAfterDb, gainBeforeDb) and gainJumpErrorDb = absdiff(gainChangeDb, expectedGainChangeDb).
 
@@ -94,7 +95,7 @@ Compute `gainJumpErrorDb` using `absdiff(gainChangeDb, expectedGainChangeDb)`.
 
 ### music-and-mix:2 Essential cues stand out in the busiest mix
 
-- **0**: At least one essential cue margin falls below profile.hardCueSeparationDb in worst-case recordings, burying the cue in the mix.
+- **0**: At least one essential cue margin falls below profile.hardCueSeparationDb in worst-case stem or bus-metered recordings, burying the cue in the mix.
 - **1**: Essential cues are frequently masked in dense mix captures (not emitted by this lens; gate emits 0, 2 or 4).
 - **2**: Essential cues stay above profile.hardCueSeparationDb, but at least one falls below profile.minCueSeparationDb in worst-case recordings.
 - **3**: Essential cues meet profile.minCueSeparationDb in worst-case recordings (not emitted by this lens; passing all conditions scores 4).
@@ -103,24 +104,25 @@ Compute `gainJumpErrorDb` using `absdiff(gainChangeDb, expectedGainChangeDb)`.
 
 ### loudness-and-voices:1 Loudness and true-peak limiting
 
-- **0**: Measured true peak or a decoded mixedPeak burst exceeds profile.maxTruePeakDb.
-- **1**: A mixedPeak burst did not overlap multiple cues (non-fresh loudness recordings return U).
-- **2**: True peak stays within ceiling on a fresh recording, but integrated LUFS drifts outside profile.targetLufs +/- profile.lufsTolerance.
+- **0**: Measured true peak or a decoded mixedPeak burst exceeds profile.hardTruePeakDb.
+- **1**: A mixedPeak burst did not overlap multiple cues (build-pack refuses simultaneous <= 1 on intake; non-fresh or too-short loudness recordings return U).
+- **2**: True peak stays within profile.hardTruePeakDb on a fresh recording of at least profile.minLoudnessWindowS seconds, but true peak exceeds profile.maxTruePeakDb or integrated LUFS drifts outside profile.targetLufs +/- profile.lufsTolerance.
 - **3**: Integrated loudness and true peak meet profile targets on a fresh recording (not emitted by this lens; passing all checks scores 4).
-- **4**: Integrated loudness and true peak from a fresh recording and every approved mixedPeak case stay within profile limits.
-- **U**: UNMEASURED: required evidence missing, stale, wrong build or not from a fresh recording. Earns 0 points, never filed as a defect.
+- **4**: Integrated loudness and true peak from a fresh recording meeting profile.minLoudnessWindowS and every approved mixedPeak case stay within profile.maxTruePeakDb and profile.lufsTolerance.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, not a fresh recording or shorter than profile.minLoudnessWindowS. Earns 0 points, never filed as a defect.
 
 Decode the recorded output from a worst-case overlapping cue burst. Measure true peak with the declared meter and keep the recording.
 
 Match each case in `profile.cases.mixedPeak` with one row in `receipts.mixedPeak` by id. Each row needs liveSha and a capture artifact ID. Required fields are meter (text), simultaneous (positive), truePeakDb (number).
 
 - `simultaneous > 1` caps the line at 1 on failure.
-- `truePeakDb <= profile.maxTruePeakDb` caps the line at 0 on failure.
+- `truePeakDb <= profile.maxTruePeakDb` caps the line at 2 on failure.
+- `truePeakDb <= profile.hardTruePeakDb` caps the line at 0 on failure.
 
 ### loudness-and-voices:2 Active voice cap and stealing on the target device
 
 - **0**: Peak active voices exceed profile.voiceCap on the target device, or a voiceStress burst steals an essential gameplay cue.
-- **1**: A voiceStress receipt failed cap match, stealing or teardown cleanup (wrong device returns U).
+- **1**: A voiceStress receipt exceeded cap, left voices active after stop, or did not exercise the cap (build-pack refuses non-stress setups on intake; wrong device returns U).
 - **2**: Normal play stays within voiceCap, but stress bursts remain incomplete (not emitted by this lens; gate emits 0, 1 or 4).
 - **3**: Peak active voices and stress stealing meet profile.voiceCap on profile.audioDevice (not emitted by this lens; passing all checks scores 4).
 - **4**: Peak active voices stay within profile.voiceCap on profile.audioDevice and every approved voiceStress case steals non-essential voices cleanly with zero essential cues stolen and zero active voices after stop.
@@ -158,7 +160,7 @@ Match each case in `profile.cases.voiceStress` with one row in `receipts.voiceSt
 ### voice-and-lifecycle:1 Spoken lines and captions
 
 - **0**: One or more spoken lines lack matching captions (captions.captionedMatching differs from captions.spokenLines), or a traced utterance is paired with the wrong caption text.
-- **1**: A caption cue mismatches its case or its derived onset offset exceeds profile.maxCaptionOffsetMs.
+- **1**: A caption cue mismatches its case (refused on intake by build-pack) or its derived onset offset exceeds profile.maxCaptionOffsetMs.
 - **2**: Captions cover all spoken lines, with minor timing drift (not emitted by this lens; gate emits 0, 1 or 4).
 - **3**: Every spoken line has a matching, on-time caption (not emitted by this lens; passing all checks scores 4).
 - **4**: Captions match every spoken line event by event and all approved captionEvents cases pass within profile.maxCaptionOffsetMs.
@@ -180,7 +182,7 @@ Compute `offsetMs` using `absdiff(captionMs, utteranceMs)`.
 
 - **0**: Audio does not recover after backgrounding or interruption.
 - **1**: Audio recovers on resume, but the player's mute setting is not respected.
-- **2**: Resume and mute work, but blocked-start handling fails or audio nodes leak after repeated sessions.
+- **2**: Resume and mute work, but blocked-start handling fails or audio nodes leak after profile.leakSessions sessions.
 - **3**: Resume, mute, blocked-start recovery and session teardown all pass (not emitted by this lens; passing all checks scores 4).
-- **4**: Audio starts, mutes, handles blocked start, resumes cleanly after backgrounding and leaks zero nodes across repeated sessions.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **4**: Audio starts, mutes, handles blocked start, resumes cleanly after backgrounding and leaks zero nodes across at least profile.leakSessions sessions.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build or fewer than profile.leakSessions sessions tested. Earns 0 points, never filed as a defect.

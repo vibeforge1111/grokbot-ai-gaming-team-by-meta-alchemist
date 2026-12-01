@@ -1,6 +1,57 @@
 {
-  "id": "receipt-heldout",
-  "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real NPC traces, captures or canon exports."
+  "note": "Synthetic example capture for review:2 (held-out independent panel readback). Not a real game capture.",
+  "lineId": "review:2",
+  "scope": "exploration-guide-canon-a",
+  "scenario": "unvisited inlet",
+  "channel": "gesture",
+  "reviewers": ["channel reviewer A", "channel reviewer B"],
+  "agreementRule": "Both independent anonymous reviewers must assign the same meaning key without seeing the branch label or each other's notes.",
+  "records": [
+    {
+      "caseId": "heldout-1",
+      "turnRef": "held-out/H2",
+      "clipWindowS": [12.0, 15.4],
+      "observedCue": "Guide raises right arm and points seaward along the inlet channel.",
+      "reviewerA": "route ahead",
+      "reviewerB": "route ahead",
+      "agreedKey": "route ahead"
+    },
+    {
+      "caseId": "heldout-2",
+      "turnRef": "held-out/H4",
+      "clipWindowS": [28.1, 31.0],
+      "observedCue": "Guide holds one open palm steady facing the player.",
+      "reviewerA": "wait here",
+      "reviewerB": "wait here",
+      "agreedKey": "wait here"
+    },
+    {
+      "caseId": "heldout-3",
+      "turnRef": "held-out/H6",
+      "clipWindowS": [44.5, 47.2],
+      "observedCue": "Guide curls fingers twice toward its torso.",
+      "reviewerA": "come closer",
+      "reviewerB": "come closer",
+      "agreedKey": "come closer"
+    },
+    {
+      "caseId": "heldout-note-1",
+      "turnRef": "held-out/H0",
+      "clipWindowS": [0.0, 4.0],
+      "observedCue": "Scene reserved before tuning; reviewer packets stripped of branch labels and player text.",
+      "reviewerA": "n/a",
+      "reviewerB": "n/a",
+      "agreedKey": "setup"
+    },
+    {
+      "caseId": "heldout-note-2",
+      "turnRef": "held-out/H7",
+      "clipWindowS": [52.0, 54.0],
+      "observedCue": "Panel session closed with 3 of 3 blind agreements (100%).",
+      "reviewerA": "n/a",
+      "reviewerB": "n/a",
+      "agreedKey": "summary"
+    }
+  ]
 }

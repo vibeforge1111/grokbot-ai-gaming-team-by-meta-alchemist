@@ -2,5 +2,16 @@
   "id": "sample-transitions-start",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic music splice capture for browse-to-build transition. Not from a real game.",
+  "fromState": "browse",
+  "toState": "build",
+  "scheduledMs": 4000,
+  "actualStartMs": 4004.5,
+  "rmsWindow": [
+    { "timeMs": 3900, "rmsDb": -18.0 },
+    { "timeMs": 3980, "rmsDb": -18.0 },
+    { "timeMs": 4004.5, "rmsDb": -16.7 },
+    { "timeMs": 4100, "rmsDb": -15.3 },
+    { "timeMs": 4200, "rmsDb": -15.2 }
+  ]
 }

@@ -18,7 +18,7 @@ Decisions the bot will ask you about, one question at a time:
 - The decision beat, the setback or retry point, and the stop point.
 - The time budgets and which pauses (cutscenes, loading, an opponent's turn) are left out.
 - The eligible cohort and when the observation window closes.
-- The coding keys for goals, consequences and reasons to play again.
+- The coding keys for goals (`goalKey`), intended state (`stateKey`), consequences (`consequenceKey`), alternate choice outcome (`choiceKey`) and reasons to play again.
 - The bands (floor, pass and target shares) and the minimum number of cases per line (`minCases`).
 - Whether an approved pacing profile (`no-setback` or `chart-driven-pacing`) applies before scoring.
 - Where local drafts go and who reviews them.
@@ -58,7 +58,7 @@ Grade <pack.json> with the game-loop-alchemist-lens-engine skill. Lead with verd
 - **loop-agency**: show that a different choice leads somewhere different and that a tester can stop when they want.
 
   ```
-  Use the loop-agency skill on <starting state or save> in build <build id>. Record choice rows {caseId, expected, actual} and exit rows {caseId, honored}. If a stop request was ignored, draft a P0 ticket candidate with its capture and stop.
+  Use the loop-agency skill on <starting state or save> in build <build id>. Record choice rows {caseId, expected, actual, baseline} and exit rows {caseId, honored}. If a stop request was ignored, draft a P0 ticket candidate with its capture and stop.
   ```
 
 - **voluntary-replay**: separate the stated reason to play again from whether testers came back.

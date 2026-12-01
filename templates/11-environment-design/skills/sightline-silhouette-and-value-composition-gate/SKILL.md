@@ -4,7 +4,7 @@ description: "Check whether important objects and actions stay readable from the
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -39,7 +39,7 @@ Short examples (synthetic, for illustration only):
 
 ## 2. Measure
 
-- `camera-occlusion:1`: record `occlusionProbe.probesRun` and `occlusionProbe.failedProbes` from the probe run, and export one versioned sightline trace (schema `sightline-v1`) per approved case at player height using the gameplay camera, with the seed, route, camera, `captureFps` (matching `profile.captureFps`), whether the target was visible by ray, whether it should be visible, and how many frames the cue was hidden. Store one row per case in `receipts.sightlines`. If another team or template also reads this trace (for example level design), record that use separately with its own artifact ID and build; if nobody else reads it yet, note the shared use as NOT_RUN.
+- `camera-occlusion:1`: record `occlusionProbe.probesRun` and `occlusionProbe.failedProbes` (compared against `profile.maxFailedProbes` for level 2 and `profile.hardFailedProbes` for level 0) from the probe run, and export one versioned sightline trace (schema `sightline-v1`) per approved case at player height using the gameplay camera, with the seed, route, camera, `captureFps` (matching `profile.captureFps`), whether the target was visible by ray, whether it should be visible, and how many frames the cue was hidden. Store one row per case in `receipts.sightlines`.
 - `camera-occlusion:2`: on each test route, count frames where scenery hides a needed cue at `profile.captureFps`. Record `occlusion.routes` (number of routes measured), `occlusion.captureFps` (the capture frame rate, which must equal `profile.captureFps` or the line returns U), and `occlusion.occludedCueFrames` as the worst-case (maximum) single-route occluded frame count across the measured routes (do not sum across routes). The engine compares this maximum against `profile.maxOccludedCueFrames` (level 2 if exceeded) and `profile.hardOccludedCueFrames` (level 0 if exceeded).
 - `scene-composition:1`: capture bright, dark and busy versions of the scene (for example a night level, a crowded market or a screen full of effects) and give them to the named judge. Compare outline separation, light and dark contrast, and time obscured with the art reference.
 

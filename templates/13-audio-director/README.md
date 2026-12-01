@@ -6,7 +6,7 @@ Review sound effects, music transitions and mix levels against your game's feedb
 
 The short name of this template is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware: an engine mixer (Unity, Unreal, Godot), FMOD or Wwise, a custom mixer, or Web Audio in a browser.
 
-Rubric: `gbf-13-audio-director` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-13-audio-director` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -56,7 +56,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Range guards (for impossible values such as negative counts or more correct trials than total trials) return U instead of grading a malformed measurement. Receipt checks have the caps shown in the rubric. All conditions passing gives 4. A receipt is one row per approved test case (for example one music transition) with the values measured for it.
+- A failed condition lowers the line according to severity: a severe breach drops it to level 0, a hard failure caps it at level 1, a normal budget breach caps it at level 2, and a polish-only check caps it at level 3. Range and validity guards (for impossible values such as negative counts, more correct trials than total trials, wrong target device, unobserved required music states, non-fresh or too-short loudness recordings, or too few leak-test sessions) return U instead of grading a malformed measurement. Receipt checks have the caps shown in the rubric, and `engine/build-pack.mjs` refuses non-stress or mismatched receipt rows on intake. All conditions passing gives 4. A receipt is one row per approved test case (for example one music transition) with the values measured for it.
 - All ten rubric lines are computed from measured pack metrics and case receipts (there are no judged lines). When missing or stale receipts leave a line U, any failure already proved by the pack metrics or complete rows stays visible in `findings` and gets a ticket candidate.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -70,16 +70,16 @@ For real packs, supply the producer receipt (your capture tool's record of the b
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `load-and-start:1` | Load cost and asset streaming | computed | `load.coldBytes`, `load.startLatencyMs` | `load.coldBytes <= P.maxColdAudioBytes`, `p95(load.startLatencyMs) <= P.maxAudioStartMs` |
+| `load-and-start:1` | Load cost and asset streaming | computed | `load.coldBytes`, `load.startLatencyMs` | `load.coldBytes <= P.maxColdAudioBytes` (level 2 up to `P.hardColdAudioBytes`, level 0 above), `p95(load.startLatencyMs) <= P.maxAudioStartMs` |
 | `load-and-start:2` | Audio start on first input | computed | `gesture.device`, `gesture.firstInputHandlerMs` | `p95(gesture.firstInputHandlerMs) <= P.maxFirstInputHandlerMs` (wrong `gesture.device` returns U) |
-| `music-and-mix:1` | Music system | computed | `music.statesObserved`, `music.statesSpecified`, `receipts.transitions` | approved `transitions` case receipts pass (derived `scheduleErrorMs = absdiff(actualStartMs, scheduledMs)` and `gainJumpErrorDb = absdiff(diff(gainAfterDb, gainBeforeDb), expectedGainChangeDb)`; missing states return U) |
+| `music-and-mix:1` | Music system | computed | `music.statesObserved`, `receipts.transitions` | every state in `P.musicStates` is observed and approved `transitions` case receipts pass (derived `scheduleErrorMs = absdiff(actualStartMs, scheduledMs)` and `gainJumpErrorDb = absdiff(diff(gainAfterDb, gainBeforeDb), expectedGainChangeDb)`; missing `P.musicStates` return U) |
 | `music-and-mix:2` | Essential cues stand out in the busiest mix | computed | `mix.worstCaseRecordings`, `mix.essentialCueMarginDb` | `min(mix.essentialCueMarginDb) >= P.minCueSeparationDb` (level 2 down to `P.hardCueSeparationDb`, level 0 below) |
-| `loudness-and-voices:1` | Loudness and true-peak limiting | computed | `loudness.measuredCases`, `loudness.freshRecording`, `loudness.integratedLufs`, `loudness.truePeakDb`, `receipts.mixedPeak` | `loudness.truePeakDb <= P.maxTruePeakDb`, `absdiff(loudness.integratedLufs,P.targetLufs) <= P.lufsTolerance`, approved `mixedPeak` case receipts pass (non-fresh recording returns U) |
+| `loudness-and-voices:1` | Loudness and true-peak limiting | computed | `loudness.measuredCases`, `loudness.freshRecording`, `loudness.recordingDurationS`, `loudness.integratedLufs`, `loudness.truePeakDb`, `receipts.mixedPeak` | `loudness.truePeakDb <= P.maxTruePeakDb` (level 2 up to `P.hardTruePeakDb`, level 0 above), `absdiff(loudness.integratedLufs,P.targetLufs) <= P.lufsTolerance`, approved `mixedPeak` case receipts pass (non-fresh recording or shorter than `P.minLoudnessWindowS` returns U) |
 | `loudness-and-voices:2` | Active voice cap and stealing on the target device | computed | `voices.device`, `voices.peakVoices`, `receipts.voiceStress` | `max(voices.peakVoices) <= P.voiceCap`, approved `voiceStress` case receipts pass including `essentialStolen == 0` (wrong `voices.device` returns U) |
 | `space-and-variety:1` | Spatial direction identification | computed | `spatial.directionChoices`, `spatial.directionCorrect`, `spatial.directionTrials` | `wilsonLow(spatial.directionCorrect,spatial.directionTrials) >= P.minSpatialDirectionLow` (level 2 down to `P.hardSpatialDirectionLow`, level 0 below; mismatched `directionChoices` or thresholds at or below `1 / directionChoices` return U) |
 | `space-and-variety:2` | Same-cue repeat rate and sample variety | computed | `variety.measuredCases`, `variety.sameCuePerSecondMax`, `variety.maxIdenticalConsecutive` | `variety.sameCuePerSecondMax <= P.maxSameCuePerSecond`, `variety.maxIdenticalConsecutive <= P.maxIdenticalConsecutive` |
-| `voice-and-lifecycle:1` | Spoken lines and captions | computed | `captions.captionedMatching`, `captions.spokenLines`, `receipts.captionEvents` | `captions.captionedMatching == captions.spokenLines` (zero tier), approved `captionEvents` case receipts pass (derived `offsetMs = absdiff(captionMs, utteranceMs)`) |
-| `voice-and-lifecycle:2` | Lifecycle (mute, backgrounding, start rules, memory) | computed | `lifecycle.measuredCases`, `lifecycle.resumeAfterBackground`, `lifecycle.muteRespected`, `lifecycle.startBlockedHandled`, `lifecycle.leakedNodesAfterRepeatedSessions` | `lifecycle.resumeAfterBackground is true`, `lifecycle.muteRespected is true`, `lifecycle.startBlockedHandled is true`, `lifecycle.leakedNodesAfterRepeatedSessions == 0` |
+| `voice-and-lifecycle:1` | Spoken lines and captions | computed | `captions.captionedMatching`, `captions.spokenLines`, `receipts.captionEvents` | `captions.captionedMatching == captions.spokenLines` (drops to level 0 on mismatch), approved `captionEvents` case receipts pass (derived `offsetMs = absdiff(captionMs, utteranceMs)`) |
+| `voice-and-lifecycle:2` | Lifecycle (mute, backgrounding, start rules, memory) | computed | `lifecycle.sessionsTested`, `lifecycle.measuredCases`, `lifecycle.resumeAfterBackground`, `lifecycle.muteRespected`, `lifecycle.startBlockedHandled`, `lifecycle.leakedNodesAfterRepeatedSessions` | `lifecycle.resumeAfterBackground is true`, `lifecycle.muteRespected is true`, `lifecycle.startBlockedHandled is true`, `lifecycle.leakedNodesAfterRepeatedSessions == 0` across at least `P.leakSessions` sessions (fewer sessions returns U) |
 
 ## Growth checks (reported beside the grade, not scored)
 
@@ -106,7 +106,7 @@ Collect startup, mix and lifecycle evidence from your own audio stack. Name the 
 
 Browser-only checks: browsers start audio only after a first tap or key press (`load-and-start:2`) and may block autoplay (`lifecycle.startBlockedHandled`). In a native or console build whose audio starts before player input, approve the `no-input-unlock` profile before scoring so `load-and-start:2` reads N/A and `load-and-start:1` takes the pillar's 20 points. For `lifecycle.startBlockedHandled`, test the closest native interruption case (another app holding audio focus or a call interrupting it) and name that case in the report.
 
-Some field names come from one kind of game: `captions.spokenLines` counts any spoken lines (narrator, characters or announcer), and `lifecycle.leakedNodesAfterRepeatedSessions` counts voices or audio nodes left after ten full play sessions (levels, races, rounds or in-game days).
+Some field names come from one kind of game: `captions.spokenLines` counts any spoken lines (narrator, characters or announcer), and `lifecycle.leakedNodesAfterRepeatedSessions` counts voices or audio nodes left after at least `profile.leakSessions` repeated full play sessions (levels, races, rounds or in-game days, recorded in `lifecycle.sessionsTested`).
 
 ### Lines that may not apply
 
@@ -125,7 +125,7 @@ Any other line you cannot measure stays U (0 points, lower coverage) and the ver
 
 ### Set up the pack
 
-- Measure loudness with an EBU R128 meter (the broadcast loudness standard) on a fresh in-game recording; write integrated LUFS (overall loudness) and true peak.
+- Measure loudness with an EBU R128 meter (the broadcast loudness standard) on a fresh, continuous representative gameplay recording lasting at least `profile.minLoudnessWindowS` seconds (covering idle, movement and active play); write `recordingDurationS`, integrated LUFS (overall loudness) and true peak.
 - Log peak active voices on the least capable supported audio device.
 - Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: an intake `profile.json` holding your game profile thresholds and build IDs, one `<group>.json` per metric group, `case-receipts.json`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. See `fixtures/example-intake/` for a complete synthetic intake folder you can pass to `engine/build-pack.mjs`. The producer writes the artifact files, their SHA-256 digests and the producer receipt (`producerReceipt`, distinct from per-case `case-receipts.json`), and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID.
 - If your build has no live deployment yet, set `liveSha` to the local build or commit id you tested and add a note saying it was a local run. All ten lines require recordings or runtime traces from a running build on the target device and stay U until captured.

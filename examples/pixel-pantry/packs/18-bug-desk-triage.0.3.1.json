@@ -95,20 +95,20 @@
   },
   {
    "id": "art-sla",
-   "kind": "trace",
-   "path": "traces/sla.json",
+   "kind": "static",
+   "path": "static/sla.json",
    "sha256": null
   },
   {
    "id": "art-crashIntake",
-   "kind": "trace",
-   "path": "traces/crashIntake.json",
+   "kind": "static",
+   "path": "static/crashIntake.json",
    "sha256": null
   },
   {
-   "id": "art-shareIntake",
+   "id": "art-integrationIntake",
    "kind": "static",
-   "path": "static/shareIntake.json",
+   "path": "static/integrationIntake.json",
    "sha256": null
   },
   {
@@ -167,16 +167,22 @@
    "reports": [
     {
      "id": "FLK-1",
+     "attempts": 10,
+     "reproduced": 4,
      "cleanRuns": 10,
      "fixedBelowCriterion": false
     },
     {
      "id": "FLK-2",
+     "attempts": 10,
+     "reproduced": 3,
      "cleanRuns": 12,
      "fixedBelowCriterion": false
     },
     {
      "id": "FLK-3",
+     "attempts": 20,
+     "reproduced": 5,
      "cleanRuns": 11,
      "fixedBelowCriterion": false
     }
@@ -314,11 +320,11 @@
    "withBuildSha": 14,
    "triagedInWindow": 14
   },
-  "shareIntake": {
-   "artifact": "art-shareIntake",
+  "integrationIntake": {
+   "artifact": "art-integrationIntake",
    "reports": 3,
-   "withLinkSample": 3,
-   "routedToLinkOwner": true
+   "withSample": 3,
+   "routedToIntegrationOwner": true
   }
  },
  "receipts": {

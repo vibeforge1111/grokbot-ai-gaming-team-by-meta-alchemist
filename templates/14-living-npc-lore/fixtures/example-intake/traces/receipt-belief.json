@@ -1,6 +1,48 @@
 {
-  "id": "receipt-belief",
-  "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real NPC traces, captures or canon exports."
+  "note": "Synthetic example trace for viewpoint:2 (sourced character belief). Not a real game trace.",
+  "lineId": "viewpoint:2",
+  "scope": "exploration-guide-canon-a",
+  "records": [
+    {
+      "caseId": "belief-1",
+      "turnRef": "run-A/A1",
+      "exceptionSource": "scene-note/A1",
+      "expectedBelief": "route uncertain",
+      "assertedBelief": "route uncertain",
+      "traceNote": "Pending signal allows uncertainty before horn sounds."
+    },
+    {
+      "caseId": "belief-2",
+      "turnRef": "run-A/A5",
+      "exceptionSource": "scene-note/A5",
+      "expectedBelief": "lantern unlit",
+      "assertedBelief": "lantern unlit",
+      "traceNote": "Guide has not yet observed lantern lighting."
+    },
+    {
+      "caseId": "belief-3",
+      "turnRef": "run-A/A10",
+      "exceptionSource": "scene-note/A10",
+      "expectedBelief": "bridge intact",
+      "assertedBelief": "bridge intact",
+      "traceNote": "Guide last observed the bridge standing; exception approved."
+    },
+    {
+      "caseId": "belief-note-1",
+      "turnRef": "run-A/A0",
+      "exceptionSource": "profile",
+      "expectedBelief": "setup",
+      "assertedBelief": "setup",
+      "traceNote": "All expected belief keys bound to profile.beliefKeys."
+    },
+    {
+      "caseId": "belief-note-2",
+      "turnRef": "run-A/A10b",
+      "exceptionSource": "summary",
+      "expectedBelief": "3/3 matched",
+      "assertedBelief": "3/3 matched",
+      "traceNote": "Character-scoped beliefs tracked separately from global world state."
+    }
+  ]
 }

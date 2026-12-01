@@ -2,5 +2,13 @@
   "id": "art-captures",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic action-capture completeness manifest for play findings. Not from a real game.",
+  "findings": [
+    { "findingId": "F-1", "scene": "level-1-bridge", "captureType": "gameplay-input-trace", "menuOnly": false },
+    { "findingId": "F-2", "scene": "level-2-shop", "captureType": "gameplay-input-trace", "menuOnly": false },
+    { "findingId": "F-3", "scene": "level-3-exit", "captureType": "gameplay-input-trace", "menuOnly": false },
+    { "findingId": "F-4", "scene": "boss-arena", "captureType": "gameplay-input-trace", "menuOnly": false },
+    { "findingId": "F-5", "scene": "race-lap-2", "captureType": "gameplay-input-trace", "menuOnly": false },
+    { "findingId": "F-6", "scene": "puzzle-board-8", "captureType": "gameplay-input-trace", "menuOnly": false }
+  ]
 }

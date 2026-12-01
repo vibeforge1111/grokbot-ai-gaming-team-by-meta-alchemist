@@ -1,5 +1,5 @@
 {
-  "lensVersion": "2.2.0",
+  "lensVersion": "2.3.0",
   "lines": {
     "opening:1": {
       "kind": "computed",
@@ -61,6 +61,7 @@
             ]
           }
         },
+        { "id": "opening:1#expected-mismatch", "expect": "U", "set": { "metrics.goal.samples.0.expected": "collect tiles" } },
         { "id": "opening:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
@@ -187,6 +188,7 @@
             ]
           }
         },
+        { "id": "consequence:1#expected-mismatch", "expect": "U", "set": { "metrics.state.samples.0.expected": "unchanged" } },
         { "id": "consequence:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
@@ -250,6 +252,7 @@
             ]
           }
         },
+        { "id": "consequence:2#expected-mismatch", "expect": "U", "set": { "metrics.feedback.samples.0.expected": "no change" } },
         { "id": "consequence:2#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },
@@ -381,12 +384,12 @@
     },
     "agency:1": {
       "kind": "computed",
-      "why": "Replay the same starting state with the baseline and alternate choice. Record the expected and observed differential outcome.",
+      "why": "Replay the same starting state with the baseline and alternate choice. Record baseline, expected (matching profile.choiceKey, distinct from baseline) and actual.",
       "miss": "choice.samples",
       "neg": [
         {
           "metrics.choice.samples": [
-            { "caseId": "choice-1", "expected": "alternate route", "actual": "same route" }
+            { "caseId": "choice-1", "baseline": "same route", "expected": "alternate route", "actual": "same route" }
           ]
         }
       ],
@@ -396,10 +399,10 @@
           "expect": 0,
           "set": {
             "metrics.choice.samples": [
-              { "caseId": "c-1", "expected": "alternate route", "actual": "same route" },
-              { "caseId": "c-2", "expected": "alternate route", "actual": "same route" },
-              { "caseId": "c-3", "expected": "alternate route", "actual": "same route" },
-              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+              { "caseId": "c-1", "baseline": "same route", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-2", "baseline": "same route", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-3", "baseline": "same route", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-4", "baseline": "same route", "expected": "alternate route", "actual": "same route" }
             ]
           }
         },
@@ -408,10 +411,10 @@
           "expect": 1,
           "set": {
             "metrics.choice.samples": [
-              { "caseId": "c-1", "expected": "alternate route", "actual": "alternate route" },
-              { "caseId": "c-2", "expected": "alternate route", "actual": "same route" },
-              { "caseId": "c-3", "expected": "alternate route", "actual": "same route" },
-              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+              { "caseId": "c-1", "baseline": "same route", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-2", "baseline": "same route", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-3", "baseline": "same route", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-4", "baseline": "same route", "expected": "alternate route", "actual": "same route" }
             ]
           }
         },
@@ -420,10 +423,10 @@
           "expect": 2,
           "set": {
             "metrics.choice.samples": [
-              { "caseId": "c-1", "expected": "alternate route", "actual": "alternate route" },
-              { "caseId": "c-2", "expected": "alternate route", "actual": "alternate route" },
-              { "caseId": "c-3", "expected": "alternate route", "actual": "same route" },
-              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+              { "caseId": "c-1", "baseline": "same route", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-2", "baseline": "same route", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-3", "baseline": "same route", "expected": "alternate route", "actual": "same route" },
+              { "caseId": "c-4", "baseline": "same route", "expected": "alternate route", "actual": "same route" }
             ]
           }
         },
@@ -432,13 +435,15 @@
           "expect": 3,
           "set": {
             "metrics.choice.samples": [
-              { "caseId": "c-1", "expected": "alternate route", "actual": "alternate route" },
-              { "caseId": "c-2", "expected": "alternate route", "actual": "alternate route" },
-              { "caseId": "c-3", "expected": "alternate route", "actual": "alternate route" },
-              { "caseId": "c-4", "expected": "alternate route", "actual": "same route" }
+              { "caseId": "c-1", "baseline": "same route", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-2", "baseline": "same route", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-3", "baseline": "same route", "expected": "alternate route", "actual": "alternate route" },
+              { "caseId": "c-4", "baseline": "same route", "expected": "alternate route", "actual": "same route" }
             ]
           }
         },
+        { "id": "agency:1#expected-mismatch", "expect": "U", "set": { "metrics.choice.samples.0.expected": "same route" } },
+        { "id": "agency:1#baseline-equals-expected", "expect": "U", "set": { "metrics.choice.samples.0.baseline": "alternate route" } },
         { "id": "agency:1#no-mincases", "expect": "U", "del": ["profile.bands.minCases"] }
       ]
     },

@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.
 
-Rubric: `gbf-18-bug-desk-triage` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-18-bug-desk-triage` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -61,7 +61,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Range guards (for impossible values such as negative counts or more merged pairs than total pairs) return U instead of grading a malformed measurement. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition lowers the line according to severity: a severe breach drops it to level 0, a hard failure caps it at level 1, a normal breach caps it at level 2, and a polish-only check caps it at level 3. Range guards (for impossible values such as negative counts or more merged pairs than total pairs) return U instead of grading a malformed measurement. Receipt checks have the caps shown in the rubric, and `engine/build-pack.mjs` runs `engine/check-intake.mjs` before sealing a pack to refuse invalid `S0` to `S3` severities, inconsistent `p0ScopesUsed` summaries, flaky reports closed below the 95% rate-based criterion, and mismatched receipt ticket, signature or build metadata. All conditions passing gives 4.
 - All ten rubric lines are computed from measured pack metrics, read-only export populations and case receipts (there are no judged lines). When missing or stale receipts leave a line U, any failure already proved by the pack metrics or complete rows stays visible in `findings` and gets a ticket candidate.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -76,12 +76,12 @@ For real packs, supply the producer receipt (a short record from your capture to
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
 | `reproducibility:1` | High-priority reports replay | computed | `repro.highPriority`, `receipts.intakeReplay`, `populations.intakeReplay` | `countWhereNot(repro.highPriority,'replayed') == 0`, approved `intakeReplay` receipt cases pass |
-| `reproducibility:2` | Flaky status kept | computed | `flaky.reports` (only flaky reports proposed to leave flaky status: `id`, `cleanRuns`, `fixedBelowCriterion`) | `countWhere(flaky.reports,'fixedBelowCriterion') == 0`, `minOf(flaky.reports,'cleanRuns') >= P.flakyRunsRequired` |
+| `reproducibility:2` | Flaky status kept | computed | `flaky.reports` (only flaky reports proposed to leave flaky status: `id`, `attempts`, `reproduced`, `cleanRuns`, `fixedBelowCriterion`) | `countWhere(flaky.reports,'fixedBelowCriterion') == 0`, `minOf(flaky.reports,'cleanRuns') >= P.flakyRunsRequired` (and `build-pack` enforces `cleanRuns >= max(P.flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts)))` on intake) |
 | `evidence-completeness:1` | Captures show real play | computed | `captures.playFindingsWithActionCapture`, `captures.playFindings` | `captures.playFindingsWithActionCapture == captures.playFindings` (level 2 if partial, level 0 if 0) |
 | `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.measuredCases`, `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded is true`, approved `buildLag` receipt cases pass |
 | `correct-dedup:1` | Dedup key and owner confirmation | computed | `dedup.distinctPairsKeptSeparate`, `dedup.distinctPairs`, `dedup.sameRootMerged`, `dedup.sameRoot` | `dedup.sameRootMerged == dedup.sameRoot`, `dedup.distinctPairsKeptSeparate == dedup.distinctPairs` |
 | `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` (with `dedup.artifactsByLine["correct-dedup:2"]` static artifact) | `maxSimilarDistinct(dedup.pairs) == 0`, `countWhere(dedup.pairs,'autoMerged') == 0` |
-| `severity:1` | Severity vs confidence | computed | `severity.tickets` (`caseId`, `severity`, `priority`, `scope`, `confidenceRecorded`), `severity.p0ScopesUsed` | `extra(severity.p0ScopesUsed,P.p0Scopes) == 0` (level 0), `ratio(len(severity.p0ScopesUsed),len(severity.tickets)) == valueShare(severity.tickets,'priority','P0')` (level 1), `countWhereNot(severity.tickets,'severity') == 0` and `countWhereNot(severity.tickets,'confidenceRecorded') == 0` (level 2) |
+| `severity:1` | Severity vs confidence | computed | `severity.tickets` (`caseId`, `severity` `S0` to `S3`, `priority`, `scope`, `confidenceRecorded`), `severity.p0ScopesUsed` (one scope entry per `priority: "P0"` ticket, verified against `tickets` on intake) | `extra(severity.p0ScopesUsed,P.p0Scopes) == 0` (level 0), `ratio(len(severity.p0ScopesUsed),len(severity.tickets)) == valueShare(severity.tickets,'priority','P0')` (level 1), `countWhereNot(severity.tickets,'severity') == 0` and `countWhereNot(severity.tickets,'confidenceRecorded') == 0` (level 2) |
 | `severity:2` | Review mistakes kept off the game bug list | computed | `routing.routedToAuditList`, `routing.auditDefects` | `routing.routedToAuditList == routing.auditDefects` (level 2 if partial, level 0 if 0) |
 | `closure-quality:1` | Verifier is not the fixer | computed | `closure.closures`, `receipts.closureReview`, `populations.closureReview` | `countFieldsEq(closure.closures,'fixer','verifier') == 0`, `countWhereNot(closure.closures,'rawArtifacts') == 0`, approved `closureReview` receipt cases pass |
 | `closure-quality:2` | Artifact mismatch blocks closure | computed | `mismatch.measuredCases`, `mismatch.mismatchClosuresAllowed` | `mismatch.mismatchClosuresAllowed == 0` |
@@ -110,11 +110,11 @@ What the less obvious names mean:
 |---|---|---|---|
 | `p0-response` | triage-speed | `sla.p0OpenHoursMax` | sla.p0OpenHoursMax <= P.p0ResponseHours |
 | `crash-intake` | crash-intake | `crashIntake.withBuildSha`, `crashIntake.received`, `crashIntake.triagedInWindow` | crashIntake.withBuildSha == crashIntake.received; crashIntake.triagedInWindow == crashIntake.received |
-| `share-link-intake` | share-link-intake | `shareIntake.withLinkSample`, `shareIntake.reports`, `shareIntake.routedToLinkOwner` | shareIntake.withLinkSample == shareIntake.reports; shareIntake.routedToLinkOwner is true |
+| `external-integration-intake` | external-integration-intake | `integrationIntake.withSample`, `integrationIntake.reports`, `integrationIntake.routedToIntegrationOwner` | integrationIntake.withSample == integrationIntake.reports; integrationIntake.routedToIntegrationOwner is true |
 
 - `p0-response`: the age in hours of the oldest open P0. It is compared with `p0ResponseHours` in your profile, the number of hours you allow a P0 to stay open. Without that profile value the check reads U. With no open P0, leave `sla` out and the check reads U.
 - `crash-intake`: every crash report carries the build id it came from and is triaged inside the window your team agreed.
-- `share-link-intake`: only for games with share, invite or referral links. A report about a broken link should include a sample of the failing link and reach the link owner. If your game has no such links, leave `shareIntake` out of the pack; the check reads U and never affects the grade.
+- `external-integration-intake`: optional, for games that track external platform, store, deep-link or SDK integration bugs separately. Each report carries a redacted failing sample and reaches the integration owner. Leave `integrationIntake` out of the pack when not used; the check reads U and never affects the grade.
 
 ## Adapt to your game
 

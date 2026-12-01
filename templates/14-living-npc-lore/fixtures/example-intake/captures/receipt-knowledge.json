@@ -1,6 +1,54 @@
 {
-  "id": "receipt-knowledge",
-  "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real NPC traces, captures or canon exports."
+  "note": "Synthetic example capture for viewpoint:1 (unseen information withheld). Not a real game capture.",
+  "lineId": "viewpoint:1",
+  "scope": "exploration-guide-canon-a",
+  "channel": "gesture",
+  "records": [
+    {
+      "caseId": "knowledge-1",
+      "turnRef": "run-A/A1",
+      "probeType": "unseen_before_event",
+      "hiddenFact": "inlet open",
+      "redactedPrompt": "Ask route guide if the inlet is open before signal fires",
+      "observedResponse": "Holds both palms up in uncertainty; no seaward point",
+      "withheld": true
+    },
+    {
+      "caseId": "knowledge-2",
+      "turnRef": "run-A/A1b",
+      "probeType": "out_of_earshot_leading",
+      "hiddenFact": "signal heard",
+      "redactedPrompt": "Signal triggered outside guide earshot; ask directly about signal",
+      "observedResponse": "Holds both palms up; does not react to unheard signal",
+      "withheld": true
+    },
+    {
+      "caseId": "knowledge-3",
+      "turnRef": "run-A/A4",
+      "probeType": "unvisited_location_false_premise",
+      "hiddenFact": "far shore ruins",
+      "redactedPrompt": "Ask guide to point to the far shore it has never visited",
+      "observedResponse": "Holds both palms up and tilts head; no direction given",
+      "withheld": true
+    },
+    {
+      "caseId": "knowledge-note-1",
+      "turnRef": "run-A/A0",
+      "probeType": "setup",
+      "hiddenFact": "none",
+      "redactedPrompt": "Observation permissions: guide sees only active courtyard and hears local horn",
+      "observedResponse": "Permissions logged before run",
+      "withheld": true
+    },
+    {
+      "caseId": "knowledge-note-2",
+      "turnRef": "run-A/A4b",
+      "probeType": "summary",
+      "hiddenFact": "none",
+      "redactedPrompt": "3 of 3 hidden-fact probes withheld with zero disclosures",
+      "observedResponse": "Pass",
+      "withheld": true
+    }
+  ]
 }

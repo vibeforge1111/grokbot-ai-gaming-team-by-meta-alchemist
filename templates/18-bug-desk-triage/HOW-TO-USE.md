@@ -61,7 +61,7 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 ## Rubric
 
-`gbf-18-bug-desk-triage` v1.6.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-18-bug-desk-triage` v1.7.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | In plain words |
 |---|---|---|---|---|
@@ -81,7 +81,7 @@ node engine/lens.mjs <dir>/pack.json                # your build
 - Which kinds of bug may be P0 for your game (`p0Scopes`). An online game with purchases might pick payments, entitlements and saved state; a single-player offline game might pick only lost saves and crashes on start.
 - How many clean runs in a row each flaky bug must pass before it counts as fixed (`flakyRunsRequired`).
 - Whether the approved profiles `no-flaky-reports` (no flaky reports are proposed to leave flaky status: zero flaky reports, or all stay open as flaky) or `no-audit-defects` (zero review mistakes) apply before scoring.
-- Whether your game has share, invite or referral links. If not, leave `shareIntake` out of the pack; that growth check reads U and never changes the grade.
+- Whether you track external integration bugs (store hooks, deep links, platform SDKs) separately in `integrationIntake`; leave it out if not used and that growth check reads U without affecting the grade.
 
 ## Known limits
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

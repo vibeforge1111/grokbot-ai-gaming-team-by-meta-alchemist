@@ -2,5 +2,12 @@
   "id": "art-dedup",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic replay-backed duplicate grouping trace across templates. Not from a real game.",
+  "grouped": [
+    { "pair": "load-state vs resume-state", "sameRoot": false, "decision": "kept-separate", "confirmedBy": "triage-lead" },
+    { "pair": "save-slot-2 vs save-slot-3", "sameRoot": false, "decision": "kept-separate", "confirmedBy": "triage-lead" },
+    { "pair": "audio-resume vs audio-mute", "sameRoot": false, "decision": "kept-separate", "confirmedBy": "triage-lead" },
+    { "pair": "level-3-exit (01 + 11)", "sameRoot": true, "decision": "merged-after-owner-review", "confirmedBy": "triage-lead" },
+    { "pair": "results-screen (09 + 18)", "sameRoot": true, "decision": "merged-after-owner-review", "confirmedBy": "triage-lead" }
+  ]
 }

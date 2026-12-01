@@ -9,6 +9,8 @@
   "maxArtDeltaE": 8,
   "hardArtDeltaE": 20,
   "captureFps": 60,
+  "maxFailedProbes": 0,
+  "hardFailedProbes": 5,
   "maxOccludedCueFrames": 0,
   "hardOccludedCueFrames": 4,
   "allowedMaterials": [
@@ -20,7 +22,17 @@
   "maxRejectedPlacements": 0,
   "devices": [
     "desktop",
-    "phone"
+    "phone",
+    "tablet"
+  ],
+  "baselineDevice": "desktop",
+  "compareDevices": [
+    "phone",
+    "tablet"
+  ],
+  "colourMaterials": [
+    "foliage-moss",
+    "sandstone-trim"
   ],
   "overlayStates": [
     "boss-fight",
@@ -42,6 +54,32 @@
         "route": "exit",
         "camera": "player-follow",
         "expectedVisible": true
+      }
+    ],
+    "colourSamples": [
+      {
+        "id": "phone-moss",
+        "device": "phone",
+        "baseline": "desktop",
+        "material": "foliage-moss"
+      },
+      {
+        "id": "phone-stone",
+        "device": "phone",
+        "baseline": "desktop",
+        "material": "sandstone-trim"
+      },
+      {
+        "id": "tablet-moss",
+        "device": "tablet",
+        "baseline": "desktop",
+        "material": "foliage-moss"
+      },
+      {
+        "id": "tablet-stone",
+        "device": "tablet",
+        "baseline": "desktop",
+        "material": "sandstone-trim"
       }
     ]
   }

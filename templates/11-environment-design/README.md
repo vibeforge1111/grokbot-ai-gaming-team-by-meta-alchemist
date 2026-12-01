@@ -4,9 +4,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Review placement, sightlines and visual cues so players can identify landmarks and navigate the spaces in your game.
 
-It works for any view: a 2D side-scroller, a top-down or isometric map, a 3D third-person or first-person world, a race track or a puzzle board. The bot asks how your game is seen and which tool builds the scenes before it suggests any check. A game with no free movement (such as a fixed puzzle board), no location overlays or only one target display class can approve the matching not-applicable profiles (`fixed-board`, `no-location-overlays`, `single-display`) before scoring so it can still reach PASS.
+It works for any view: a 2D side-scroller, a top-down or isometric map, a 3D third-person or first-person world, a race track or a puzzle board. The bot asks how your game is seen and which tool builds the scenes before it suggests any check. A game with no free movement (such as a fixed puzzle board), no usable objects, no location overlays or only one target display class can approve the matching not-applicable profiles (`fixed-board`, `no-usable-objects`, `no-location-overlays`, `single-display`) before scoring so it can still reach PASS.
 
-Rubric: `gbf-11-environment-design` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-11-environment-design` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -54,7 +54,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Range guards (for impossible values such as negative counts or more visible points than checked points) return U instead of grading a malformed measurement. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition lowers the line according to severity: a severe breach drops it to level 0, a hard failure caps it at level 1, a normal budget breach caps it at level 2, and a polish-only check caps it at level 3. Range and validity guards (for impossible values such as negative counts, more visible points than checked points, or a capture from the wrong device or frame rate) return U instead of grading a malformed measurement. Receipt checks (one measured row per agreed test case, stored under `pack.receipts`) apply the caps shown in the rubric, and `engine/build-pack.mjs` refuses mismatched sightline or colour-sample case metadata on intake. All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -72,12 +72,12 @@ For real packs, supply the producer receipt and local artifact files described i
 | `visual-navigation:2` | Location overlays respect critical gameplay | computed | `locationOverlays.statesObserved`, `locationOverlays.unexpectedOverlays` | `locationOverlays.unexpectedOverlays == 0` (missing `P.overlayStates` returns U) |
 | `scene-composition:1` | Bright, dark and crowded states | judged | judgements["scene-composition:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
 | `scene-composition:2` | Prop hierarchy | judged | judgements["scene-composition:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
-| `camera-occlusion:1` | Shared level-design sightline test | computed | `occlusionProbe.probesRun`, `occlusionProbe.failedProbes`, `receipts.sightlines` | `occlusionProbe.failedProbes == 0`, approved case receipts pass at `P.captureFps` |
+| `camera-occlusion:1` | Sightline probe along approved routes | computed | `occlusionProbe.probesRun`, `occlusionProbe.failedProbes`, `receipts.sightlines` | `occlusionProbe.failedProbes <= P.maxFailedProbes` (level 2 up to `P.hardFailedProbes`, level 0 above) and approved case receipts pass at `P.captureFps` |
 | `camera-occlusion:2` | Cues hidden by scenery | computed | `occlusion.routes`, `occlusion.captureFps`, `occlusion.occludedCueFrames` (worst single route) | `occlusion.occludedCueFrames <= P.maxOccludedCueFrames` (level 2 up to `P.hardOccludedCueFrames`, level 0 above; wrong `occlusion.captureFps` returns U) |
 | `traversal-affordance:1` | Usable objects vs decoration readable | judged | judgements["traversal-affordance:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
-| `traversal-affordance:2` | Route clips | judged | judgements["traversal-affordance:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
+| `traversal-affordance:2` | Route readability at player height | judged | judgements["traversal-affordance:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing player-height route clip artifacts in the pack |
 | `environment-consistency:1` | Art reference match | judged | judgements["environment-consistency:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
-| `environment-consistency:2` | Colour consistency across supported devices | computed | `consistency.devices`, `consistency.pairs` | `deltaEMax(consistency.pairs) <= P.maxArtDeltaE` (level 2 up to `P.hardArtDeltaE`, level 0 above; missing `P.devices` returns U) |
+| `environment-consistency:2` | Colour consistency across supported devices | computed | `consistency.devices`, `consistency.pairs`, `receipts.colourSamples` | `deltaEMax(consistency.pairs) <= P.maxArtDeltaE` and every `(device, material)` row in `receipts.colourSamples` across `P.compareDevices` x `P.colourMaterials` stays within `P.maxArtDeltaE` (level 2 up to `P.hardArtDeltaE`, level 0 above; missing devices or incomplete matrix returns U) |
 
 Growth check (reported beside the grade under `checks`; does not change the 100-point rubric weight):
 
@@ -108,15 +108,16 @@ Choose routes, landmarks and critical moments from your own scenes. Examples (pi
 
 ### Lines that may not apply
 
-Three approved profiles live in `RUBRIC.json`. The owner approves any that fit before scoring and lists them in `pack.profile`, for example `"rubricProfile": ["no-location-overlays", "fixed-board"]`:
+Four approved profiles live in `RUBRIC.json`. The owner approves any that fit before scoring and lists them in `pack.profile`, for example `"rubricProfile": ["no-location-overlays", "fixed-board"]`:
 
 | Profile | Use when | Line(s) that read N/A | Line(s) that take each pillar's 20 points | Group(s) you can leave out |
 |---|---|---|---|---|
 | `no-location-overlays` | The game shows no location names or area cards over play | `visual-navigation:2` | `visual-navigation:1` | `locationOverlays` (and `overlayStates` in the profile) |
-| `fixed-board` | The game uses a fixed screen or board with no free camera routes or player movement through spaces | `camera-occlusion:1`, `traversal-affordance:2` | `camera-occlusion:2`, `traversal-affordance:1` | `occlusionProbe`, `receipts.sightlines` and the `traversal-affordance:2` judgement |
-| `single-display` | The game ships on a single target display class | `environment-consistency:2` | `environment-consistency:1` | `consistency` (and `devices`, `maxArtDeltaE` in the profile) |
+| `fixed-board` | The game uses a fixed screen or board with no free camera routes or player movement through spaces | `camera-occlusion:1`, `traversal-affordance:2` | `camera-occlusion:2`, `traversal-affordance:1` | `occlusionProbe`, `receipts.sightlines`, `maxFailedProbes`, `hardFailedProbes` and the `traversal-affordance:2` judgement |
+| `no-usable-objects` | The game has no usable, interactive or walkable world objects to distinguish from decoration | `traversal-affordance:1` | `traversal-affordance:2` | the `traversal-affordance:1` judgement |
+| `single-display` | The game ships on a single target display class | `environment-consistency:2` | `environment-consistency:1` | `consistency`, `receipts.colourSamples` (and `devices`, `baselineDevice`, `compareDevices`, `colourMaterials`, `maxArtDeltaE`, `hardArtDeltaE`, `cases.colourSamples` in the profile) |
 
-An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Profiles can be combined. Name every active profile next to the grade.
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Profiles can be combined (for example `["fixed-board", "no-usable-objects"]` redistributes the 20 points of the traversal pillar across the remaining four pillars). Name every active profile next to the grade.
 
 Any other line you cannot measure stays U (0 points, lower coverage, never a defect) and the verdict stays CONDITIONAL. Say so in the report, and never fill a line with made-up values.
 
@@ -124,7 +125,7 @@ Any other line you cannot measure stays U (0 points, lower coverage, never a def
 
 - Who judges the five visual lines (composition, usable objects and routes, art reference match)? For example an art director, a level designer or a small playtest panel.
 - Which cues must always stay visible, and when must location overlays stay out of the way?
-- Which approved profiles (`no-location-overlays`, `fixed-board`, `single-display`) apply to your game? Approve them before scoring.
+- Which approved profiles (`no-location-overlays`, `fixed-board`, `no-usable-objects`, `single-display`) apply to your game? Approve them before scoring.
 
 ## Blockers
 

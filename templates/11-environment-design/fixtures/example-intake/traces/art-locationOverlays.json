@@ -2,5 +2,13 @@
   "id": "art-locationOverlays",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic location overlay event trace across critical gameplay states. Not from a real game.",
+  "events": [
+    { "timeMs": 1200, "state": "explore", "overlayShown": "plaza-banner", "allowed": true },
+    { "timeMs": 4500, "state": "timed-jump", "overlayShown": null, "allowed": true },
+    { "timeMs": 6100, "state": "timed-jump", "overlayShown": null, "allowed": true },
+    { "timeMs": 9800, "state": "explore", "overlayShown": "courtyard-banner", "allowed": true },
+    { "timeMs": 14200, "state": "boss-fight", "overlayShown": null, "allowed": true },
+    { "timeMs": 18900, "state": "boss-fight", "overlayShown": null, "allowed": true }
+  ]
 }

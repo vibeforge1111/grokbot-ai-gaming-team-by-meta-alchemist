@@ -68,6 +68,9 @@ test("fixture selectors execute known names and reject unknown or malformed name
   const known = run("tests/lens-negative-fixtures.mjs", ["--case", fixture]);
   assert.equal(known.status, 0, known.stderr);
   assert.equal(JSON.parse(known.stdout).cases, 1);
+  const level3 = run("tests/lens-negative-fixtures.mjs", ["--case", "opening:1#level3"]);
+  assert.equal(level3.status, 0, level3.stdout + level3.stderr);
+  assert.equal(JSON.parse(level3.stdout).level, 3);
   for (const args of [["--case", "unknown"], ["--line", "unknown"], ["--line"], ["--case", ""], ["unknown"]]) {
     assert.ok(run("tests/lens-negative-fixtures.mjs", args).status > 0);
   }
@@ -175,6 +178,18 @@ test("one forced continuation fails agency:2 at level 0, drafts a ticket and blo
   assert.equal(result.verdict, "BLOCKED");
   assert.equal(result.grade, 0);
   assert.equal(result.lines.find(l => l.id === "agency:2").level, 0);
+  assert.ok(result.tickets.some(t => t.lineId === "agency:2"));
+  assert.ok(result.blocking.some(b => b.id === "forced-continuation"));
+});
+
+test("one forced continuation blocks release and drafts a ticket even below minCases", () => {
+  const pack = fresh();
+  pack.metrics.exit.samples = [
+    { caseId: "exit-1", honored: false }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.verdict, "BLOCKED");
+  assert.equal(result.grade, 0);
   assert.ok(result.tickets.some(t => t.lineId === "agency:2"));
   assert.ok(result.blocking.some(b => b.id === "forced-continuation"));
 });

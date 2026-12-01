@@ -15,10 +15,10 @@ Rubric lines this feeds: `consequence:1` (Action produces its intended state) an
 ## Steps
 
 1. **Draft a loop card.** One line each: starting state, player choice, system response, visible or audible cue, next choice. This is the local loop map the designer receives. A design diagram can define what to expect but earns no evidence credit on its own.
-2. **Write the expected state before the input.** For each case pick a state key from the owner's list, for example `connected`. This is `expected`.
+2. **Write the expected state before the input.** Use `profile.stateKey` (for example `connected`) as `expected`; the engine checks that every row's `expected` matches `profile.stateKey` (a mismatch makes the line U).
 3. **Reproduce the transition.** Perform the action on the build under review and read the resulting state from the same trace or save, for example `connected` or `unchanged`. This is `actual`. Under `metrics.state.samples`, write `{caseId, expected, actual}`.
-4. **Ask what changed.** Right after the cue, ask the tester "What just happened?" Keep the verbatim answer with its capture offset and code it with the agreed consequence key, for example `route opened`.
-5. **Record a feedback row.** Under `metrics.feedback.samples`, write `{caseId, expected, readback}`: `expected` is the consequence key for that cue, `readback` is the coded answer.
+4. **Ask what changed.** Right after the cue, ask the tester "What just happened?" Keep the verbatim answer with its capture offset and code it with `profile.consequenceKey`, for example `route opened`.
+5. **Record a feedback row.** Under `metrics.feedback.samples`, write `{caseId, expected, readback}`: `expected` must match `profile.consequenceKey` (bound by the engine) and `readback` is the coded answer.
 6. **Bind the receipts.** `state` uses an artifact with `lineId` `consequence:1` and kind `trace`; `feedback` uses `lineId` `consequence:2` and kind `capture`. Both carry the pack's build ids, the profile scope, the `context` and a `source` locator.
 7. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`.
 8. **When you cannot measure.** If the state cannot be read from a trace or save, record NOT_RUN and leave `state` out. Do not read the state from the screen alone and call it a trace.

@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-02
+
+### Added
+
+- Approved rubric profile `no-usable-objects` for games with no usable, interactive or walkable world objects to separate from decoration.
+- Profile keys `maxFailedProbes` and `hardFailedProbes` for `camera-occlusion:1` so probe tolerance comes from the game profile rather than hard-coded zero tolerance.
+- Per-device, per-material colour comparison receipts (`receipts.colourSamples`) with `profile.baselineDevice`, `profile.compareDevices` and `profile.colourMaterials` on `environment-consistency:2`, plus `engine/check-intake.mjs` to refuse mismatched sightline or colour-sample case metadata before sealing a pack.
+- Range guard `profile.minLandmarkPx > 0` on `visual-navigation:1` and negative fixtures covering every receipt test in `sightlines` and `colourSamples`.
+- Multi-row labelled synthetic sample data inside every file under `fixtures/example-intake/captures/`, `traces/` and `static/`.
+
+### Changed
+
+- Rubric `gbf-11-environment-design` updated to v1.6.0: renamed `camera-occlusion:1` to "Sightline probe along approved routes" (removing unexplained internal wording), renamed `traversal-affordance:2` to "Route readability at player height" and re-anchored it on gameplay route readability instead of clip presence.
+- Updated `environment-design-getting-started` to skip questions already answered by the first prompt, propose `no-usable-objects` where applicable, explain how to record visual judgements in `judgements.json`, and list suggested starting values for the new profile keys.
+- Updated `MEMORY.md` and `README.md` to explain real-pack sealing with `engine/build-pack.mjs`, list all omitted keys under `single-display`, and use plain wording for condition caps.
+
+### Fixed
+
+- Removed the unused "shared use as NOT_RUN" sentence from `sightline-silhouette-and-value-composition-gate`.
+
 ## [2.3.0] - 2026-12-02
 
 ### Added

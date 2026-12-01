@@ -2,5 +2,12 @@
   "id": "art-captions",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic spoken-line and caption synchronization log. Not from a real game.",
+  "events": [
+    { "seq": 1, "cue": "arrival", "utteranceMs": 1200, "captionMs": 1224.5, "caption": "[Guide] The gate is open.", "matched": true },
+    { "seq": 2, "cue": "arrival", "utteranceMs": 2800, "captionMs": 2800, "caption": null, "event": "caption-clear" },
+    { "seq": 3, "cue": "selection", "utteranceMs": 4500, "captionMs": 4468.2, "caption": "[Guide] Choose a path.", "matched": true },
+    { "seq": 4, "cue": "selection", "utteranceMs": 6100, "captionMs": 6100, "caption": null, "event": "caption-clear" },
+    { "seq": 5, "cue": "summary", "utteranceMs": 6500, "captionMs": 6500, "spokenLines": 2, "captionedMatching": 2 }
+  ]
 }

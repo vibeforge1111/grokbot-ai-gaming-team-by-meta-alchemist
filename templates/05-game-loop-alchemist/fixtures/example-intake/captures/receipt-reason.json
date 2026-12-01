@@ -2,5 +2,13 @@
   "id": "receipt-reason",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real playtest captures or traces."
+  "note": "Synthetic neutral post-loop replay-reason transcript. Not from real players.",
+  "source": "fixtures/session-notes.md#reason",
+  "observations": [
+    { "caseId": "reason-p1", "verbatim": "I want to try the next board with fewer moves.", "category": "challenge", "intrinsic": true },
+    { "caseId": "reason-p2", "verbatim": "Curious what new tile layout shows up next.", "category": "discovery", "intrinsic": true },
+    { "caseId": "reason-p3", "verbatim": "I want to test the alternate split route.", "category": "choice", "intrinsic": true },
+    { "caseId": "reason-pilot-a", "verbatim": "Fun trying to beat my own path length.", "category": "challenge", "intrinsic": true },
+    { "caseId": "reason-pilot-b", "verbatim": "Interested to see if the corner tile works differently.", "category": "discovery", "intrinsic": true }
+  ]
 }

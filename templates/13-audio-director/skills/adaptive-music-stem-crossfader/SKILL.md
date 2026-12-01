@@ -4,7 +4,7 @@ description: "Change music with game states using stems (separate layers of one 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -27,7 +27,7 @@ List the music states and the game events that switch between them. Define stems
 | Farming or life sim | Morning, evening, festival | The in-game clock, a calendar event |
 | Turn-based strategy | Planning, battle, victory | Ending the turn, the last enemy defeated |
 
-Write the states in `music.statesSpecified` and the planned transitions in `profile.cases.transitions` (from state, to state, whether it interrupts another transition, and `expectedGainChangeDb`: the intended loudness shift in dB, such as `0` for steady crossfades or `+2.5` when moving from calm to combat).
+Write the required states in `profile.musicStates` (approved by the owner before capture) and the planned transitions in `profile.cases.transitions` (from state, to state, whether it interrupts another transition, and `expectedGainChangeDb`: the intended loudness shift in dB, such as `0` for steady crossfades or `+2.5` when moving from calm to combat). During capture, record the states actually played in `metrics.music.statesObserved`.
 
 ## 2. Schedule on the audio clock
 
@@ -63,7 +63,7 @@ If your game has no music, the owner can approve the `no-music` profile before s
 
 ## Stop conditions
 
-- If the owner has not listed the intended music states (`music.statesSpecified`) or transition cases (`profile.cases.transitions`), stop and ask before testing; do not infer states from audio filenames alone.
+- If the owner has not listed the required music states (`profile.musicStates`) or transition cases (`profile.cases.transitions`), stop and ask before testing; do not infer states from audio filenames alone.
 - If the audio clock or capture output is unavailable to measure splice timing and gain jump, record NOT_RUN and leave `transitions` out so `music-and-mix:1` reads U.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

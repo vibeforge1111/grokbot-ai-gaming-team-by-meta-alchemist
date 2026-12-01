@@ -2,5 +2,13 @@
   "id": "cap-routes",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic player-height route clips covering entry, forks, exits and dead ends. Not from a real game.",
+  "camera": "player-follow",
+  "clips": [
+    { "clipId": "route-01", "route": "approach", "segment": "entry", "usableTagged": ["crate-a", "door-north"], "decorationTagged": ["banner-1"], "routeReadable": true },
+    { "clipId": "route-02", "route": "approach", "segment": "fork", "usableTagged": ["step-ledge"], "decorationTagged": ["banner-2", "rubble-pile"], "routeReadable": true },
+    { "clipId": "route-03", "route": "plaza-east", "segment": "dead-end", "usableTagged": [], "decorationTagged": ["collapsed-arch"], "routeReadable": true },
+    { "clipId": "route-04", "route": "market-lane", "segment": "fork", "usableTagged": ["climb-crate-b", "stall-gap"], "decorationTagged": ["lantern-post"], "routeReadable": true },
+    { "clipId": "route-05", "route": "exit", "segment": "exit", "usableTagged": ["gate-handle"], "decorationTagged": ["statue-west"], "routeReadable": true }
+  ]
 }

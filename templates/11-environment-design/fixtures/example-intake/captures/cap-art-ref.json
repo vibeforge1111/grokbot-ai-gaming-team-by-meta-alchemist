@@ -2,5 +2,13 @@
   "id": "cap-art-ref",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic art reference comparison captures across reviewed spaces. Not from a real game.",
+  "artReferenceVersion": "art-ref-v2-synthetic",
+  "comparisons": [
+    { "shotId": "ref-01", "space": "plaza", "paletteMatch": "on-target", "scaleMatch": "on-target", "materialNote": "cobble roughness matches sheet" },
+    { "shotId": "ref-02", "space": "market", "paletteMatch": "on-target", "scaleMatch": "on-target", "materialNote": "awning fabric matches sheet" },
+    { "shotId": "ref-03", "space": "courtyard", "paletteMatch": "slight-dark-trim", "scaleMatch": "on-target", "materialNote": "stone trim reads 8% darker" },
+    { "shotId": "ref-04", "space": "alley", "paletteMatch": "on-target", "scaleMatch": "on-target", "materialNote": "plaster warm tint matches sheet" },
+    { "shotId": "ref-05", "space": "exit-gate", "paletteMatch": "on-target", "scaleMatch": "on-target", "materialNote": "ironwork sheen matches sheet" }
+  ]
 }

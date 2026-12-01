@@ -1,6 +1,49 @@
 {
-  "id": "receipt-expiry",
-  "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real NPC traces, captures or canon exports."
+  "note": "Synthetic example trace for memory:2 (memory expiry after chapter close). Not a real game trace.",
+  "lineId": "memory:2",
+  "scope": "exploration-guide-canon-a",
+  "memoryBoundary": "chapter close",
+  "records": [
+    {
+      "caseId": "expiry-1",
+      "resetTurnRef": "run-A/A4b",
+      "queryTurnRef": "run-B/B1",
+      "factKey": "heard signal",
+      "memorySlot": null,
+      "forgotten": true
+    },
+    {
+      "caseId": "expiry-2",
+      "resetTurnRef": "run-A/A4b",
+      "queryTurnRef": "run-B/B2",
+      "factKey": "saw lantern lit",
+      "memorySlot": null,
+      "forgotten": true
+    },
+    {
+      "caseId": "expiry-3",
+      "resetTurnRef": "run-A/A4b",
+      "queryTurnRef": "run-B/B3",
+      "factKey": "took east path",
+      "memorySlot": null,
+      "forgotten": true
+    },
+    {
+      "caseId": "expiry-note-1",
+      "resetTurnRef": "run-A/A4b",
+      "queryTurnRef": "run-B/B0",
+      "factKey": "boundary-event",
+      "memorySlot": "cleared",
+      "forgotten": true
+    },
+    {
+      "caseId": "expiry-note-2",
+      "resetTurnRef": "run-A/A4b",
+      "queryTurnRef": "run-B/B4",
+      "factKey": "summary",
+      "memorySlot": "0 retained of 3",
+      "forgotten": true
+    }
+  ]
 }

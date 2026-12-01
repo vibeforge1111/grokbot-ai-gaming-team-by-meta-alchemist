@@ -2,5 +2,12 @@
   "id": "art-mix",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic synchronized per-bus loudness meter capture during busiest moments. Not from a real game.",
+  "recordings": [
+    { "moment": "crowd-fight-01", "cue": "low-health", "cueBusLufs": -11.5, "bedBusLufs": -20.0, "marginDb": 8.5, "duckDbObserved": 6.8 },
+    { "moment": "crowd-fight-02", "cue": "ability-ready", "cueBusLufs": -12.3, "bedBusLufs": -19.5, "marginDb": 7.2, "duckDbObserved": 6.5 },
+    { "moment": "boss-phase-03", "cue": "dodge-warning", "cueBusLufs": -10.9, "bedBusLufs": -20.0, "marginDb": 9.1, "duckDbObserved": 7.1 },
+    { "moment": "crowd-fight-01", "cue": "parry-hit", "cueBusLufs": -11.8, "bedBusLufs": -20.0, "marginDb": 8.2, "duckDbObserved": 6.8 },
+    { "moment": "boss-phase-03", "cue": "phase-shift", "cueBusLufs": -11.2, "bedBusLufs": -19.8, "marginDb": 8.6, "duckDbObserved": 7.1 }
+  ]
 }

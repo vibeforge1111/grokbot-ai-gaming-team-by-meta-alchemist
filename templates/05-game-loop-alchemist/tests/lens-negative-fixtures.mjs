@@ -21,6 +21,7 @@ if (args[0] === "--case") {
   const level = record.lines.find(line => line.id === selected.line)?.level;
   const ok = selected.expect === "BLOCKED"
     ? record.grade === 0 && record.verdict === "BLOCKED" && record.blocking.some(rule => rule.id === selected.id)
+    : typeof selected.expect === "number" ? level === selected.expect
     : selected.expect === "U" ? level === "U" : typeof level === "number" && level < 3;
   result = {status: ok ? "PASS" : "FAIL", cases: 1, fixture: selected.id, level, verdict: record.verdict};
 } else {

@@ -2,5 +2,16 @@
   "id": "art-loudness",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic EBU R128 loudness meter export over a 90 s representative gameplay recording. Not from a real game.",
+  "meter": "ebu-r128-synthetic",
+  "recordingDurationS": 90,
+  "integratedLufs": -15.4,
+  "truePeakDb": -2.1,
+  "windows": [
+    { "windowStartS": 0, "windowEndS": 18, "segment": "idle-hub", "shortTermLufs": -17.2, "truePeakDb": -4.6 },
+    { "windowStartS": 18, "windowEndS": 36, "segment": "traversal", "shortTermLufs": -16.1, "truePeakDb": -3.4 },
+    { "windowStartS": 36, "windowEndS": 54, "segment": "combat-wave", "shortTermLufs": -14.3, "truePeakDb": -2.1 },
+    { "windowStartS": 54, "windowEndS": 72, "segment": "dialogue-and-sfx", "shortTermLufs": -15.2, "truePeakDb": -2.8 },
+    { "windowStartS": 72, "windowEndS": 90, "segment": "victory-summary", "shortTermLufs": -15.8, "truePeakDb": -3.1 }
+  ]
 }

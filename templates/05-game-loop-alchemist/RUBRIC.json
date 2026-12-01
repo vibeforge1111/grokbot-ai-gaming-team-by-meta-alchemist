@@ -1,10 +1,10 @@
 {
   "id": "gbf-05-game-loop-alchemist",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "migration": "Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing. 2.1.0 to 2.2.0: Adds separate profile.replayBands (floor, pass, target) for replay:1 and replay:2 so owners can set realistic voluntary-replay targets without lowering comprehension bands; makes agency:2 all-or-nothing (zero tier on any honored: false) so a single forced continuation drops the line to level 0 and drafts a ticket candidate alongside the forced-continuation release blocker; labels unreachable anchors on agency:2. Ids, weights and passAt are unchanged. 2.2.0 to 2.3.0: Updates the profile.bands.minCases condition tier from h to u on the nine banded lines so RUBRIC.json matches agency:2, RUBRIC.md and engine behavior (fewer cases than minCases always returns U). Ids, weights, thresholds and passAt are unchanged.",
+  "migration": "Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing. 2.1.0 to 2.2.0: Adds separate profile.replayBands (floor, pass, target) for replay:1 and replay:2 so owners can set realistic voluntary-replay targets without lowering comprehension bands; makes agency:2 all-or-nothing (zero tier on any honored: false) so a single forced continuation drops the line to level 0 and drafts a ticket candidate alongside the forced-continuation release blocker; labels unreachable anchors on agency:2. 2.2.0 to 2.3.0: Updates the profile.bands.minCases condition tier from h to u on the nine banded lines so RUBRIC.json matches agency:2, RUBRIC.md and engine behavior. 2.3.0 to 2.4.0: Binds expected keys in goal (opening:1), state (consequence:1), feedback (consequence:2) and choice (agency:1) to profile keys (goalKey, stateKey, consequenceKey, choiceKey) via rowBinding so expected keys cannot be self-declared per row; adds baseline to agency:1 rows and requires expected != baseline via rowBinding.distinct so an alternate choice must differ from the baseline. Ids, weights, thresholds and passAt are unchanged.",
   "contribution": "weight x level / 4",
   "gameProfile": "Owner-approved pack.profile defines the game facts, scope and budgets",
   "receiptPolicy": "build-scope-line-v1",
@@ -97,6 +97,16 @@
       "negativeFixture": {
         "cwd": "templates/05-game-loop-alchemist",
         "cmd": "node tests/lens-negative-fixtures.mjs --line opening:1"
+      },
+      "rowBinding": {
+        "group": "goal",
+        "fields": [
+          "expected",
+          "readback"
+        ],
+        "profile": {
+          "expected": "goalKey"
+        }
       }
     },
     {
@@ -203,6 +213,16 @@
       "negativeFixture": {
         "cwd": "templates/05-game-loop-alchemist",
         "cmd": "node tests/lens-negative-fixtures.mjs --line consequence:1"
+      },
+      "rowBinding": {
+        "group": "state",
+        "fields": [
+          "expected",
+          "actual"
+        ],
+        "profile": {
+          "expected": "stateKey"
+        }
       }
     },
     {
@@ -256,6 +276,16 @@
       "negativeFixture": {
         "cwd": "templates/05-game-loop-alchemist",
         "cmd": "node tests/lens-negative-fixtures.mjs --line consequence:2"
+      },
+      "rowBinding": {
+        "group": "feedback",
+        "fields": [
+          "expected",
+          "readback"
+        ],
+        "profile": {
+          "expected": "consequenceKey"
+        }
       }
     },
     {
@@ -415,6 +445,23 @@
       "negativeFixture": {
         "cwd": "templates/05-game-loop-alchemist",
         "cmd": "node tests/lens-negative-fixtures.mjs --line agency:1"
+      },
+      "rowBinding": {
+        "group": "choice",
+        "fields": [
+          "expected",
+          "actual",
+          "baseline"
+        ],
+        "profile": {
+          "expected": "choiceKey"
+        },
+        "distinct": [
+          [
+            "expected",
+            "baseline"
+          ]
+        ]
       }
     },
     {
@@ -672,7 +719,7 @@
       }
     }
   ],
-  "hash": "sha256:9f97da347cc443bc4688b1ede673a2b59cdac7d1ae2237ad33f18f396fce65e7",
+  "hash": "sha256:7f6fa03e7b35a6090d740d12937f212a077c352ca4e1873cb88428c580ef5d68",
   "profiles": {
     "no-setback": {
       "reason": "The game has no setback, failure state or retry loop to recover from. Select only after the owner approves it, before scoring.",

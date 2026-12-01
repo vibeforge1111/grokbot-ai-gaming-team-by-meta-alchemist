@@ -2,5 +2,15 @@
   "id": "art-spatial",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic listener direction identification trial excerpt (4 direction choices, 40 trials total). Not from a real game.",
+  "directionChoices": 4,
+  "trialsSummary": { "total": 40, "correct": 38 },
+  "sampleTrials": [
+    { "trial": 1, "presented": "left", "chosen": "left", "correct": true },
+    { "trial": 2, "presented": "right", "chosen": "right", "correct": true },
+    { "trial": 3, "presented": "front", "chosen": "front", "correct": true },
+    { "trial": 4, "presented": "back", "chosen": "front", "correct": false },
+    { "trial": 5, "presented": "back", "chosen": "back", "correct": true },
+    { "trial": 6, "presented": "left", "chosen": "left", "correct": true }
+  ]
 }

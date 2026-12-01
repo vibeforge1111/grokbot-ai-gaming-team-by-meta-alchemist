@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Profile-bound `rowBinding` keys (`goalKey`, `stateKey`, `consequenceKey`, `choiceKey`) and `baseline` comparison (`baseline != expected`) on `agency:1` in `RUBRIC.json` and `engine/lens.spec.json`, with negative fixtures (`#expected-mismatch` on all four lines and `#baseline-equals-expected` on `agency:1`).
+- Populated all ten evidence files under `fixtures/example-intake/` with labelled synthetic playtest rows and trace timestamps.
+- Contract tests in `tests/evidence.test.mjs` verifying that a single forced continuation (`honored: false`) below `minCases` still blocks release and drafts a ticket, and that `tests/lens-negative-fixtures.mjs --case opening:1#level3` checks exact numeric level expectations.
+- `loop-report` item fields table (`kind`, `finding`, optional `lineId`, `packId`, `forTemplate`) in `game-loop-alchemist-getting-started` matching `spec/artifacts/loop-report.schema.json`.
+
+### Changed
+
+- Rubric `gbf-05-game-loop-alchemist` updated to v2.4.0 (lens v2.3.0): bound row `expected` fields to approved profile keys on `opening:1`, `consequence:1`, `consequence:2` and `agency:1`, and required a distinct `baseline` on `agency:1`.
+- Split stacked onboarding questions in `game-loop-alchemist-getting-started` into single questions and added a skip rule for facts already supplied in the first prompt.
+- Clarified in `README.md` that malformed `profile.bands` (or `minCases < 1`) makes the entire pack `INVALID`, and explained why `rhythm-pack.json` keeps `pacing:1` active (call-and-response phrase practice) while fixed-chart rhythm games approve `chart-driven-pacing`.
+
+### Fixed
+
+- Fixed `tests/lens-negative-fixtures.mjs --case` exact numeric expectation check so passing `--case <id>` evaluates `level === selected.expect` for numeric band expectations instead of comparing against `"U"`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

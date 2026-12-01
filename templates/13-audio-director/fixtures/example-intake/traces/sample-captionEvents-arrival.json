@@ -2,5 +2,13 @@
   "id": "sample-captionEvents-arrival",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic caption onset trace for the arrival utterance. Not from a real game.",
+  "cue": "arrival",
+  "timeline": [
+    { "timeMs": 1190, "event": "cue-queued", "cue": "arrival" },
+    { "timeMs": 1200, "event": "audio-onset", "cue": "arrival" },
+    { "timeMs": 1224.5, "event": "caption-shown", "text": "[Guide] The gate is open." },
+    { "timeMs": 2650, "event": "audio-end", "cue": "arrival" },
+    { "timeMs": 2800, "event": "caption-hidden", "cue": "arrival" }
+  ]
 }

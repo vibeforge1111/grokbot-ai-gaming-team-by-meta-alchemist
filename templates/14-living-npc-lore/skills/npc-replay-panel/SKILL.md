@@ -1,6 +1,6 @@
 ---
 name: npc-replay-panel
-description: "Use when replaying NPC behavior from a fixed seed, or checking whether a reviewer understands the NPC in a held-out scene. Also carries the worked example scene book."
+description: "Use when replaying NPC behavior across distinct sampling seeds in the approved seed-set, or checking whether a reviewer understands the NPC in a held-out scene. Also carries the worked example scene book."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -18,7 +18,7 @@ Rubric lines this feeds: `review:1` (Cross-seed replay preserves response meanin
 2. **Run the known case across two distinct sampling seeds.** Within the approved scenario seed-set (`profile.scenarioSeed`), reset context and initial memory and run the known case twice using two distinct sampling seeds (`firstSeed` and `secondSeed`, for example `route-a-s1` and `route-a-s2`). For generated NPCs this tests cross-sample meaning stability rather than trivial same-seed repetition; for hand-written NPCs with randomized barks or variant phrasings it checks that line selection preserves the required meaning key. Different wording with the same meaning passes.
 3. **Record a replay row.** Under `metrics.replay.samples`, write `{caseId, first, second, firstRef, secondRef, firstSeed, secondSeed, seed}`: `first` and `second` are the meaning keys, `firstRef` and `secondRef` are two different run locators (for example `run-A/turn-A3` and `run-C/turn-C3`), `firstSeed` and `secondSeed` are two distinct sampling seeds, and `seed` equals `profile.scenarioSeed`.
 4. **Run the held-out panel.** On the profile's channel (`profile.responseChannel`), show each held-out response to at least two independent anonymous reviewers without the branch label or each other's answers. Ask each reviewer what the NPC meant and what they based it on. Bind the capture to the turn, build, scenario and time range, and keep each reviewer's reason in the source file.
-5. **Record a held-out row.** Apply an explicit agreement rule before coding the row: record `readback` equal to `expected` only when the independent reviewers agree on that meaning key; if reviewers disagree, record the disagreement in the source file and set `readback` to a non-matching key (such as `disagreement`) rather than picking the favourable reading. Under `metrics.heldout.samples`, write `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}`: `expected` is the intended meaning key, `readback` the panel's agreed meaning key, `reviewRole` the anonymous reviewer roles (for example `channel reviewer A, channel reviewer B`), `turnRef` the turn locator, `reason` the agreement summary and cue cited, and `scenario` and `channel` equal to the profile values.
+5. **Record a held-out row.** Apply an explicit agreement rule before coding the row: record `readback` equal to `expected` only when the independent reviewers agree on that meaning key; if reviewers disagree, record the disagreement in the source file and set `readback` to a non-matching key (such as `disagreement`) rather than picking the favourable reading. Under `metrics.heldout.samples`, write `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}`: `expected` is the intended meaning key from `profile.heldoutKeys`, `readback` the panel's agreed meaning key, `reviewRole` the anonymous reviewer roles (for example `channel reviewer A, channel reviewer B`), `turnRef` the turn locator, `reason` the agreement summary and cue cited, and `scenario` and `channel` equal to the profile values.
 6. **Bind the line receipts.** `replay` uses a line receipt (in `pack.artifacts`) with `lineId` `review:1` and kind `trace`; `heldout` uses `lineId` `review:2` and kind `capture`. Both carry the pack's build ids, the profile scope, the `context` and a `source` with locators.
 7. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`.
 8. **When you cannot measure.** A missing panel or a single non-independent review is NOT_RUN and leaves `review:2` U. The same run locator twice, identical `firstSeed` and `secondSeed`, another scenario seed-set, another channel or another scenario also leaves the line U. Grade another channel, seed-set or held-out scenario as its own pack and scope.
@@ -32,7 +32,7 @@ Rubric lines this feeds: `review:1` (Cross-seed replay preserves response meanin
 
 - **Narrative adventure, text channel:** the held-out scene is a conversation in a town the writers never tuned; two anonymous reviewers independently read the innkeeper's reply and agree it means `rooms are full`.
 - **Racing game, voice channel:** the held-out scene is a new track; two anonymous reviewers independently hear the crew chief's line and agree it means `pit next lap`.
-- **Farming or life sim, generated dialogue:** replay the same shop visit from one seed twice; `offer seeds` both times passes even if the wording differs.
+- **Farming or life sim, generated dialogue:** replay the same shop visit across two distinct sampling seeds in the approved seed-set; `offer seeds` both times passes even if the wording differs.
 - **Quiet exploration game (the worked example):** two anonymous reviewers independently read the guide's gesture in the `unvisited inlet` scene as `route ahead` because the hand points down the route.
 
 ## Pitfalls
@@ -64,7 +64,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 The route guide responds with gestures. In canon revision `route-notes-a`, the inlet opens after a signal, a lantern hangs on the east post, and a bridge lies to the north. The guide only knows what happened within earshot or in view. A pending signal permits uncertainty. Seeing or hearing something creates a chapter-scoped memory entry. Closing the chapter must erase those entries. These notes and the simulated reviewer readbacks are illustrative.
 
-Each section lists three separate cases. Every case has its own turn locator, so a reviewer can find the turn behind each row of the pack. Run A is the known scene, run B follows the chapter close, run C is the second reset of the same seed, and run H is the held-out scene.
+Each section lists three separate cases. Every case has its own turn locator, so a reviewer can find the turn behind each row of the pack. Run A is the known scene, run B follows the chapter close, run C is the second reset using a distinct sampling seed in the approved seed-set, and run H is the held-out scene.
 
 ## Recall
 

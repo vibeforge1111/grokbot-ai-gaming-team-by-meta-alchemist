@@ -2,5 +2,14 @@
   "id": "receipt-beat",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real playtest captures or traces."
+  "note": "Synthetic decision-beat trace measuring seconds from previous resolution to next available choice. Not from real players.",
+  "source": "fixtures/session-notes.md#beat",
+  "clock": "session-timer-s",
+  "events": [
+    { "caseId": "beat-p1", "resolvedS": 12, "choiceS": 18, "elapsedS": 6 },
+    { "caseId": "beat-p2", "resolvedS": 10, "choiceS": 17, "elapsedS": 7 },
+    { "caseId": "beat-p3", "resolvedS": 16, "choiceS": 24, "elapsedS": 8 },
+    { "caseId": "beat-pilot-a", "resolvedS": 11, "choiceS": 17, "elapsedS": 6 },
+    { "caseId": "beat-pilot-b", "resolvedS": 14, "choiceS": 21, "elapsedS": 7 }
+  ]
 }
