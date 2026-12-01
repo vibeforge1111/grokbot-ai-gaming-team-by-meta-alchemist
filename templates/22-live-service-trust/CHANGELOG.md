@@ -6,6 +6,31 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
+### Breaking
+
+- Rubric `gbf-22-live-service-trust` updated to `1.3.0`: replaced `replay.peakRequestsPerMinute` with `replay.burstSent` (`> P.maxRequestsPerMinute`) and `replay.burstAcceptedPerMinute` (`<= P.maxRequestsPerMinute`) so rate limiting is proven under burst load; required at least 3 probes for `authz.forbiddenTransitionsAttempted` and `replay.replaysAttempted`.
+
+### Added
+
+- Approved not-applicable profiles `no-accounts` and `no-live-service` alongside `no-store`, so offline games with no store, accounts or backend can reach PASS on the lines that apply to them.
+- Release blocker `save-loss` on `durability-and-recovery:1` for confirmed loss of acknowledged saved progress (`storage.stateLost == 0`), aligned to level 0 on both the metric and receipt routes.
+- Structured Method, Feeds, Output (including `.grokbot-team/artifacts/trust-records/` JSON schema steps) and Stop sections in `rights-privacy-and-safety-review`, plus synthetic `fixtures/example-trust-records.json`.
+- Structured Inputs, Method, Output and Stop sections in `file-to-shared-ledger`.
+- Running-service onboarding question in `live-service-trust-getting-started`.
+- Isolated negative fixture cases covering every condition on every rubric line and growth check (0 untested conditions in `lens-coverage.mjs`).
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with line-specific anchors matching the engine's condition tiers and receipt caps.
+- Updated `fixtures/good-pack.json` so each `transactionOutcomes` receipt cites its own distinct before/after trace artifact pair.
+
+### Fixed
+
+- Replaced the curly apostrophe in `RUBRIC.json` `source` with a straight apostrophe.
+- Corrected the 1.0.2 changelog note to accurately reflect that all four domain skills now have output and stop sections.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

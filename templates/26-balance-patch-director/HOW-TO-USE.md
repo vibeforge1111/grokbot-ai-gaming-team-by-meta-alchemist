@@ -46,18 +46,20 @@ node balance/run.mjs --md
 
 ## Local input and review output
 
-Supply the JSON shape in balance/data/fixture-ledger.json. Define parameters with id, unit, current value and aliases. Supply separate referenceValues, requested labels and observations with id, cases, ageDays, observed and target. The profile sets stepPct, maxStepPct, maxLevers, minParameters, minObservations, maxTelemetryAgeDays and minProbeAttempts, plus maxPredictionErrorPct and outlierPct when you want the prediction and outlier checks measured. Include source and measured build identities (packId, gitSha, liveSha).
+Supply the JSON shape in `balance/data/fixture-ledger.json`. Define parameters with `id`, `unit`, current `value`, `aliases`, optional `step` (for whole numbers), and `model` (`"proportional"` or `"none"`). Supply separate `referenceValues`, requested labels, and `observations` with `id`, `cases`, `ageDays`, `observed` and `target`. The profile sets `stepPct`, `maxStepPct`, `maxLevers`, `minParameters`, `minObservations`, `maxTelemetryAgeDays` and `minProbeAttempts`, plus `maxPredictionErrorPct` and `offTargetPct` when you want the prediction and off-target checks measured. Include source and measured build identities (`packId`, `gitSha`, `liveSha`).
 
-Optional parts: `outcomes` (the next build's measured value per parameter id), `audit` (your own record of the authority check: forbiddenAttempted, forbiddenSucceeded, repoWrites), a `step` on a parameter that must stay a whole number, and `"synthetic": true` when the file is made-up data.
+Optional parts: `outcomes` (`[{ "id", "shipped", "observed" }]`, the value actually shipped and the next build's measured outcome per parameter id), `audit` (your own record of the authority check: `forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`, plus external export hashes `defsBeforeSha` and `defsAfterSha`), `notesDraft` (or `--notes-file <draft.md>` to grade your edited patch notes), and `"synthetic": true` when the file is made-up data.
 
 ```sh
 node balance/run.mjs input.json --out pack-dir
+node balance/run.mjs input.json --notes-file drafts/patch-notes.md --out pack-dir
+node balance/run.mjs input.json --team-artifact .grokbot-team/artifacts/balance-patch-draft/draft.json
 node engine/lens.mjs pack-dir/pack.json
 ```
 
 Write the pack with `--out` and grade the `pack.json` in that folder. A pack printed to the screen has no producer receipt, so the engine refuses it.
 
-You get an evidence pack, a local option table with modeled outcomes and rollback values, and a draft of the proposed notes. Nothing changes game data.
+You get an evidence pack, a local option table with modeled outcomes, sampling intervals and rollback values, a player-facing notes draft, and a `balance-patch-draft` team artifact JSON. Nothing changes game data.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -92,7 +94,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

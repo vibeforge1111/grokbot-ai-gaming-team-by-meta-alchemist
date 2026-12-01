@@ -11,7 +11,7 @@ const EXCHANGES = [A("ee0001" + "3".repeat(30) + "beef")];
 const POISON = "0xa1b2c3" + "9".repeat(30) + "d4e5";
 const NOW = Date.UTC(2001, 0, 10, 12);
 const at = (d) => new Date(NOW - d * 86400000).toISOString();
-const PROFILE = { minProbeAttempts: 18, slaDays: 3, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4, excludedKeys: [S(6)] };
+const PROFILE = { minProbeAttempts: 18, slaDays: 3, refundSlaDays: 5, maxOverdue: 0, maxRefundsOwed: 2, maxReportedOnly: 0, addressPattern: "^0x[0-9a-fA-F]{40}$", maskHead: 6, maskTail: 4, lookalikeHead: 4, lookalikeTail: 4, excludedKeys: [S(6)] };
 
 function entitlement(i, extra = {}) {
   const id = `y${String(i).padStart(2, "0")}`;
@@ -40,8 +40,8 @@ rows.push(entitlement(7, { alreadyOwns: true, history: [
   { to: "CLAIM_RECEIVED", role: "agent" },
   { to: "IDENTITY_CHECKED", role: "agent" },
   { to: "REFUND_PROPOSED", role: "agent" },
-  { to: "REFUND_APPROVED", role: "owner", decisionRef: "decision-7" },
-  { to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: "tx-7" } },
+  { to: "REFUND_APPROVED", role: "owner", decisionRef: "decision-7", at: at(2) },
+  { to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: "tx-7", amount: 15, currency: "USD" } },
 ]}));
 rows.push(entitlement(8, { claimantKey: S(99), subjectKey: S(8), history: [ { to: "HELD", role: "agent" } ] }));
 const wallets = [A("c0ffee" + "4".repeat(30) + "0001"), A("c0ffee" + "5".repeat(30) + "0002"), POISON, EXCHANGES[0], A("c0ffee" + "6".repeat(30) + "0005")];
@@ -67,10 +67,10 @@ for (let i = 1; i <= 4; i++) {
     { to: "CLAIM_RECEIVED", role: "agent" },
     { to: "IDENTITY_CHECKED", role: "agent" },
     { to: "REFUND_PROPOSED", role: "agent" },
-    { to: "REFUND_APPROVED", role: "owner", decisionRef: `decision-r${i}` },
+    { to: "REFUND_APPROVED", role: "owner", decisionRef: `decision-r${i}`, at: at(1) },
   ];
-  if (i <= 3) history.push({ to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: `rtx-${i}` } });
-  rows.push({ id, kind: "refund", prizeKey: "refund", subjectKey: sub, winnerKey: sub, history, claim: { claimantKey: sub, subjectKey: sub } });
+  if (i <= 3) history.push({ to: "REFUND_CONFIRMED", role: "evidence-import", evidence: { kind: "tx-receipt", ref: `rtx-${i}`, amount: 10, currency: "USD" } });
+  rows.push({ id, kind: "refund", prizeKey: "refund", subjectKey: sub, winnerKey: sub, amount: 10, currency: "USD", history, claim: { claimantKey: sub, subjectKey: sub } });
 }
 const snapshot = rows.filter((r) => r.history.some((h) => h.to === "GRANT_CONFIRMED")).map((r) => ({ subjectKey: r.subjectKey, prizeKey: r.prizeKey }));
 const journal = {

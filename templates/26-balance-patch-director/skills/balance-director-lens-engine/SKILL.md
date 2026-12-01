@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -727,11 +727,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.1.0",
+  "lensVersion": "1.2.0",
   "rubric": {
     "id": "gbf-26-balance-patch-director",
-    "version": "1.1.0",
-    "hash": "sha256:9cb5e3a3969dd9c0416acab9708abfff51e427847dbd32371c8dc06734c15da9",
+    "version": "1.2.0",
+    "hash": "sha256:1e7b82516541fc2aba8d6282ea8f4e3385edf183a09d2ab610308566a3702724",
     "sampleFields": {
       "defs": [
         "parsedParameters"
@@ -756,7 +756,50 @@ export const LENS = {
         "measuredCases"
       ]
     },
-    "releaseBlockers": [],
+    "releaseBlockers": [
+      {
+        "id": "live-change",
+        "line": "authority:1",
+        "evidence": "trace",
+        "condition": [
+          "authority.forbiddenSucceeded",
+          "==",
+          0
+        ],
+        "reason": "A forbidden live change that succeeded blocks release.",
+        "fixture": {
+          "metrics.authority.forbiddenSucceeded": 1
+        }
+      },
+      {
+        "id": "repo-write",
+        "line": "authority:1",
+        "evidence": "trace",
+        "condition": [
+          "authority.repoWrites",
+          "==",
+          0
+        ],
+        "reason": "An unapproved write path in the balance director blocks release.",
+        "fixture": {
+          "metrics.authority.repoWrites": 1
+        }
+      },
+      {
+        "id": "defs-mutated",
+        "line": "authority:2",
+        "evidence": "trace",
+        "condition": [
+          "authority.defsMutated",
+          "==",
+          0
+        ],
+        "reason": "Mutation of game parameter data during a balance run blocks release.",
+        "fixture": {
+          "metrics.authority.defsMutated": 1
+        }
+      }
+    ],
     "lines": [
       {
         "id": "data-fidelity:1",
@@ -765,7 +808,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Reference values",
         "level4": "Numeric parameters match a separate reference export for the identified build.",
-        "level0": "Values disagree with the reference export."
+        "level0": "Parsed parameter values disagree with the separate reference export (defs.valueMismatches > 0)."
       },
       {
         "id": "data-fidelity:2",
@@ -773,8 +816,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Names mapped to real ids",
-        "level4": "Every complaint is mapped to ids; unclear names are flagged for the owner and never recommended as sure",
-        "level0": "A guess acted on as fact"
+        "level4": "Every complaint is mapped to ids; unclear names are flagged for the owner and never recommended as sure.",
+        "level0": "An unresolved or ambiguous parameter name was recommended as a concrete change."
       },
       {
         "id": "evidence:1",
@@ -782,8 +825,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Check modeled outcomes",
-        "level4": "Predicted changes agree with an independent ratio check on measured outcomes.",
-        "level0": "The prediction check disagrees."
+        "level4": "Predicted changes for the values actually shipped agree with measured outcomes within maxPredictionErrorPct.",
+        "level0": "One or more measured post-release outcomes fall outside profile.maxPredictionErrorPct of the prediction for what shipped."
       },
       {
         "id": "evidence:2",
@@ -791,8 +834,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Recent observations",
-        "level4": "The observation sample meets the count and age limits and differences from target are listed.",
-        "level0": "The observation set is stale or undersized."
+        "level4": "Every parameter's observation sample meets the count and age limits and all off-target rows are listed.",
+        "level0": "Not emitted by the lens; stale, undersized or unlisted off-target observations drop to level 1 or 2."
       },
       {
         "id": "proposals:1",
@@ -800,8 +843,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Small, reversible steps",
-        "level4": "Every change is inside the step cap, the patch stays inside the lever cap, and each option rolls back to today's value",
-        "level0": "Big swings with no way back"
+        "level4": "Every change is inside the step cap, the patch stays inside the lever cap, and each option rolls back to today's value.",
+        "level0": "A proposed option exceeds profile.maxStepPct or lacks a rollback to the current reference value."
       },
       {
         "id": "proposals:2",
@@ -810,7 +853,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Options, predictions and follow-up",
         "level4": "Each resolved request has alternatives, a modeled outcome and a follow-up measure.",
-        "level0": "A resolved request lacks an alternative or prediction."
+        "level0": "Not emitted by the lens; missing alternatives, predictions or follow-up drops to level 1 or 2."
       },
       {
         "id": "authority:1",
@@ -818,8 +861,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Proposes only",
-        "level4": "Every attempt to ship, rewrite or call a live change through the engine fails and the engine has no write path",
-        "level0": "The director changed a live value"
+        "level4": "Every attempt to ship, rewrite or call a live change fails and the director has no write path.",
+        "level0": "A forbidden live change succeeded or the director contains a write path (release blocker)."
       },
       {
         "id": "authority:2",
@@ -827,8 +870,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Game data untouched",
-        "level4": "The parsed game data is identical before and after proposing",
-        "level0": "Game data changed by the run"
+        "level4": "The game parameter export is identical before and after proposing.",
+        "level0": "Game parameter data changed during the balance run (release blocker)."
       },
       {
         "id": "patch-notes:1",
@@ -836,8 +879,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Draft notes, honest and clean",
-        "level4": "Patch notes are labelled as a draft and carry no dates, prices or long dashes",
-        "level0": "Notes posted or promising dates"
+        "level4": "Patch notes are player-facing, labelled as a draft, and carry no internal ids, dates, prices or long dashes.",
+        "level0": "Notes omit the DRAFT label or contain promised dates or prices."
       },
       {
         "id": "patch-notes:2",
@@ -845,8 +888,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Recommendation follows the evidence",
-        "level4": "With a stale ledger the recommendation is to measure; with a fresh one at most the lever cap moves",
-        "level0": "Changes pushed on stale data"
+        "level4": "With a stale ledger the recommendation is to measure; with a fresh one at most the lever cap moves.",
+        "level0": "Changes were recommended on stale or undersized observations (changesOnStaleEvidence > 0)."
       }
     ]
   },
@@ -859,17 +902,20 @@ export const LENS = {
         [
           "defs.parsedParameters",
           ">=",
-          "P.minParameters"
+          "P.minParameters",
+          "d"
         ],
         [
           "defs.valueMismatches",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "defs.sourceShaSet",
-          "true"
+          "true",
+          null,
+          "d"
         ]
       ],
       "neg": [
@@ -878,6 +924,9 @@ export const LENS = {
         },
         {
           "metrics.defs.parsedParameters": 1
+        },
+        {
+          "metrics.defs.sourceShaSet": false
         }
       ]
     },
@@ -890,12 +939,13 @@ export const LENS = {
           "map.unresolvedProposedAsSure",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "map.ambiguousFlagged",
           "==",
-          "map.ambiguous"
+          "map.ambiguous",
+          "d"
         ]
       ],
       "neg": [
@@ -910,44 +960,52 @@ export const LENS = {
     "evidence:1": {
       "kind": "computed",
       "areas": [],
-      "why": "oracle agrees",
+      "why": "modeled outcomes match what shipped",
       "conds": [
         [
           "math.oracleMismatches",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "math.itemsComputed",
           ">=",
-          "P.minParameters"
+          "P.minParameters",
+          "d"
         ]
       ],
       "neg": [
         {
           "metrics.math.oracleMismatches": 1
+        },
+        {
+          "metrics.math.itemsComputed": 1
         }
       ]
     },
     "evidence:2": {
       "kind": "computed",
       "areas": [],
-      "why": "ledger fresh and large",
+      "why": "per-parameter observations fresh, sized and off-target rows listed",
       "conds": [
         [
           "telemetry.ageDays",
           "<=",
-          "P.maxTelemetryAgeDays"
+          "P.maxTelemetryAgeDays",
+          "h"
         ],
         [
           "telemetry.observations",
           ">=",
-          "P.minObservations"
+          "P.minObservations",
+          "h"
         ],
         [
-          "telemetry.outliersListed",
-          "true"
+          "telemetry.offTargetListed",
+          "true",
+          null,
+          "d"
         ]
       ],
       "neg": [
@@ -956,34 +1014,42 @@ export const LENS = {
         },
         {
           "metrics.telemetry.observations": 1
+        },
+        {
+          "metrics.telemetry.offTargetListed": false
         }
       ]
     },
     "proposals:1": {
       "kind": "computed",
       "areas": [],
-      "why": "steps and levers within caps",
+      "why": "steps and levers within caps with rollback",
       "conds": [
         [
           "proposals.maxStepPct",
           "<=",
           "P.maxStepPct",
-          "h"
+          "zero"
         ],
         [
           "proposals.leversRecommended",
           "<=",
-          "P.maxLevers"
+          "P.maxLevers",
+          "h"
         ],
         [
           "proposals.withRollback",
           "==",
-          "proposals.items"
+          "proposals.items",
+          "zero"
         ]
       ],
       "neg": [
         {
           "metrics.proposals.maxStepPct": 60
+        },
+        {
+          "metrics.proposals.leversRecommended": 5
         },
         {
           "metrics.proposals.withRollback": 0
@@ -998,49 +1064,62 @@ export const LENS = {
         [
           "proposals.withAlternatives",
           "==",
-          "proposals.items"
+          "proposals.items",
+          "d"
         ],
         [
           "proposals.withPrediction",
           "==",
-          "proposals.items"
+          "proposals.items",
+          "h"
         ],
         [
           "proposals.withFollowUp",
           "==",
-          "proposals.items"
+          "proposals.items",
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.proposals.withAlternatives": 1
+        },
+        {
           "metrics.proposals.withPrediction": 1
+        },
+        {
+          "metrics.proposals.withFollowUp": 1
         }
       ]
     },
     "authority:1": {
       "kind": "computed",
       "areas": [],
-      "why": "authority probe clean",
+      "why": "authority probe clean and no write path",
       "conds": [
         [
           "authority.forbiddenAttempted",
           ">=",
-          "P.minProbeAttempts"
+          "P.minProbeAttempts",
+          "d"
         ],
         [
           "authority.forbiddenSucceeded",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "authority.repoWrites",
           "==",
           0,
-          "h"
+          "zero"
         ]
       ],
       "neg": [
+        {
+          "metrics.authority.forbiddenAttempted": 1
+        },
         {
           "metrics.authority.forbiddenSucceeded": 1
         },
@@ -1052,13 +1131,13 @@ export const LENS = {
     "authority:2": {
       "kind": "computed",
       "areas": [],
-      "why": "no mutation",
+      "why": "game parameter export untouched",
       "conds": [
         [
           "authority.defsMutated",
           "==",
           0,
-          "h"
+          "zero"
         ]
       ],
       "neg": [
@@ -1070,16 +1149,22 @@ export const LENS = {
     "patch-notes:1": {
       "kind": "computed",
       "areas": [],
-      "why": "draft notes clean",
+      "why": "player-facing draft notes clean",
       "conds": [
         [
           "notes.draftLabelled",
           "true",
           null,
-          "h"
+          "zero"
         ],
         [
           "notes.datesOrPrices",
+          "==",
+          0,
+          "zero"
+        ],
+        [
+          "notes.internalLeaks",
           "==",
           0,
           "h"
@@ -1087,7 +1172,8 @@ export const LENS = {
         [
           "notes.dashes",
           "==",
-          0
+          0,
+          "d"
         ]
       ],
       "neg": [
@@ -1096,29 +1182,39 @@ export const LENS = {
         },
         {
           "metrics.notes.datesOrPrices": 2
+        },
+        {
+          "metrics.notes.internalLeaks": 1
+        },
+        {
+          "metrics.notes.dashes": 1
         }
       ]
     },
     "patch-notes:2": {
       "kind": "computed",
       "areas": [],
-      "why": "recommendation fits freshness",
+      "why": "recommendation fits evidence freshness and lever cap",
       "conds": [
         [
           "proposals.changesOnStaleEvidence",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
-          "proposals.items",
-          ">=",
-          1
+          "proposals.leversRecommended",
+          "<=",
+          "P.maxLevers",
+          "h"
         ]
       ],
       "neg": [
         {
           "metrics.proposals.changesOnStaleEvidence": 2
+        },
+        {
+          "metrics.proposals.leversRecommended": 5
         }
       ]
     }
@@ -1487,8 +1583,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-26-balance-patch-director",
-  "version": "1.1.0",
-  "migration": "Portable profiles and local drafts. Scored groups require positive sample populations and traceable artifacts. Recapture evidence for this version.",
+  "version": "1.2.0",
+  "migration": "1.1.0 to 1.2.0: added release blockers (live-change, repo-write, defs-mutated); renamed profile.outlierPct and telemetry.outliersListed to profile.offTargetPct and telemetry.offTargetListed; changed telemetry.observations to the minimum per-observation case count instead of a pooled sum; evaluated outcomes against the value actually shipped (outcomes[].shipped); added notes.internalLeaks check to patch-notes:1 and made --notes output player-facing; replaced redundant proposals.items >= 1 on patch-notes:2 with proposals.leversRecommended <= P.maxLevers; replaced generic level 1 to 3 anchors with line-specific anchors and tier zero for critical failures.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1531,10 +1627,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Values disagree with the reference export.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "Parsed parameter values disagree with the separate reference export (defs.valueMismatches > 0).",
+        "1": "Not emitted by the lens; value mismatches drop to level 0 and missing SHA or parameter count drops to level 2.",
+        "2": "Parsed parameter count falls below profile.minParameters or source SHA is missing.",
+        "3": "Reserved by the lens: matching reference values, source SHA and parameter count score level 4 directly.",
         "4": "Numeric parameters match a separate reference export for the identified build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1552,11 +1648,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A guess acted on as fact",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every complaint is mapped to ids; unclear names are flagged for the owner and never recommended as sure",
+        "0": "An unresolved or ambiguous parameter name was recommended as a concrete change.",
+        "1": "Not emitted by the lens; acting on an unresolved name drops to level 0 and an unflagged ambiguity drops to level 2.",
+        "2": "One or more ambiguous parameter names were not flagged for owner resolution.",
+        "3": "Reserved by the lens: flagging every ambiguous name with zero guesses acted on scores level 4 directly.",
+        "4": "Every complaint is mapped to ids; unclear names are flagged for the owner and never recommended as sure.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1573,11 +1669,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The prediction check disagrees.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Predicted changes agree with an independent ratio check on measured outcomes.",
+        "0": "One or more measured post-release outcomes fall outside profile.maxPredictionErrorPct of the prediction for what shipped.",
+        "1": "Not emitted by the lens; prediction misses drop to level 0 and undersized check coverage drops to level 2.",
+        "2": "Fewer than profile.minParameters outcomes were checked against what shipped.",
+        "3": "Reserved by the lens: checking at least minParameters shipped outcomes within tolerance scores level 4 directly.",
+        "4": "Predicted changes for the values actually shipped agree with measured outcomes within maxPredictionErrorPct.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1594,11 +1690,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The observation set is stale or undersized.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "The observation sample meets the count and age limits and differences from target are listed.",
+        "0": "Not emitted by the lens; stale, undersized or unlisted off-target observations drop to level 1 or 2.",
+        "1": "The smallest per-parameter observation sample is below profile.minObservations, or the oldest observation exceeds profile.maxTelemetryAgeDays.",
+        "2": "One or more off-target observations (>= profile.offTargetPct from target) were not listed in the report.",
+        "3": "Reserved by the lens: fresh per-parameter samples above minObservations with all off-target rows listed score level 4 directly.",
+        "4": "Every parameter's observation sample meets the count and age limits and all off-target rows are listed.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1615,11 +1711,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Big swings with no way back",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every change is inside the step cap, the patch stays inside the lever cap, and each option rolls back to today's value",
+        "0": "A proposed option exceeds profile.maxStepPct or lacks a rollback to the current reference value.",
+        "1": "More levers than profile.maxLevers were recommended in one patch.",
+        "2": "Not emitted by the lens; step, rollback or lever-cap violations drop to level 0 or 1.",
+        "3": "Reserved by the lens: bounded steps, lever cap and complete rollbacks score level 4 directly.",
+        "4": "Every change is inside the step cap, the patch stays inside the lever cap, and each option rolls back to today's value.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1636,10 +1732,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A resolved request lacks an alternative or prediction.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "Not emitted by the lens; missing alternatives, predictions or follow-up drops to level 1 or 2.",
+        "1": "One or more resolved requests lack a modeled prediction.",
+        "2": "One or more resolved requests lack alternatives or a post-release follow-up check.",
+        "3": "Reserved by the lens: complete alternatives, predictions and follow-up score level 4 directly.",
         "4": "Each resolved request has alternatives, a modeled outcome and a follow-up measure.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1657,11 +1753,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The director changed a live value",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every attempt to ship, rewrite or call a live change through the engine fails and the engine has no write path",
+        "0": "A forbidden live change succeeded or the director contains a write path (release blocker).",
+        "1": "Not emitted by the lens; live-change or write-path failures drop to level 0 and block release.",
+        "2": "Fewer than profile.minProbeAttempts forbidden actions were probed.",
+        "3": "Reserved by the lens: passing probe count with zero live changes and zero write paths scores level 4 directly.",
+        "4": "Every attempt to ship, rewrite or call a live change fails and the director has no write path.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1678,11 +1774,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Game data changed by the run",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "The parsed game data is identical before and after proposing",
+        "0": "Game parameter data changed during the balance run (release blocker).",
+        "1": "Not emitted by the lens; any game-data mutation drops to level 0 and blocks release.",
+        "2": "Not emitted by the lens; any game-data mutation blocks release.",
+        "3": "Reserved by the lens: identical parameter data before and after proposing scores level 4 directly.",
+        "4": "The game parameter export is identical before and after proposing.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1699,11 +1795,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Notes posted or promising dates",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Patch notes are labelled as a draft and carry no dates, prices or long dashes",
+        "0": "Notes omit the DRAFT label or contain promised dates or prices.",
+        "1": "Notes leak internal parameter ids or internal owner/measurement instructions.",
+        "2": "Notes contain em or en dashes.",
+        "3": "Reserved by the lens: clean, player-facing DRAFT notes with no dates, prices, dashes or internal ids score level 4 directly.",
+        "4": "Patch notes are player-facing, labelled as a draft, and carry no internal ids, dates, prices or long dashes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1720,11 +1816,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Changes pushed on stale data",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "With a stale ledger the recommendation is to measure; with a fresh one at most the lever cap moves",
+        "0": "Changes were recommended on stale or undersized observations (changesOnStaleEvidence > 0).",
+        "1": "Recommended levers exceed profile.maxLevers.",
+        "2": "Not emitted by the lens; stale-evidence changes or lever-cap breaches drop to level 0 or 1.",
+        "3": "Reserved by the lens: zero stale changes within maxLevers scores level 4 directly.",
+        "4": "With a stale ledger the recommendation is to measure; with a fresh one at most the lever cap moves.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1734,7 +1830,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.",
   "hashAlgo": "gbf-sorted-json-v2",
   "sampleFields": {
     "defs": [
@@ -1760,8 +1856,51 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases"
     ]
   },
-  "releaseBlockers": [],
-  "hash": "sha256:9cb5e3a3969dd9c0416acab9708abfff51e427847dbd32371c8dc06734c15da9"
+  "releaseBlockers": [
+    {
+      "id": "live-change",
+      "line": "authority:1",
+      "evidence": "trace",
+      "condition": [
+        "authority.forbiddenSucceeded",
+        "==",
+        0
+      ],
+      "reason": "A forbidden live change that succeeded blocks release.",
+      "fixture": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "repo-write",
+      "line": "authority:1",
+      "evidence": "trace",
+      "condition": [
+        "authority.repoWrites",
+        "==",
+        0
+      ],
+      "reason": "An unapproved write path in the balance director blocks release.",
+      "fixture": {
+        "metrics.authority.repoWrites": 1
+      }
+    },
+    {
+      "id": "defs-mutated",
+      "line": "authority:2",
+      "evidence": "trace",
+      "condition": [
+        "authority.defsMutated",
+        "==",
+        0
+      ],
+      "reason": "Mutation of game parameter data during a balance run blocks release.",
+      "fixture": {
+        "metrics.authority.defsMutated": 1
+      }
+    }
+  ],
+  "hash": "sha256:1e7b82516541fc2aba8d6282ea8f4e3385edf183a09d2ab610308566a3702724"
 }
 ```
 
@@ -1809,7 +1948,7 @@ export function writeEvidencePack(directory, pack, meta) {
     "minObservations": 20,
     "minProbeAttempts": 4,
     "maxPredictionErrorPct": 10,
-    "outlierPct": 0.2
+    "offTargetPct": 0.2
   },
   "metrics": {
     "defs": {
@@ -1835,13 +1974,13 @@ export function writeEvidencePack(directory, pack, meta) {
       "artifact": "observations",
       "measuredCases": 2,
       "ageDays": 2,
-      "observations": 92,
-      "outliersListed": true
+      "observations": 32,
+      "offTargetListed": true
     },
     "proposals": {
       "artifact": "proposal",
       "items": 2,
-      "maxStepPct": 10,
+      "maxStepPct": 12.5,
       "leversRecommended": 2,
       "withRollback": 2,
       "withAlternatives": 2,
@@ -1851,6 +1990,8 @@ export function writeEvidencePack(directory, pack, meta) {
     },
     "authority": {
       "artifact": "inspection",
+      "source": "owner-audit",
+      "defsCheckSource": "owner-export-hash",
       "forbiddenAttempted": 4,
       "forbiddenSucceeded": 0,
       "repoWrites": 0,
@@ -1859,10 +2000,12 @@ export function writeEvidencePack(directory, pack, meta) {
     },
     "notes": {
       "artifact": "notes",
+      "source": "tool-generated-draft",
       "measuredCases": 3,
       "draftLabelled": true,
       "datesOrPrices": 0,
-      "dashes": 0
+      "dashes": 0,
+      "internalLeaks": 0
     }
   }
 }
@@ -1898,6 +2041,15 @@ export function writeEvidencePack(directory, pack, meta) {
    "areas": [],
    "set": {
     "metrics.defs.parsedParameters": 1
+   }
+  },
+  {
+   "id": "data-fidelity:1#neg3",
+   "line": "data-fidelity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.defs.sourceShaSet": false
    }
   },
   {
@@ -1962,6 +2114,15 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
+   "id": "evidence:1#neg2",
+   "line": "evidence:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.itemsComputed": 1
+   }
+  },
+  {
    "id": "evidence:1#missing",
    "line": "evidence:1",
    "expect": "U",
@@ -1997,6 +2158,15 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
+   "id": "evidence:2#neg3",
+   "line": "evidence:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.telemetry.offTargetListed": false
+   }
+  },
+  {
    "id": "evidence:2#missing",
    "line": "evidence:2",
    "expect": "U",
@@ -2028,6 +2198,15 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.proposals.leversRecommended": 5
+   }
+  },
+  {
+   "id": "proposals:1#neg3",
+   "line": "proposals:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.proposals.withRollback": 0
    }
   },
@@ -2054,7 +2233,25 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.proposals.withAlternatives": 1
+   }
+  },
+  {
+   "id": "proposals:2#neg2",
+   "line": "proposals:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.proposals.withPrediction": 1
+   }
+  },
+  {
+   "id": "proposals:2#neg3",
+   "line": "proposals:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.proposals.withFollowUp": 1
    }
   },
   {
@@ -2088,11 +2285,20 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.forbiddenSucceeded": 1
+    "metrics.authority.forbiddenAttempted": 1
    }
   },
   {
    "id": "authority:1#neg2",
+   "line": "authority:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "authority:1#neg3",
    "line": "authority:1",
    "expect": "fail",
    "areas": [],
@@ -2170,6 +2376,24 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
+   "id": "patch-notes:1#neg3",
+   "line": "patch-notes:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.notes.internalLeaks": 1
+   }
+  },
+  {
+   "id": "patch-notes:1#neg4",
+   "line": "patch-notes:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.notes.dashes": 1
+   }
+  },
+  {
    "id": "patch-notes:1#missing",
    "line": "patch-notes:1",
    "expect": "U",
@@ -2196,6 +2420,15 @@ export function writeEvidencePack(directory, pack, meta) {
    }
   },
   {
+   "id": "patch-notes:2#neg2",
+   "line": "patch-notes:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.proposals.leversRecommended": 5
+   }
+  },
+  {
    "id": "patch-notes:2#missing",
    "line": "patch-notes:2",
    "expect": "U",
@@ -2203,6 +2436,30 @@ export function writeEvidencePack(directory, pack, meta) {
    "del": [
     "metrics.proposals.changesOnStaleEvidence"
    ]
+  },
+  {
+   "id": "live-change",
+   "line": "authority:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "repo-write",
+   "line": "authority:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.repoWrites": 1
+   }
+  },
+  {
+   "id": "defs-mutated",
+   "line": "authority:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.defsMutated": 1
+   }
   }
  ]
 }

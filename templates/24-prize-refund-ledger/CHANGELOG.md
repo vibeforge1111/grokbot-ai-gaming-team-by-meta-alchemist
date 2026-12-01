@@ -6,6 +6,31 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
+### Breaking
+
+- Rubric `gbf-24-prize-refund-ledger` updated to `1.3.0`: added six release blockers (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`) that set verdict BLOCKED and grade 0; added `refunds.overdue <= P.maxOverdue` (from new required profile key `refundSlaDays`) to `delivery:2`.
+- An empty journal (`rows: []`) with no owner `audit` now leaves `authority-boundaries:1` unmeasured (U, grade 0, coverage 0) instead of earning points from the template self-probe.
+
+### Added
+
+- `--team-artifact <file>` flag on `ledger/import-claim-ledger.mjs` to write the `entitlement-ledger` team artifact JSON matching `spec/artifacts/entitlement-ledger.schema.json`.
+- `source` field (`owner-audit` or `template-self-probe`) on the `authority-probe` artifact, `metrics.authority` and the owner digest.
+- Independent lookalike detection parameters `profile.lookalikeHead` and `profile.lookalikeTail` (defaulting to 4 and 4 regardless of display `maskHead`/`maskTail`).
+- Optional `amount` and `currency` reconciliation on rows and confirmation receipts, reported via the `amount-reconciliation` growth check (U when absent).
+- Owner authority-audit procedure in `prize-ledger-reconcile-and-digest`, and structured Audit contract, Inputs, Steps, Output and Stop sections in `file-to-shared-ledger`.
+- Isolated negative cases covering every condition on every line (0 untested conditions in `lens-coverage.mjs`) and safety tests S46 to S52.
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with line-specific anchors and `zero` tiers for critical failures; removed redundant `wallet.poisonPlanted >= 1` condition already enforced by `sampleFields`.
+- Removed internal JavaScript function call steps from `prize-ledger-claim-and-wallet-checks`, reworded `CODE-BRIEF.md` so address handling is consistent with the local journal format, and removed the leftover "preview" wording from memory facts.
+
+### Fixed
+
+- `ledger/scenario.mjs` now masks `knownAddresses` and `exchangeAddresses` inside `wallet-checks.json` and scans all written artifacts for full addresses, matching `import-claim-ledger.mjs`.
+
 ## [1.1.0] - 2026-12-01
 
 ### Changed

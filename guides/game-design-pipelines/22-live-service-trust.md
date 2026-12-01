@@ -38,7 +38,7 @@ Template folder: [templates/22-live-service-trust](../../templates/22-live-servi
 
 ## Release blockers
 
-A measured blocker sets the verdict to BLOCKED and the grade to 0: confirmed paid-item loss, a duplicate paid grant, a shortfall after restoring purchases, or an accepted transaction replay. Under the approved `no-store` profile the three paid-item blockers do not apply, the transaction lines read N/A, their 20 points are shared over the other eight lines, and a game that sells nothing can reach PASS. A blocker that applies but cannot be measured keeps the verdict at CONDITIONAL: a game with no online service has no profile for its account lines, so the replay blocker stays unmeasured and the report says why.
+A measured blocker sets the verdict to BLOCKED and the grade to 0: confirmed paid-item loss, a duplicate paid grant, a shortfall after restoring purchases, an accepted transaction replay, or confirmed loss of acknowledged saved progress. Under the approved `no-store` profile the three paid-item blockers do not apply; under `no-accounts` the replay blocker does not apply; under `no-live-service` `operations:2` reads N/A. Combining profiles lets an offline game with no store, accounts or backend reach PASS on the five lines that apply to it. A blocker that applies but cannot be measured keeps the verdict at CONDITIONAL.
 
 ## Rubric pillars
 

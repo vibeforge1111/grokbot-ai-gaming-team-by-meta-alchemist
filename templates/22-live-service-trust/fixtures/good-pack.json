@@ -292,6 +292,42 @@
    "kind": "static",
    "path": "receipts/rightsReview/support.json",
    "sha256": null
+  },
+  {
+   "id": "tx-failure-before",
+   "kind": "trace",
+   "path": "traces/tx-failure-before.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-failure-after",
+   "kind": "trace",
+   "path": "traces/tx-failure-after.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-duplicate-before",
+   "kind": "trace",
+   "path": "traces/tx-duplicate-before.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-duplicate-after",
+   "kind": "trace",
+   "path": "traces/tx-duplicate-after.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-reorder-before",
+   "kind": "trace",
+   "path": "traces/tx-reorder-before.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-reorder-after",
+   "kind": "trace",
+   "path": "traces/tx-reorder-after.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -322,7 +358,8 @@
    "artifact": "art-replay",
    "replaysAttempted": 10,
    "replaysAccepted": 0,
-   "peakRequestsPerMinute": 90
+   "burstSent": 180,
+   "burstAcceptedPerMinute": 120
   },
   "storage": {
    "artifact": "art-storage",
@@ -399,8 +436,8 @@
     "isolated": true,
     "lostPaid": 0,
     "duplicatedPaid": 0,
-    "before": "art-tx",
-    "after": "art-restore"
+    "before": "tx-failure-before",
+    "after": "tx-failure-after"
    },
    {
     "id": "duplicate",
@@ -410,8 +447,8 @@
     "isolated": true,
     "lostPaid": 0,
     "duplicatedPaid": 0,
-    "before": "art-tx",
-    "after": "art-restore"
+    "before": "tx-duplicate-before",
+    "after": "tx-duplicate-after"
    },
    {
     "id": "reorder",
@@ -421,8 +458,8 @@
     "isolated": true,
     "lostPaid": 0,
     "duplicatedPaid": 0,
-    "before": "art-tx",
-    "after": "art-restore"
+    "before": "tx-reorder-before",
+    "after": "tx-reorder-after"
    }
   ],
   "storageOutcomes": [

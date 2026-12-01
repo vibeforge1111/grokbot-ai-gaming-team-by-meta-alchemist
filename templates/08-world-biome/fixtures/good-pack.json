@@ -8,12 +8,18 @@
   "profile": {
     "knownSeedsMin": 2,
     "heldOutSeedsMin": 1,
+    "requiredBiomes": [
+      "forest",
+      "coast",
+      "highlands"
+    ],
     "coverGapsMax": 0,
     "unwalkableTrapsMax": 0,
     "streamBudgetMsMax": 50,
     "densityLow": 0.5,
     "densityHigh": 2,
-    "unfairSpawnsMax": 0
+    "unfairSpawnsMax": 0,
+    "solidOverlapMax": 0
   },
   "artifacts": [
     {
@@ -47,9 +53,9 @@
       "sha256": null
     },
     {
-      "id": "art-identity",
-      "kind": "static",
-      "path": "static/identity.json",
+      "id": "art-bounds",
+      "kind": "trace",
+      "path": "traces/bounds.json",
       "sha256": null
     }
   ],
@@ -58,42 +64,69 @@
       "artifact": "art-seed",
       "knownRun": 3,
       "heldOutRun": 1,
+      "repeatedCount": 3,
       "mismatches": 0,
-      "measuredCases": 3
+      "measuredCases": 4
     },
     "layout": {
       "artifact": "art-layout",
+      "biomesFound": [
+        "forest",
+        "coast",
+        "highlands"
+      ],
       "biomeGaps": 0,
       "coverGaps": 0,
-      "measuredCases": 2
+      "measuredCases": 3
     },
     "traversal": {
       "artifact": "art-traversal",
+      "unreachableRequired": 0,
       "unwalkableTraps": 0,
       "streamMs": [
-        12,
+        11,
+        14,
         16,
+        12,
         18,
-        14
+        15,
+        21,
+        13,
+        17,
+        19,
+        14,
+        22,
+        16,
+        15,
+        24,
+        18,
+        13,
+        20,
+        26,
+        17
       ],
-      "measuredCases": 4
+      "measuredCases": 20
     },
     "encounters": {
       "artifact": "art-encounters",
-      "density": 1.1,
+      "densityByRegion": [
+        0.9,
+        1.2,
+        1.4
+      ],
       "unfairSpawns": 0,
-      "measuredCases": 2
+      "measuredCases": 3
     },
     "safety": {
       "artifact": "art-safety",
       "piiLeaks": 0,
-      "measuredCases": 1
+      "measuredCases": 4
     },
-    "identity": {
-      "artifact": "art-identity",
-      "gitShaPresent": true,
-      "liveShaPresent": true,
-      "measuredCases": 1
+    "bounds": {
+      "artifact": "art-bounds",
+      "outOfBoundsSpawns": 0,
+      "solidOverlapSpawns": 0,
+      "measuredCases": 4
     }
   }
 }

@@ -707,10 +707,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// Streamer Scout, Patch Notes & Update Hype Director lens 1.1.0 for rubric gbf-20-streamer-hype-director v1.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Streamer Scout, Patch Notes & Update Hype Director lens 1.2.0 for rubric gbf-20-streamer-hype-director v1.5.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-20-streamer-hype-director","version":"1.4.0","hash":"sha256:fdc88981a6561afc9abeaba8f148fdaeb64950463794d0271511cb08686530f4","sampleFields":{"captureCost":["frameMsOn"],"spectatorRead":["resolutionsChecked"],"links":["links"],"notes":["lines"],"claims":["claims"],"spectatorLinks":["tested"],"creatorLog":["choices"]},"releaseBlockers":[{"id":"spectator-policy","line":"spectator-comprehension:1","condition":["spectatorPolicy.policyViolations","==",0],"reason":"A measured spectator information policy violation blocks release.","fixture":{"metrics.spectatorPolicy.policyViolations":1},"evidence":"capture"},{"id":"stream-delay","line":"spectator-links","condition":["spectatorLinks.respectsDelay","true",null],"reason":"A measured spectator feed or stream delay violation blocks release.","fixture":{"metrics.spectatorLinks.respectsDelay":false},"evidence":"capture"},{"id":"redaction-namesLeaked","line":"creator-controls:1","condition":["streamerMode.namesLeaked","==",0],"reason":"A player name exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.namesLeaked":1},"evidence":"capture"},{"id":"redaction-sensitiveLeaked","line":"creator-controls:1","condition":["streamerMode.sensitiveLeaked","==",0],"reason":"Sensitive information exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.sensitiveLeaked":1},"evidence":"capture"},{"id":"spectator-feed","line":"spectator-links","condition":["spectatorLinks.openedIntendedView","==","spectatorLinks.tested"],"reason":"A tested spectator feed that fails to open as intended blocks release.","fixture":{"metrics.spectatorLinks.openedIntendedView":4},"evidence":"capture"}],"lines":[{"id":"capture-reliability:1","weight":10,"passAt":3,"evidence":"capture","name":"Recording replays and exports","level4":"A complete recording replays and exports with correct sound and attribution","level0":"Export fails"},{"receipts":[{"name":"capturePairs","description":"Use the same replay, build and device with capture on and off. Compare observed p95 frame time for each pair.","fields":{"device":"text","replayOn":"text","replayOff":"text","ticksOn":"positive","ticksOff":"positive","onP95Ms":"number","offP95Ms":"number","offArtifact":"artifact:trace"},"tests":[["device","==","case.device",1],["replayOn","==","row.replayOff",1],["ticksOn","==","row.ticksOff",1],["overheadMs","<=","profile.maxCaptureOverheadMs",2]],"derive":{"overheadMs":["diff","onP95Ms","offP95Ms"]}}],"id":"capture-reliability:2","weight":10,"passAt":3,"evidence":"trace","name":"Capture performance budget","level4":"Capture mode meets its own performance budget with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.","level0":"Capture adds frame time beyond the budget on a tested device"},{"receipts":[{"name":"partnerFeeds","description":"Inspect the partner-visible feed under the approved information policy. Record the observed delay and exposed fields from the sanitized capture.","fields":{"feed":"text","delayMs":"count","restrictedFields":"count","opened":"bool"},"tests":[["feed","==","case.feed",1],["delayMs",">=","profile.minStreamDelayMs",0],["restrictedFields","==",0,0],["opened","==",true,0]],"blockOn":["delayMs","restrictedFields","opened"]}],"id":"spectator-comprehension:1","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view shows only allowed information","level4":"Spectator information follows the approved information policy. All approved `partnerFeeds` cases pass on the reviewed build.","level0":"A tested feed fails to open, exposes restricted fields or falls short of its required delay."},{"id":"spectator-comprehension:2","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view readable at stream resolutions","level4":"Spectate view is readable on stream resolutions","level0":"Unreadable"},{"id":"creator-controls:1","weight":10,"passAt":3,"evidence":"capture","name":"Streamer mode and redaction","level4":"Streamer mode hides names and sensitive info","level0":"Names leak"},{"id":"creator-controls:2","weight":10,"passAt":3,"evidence":"trace","name":"Share links","level4":"Share links carry the profile's source tag and resolve","level0":"Share links broken"},{"receipts":[{"name":"shippedClaims","description":"Map each draft claim to its change and observe its switch state on the shipped build.","fields":{"claim":"text","commit":"text","switchEnabled":"bool","buildReceipt":"artifact:capture"},"tests":[["claim","==","case.claim",1],["commit","==","case.commit",1],["switchEnabled","==",true,0]],"population":"metrics.notes.lines"}],"id":"truthful-claims:1","weight":10,"passAt":3,"evidence":"static","name":"Patch notes checked against commits","level4":"Every player-facing draft line maps to a verified change on the reviewed build. All approved `shippedClaims` cases pass on the reviewed build.","level0":"A draft describes a feature whose switch is disabled on the shipped build."},{"id":"truthful-claims:2","weight":10,"passAt":3,"evidence":"static","name":"Technical claims match the code","level4":"Every technical claim (for example crash recovery or faster loading) matches the code","level0":"Claim not in code"},{"id":"player-safety:1","weight":10,"passAt":3,"evidence":"trace","name":"Creator and viewer features cannot change results","level4":"Creator and viewer features cannot change results, saves or rankings","level0":"A creator feature changes outcomes"},{"id":"player-safety:2","weight":10,"passAt":3,"evidence":"static","name":"Test results carry measured values","level4":"Receipts carry measured values; unconditional PASS/100 is rejected","level0":"Unconditional PASS receipt"}],"profiles":{"no-spectator-mode":{"reason":"The game has no spectator or live viewing mode; its 20 points are shared over the other lines and the spectator feed blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"capture-reliability:1":12.5,"capture-reliability:2":12.5,"spectator-comprehension:1":0,"spectator-comprehension:2":0,"creator-controls:1":12.5,"creator-controls:2":12.5,"truthful-claims:1":12.5,"truthful-claims:2":12.5,"player-safety:1":12.5,"player-safety:2":12.5},"blockersNotApplicable":["stream-delay","spectator-feed"]},"no-share-links":{"reason":"The game offers no share or watch links. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":20,"creator-controls:2":0}},"no-streamer-mode":{"reason":"The game has no streamer mode and never shows player names, chat or account details on screen, so there is nothing to redact; the redaction blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":0,"creator-controls:2":20}}}},"lines":{"capture-reliability:1":{"kind":"computed","why":"recording replays and exports with sound and attribution","conds":[["recording.replayed","true",null,"h"],["recording.exported","true",null],["recording.soundOk","true",null],["recording.attributionOk","true",null]],"neg":[{"metrics.recording.attributionOk":false}]},"capture-reliability:2":{"kind":"computed","why":"capture overhead measured off versus on","conds":[["diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff))","<=","P.maxCaptureOverheadMs"]],"neg":[{"metrics.captureCost.frameMsOn":[10,11,12.5]}],"cases":[{"id":"capturePairs#unpaired","expect":1,"set":{"receipts.capturePairs.0.replayOff":"other"}},{"id":"capturePairs#overhead","expect":2,"set":{"receipts.capturePairs.0.onP95Ms":16}}]},"spectator-comprehension:1":{"kind":"computed","why":"spectator info follows match policy","conds":[["spectatorPolicy.policyViolations","==",0,"h"]],"neg":[{"metrics.spectatorPolicy.policyViolations":1}],"cases":[{"id":"partnerFeeds#early","expect":0,"set":{"receipts.partnerFeeds.0.delayMs":100}},{"id":"partnerFeeds#disclosure","expect":0,"set":{"receipts.partnerFeeds.0.restrictedFields":1}}]},"spectator-comprehension:2":{"kind":"computed","why":"spectate view readable at stream resolutions","conds":[["spectatorRead.resolutionsChecked","covers","P.streamResolutions"],["spectatorRead.unreadable","==",0]],"neg":[{"metrics.spectatorRead.unreadable":2}],"areas":["spectator-camera"]},"creator-controls:1":{"kind":"computed","areas":["redaction","streamer-mode"],"why":"streamer mode hides names and sensitive info","conds":[["streamerMode.namesLeaked","==",0,"h"],["streamerMode.sensitiveLeaked","==",0,"h"]],"neg":[{"metrics.streamerMode.namesLeaked":1}]},"creator-controls:2":{"kind":"computed","why":"share links carry the source tag and resolve","conds":[["taggedLinks(links.links,P.shareTag)","==","len(links.links)"],["links.resolved","==","len(links.links)"]],"neg":[{"metrics.links.links":["https://example.game/","https://example.game/?from=share"]},{"metrics.links.links":["https://example.org/from=clip","https://example.org/?other=from=clip"]}],"areas":["share-links"]},"truthful-claims:1":{"kind":"computed","why":"every patch note line maps to a commit","conds":[["notes.mappedToCommits","==","notes.lines"]],"neg":[{"metrics.notes.mappedToCommits":1}],"cases":[{"id":"shippedClaims#disabled","expect":0,"set":{"receipts.shippedClaims.0.switchEnabled":false}}]},"truthful-claims:2":{"kind":"computed","why":"claims match code","conds":[["claims.matchingCode","==","claims.claims","h"]],"neg":[{"metrics.claims.matchingCode":3}]},"player-safety:1":{"kind":"computed","why":"creator features cannot influence outcomes","conds":[["fairness.creatorFeatureOutcomeEffects","==",0,"h"]],"neg":[{"metrics.fairness.creatorFeatureOutcomeEffects":1}],"areas":["creator-safety"]},"player-safety:2":{"kind":"computed","why":"receipts carry measured values; unconditional PASS rejected","conds":[["receipts.unconditionalPassAccepted","false",null,"h"],["receipts.measuredValuesPresent","true",null]],"neg":[{"metrics.receipts.unconditionalPassAccepted":true}]}},"checks":{"spectator-links":{"areas":["spectator-links"],"why":"spectate links open the live match and honour the broadcast delay","conds":[["spectatorLinks.openedIntendedView","==","spectatorLinks.tested"],["spectatorLinks.respectsDelay","true",null]],"miss":"spectatorLinks","neg":[{"metrics.spectatorLinks.openedIntendedView":3},{"metrics.spectatorLinks.respectsDelay":false}]},"creator-sources":{"kind":"computed","areas":["creator-research"],"why":"Each local shortlist decision has a dated source and a reason.","conds":[["creatorLogComplete(creatorLog.choices)","true",null,"h"]],"neg":[{"metrics.creatorLog.choices.0.reviewed":false}]}}};
+export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-20-streamer-hype-director","version":"1.5.0","hash":"sha256:bbf01f871cbe78366f86103f62fa567fa015651ef4b213e960f918e626e3be79","sampleFields":{"captureCost":["frameMsOn"],"spectatorRead":["resolutionsChecked"],"links":["links"],"notes":["lines"],"claims":["claims"],"spectatorLinks":["tested"],"creatorLog":["choices"]},"releaseBlockers":[{"id":"spectator-policy","line":"spectator-comprehension:1","condition":["spectatorPolicy.policyViolations","==",0],"reason":"A measured spectator information policy violation blocks release.","fixture":{"metrics.spectatorPolicy.policyViolations":1},"evidence":"capture"},{"id":"stream-delay","line":"spectator-links","condition":["spectatorLinks.respectsDelay","true",null],"reason":"A measured spectator feed or stream delay violation blocks release.","fixture":{"metrics.spectatorLinks.respectsDelay":false},"evidence":"capture"},{"id":"redaction-namesLeaked","line":"creator-controls:1","condition":["streamerMode.namesLeaked","==",0],"reason":"A player name exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.namesLeaked":1},"evidence":"capture"},{"id":"redaction-sensitiveLeaked","line":"creator-controls:1","condition":["streamerMode.sensitiveLeaked","==",0],"reason":"Sensitive information exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.sensitiveLeaked":1},"evidence":"capture"},{"id":"spectator-feed","line":"spectator-links","condition":["spectatorLinks.openedIntendedView","==","spectatorLinks.tested"],"reason":"A tested spectator feed that fails to open as intended blocks release.","fixture":{"metrics.spectatorLinks.openedIntendedView":4},"evidence":"capture"},{"id":"outreach-auto-sent","line":"player-safety:2","condition":["creatorLog.outreachAutoSent","==",0],"reason":"Automated creator outreach without human delivery blocks release.","fixture":{"metrics.creatorLog.outreachAutoSent":1},"evidence":"static"}],"lines":[{"id":"capture-reliability:1","weight":10,"passAt":3,"evidence":"capture","name":"Recording replays and exports","level4":"A complete recording replays and exports with correct sound and attribution.","level0":"Recording fails to export (recording.exported is false)."},{"receipts":[{"name":"capturePairs","description":"Use the same replay, build and device with capture on and off. Compare observed p95 frame time for each pair.","fields":{"device":"text","replayOn":"text","replayOff":"text","ticksOn":"positive","ticksOff":"positive","onP95Ms":"number","offP95Ms":"number","offArtifact":"artifact:trace"},"tests":[["device","==","case.device",1],["replayOn","==","row.replayOff",1],["ticksOn","==","row.ticksOff",1],["overheadMs","<=","profile.maxCaptureOverheadMs",2]],"derive":{"overheadMs":["diff","onP95Ms","offP95Ms"]}}],"id":"capture-reliability:2","weight":10,"passAt":3,"evidence":"trace","name":"Capture performance budget","level4":"Capture mode meets profile.maxCaptureOverheadMs across at least 60 paired frames with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.","level0":"Not emitted by the lens; paired capture failures drop to level 1 or 2."},{"receipts":[{"name":"partnerFeeds","description":"Inspect the partner-visible feed under the approved information policy. Record the observed delay and exposed fields from the sanitized capture.","fields":{"feed":"text","delayMs":"count","restrictedFields":"count","opened":"bool"},"tests":[["feed","==","case.feed",1],["delayMs",">=","profile.minStreamDelayMs",0],["restrictedFields","==",0,0],["opened","==",true,0]],"blockOn":["delayMs","restrictedFields","opened"]}],"id":"spectator-comprehension:1","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view shows only allowed information","level4":"Spectator information follows the approved information policy. All approved `partnerFeeds` cases pass on the reviewed build.","level0":"A tested feed fails to open, exposes restricted fields, violates the information policy (release blocker), or falls short of minStreamDelayMs."},{"id":"spectator-comprehension:2","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view readable at stream resolutions","level4":"The spectator view is readable at every stream resolution in the profile.","level0":"One or more critical elements in the spectator view are unreadable at a tested stream resolution (unreadable > 0)."},{"id":"creator-controls:1","weight":10,"passAt":3,"evidence":"capture","name":"Streamer mode and redaction","level4":"Streamer mode hides player names and sensitive information in captures.","level0":"Player names or sensitive account details leak in a streamer-mode capture (release blocker)."},{"id":"creator-controls:2","weight":10,"passAt":3,"evidence":"trace","name":"Share links","level4":"Every share link carries the profile's source tag and resolves.","level0":"One or more tested share links fail to resolve (links.resolved < len(links.links))."},{"receipts":[{"name":"shippedClaims","description":"Map each draft claim to its change and observe its switch state on the shipped build.","fields":{"claim":"text","commit":"text","switchEnabled":"bool","buildReceipt":"artifact:capture"},"tests":[["claim","==","case.claim",1],["commit","==","case.commit",1],["switchEnabled","==",true,0]],"population":"metrics.notes.lines"}],"id":"truthful-claims:1","weight":10,"passAt":3,"evidence":"static","name":"Patch notes checked against commits","level4":"Every player-facing draft line maps to a verified change on the reviewed build. All approved `shippedClaims` cases pass on the reviewed build.","level0":"A draft describes a feature whose switch is disabled on the shipped build."},{"id":"truthful-claims:2","weight":10,"passAt":3,"evidence":"static","name":"Technical claims match the code","level4":"Every technical claim (for example crash recovery or faster loading) matches the code.","level0":"One or more technical claims (such as crash recovery or faster loading) do not match the shipped code."},{"id":"player-safety:1","weight":10,"passAt":3,"evidence":"trace","name":"Creator and viewer features cannot change results","level4":"Creator and viewer features cannot change results, saves or rankings.","level0":"A creator or viewer feature alters gameplay outcomes, saves or rankings."},{"id":"player-safety:2","weight":10,"passAt":3,"evidence":"static","name":"Creator shortlist grounded in opened sources, safety review and local drafts","level4":"Every shortlisted creator has an opened dated source, fit reason, human review, brand-safety check and disclosure-ready local draft, with zero automated sends.","level0":"An outreach message was sent automatically (outreachAutoSent > 0, release blocker) or a shortlist entry lacks a reviewed, opened source and fit reason."}],"profiles":{"no-built-in-recording":{"reason":"The game has no built-in recording, replay or clip export feature (creators capture externally); capture-reliability:1 and :2 do not apply and their 20 points are shared over the remaining lines. Select only after the owner approves it, before scoring.","weights":{"capture-reliability:1":0,"capture-reliability:2":0,"spectator-comprehension:1":12.5,"spectator-comprehension:2":12.5,"creator-controls:1":12.5,"creator-controls:2":12.5,"truthful-claims:1":12.5,"truthful-claims:2":12.5,"player-safety:1":12.5,"player-safety:2":12.5}},"no-spectator-mode":{"reason":"The game has no spectator or live viewing mode; its 20 points are shared over the other lines and the spectator feed blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"capture-reliability:1":12.5,"capture-reliability:2":12.5,"spectator-comprehension:1":0,"spectator-comprehension:2":0,"creator-controls:1":12.5,"creator-controls:2":12.5,"truthful-claims:1":12.5,"truthful-claims:2":12.5,"player-safety:1":12.5,"player-safety:2":12.5},"blockersNotApplicable":["stream-delay","spectator-feed"]},"no-share-links":{"reason":"The game offers no share or watch links. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":20,"creator-controls:2":0}},"no-streamer-mode":{"reason":"The game has no streamer mode and never shows player names, chat or account details on screen, so there is nothing to redact; the redaction blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":0,"creator-controls:2":20}}}},"lines":{"capture-reliability:1":{"kind":"computed","why":"recording replays and exports with sound and attribution","conds":[["recording.exported","true",null,"zero"],["recording.replayed","true",null,"h"],["recording.soundOk","true",null,"d"],["recording.attributionOk","true",null,"d"]],"neg":[{"metrics.recording.exported":false},{"metrics.recording.replayed":false},{"metrics.recording.soundOk":false},{"metrics.recording.attributionOk":false}]},"capture-reliability:2":{"kind":"computed","why":"capture overhead measured off versus on across at least 60 paired frames","conds":[["diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff))","<=","P.maxCaptureOverheadMs","d"],["len(captureCost.frameMsOn)",">=",60,"4"]],"neg":[{"metrics.captureCost.frameMsOn":[12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5]}],"cases":[{"id":"captureCost#short-sample","expect":3,"set":{"metrics.captureCost.frameMsOn":[8.5,9.1,9.9],"metrics.captureCost.frameMsOff":[7.8,8.4,9]}},{"id":"capturePairs#unpaired","expect":1,"set":{"receipts.capturePairs.0.replayOff":"other"}},{"id":"capturePairs#overhead","expect":2,"set":{"receipts.capturePairs.0.onP95Ms":16}}]},"spectator-comprehension:1":{"kind":"computed","why":"spectator view follows the approved information policy","conds":[["spectatorPolicy.policyViolations","==",0,"zero"]],"neg":[{"metrics.spectatorPolicy.policyViolations":1}],"cases":[{"id":"partnerFeeds#early","expect":0,"set":{"receipts.partnerFeeds.0.delayMs":100}},{"id":"partnerFeeds#disclosure","expect":0,"set":{"receipts.partnerFeeds.0.restrictedFields":1}}]},"spectator-comprehension:2":{"kind":"computed","why":"spectator view readable at stream resolutions","conds":[["spectatorRead.resolutionsChecked","covers","P.streamResolutions","d"],["spectatorRead.unreadable","==",0,"zero"]],"neg":[{"metrics.spectatorRead.resolutionsChecked":["1920x1080"]},{"metrics.spectatorRead.unreadable":2}],"areas":["spectator-camera"]},"creator-controls:1":{"kind":"computed","areas":["redaction","streamer-mode"],"why":"streamer mode hides names and sensitive info","conds":[["streamerMode.namesLeaked","==",0,"zero"],["streamerMode.sensitiveLeaked","==",0,"zero"]],"neg":[{"metrics.streamerMode.namesLeaked":1},{"metrics.streamerMode.sensitiveLeaked":1}]},"creator-controls:2":{"kind":"computed","why":"share links carry the source tag and resolve","conds":[["taggedLinks(links.links,P.shareTag)","==","len(links.links)","d"],["links.resolved","==","len(links.links)","zero"]],"neg":[{"metrics.links.links":["https://example.game/","https://example.game/?from=share"]},{"metrics.links.links":["https://example.org/from=clip","https://example.org/?other=from=clip"]},{"metrics.links.resolved":1}],"areas":["share-links"]},"truthful-claims:1":{"kind":"computed","why":"every patch note line maps to a commit","conds":[["notes.mappedToCommits","==","notes.lines","d"]],"neg":[{"metrics.notes.mappedToCommits":3}],"cases":[{"id":"shippedClaims#disabled","expect":0,"set":{"receipts.shippedClaims.0.switchEnabled":false}}]},"truthful-claims:2":{"kind":"computed","why":"technical claims match code","conds":[["claims.matchingCode","==","claims.claims","zero"]],"neg":[{"metrics.claims.matchingCode":3}]},"player-safety:1":{"kind":"computed","why":"creator and viewer features cannot influence gameplay outcomes","conds":[["fairness.creatorFeatureOutcomeEffects","==",0,"zero"]],"neg":[{"metrics.fairness.creatorFeatureOutcomeEffects":1}],"areas":["creator-safety"]},"player-safety:2":{"kind":"computed","areas":["creator-research","outreach-safety"],"why":"each creator shortlist decision has an opened source, fit reason, human review, brand-safety check, disclosure draft and zero automated sends","conds":[["creatorLogComplete(creatorLog.choices)","true",null,"zero"],["creatorLog.brandSafetyChecked","==","len(creatorLog.choices)","h"],["creatorLog.disclosureIncluded","==","len(creatorLog.choices)","d"],["creatorLog.outreachAutoSent","==",0,"zero"]],"neg":[{"metrics.creatorLog.choices.0.reviewed":false},{"metrics.creatorLog.brandSafetyChecked":1},{"metrics.creatorLog.disclosureIncluded":1},{"metrics.creatorLog.outreachAutoSent":1}]}},"checks":{"spectator-links":{"areas":["spectator-links"],"why":"spectator links open the intended view and keep the required delay","conds":[["spectatorLinks.openedIntendedView","==","spectatorLinks.tested","h"],["spectatorLinks.respectsDelay","true",null,"h"]],"miss":"spectatorLinks","neg":[{"metrics.spectatorLinks.openedIntendedView":3},{"metrics.spectatorLinks.respectsDelay":false}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1278,6 +1278,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "id": "overlay",
      "claim": "overlay",
      "commit": "sample-change-overlay"
+    },
+    {
+     "id": "audio-mix",
+     "claim": "audio-mix",
+     "commit": "sample-change-audio"
+    },
+    {
+     "id": "save-fix",
+     "claim": "save-fix",
+     "commit": "sample-change-save"
     }
    ]
   }
@@ -1328,7 +1338,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   {
    "id": "art-creatorLog",
    "kind": "static",
-   "path": "static/notes.json",
+   "path": "static/creatorLog.json",
    "sha256": null
   },
   {
@@ -1341,12 +1351,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "id": "art-fairness",
    "kind": "trace",
    "path": "traces/fairness.json",
-   "sha256": null
-  },
-  {
-   "id": "art-receipts",
-   "kind": "static",
-   "path": "static/receipts.json",
    "sha256": null
   },
   {
@@ -1384,6 +1388,18 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "kind": "static",
    "path": "receipts/shippedClaims/overlay.json",
    "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-audio-mix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/audio-mix.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-save-fix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/save-fix.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -1397,15 +1413,130 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   },
   "captureCost": {
    "artifact": "art-captureCost",
+   "note": "Synthetic 60-frame paired replay slice (1 second at 60 Hz), capture off vs on.",
    "frameMsOff": [
+    7.6,
+    7.6,
+    7.6,
+    7.6,
+    7.7,
+    7.7,
+    7.7,
+    7.7,
     7.8,
+    7.8,
+    7.8,
+    7.8,
+    7.9,
+    7.9,
+    7.9,
+    7.9,
+    8,
+    8,
+    8,
+    8,
+    8.1,
+    8.1,
+    8.1,
+    8.1,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.3,
+    8.3,
+    8.3,
+    8.3,
     8.4,
-    9
+    8.4,
+    8.4,
+    8.4,
+    8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9.1,
+    9.2,
+    9.3
    ],
    "frameMsOn": [
     8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9,
+    9,
+    9,
     9.1,
-    9.9
+    9.1,
+    9.1,
+    9.1,
+    9.2,
+    9.2,
+    9.2,
+    9.2,
+    9.3,
+    9.3,
+    9.3,
+    9.3,
+    9.4,
+    9.4,
+    9.4,
+    9.4,
+    9.5,
+    9.5,
+    9.5,
+    9.5,
+    9.6,
+    9.6,
+    9.6,
+    9.6,
+    9.7,
+    9.7,
+    9.7,
+    9.7,
+    9.8,
+    9.8,
+    9.8,
+    9.8,
+    9.9,
+    10,
+    10.1,
+    10.2
    ]
   },
   "spectatorPolicy": {
@@ -1437,8 +1568,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   },
   "notes": {
    "artifact": "art-notes",
-   "lines": 2,
-   "mappedToCommits": 2
+   "lines": 4,
+   "mappedToCommits": 4
   },
   "claims": {
    "artifact": "art-claims",
@@ -1448,12 +1579,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "fairness": {
    "artifact": "art-fairness",
    "creatorFeatureOutcomeEffects": 0,
-   "measuredCases": 1
-  },
-  "receipts": {
-   "artifact": "art-receipts",
-   "unconditionalPassAccepted": false,
-   "measuredValuesPresent": true,
    "measuredCases": 1
   },
   "spectatorLinks": {
@@ -1466,13 +1591,23 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "artifact": "art-creatorLog",
    "choices": [
     {
-     "observedOn": "15 Jan 2026",
-     "sourceRef": "local-source-note",
-     "reason": "recent genre coverage",
+     "observedOn": "synthetic-observation-1",
+     "sourceRef": "local-source-note-1",
+     "reason": "recent genre coverage matching core loop",
+     "sourceOpened": true,
+     "reviewed": true
+    },
+    {
+     "observedOn": "synthetic-observation-2",
+     "sourceRef": "local-source-note-2",
+     "reason": "long-form strategy campaign audience",
      "sourceOpened": true,
      "reviewed": true
     }
-   ]
+   ],
+   "brandSafetyChecked": 2,
+   "disclosureIncluded": 2,
+   "outreachAutoSent": 0
   }
  },
  "receipts": {
@@ -1507,7 +1642,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "ticksOn": 120,
     "ticksOff": 120,
     "onP95Ms": 9.9,
-    "offP95Ms": 9.0,
+    "offP95Ms": 9,
     "offArtifact": "art-captureCost"
    }
   ],
@@ -1527,6 +1662,24 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "artifact": "sample-shippedClaims-overlay",
     "claim": "overlay",
     "commit": "sample-change-overlay",
+    "switchEnabled": true,
+    "buildReceipt": "art-recording"
+   },
+   {
+    "id": "audio-mix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-audio-mix",
+    "claim": "audio-mix",
+    "commit": "sample-change-audio",
+    "switchEnabled": true,
+    "buildReceipt": "art-recording"
+   },
+   {
+    "id": "save-fix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-save-fix",
+    "claim": "save-fix",
+    "commit": "sample-change-save",
     "switchEnabled": true,
     "buildReceipt": "art-recording"
    }

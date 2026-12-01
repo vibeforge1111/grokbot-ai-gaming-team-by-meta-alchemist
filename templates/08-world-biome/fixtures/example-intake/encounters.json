@@ -1,0 +1,10 @@
+{
+  "note": "Synthetic example encounter trace. Not a measurement of any game.",
+  "densityByRegion": [
+    0.9,
+    1.2,
+    1.4
+  ],
+  "unfairSpawns": 0,
+  "measuredCases": 3
+}

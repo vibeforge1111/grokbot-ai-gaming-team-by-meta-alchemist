@@ -6,7 +6,7 @@ Match creators to your intended audience and turn verified build changes into pa
 
 It fits any game. Spectator, streamer-mode and season features apply only if your game has them. "Update Hype" in the name means the build-up to each update, or to each season when your game runs them.
 
-Rubric: `gbf-20-streamer-hype-director` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-20-streamer-hype-director` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -64,39 +64,39 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `capture-reliability:1` | Recording replays and exports | computed | `recording.replayed`, `recording.exported`, `recording.soundOk`, `recording.attributionOk` | recording.replayed is true (hard: level 1 on failure); recording.exported is true; recording.soundOk is true; recording.attributionOk is true |
-| `capture-reliability:2` | Capture performance budget | computed | `captureCost.frameMsOn`, `captureCost.frameMsOff`, `receipts.capturePairs` | `diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff)) <= P.maxCaptureOverheadMs`, approved receipt cases pass |
-| `spectator-comprehension:1` | Spectator view shows only allowed information | computed | `spectatorPolicy.policyViolations`, `receipts.partnerFeeds` | `spectatorPolicy.policyViolations == 0`, approved receipt cases pass |
-| `spectator-comprehension:2` | Spectator view readable at stream resolutions | computed | `spectatorRead.resolutionsChecked`, `spectatorRead.unreadable` | spectatorRead.resolutionsChecked covers P.streamResolutions; spectatorRead.unreadable == 0 |
-| `creator-controls:1` | Streamer mode and redaction | computed | `streamerMode.namesLeaked`, `streamerMode.sensitiveLeaked` | streamerMode.namesLeaked == 0 (hard: level 1 on failure); streamerMode.sensitiveLeaked == 0 (hard: level 1 on failure) |
-| `creator-controls:2` | Share links | computed | `links.links`, `links.resolved` | taggedLinks(links.links,P.shareTag) == len(links.links); links.resolved == len(links.links) |
+| `capture-reliability:1` | Recording replays and exports | computed | `recording.exported`, `recording.replayed`, `recording.soundOk`, `recording.attributionOk` | `recording.exported` is true (level 0 on failure); `recording.replayed` is true (level 1 on failure); `recording.soundOk` is true; `recording.attributionOk` is true |
+| `capture-reliability:2` | Capture performance budget | computed | `captureCost.frameMsOn`, `captureCost.frameMsOff`, `receipts.capturePairs` | `diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff)) <= P.maxCaptureOverheadMs`; `len(captureCost.frameMsOn) >= 60` for level 4 (level 3 below 60); approved receipt cases pass |
+| `spectator-comprehension:1` | Spectator view shows only allowed information | computed | `spectatorPolicy.policyViolations`, `receipts.partnerFeeds` | `spectatorPolicy.policyViolations == 0` (level 0 on failure, release blocker), approved receipt cases pass |
+| `spectator-comprehension:2` | Spectator view readable at stream resolutions | computed | `spectatorRead.resolutionsChecked`, `spectatorRead.unreadable` | `spectatorRead.resolutionsChecked covers P.streamResolutions`; `spectatorRead.unreadable == 0` (level 0 on failure) |
+| `creator-controls:1` | Streamer mode and redaction | computed | `streamerMode.namesLeaked`, `streamerMode.sensitiveLeaked` | `streamerMode.namesLeaked == 0` (level 0, release blocker); `streamerMode.sensitiveLeaked == 0` (level 0, release blocker) |
+| `creator-controls:2` | Share links | computed | `links.links`, `links.resolved` | `taggedLinks(links.links,P.shareTag) == len(links.links)`; `links.resolved == len(links.links)` (level 0 on failure) |
 | `truthful-claims:1` | Patch notes checked against commits | computed | `notes.mappedToCommits`, `notes.lines`, `receipts.shippedClaims` | `notes.mappedToCommits == notes.lines`, approved receipt cases pass |
-| `truthful-claims:2` | Technical claims match the code | computed | `claims.matchingCode`, `claims.claims` | claims.matchingCode == claims.claims (hard: level 1 on failure) |
-| `player-safety:1` | Creator and viewer features cannot change results | computed | `fairness.creatorFeatureOutcomeEffects` | fairness.creatorFeatureOutcomeEffects == 0 (hard: level 1 on failure) |
-| `player-safety:2` | Test results carry measured values | computed | `receipts.unconditionalPassAccepted`, `receipts.measuredValuesPresent` | receipts.unconditionalPassAccepted is false (hard: level 1 on failure); receipts.measuredValuesPresent is true |
+| `truthful-claims:2` | Technical claims match the code | computed | `claims.matchingCode`, `claims.claims` | `claims.matchingCode == claims.claims` (level 0 on failure) |
+| `player-safety:1` | Creator and viewer features cannot change results | computed | `fairness.creatorFeatureOutcomeEffects` | `fairness.creatorFeatureOutcomeEffects == 0` (level 0 on failure) |
+| `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.disclosureIncluded`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0); `brandSafetyChecked == len(choices)` (level 1); `disclosureIncluded == len(choices)` (level 2); `outreachAutoSent == 0` (level 0, release blocker) |
 
 ## Growth checks (for games with a spectator or streaming mode, the stream delay policy can block release)
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `spectator-links` | spectator-links | `spectatorLinks.openedIntendedView`, `spectatorLinks.tested`, `spectatorLinks.respectsDelay` | spectatorLinks.openedIntendedView == spectatorLinks.tested; spectatorLinks.respectsDelay is true |
-| `creator-sources` | creator-research | `creatorLog.choices` | every shortlist decision has a dated, opened source and a reviewed reason (hard: level 1 on failure) |
+| `spectator-links` | spectator-links | `spectatorLinks.openedIntendedView`, `spectatorLinks.tested`, `spectatorLinks.respectsDelay` | `spectatorLinks.openedIntendedView == spectatorLinks.tested`; `spectatorLinks.respectsDelay` is true |
 
 ## Adapt to your game
 
-Choose the kind of update your community expects. A one-time release may need a trailer and patch notes. Spectator and season workflows apply only when the game offers those features.
+Choose the kind of update your community expects. A one-time release may need a trailer and patch notes. Recording, spectator and season workflows apply only when the game offers those features.
 
-- Single-player game (for example a narrative adventure or a puzzle game): patch notes per version ("Fixed a save that would not load after chapter 3"), a creator shortlist of people who play story or puzzle games start to finish, and checks on recording, share links and any streamer mode. With the owner's approval select the `no-spectator-mode` profile and leave the spectator groups (`spectatorPolicy`, `spectatorRead`, `spectatorLinks`) out of the pack.
+- Single-player game (for example a narrative adventure or a puzzle game): patch notes per version ("Fixed a save that would not load after chapter 3"), a creator shortlist of people who play story or puzzle games start to finish, and checks on share links and any streamer mode. With the owner's approval select `no-spectator-mode` and (if creators capture externally with OBS) `no-built-in-recording`.
 - Mobile game: short "what's new" store notes plus a longer note on your site; short-video creators for outreach.
 - Online game with a spectator or streaming mode: every spectator check applies, and the stream delay blocker must be measured before release.
 - Game with seasons: a headline note per season, with every line still mapped to a commit. Without seasons, the same steps run once per update.
 
 ### Lines that may not apply
 
-Three approved profiles live in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-spectator-mode"]` in `pack.profile`:
+Four approved profiles live in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-built-in-recording", "no-spectator-mode"]` in `pack.profile`:
 
 | Profile | Use when the game has | Lines that read N/A | Lines that take the points | Groups you can leave out |
 |---|---|---|---|---|
+| `no-built-in-recording` | No built-in recording, replays or clip export | `capture-reliability:1` and `:2` | the other eight lines, 12.5 points each | `recording`, `captureCost`, `capturePairs` |
 | `no-spectator-mode` | No spectator or live viewing mode | `spectator-comprehension:1` and `:2` | the other eight lines, 12.5 points each | `spectatorPolicy`, `spectatorRead`, `spectatorLinks` |
 | `no-share-links` | No share or watch links | `creator-controls:2` | `creator-controls:1` | `links` |
 | `no-streamer-mode` | No streamer mode and no names, chat or account details on screen | `creator-controls:1` | `creator-controls:2` | `streamerMode` |
@@ -129,6 +129,10 @@ For games with a streamer mode, or that show names or chat on screen:
 
 - Exposed player names or sensitive information in the streamer capture block release.
 
+For every game:
+
+- Automated creator outreach without human delivery blocks release (`creatorLog.outreachAutoSent > 0`).
+
 A game without a spectator mode selects the `no-spectator-mode` profile once the owner approves it, and the spectator blockers no longer apply. A game without a streamer mode or on-screen names selects `no-streamer-mode` the same way, and the redaction blockers no longer apply.
 
 - Recording checks need a real capture of your build; nothing is published by the agent.
@@ -139,5 +143,3 @@ A game without a spectator mode selects the `no-spectator-mode` profile once the
 - `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
 - `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
-
-The optional creator-sources check requires a dated, opened source and a reviewed reason for each shortlist decision. An inaccessible source gives U.

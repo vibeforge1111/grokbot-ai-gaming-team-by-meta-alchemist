@@ -1,6 +1,6 @@
 ---
 name: seeded-world-repeatability-check
-description: "Use when checking that the same seed reproduces the same world, and that a held-out seed was also run."
+description: "Use when checking that known and held-out seeds ran on this build and that repeating known seeds reproduces the same world."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -15,29 +15,30 @@ Use this skill to fill `seed.json` from owner-supplied exports. It works with an
 
 ## You need
 
-- `knownSeedsMin` and `heldOutSeedsMin` in the profile. Stop and ask the owner if one is missing.
-- World exports for each seed, from the build being graded.
+- `knownSeedsMin` and `heldOutSeedsMin` in `profile.json`. Stop and ask the owner if either is missing.
+- World exports for each known seed and held-out seed, from the build being graded.
 
-## Seeds (`seed.json`, static)
+## Steps (`seed.json`, static)
 
 1. Record `knownRun`: how many known seeds were exported on this build.
-2. Record `heldOutRun`: how many held-out seeds were run.
-3. Generate one known seed a second time on the same build and the same platform. Hash each chunk (or each tile set) of both exports and count the chunks whose hashes differ. Record the count as `mismatches`. It must be 0. Say in the report which seed you repeated.
-4. Record `measuredCases`: how many seeds you exported.
+2. Record `heldOutRun`: how many held-out seeds (never tuned against) were exported on this build.
+3. Re-generate every known seed a second time on the same build and the same platform. Hash each chunk (or each tile set) of both exports for every repeated seed and sum the chunks whose hashes differ across all repeated seeds. Record the total chunk mismatches as `mismatches` (it must be 0) and how many known seeds were repeated as `repeatedCount`. Repeating at least one known seed with zero mismatches passes at level 3; repeating at least `knownSeedsMin` known seeds with zero mismatches earns level 4.
+4. Record `measuredCases`: total seeds exported (`knownRun + heldOutRun`).
+5. If the owner targets multiple platforms (for example desktop and console), note whether determinism was checked on one platform only or compared across platforms.
 
 ```json
-{ "knownRun": 3, "heldOutRun": 1, "mismatches": 0, "measuredCases": 3 }
+{ "knownRun": 3, "heldOutRun": 1, "repeatedCount": 3, "mismatches": 0, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.
 
 ## Output
 
-One file for the intake folder, plus a local ticket draft for any mismatch, naming the seed and the chunks.
+One `seed.json` file for the intake folder, plus one local ticket draft for any mismatch, naming the seed, platform and chunk ids.
 
 ## Stop when
 
-- There is no export from the build being graded. Leave the file out so the lines read U.
+- There is no export from the build being graded. Leave `seed.json` out so `seed:1` and `seed:2` read U.
 - A result would have to be guessed. Never invent a seed result.
 
-This check covers one build on one platform. It does not prove that two platforms generate the same world. This preview has no bundled generator.
+A single-platform repeat proves repeatability on that platform only. It does not prove cross-platform determinism unless you compare hashes exported from each target platform. This preview has no bundled generator.

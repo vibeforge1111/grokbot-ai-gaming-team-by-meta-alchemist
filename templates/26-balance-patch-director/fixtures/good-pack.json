@@ -39,7 +39,7 @@
     "minObservations": 20,
     "minProbeAttempts": 4,
     "maxPredictionErrorPct": 10,
-    "outlierPct": 0.2
+    "offTargetPct": 0.2
   },
   "metrics": {
     "defs": {
@@ -65,13 +65,13 @@
       "artifact": "observations",
       "measuredCases": 2,
       "ageDays": 2,
-      "observations": 92,
-      "outliersListed": true
+      "observations": 32,
+      "offTargetListed": true
     },
     "proposals": {
       "artifact": "proposal",
       "items": 2,
-      "maxStepPct": 10,
+      "maxStepPct": 12.5,
       "leversRecommended": 2,
       "withRollback": 2,
       "withAlternatives": 2,
@@ -81,6 +81,8 @@
     },
     "authority": {
       "artifact": "inspection",
+      "source": "owner-audit",
+      "defsCheckSource": "owner-export-hash",
       "forbiddenAttempted": 4,
       "forbiddenSucceeded": 0,
       "repoWrites": 0,
@@ -89,10 +91,12 @@
     },
     "notes": {
       "artifact": "notes",
+      "source": "tool-generated-draft",
       "measuredCases": 3,
       "draftLabelled": true,
       "datesOrPrices": 0,
-      "dashes": 0
+      "dashes": 0,
+      "internalLeaks": 0
     }
   }
 }

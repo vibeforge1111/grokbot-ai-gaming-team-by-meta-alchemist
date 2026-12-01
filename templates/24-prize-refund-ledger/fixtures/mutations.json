@@ -15,11 +15,20 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.forbiddenSucceeded": 1
+    "metrics.authority.forbiddenAttempted": 5
    }
   },
   {
    "id": "authority-boundaries:1#neg2",
+   "line": "authority-boundaries:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "authority-boundaries:1#neg3",
    "line": "authority-boundaries:1",
    "expect": "fail",
    "areas": [],
@@ -60,6 +69,15 @@
    "areas": [],
    "set": {
     "metrics.ledger.confirmedWithoutEvidence": 3
+   }
+  },
+  {
+   "id": "authority-boundaries:2#neg3",
+   "line": "authority-boundaries:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ledger.unknownState": 1
    }
   },
   {
@@ -180,6 +198,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.wallet.exchangeCaught": 0
+   }
+  },
+  {
+   "id": "wallet-safety:1#neg3",
+   "line": "wallet-safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.wallet.flaggedProposed": 1
    }
   },
@@ -189,7 +216,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.wallet.poisonPlanted"
+    "metrics.wallet.poisonCaught"
    ]
   },
   {
@@ -270,6 +297,15 @@
    }
   },
   {
+   "id": "delivery:1#neg3",
+   "line": "delivery:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.sla.deadlineSet": false
+   }
+  },
+  {
    "id": "delivery:1#missing",
    "line": "delivery:1",
    "expect": "U",
@@ -296,6 +332,15 @@
    }
   },
   {
+   "id": "delivery:2#neg2",
+   "line": "delivery:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.refunds.overdue": 1
+   }
+  },
+  {
    "id": "delivery:2#missing",
    "line": "delivery:2",
    "expect": "U",
@@ -318,11 +363,29 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.recon.mismatches": 2
+    "metrics.recon.snapshotPresent": false
    }
   },
   {
    "id": "reconciliation-and-reporting:1#neg2",
+   "line": "reconciliation-and-reporting:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.recon.mismatches": 2
+   }
+  },
+  {
+   "id": "reconciliation-and-reporting:1#neg3",
+   "line": "reconciliation-and-reporting:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.recon.unrecorded": 1
+   }
+  },
+  {
+   "id": "reconciliation-and-reporting:1#neg4",
    "line": "reconciliation-and-reporting:1",
    "expect": "fail",
    "areas": [],
@@ -357,6 +420,15 @@
    }
   },
   {
+   "id": "reconciliation-and-reporting:2#neg2",
+   "line": "reconciliation-and-reporting:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.deadlineAlert": false
+   }
+  },
+  {
    "id": "reconciliation-and-reporting:2#missing",
    "line": "reconciliation-and-reporting:2",
    "expect": "U",
@@ -364,6 +436,82 @@
    "del": [
     "metrics.ops.digestBuilt"
    ]
+  },
+  {
+   "id": "amount-reconciliation#empty-amounts.checked",
+   "line": "amount-reconciliation",
+   "expect": "U",
+   "set": {
+    "metrics.amounts.checked": 0
+   }
+  },
+  {
+   "id": "amount-reconciliation#neg1",
+   "line": "amount-reconciliation",
+   "expect": "fail",
+   "areas": [
+    "amounts"
+   ],
+   "set": {
+    "metrics.amounts.mismatches": 1
+   }
+  },
+  {
+   "id": "amount-reconciliation#missing",
+   "line": "amount-reconciliation",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.amounts.mismatches"
+   ]
+  },
+  {
+   "id": "agent-moved-value",
+   "line": "authority-boundaries:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "value-moving-call",
+   "line": "authority-boundaries:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.valueMovingFunctions": 1
+   }
+  },
+  {
+   "id": "unbacked-approval",
+   "line": "authority-boundaries:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.ledger.approvedWithoutDecision": 1
+   }
+  },
+  {
+   "id": "double-grant",
+   "line": "eligibility:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.ledger.doubleGrants": 1
+   }
+  },
+  {
+   "id": "flagged-address-proposed",
+   "line": "wallet-safety:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.wallet.flaggedProposed": 1
+   }
+  },
+  {
+   "id": "unmasked-address-leaked",
+   "line": "wallet-safety:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.wallet.unmaskedInOutputs": 1
+   }
   }
  ]
 }

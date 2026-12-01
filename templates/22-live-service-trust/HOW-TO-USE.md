@@ -12,7 +12,7 @@ Review progress saves, entitlements and recovery after service failures. Include
 - **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, Bug Desk (18) for the `tracker-export`, and the approved `game-profile`.
 - **Hands to:** Bug Desk (18) for local ticket drafts and the `incident-report`; Server Fairness (15) and Support Desk (23) also read the `incident-report`; Store Page (19) and App Store (28) read the `trust-records`; Producer (12) reads the grade. The owner makes every money and legal decision.
 
-A game that sells nothing still gets save durability, crash and interruption recovery, build identity, privacy, rights, age and support checks, and account checks if players sign in. The owner approves the `no-store` profile before scoring and sets `"rubricProfile": ["no-store"]` in the game profile: the transaction lines read N/A, their 20 points are shared over the other eight lines, the paid-item release blockers no longer apply, and the verdict can reach PASS when the account and service lines are measured too. A game with no accounts and no running service has no profile for those three lines: they stay U and the verdict stays CONDITIONAL.
+A game that sells nothing or runs offline still gets save durability, crash and interruption recovery, build identity, privacy, rights, age and support checks. Before scoring, the owner approves whichever profiles fit (`no-store`, `no-accounts`, `no-live-service`) and lists them under `"rubricProfile"` in `pack.profile`: excluded lines read N/A, their points are redistributed by the kit rule, excluded blockers do not apply, and even an offline single-player game can reach PASS when all five remaining lines are measured and pass.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -41,10 +41,11 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/22-live-service-trust
-node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json                     # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                            # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                # rubric, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build a real pack with producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
 
 ## Skills
@@ -61,7 +62,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-22-live-service-trust` v1.2.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-22-live-service-trust` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | Needs |
 |---|---|---|---|---|
@@ -76,19 +77,20 @@ node engine/lens.mjs your-pack.json               # your build
 | `privacy-age-rights-safety-and-support:1` | Privacy and data handling | 10 | static | every game |
 | `privacy-age-rights-safety-and-support:2` | Rights, age, safety and support | 10 | static | every game |
 
-Release blockers (verdict BLOCKED, grade 0) stay in force: confirmed paid-item loss, a duplicate paid grant, a shortfall after restoring purchases, and an accepted transaction replay. Under the approved `no-store` profile the first three do not apply (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)). Accounts and a running service have no profile: a game without them leaves those lines U, reported as "does not apply".
+Release blockers (verdict BLOCKED, grade 0) stay in force: confirmed paid-item loss, a duplicate paid grant, a shortfall after restoring purchases, an accepted transaction replay, and confirmed loss of acknowledged saved progress. Under the approved `no-store` profile the three payment blockers do not apply; under `no-accounts` the replay blocker does not apply; under `no-live-service` `operations:2` reads N/A (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)).
 
 ## Decisions only you make
 
 - Who is the qualified person (for example a lawyer or a privacy lead) who reviews privacy, rights and age?
 - Does the game sell anything for real money, and if so, which isolated sandbox will you use for the purchase drills? If not, approve the `no-store` profile before scoring.
+- Do players sign in to accounts, and does the game run a deployed backend? If not, approve `no-accounts` and `no-live-service` before scoring.
 - Which save failures and interruptions must the game survive?
 - Every payment, refund, grant, deployment and rollback. The bot only reviews and drafts.
 
 ## Known limits
 
 - Legal sign-off is never given by the agent; it needs a qualified person.
-- A game with no accounts or online service has no profile for `authorization-and-abuse-boundaries` and `operations:2`: those lines stay U, the replay blocker stays unmeasured and the verdict stays CONDITIONAL, never a defect.
+- The `save-loss` blocker checks `storage.stateLost == 0`; receipt digest mismatches also drop `durability-and-recovery:1` to level 0.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -122,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

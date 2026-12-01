@@ -4,7 +4,7 @@ description: "Use when writing patch notes from commits: every line maps to a co
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -41,7 +41,7 @@ Add an internal-only commit (a refactor or a secret rename) to a test range and 
 ## Worked example (synthetic)
 Synthetic example: 41 commits in the range; 9 player-facing changes confirmed in the shipped build; 3 internal refactors and 1 switched-off feature left out. Report: notes for 9 changes, each linked to its commit and checked in the build, plus the list of what was left out and why.
 
-The notes stay a local draft; only the human posts them.
+The notes stay a local draft; only the human posts them. Save the structured draft to `.grokbot-team/artifacts/patch-notes-draft/<UTC date>-notes.json` matching `spec/artifacts/patch-notes-draft.schema.json` (items with `section`, `text`, `changeRefs`, `status: "draft"`).
 
 Stop: if there is no last-release tag or verified change list to diff from, do not write notes from memory. Ask the owner for the range. If a line cannot be tied to a commit, or its fix has not been verified on the live build, leave it out and list it as unverified.
 

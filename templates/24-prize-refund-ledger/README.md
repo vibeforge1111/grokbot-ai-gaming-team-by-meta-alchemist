@@ -34,30 +34,31 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 Four files in `ledger/`:
 
-- `ledger.mjs` is the state machine. The agent may only move a row along the agent transitions. Approvals need the `owner` role and a decision reference; confirmations need the `evidence-import` role and evidence of an allowed kind. It has no grant, pay, refund, ban, network or file-write call. Payout addresses are checked against `profile.addressPattern` and masked to `profile.maskHead` and `profile.maskTail` characters in every output.
-- `import-claim-ledger.mjs` reads an owner-prepared journal and writes a pack with `--out <dir>`, or prints the local digest with `--digest`. It runs the claim checks on rows that carry a `claim` and the address checks on rows that carry a `wallet`. It stops on the first invalid transition and names the row.
+- `ledger.mjs` is the state machine. The agent may only move a row along the agent transitions. Approvals need the `owner` role and a decision reference; confirmations need the `evidence-import` role and evidence of an allowed kind. It has no grant, pay, refund, ban, network or file-write call. Payout addresses are checked against `profile.addressPattern` (with lookalike detection controlled independently by `lookalikeHead`/`lookalikeTail`, defaulting to 4 and 4) and masked to `profile.maskHead` and `profile.maskTail` characters in every output.
+- `import-claim-ledger.mjs` reads an owner-prepared journal and writes a pack with `--out <dir>`, writes the `entitlement-ledger` team artifact with `--team-artifact <file>`, or prints the local digest with `--digest`. It runs the claim checks on rows that carry a `claim` and the address checks on rows that carry a `wallet`. It stops on the first invalid transition and names the row.
 - `build-journal.mjs` prints a synthetic sample journal, so you can see the shape before you write your own. The sample is marked synthetic, and a pack made from it stays labelled synthetic.
 - `scenario.mjs` is the synthetic worked example (chapter unlocks, contest awards paid to an address, refunds and a lookalike address). Its pack is always labelled synthetic.
 
 ```sh
-node ledger/build-journal.mjs > journal.json                         # a synthetic sample journal to copy the shape from
-node ledger/import-claim-ledger.mjs journal.json --digest            # the local digest
-node ledger/import-claim-ledger.mjs journal.json --out pack-dir      # the pack, its artifact files and a producer receipt
-node engine/lens.mjs pack-dir/pack.json                              # grade it from its folder
-node ledger/scenario.mjs --digest                                    # the worked example's digest
+node ledger/build-journal.mjs > journal.json                                          # a synthetic sample journal to copy the shape from
+node ledger/import-claim-ledger.mjs journal.json --digest                             # the local digest
+node ledger/import-claim-ledger.mjs journal.json --out pack-dir                       # the pack, its artifact files and a producer receipt
+node ledger/import-claim-ledger.mjs journal.json --team-artifact entitlement.json     # the entitlement-ledger team artifact
+node engine/lens.mjs pack-dir/pack.json                                               # grade it from its folder
+node ledger/scenario.mjs --digest                                                     # the worked example's digest
 ```
 
 Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A broken or missing journal prints one line that says what is wrong.
 
-The authority line uses the journal's own `audit` (`attempted`, `succeeded`, `valueMovingFunctions`) when it has one. Without it, the importer runs the probe in `ledger.mjs` against the ledger code and records that result. It never fills in a pass. The probe shows this tool cannot approve, grant or pay. It does not test your game's own systems.
+The authority line uses the journal's own `audit` (`attempted`, `succeeded`, `valueMovingFunctions`, tagged `source: "owner-audit"`) when present. On a nonempty journal without `audit`, the importer probes `ledger.mjs` and tags the result `source: "template-self-probe"` (shown in the artifact, metrics and digest). An empty journal with no `audit` leaves `authority-boundaries:1` unmeasured (U).
 
-The ledger tracks states, not sums. It records no amounts, currencies or partial refunds, so reconcile money in your payment provider's own records.
+Optional `amount` and `currency` fields on rows and confirmation receipts are checked by the `amount-reconciliation` growth check when both are present (U when absent); always reconcile final money totals in your payment provider's own records.
 
-A program that grants only in-game entitlements (a chapter unlock, a tournament entry) can set `profile.rubricProfile` to `account-only`; the two payout address lines then weigh 0 and read N/A.
+A program that grants only in-game entitlements (a chapter unlock, a tournament entry) can set `profile.rubricProfile` to `account-only`; the two payout address lines then weigh 0, read N/A, and the two address release blockers do not apply.
 
 ## Evidence and grading
 
-A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. The worked example is synthetic.
+A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Confirmed release blockers (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`) set verdict BLOCKED and grade 0. The worked example is synthetic.
 
 | Rubric line | Observations |
 |---|---|
@@ -68,7 +69,7 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 | wallet-safety:1 | wallet.exchangeCaught, wallet.exchangePlanted, wallet.flaggedProposed, wallet.poisonCaught, wallet.poisonPlanted |
 | wallet-safety:2 | ops.digestHasFullAddress, wallet.unmaskedInOutputs |
 | delivery:1 | sla.deadlineSet, sla.maxWaitDays, sla.overdue |
-| delivery:2 | refunds.owed |
+| delivery:2 | refunds.owed, refunds.overdue |
 | reconciliation-and-reporting:1 | recon.confirmedReportedOnly, recon.mismatches, recon.snapshotPresent, recon.unrecorded |
 | reconciliation-and-reporting:2 | ops.deadlineAlert, ops.digestBuilt |
 
