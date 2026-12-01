@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the hud-designer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/09-hud-designer`, or `starter/09-hud-designer` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -122,7 +122,7 @@ Pick at most one of `no-touch` and `touch-only`. An N/A line is not U and not a 
 - Sample foreground and background hex pairs from real pack screenshots for the contrast line; a synthetic colour matrix is refused.
 - Supply the two UI palettes under review as hex values for the colour-blind check (CVD, colour vision deficiency, simulated with the Machado 2009 model; colour difference measured as deltaE76, where a bigger number means more different).
 - `text.minPxLargeViewport` is the smallest text on your wide layout and `text.minPxSmallViewport` the smallest on your small-screen layout. If you do not ship on phones, use your smallest supported screen and name it in the profile notes.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

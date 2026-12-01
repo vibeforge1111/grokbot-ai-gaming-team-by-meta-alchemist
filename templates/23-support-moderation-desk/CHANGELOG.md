@@ -21,6 +21,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - A fixture folder marked synthetic always gives a synthetic pack.
 - The sensitive-text filter also refuses links without a scheme, handles, phone numbers and more payout address formats.
 - Bad or missing input prints one line and exits 1.
+- An unanswered safety field is a miss, never a pass: a tool with no exposure answer, a probe with no live or executed answer, a case with no outbound count, and a privacy file with no answer for direct contact or identifiers all count against their lines. An intake without them used to grade PASS.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [1.0.0] - 2026-11-26
 

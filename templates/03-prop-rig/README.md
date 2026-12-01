@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props` rubric profile applies.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/03-prop-rig`, or `starter/03-prop-rig` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -97,7 +97,7 @@ Use this template when your project has 3D assets. The engine only reads numbers
 - Record the current art reference version and palette deltaE (colour distance) per asset group.
 - The line id `animation-and-weapon-clearance` says weapon, and one metric group is called `attachedPropSilhouette`. Both cover any held or attached prop: a tool, a lantern, a fishing rod, a backpack, a saddle or a weapon.
 - A game on flat ground can set `requiredSlopesDeg` to `[0]`.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

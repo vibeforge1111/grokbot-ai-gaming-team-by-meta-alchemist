@@ -243,7 +243,7 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
+    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${[a === undefined ? lhs : null, !UNARY.has(op) && b === undefined ? rhs : null].filter((x) => x !== null).join(" and ")} not in pack`; continue; }
     if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
         (["true", "false"].includes(op) && typeof a !== "boolean")) {
       missing ||= `invalid measured type for ${lhs}`;

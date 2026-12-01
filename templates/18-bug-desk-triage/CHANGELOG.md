@@ -21,6 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The issue-draft skill lists the ticket fields inline for chat-only use.
 - Hands to names Producer, Economy, Trailer and Patch Notes.
 - Worked example: the duplicate pairs list matches its counts.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

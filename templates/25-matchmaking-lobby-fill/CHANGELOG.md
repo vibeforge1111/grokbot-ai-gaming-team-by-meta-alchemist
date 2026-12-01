@@ -21,6 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - Docs use the `--out` route, and stale claims about the code are removed.
 - `windowStartHour` and `windowEndHour` are in onboarding and the example profile.
 - The getting-started skill names the checks that still hold by construction.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [1.0.0] - 2026-11-26
 

@@ -19,6 +19,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The worked example uses store-shaped format cases labelled as samples, six media items and a fuller archive.
 - An impossible negative value for `media:1` (6 of 2) is now 1.
 - Stop conditions added to two skills, a stacked question split, and Hands to names App Store (28).
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

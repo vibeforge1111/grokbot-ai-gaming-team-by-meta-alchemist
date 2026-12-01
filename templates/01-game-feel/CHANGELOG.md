@@ -21,6 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The handoff table matches the manifest: `grade-record` goes to Producer.
 - `ship-juice-module` and `before-after-feel-proof` gained named inputs, ordered steps and stop conditions.
 - Stale wording removed, and the example latency values are believable.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

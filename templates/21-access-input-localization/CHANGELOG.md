@@ -20,6 +20,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The worked example has real caption text and one real locale.
 - An impossible negative value for captions (20 of 2) is now 1.
 - Stop conditions added to four skills, and Hands to names the real readers.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

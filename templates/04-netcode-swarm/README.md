@@ -29,7 +29,7 @@ Grade prediction, authority, desync, and bot-swarm load for any multiplayer game
 Run the netcode-swarm-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms, netcode model>. The build to grade is <commit and build id>. Evidence comes from <session traces, a soak log, a bot swarm I already have, or a manual capture>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/04-netcode-swarm`, or `starter/04-netcode-swarm` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

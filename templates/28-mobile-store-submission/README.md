@@ -21,7 +21,7 @@ Review target-specific evidence and draft a store readiness checklist for a huma
 Run the store-submission-getting-started skill. Ask me one question at a time. My game is <name, genre, platforms>. The build to review is <build id>, and the evidence comes from <export, tool or person>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/28-mobile-store-submission`, or `starter/28-mobile-store-submission` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -44,7 +44,7 @@ node mobile/run.mjs checks.json --report                     # your own checks
 node mobile/run.mjs checks.json --out pack-dir               # the pack, its artifact files and a producer receipt
 node engine/lens.mjs pack-dir/pack.json
 node mobile/run.mjs <adapter-folder> --out pack-dir --pack-id <id> --git-sha <sha> --live-sha <sha>
-node mobile/run.mjs <adapter-folder> --findings
+node mobile/run.mjs <adapter-folder> --findings --pack-id <id> --git-sha <sha> --live-sha <sha>
 ```
 
 Always pass `--out` for your own build. A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID. Bad input gets a one-line message that names what is missing.

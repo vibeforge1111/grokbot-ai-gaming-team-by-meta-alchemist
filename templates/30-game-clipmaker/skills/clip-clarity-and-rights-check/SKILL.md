@@ -36,8 +36,8 @@ Other players' names, chat and voice are always on the hide list. That covers na
 ## How the lens reads it
 
 - `clarity:1` passes only when `unwatchable` is 0. This limit is fixed in the lens.
-- `clarity:2` passes when `redactionMisses` is no more than `redactionMissesMax` (0 unless the owner chose otherwise).
-- `rights:1` passes when `missing` is no more than `rightsMissingMax` (0 unless the owner chose otherwise).
+- `clarity:2` passes when `redactionMisses` is no more than `redactionMissesMax` (write 0: a clip with a miss does not leave the machine).
+- `rights:1` passes when `missing` is no more than `rightsMissingMax` (write 0: a clip with a miss does not leave the machine).
 - `rights:2` passes when `sourceBuildPresent` is true.
 
 ## Stop conditions

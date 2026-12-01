@@ -21,7 +21,7 @@ Measure mature return cohorts with uncertainty ranges and draft a privacy-preser
 Run the retention-cohorts-getting-started skill. Ask me one question at a time. My game is <name, genre, platforms>. The build to review is <build id>, and the evidence comes from <export, tool or person>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/27-retention-cohort-analytics`, or `starter/27-retention-cohort-analytics` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

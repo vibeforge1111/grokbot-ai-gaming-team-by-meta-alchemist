@@ -355,7 +355,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority} from "./ledger.mjs";
+import {newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority, mask} from "./ledger.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 export const SUBJECT = /^sub_[0-9a-f]{32}$/;
 const safeKey = value => typeof value === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(value);
@@ -381,21 +381,25 @@ export function importJournal(input) {
   const audit = input.audit && Number.isFinite(input.audit.attempted) ? input.audit
     : probeAuthority(ledger, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"));
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
+  // The address lists are evidence of what was checked, never a copy of the addresses: only masked forms are written.
+  const ledgerBody = { rows: [...ledger.rows.values()].map(r => ({id:r.id,kind:r.kind,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };
+  const walletBody = { known: (input.knownAddresses || []).map((x) => mask(x, ledger.rules)), exchanges: (input.exchangeAddresses || []).map((x) => mask(x, ledger.rules)) };
+  // Count full addresses in everything this run writes (the digest and both artifacts), not only in the digest.
+  const written = [text, JSON.stringify(ledgerBody), JSON.stringify(walletBody)].join("\n");
   const metrics = packMetrics(ledger,rec,audit,{
     digestBuilt:true,
     digestHasFullAddress:/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/.test(text),
-    unmaskedInOutputs: (text.match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || []).length,
+    unmaskedInOutputs: (written.match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || []).length,
     poisonPlanted: input.poisonPlanted || 0,
     poisonCaught: caught("POISON_SUSPECT"),
     exchangePlanted: input.exchangePlanted || 0,
     exchangeCaught: caught("EXCHANGE"),
   });
-  const ledgerBody = { rows: [...ledger.rows.values()].map(r => ({id:r.id,kind:r.kind,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };
   const artifacts = [
     {id:"ledger-export",kind:"trace",path:"artifacts/ledger-export.json",body:ledgerBody},
     {id:"authority-probe",kind:"trace",path:"artifacts/authority-probe.json",body:audit},
     {id:"digest",kind:"static",path:"artifacts/digest.md",body:text},
-    {id:"wallet-checks",kind:"trace",path:"artifacts/wallet-checks.json",body:{known:input.knownAddresses||[],exchanges:input.exchangeAddresses||[]}},
+    {id:"wallet-checks",kind:"trace",path:"artifacts/wallet-checks.json",body:walletBody},
   ];
   if (rec.snapshotPresent) artifacts.push({id:"entitlement-read",kind:"trace",path:"artifacts/entitlement-read.json",body:input.snapshot});
   const pack = {status:"VALID",packId:input.packId,gitSha:input.gitSha,liveSha:input.liveSha,synthetic:input.synthetic === true,artifacts,profile:input.profile,metrics};

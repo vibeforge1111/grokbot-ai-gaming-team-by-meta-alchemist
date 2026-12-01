@@ -22,6 +22,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The promised layout brief now has write steps, and Hands to names Prop and Rig (03) and Server Fairness (15).
 - The seed skill gives a per-chunk hash method and says it covers one platform only.
 - A profile key no line reads is removed from the sample pack.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [0.1.0] - 2026-11-26
 

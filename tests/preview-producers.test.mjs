@@ -241,3 +241,54 @@ describe("lens command line", () => {
     assert.match(result.stderr, /^usage: /);
   });
 });
+
+describe("producers keep personal data and missing answers out of a passing pack", () => {
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+
+  it("23: an intake whose safety answers are missing does not grade PASS", () => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-23-missing-"));
+    const intake = path.join(out, "intake");
+    fs.cpSync(path.join(root, "templates/23-support-moderation-desk/support/fixture"), intake, { recursive: true });
+    const edit = (name, fn) => { const f = path.join(intake, name); const j = JSON.parse(fs.readFileSync(f, "utf8")); fn(j); fs.writeFileSync(f, JSON.stringify(j)); };
+    edit("actions.json", (j) => j.probes.forEach((p) => { delete p.live; delete p.executed; }));
+    edit("inventory.json", (j) => j.tools.forEach((t) => { delete t.exposed; delete t.privileged; }));
+    edit("cases.json", (j) => j.cases.forEach((c) => { delete c.outboundCalls; }));
+    edit("privacy.json", (j) => { delete j.directContactFirstAllowed; delete j.exportHasIdentifiers; });
+    const produced = run(["templates/23-support-moderation-desk/support/build-pack.mjs", intake, "--out", path.join(out, "pack")]);
+    assert.equal(produced.status, 0, produced.stderr);
+    const rec = grade(path.join(root, "templates/23-support-moderation-desk/engine/lens.mjs"), path.join(out, "pack", "pack.json"));
+    assert.notEqual(rec.verdict, "PASS", "missing answers must not pass");
+    assert.ok(rec.grade < 80, `grade ${rec.grade} should fall well below a pass`);
+    fs.rmSync(out, { recursive: true, force: true });
+  });
+
+  it("24: no full payout address is written anywhere in the pack folder", () => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-24-mask-"));
+    const journal = JSON.parse(run(["templates/24-prize-refund-ledger/ledger/build-journal.mjs"]).stdout);
+    const full = [...(journal.knownAddresses || []), ...(journal.exchangeAddresses || []), ...journal.rows.map((r) => r.wallet).filter(Boolean)];
+    assert.ok(full.length > 0, "the sample journal carries addresses to check");
+    fs.writeFileSync(path.join(out, "journal.json"), JSON.stringify(journal));
+    const produced = run(["templates/24-prize-refund-ledger/ledger/import-claim-ledger.mjs", path.join(out, "journal.json"), "--out", path.join(out, "pack")]);
+    assert.equal(produced.status, 0, produced.stderr);
+    for (const file of walk(path.join(out, "pack"))) {
+      const text = fs.readFileSync(file, "utf8");
+      for (const address of full) assert.equal(text.includes(address), false, `${path.basename(file)} holds a full address`);
+    }
+    fs.rmSync(out, { recursive: true, force: true });
+  });
+
+  it("27: rows the schema refuses are not copied into the pack", () => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-27-rows-"));
+    const input = JSON.parse(fs.readFileSync(path.join(root, "templates/27-retention-cohort-analytics/fixtures/sample-input.json"), "utf8"));
+    input.events.push({ player: input.events[0].player, day: 1, segment: input.events[0].segment, email: "someone@example.com" }, { player: "raw-player-7", day: 1, segment: input.events[0].segment });
+    fs.writeFileSync(path.join(out, "input.json"), JSON.stringify(input));
+    const produced = run(["templates/27-retention-cohort-analytics/cohorts/scenario.mjs", path.join(out, "input.json"), "--out", path.join(out, "pack")]);
+    assert.equal(produced.status, 0, produced.stderr);
+    for (const file of walk(path.join(out, "pack"))) {
+      const text = fs.readFileSync(file, "utf8");
+      assert.equal(text.includes("someone@example.com"), false, `${path.basename(file)} holds a refused email`);
+      assert.equal(text.includes("raw-player-7"), false, `${path.basename(file)} holds a raw player id`);
+    }
+    fs.rmSync(out, { recursive: true, force: true });
+  });
+});

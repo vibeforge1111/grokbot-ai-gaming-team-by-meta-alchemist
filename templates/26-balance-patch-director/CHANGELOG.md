@@ -21,6 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - A parameter with `step` gets whole-number options (8 turns proposes 7 or 9, not 7.2).
 - `--live` cannot relabel synthetic data.
 - Docs use the `--out` route, and stale preview claims are replaced with what the tool does.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [1.0.0] - 2026-11-26
 

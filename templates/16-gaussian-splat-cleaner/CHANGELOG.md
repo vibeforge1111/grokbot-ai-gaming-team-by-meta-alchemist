@@ -22,6 +22,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - Skills name `continuity.sameCapture` and `budget.measured`, which two lines read, and drop a field no line reads.
 - The promised change list now has write steps.
 - Docs say how to get a receipt when no proxy is in scope.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [0.1.0] - 2026-11-26
 

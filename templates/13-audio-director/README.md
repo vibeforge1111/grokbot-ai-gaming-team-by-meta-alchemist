@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the audio-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, audio middleware if any, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-music`, `no-spoken-lines`, `no-spatial-audio`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/13-audio-director`, or `starter/13-audio-director` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

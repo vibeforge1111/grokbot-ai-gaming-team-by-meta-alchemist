@@ -22,6 +22,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - `parity.backendsCompared` is documented as a number. Following the old text made `parity:1` read U.
 - The parity skill requires an agreed tolerance and method.
 - Two profile keys no line reads are removed from the sample pack.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [0.1.0] - 2026-11-26
 

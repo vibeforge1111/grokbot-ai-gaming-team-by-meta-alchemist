@@ -21,6 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - Both domain skills gained a stop condition and a list of what they hand back.
 - Hands to now includes Balance Patch (26).
 - Worked example: the step estimate sits inside its own range, and the progression simulation has its own config artifact.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

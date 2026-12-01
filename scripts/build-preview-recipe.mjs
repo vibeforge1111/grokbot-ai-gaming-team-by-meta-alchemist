@@ -17,6 +17,11 @@ const read = (p) => fs.readFileSync(path.join(dir, p), "utf8");
 const recipe = JSON.parse(read("recipe.json"));
 const engine = JSON.parse(read("engine/ENGINE.json"));
 const MARKER = "\n## Bundled files\n";
+// memory.json, when present, is the source of the memory facts (build-team writes the TEAM fact there).
+// Keep recipe.json and MEMORY.md in step with it, so a version bump never leaves a stale fact behind.
+if (fs.existsSync(path.join(dir, "memory.json"))) recipe.memory = JSON.parse(read("memory.json"));
+const man = JSON.parse(read("template.json"));
+fs.writeFileSync(path.join(dir, "MEMORY.md"), [`# ${man.name}: memory facts`, "", "Created by @meta_alchemist (https://x.com/meta_alchemist).", "", "Each bullet is one memory fact. For manual setup, paste each one and ask the bot to remember it.", "", ...recipe.memory.map((m) => `- (${m.kind}) ${m.content}\n`)].join("\n"));
 
 for (const skill of recipe.skills) {
   const file = path.join(dir, "skills", skill.name, "SKILL.md");

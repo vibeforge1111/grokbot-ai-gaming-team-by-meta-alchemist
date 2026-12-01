@@ -20,6 +20,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - Getting-started asks about level geometry, and a stacked question is split.
 - The audit skill tells you to write detector rates as the exact division of their counts, because the engine recomputes them.
 - Worked example: scene parity uses its own client and server export artifacts.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

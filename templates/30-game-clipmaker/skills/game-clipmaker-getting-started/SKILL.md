@@ -34,7 +34,7 @@ Ask one question, wait for the answer, write it down, then ask the next. Never s
 | 7 | What is the longest clip you would share, in seconds? | `durationSMax` |
 | 8 | May two clips reuse the same seconds of footage? If not, the limit is 0. | `overlapMax` |
 | 9 | Besides other players' names, chat and voice, what else must be hidden (for example account ids, a debug overlay, a stream key, an email on screen)? | the hide list in the report |
-| 10 | How many clips may still show something from the hide list? Most owners say 0. | `redactionMissesMax` |
+| 10 | Confirm that no clip may still show something from the hide list. Write 0. A miss means another player's name, chat or voice is still visible, and that clip stays on this machine until a person hides it. | `redactionMissesMax` |
 | 11 | Who holds the rights to the recordings and to any music or voices in them, and where are those notes kept? | the rights notes |
 | 12 | How many clips may lack a rights note? Most owners say 0. | `rightsMissingMax` |
 | 13 | Who reviews the local drafts, and which folder should they go to? | the report heading |

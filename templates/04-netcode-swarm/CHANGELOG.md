@@ -22,6 +22,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - `netcode-desync-and-soak-proof` promised a desync check its body lacked. Its description and the HOW-TO-USE row now say identity and safety only.
 - An unused bot-count question is gone, and questions for `interpolationOvershootMax` and `authorityOwnedMin` are added.
 - `desyncRate` has a definition and a denominator.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [0.1.0] - 2026-11-26
 

@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the parallel-game-producer-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The milestone is <milestone>, the audience is <who decides> and the decision I need is <the ask>. The build to check is <commit and build id>. Tickets come from <tracker export file>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/12-parallel-game-producer`, or `starter/12-parallel-game-producer` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -85,7 +85,7 @@ Copy the structure of [the synthetic project](fixtures/project.json) and replace
 | `milestone:1` Milestone work has acceptance evidence | `scope` (static) | `{caseId, testable}` | Each task's `role`, `accept` and `proof`, and its current run receipt | role, done condition and proof are written and the task's current run cites `proof` as its `source` |
 | `milestone:2` Role load fits wave capacity | `capacity` (config) | `{caseId, role, hours}` | Task `hours` summed per role and observed wave | `hours` is at most `profile.hoursByRole[role]` |
 | `workstreams:1` Predecessor receipts precede handoff | `dependency` (trace) | `{caseId, ready}` | Each edge from a predecessor to its consumer, with both run receipts | the predecessor passed, has not expired and ran in an earlier wave. A miss is a release blocker. |
-| `workstreams:2` Parallel tasks respect exclusive locks | `locks` (trace) | `{caseId, conflictFree}` | Observed waves and each task's `role` and `locks` | no other task in the same wave shares a lock or role. A clash is a release blocker. |
+| `workstreams:2` Parallel tasks respect exclusive locks | `locks` (trace) | `{caseId, conflictFree}` | Observed waves and each task's `role` and `locks` | no other task in the same wave shares a lock. A clash is a release blocker. |
 | `ledger:1` Backlog counts reconcile to ticket rows | `counts` (static) | `{caseId, derived, reported}` | Open ticket rows per severity, and `reportedCounts` from the brief | `derived` equals `reported` |
 | `ledger:2` Closure has independent live verification | `closure` (trace) | `{caseId, verified}` | Each closed ticket's `sourceFix`, `verification` and `configState` | a source fix, a current passing verification by a different role, and config `verified` or `unneeded` |
 | `release-decision:1` Required discipline gates pass | `gate` (trace) | `{caseId, passed}` | Each id in `profile.requiredGates` and its current gate row | `passed` is true. A measured failure is a release blocker. |

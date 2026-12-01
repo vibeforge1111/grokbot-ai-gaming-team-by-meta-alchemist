@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the game-vibes-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/01-game-feel`, or `starter/01-game-feel` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -125,7 +125,7 @@ These lines have no profile. When your game lacks the feature, leave the group o
 - Put `inputDevices`, `viewports` and the latency, aim and cue budgets in the pack profile (`pack.profile`).
 - Point your capture tool at the pack: per-device latency samples, held or buffered input results, ready-cue emit counts, and same-seed game state hashes with effects on and off.
 - List the reduced-motion promises your settings screen makes in `reducedMotion.promised`.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

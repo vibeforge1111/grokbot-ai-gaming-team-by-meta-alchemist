@@ -27,7 +27,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the trailer-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/10-trailer-director`, or `starter/10-trailer-director` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -101,7 +101,7 @@ If your game has no HUD, no voices or no player names, the matching checks still
 
 - Run ffprobe and an EBU R128 loudness pass on the decoded exports and write the numbers into exports and sound.
 - Record every shot's build id in the pack so authenticity is checkable.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

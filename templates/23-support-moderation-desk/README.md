@@ -21,7 +21,7 @@ Prepare support replies, moderation reviews and case digests from redacted local
 Run the support-desk-getting-started skill. Ask me one question at a time. My game is <name, genre, platforms>. The build to review is <build id>, and the evidence comes from <export, tool or person>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/23-support-moderation-desk`, or `starter/23-support-moderation-desk` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

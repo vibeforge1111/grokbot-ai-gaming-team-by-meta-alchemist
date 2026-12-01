@@ -22,6 +22,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - Report cells whose day has not passed read not yet mature.
 - A synthetic sample input is included.
 - Stale preview claims are gone, and the note about overlapping ranges is replaced with a range for the difference between two rates.
+- The events artifact holds only the rows the schema accepted, with counts of rows supplied and refused. It used to copy every supplied row into the pack, including rows refused for carrying personal fields.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [1.0.0] - 2026-11-26
 

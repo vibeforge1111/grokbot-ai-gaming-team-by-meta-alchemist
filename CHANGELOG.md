@@ -46,6 +46,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 - Memory facts in eight shipping templates named metric groups that the engine no longer reads, so a bot that followed them built packs whose lines read unmeasured.
 - Text that did not apply was removed from installed skills and facts: a frame-time line in templates with no frame-time check, a test-harness sentence, a stale preview sentence in six shipping templates, and an internal block in fourteen manifests.
+- Three producers could put personal data or an unearned pass into a pack. Retention (27) copied refused rows into its pack, Ledger (24) wrote full payout addresses into an artifact, and Support Desk (23) passed when safety answers were missing. All three are fixed, with tests.
+- Producers for 23 to 28 no longer fill in a passing authority result when the input has none, and bundled synthetic samples can no longer be relabelled as real.
+- The contract test in each template runs in a folder written from the lens-engine skill alone. Checks that need files the skill does not carry report NOT_RUN.
 - FAQ: the preview list now includes Playtest (02), and a stale open question about pipeline pages is gone.
 
 ## [1.0.1] - 2026-11-25

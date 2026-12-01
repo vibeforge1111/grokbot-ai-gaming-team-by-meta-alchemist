@@ -24,6 +24,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - A new step writes the clip list, with a synthetic example file.
 - The worked example agrees with itself: five moments, five durations.
 - Ship blockers say the lines count what is listed and do not prove the list holds the best moments.
+- Docs say a person hides other players' names, chat and voice, and that the bot only lists what to hide and counts the misses. The allowed number of misses is written as 0.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [0.1.0] - 2026-11-26
 

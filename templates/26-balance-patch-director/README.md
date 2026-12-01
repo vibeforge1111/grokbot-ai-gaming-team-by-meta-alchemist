@@ -21,7 +21,7 @@ Compare configurable numeric parameters with observed outcomes and draft bounded
 Run the balance-director-getting-started skill. Ask me one question at a time. My game is <name, genre, platforms>. The build to review is <build id>, and the evidence comes from <export, tool or person>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/26-balance-patch-director`, or `starter/26-balance-patch-director` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

@@ -22,6 +22,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The lens-engine skill carried the engine twice. It now has one copy.
 - The frame skill gives capture conditions and asks for the longest frame in the report.
 - The `minCases` guidance no longer suggests raising counts.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ### Added
 

@@ -31,7 +31,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the game-loop-alchemist-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The build to grade is <commit and build id>. The loop change I want to check is <for example a new opening, a faster retry or a new invitation to play again>. Evidence comes from <playtest sessions, a CI run or a manual capture>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/05-game-loop-alchemist`, or `starter/05-game-loop-alchemist` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

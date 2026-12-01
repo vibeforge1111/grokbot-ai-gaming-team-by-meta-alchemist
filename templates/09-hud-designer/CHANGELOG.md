@@ -21,6 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The four domain skills gained stop conditions and what they hand back.
 - The handoff table matches the manifest: `grade-record` goes to Producer.
 - Worked example: real viewport sizes with per-control bounds, and per-state colours that match the contrast pairs.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

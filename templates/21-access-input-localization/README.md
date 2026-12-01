@@ -27,7 +27,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the access-input-localization-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`single-language`, `single-input`).
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/21-access-input-localization`, or `starter/21-access-input-localization` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -104,7 +104,7 @@ Set the supported devices, languages and required journey in the profile. Select
 Then:
 
 - List every sound cue that needs a caption in your event log.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### One language or several

@@ -19,6 +19,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - A missing field is named in the planner's error.
 - Getting-started questions 1, 2 and 10 are split into single questions.
 - The team table marks `tracker-export` optional, and Quick start opens with the planner.
+- Three places in the README and the handoffs skill still called a role a lock. They now match the planner.
 
 ## [1.0.1] - 2026-11-26
 

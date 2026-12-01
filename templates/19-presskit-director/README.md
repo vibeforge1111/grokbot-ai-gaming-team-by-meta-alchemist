@@ -27,7 +27,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the store-presskit-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-own-web-page` rubric profile applies.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/19-presskit-director`, or `starter/19-presskit-director` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -93,7 +93,7 @@ Some rubric lines apply only to some destinations: "Page metadata on pages you c
 
 - Record the destination spec version you checked each image format against, from the store's current documentation.
 - Attach the evidence id for every advertised feature (a controller badge needs a real pad capture).
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

@@ -24,6 +24,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - A real pack needs one reference file under `captures/`, because a receipt needs a capture or a trace. Documented in the skill, README and HOW-TO-USE.
 - Hands to names the real readers, and the manifest format no longer claims the bot exports files.
 - Ship blockers say that nothing looks at a picture and that no real pack has been graded yet.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [0.1.1] - 2026-12-01
 

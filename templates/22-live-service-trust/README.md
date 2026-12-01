@@ -21,7 +21,7 @@ Review progress saves, entitlements and recovery after service failures. Include
 Run the live-service-trust-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. It saves progress <on the device / in the cloud / on a server>, players <do / do not> sign in, and it <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-store` rubric profile applies.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/22-live-service-trust`, or `starter/22-live-service-trust` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -115,7 +115,7 @@ Then:
 - Accounts, an online service and a running service have no profile. A game without them leaves those groups out: `authorization-and-abuse-boundaries:1` and `:2` and `operations:2` stay U and are reported as "does not apply", the replay blocker stays unmeasured, and the verdict stays CONDITIONAL.
 - Review owner-run failure, duplicate and reorder cases from an approved isolated test service. Use read-only production evidence.
 - Record the qualified reviewer for rights and age; the agent only checks completeness.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

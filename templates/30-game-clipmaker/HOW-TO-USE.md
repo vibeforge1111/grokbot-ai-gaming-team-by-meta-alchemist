@@ -16,7 +16,7 @@ Grade peak-moment detection and a local clip list from gameplay recordings, then
 - **Pipeline stage:** Ship, Live.
 - **When:** When you have gameplay recordings and want a first read of peak moments, timecodes, or a local clip list, rather than a trailer cut.
 - **You provide:** Your game profile, gameplay recordings or a moment log with timecodes, and rights or source-build notes from files you already have.
-- **You get:** A local clip list, a 100-point grade, and local ticket drafts. Nothing is uploaded until you upload it. Other players' names, chat and voice are hidden before any clip leaves your machine.
+- **You get:** A local clip list, a 100-point grade, and local ticket drafts. Nothing is uploaded until you upload it. A person hides other players' names, chat and voice before any clip leaves your machine. The bot lists what to hide and counts the misses.
 - **Takes from:** The owner's game profile. An optional HUD capture set from HUD (09) shows which screen areas carry names or chat.
 - **Hands to:** Store Page (19), Patch Notes (20) and Studio (29) read the clip list. Producer (12) reads the grade record. Producer (12) and Bug Desk (18) read ticket drafts. See Team handoffs in [README.md](README.md#team-handoffs).
 
@@ -86,7 +86,7 @@ A real pack must be built this way. A hand-made copy of `fixtures/good-pack.json
 
 - **Peak moment:** a short in-match event worth clipping, such as a clutch, a near miss, or a turning point the owner cares about.
 - **Timecode:** the start and end time in the source recording, in seconds from its start. Convert clock times and frame counts to seconds before they go in the clip list.
-- **Redaction:** hiding what must not be shared. Other players' names, chat and voice are always hidden. The owner adds anything else, such as an account id or a debug overlay.
+- **Redaction:** hiding what must not be shared. Other players' names, chat and voice are always on the hide list. The owner adds anything else, such as an account id or a debug overlay.
 - **Redaction miss:** a clip where something from the hide list can still be seen or heard.
 
 - **U:** unmeasured. The line earns 0 points and is not a defect.

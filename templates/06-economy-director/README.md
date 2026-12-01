@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the economy-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players earn and spend <resources, for example coins, wood, lives, cards>. It <has / has no> combat and <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-combat` and `no-store` rubric profiles apply.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/06-economy-director`, or `starter/06-economy-director` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -116,7 +116,7 @@ Then:
 
 - If the game has combat, export a timing simulation for each weapon or attack from the build rules and label the results as simulated. If it has none, select `no-combat` (below) and leave the `timeToDefeat` and `multiAttacker` groups out.
 - If the game sells anything, point the payment failure-path tests at your store sandbox. The owner runs them; the bot only reviews the results and never makes a charge, refund or grant. Without these tests the entitlement line fails closed by design.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

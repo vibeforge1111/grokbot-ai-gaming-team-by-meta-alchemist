@@ -30,7 +30,7 @@ Grade cinematic continuity, shot coverage, and a local export plan for any game,
 Run the studio-director-getting-started skill. Ask me one question at a time. My game or cinematic is <name or code name, genre, engine, delivery format>. The build or shoot to grade is <id>. Evidence comes from <a shot list, continuity notes, rights notes, or a clip list I already have>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/29-studio-director`, or `starter/29-studio-director` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

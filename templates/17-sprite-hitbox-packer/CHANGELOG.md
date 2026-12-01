@@ -20,6 +20,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - Hands to names the real readers of the atlas manifest: Game Feel, HUD and Store Page.
 - Getting-started drops a stacked question that repeated earlier keys.
 - Worked example: the atlas matrix covers two mip levels, and the tier colours come from the palette.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

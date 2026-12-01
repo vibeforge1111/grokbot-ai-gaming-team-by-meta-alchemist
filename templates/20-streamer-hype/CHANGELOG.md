@@ -21,6 +21,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - The capture receipt numbers agree with the samples, and the creator log has its own artifact.
 - An impossible negative value for `truthful-claims:1` (9 of 2) is now 1.
 - Stop conditions added to two skills, and Hands to names Support Desk (23).
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [1.0.1] - 2026-11-26
 

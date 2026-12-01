@@ -21,6 +21,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - With no `slaDays` in the profile nothing is counted as overdue, and the digest says so.
 - Every instruction that redirected a pack to a file is replaced with `--out`, because a redirected pack has no receipt and grades INVALID.
 - Stale preview claims are gone.
+- The wallet-checks artifact holds masked addresses only. It used to hold the full known and exchange address lists. The unmasked-address count now covers everything the run writes, not only the digest.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [1.0.0] - 2026-11-26
 

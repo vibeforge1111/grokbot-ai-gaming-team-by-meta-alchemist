@@ -27,7 +27,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the bug-desk-triage-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/18-bug-desk-triage`, or `starter/18-bug-desk-triage` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -116,7 +116,7 @@ Then:
 
 - Export your tracker's tickets with fixer, verifier, severity, scope and confidence fields.
 - Set the number of clean repeated runs a flaky bug needs (`flakyRunsRequired`) and the P0 scopes (`p0Scopes`) in the profile.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

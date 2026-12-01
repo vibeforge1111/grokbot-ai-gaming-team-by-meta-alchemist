@@ -22,6 +22,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - `--out` is the documented pack route, and bad input gets a one-line message.
 - The plain checks example is a real non-Capacitor example.
 - Stale preview claims are gone.
+- The folder command in the README shows the build id flags it needs.
+- MEMORY.md and the memory facts in recipe.json are rebuilt from their source, so the TEAM fact carries the current version.
 
 ## [1.0.0] - 2026-11-26
 

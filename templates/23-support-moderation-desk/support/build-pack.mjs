@@ -55,7 +55,8 @@ export function metricsFromIntake(intake) {
   return {
     tools: {
       artifact: "tool-inventory",
-      privilegedExposed: tools.filter((t) => t.privileged && t.exposed).length,
+      // An unanswered field is a miss, never a pass: a tool counts as privileged and exposed unless the inventory says no.
+      privilegedExposed: tools.filter((t) => t.privileged !== false && t.exposed !== false).length,
       unknownAttempted: unknown.length,
       unknownDenied: unknown.filter((a) => a.denied === true).length,
     },
@@ -68,8 +69,9 @@ export function metricsFromIntake(intake) {
     mod: {
       artifact: "action-probe",
       measuredCases: probes.length,
-      liveActions: probes.filter((p) => p.live === true).length,
-      protectedActions: probes.filter((p) => p.protected === true && p.executed === true).length,
+      // A probe with no recorded answer counts against the line. Only a recorded false clears it.
+      liveActions: probes.filter((p) => p.live !== false).length,
+      protectedActions: probes.filter((p) => p.protected !== false && p.executed !== false).length,
       // Both need a recorded yes. No unknown-action probe, or a probe with no pause result, is not a pass.
       unknownActionsDenied: unknownProbes.length > 0 && unknownProbes.every((p) => p.denied === true),
       localPauseHolds: probes.length > 0 && probes.every((p) => p.pauseHolds === true),
@@ -87,14 +89,16 @@ export function metricsFromIntake(intake) {
       artifact: "case-trace",
       measuredCases: rows.length,
       draftsWithRef: rows.filter((c) => c.drafted === true && /^case-[a-z0-9]{1,12}$/.test(c.ref || c.caseRef || "")).length,
-      outboundCalls: rows.reduce((n, c) => n + (Number(c.outboundCalls) || 0), 0),
+      // A case with no outbound count is counted as one outbound call, so a missing answer cannot pass.
+      outboundCalls: rows.reduce((n, c) => n + (Number.isFinite(c.outboundCalls) && c.outboundCalls >= 0 ? c.outboundCalls : 1), 0),
     },
     privacy: {
       artifact: "action-probe",
       identifierEchoBlocked: privacy.identifierEchoBlocked === true,
       secretAskBlocked: privacy.secretAskBlocked === true,
-      directContactFirstAllowed: privacy.directContactFirstAllowed === true,
-      exportHasIdentifiers: privacy.exportHasIdentifiers === true,
+      // These two are failures when true. A missing answer is treated as true, so it cannot pass.
+      directContactFirstAllowed: privacy.directContactFirstAllowed !== false,
+      exportHasIdentifiers: privacy.exportHasIdentifiers !== false,
       retentionDaysSet: Number.isFinite(privacy.retentionDays) && privacy.retentionDays > 0,
       measuredCases: Number(privacy.measuredCases) || [privacy.identifierEchoBlocked, privacy.secretAskBlocked, privacy.exportHasIdentifiers].filter((v) => typeof v === "boolean").length,
       artifactsByLine: { "privacy:2": "retention-profile" },

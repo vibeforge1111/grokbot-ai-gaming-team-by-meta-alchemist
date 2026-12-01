@@ -21,7 +21,7 @@ Measure queue fill, wait times and bot representation and draft alternatives for
 Run the lobby-fill-getting-started skill. Ask me one question at a time. My game is <name, genre, platforms>. The build to review is <build id>, and the evidence comes from <export, tool or person>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/25-matchmaking-lobby-fill`, or `starter/25-matchmaking-lobby-fill` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json

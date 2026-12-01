@@ -29,7 +29,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the sprite-hitbox-packer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The art is <pixel art, smooth high-resolution art, or both>, packed with <engine or packing tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-hit-shapes`, `no-height-layer`, `no-install-icons`, `no-item-tiers`).
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/17-sprite-hitbox-packer`, or `starter/17-sprite-hitbox-packer` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -99,7 +99,7 @@ Use the atlas and palette skills for sprites, icons or interface art in a 2D or 
 - `hit-shape:2` (Height or depth layer repro) applies only if the game has a height or depth layer, for example jumping over a hazard in a top-down game or stacked clickable objects. Otherwise select the `no-height-layer` profile.
 - List required install icon sizes for the platforms you ship to. A game with no install icons selects the `no-install-icons` profile.
 - "Reward" and "tierPalette" lines cover any item, collectible or medal art told apart by colour tiers. A game without colour tiers selects the `no-item-tiers` profile.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

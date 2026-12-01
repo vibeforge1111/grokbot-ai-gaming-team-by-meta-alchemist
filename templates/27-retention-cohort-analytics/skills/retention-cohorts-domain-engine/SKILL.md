@@ -217,7 +217,7 @@ function main(argv) {
   const r = run(input);
   const pack = { packId: input ? input.packId : "synthetic-cohorts-001", status: "VALID", synthetic: input ? input.synthetic === true : true, gitSha: input ? input.gitSha : "synthetic", liveSha: input ? input.liveSha : "synthetic", profile: input ? input.profile : PROFILE,
     artifacts: [
-      { id: "events", kind: "trace", path: "artifacts/events.json", body: { events: input ? input.events : "synthetic" } },
+      { id: "events", kind: "trace", path: "artifacts/events.json", body: input ? { rowsSupplied: input.events.length, rowsRefused: r.rejected.length, events: r.rows } : { events: "synthetic" } },
       { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rejected: r.rejected, plantedRows: PLANTED.length, plantedRejected: r.plantedCheck.rejected.length } },
       { id: "cohort-table", kind: "trace", path: "artifacts/cohort-table.json", body: r.cs },
       { id: "interval-table", kind: "static", path: "artifacts/interval-table.json", body: r.pool },

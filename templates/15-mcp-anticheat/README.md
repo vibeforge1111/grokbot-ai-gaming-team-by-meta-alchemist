@@ -21,7 +21,7 @@ For games with a server, compare scene data across engines and review whether th
 Run the mcp-anticheat-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Its server is <dedicated server, host player or backend service> and tests may run only against <local or staging server>, which I authorize. The build to grade is <URL or path>, and evidence packs come from <CI run or manual capture from that test server>. Ask me which rubric profiles apply (`turn-based`, `no-input-assist`) and tell me which other lines do not apply.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/15-mcp-anticheat`, or `starter/15-mcp-anticheat` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -119,7 +119,7 @@ Then:
 
   An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name the profiles next to the grade (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)).
 - These lines have no profile: `parity:1` (bots or scripted input), `exposure-and-abuse:1` (level geometry), `recovery-and-detection:1` (sessions) and `recovery-and-detection:2` (an automatic detector). When your game lacks the feature, leave the group out; the line stays U, is reported as "does not apply", and the verdict stays CONDITIONAL. Never fill a line with made-up values.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls

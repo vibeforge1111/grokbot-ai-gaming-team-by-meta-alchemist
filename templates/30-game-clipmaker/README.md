@@ -30,7 +30,7 @@ Grade peak-moment detection and a local clip list from gameplay recordings, then
 Run the game-clipmaker-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The build and recordings to grade are <ids>. Evidence comes from <gameplay recordings, a moment log with timecodes, or a manual list>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/30-game-clipmaker`, or `starter/30-game-clipmaker` for the starter):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
@@ -41,7 +41,7 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Privacy rule
 
-Other players' names, chat and voice are hidden before any clip leaves your machine. That covers name plates, kill feeds, scoreboards, text chat and voice chat. You can add to the hide list. Nothing removes these. The bot never uploads, posts or shares a clip. A person does.
+Other players' names, chat and voice must be hidden by a person before any clip leaves your machine. The bot has no tool that hides them: it lists what to hide and counts the misses. That covers name plates, kill feeds, scoreboards, text chat and voice chat. You can add to the hide list. Nothing removes these. The bot never uploads, posts or shares a clip. A person does.
 
 ## Quick start
 

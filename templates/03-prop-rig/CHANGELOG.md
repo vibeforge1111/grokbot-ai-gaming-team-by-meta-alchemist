@@ -19,6 +19,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - HOW-TO-USE and the pipeline page no longer promise geometry and texture budgets the profile does not have.
 - `asset-lod-and-compression-pipeline` has a step that writes the `asset-budget-report`.
 - Worked example: one penetration value per checked pose, and a named sample asset.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
 
 ## [2.0.1] - 2026-11-26
 
