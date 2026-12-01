@@ -36,7 +36,7 @@ Every day at <time>, check for a new evidence pack for Access, Input and Localiz
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the access-input-localization-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the access-input-localization-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **input-navigation-and-device-switch-audit**: check required tasks on every supported input, plus remapping, prompts and recovery.

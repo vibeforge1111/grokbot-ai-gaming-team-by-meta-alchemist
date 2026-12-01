@@ -32,7 +32,7 @@ Audit contract v1 (overrides everything below). Grade only with the installed le
 ## 3. Audit prompts
 
 ```
-Build the pack with `node engine/plan.mjs <project.json> --pack` and grade it with the parallel-game-producer-lens-engine engine. Lead with the go or hold recommendation, verdict, grade and coverage. Derive open counts from individual ticket keys. Show any blocking gate even if the ledger reconciles. List every U line as not measured yet with the capture that would measure it. Cite the case, receipt, build and scope for each finding.
+Build the pack with `node engine/plan.mjs <project.json> --pack` and grade it with the parallel-game-producer-lens-engine skill. Lead with the go or hold recommendation, verdict, grade and coverage. Derive open counts from individual ticket keys. Show any blocking gate even if the ledger reconciles. List every U line as not measured yet with the capture that would measure it. Cite the case, receipt, build and scope for each finding.
 ```
 
 - **milestone-scope**: bound the milestone and estimate capacity.

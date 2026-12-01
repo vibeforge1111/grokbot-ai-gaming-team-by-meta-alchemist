@@ -36,7 +36,7 @@ Every day at <time>, check for a new evidence pack for Sound Effects & Adaptive 
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the audio-director-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the sounds it names.
+Grade <pack.json> with the audio-director-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the sounds it names.
 ```
 
 - **sound-effect-bus-and-voice-limits**: Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware.

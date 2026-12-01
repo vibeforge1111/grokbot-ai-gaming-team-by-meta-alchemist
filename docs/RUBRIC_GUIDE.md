@@ -52,6 +52,15 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - **Evidence type** is one of `static`, `capture`, `trace`, `config`, `na`.
 - **Every automated gate ships a negative fixture that must fail.** A check that cannot fail is removed.
 - **Thresholds go in the game profile**, never in the anchor text or the engine.
+- **Each condition in a line's lens has a tier** that says how far one failure lowers the line: `zero` gives level 0,
+  `h` (hard) level 1, `d` (the default) level 2, and `4` level 3 (it only keeps a line from level 4). Write anchors
+  for the levels these tiers can produce, and label any other anchor "Not emitted by this lens".
+  `node scripts/lens-coverage.mjs templates/<slug>` lists anchors no tier can reach.
+- **Tier `u` is a range guard**, for values that cannot be real: a count below zero, a share above one, more passes
+  than runs. A value outside it makes the line unmeasured, with the reason, instead of counting as a measured failure.
+  Test it with a fixture case that expects `U`.
+- **A measured failure is never hidden.** When missing or stale evidence leaves a line unmeasured, the failures that
+  complete evidence did prove are still listed on the line and drafted as tickets.
 
 ## Applicability
 

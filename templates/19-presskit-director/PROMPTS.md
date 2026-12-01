@@ -34,7 +34,7 @@ Every day at <time>, check for a new evidence pack for Store Page & Presskit Dir
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the store-presskit-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the store-presskit-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **store-art-format-auditor**: Use when checking store art for every destination (a PC store such as Steam, itch.io, a console store, a mobile app store or your own website): each required format against that store's current spec, text contrast at displayed size, safe zones and icons.

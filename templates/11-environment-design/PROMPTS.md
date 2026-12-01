@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Environment Design Direct
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the environment-design-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the environment-design-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **environment-set-dressing-and-grounding-director**: Place decorative detail so players can recognize landmarks, tell usable objects from decoration and read the intended routes, in 2D or 3D.

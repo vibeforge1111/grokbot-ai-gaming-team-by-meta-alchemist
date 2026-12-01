@@ -34,7 +34,7 @@ Every day at <time>, check for a new evidence pack for 2D Sprite Atlas & Hitbox 
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the sprite-hitbox-packer-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the sprite-hitbox-packer-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **sprite-atlas-packer**: Pack sprites, icons or interface art into atlases with padding and extruded edges so filtering never bleeds, for pixel art or smooth art, and prove they render clean on every device.

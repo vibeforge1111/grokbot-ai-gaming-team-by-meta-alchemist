@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Streamer Scout, Patch Not
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the streamer-hype-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the streamer-hype-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **creator-shortlist-scout**: Use when shortlisting streamers and creators to contact: fit with the game, audience, safety and a clear reason, without inventing audience numbers, with outreach kept as local drafts.

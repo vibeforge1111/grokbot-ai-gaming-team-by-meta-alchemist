@@ -31,7 +31,7 @@ Audit contract v1 (overrides everything below). Grade only with the installed le
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the living-npc-lore-lens-engine engine. Lead with verdict, grade and coverage. Replay an allowed memory, a reset and a forbidden disclosure. Cite the scene, transcript turn, seed, canon revision and channel for each finding. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the living-npc-lore-lens-engine skill. Lead with verdict, grade and coverage. Replay an allowed memory, a reset and a forbidden disclosure. Cite the scene, transcript turn, seed, canon revision and channel for each finding. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **npc-memory-boundaries**: remember a witnessed event, forget it at the reset point.

@@ -358,3 +358,34 @@ describe("type checks and synthetic labels", () => {
     fs.rmSync(out, { recursive: true, force: true });
   });
 });
+
+describe("lens-kit 1.3.4 range guards and receipt rows", () => {
+  const base = { packId: "p", status: "VALID", gitSha: "g", liveSha: "l", synthetic: true, artifacts: [{ id: "x", kind: "static" }] };
+  it("a value outside its tier-u range reads unmeasured, not a failure", async () => {
+    const { grade: gradeIn } = await import("../shared/lens-kit/lens-kit.mjs");
+    const LENS = { lensVersion: "1", rubric: { id: "t", version: "1", hash: "x", lines: [{ id: "a:1", weight: 100, passAt: 3, evidence: "static" }] },
+      lines: { "a:1": { kind: "computed", conds: [["g.fails", ">=", 0, "u"], ["g.fails", "<=", "P.max", "h"]] } }, checks: {} };
+    const line = gradeIn(LENS, { ...base, profile: { max: 2 }, metrics: { g: { artifact: "x", measuredCases: 1, fails: -3 } } }).lines[0];
+    assert.equal(line.level, "U");
+    assert.match(line.reason, /outside its possible range/);
+    assert.equal(gradeIn(LENS, { ...base, profile: { max: 2 }, metrics: { g: { artifact: "x", measuredCases: 1, fails: 1 } } }).lines[0].level, 4);
+  });
+
+  it("a stale receipt row does not hide a failure another row proves", () => {
+    const dir = path.join(root, "templates", "13-audio-director");
+    const good = JSON.parse(fs.readFileSync(path.join(dir, "fixtures", "good-pack.json"), "utf8"));
+    const [rule, rows] = Object.entries(good.receipts)[0];
+    const lens = fs.readFileSync(path.join(dir, "engine", "lens.mjs"), "utf8");
+    assert.ok(rows.length >= 2, "needs two rows");
+    const p = JSON.parse(JSON.stringify(good));
+    p.receipts[rule][1].liveSha = "an-older-build";
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-rows-"));
+    fs.writeFileSync(path.join(out, "pack.json"), JSON.stringify(p));
+    const rec = grade(path.join(dir, "engine", "lens.mjs"), path.join(out, "pack.json"));
+    const line = rec.lines.find((l) => l.reason?.includes(rule));
+    assert.ok(line, `a line reads U for ${rule}`);
+    assert.equal(line.level, "U");
+    fs.rmSync(out, { recursive: true, force: true });
+    assert.ok(lens.length > 0);
+  });
+});

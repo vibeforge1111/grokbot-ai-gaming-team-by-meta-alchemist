@@ -33,14 +33,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### engine/lens-kit.mjs
 
 ```
-// lens-kit v1.3.3: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.4: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.3";
+export const KIT_VERSION = "1.3.4";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -258,6 +258,8 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       missing ||= `invalid measured type for ${lhs}`;
       continue;
     }
+    // Tier "u" is a range guard (a count below zero, a share above one): a value outside it is not a measurement.
+    if (tier === "u") { if (!OPS[op](a, b)) missing ||= `${lhs} = ${JSON.stringify(a)} is outside its possible range (${op} ${rhs})`; continue; }
     if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
   }
   const ids = artifactIds(pack), ev = [];
@@ -382,16 +384,19 @@ function receiptLevel(rule, line, pack, profile, previous) {
   let level = previous.level;
   const mismatched = new Set();
   let mismatchCap = 3;
-  for (const entry of rows) {
+  // A stale or incomplete row makes the line unmeasured, but every complete row is still checked, so a failure
+  // another row proves is reported (and drafted as a ticket) instead of hidden.
+  let incomplete = null;
+  rowLoop: for (const entry of rows) {
     const row = { ...entry };
     const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
+    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) { incomplete ||= "needs a current " + line.evidence + " for " + row.id; continue; }
     for (const [field, type] of Object.entries(rule.fields)) {
       const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
+      if (!valid) { incomplete ||= row.id + " needs " + field + " (" + type + ")"; continue rowLoop; }
     }
+    evidenceIds.add(row.artifact);
+    for (const [field, type] of Object.entries(rule.fields)) if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
     for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
       const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
       row[field] = operations[fn](row[left], row[right]);
@@ -400,7 +405,7 @@ function receiptLevel(rule, line, pack, profile, previous) {
       const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
       const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
       const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
+      if (typeof actual !== typeof expected || !observed(expected)) { incomplete ||= row.id + " needs a comparable " + targetValue; continue rowLoop; }
       if (!OPS[op](actual, expected)) {
         findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
         if (rule.matchRate?.fields.includes(field)) {
@@ -409,6 +414,10 @@ function receiptLevel(rule, line, pack, profile, previous) {
         } else level = Math.min(level, cap);
       }
     }
+  }
+  if (incomplete) {
+    const measuredFindings = findings.slice(previous.findings.length);
+    return { ...missing(incomplete), ...(measuredFindings.length ? { findings: measuredFindings, measuredLevel: level, evidenceIds: [...evidenceIds] } : {}) };
   }
   if (rule.matchRate) {
     const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
@@ -536,9 +545,18 @@ export function grade(LENS, pack, profileOverride, directory) {
     if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
     const spec = LENS.lines[rl.id];
     let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
+    const measured = r;
     for (const rule of rl.receipts || []) {
       if (r.level === "U" && !rule.inventorySource) break;
       r = receiptLevel(rule, rl, pack, profile, r);
+    }
+    // Missing case receipts leave the line unmeasured, but a failure the metrics already showed is still reported,
+    // and still gets a ticket draft, so it is never hidden behind U.
+    if (r.level === "U" && !(typeof r.measuredLevel === "number" && r.findings?.length) && typeof measured.level === "number" && measured.level < rl.passAt && measured.findings.length) {
+      r = { ...r, findings: measured.findings, measuredLevel: measured.level, evidenceIds: measured.evidenceIds };
+    }
+    if (r.level === "U" && typeof r.measuredLevel === "number" && r.measuredLevel < rl.passAt && r.findings?.length) {
+      tickets.push({ key: key(R.id, rl.id, r.findings[0]), lineId: rl.id, level: r.measuredLevel, finding: r.findings[0], evidenceIds: r.evidenceIds, state: "candidate", note: "the line reads U because some evidence is missing or stale, but this failure was measured" });
     }
     levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
     if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
@@ -1380,7 +1398,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {

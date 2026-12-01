@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Playtest Bug Desk & Repro
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the bug-desk-triage-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the bug-desk-triage-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **duplicate-report-grouping**: many crash reports, error logs, player reports or findings from other templates may describe the same bug.

@@ -36,7 +36,7 @@ Every day at <time>, check for a new evidence pack for Game Vibes Director. If t
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the game-vibes-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. Save findings about HUD elements or sounds in a local feel-findings file for HUD Designer (09) and Audio Director (13).
+Grade <pack.json> with the game-vibes-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. Save findings about HUD elements or sounds in a local feel-findings file for HUD Designer (09) and Audio Director (13).
 ```
 
 - **game-feel-audit**: Measure how fast and how clearly the game answers the actions players use most, in any genre and any engine, and gather the evidence for each Game Feel rubric line.

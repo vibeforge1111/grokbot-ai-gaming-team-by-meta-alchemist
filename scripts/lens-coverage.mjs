@@ -22,7 +22,7 @@ for (const [id, spec] of Object.entries(LENS.lines)) {
     copy.lines[id].conds = spec.conds.filter((_, j) => j !== i);
     if (runFixtures(copy, good, { line: id }).status === "PASS") untested.push({ line: id, condition: cond.slice(0, 3).join(" "), tier: cond[3] ?? "d" });
   });
-  const reach = [...new Set([4, ...spec.conds.map((c) => CAP[c[3] ?? "d"] ?? 2)])].sort();
+  const reach = [...new Set([4, ...spec.conds.filter((c) => c[3] !== "u").map((c) => CAP[c[3] ?? "d"] ?? 2)])].sort();
   const anchors = Object.keys(rubric.lines.find((l) => l.id === id)?.anchors || {}).filter((k) => /^[0-4]$/.test(k)).map(Number);
   levels.push({ line: id, reachable: reach, anchored: anchors, unreachableAnchors: anchors.filter((a) => !reach.includes(a)) });
 }

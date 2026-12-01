@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Game Economy Director. If
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the economy-director-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the economy-director-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **resource-sources-and-sinks-model** (start here, any game): list where each resource comes from and where it goes, model balances over time, and find stuck players, unreachable goals and double-counted rewards.

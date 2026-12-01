@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Prop & Rig Director. If t
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the prop-rig-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the prop-rig-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **procedural-prop-builder**: Build a prop or rig from art references in your engine, with reproducible seeded variation and measurable clearance.

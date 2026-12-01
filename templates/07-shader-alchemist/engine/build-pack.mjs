@@ -140,8 +140,11 @@ export function buildPack(intake, options = {}) {
   }
   const optional = (name) => (fs.existsSync(path.join(dir, name)) ? readJson(path.join(dir, name)) : undefined);
   const receipts = optional("case-receipts.json"), judgements = optional("judgements.json"), populations = optional("populations.json");
+  const artifactFields = Object.fromEntries((LENS.rubric.lines || []).flatMap((l) => (l.receipts || []).map((r) => [r.name, Object.entries(r.fields || {}).filter(([, t]) => String(t).startsWith("artifact:")).map(([f]) => f)])));
   for (const [rule, rows] of Object.entries(receipts || {})) for (const row of Array.isArray(rows) ? rows : []) {
-    if (row?.artifact !== undefined && !has(row.artifact)) throw new Error(`case-receipts.json: a ${rule} row cites ${row.artifact}, but no evidence file has that id.`);
+    for (const field of ["artifact", ...(artifactFields[rule] || [])]) {
+      if (row?.[field] !== undefined && !has(row[field])) throw new Error(`case-receipts.json: the ${rule} row ${row.id ?? ""} cites ${row[field]} in "${field}", but no evidence file has that id.`);
+    }
   }
   for (const [line, j] of Object.entries(judgements || {})) for (const id of j?.evidenceIds || []) {
     if (!has(id)) throw new Error(`judgements.json: ${line} cites ${id}, but no evidence file has that id.`);

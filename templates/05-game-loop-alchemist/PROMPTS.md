@@ -34,7 +34,7 @@ Audit contract v1 (overrides everything below). Grade only with the installed le
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the game-loop-alchemist-lens-engine engine. Lead with verdict, grade and coverage. Show supported points and the interval. List every U line as not measured yet with the capture that would measure it, or as "does not apply" if the owner said so. Cite the case, receipt, build and scope for each finding. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the game-loop-alchemist-lens-engine skill. Lead with verdict, grade and coverage. Show supported points and the interval. List every U line as not measured yet with the capture that would measure it, or as "does not apply" if the owner said so. Cite the case, receipt, build and scope for each finding. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **opening-playtest**: a new opening needs an unaided goal readback and a time to the first meaningful action.

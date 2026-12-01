@@ -36,7 +36,7 @@ Every day at <time>, check for a new evidence pack for HUD and Game UI Designer.
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the hud-designer-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the HUD cues it names.
+Grade <pack.json> with the hud-designer-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the HUD cues it names.
 ```
 
 - **live-hud-updates-and-cost**: Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on each target device, in any engine.

@@ -36,7 +36,7 @@ Every day at <time>, check for a new evidence pack for Server Fairness & Anti-Ch
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the mcp-anticheat-lens-engine engine. Lead with verdict, grade and coverage. List any active release blockers first, then every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the mcp-anticheat-lens-engine skill. Lead with verdict, grade and coverage. List any active release blockers first, then every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **cross-editor-scene-parity** (the Scene Parity part, games with level geometry): after a scene moves between editors or is edited by an agent over MCP, prove the server's collision, spawn and visibility data match what players see.

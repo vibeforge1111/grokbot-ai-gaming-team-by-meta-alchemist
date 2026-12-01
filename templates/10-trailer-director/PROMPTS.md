@@ -34,7 +34,7 @@ Every day at <time>, check for a new evidence pack for Stream-to-Devlog & Traile
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the trailer-director-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the trailer-director-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **gameplay-moment-finder**: Use when picking moments for a trailer, devlog or short from recorded gameplay: rank candidates from the game's own events and the footage, with a hand-picked fallback when no event fits.

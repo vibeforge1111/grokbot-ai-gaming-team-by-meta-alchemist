@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Live Service, Payments an
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the live-service-trust-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the live-service-trust-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **persistence-fault-injection** (every game that keeps progress): check that each save path keeps acknowledged progress through storage failures, crashes and interruptions.
