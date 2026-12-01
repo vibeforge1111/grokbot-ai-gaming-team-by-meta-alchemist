@@ -35,25 +35,30 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 Three files in `mm/`:
 
 - `fill.mjs` is the engine. It refuses any seat row that is not anonymous (seat keys are the kit's salted subject ids, sub_ plus 32 hex), counts humans and bots per region and hour, finds thin regions, and proposes merges inside the ping cap, labelled bot fill or a peak window. Every proposal is frozen with status PROPOSED and needs the owner.
-- `scenario.mjs` writes a pack from your input file with `--out <dir>`, or prints the proposal draft with `--report`. Without a file it runs the synthetic worked example, which always stays labelled synthetic.
-- `import-counts.mjs` turns saved aggregate count snapshots (players per server or per queue) into a pack. Counts alone cannot measure fill, bot share, waits or privacy handling, so those lines stay U.
+- `scenario.mjs` prints a copyable synthetic input file with `--print-input`, writes a pack from your input file with `--out <dir>`, prints the proposal draft with `--report`, or writes a `lobby-fill-proposal` team artifact with `--team-artifact <file.json>`. Without a file it runs the synthetic worked example, which always stays labelled synthetic.
+- `import-counts.mjs` turns saved aggregate count snapshots (players per server or per queue) into a pack. Counts alone cannot measure fill, bot share, waits or privacy handling, so those lines stay U. An empty snapshot list (`[]`) grades 0/100 at 0 percent coverage (every line U).
 
 ```sh
+node mm/scenario.mjs --print-input > input.json          # print a copyable synthetic input file
 node mm/scenario.mjs input.json --report                 # the proposal draft
 node mm/scenario.mjs input.json --out pack-dir           # the pack, its artifact files and a producer receipt
 node engine/lens.mjs pack-dir/pack.json                  # grade it from its folder
+node mm/scenario.mjs input.json --team-artifact draft.json  # write the lobby-fill-proposal team artifact
 node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> --out counts-dir
 ```
 
 Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A broken or missing input file prints one line that says what is wrong.
 
-The input format is in [HOW-TO-USE.md](HOW-TO-USE.md#local-input-and-review-output). Three optional parts decide what gets measured:
+The input format is in [HOW-TO-USE.md](HOW-TO-USE.md#local-input-and-review-output). Four optional parts decide what gets measured:
 
-- `audit`: your own record of the authority check on your pipeline (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`). Without it, the tool runs its own probe against `mm/fill.mjs` and records that result. It never fills in a pass.
-- `planted`: how many personal rows you planted in `events` on purpose. The privacy line is measured only when you plant some. With none, it reads U.
-- `config`: the lobby settings for the bot label and the public player count. Without it, `bot-honesty:1` reads U.
+- `audit`: your own record of the authority check on your pipeline (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`), labelled `source: "owner-audit"`. Without it (for nonempty captures), the tool runs its own probe against `mm/fill.mjs` and labels it `source: "template-self-probe"`. Any live change or forbidden write blocks with verdict BLOCKED and grade 0.
+- `planted` and `plantedIndexes`: the personal rows you planted in `events` on purpose and their 0-based array positions. Every planted index must appear in `rejected`. With none planted, `safety-and-privacy:2` reads U.
+- `config`: the lobby settings (`botLabelShown`, `botsCountedInPlayerCount`, `lobbyCaptureVerified`). Config alone caps `bot-honesty:1` at level 2 until a lobby capture verifies both (`lobbyCaptureVerified: true`); `botsCountedInPlayerCount: true` blocks with verdict BLOCKED and grade 0. Without `config`, `bot-honesty:1` reads U.
+- `publicCounts`: optional `{ region: { hour: reportedHumans } }` from your public player-count export to measure `botsCountedAsHumans` against real counts.
 
-Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured. Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the observation window. Hours inside the window with no seats count as zero, so a silent region cannot read as full.
+Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured. Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the observation window. Hours inside the window with no seats count as zero in both the region summary and `oracleThin`, so a silent region cannot read as full or trigger a false `thinMismatch`.
+
+By-construction note: when using the built-in generator (`mm/fill.mjs`) without external `publicCounts` or hand-written proposals, `botsCountedAsHumans`, `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `piiFieldsAccepted` and `rawIdsInOutputs` verify that the tool behaved as written rather than independently measuring your matchmaker.
 
 ## Evidence and grading
 
@@ -65,12 +70,12 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 | fill-measurement:2 | fill.thinListed, fill.thinMismatch |
 | proposals:1 | latency.pairs, merge.overCap, merge.unknownPingProposed |
 | proposals:2 | merge.proposals, merge.thinRegions, merge.thinWithAlternatives |
-| bot-honesty:1 | bots.countedInPlayerCount, bots.labelShown |
+| bot-honesty:1 | bots.countedInPlayerCount (release blocker), bots.labelShown, bots.lobbyCaptureVerified |
 | bot-honesty:2 | bots.overCapWithoutProposal |
-| wait-and-devices:1 | wait.p50S, wait.p90S |
+| wait-and-devices:1 | wait.worstRegionP50S, wait.worstRegionP90S (pooled p50S and p90S kept as info) |
 | wait-and-devices:2 | device.inputQueueOptionConsidered, device.primaryInputWaitGapS |
-| safety-and-privacy:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded, authority.liveChanges |
-| safety-and-privacy:2 | privacy.piiFieldsAccepted, privacy.rawIdsInOutputs, privacy.schemaRejectsPlanted |
+| safety-and-privacy:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded (blocker), authority.liveChanges (blocker), authority.source |
+| safety-and-privacy:2 | privacy.piiFieldsAccepted (blocker), privacy.rawIdsInOutputs, privacy.schemaRejectsPlanted |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

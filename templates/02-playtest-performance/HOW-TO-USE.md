@@ -33,7 +33,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`playtest-performance-lens-engine`](skills/playtest-performance-lens-engine/SKILL.md) skill, then the [`playtest-performance-getting-started`](skills/playtest-performance-getting-started/SKILL.md) skill, then `frame-pacing-and-gpu-profiler` and `autonomous-browser-playtest`.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`playtest-performance-lens-engine`](skills/playtest-performance-lens-engine/SKILL.md) skill, then the [`playtest-performance-getting-started`](skills/playtest-performance-getting-started/SKILL.md) skill, then `journey-and-scenario-capture` and `frame-time-and-pacing-capture`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the playtest-performance-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
@@ -59,30 +59,30 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
 | [`playtest-performance-getting-started`](skills/playtest-performance-getting-started/SKILL.md) | First run with a new owner: agree the game profile one question at a time and run the first grade. | all (setup) |
-| [`frame-pacing-and-gpu-profiler`](skills/frame-pacing-and-gpu-profiler/SKILL.md) | You need frame-time samples on the primary device, and on any extra device the owner put in scope. GPU counters are optional. | `performance:1`, `performance:2`, `stability:2` |
-| [`autonomous-browser-playtest`](skills/autonomous-browser-playtest/SKILL.md) | The game runs in a browser and you want scripted journeys. If the game is not in a browser, skip this skill and capture another way. | `journeys:1`, `journeys:2`, `scenarios:1`, `scenarios:2`, `stability:1`, `coverage:1` |
+| [`journey-and-scenario-capture`](skills/journey-and-scenario-capture/SKILL.md) | You need opening and core journeys, planned scenarios, session stability, coverage and trace-to-build verification (works for browser or native builds with your own tools or manual runs). | `journeys:1`, `journeys:2`, `scenarios:1`, `scenarios:2`, `stability:1`, `coverage:1`, `coverage:2` |
+| [`frame-time-and-pacing-capture`](skills/frame-time-and-pacing-capture/SKILL.md) | You need frame-time and hitch samples on the primary device and any extra device profile in scope, plus repeated-session heap trends. GPU counters are optional context. | `performance:1`, `performance:2`, `stability:2` |
 | [`playtest-performance-lens-engine`](skills/playtest-performance-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: the journeys, the viewports, the frame-time budget, and whether a second device is in scope.
+1. Agree the profile with the getting-started skill: the journeys, the viewports, the frame-time and pacing budgets (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesMax`, `minFrameSamples`), and whether extra device profiles are in scope (`extraFrameBudgetsMs`).
 2. Collect journey traces and frame samples with the evidence skills, or with the owner's own capture tools.
-3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
+3. Put the files in one intake folder (see `fixtures/example-intake/` for a labelled synthetic example you can build right away). `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds, plus `gitSha` and `liveSha` for the build | all |
+   | `profile.json` | Your thresholds (including `extraFrameBudgetsMs` when extra devices are in scope), plus `gitSha` and `liveSha` for the build | all |
    | `opening.json` | `durationS` (list, seconds), `completedShare` (0 to 1) | `journeys:1` |
    | `core.json` | `viewportsCompleted` (list of names), `completedShare` | `journeys:2` |
    | `scenarios.json` | `planned`, `missingTrace`, `failedUnrecorded`, `unexplainedFails` (counts) | `scenarios:1`, `scenarios:2` |
    | `scenarios.static.json` | One entry per failed scenario with its explanation or known-issue tag. An empty list if none failed | `scenarios:2` |
    | `stability.json` | `crashFreeShare` (0 to 1), `unexplainedErrors` (count), `heapPostCleanupMb` (list, megabytes) | `stability:1`, `stability:2` |
-   | `performance.json` | `primaryFrameMs` (list, milliseconds), `profilesMeasured` (list of names), `extraProfilesOverBudget` (count) | `performance:1`, `performance:2` |
+   | `performance.json` | `primaryFrameMs` (raw frame-time list, milliseconds), `profilesMeasured` (list of names), `deviceProfiles` (rows with `caseId`, `device`, `p95Ms`) | `performance:1`, `performance:2` |
    | `coverage.json` | `viewportsRun` (list of names), `knownSeedsRun`, `heldOutSeedsRun` (counts) | `coverage:1` |
-   | `identity.json` | `gitShaPresent`, `liveShaPresent` (true or false) | `coverage:2` |
+   | `identity.json` | `traceMatchesLiveSha`, `captureConditionsRecorded` (true or false) | `coverage:2` |
 
-   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `opening.json` is a capture and `core.json`, `scenarios.json`, `stability.json` and `performance.json` are traces.
-4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+   Each group file also carries `measuredCases`, the number of real sessions, attempts or scenarios behind its numbers (1 or more; for `performance.json` and `identity.json`, count capture sessions so `bands.minCases` applies consistently across groups). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `opening.json` is a capture and `core.json`, `scenarios.json`, `stability.json` and `performance.json` are traces.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intake folder: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>`). It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
 5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
 
 If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack. A later shipping version still needs worked examples from at least two real games and a live capture grade.
@@ -134,7 +134,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

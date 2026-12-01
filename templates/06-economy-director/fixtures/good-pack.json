@@ -11,9 +11,17 @@
    6
   ],
   "maxMultiAttackerErrS": 0.05,
-  "maxRewardIntervalWidth": 0.05,
+  "maxRewardRelativeWidth": 0.25,
   "maxProgressStepDays": 45,
+  "minAssumptions": 2,
+  "minRetries": 10,
   "minFreeShareOfPaid": 0.6,
+  "minFailurePathTests": 3,
+  "minBalanceOperations": 20,
+  "sinkToSourceBand": [
+   0.6,
+   1.15
+  ],
   "maxModelDeltaS": 0.5,
   "combatModel": "simultaneous",
   "cases": {
@@ -119,6 +127,12 @@
    "sha256": null
   },
   {
+   "id": "art-flow",
+   "kind": "static",
+   "path": "static/flow.json",
+   "sha256": null
+  },
+  {
    "id": "art-storePricing",
    "kind": "static",
    "path": "static/storePricing.json",
@@ -183,6 +197,7 @@
   "timeToDefeat": {
    "artifact": "art-timeToDefeat",
    "label": "sim",
+   "labelledSimulated": true,
    "perAttackP50S": [
     1.8,
     2.6,
@@ -247,8 +262,10 @@
   "rewards": {
    "artifact": "art-rewards",
    "retriesSimulated": 50,
-   "duplicateGrantsA": 0,
-   "duplicateGrantsB": 0
+   "duplicateGrantsByPath": [
+    0,
+    0
+   ]
   },
   "freeVsPaid": {
    "artifact": "art-freeVsPaid",
@@ -267,6 +284,14 @@
    "artifact": "art-balance",
    "operations": 120,
    "mismatches": 0
+  },
+  "flow": {
+   "artifact": "art-flow",
+   "sinkToSourceRatio": [
+    0.82,
+    0.91,
+    0.96
+   ]
   },
   "storePricing": {
    "artifact": "art-storePricing",

@@ -20,7 +20,7 @@ Template folder: [templates/07-shader-alchemist](../../templates/07-shader-alche
 
 ## Handoffs
 
-- **Takes from:** The owner's game profile, plus an optional evidence pack from a playtest when frame time is already in hand.
+- **Takes from:** The owner's game profile, plus an optional `evidence-pack` built for this template's lens.
 - **Hands to:** Other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 

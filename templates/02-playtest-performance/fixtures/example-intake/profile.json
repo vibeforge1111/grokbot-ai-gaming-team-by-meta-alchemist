@@ -1,0 +1,35 @@
+{
+  "packId": "synthetic-example-intake",
+  "syntheticExample": true,
+  "note": "Synthetic example intake folder. Replace every value with captures from your own build.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "openingBudgetS": 20,
+  "openingShareMin": 0.8,
+  "openingShareFloor": 0.5,
+  "minOpeningAttempts": 3,
+  "coreShareMin": 0.8,
+  "scenariosMin": 3,
+  "requiredViewports": [
+    "phone-portrait",
+    "desktop"
+  ],
+  "crashFreeMin": 0.99,
+  "heapSlopeMax": 1,
+  "minHeapSessions": 5,
+  "frameP95BudgetMs": 16.67,
+  "frameP99BudgetMs": 25,
+  "hitchThresholdMs": 33.34,
+  "hitchesMax": 1,
+  "minFrameSamples": 60,
+  "requiredProfiles": [
+    "primary",
+    "desktop"
+  ],
+  "extraFrameBudgetsMs": {
+    "primary": 16.67,
+    "desktop": 16.67
+  },
+  "knownSeedsMin": 3,
+  "heldOutSeedsMin": 1
+}

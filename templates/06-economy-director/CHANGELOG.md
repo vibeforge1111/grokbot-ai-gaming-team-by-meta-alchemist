@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Rubric 1.4.0 adds owner-approved profiles `no-random-rewards` and `single-save-path`, so a game without combat, a store, random rewards or a second save path can reach PASS at 100 percent coverage.
+- Added the `source-sink-flow` growth check (`flow.sinkToSourceRatio` against `profile.sinkToSourceBand`) to flag runaway hoards and starvation drains.
+- Added payment release blockers (`failed-payment-grant`, `duplicate-payment-grant`, `paid-item-lost`) that set verdict to BLOCKED and grade to 0 when a paid-game pack records a grant or loss error (automatically skipped under `no-store`).
+- Added isolated negative fixtures for every condition across all ten rubric lines and all three growth checks, plus level-3 and single-save-path cases.
+- Added "When to stop" and "What you hand back" sections to `combat-timing-auditor`, and documented how each optional team input and the `economy-change-list` output are used across the skills.
+
+### Changed
+
+- Decoupled `loot-access:2` from `randomRewards`, replaced `rewards.duplicateGrantsA`/`duplicateGrantsB` with `rewards.duplicateGrantsByPath`, moved fixed engine minimums into profile keys (`minAssumptions`, `minRetries`, `minBalanceOperations`, `minFailurePathTests`), switched `loot-access:1` to relative Wilson interval width (`maxRewardRelativeWidth`), and added boolean `timeToDefeat.labelledSimulated`.
+- Replaced boilerplate level 1 to 3 anchors with concrete line-specific anchors and `zero` failure tiers, and updated lens `why` strings to genre-neutral wording.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

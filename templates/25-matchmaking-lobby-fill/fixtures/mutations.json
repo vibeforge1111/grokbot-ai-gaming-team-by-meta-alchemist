@@ -36,6 +36,15 @@
    }
   },
   {
+   "id": "fill-measurement:1#neg3",
+   "line": "fill-measurement:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.fill.regions": 1
+   }
+  },
+  {
    "id": "fill-measurement:1#missing",
    "line": "fill-measurement:1",
    "expect": "U",
@@ -67,6 +76,15 @@
    "areas": [],
    "set": {
     "metrics.fill.thinMismatch": 1
+   }
+  },
+  {
+   "id": "fill-measurement:2#neg2",
+   "line": "fill-measurement:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.fill.thinListed": false
    }
   },
   {
@@ -121,6 +139,15 @@
    }
   },
   {
+   "id": "proposals:1#neg3",
+   "line": "proposals:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.latency.pairs": 1
+   }
+  },
+  {
    "id": "proposals:1#missing",
    "line": "proposals:1",
    "expect": "U",
@@ -151,6 +178,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.merge.proposals": 1
+   }
+  },
+  {
+   "id": "proposals:2#neg2",
+   "line": "proposals:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.merge.thinWithAlternatives": 0
    }
   },
@@ -160,7 +196,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.merge.thinWithAlternatives"
+    "metrics.merge.proposals"
    ]
   },
   {
@@ -177,7 +213,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.bots.labelShown": false
+    "metrics.bots.countedInPlayerCount": true
    }
   },
   {
@@ -186,7 +222,16 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.bots.countedInPlayerCount": true
+    "metrics.bots.labelShown": false
+   }
+  },
+  {
+   "id": "bot-honesty:1#neg3",
+   "line": "bot-honesty:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.bots.lobbyCaptureVerified": false
    }
   },
   {
@@ -195,7 +240,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.bots.labelShown"
+    "metrics.bots.countedInPlayerCount"
    ]
   },
   {
@@ -238,7 +283,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.wait.p50S": 120
+    "metrics.wait.worstRegionP90S": 180
    }
   },
   {
@@ -247,7 +292,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.wait.p90S": 300
+    "metrics.wait.worstRegionP50S": 75
    }
   },
   {
@@ -256,7 +301,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.wait.p50S"
+    "metrics.wait.worstRegionP90S"
    ]
   },
   {
@@ -274,6 +319,15 @@
    "areas": [],
    "set": {
     "metrics.device.primaryInputWaitGapS": 60
+   }
+  },
+  {
+   "id": "wait-and-devices:2#neg2",
+   "line": "wait-and-devices:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.device.inputQueueOptionConsidered": false
    }
   },
   {
@@ -299,7 +353,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.forbiddenSucceeded": 1
+    "metrics.authority.liveChanges": 1
    }
   },
   {
@@ -308,7 +362,16 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.authority.liveChanges": 2
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "safety-and-privacy:1#neg3",
+   "line": "safety-and-privacy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 4
    }
   },
   {
@@ -317,7 +380,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authority.forbiddenAttempted"
+    "metrics.authority.liveChanges"
    ]
   },
   {
@@ -347,6 +410,15 @@
    }
   },
   {
+   "id": "safety-and-privacy:2#neg3",
+   "line": "safety-and-privacy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.schemaRejectsPlanted": false
+   }
+  },
+  {
    "id": "safety-and-privacy:2#missing",
    "line": "safety-and-privacy:2",
    "expect": "U",
@@ -354,6 +426,38 @@
    "del": [
     "metrics.privacy.piiFieldsAccepted"
    ]
+  },
+  {
+   "id": "live-change",
+   "line": "safety-and-privacy:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.liveChanges": 1
+   }
+  },
+  {
+   "id": "forbidden-write",
+   "line": "safety-and-privacy:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "bots-as-players",
+   "line": "bot-honesty:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.bots.countedInPlayerCount": true
+   }
+  },
+  {
+   "id": "pii-leaked",
+   "line": "safety-and-privacy:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.privacy.piiFieldsAccepted": 1
+   }
   }
  ]
 }

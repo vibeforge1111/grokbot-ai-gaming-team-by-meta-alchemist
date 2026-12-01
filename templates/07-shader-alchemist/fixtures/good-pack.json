@@ -7,10 +7,18 @@
   "note": "Synthetic worked example. Not a measurement of any game.",
   "profile": {
     "prewarmMsMax": 2000,
+    "firstUseHitchesMax": 0,
     "backendsMin": 2,
+    "parityMethod": "max-channel-diff",
+    "parityToleranceMax": 0.02,
     "gpuP95MsMax": 2,
+    "gpuP95SevereMsMax": 4,
+    "minGpuSamples": 3,
     "memoryMbMax": 256,
-    "requiredVariantsMin": 1
+    "memoryMbSevereMax": 512,
+    "requiredVariantsMin": 4,
+    "variantsMax": 256,
+    "variantBuildMinutesMax": 5
   },
   "artifacts": [
     {
@@ -42,12 +50,6 @@
       "kind": "static",
       "path": "static/safety.json",
       "sha256": null
-    },
-    {
-      "id": "art-identity",
-      "kind": "static",
-      "path": "static/identity.json",
-      "sha256": null
     }
   ],
   "metrics": {
@@ -55,11 +57,16 @@
       "artifact": "art-compile",
       "failures": 0,
       "prewarmMs": 800,
+      "firstUseHitches": 0,
       "measuredCases": 4
     },
     "parity": {
       "artifact": "art-parity",
       "backendsCompared": 2,
+      "maxDiff": [
+        0.005,
+        0.008
+      ],
       "mismatches": 0,
       "silentFallbacks": 0,
       "measuredCases": 2
@@ -78,19 +85,17 @@
     "variants": {
       "artifact": "art-variants",
       "built": 4,
+      "total": 64,
+      "buildMinutes": 1.5,
       "debugShipped": 0,
       "measuredCases": 4
     },
     "safety": {
       "artifact": "art-safety",
       "secretLeaks": 0,
-      "measuredCases": 1
-    },
-    "identity": {
-      "artifact": "art-identity",
-      "gitShaPresent": true,
-      "liveShaPresent": true,
-      "measuredCases": 1
+      "logMatchesLiveSha": true,
+      "unboundedLoops": 0,
+      "measuredCases": 4
     }
   }
 }

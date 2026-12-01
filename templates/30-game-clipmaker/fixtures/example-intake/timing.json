@@ -1,0 +1,18 @@
+{
+  "durationS": [
+    8,
+    12,
+    10,
+    9,
+    11
+  ],
+  "leadInS": [
+    3,
+    4,
+    2.5,
+    3,
+    2
+  ],
+  "overlaps": 0,
+  "measuredCases": 5
+}

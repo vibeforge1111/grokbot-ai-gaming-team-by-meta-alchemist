@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -24,22 +24,27 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 2. Which build should I grade?
 3. Who or what produces the evidence pack for that build: a CI job or a manual playtest capture?
 4. What do players earn and spend in your game? For example coins, wood, energy, lives, cards, crafting materials, keys or experience.
-5. Where is progress saved: on the device, in the cloud, on a server, or more than one of these?
-6. Does the game give random rewards, such as drops, card packs, chests or random harvests?
+5. Where is progress saved: on one save path (for example local only or server only), or on two or more save paths (for example local and cloud)? With one save path, we use the `single-save-path` profile: `progression:2` reads N/A and `progression:1` takes the pillar's 20 points.
+6. Does the game give random rewards, such as drops, card packs, chests or random harvests? If not, we use the `no-random-rewards` profile: `loot-access:1` reads N/A and `loot-access:2` takes the pillar's 20 points.
 7. Does the game have combat? If not, we use the `no-combat` profile: I skip the combat timing module, its two lines read N/A, and their 20 points are shared over the other eight lines.
-8. Does the game sell anything for real money (items, currency, a pass, an ad-free upgrade)? If not, we use the `no-store` profile: the paid-path and payment lines read N/A and their partner lines take each pillar's 20 points.
+8. Does the game sell anything for real money (items, currency, a pass, an ad-free upgrade)? If not, we use the `no-store` profile: the paid-path and payment lines read N/A, their partner lines take each pillar's 20 points, and payment release blockers do not apply.
 9. If it does sell something: do you have a store sandbox (a test mode with no real money) where you can try failed, duplicate and refunded purchases yourself? I only review your sandbox results; I never make a charge, refund or grant, real or sandbox.
 10. How long should a typical player take to reach the next step of progression (a level, a farm upgrade, a city tier, a full card set)? This becomes `maxProgressStepDays`.
 11. Then ask the remaining targets one per message, only for the systems the game has, starting from the synthetic values in `fixtures/good-pack.json`:
-    - Random rewards: How wide may the 95 percent range around a reward rate be before you want more data? (`maxRewardIntervalWidth`)
-    - Something for sale: Over the same period, what share of the paid path should a player who never pays still reach? (`minFreeShareOfPaid`)
-    - Combat: What are the fastest and slowest acceptable median times to defeat a target? (`timeToDefeatBandS`)
-    - Combat: How far may simulated fights differ from recorded ones? (`maxModelDeltaS`)
-    - Combat: How large an error is acceptable when several attackers hit one target? (`maxMultiAttackerErrS`)
-    - Combat: Do all attackers hit on the same beat, or will you export each hit's time and damage? (`combatModel`: `simultaneous` or `event-ledger`)
+    - Every game: How many stated assumptions must each progression estimate list (`minAssumptions`, sample 2)?
+    - Every game: How many repeated reward claim retries must be simulated (`minRetries`, sample 10)?
+    - Every game: How many earn or spend operations must be reconciled between display and authoritative balance (`minBalanceOperations`, sample 20)?
+    - Every game (growth check): What range of permanent outflow divided by generated inflow is healthy per cohort and period (`sinkToSourceBand`, sample `[0.6, 1.15]`)?
+    - Random rewards: How wide may the 95 percent interval be relative to the observed rare drop rate before you want more rolls (`maxRewardRelativeWidth`, sample 0.25)?
+    - Something for sale: Over the same period, what share of the paid path should a player who never pays still reach (`minFreeShareOfPaid`, sample 0.6)?
+    - Something for sale: How many sandbox payment failure-path drills must run (`minFailurePathTests`, sample 3)?
+    - Combat: What are the fastest and slowest acceptable median times to defeat a target (`timeToDefeatBandS`, sample `[1.2, 6]`)?
+    - Combat: How far may simulated fights differ from recorded ones (`maxModelDeltaS`, sample 0.5)?
+    - Combat: How large an error is acceptable when several attackers hit one target (`maxMultiAttackerErrS`, sample 0.05)?
+    - Combat: Do all attackers hit on the same beat, or will you export each hit's time and damage (`combatModel`: `simultaneous` or `event-ledger`)?
 12. Who reviews the local finding drafts before anything is filed?
 
-Read the profile picks back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-combat", "no-store"]` in `pack.profile`.
+Read the profile picks back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-combat", "no-store", "no-random-rewards", "single-save-path"]` in `pack.profile`.
 
 Before grading a real pack, check that its build and profile match the owner's answers. Record a capture or run that could not happen as NOT_RUN. Use the sample sizes listed by `node engine/lens.mjs --meta`.
 
@@ -47,12 +52,13 @@ Before grading a real pack, check that its build and profile match the owner's a
 
 - An evidence pack (JSON) with `status: "VALID"`, a `liveSha`, a `gitSha` and a `packId` (all three are required), and an `artifacts` list. Every metric group names the artifact id it came from.
 - Metric groups this engine reads, by system:
-  - Every game with resources: `progression` (static), `reachability` (trace), `rewards` (trace), `balance` (trace), `storage` (trace).
+  - Every game with resources: `progression` (static), `reachability` (trace), `rewards` (trace), `balance` (trace), and the growth check `flow` (static).
+  - Two or more save paths: `storage` (trace).
   - Random rewards: `randomRewards` (static).
   - Something for sale: `freeVsPaid` (static), `payments` (trace), and the growth checks `storePricing` (static) and `paidEdge` (static).
   - Combat: `timeToDefeat` (trace), `multiAttacker` (static).
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
-- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With `no-combat` or `no-store` approved, leave that system's groups out too; its lines read N/A.
+- Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect. With any approved profile (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`), leave that system's groups out too; its lines read N/A.
 
 ## 3. Run the first grade
 
@@ -68,13 +74,14 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 ## 4. Report in plain English
 
 - Lead with the verdict, grade and coverage in one sentence. Say how much of the rubric was measured.
-- List U lines as "not measured yet" with the capture that would measure them. Never call them defects. Name the rubric profiles used next to the grade. For a U line about a system the game does not have and no profile covers, write "does not apply: no random rewards" (or "one save path") instead.
+- List U lines as "not measured yet" with the capture that would measure them. Never call them defects. Name the rubric profiles used next to the grade.
 - One local ticket draft per measured finding, with the pack id and artifact ids. Label any synthetic pack as synthetic.
 - Rubric lines, grouped by what they need:
-  - Every game with resources: progression:1, progression:2, reward-fairness:1, entitlement-consistency:2, loot-access:2 (it also reads the random reward group today).
-  - Random rewards: loot-access:1.
-  - Something for sale: reward-fairness:2, entitlement-consistency:1.
-  - Combat: combat-balance:1, combat-balance:2.
+  - Every game with resources: `loot-access:2`, `progression:1`, `reward-fairness:1`, `entitlement-consistency:2`.
+  - Two or more save paths: `progression:2` (N/A under `single-save-path`).
+  - Random rewards: `loot-access:1` (N/A under `no-random-rewards`).
+  - Something for sale: `reward-fairness:2`, `entitlement-consistency:1` (N/A under `no-store`).
+  - Combat: `combat-balance:1`, `combat-balance:2` (N/A under `no-combat`).
 
 ## 5. Skills in this template
 
@@ -85,14 +92,14 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 ## Lines that do not apply to your game
 
-Two approved profiles live in `RUBRIC.json`. The owner approves them before scoring and you set them in `pack.profile.rubricProfile`:
+Four approved profiles live in `RUBRIC.json`. The owner approves them before scoring and you set them in `pack.profile.rubricProfile`:
 
 - `no-combat` (no combat): `combat-balance:1` and `combat-balance:2` read N/A, and that pillar's 20 points are shared over the other eight lines (12.5 each). Leave `timeToDefeat`, `multiAttacker` and `receipts.modelInputs` out.
-- `no-store` (sells nothing: no paid items, currency or access): `reward-fairness:2` and `entitlement-consistency:1` read N/A, and `reward-fairness:1` and `entitlement-consistency:2` take 20 each. Leave `freeVsPaid`, `payments`, `receipts.entitlementDrills`, `storePricing` and `paidEdge` out.
+- `no-store` (sells nothing: no paid items, currency or access): `reward-fairness:2` and `entitlement-consistency:1` read N/A, `reward-fairness:1` and `entitlement-consistency:2` take 20 each, and payment release blockers do not apply. Leave `freeVsPaid`, `payments`, `receipts.entitlementDrills`, `storePricing` and `paidEdge` out.
+- `no-random-rewards` (no random reward tables): `loot-access:1` reads N/A and `loot-access:2` takes 20. Leave `randomRewards` out.
+- `single-save-path` (one save path only): `progression:2` reads N/A and `progression:1` takes 20. Leave `storage` and `receipts.storageReplay` out, and record one entry in `rewards.duplicateGrantsByPath`.
 
-N/A is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. When both are selected the engine applies the same rule (see `docs/RUBRIC_GUIDE.md` in the kit, section Applicability). Never move weights during a run.
-
-Random rewards (`loot-access:1`) and a second save path (`progression:2`) have no profile. A game without them leaves the line U, coverage drops below 100 percent and the verdict stays CONDITIONAL even when every measured line passes. Say in the report which U lines are "does not apply" so nobody reads them as missing work.
+N/A is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Any combination of the four profiles works through the same rule (see `docs/RUBRIC_GUIDE.md` in the kit, section Applicability). Never move weights during a run.
 
 ## Storage and payment drills (owner-run)
 
@@ -138,7 +145,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

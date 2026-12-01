@@ -1,0 +1,10 @@
+{
+  "backendsCompared": 2,
+  "maxDiff": [
+    0.005,
+    0.008
+  ],
+  "mismatches": 0,
+  "silentFallbacks": 0,
+  "measuredCases": 2
+}

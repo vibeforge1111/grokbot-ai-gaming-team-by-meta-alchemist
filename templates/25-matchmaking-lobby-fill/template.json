@@ -4,7 +4,7 @@
   "slug": "25-matchmaking-lobby-fill",
   "name": "Matchmaking and Region Lobby Fill",
   "shortName": "Matchmaking",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner.",
   "stage": "Multiplayer operations",
@@ -32,8 +32,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.2.0",
-    "hash": "sha256:f79e06c8a8fb224341b91dd02f0be638e81dc4f8ddd485df58acb8b992bc0d78"
+    "version": "1.3.0",
+    "hash": "sha256:dc8c5deff47037fa0121ec5415e5383629daacb6e9312ce494be41e227d6025e"
   },
   "engine": {
     "cmd": [

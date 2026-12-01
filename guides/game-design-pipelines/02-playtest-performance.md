@@ -27,8 +27,8 @@ Template folder: [templates/02-playtest-performance](../../templates/02-playtest
 ## Recommended process
 
 1. **Set up once:** run `playtest-performance-getting-started` and answer its questions one at a time (journeys, viewports, the frame-time budget, whether a second device is in scope, and `minCases`). Write the answers into your game profile.
-2. **Capture journeys:** if the game runs in a browser, `autonomous-browser-playtest` can script the opening and core sessions. If it does not, record the same journeys by hand or with your own tools.
-3. **Capture frame time:** run `frame-pacing-and-gpu-profiler` on the primary device, and on any extra device the owner put in scope. GPU counters are optional.
+2. **Capture journeys:** run `journey-and-scenario-capture` to collect opening and core sessions, planned scenarios, stability logs, coverage and trace-to-build verification (with your own browser runner or manual runs on native builds).
+3. **Capture frame time and pacing:** run `frame-time-and-pacing-capture` on the primary device (p95, p99 and hitches) and on any extra device profile in `extraFrameBudgetsMs`, plus repeated-session heap trends. GPU counters are optional context.
 4. **Assemble a pack:** put `profile.json` and one file per metric group in an intake folder (`node engine/build-pack.mjs --groups` lists them), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes `pack.json` with a producer receipt and refuses a real pack whose evidence files are missing. A real pack with no receipt grades INVALID.
 5. **Grade:** run `node engine/lens.mjs <pack-folder>/pack.json` from the template folder. `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). Never copy a synthetic row into a real pack.
 6. **File locally:** keep the pack, the grade, and ticket drafts in your exchange folder. You decide what is sent or filed.

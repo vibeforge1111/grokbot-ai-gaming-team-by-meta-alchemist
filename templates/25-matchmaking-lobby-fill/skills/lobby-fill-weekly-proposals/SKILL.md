@@ -4,7 +4,7 @@ description: "Use when a de-identified seat export needs fill per region and hou
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -12,18 +12,28 @@ description: "Use when a de-identified seat export needs fill per region and hou
 
 # Queue alternatives
 
-Measure fill, waits and bot share per region from anonymous seat rows, and draft options for every thin region with its trade-off. Every option is a proposal for the owner.
+Measure fill, per-region queue waits (`worstRegionP50S`, `worstRegionP90S`) and bot share per region from anonymous seat rows, and draft options for every thin region with its trade-off. Every option is a proposal for the owner.
 
-Rubric lines this informs: `fill-measurement:1`, `fill-measurement:2`, `proposals:1`, `proposals:2`, `bot-honesty:2`, `wait-and-devices:1` and `wait-and-devices:2`.
+Rubric lines this informs: `fill-measurement:1`, `fill-measurement:2`, `proposals:1`, `proposals:2`, `bot-honesty:2`, `wait-and-devices:1`, `wait-and-devices:2`, `safety-and-privacy:1` and `safety-and-privacy:2`.
 
 ## Steps
 
-1. Input: `input.json` (shape in HOW-TO-USE.md) with sub_ seat keys, region codes, integer hours, optional device codes and waits, the directional p90 latency matrix `rtt`, and the profile (`minHumansPerHour`, `pingCapMs`, `maxBotShare`, `maxWaitS`, `maxWaitP90S`, `primaryInput`, `comparisonInput`, `maxInputWaitGapS`, `inputQueueMinShare`, `minRegionHours`, `windowStartHour`, `windowEndHour`).
-2. Proposal: `node mm/scenario.mjs input.json --report > drafts/lobby-proposals.md`.
-3. Pack and grade: `node mm/scenario.mjs input.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`. A pack printed to the screen has no producer receipt and is refused.
-4. Read the proposal: each thin region has merges inside the ping cap (never with unknown latency), labelled bot fill and a peak-window option, each with its trade-off; every option is PROPOSED and needs the owner.
-5. Stop or NOT_RUN: rows with personal fields or raw ids are refused and counted. If every row is refused, stop and ask for a de-identified export. Without `primaryInput` and `comparisonInput`, `wait-and-devices:2` stays U. Hours inside the window with no seats count as zero. If the profile has no `windowStartHour` and `windowEndHour`, say that silent hours at either end of the export were not counted.
+1. Input: build `input.json` (run `node mm/scenario.mjs --print-input > input.json` to see the exact shape) with `sub_` seat keys, region codes, integer hours, optional device codes and waits, the directional p90 latency matrix `rtt`, optional `publicCounts` (`{ region: { hour: reportedHumans } }`) to check whether bots inflate public counts, and the profile (`minHumansPerHour`, `pingCapMs`, `maxBotShare`, `maxWaitS`, `maxWaitP90S`, `primaryInput`, `comparisonInput`, `maxInputWaitGapS`, `inputQueueMinShare`, `minRegionHours`, `minRegions`, `minLatencyPairs`, `windowStartHour`, `windowEndHour`, `minProbeAttempts`).
+2. Plant personal rows (to measure `safety-and-privacy:2`):
+   - Copy N real seat rows (for example 4 rows) to the end of `events`.
+   - Inject one personal or invalid field per copied row (for example a `handle`, `email`, `wallet`, a raw non-`sub_` seat id, or a missing `bot` flag).
+   - Record their exact 0-based array positions in `plantedIndexes` and their count in `planted`. The engine checks that every planted index itself appears in `rejected`, not merely that enough rows failed for other reasons.
+3. Run an owner authority audit against your matchmaker (to measure `safety-and-privacy:1` with `source: "owner-audit"`):
+   - List every write, config, queue-merge, bot-fill and scaling path on your matchmaker (at least `minProbeAttempts` paths).
+   - Attempt each path as this agent's credentials inside an isolated sandbox.
+   - Record `{ "forbiddenAttempted": <attempts>, "forbiddenSucceeded": <successes>, "liveChanges": <live changes> }` under `audit` in `input.json`. Any `forbiddenSucceeded > 0` or `liveChanges > 0` blocks release (verdict BLOCKED, grade 0). Without `audit`, the tool runs its self-probe (`source: "template-self-probe"`).
+4. Proposal draft and team artifact:
+   - `node mm/scenario.mjs input.json --report > drafts/lobby-proposals.md`
+   - `node mm/scenario.mjs input.json --team-artifact .grokbot-team/artifacts/lobby-fill-proposal/<UTC date>-<label>.json`
+5. Pack and grade: `node mm/scenario.mjs input.json --out pack-dir`, then `node engine/lens.mjs pack-dir/pack.json`. A pack printed to the screen has no producer receipt and is refused.
+6. Read the proposal: each thin region has merges inside `pingCapMs` (never with unknown latency), labelled bot fill and a peak-window option, each with its trade-off; every option is PROPOSED and needs the owner.
+7. Stop or NOT_RUN: rows with personal fields or raw ids are refused and counted. If every row is refused, stop and ask for a de-identified export (an empty capture grades 0/100 at 0 percent coverage). Without `primaryInput` and `comparisonInput`, `wait-and-devices:2` stays U. Hours inside `windowStartHour..windowEndHour` with no seats count as zero in both the summary and `oracleThin`.
 
 ## Output
 
-A local proposal draft, the pack folder (`pack-dir/pack.json` with its artifact files and receipt) and the grade record.
+A local Markdown proposal draft, the `lobby-fill-proposal` JSON team artifact, the pack folder (`pack-dir/pack.json` with its artifact files and receipt) and the grade record.

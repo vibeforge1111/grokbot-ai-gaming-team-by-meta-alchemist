@@ -6,6 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- Rubric 0.2.0 adds release blockers `unredacted-player-data` (`clarity.redactionMisses == 0`) and `unauthorized-upload` (`safety.uploads == 0`), setting verdict to BLOCKED and grade to 0 on any violation.
+- Added editor craft checks: written ranking reasons (`detection.clipsWithReason`) and opening hooks (`detection.clipsWithEarlyHook`) on `detection:2`, pre-trigger lead-in (`timing.leadInS >= leadInSMin`) on `timing:1`, aspect-ratio safe areas (`clarity.safeAreaMisses`) and sound-off captions (`clarity.captionMisses`) on `clarity:1`, player-name metadata scan (`safety.playerNamesInMetadata`) on `safety:1`, and clip-list schema validation plus audio loudness (`safety.clipListValid`, `safety.audioLoudnessOutOfRange`) on `safety:2`.
+- Added isolated negative fixtures for every condition across all ten lines plus level-3 clip-count case, and shipped a labelled synthetic `fixtures/example-intake/` folder.
+
+### Changed
+
+- Removed `redactionMissesMax` and `uploads` from `pack.profile` so privacy misses and uploads can never be waived through configuration.
+- Replaced boolean `rights.sourceBuildPresent` with count `rights.clipsWithoutBuild`, replaced redundant header booleans (`identity.json`) on `safety:2`, moved `minClipsForFullScore` and `unwatchableMax` into `pack.profile`, split stacked onboarding questions in `game-clipmaker-getting-started`, updated `fixtures/clip-list.example.json` producer version to `0.3.0`, fixed the circular handoff link in `HOW-TO-USE.md`, and replaced boilerplate level anchors with concrete line-specific anchors.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

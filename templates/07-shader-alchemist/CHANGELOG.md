@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Breaking
+
+- Split `gpu-budget-and-shader-safety` into `gpu-budget-and-memory-check` and `shader-safety-and-log-check` so GPU timing/memory and secret/log safety have separate, focused skills.
+
+### Added
+
+- Rubric 0.2.0 adds the owner-approved `single-backend` profile (`parity:1` and `parity:2` N/A, 20 points shared across the other eight lines).
+- Added release blockers `compile-failure` (`compile.failures > 0`) and `secret-leak` (`safety.secretLeaks > 0`), setting verdict to BLOCKED and grade to 0.
+- Added first-use shader/PSO hitch check (`compile.firstUseHitches <= firstUseHitchesMax`) on `compile:2`.
+- Added profile-driven parity tolerance (`parityMethod`, `parityToleranceMax`) checked against `parity.maxDiff` on `parity:2`.
+- Added variant permutation explosion cap (`variants.total <= variantsMax`) and shader build-time cap (`variants.buildMinutes <= variantBuildMinutesMax`) on `variants:1`.
+- Added isolated negative fixtures for every condition across all ten lines plus level-3 GPU sample count cases, and shipped a labelled synthetic `fixtures/example-intake/` folder.
+
+### Changed
+
+- Replaced redundant header-boolean checks on `safety:2` (`identity.json`) with `safety.logMatchesLiveSha` and `safety.unboundedLoops`.
+- Added severe-overrun `zero` tiers (`gpuP95SevereMsMax`, `memoryMbSevereMax`), profile-driven `minGpuSamples`, and concrete line-specific anchors for every level.
+- Fixed the circular handoff link and contradictory `evidence-pack` wording in `HOW-TO-USE.md` and the pipeline guide.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

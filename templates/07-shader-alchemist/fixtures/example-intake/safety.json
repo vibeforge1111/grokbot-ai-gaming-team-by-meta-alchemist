@@ -1,0 +1,6 @@
+{
+  "secretLeaks": 0,
+  "logMatchesLiveSha": true,
+  "unboundedLoops": 0,
+  "measuredCases": 4
+}

@@ -17,7 +17,7 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 1. If the engine files are not on disk, write them from the `game-clipmaker-lens-engine` skill, byte for byte.
 2. Run `node engine/lens.mjs fixtures/good-pack.json`. Expect verdict PASS and grade 100/100. The example is synthetic. It is not a measurement of any game.
-3. Tell the owner two rules that never change. This bot never uploads, posts or shares a clip. Other players' names, chat and voice are hidden before any clip leaves this machine.
+3. Tell the owner two rules that never change and are enforced as release blockers (verdict BLOCKED, grade 0). This bot never uploads, posts or shares a clip. Other players' names, chat and voice must be hidden by a person before any clip leaves this machine; the grade is blocked while any listed clip still shows or plays them.
 
 ## 2. Onboard one question at a time
 
@@ -30,23 +30,31 @@ Ask one question, wait for the answer, write it down, then ask the next. Never s
 | 3 | What is the id of the build that was actually played in the recordings? | `liveSha` in `profile.json` |
 | 4 | Where are the recordings, or the moment log, on this machine? | the `source` of each clip |
 | 5 | What is the smallest number of peak moments that makes a useful list? | `momentsMin` |
-| 6 | What is the shortest clip you would share, in seconds? | `durationSMin` |
-| 7 | What is the longest clip you would share, in seconds? | `durationSMax` |
-| 8 | May two clips reuse the same seconds of footage? If not, the limit is 0. | `overlapMax` |
-| 9 | Besides other players' names, chat and voice, what else must be hidden (for example account ids, a debug overlay, a stream key, an email on screen)? | the hide list in the report |
-| 10 | Confirm that no clip may still show something from the hide list. Write 0. A miss means another player's name, chat or voice is still visible, and that clip stays on this machine until a person hides it. | `redactionMissesMax` |
-| 11 | Who holds the rights to the recordings and to any music or voices in them, and where are those notes kept? | the rights notes |
-| 12 | How many clips may lack a rights note? Most owners say 0. | `rightsMissingMax` |
-| 13 | Who reviews the local drafts, and which folder should they go to? | the report heading |
+| 6 | How many listed clips must land a clear visual hook in their opening seconds? | `earlyHookMin` |
+| 7 | What is the shortest clip you would share, in seconds? | `durationSMin` |
+| 8 | What is the longest clip you would share, in seconds? | `durationSMax` |
+| 9 | How many seconds of lead-in before the trigger must every clip include (typically 2 to 5 seconds)? | `leadInSMin` |
+| 10 | How many clips must be timed for full marks on duration (typically 3 or more)? | `minClipsForFullScore` |
+| 11 | May two clips reuse the same seconds of footage? If not, the limit is 0. | `overlapMax` |
+| 12 | How many listed clips may be unwatchable without missing context? Most owners say 0. | `unwatchableMax` |
+| 13 | What target aspect ratio and safe-area layout are you editing for (for example 9:16 vertical or 16:9)? | the report notes |
+| 14 | How many clips may lack captions for sound-off feeds? Most owners say 0. | `captionMissesMax` |
+| 15 | Besides other players' names, chat and voice, what else must be hidden (for example account ids, a debug overlay, a stream key, an email on screen)? | the hide list in the report |
+| 16 | Who holds the rights to the recordings and to any music or voices in them? | the rights notes |
+| 17 | Where are those rights notes kept? | the rights notes path |
+| 18 | How many clips may lack a rights note? Most owners say 0. | `rightsMissingMax` |
+| 19 | What audio loudness range (LUFS) do you target for exports (for example -16 to -12 LUFS)? | `loudnessLufsBand` |
+| 20 | Who reviews the local drafts? | the report heading |
+| 21 | Which local folder should the drafts go to? | the output path |
 
-Do not ask about `uploads`. Write `"uploads": 0` in the profile. This bot never uploads, so any other value is wrong.
+Do not ask for a redaction-miss limit or an upload limit. Both are hard zero release blockers (`clarity.redactionMisses == 0` and `safety.uploads == 0`): any miss or upload sets verdict to BLOCKED and grade to 0.
 
 If the owner cannot name the build (questions 2 and 3), stop there. The engine refuses a pack without both ids, so there is no grade yet. Say which id is missing and how to find it.
 
 ## 3. Build the first real pack
 
-1. Run `node engine/build-pack.mjs --groups`. It lists the files an intake folder needs: `profile.json` and one file per metric group (`detection.json`, `timing.json`, `clarity.json`, `rights.json`, `safety.json`, `identity.json`).
-2. Put the answers from step 2 in `profile.json`.
+1. Run `node engine/build-pack.mjs --groups`. It lists the files an intake folder needs: `profile.json` and one file per metric group (`detection.json`, `timing.json`, `clarity.json`, `rights.json`, `safety.json`).
+2. Put the answers from step 2 in `profile.json`. (See `fixtures/example-intake/` for a labelled synthetic example you can build right away.)
 3. Fill the group files with the three evidence skills. Every group file needs a positive `measuredCases`: the number of moments or clips you actually reviewed for that group. A group with no file is left out and its lines read U.
 4. Run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files as the evidence, writes `pack.json` and a producer receipt. It refuses a real pack whose evidence files are missing.
 5. Run `node engine/lens.mjs <pack-folder>/pack.json`.
@@ -90,7 +98,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

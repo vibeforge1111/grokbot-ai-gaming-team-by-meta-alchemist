@@ -21,7 +21,7 @@ Grade playtest journeys and frame time for any game, then write a local evidence
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `playtest-performance-lens-engine` first, then `playtest-performance-getting-started`. Then save the rest: `autonomous-browser-playtest`, `frame-pacing-and-gpu-profiler`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `playtest-performance-lens-engine` first, then `playtest-performance-getting-started`. Then save the rest: `journey-and-scenario-capture`, `frame-time-and-pacing-capture`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -41,10 +41,10 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 ## Owner calls
 
 - The opening and core journeys, in plain language for this game.
-- The required viewports.
-- The frame-time budget on the primary device. 16.67 ms is a common 60 Hz starting point. Do not assume a 90 fps target.
-- Whether a second device profile is in scope. If it is not, use the `single-device` rubric profile.
-- How many observed cases a journey or frame line needs (`profile.bands.minCases`). A group with fewer cases than that number reads U. Never raise a count to get past it. The build identity is a single fact, so `coverage:2` reads U when this number is above 1.
+- The required viewports and minimum planned scenario count (`scenariosMin`).
+- The frame-time budgets on the primary device (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesMax`, `minFrameSamples`). 16.67 ms is a common 60 Hz starting point. Do not assume a 90 fps target.
+- Whether a second device profile is in scope. If it is not, approve the `single-device` rubric profile; if it is, record each profile's p95 limit in `extraFrameBudgetsMs`.
+- How many observed sessions a group needs (`profile.bands.minCases`). A group with fewer `measuredCases` than that number reads U. Never raise a count to get past it.
 - Who reviews the local ticket drafts.
 
 

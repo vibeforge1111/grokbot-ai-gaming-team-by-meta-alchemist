@@ -16,9 +16,9 @@ Grade peak-moment detection and a local clip list from gameplay recordings, then
 - **Pipeline stage:** Ship, Live.
 - **When:** When you have gameplay recordings and want a first read of peak moments, timecodes, or a local clip list, rather than a trailer cut.
 - **You provide:** Your game profile, gameplay recordings or a moment log with timecodes, and rights or source-build notes from files you already have.
-- **You get:** A local clip list, a 100-point grade, and local ticket drafts. Nothing is uploaded until you upload it. A person hides other players' names, chat and voice before any clip leaves your machine. The bot lists what to hide and counts the misses.
+- **You get:** A local clip list, a 100-point grade, and local ticket drafts. Nothing is uploaded until you upload it. Other players' names, chat and voice must be hidden by a person before any clip leaves your machine; the grade is BLOCKED (grade 0) while any listed clip still shows or plays them.
 - **Takes from:** The owner's game profile. An optional HUD capture set from HUD (09) shows which screen areas carry names or chat.
-- **Hands to:** Store Page (19), Patch Notes (20) and Studio (29) read the clip list. Producer (12) reads the grade record. Producer (12) and Bug Desk (18) read ticket drafts. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Hands to:** Store Page (19), Patch Notes (20) and Studio (29) read the clip list. Producer (12) reads the grade record. Producer (12) and Bug Desk (18) read ticket drafts. See [Works with other templates](#works-with-other-templates).
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

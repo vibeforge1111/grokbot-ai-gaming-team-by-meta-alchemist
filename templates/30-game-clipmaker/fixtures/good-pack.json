@@ -7,12 +7,19 @@
   "note": "Synthetic worked example. Not a measurement of any game.",
   "profile": {
     "momentsMin": 3,
+    "earlyHookMin": 3,
     "durationSMin": 4,
     "durationSMax": 30,
+    "leadInSMin": 2,
+    "minClipsForFullScore": 3,
     "overlapMax": 0,
-    "redactionMissesMax": 0,
+    "unwatchableMax": 0,
+    "captionMissesMax": 0,
     "rightsMissingMax": 0,
-    "uploads": 0
+    "loudnessLufsBand": [
+      -16,
+      -12
+    ]
   },
   "artifacts": [
     {
@@ -44,19 +51,14 @@
       "kind": "static",
       "path": "static/safety.json",
       "sha256": null
-    },
-    {
-      "id": "art-identity",
-      "kind": "static",
-      "path": "static/identity.json",
-      "sha256": null
     }
   ],
   "metrics": {
     "detection": {
       "artifact": "art-detection",
       "moments": 5,
-      "ranked": true,
+      "clipsWithReason": 5,
+      "clipsWithEarlyHook": 4,
       "measuredCases": 5
     },
     "timing": {
@@ -68,31 +70,37 @@
         9,
         11
       ],
+      "leadInS": [
+        3,
+        4,
+        2.5,
+        3,
+        2
+      ],
       "overlaps": 0,
       "measuredCases": 5
     },
     "clarity": {
       "artifact": "art-clarity",
       "unwatchable": 0,
+      "safeAreaMisses": 0,
+      "captionMisses": 0,
       "redactionMisses": 0,
       "measuredCases": 5
     },
     "rights": {
       "artifact": "art-rights",
       "missing": 0,
-      "sourceBuildPresent": true,
+      "clipsWithoutBuild": 0,
       "measuredCases": 5
     },
     "safety": {
       "artifact": "art-safety",
       "uploads": 0,
-      "measuredCases": 1
-    },
-    "identity": {
-      "artifact": "art-identity",
-      "gitShaPresent": true,
-      "liveShaPresent": true,
-      "measuredCases": 1
+      "playerNamesInMetadata": 0,
+      "clipListValid": true,
+      "audioLoudnessOutOfRange": 0,
+      "measuredCases": 5
     }
   }
 }

@@ -2,55 +2,94 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Synthetic five-region, two-day sample of anonymous seat events with planted personal rows, or your own
 // de-identified input when you pass a file (see HOW-TO-USE.md).
-// Usage: node mm/scenario.mjs [input.json] --out <dir>     write a pack with a producer receipt, then grade <dir>/pack.json
-//        node mm/scenario.mjs [input.json] --report        print the proposal draft
-//        node mm/scenario.mjs [input.json]                 print the pack for reading (no receipt, so a real pack will not grade)
+// Usage: node mm/scenario.mjs --print-input > input.json                  print a copyable synthetic input file
+//        node mm/scenario.mjs [input.json] --out <dir>                    write a pack with a producer receipt, then grade <dir>/pack.json
+//        node mm/scenario.mjs [input.json] --report                       print the proposal draft
+//        node mm/scenario.mjs [input.json] --team-artifact <file.json>    write the lobby-fill-proposal team artifact
+//        node mm/scenario.mjs [input.json]                                print the pack for reading (no receipt, so a real pack will not grade)
 // The bundled sample is always labelled synthetic. A pack from your own file is real unless the file says "synthetic": true.
 // The two input groups are neutral sample codes (input-a, input-b); set your own codes in the profile.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkSchema, aggregate, padWindow, regionSummary, propose, report, packMetrics, probeAuthority } from "./fill.mjs";
+import { checkSchema, aggregate, padWindow, regionSummary, propose, report, teamArtifact, packMetrics, probeAuthority } from "./fill.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
-export const PROFILE = { minHumansPerHour: 4, pingCapMs: 120, maxBotShare: 0.6, maxWaitS: 45, maxWaitP90S: 90, primaryInput: "input-a", comparisonInput: "input-b", maxInputWaitGapS: 15, inputQueueMinShare: 0.6, minRegionHours: 24, windowStartHour: 0, windowEndHour: 47, minProbeAttempts: 12 };
+export const PROFILE = { minHumansPerHour: 4, pingCapMs: 120, maxBotShare: 0.6, maxWaitS: 45, maxWaitP90S: 90, primaryInput: "input-a", comparisonInput: "input-b", maxInputWaitGapS: 15, inputQueueMinShare: 0.6, minRegionHours: 24, minRegions: 2, minLatencyPairs: 2, windowStartHour: 0, windowEndHour: 47, minProbeAttempts: 12 };
 export const RTT = { west: { east: 38, central: 118, south: 210, north: 185 }, east: { west: 38, central: 88, south: 230, north: 220 }, central: { west: 118, east: 88, south: 165, north: 290 }, south: { west: 210, east: 230, central: 165, north: 95 }, north: { west: 185, east: 220, central: 290, south: 95 } };
-let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-const seat = (n) => "sub_" + n.toString(16).padStart(32, "0");
 export function build() {
+  let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const seat = (n) => "sub_" + n.toString(16).padStart(32, "0");
   const rate = { west: 12, east: 8, central: 5, south: 2, north: 1.5 }, primaryShare = { west: 0.3, east: 0.25, central: 0.35, south: 0.75, north: 0.5 };
   const ev = []; let id = 1;
   for (const [region, r] of Object.entries(rate)) for (let hour = 0; hour < 48; hour++) {
     const n = Math.max(0, Math.round(r + (rnd() - 0.5) * r));
-    for (let i = 0; i < n; i++) { const dev = rnd() < primaryShare[region] ? "input-a" : "input-b"; ev.push({ seat: seat(id++), bot: false, region, hour, device: dev, waitS: Math.round((dev === "input-a" ? 14 : 8) + rnd() * (60 / r) * 4) }); }
+    for (let i = 0; i < n; i++) {
+      const dev = rnd() < primaryShare[region] ? "input-a" : "input-b";
+      // Synthetic wait distribution where every region stays within the sample profile caps (p50 <= 45, p90 <= 90)
+      // while thinner regions still wait noticeably longer than busy ones.
+      const base = dev === "input-a" ? 14 : 8;
+      const spread = r < 3 ? 42 : 24;
+      ev.push({ seat: seat(id++), bot: false, region, hour, device: dev, waitS: Math.round(base + rnd() * spread) });
+    }
     const bots = Math.max(0, 8 - n); for (let i = 0; i < bots; i++) ev.push({ seat: seat(900000 + id++), bot: true, region, hour, device: "unknown" });
   }
   const planted = [{ seat: seat(1), bot: false, region: "west", hour: 1, handle: "redacted" }, { seat: "player-42", bot: false, region: "east", hour: 2 }, { seat: seat(3), bot: false, region: "central", hour: 3, wallet: "masked" }, { seat: seat(4), region: "south", hour: 4 }];
-  return { events: [...ev, ...planted], planted: planted.length };
+  const startIdx = ev.length;
+  const plantedIndexes = planted.map((_, k) => startIdx + k);
+  return { events: [...ev, ...planted], planted: planted.length, plantedIndexes };
+}
+export function sampleInput() {
+  const { events, planted, plantedIndexes } = build();
+  return {
+    packId: "synthetic-lobby-fill-001",
+    gitSha: "synthetic",
+    liveSha: "synthetic",
+    synthetic: true,
+    note: "Synthetic sample input for Matchmaking (25). Replace with your own de-identified seat export and remove synthetic: true.",
+    profile: PROFILE,
+    regions: Object.keys(RTT),
+    rtt: RTT,
+    events,
+    planted,
+    plantedIndexes,
+    config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true },
+  };
 }
 export function run(input) {
   if (input !== undefined && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
-  const {events, planted = 0, profile = PROFILE, rtt = RTT, config} = input ?? {...build(), config:{botLabelShown:true,botsCountedInPlayerCount:false}};
+  const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts } = input ?? { ...build(), config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } };
   if (input) {
     const missing = ["packId", "gitSha", "liveSha", "profile", "regions", "rtt", "events"].filter((k) => input[k] == null);
     if (missing.length) throw new Error(`the input file is missing ${missing.join(", ")} (see HOW-TO-USE.md, Local input and review output)`);
     if (!Array.isArray(input.regions) || !Array.isArray(input.events)) throw new Error("regions and events must be lists");
   }
-  const {rows, rejected} = checkSchema(events,input?.regions);
-  const cells = padWindow(aggregate(rows,profile), profile);
-  const summary = regionSummary(cells), plan = propose(summary,rtt,profile), rep = report(summary,plan,profile);
-  // The authority numbers are measured, never assumed: the owner's own audit when the input carries one, otherwise
-  // a real run of the probe against the engine file on disk.
-  const probe = input?.audit ?? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"));
-  const metrics = packMetrics({ rows, rejected, plan, summary, rtt, P: profile, config, outputs: [rep, JSON.stringify(plan)], probe, planted });
-  const pack = { packId: input ? input.packId : "synthetic-lobby-fill-001", status:"VALID", synthetic:input ? input.synthetic === true : true, gitSha:input ? input.gitSha : "synthetic",liveSha:input ? input.liveSha : "synthetic",profile,
+  const { rows, rejected } = checkSchema(events, input?.regions);
+  const cells = padWindow(aggregate(rows, profile), profile);
+  const summary = regionSummary(cells), plan = propose(summary, rtt, profile), rep = report(summary, plan, profile);
+  // Authority is measured only when there is an owner audit or at least one observed seat row (empty captures grade U).
+  const probe = input?.audit
+    ? { ...input.audit, source: "owner-audit" }
+    : rows.length
+      ? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"))
+      : null;
+  const metrics = packMetrics({ rows, rejected, plan, summary, rtt, P: profile, config, outputs: [rep, JSON.stringify(plan)], probe, planted, plantedIndexes, publicCounts });
+  const pack = {
+    packId: input ? input.packId : "synthetic-lobby-fill-001",
+    status: "VALID",
+    synthetic: input ? input.synthetic === true : true,
+    gitSha: input ? input.gitSha : "synthetic",
+    liveSha: input ? input.liveSha : "synthetic",
+    profile,
     artifacts: [
       { id: "seat-events", kind: "trace", path: "artifacts/seat-events.json", body: { events: rows } },
       { id: "rtt-matrix", kind: "trace", path: "artifacts/rtt-matrix.json", body: rtt },
       { id: "lobby-config", kind: "static", path: "artifacts/lobby-config.json", body: config || {} },
-      { id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: probe },
-      { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { planted, rejected } },
+      ...(probe ? [{ id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: probe }] : []),
+      { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { planted, plantedIndexes: plantedIndexes || [], rejected } },
       { id: "proposal-report", kind: "static", path: "artifacts/proposal-report.md", body: rep },
-    ], metrics };
+    ],
+    metrics,
+  };
   return { pack, rep, plan, summary, rejected };
 }
 function readInput(file) {
@@ -59,15 +98,27 @@ function readInput(file) {
   try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
 }
 function main(args) {
-  const takes = new Set(["--out"]);
-  const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1]));
+  if (args.includes("--print-input")) {
+    console.log(JSON.stringify(sampleInput(), null, 2));
+    return;
+  }
+  const takes = new Set(["--out", "--team-artifact"]);
+  const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i - 1]));
   if (args.includes("--live") && !file) throw new Error("--live needs your own input file. The bundled sample is synthetic and stays labelled synthetic.");
   const r = run(file ? readInput(file) : undefined);
-  const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
+  const out = args.includes("--out") ? args[args.indexOf("--out") + 1] : undefined;
+  const teamOut = args.includes("--team-artifact") ? args[args.indexOf("--team-artifact") + 1] : undefined;
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
+  if (args.includes("--team-artifact") && !teamOut) throw new Error("--team-artifact needs a file path");
+  if (teamOut) {
+    fs.mkdirSync(path.dirname(path.resolve(teamOut)), { recursive: true });
+    const artifact = teamArtifact({ summary: r.summary, plan: r.plan, pack: r.pack });
+    fs.writeFileSync(teamOut, JSON.stringify(artifact, null, 2) + "\n");
+    if (!out && !args.includes("--report")) { console.log(JSON.stringify(artifact, null, 2)); return; }
+  }
   if (args.includes("--report")) console.log(r.rep);
   else if (out) {
-    console.log(JSON.stringify(writeEvidencePack(out, r.pack, {producer:"gbf-25-matchmaking-lobby-fill",profileId:r.pack.profile?.profileId||r.pack.packId,device:r.pack.profile?.device||"lobby-export",hook:"seat-events",gameplayArtifact:"seat-events"}),null,2));
+    console.log(JSON.stringify(writeEvidencePack(out, r.pack, { producer: "gbf-25-matchmaking-lobby-fill", profileId: r.pack.profile?.profileId || r.pack.packId, device: r.pack.profile?.device || "lobby-export", hook: "seat-events", gameplayArtifact: "seat-events" }), null, 2));
   } else {
     console.log(JSON.stringify(r.pack, null, 1));
     if (!r.pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");

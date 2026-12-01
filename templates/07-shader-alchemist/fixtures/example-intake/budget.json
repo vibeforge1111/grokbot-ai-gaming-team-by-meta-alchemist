@@ -1,0 +1,10 @@
+{
+  "gpuMs": [
+    0.8,
+    0.9,
+    1.1,
+    1
+  ],
+  "memoryMb": 128,
+  "measuredCases": 4
+}

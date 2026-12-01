@@ -4,7 +4,7 @@ description: "Start here for any game where players earn and spend something: li
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,9 +20,15 @@ Start here for any game that has something players earn and spend: coins, wood, 
 2. List every source and sink with its trigger, amount and who can use it. List transfers (trading, gifting, converting duplicates into crafting dust) separately.
 3. For each step, closing balance = opening balance + inflows - outflows. Run low, typical and heavy play. Use measured activity from session logs where you have it, and label anything assumed.
 4. Compare time to each goal, the share of players who get stuck and the balance at a few percentiles (for example the 10th, 50th and 90th) with the ranges the owner picked. Look at the low end, not only the average: a healthy total can hide players who cannot afford the next required step.
-5. For each group of players and period, divide permanent outflow by generated inflow to see how much of the resource leaves the game. If nothing came in, the ratio is undefined: say so, do not report zero.
+5. For each group of players and period, divide permanent outflow by generated inflow to see how much of the resource leaves the game. If nothing came in, the ratio is undefined: say so, do not report zero. Record the per-cohort ratios in `flow.sinkToSourceRatio` for the `source-sink-flow` growth check against the profile's `sinkToSourceBand`.
 6. Change one assumption at a time and rerun.
 7. Add two negative fixtures and confirm the output catches them: a zero-income player (an unreachable goal must show up) and a reward granted twice for one claim (a duplicate grant must show up).
+8. Optional team inputs under `.grokbot-team/artifacts/`:
+   - `cohort-report`: use measured daily play minutes and retention curves for `progression.assumptionsStated` and cohort activity weights.
+   - `loop-report`: check whether the core loop's session cadence matches the earn-and-spend schedule.
+   - `entitlement-ledger`: cross-check refund and prize grant counts against `balance.mismatches` and `rewards.duplicateGrantsByPath`.
+   - `tracker-export`: avoid duplicating already-filed economy tickets and flag regressions on closed ones.
+   - `change-list`: tie source, sink or reachability shifts to the exact config changes in this build.
 
 ## Short examples (synthetic, for illustration only)
 
@@ -35,11 +41,12 @@ Start here for any game that has something players earn and spend: coins, wood, 
 
 ## What to put in the pack
 
-- `progression`: `assumptionsStated` (at least two, for example minutes played per day and success rate) and `stepDaysEstimate` (days to reach the next step of progression: a level, a farm upgrade, a city tier, a full card set). It must stay within the profile's `maxProgressStepDays`. For each approved case in `profile.cases.simulationRun`, add a row to `receipts.simulationRun` with the player group, seed, horizon, repetitions, config and the low, estimate and high days. Feeds `progression:1`.
-- `reachability`: `requiredPaths` (goals every player must be able to reach) and `unreachable` (how many cannot be reached). Feeds `loot-access:2`. That line also reads the `randomRewards` group today, so a game with no random rewards sees it as U; say so in the report.
-- `randomRewards` (only if your game has random rewards such as drops, card packs, chests or random crop yields): `drops` (total rolls observed), `rare` (how many gave the outcome you track) and `intervalsReported` (true when the report shows a 95 percent range around the rate, not only the rate). The range must be no wider than the profile's `maxRewardIntervalWidth`. Feeds `loot-access:1`.
-- `rewards`: `retriesSimulated` (at least 10 repeated claims of the same reward) and `duplicateGrantsA` and `duplicateGrantsB` (extra grants seen on each save path, for example local save and cloud save). Feeds `reward-fairness:1`. The line needs both counts. A game with one save path has no second count: leave `rewards` out, let the line read U and report "does not apply: one save path". Never copy one count into the other.
-- `balance`: `operations` (at least 20 earn or spend actions) and `mismatches` (times the number shown to the player differed from the saved or server value). Feeds `entitlement-consistency:2`.
+- `progression`: `assumptionsStated` (at least `profile.minAssumptions`, for example minutes played per day and success rate) and `stepDaysEstimate` (days to reach the next step of progression: a level, a farm upgrade, a city tier, a full card set). It must stay within the profile's `maxProgressStepDays`. For each approved case in `profile.cases.simulationRun`, add a row to `receipts.simulationRun` with the player group, seed, horizon, repetitions, config and the low, estimate and high days. Feeds `progression:1`.
+- `reachability`: `requiredPaths` (goals every player must be able to reach) and `unreachable` (how many cannot be reached). Feeds `loot-access:2`. Works with or without random rewards.
+- `randomRewards` (only if your game has random rewards such as drops, card packs, chests or random crop yields; leave out under `no-random-rewards`): `drops` (total rolls observed), `rare` (how many gave the outcome you track) and `intervalsReported` (true when the report shows a 95 percent range around the rate, not only the rate). The relative 95 percent Wilson width (`wilsonWidth(rare, drops) / (rare / drops)`) must stay within `profile.maxRewardRelativeWidth`. Feeds `loot-access:1`.
+- `rewards`: `retriesSimulated` (at least `profile.minRetries` repeated claims of the same reward) and `duplicateGrantsByPath` (an array of extra-grant counts, one entry per supported save path: one entry for a single-save game, two or more when players sync across local, cloud or server saves). Feeds `reward-fairness:1`.
+- `balance`: `operations` (at least `profile.minBalanceOperations` earn or spend actions) and `mismatches` (times the number shown to the player differed from the saved or server value). Feeds `entitlement-consistency:2`.
+- `flow` (growth check `source-sink-flow`): `sinkToSourceRatio` (array of permanent outflow divided by generated inflow per cohort and period, checked against `profile.sinkToSourceBand`).
 
 Thresholds come from the game profile. A group you cannot measure stays out of the pack and its line grades U.
 

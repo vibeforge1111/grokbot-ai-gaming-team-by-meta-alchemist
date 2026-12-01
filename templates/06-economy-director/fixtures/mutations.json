@@ -15,8 +15,31 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.timeToDefeat.labelledSimulated": false
+   }
+  },
+  {
+   "id": "combat-balance:1#neg2",
+   "line": "combat-balance:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.timeToDefeat.perAttackP50S": [
      0.4,
+     2.6,
+     3.4,
+     4.1
+    ]
+   }
+  },
+  {
+   "id": "combat-balance:1#neg3",
+   "line": "combat-balance:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timeToDefeat.perAttackP50S": [
+     1.8,
      2.6,
      3.4,
      9.1
@@ -29,7 +52,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.timeToDefeat.label"
+    "metrics.timeToDefeat.labelledSimulated"
    ]
   },
   {
@@ -81,8 +104,17 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.randomRewards.drops": 200,
-    "metrics.randomRewards.rare": 10
+    "metrics.randomRewards.intervalsReported": false
+   }
+  },
+  {
+   "id": "loot-access:1#neg2",
+   "line": "loot-access:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.randomRewards.drops": 400,
+    "metrics.randomRewards.rare": 4
    }
   },
   {
@@ -93,14 +125,6 @@
    "del": [
     "metrics.randomRewards.intervalsReported"
    ]
-  },
-  {
-   "id": "loot-access:2#empty-randomRewards.drops",
-   "line": "loot-access:2",
-   "expect": "U",
-   "set": {
-    "metrics.randomRewards.drops": 0
-   }
   },
   {
    "id": "loot-access:2#empty-reachability.requiredPaths",
@@ -147,6 +171,17 @@
     "metrics.progression.assumptionsStated": [
      "daily-minutes"
     ]
+   }
+  },
+  {
+   "id": "progression:1#neg2",
+   "line": "progression:1",
+   "expect": "fail",
+   "areas": [
+    "progression-analytics"
+   ],
+   "set": {
+    "metrics.progression.stepDaysEstimate": 60
    }
   },
   {
@@ -197,6 +232,14 @@
    ]
   },
   {
+   "id": "reward-fairness:1#empty-rewards.duplicateGrantsByPath",
+   "line": "reward-fairness:1",
+   "expect": "U",
+   "set": {
+    "metrics.rewards.duplicateGrantsByPath": []
+   }
+  },
+  {
    "id": "reward-fairness:1#empty-rewards.retriesSimulated",
    "line": "reward-fairness:1",
    "expect": "U",
@@ -212,7 +255,21 @@
     "reward-persistence"
    ],
    "set": {
-    "metrics.rewards.duplicateGrantsB": 2
+    "metrics.rewards.retriesSimulated": 4
+   }
+  },
+  {
+   "id": "reward-fairness:1#neg2",
+   "line": "reward-fairness:1",
+   "expect": "fail",
+   "areas": [
+    "reward-persistence"
+   ],
+   "set": {
+    "metrics.rewards.duplicateGrantsByPath": [
+     0,
+     2
+    ]
    }
   },
   {
@@ -234,6 +291,15 @@
   },
   {
    "id": "reward-fairness:2#neg1",
+   "line": "reward-fairness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.freeVsPaid.assumptionsStated": false
+   }
+  },
+  {
+   "id": "reward-fairness:2#neg2",
    "line": "reward-fairness:2",
    "expect": "fail",
    "areas": [],
@@ -267,7 +333,43 @@
     "payment-safety"
    ],
    "set": {
+    "metrics.payments.failurePathTests": 1
+   }
+  },
+  {
+   "id": "entitlement-consistency:1#neg2",
+   "line": "entitlement-consistency:1",
+   "expect": "fail",
+   "areas": [
+    "payments",
+    "payment-safety"
+   ],
+   "set": {
     "metrics.payments.failedPaymentGrants": 1
+   }
+  },
+  {
+   "id": "entitlement-consistency:1#neg3",
+   "line": "entitlement-consistency:1",
+   "expect": "fail",
+   "areas": [
+    "payments",
+    "payment-safety"
+   ],
+   "set": {
+    "metrics.payments.duplicatePaymentGrants": 1
+   }
+  },
+  {
+   "id": "entitlement-consistency:1#neg4",
+   "line": "entitlement-consistency:1",
+   "expect": "fail",
+   "areas": [
+    "payments",
+    "payment-safety"
+   ],
+   "set": {
+    "metrics.payments.lostItems": 1
    }
   },
   {
@@ -295,6 +397,17 @@
     "payments"
    ],
    "set": {
+    "metrics.balance.operations": 5
+   }
+  },
+  {
+   "id": "entitlement-consistency:2#neg2",
+   "line": "entitlement-consistency:2",
+   "expect": "fail",
+   "areas": [
+    "payments"
+   ],
+   "set": {
     "metrics.balance.mismatches": 3
    }
   },
@@ -305,6 +418,53 @@
    "areas": [],
    "del": [
     "metrics.balance.operations"
+   ]
+  },
+  {
+   "id": "source-sink-flow#empty-flow.sinkToSourceRatio",
+   "line": "source-sink-flow",
+   "expect": "U",
+   "set": {
+    "metrics.flow.sinkToSourceRatio": []
+   }
+  },
+  {
+   "id": "source-sink-flow#neg1",
+   "line": "source-sink-flow",
+   "expect": "fail",
+   "areas": [
+    "sources-and-sinks"
+   ],
+   "set": {
+    "metrics.flow.sinkToSourceRatio": [
+     0.25,
+     0.88,
+     0.92
+    ]
+   }
+  },
+  {
+   "id": "source-sink-flow#neg2",
+   "line": "source-sink-flow",
+   "expect": "fail",
+   "areas": [
+    "sources-and-sinks"
+   ],
+   "set": {
+    "metrics.flow.sinkToSourceRatio": [
+     0.85,
+     0.92,
+     1.45
+    ]
+   }
+  },
+  {
+   "id": "source-sink-flow#missing",
+   "line": "source-sink-flow",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.flow"
    ]
   },
   {
@@ -324,6 +484,17 @@
    ],
    "set": {
     "metrics.storePricing.pricedFromTable": 9
+   }
+  },
+  {
+   "id": "store-pricing#neg2",
+   "line": "store-pricing",
+   "expect": "fail",
+   "areas": [
+    "store-pricing"
+   ],
+   "set": {
+    "metrics.storePricing.priceChangesLogged": false
    }
   },
   {
@@ -360,6 +531,17 @@
    ],
    "set": {
     "metrics.paidEdge.paidPowerItems": 2
+   }
+  },
+  {
+   "id": "paid-advantage#neg2",
+   "line": "paid-advantage",
+   "expect": "fail",
+   "areas": [
+    "paid-advantage"
+   ],
+   "set": {
+    "metrics.paidEdge.reviewedItems": 10
    }
   },
   {
@@ -497,6 +679,14 @@
    }
   },
   {
+   "id": "combat-balance:1#sim-delta-cap",
+   "expect": 3,
+   "set": {
+    "metrics.timeToDefeat.simVsRecordedMaxDeltaS": 0.9
+   },
+   "line": "combat-balance:1"
+  },
+  {
    "id": "staggered-damped-passes",
    "expect": 4,
    "set": {
@@ -555,6 +745,14 @@
    "line": "combat-balance:2"
   },
   {
+   "id": "modelInputs#wrong-routing",
+   "expect": 1,
+   "set": {
+    "receipts.modelInputs.0.routing": "wrong-route"
+   },
+   "line": "combat-balance:2"
+  },
+  {
    "id": "simulationRun#inverted-interval",
    "expect": 1,
    "set": {
@@ -571,12 +769,46 @@
    "line": "progression:2"
   },
   {
+   "id": "reward-fairness:1#single-path-passes",
+   "expect": 4,
+   "set": {
+    "metrics.rewards.duplicateGrantsByPath": [
+     0
+    ]
+   },
+   "line": "reward-fairness:1"
+  },
+  {
    "id": "entitlementDrills#excess-grant",
    "expect": 0,
    "set": {
     "receipts.entitlementDrills.0.observed": 2
    },
    "line": "entitlement-consistency:1"
+  },
+  {
+   "id": "failed-payment-grant",
+   "line": "entitlement-consistency:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.payments.failedPaymentGrants": 1
+   }
+  },
+  {
+   "id": "duplicate-payment-grant",
+   "line": "entitlement-consistency:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.payments.duplicatePaymentGrants": 1
+   }
+  },
+  {
+   "id": "paid-item-lost",
+   "line": "entitlement-consistency:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.payments.lostItems": 1
+   }
   }
  ]
 }
