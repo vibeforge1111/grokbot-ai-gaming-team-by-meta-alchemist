@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Added
+
+- Per-world required-biome check (`layout.worldsMissingRequired == 0`) on `layout:1` with range guards and negative fixture cases, so a required biome must appear in every inspected world rather than only in the union across worlds.
+- Owner profile key `minStreamSamples` (at least 3) on `traversal:2`, replacing the hard-coded 20-sample threshold for level 4.
+- Pair-count range guard on `seed:2` requiring pairwise similarities for all unordered pairs of exported seeds (`measuredCases * (measuredCases - 1) / 2`), with a negative fixture for under-reported pairs.
+- Realistic labelled synthetic rows in `fixtures/example-intake/traces/traversal-trace.json`, `encounters-trace.json` and `bounds-trace.json`.
+
+### Changed
+
+- Rubric `gbf-08-world-biome` updated to `0.5.0`.
+- Updated `world-biome-getting-started` to skip questions already answered in the first prompt, split the similarity metric and threshold into separate questions, document JSON array syntax for combining multiple approved profiles, and ask for `minStreamSamples`.
+- Updated `traversal-and-cover-audit` to count unreachable routes from an incoming `layout-brief` into `unreachableRequired`, and updated `encounter-placement-and-world-safety` to specify the personal-data and secret scan patterns from `engine/team-memory.mjs`.
+
+### Fixed
+
+- Updated `README.md` to link directly to `Works with other templates` without internal generator phrasing, and synced `fixtures/example-layout-brief.json` producer version to `0.6.0`.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

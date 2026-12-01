@@ -1,5 +1,15 @@
 {
   "synthetic": true,
-  "note": "Synthetic example config behind live.json. In a real pack this is the raw config file the numbers were read from.",
-  "group": "live"
+  "note": "Synthetic example config behind live.json. Not a measurement of any game.",
+  "group": "live",
+  "sourceGitSha": "example-git-sha",
+  "publishedLiveSha": "example-live-sha",
+  "commitsBehind": 0,
+  "channel": "offline-desktop",
+  "configSha256": "9b3002ceef661b196c908612edce8972fbff7126deb6e9ffc3d6f94ef557fb6c",
+  "flags": {
+    "cloudSyncEnabled": false,
+    "storeEnabled": false,
+    "faultInjectionEnabled": false
+  }
 }

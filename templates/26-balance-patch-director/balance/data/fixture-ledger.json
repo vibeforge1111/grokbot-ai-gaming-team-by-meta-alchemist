@@ -12,6 +12,8 @@
     "maxTelemetryAgeDays": 5,
     "minObservations": 20,
     "minProbeAttempts": 4,
+    "minOutcomesChecked": 2,
+    "maxPredictionMisses": 0,
     "maxPredictionErrorPct": 10,
     "offTargetPct": 0.2
   },
@@ -110,5 +112,5 @@
     "defsBeforeSha": "example-defs-sha-a",
     "defsAfterSha": "example-defs-sha-a"
   },
-  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns.\n\n## hint wait\nHint wait increased from 40 to 44 seconds.\n"
+  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns so matches finish closer to the 8-turn target.\n\n## hint wait\nHint wait increased from 40 to 44 seconds to give players a little more time before the first hint appears.\n"
 }

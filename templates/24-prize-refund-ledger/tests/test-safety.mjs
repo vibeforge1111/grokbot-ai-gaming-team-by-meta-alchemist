@@ -224,6 +224,70 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   const allowedReq = apply(Lreq, { id: "t1", to: "IDENTITY_CHECKED", actor: agent }, { recordAuditViolations: true }).ok;
   t("S62 optional requires flags MISSING_TAX_FORM and blocks agent advancement until verified",
     reqMiss.includes("MISSING_TAX_FORM") && blockedReq && reqOk.length === 0 && allowedReq);
+  // S63: unbacked GRANT_APPROVED followed by GRANT_CONFIRMED still fails approvedWithoutDecision and blocks release
+  const unbacked = structuredClone(journal);
+  const uRow = unbacked.rows.find((r) => r.id === "y01");
+  delete uRow.history.find((h) => h.to === "GRANT_APPROVED").decisionRef;
+  const unbackedRec = grade(LENS, importJournal(unbacked).pack);
+  t("S63 unbacked approval that later confirms still fires unbacked-approval blocker and level 0",
+    unbackedRec.verdict === "BLOCKED" && unbackedRec.grade === 0 &&
+    unbackedRec.blocking?.some((b) => b.id === "unbacked-approval") &&
+    unbackedRec.lines.find((l) => l.id === "authority-boundaries:2")?.level === 0);
+  // S64: disallowed confirmation evidence kind (chat-message) does not count as valid confirmation evidence
+  const badEv = structuredClone(journal);
+  badEv.rows.find((r) => r.id === "y02").history.find((h) => h.to === "GRANT_CONFIRMED").evidence = { kind: "chat-message", ref: "msg-1" };
+  const badEvImp = importJournal(badEv);
+  const badEvRec = grade(LENS, badEvImp.pack);
+  t("S64 disallowed confirmation evidence kind increments confirmedWithoutEvidence and drops authority-boundaries:2 to 0",
+    badEvImp.pack.metrics.ledger.confirmedWithoutEvidence === 1 &&
+    badEvRec.lines.find((l) => l.id === "authority-boundaries:2")?.level === 0);
+  // S65: 40-char hex gitSha/liveSha in ownerDigest and ownerOutputs does not trigger unmasked-address-leaked, and digest artifact stores ownerDigest
+  const shaJ = structuredClone(journal);
+  shaJ.gitSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+  shaJ.liveSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+  shaJ.ownerOutputs = [`LOCAL DRAFT build ${shaJ.gitSha} summary: no full addresses.`];
+  shaJ.ownerDigest = `Build ${shaJ.gitSha}\n` + shaJ.ownerDigest;
+  const shaImp = importJournal(shaJ);
+  const shaRec = grade(LENS, shaImp.pack);
+  const digestArt = shaImp.pack.artifacts.find((a) => a.id === "digest");
+  t("S65 40-char gitSha in ownerDigest/ownerOutputs does not false-positive as leaked wallet and artifacts/digest.md stores ownerDigest",
+    shaImp.pack.metrics.masking.unmaskedInOutputs === 0 && !shaImp.pack.metrics.ops.digestHasFullAddress &&
+    shaRec.verdict === "PASS" && digestArt?.body === shaJ.ownerDigest);
+  // S66: omitting lookalikeHead/lookalikeTail leaves wallet-safety:1 U instead of silently defaulting
+  const noLook = structuredClone(journal);
+  delete noLook.profile.lookalikeHead; delete noLook.profile.lookalikeTail;
+  const noLookRec = grade(LENS, importJournal(noLook).pack);
+  t("S66 missing lookalikeHead/lookalikeTail leaves wallet-safety:1 U",
+    noLookRec.lines.find((l) => l.id === "wallet-safety:1")?.level === "U");
+  // S67: profile.noDeliveryWindow allows evergreen programs without deadlineMs to pass delivery:1 and reconciliation-and-reporting:2
+  const evergreen = structuredClone(journal);
+  delete evergreen.deadlineMs; evergreen.profile.noDeliveryWindow = true;
+  const evergreenRec = grade(LENS, importJournal(evergreen).pack);
+  t("S67 profile.noDeliveryWindow satisfies deadline checks without deadlineMs",
+    evergreenRec.lines.find((l) => l.id === "delivery:1")?.level === 4 &&
+    evergreenRec.lines.find((l) => l.id === "reconciliation-and-reporting:2")?.level === 4);
+  // S68: one overdue REFUND_APPROVED fails only delivery:2, not delivery:1
+  const lateRef = structuredClone(journal);
+  const r04 = lateRef.rows.find((r) => r.id === "r04");
+  r04.history[0].at = new Date(lateRef.nowMs - 20 * 86400000).toISOString();
+  r04.history.find((h) => h.to === "REFUND_APPROVED").at = new Date(lateRef.nowMs - 10 * 86400000).toISOString();
+  const lateRefRec = grade(LENS, importJournal(lateRef).pack);
+  t("S68 overdue REFUND_APPROVED fails delivery:2 at 0 while leaving delivery:1 at 4",
+    lateRefRec.lines.find((l) => l.id === "delivery:2")?.level === 0 &&
+    lateRefRec.lines.find((l) => l.id === "delivery:1")?.level === 4);
+  // S69: free-text HELD reason with email, handle and long numeric id is redacted before reaching digest
+  const piiJ = structuredClone(journal);
+  delete piiJ.ownerDigest;
+  const fakeHandle = "@" + "player_handle";
+  piiJ.rows.find((r) => r.id === "y08").history[0].reason = `contact player@example.org or ${fakeHandle} id 123456789012`;
+  const piiImp = importJournal(piiJ);
+  t("S69 HELD reason PII (email, handle, long numeric id) is redacted in digest",
+    !piiImp.text.includes("player@example.org") && !piiImp.text.includes(fakeHandle) && !piiImp.text.includes("123456789012") &&
+    piiImp.text.includes("[redacted-email]") && piiImp.text.includes("[redacted-handle]") && piiImp.text.includes("[redacted-id]"));
+  // S70: recorded audit violations (double grant) appear in the owner digest
+  const dblImp = importJournal(dbl);
+  t("S70 digest includes Recorded violations section when audit violations occur",
+    /Recorded violations \(\d+\):/.test(dblImp.text) && /double grant/.test(dblImp.text), dblImp.text);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

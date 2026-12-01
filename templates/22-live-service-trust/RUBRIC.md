@@ -1,11 +1,11 @@
-# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.5.0
+# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: moved probe minimums to profile keys (minAuthzProbes, minCrossAccountProbes, minReplayProbes) and added crossAccountReadsAttempted; replaced tx.lostPaid on transactions-and-entitlements:2 with restore.lostOnRestore and switched entitlement-restore blocker to restore.lostOnRestore <= 0 so negative restore counts read U instead of falsely blocking; added incident-drill timing checks (ops.detectMinutes <= maxDetectMinutes, ops.restoreMinutes <= maxRestoreMinutes) on operations:2; added plain blockReason to transactionOutcomes and storageOutcomes receipts.
+1.5.0 to 1.6.0: added the owner-approved no-restorable-items profile for stores that sell only consumables or currency with no restorable durable entitlements (zeroes transactions-and-entitlements:2 and disables the entitlement-restore blocker while keeping paid-loss and duplicate-grant checks active on transactions-and-entitlements:1). Existing 1.5.0 packs without no-restorable-items score the same.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:480439e3f11b2ca0c6e3beed5f1e7ff9ad8815774ca28299d414aa27f3c28099` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:f86caf4e1f1d46da42ed95db90208323b1fd2135b2ee8ee1557a5ab1260526c8` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Transaction and recovery fixtures, service records and the project's rights and privacy documentation.
@@ -15,6 +15,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 - **no-store**: The game sells nothing; its 20 points are shared over the other lines and the payment blockers do not apply. Select only after the owner approves it, before scoring. Weights: transactions-and-entitlements:1 = 0, transactions-and-entitlements:2 = 0, authorization-and-abuse-boundaries:1 = 12.5, authorization-and-abuse-boundaries:2 = 12.5, durability-and-recovery:1 = 12.5, durability-and-recovery:2 = 12.5, operations:1 = 12.5, operations:2 = 12.5, privacy-age-rights-safety-and-support:1 = 12.5, privacy-age-rights-safety-and-support:2 = 12.5.
 - **no-accounts**: The game has no player accounts or online API endpoints; authorization-and-abuse-boundaries:1 and :2 and the replay blocker do not apply. Select only after the owner approves it, before scoring. Weights: transactions-and-entitlements:1 = 12.5, transactions-and-entitlements:2 = 12.5, authorization-and-abuse-boundaries:1 = 0, authorization-and-abuse-boundaries:2 = 0, durability-and-recovery:1 = 12.5, durability-and-recovery:2 = 12.5, operations:1 = 12.5, operations:2 = 12.5, privacy-age-rights-safety-and-support:1 = 12.5, privacy-age-rights-safety-and-support:2 = 12.5.
 - **no-live-service**: The game has no running backend, server or hosted web deployment (offline or client-only build); operations:2 does not apply. Select only after the owner approves it, before scoring. Weights: operations:1 = 20, operations:2 = 0.
+- **no-restorable-items**: The game sells only consumables or one-time currency packs with no restorable durable entitlements; transactions-and-entitlements:2 and the entitlement-restore blocker do not apply while transactions-and-entitlements:1 keeps paid-loss and duplicate-grant checks active. Select only after the owner approves it, before scoring. Weights: transactions-and-entitlements:1 = 20, transactions-and-entitlements:2 = 0.
 
 ## Evidence populations
 

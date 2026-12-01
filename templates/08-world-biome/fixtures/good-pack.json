@@ -19,6 +19,7 @@
     "coverGapsMax": 0,
     "unwalkableTrapsMax": 0,
     "streamBudgetMsMax": 33,
+    "minStreamSamples": 20,
     "densityLow": 0.5,
     "densityHigh": 2,
     "unfairSpawnsMax": 0,
@@ -87,6 +88,7 @@
         "coast",
         "highlands"
       ],
+      "worldsMissingRequired": 0,
       "biomeGaps": 0,
       "coverGaps": 0,
       "measuredCases": 3

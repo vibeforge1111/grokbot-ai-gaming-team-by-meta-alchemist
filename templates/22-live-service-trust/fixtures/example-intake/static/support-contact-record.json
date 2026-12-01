@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example support-contact review record. Not a measurement of any game.",
+  "reviewerRole": "support-lead",
+  "disposition": "accepted",
+  "channels": [
+    { "channel": "in-game-help-screen", "location": "menus/support-panel", "covers": "save-backup-and-bug-reporting", "verified": true },
+    { "channel": "store-support-page", "location": "docs/support/store-support-page.md", "covers": "accessibility-and-install-help", "verified": true },
+    { "channel": "refund-policy-page", "location": "docs/support/platform-refund-link.md", "covers": "platform-store-refund-path", "verified": true },
+    { "channel": "save-troubleshooting", "location": "docs/support/save-recovery-guide.md", "covers": "local-save-location-and-backup", "verified": true },
+    { "channel": "accessibility-notes", "location": "docs/support/accessibility-guide.md", "covers": "remapping-and-captions", "verified": true }
+  ]
+}

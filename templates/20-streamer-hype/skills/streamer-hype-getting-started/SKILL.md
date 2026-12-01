@@ -4,10 +4,11 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the capture frame-time overhead budget (`maxCaptureOverheadMs`) in your game profile; if target devices need separate budgets, grade one pack per device.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
+
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Streamer Scout, Patch Notes & Update Hype Director: Getting Started
@@ -16,11 +17,11 @@ Match creators to your intended audience and turn verified build changes into pa
 
 This template fits any game. Spectator, streamer-mode and season features apply only if your game has them. "Update Hype" in the name means the build-up to each update, or to each season when your game runs them.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `streamer-hype-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `streamer-hype-lens-engine` skill first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Start every profile value from `fixtures/good-pack.json` and ask the owner to confirm or replace it; the sample values are synthetic examples, never defaults.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Start every profile value from `fixtures/good-pack.json` and ask the owner to confirm or replace it; the sample values are synthetic examples, never defaults.
 
 1. Which game are we working on?
 2. Which build should we check (a commit `gitSha` and running build id `liveSha`)? If the build has no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short note in `profile.json`; live capture and spectator checks stay U until a running build is captured.
@@ -39,7 +40,7 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 15. Which creators or communities already play games like yours? These are starting points for the shortlist.
 16. What are your brand and age rules for creator outreach safety checks (topics, language or age-rating limits a shortlisted creator must meet)? Keep these rules in your notes for `creator-shortlist-scout`.
 17. Does your game include intentional audience-participation features (such as viewer votes or chat-spawned events)? If yes, list the owner-approved viewer actions so `player-safety:1` counts only unintended outcome changes; if no, note that viewer and creator features must stay strictly read-only.
-18. What are your approved case inventories for `profile.cases` (`shippedClaims` per patch-note line, plus `capturePairs` if built-in recording applies and `partnerFeeds` if spectator mode applies)? See `fixtures/example-intake/profile.json` for a labelled synthetic layout.
+18. Only if built-in recording or spectator mode applies: what are your approved case inventories for `profile.cases` (`capturePairs` for built-in recording devices and `partnerFeeds` for spectator feeds)? (`profile.cases.shippedClaims` is added later by `git-diff-patch-notes-hype-compiler` once you approve the draft patch note lines.) See `fixtures/example-intake/profile.json` for a labelled synthetic layout.
 19. Who reviews the local drafts: patch notes, outreach messages and findings?
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-built-in-recording", "no-spectator-mode"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
@@ -124,7 +125,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

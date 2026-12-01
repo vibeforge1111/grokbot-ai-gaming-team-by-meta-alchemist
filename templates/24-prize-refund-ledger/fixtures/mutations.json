@@ -629,6 +629,14 @@
    "line": "wallet-safety:1"
   },
   {
+   "id": "wallet#no-lookalike-window",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.lookalikeConfigured": false
+   },
+   "line": "wallet-safety:1"
+  },
+  {
    "id": "masking#self-scan",
    "expect": 3,
    "set": {

@@ -1,3 +1,13 @@
 {
-  "note": "Synthetic example privacy and retention policy review record."
+  "synthetic": true,
+  "note": "Synthetic example privacy and retention policy review record. Not a measurement of any game.",
+  "reviewerRole": "privacy-lead",
+  "disposition": "accepted",
+  "records": [
+    { "id": "rec-privacy-01", "kind": "privacy-policy", "path": "docs/legal/privacy-policy.md", "summary": "Offline build collects no personal data or telemetry.", "status": "present" },
+    { "id": "rec-retention-01", "kind": "retention-policy", "path": "docs/legal/retention-policy.md", "summary": "Local save files stay on device; no server retention.", "status": "present" },
+    { "id": "rec-deletion-01", "kind": "deletion-flow", "path": "docs/legal/deletion-flow.md", "summary": "In-game delete-save button removes all local slots cleanly.", "status": "present" },
+    { "id": "rec-crashlog-01", "kind": "crash-log-check", "path": "docs/legal/crash-log-policy.md", "summary": "Crash logs stay local and omit OS username paths.", "status": "present" },
+    { "id": "rec-sdk-01", "kind": "third-party-sdk-audit", "path": "docs/legal/sdk-inventory.md", "summary": "Zero analytics or ad SDKs linked into the build.", "status": "present" }
+  ]
 }

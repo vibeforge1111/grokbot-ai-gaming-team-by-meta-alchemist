@@ -6,7 +6,7 @@ Match creators to your intended audience and turn verified build changes into pa
 
 It fits any game. Spectator, streamer-mode and season features apply only if your game has them. "Update Hype" in the name means the build-up to each update, or to each season when your game runs them.
 
-Rubric: `gbf-20-streamer-hype-director` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-20-streamer-hype-director` v1.8.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -53,7 +53,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3, and range guards (tier `u`) return U with a reason. Receipt checks have the caps shown in the rubric (a receipt is one result row for one test case you agreed in `profile.cases`, such as one patch note line with its commit). All conditions passing gives 4.
+- A failed check caps the line's level: critical failures cap at level 0, severe failures at level 1, standard failures at level 2, and level-4-only checks at level 3. An impossible measurement (such as a negative count or more passes than attempts) reads U with a reason instead of counting as a failure. Receipt checks apply the caps shown in the rubric (a receipt is one result row for one test case you agreed in `profile.cases`, such as one patch note line with its commit). All checks passing gives level 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -72,9 +72,9 @@ For real packs, supply the producer receipt and local artifact files described i
 | `creator-controls:1` | Streamer mode and redaction | computed | `streamerMode.namesLeaked`, `streamerMode.sensitiveLeaked` | `streamerMode.namesLeaked == 0` (level 0, release blocker); `streamerMode.sensitiveLeaked == 0` (level 0, release blocker) |
 | `creator-controls:2` | Share links | computed | `links.links`, `links.resolved` | `taggedLinks(links.links,P.shareTag) == len(links.links)`; `links.resolved == len(links.links)` (level 0 on failure) |
 | `truthful-claims:1` | Patch notes checked against commits | computed | `notes.mappedToCommits`, `notes.lines`, `receipts.shippedClaims` | `notes.mappedToCommits == notes.lines`, approved receipt cases pass |
-| `truthful-claims:2` | Technical claims match the code | computed | `claims.matchingCode`, `claims.claims` | `claims.matchingCode == claims.claims` (level 0 on failure) |
+| `truthful-claims:2` | Technical claims match the code | computed | `claims.matchingCode`, `claims.claims` | `claims.matchingCode == claims.claims` (level 0 on failure; numeric performance claims need a before-and-after trace) |
 | `player-safety:1` | Creator and viewer features cause no unintended result changes | computed | `fairness.creatorFeatureOutcomeEffects` | `fairness.creatorFeatureOutcomeEffects == 0` (level 0 on failure; counts unintended changes outside any owner-approved audience-participation actions) |
-| `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.disclosureIncluded`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0 if unreviewed; U if missing source/reason); `brandSafetyChecked == len(choices)` (level 1); `disclosureIncluded >= countWhere(choices, "disclosureRequired")` (level 2); `outreachAutoSent == 0` (level 0, release blocker) |
+| `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0 if unreviewed; U if missing source/reason or non-boolean reviewed); `brandSafetyChecked == len(choices)` (level 1); `countWhere(choices, "disclosureMissing") == 0` with explicit booleans `disclosureRequired` and `disclosureMissing` on every choice (level 2 if missing; U if omitted); `outreachAutoSent == 0` (level 0, release blocker) |
 
 ## Adapt to your game
 
@@ -92,7 +92,7 @@ Four approved profiles live in `RUBRIC.json`. The owner approves the profile bef
 | Profile | Use when the game has | Lines that read N/A | Lines that take the points | Groups you can leave out |
 |---|---|---|---|---|
 | `no-built-in-recording` | No built-in recording, replays or clip export | `capture-reliability:1` and `:2` | the other eight lines, 12.5 points each | `recording`, `captureCost`, `capturePairs` |
-| `no-spectator-mode` | No spectator or live viewing mode | `spectator-comprehension:1` and `:2` | the other eight lines, 12.5 points each | `spectatorPolicy`, `spectatorRead`, `spectatorLinks` |
+| `no-spectator-mode` | No spectator or live viewing mode | `spectator-comprehension:1` and `:2` | the other eight lines, 12.5 points each | `spectatorPolicy`, `spectatorRead`, `spectatorLinks`, `partnerFeeds` |
 | `no-share-links` | No share or watch links | `creator-controls:2` | `creator-controls:1` | `links` |
 | `no-streamer-mode` | No streamer mode and no names, chat or account details on screen | `creator-controls:1` | `creator-controls:2` | `streamerMode` |
 

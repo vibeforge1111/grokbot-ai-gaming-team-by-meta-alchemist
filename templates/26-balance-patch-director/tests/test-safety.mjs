@@ -67,9 +67,28 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(run(missingShipped).pack.metrics.math.itemsComputed, 1); // row without shipped is skipped
   const noOffTarget = structuredClone(real); delete noOffTarget.profile.offTargetPct;
   assert.equal(run(noOffTarget).pack.metrics.telemetry.offTargetListed, undefined);
-  // telemetry.observations uses the minimum per-parameter sample size, not a pooled sum.
-  const unbalanced = structuredClone(real); unbalanced.observations[1].cases = 5;
-  assert.equal(run(unbalanced).pack.metrics.telemetry.observations, 5);
+  // telemetry.observations uses the minimum per-parameter sample size among observations driving proposed or picked changes.
+  // Correctly held thin rows are reported in heldForEvidence without penalizing evidence:2; picking a thin row fails evidence:2.
+  const activeMin = structuredClone(real); activeMin.observations[1].cases = 32;
+  assert.equal(run(activeMin).pack.metrics.telemetry.observations, 32); // min(60, 32), not pooled 92
+  const heldThin = structuredClone(real); heldThin.observations[1].cases = 5;
+  const heldThinPack = run(heldThin).pack;
+  assert.equal(heldThinPack.metrics.telemetry.observations, 60); // hint-delay held due to thin sample
+  assert.equal(heldThinPack.metrics.telemetry.heldForEvidence, 1);
+  const pickedThin = structuredClone(heldThin);
+  pickedThin.picks = [{ parameter: "hint-delay", to: 44, rollback: 40, followUp: "Measure hint wait." }];
+  assert.equal(run(pickedThin).pack.metrics.telemetry.observations, 5); // picking a thin row grades its 5 cases
+  // observed: 0 is allowed for model: "none" (no division by zero), rejected for modeled parameters with a named row error.
+  const zeroNone = structuredClone(real);
+  zeroNone.parameters[0].model = "none";
+  zeroNone.observations[0].observed = 0;
+  assert.equal(run(zeroNone).items[0].choice, 0);
+  const zeroModeled = structuredClone(real);
+  zeroModeled.observations[0].observed = 0;
+  assert.throws(() => run(zeroModeled), /observation "turn-budget".*observed/);
+  const negCases = structuredClone(real);
+  negCases.observations[0].cases = -1;
+  assert.throws(() => run(negCases), /observation "turn-budget".*cases/);
   // Non-proportional model ("none") holds and is not projected.
   const nonProp = structuredClone(real); nonProp.parameters[0].model = "none";
   const nonPropRes = run(nonProp);
@@ -200,7 +219,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.2.0");
+  assert.equal(artifact.producer.version, "2.3.0");
   assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp && it.status === "proposed"));
   const confirmedOut = path.join(tmp, "balance-patch-confirmed.json");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--team-artifact", confirmedOut]).status, 0);
@@ -269,6 +288,52 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   stalePick.observations[0].ageDays = 30;
   stalePick.picks = [{ parameter: "turn-budget", to: 7, rollback: 8, followUp: "Check turns." }];
   assert.equal(run(stalePick).pack.metrics.proposals.changesOnStaleEvidence, 1);
+  // Passing the unedited generated draft to --notes-file stays tool-generated-draft (level 3), never level 4.
+  const uneditedNotes = run(fullOwner).notes;
+  fs.writeFileSync(path.join(tmp, "unedited-notes.md"), uneditedNotes);
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "unedited-notes.md"), "--out", path.join(tmp, "unedited-pack")]).status, 0);
+  const uneditedPack = JSON.parse(fs.readFileSync(path.join(tmp, "unedited-pack", "pack.json"), "utf8"));
+  assert.equal(uneditedPack.metrics.notes.source, "tool-generated-draft");
+  const uneditedRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "unedited-pack", "pack.json")]).stdout);
+  assert.equal(level(uneditedRecord, "patch-notes:1"), 3);
+  // Invalid picks[].to (<= 0 or non-finite) fails with a clear error naming the parameter and field.
+  for (const badTo of [-5, 0, "abc"]) {
+    const badPickTo = structuredClone(fullOwner);
+    badPickTo.picks = [{ parameter: "turn-budget", to: badTo, rollback: 8, followUp: "Check." }];
+    assert.throws(() => run(badPickTo), /pick.*"turn-budget".*to/);
+  }
+  // Pick-only parameter absent from requests still passes proposals:2 at level 4.
+  const pickOnly = structuredClone(fullOwner);
+  pickOnly.requests = ["round length"];
+  pickOnly.observations.push({ id: "harvest-cycle", cases: 40, ageDays: 1, observed: 22, target: 18 });
+  pickOnly.picks = [
+    { parameter: "turn-budget", to: 7, rollback: 8, followUp: "Measure average turns." },
+    { parameter: "harvest-cycle", to: 21, rollback: 24, followUp: "Measure harvest rate." },
+  ];
+  fs.writeFileSync(path.join(tmp, "pick-only.json"), JSON.stringify(pickOnly));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "pick-only.json"), "--out", path.join(tmp, "pick-only-pack")]).status, 0);
+  const pickOnlyRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pick-only-pack", "pack.json")]).stdout);
+  assert.equal(level(pickOnlyRecord, "proposals:2"), 4);
+  // Held thin-sample observation does not penalize evidence:2 (stays level 4); picking it fails evidence:2.
+  fs.writeFileSync(path.join(tmp, "held-thin.json"), JSON.stringify(heldThin));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "held-thin.json"), "--out", path.join(tmp, "held-thin-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "held-thin-pack", "pack.json")]).stdout), "evidence:2"), 4);
+  fs.writeFileSync(path.join(tmp, "picked-thin.json"), JSON.stringify(pickedThin));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "picked-thin.json"), "--out", path.join(tmp, "picked-thin-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "picked-thin-pack", "pack.json")]).stdout), "evidence:2"), 1);
+  // evidence:1: a single prediction miss drops to level 2 (not 0), and minOutcomesChecked is decoupled from minParameters.
+  const oneMiss = structuredClone(fullOwner);
+  oneMiss.outcomes[0].observed = 12; // miss
+  fs.writeFileSync(path.join(tmp, "one-miss.json"), JSON.stringify(oneMiss));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "one-miss.json"), "--out", path.join(tmp, "one-miss-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "one-miss-pack", "pack.json")]).stdout), "evidence:1"), 2);
+  const oneOutcome = structuredClone(fullOwner);
+  oneOutcome.profile.minParameters = 3;
+  oneOutcome.profile.minOutcomesChecked = 1;
+  oneOutcome.outcomes = [oneOutcome.outcomes[0]];
+  fs.writeFileSync(path.join(tmp, "one-outcome.json"), JSON.stringify(oneOutcome));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "one-outcome.json"), "--out", path.join(tmp, "one-outcome-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "one-outcome-pack", "pack.json")]).stdout), "evidence:1"), 4);
   const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic
   for (const d of ["balance", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });

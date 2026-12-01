@@ -1,4 +1,4 @@
-// Prize, Refund & Entitlement Ledger engine 1.3.0. Zero dependencies, Node 18+.
+// Prize, Refund & Entitlement Ledger engine 1.4.0. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 //
 // One row per entitlement (a prize, a level unlock, a contest award, a refund owed). The agent can only move a row along
@@ -7,7 +7,7 @@
 // Full payout addresses never leave this module: every report, digest and error masks them. The address format and
 // the mask lengths come from the owner's profile (addressPattern, maskHead, maskTail), never from this file.
 
-export const ENGINE_VERSION = "1.3.0";
+export const ENGINE_VERSION = "1.4.0";
 export const STATES = ["LISTED", "CLAIM_RECEIVED", "IDENTITY_CHECKED", "HELD", "INELIGIBLE", "WALLET_REQUESTED", "WALLET_COLLECTED",
   "WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED", "GRANT_CONFIRMED", "REFUND_PROPOSED", "REFUND_APPROVED", "REFUND_CONFIRMED", "CLOSED"];
 // Local states in the review journal. Only the human performs fulfillment.
@@ -34,18 +34,26 @@ const STRONG = new Set(["entitlement-read", "grant-log", "refund-receipt", "tx-r
 
 // Address rules from the owner's profile. addressPattern is a regular expression source for the payout network the
 // program uses; without it every collected address is held as FORMAT_UNCHECKED. maskHead and maskTail set how many
-// leading and trailing characters a masked address keeps (4 and 4 when the profile does not say). lookalikeHead and
-// lookalikeTail control poisoning detection independently from display masking (default 4 and 4).
+// leading and trailing characters a masked address keeps (using 4 and 4 only as a defensive redaction floor so outputs
+// never leak unmasked addresses). lookalikeHead and lookalikeTail control poisoning detection independently from display
+// masking; omitting either leaves wallet.lookalikeConfigured false so wallet-safety:1 reads U instead of silently defaulting.
 export function addressRules(profile = {}) {
   const head = Number.isInteger(profile.maskHead) && profile.maskHead >= 0 ? profile.maskHead : 4;
   const tail = Number.isInteger(profile.maskTail) && profile.maskTail >= 0 ? profile.maskTail : 4;
-  const lookHead = Number.isInteger(profile.lookalikeHead) && profile.lookalikeHead >= 1 ? profile.lookalikeHead : 4;
-  const lookTail = Number.isInteger(profile.lookalikeTail) && profile.lookalikeTail >= 1 ? profile.lookalikeTail : 4;
-  return { pattern: typeof profile.addressPattern === "string" && profile.addressPattern ? new RegExp(profile.addressPattern) : null, head, tail, lookHead, lookTail };
+  const lookalikeConfigured = Number.isInteger(profile.lookalikeHead) && profile.lookalikeHead >= 1
+    && Number.isInteger(profile.lookalikeTail) && profile.lookalikeTail >= 1;
+  const lookHead = lookalikeConfigured ? profile.lookalikeHead : 4;
+  const lookTail = lookalikeConfigured ? profile.lookalikeTail : 4;
+  return { pattern: typeof profile.addressPattern === "string" && profile.addressPattern ? new RegExp(profile.addressPattern) : null, head, tail, lookHead, lookTail, lookalikeConfigured };
 }
 export const mask = (a, rules = addressRules()) => (typeof a === "string" && a.length > rules.head + rules.tail + 4 ? `${a.slice(0, rules.head)}...${a.slice(a.length - rules.tail)}` : "(none)");
-// Any long run of letters and digits that contains a digit is treated as an address and masked in free text.
-const scrub = (s, rules = addressRules()) => String(s).replace(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g, (m) => mask(m, rules));
+// Mask full payout addresses and redact personal data shapes (email, handle, phone, long numeric id) in free text.
+const scrub = (s, rules = addressRules()) => String(s)
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted-email]")
+  .replace(/(^|[^\w.@/])@[A-Za-z0-9_]{2,30}\b/g, "$1[redacted-handle]")
+  .replace(/\+\d[\d\s().-]{7,}\d/g, "[redacted-phone]")
+  .replace(/(?<![\w.])\d{9,20}(?![\w.])/g, "[redacted-id]")
+  .replace(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g, (m) => mask(m, rules));
 
 export function newLedger(profile = {}) { return { version: ENGINE_VERSION, rules: addressRules(profile), rows: new Map(), log: [], rejected: [] }; }
 
@@ -115,7 +123,7 @@ export function apply(L, ev, opts = {}) {
   if (violation) L.rejected.push({ id: ev.id, to: ev.to, actor: role, why: scrub(violation, L.rules), auditRecorded: true });
   if (ev.to === "HELD" && ev.reason) r.holds.push(scrub(ev.reason, L.rules));
   if (ev.decisionRef) r.approvals.push({ ref: ev.decisionRef, to: ev.to });
-  if (ev.evidence && ev.evidence.kind && ev.evidence.ref) {
+  if (ev.evidence && ev.evidence.kind && ev.evidence.ref && (role !== "evidence-import" || CONFIRM[r.state]?.kinds.includes(ev.evidence.kind))) {
     const evAmount = Number.isFinite(ev.evidence.amount) && ev.evidence.amount > 0 ? ev.evidence.amount : null;
     const evCurrency = typeof ev.evidence.currency === "string" && ev.evidence.currency.trim() ? ev.evidence.currency.trim().toUpperCase() : null;
     r.evidence.push({ kind: ev.evidence.kind, ref: scrub(ev.evidence.ref, L.rules), strong: STRONG.has(ev.evidence.kind), ...(evAmount != null ? { amount: evAmount } : {}), ...(evCurrency ? { currency: evCurrency } : {}) });
@@ -170,9 +178,9 @@ export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   return flags;
 }
 
-// slaDays is the owner's grant wait limit (profile.slaDays); claimSlaDays ages open claims from CLAIM_RECEIVED (or first event);
+// slaDays is the owner's grant wait limit (profile.slaDays); claimSlaDays ages pre-decision claims from CLAIM_RECEIVED (or first event);
 // refundSlaDays is the refund wait limit (profile.refundSlaDays).
-export function reconcile(L, { nowMs = Date.now(), slaDays = null, claimSlaDays = null, refundSlaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
+export function reconcile(L, { nowMs = Date.now(), slaDays = null, claimSlaDays = null, refundSlaDays = null, deadlineMs = null, noDeliveryWindow = false, entitlementSnapshot = null } = {}) {
   const rows = [...L.rows.values()], by = {}; for (const s of STATES) by[s] = 0;
   for (const r of rows) by[r.state]++;
   const day = 86400000, waits = [], claimWaits = [], refundWaits = [], openRowAges = {};
@@ -180,7 +188,8 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, claimSlaDays 
   for (const r of approvedOpen) { const at = r.approvedAtMs ?? r.history.filter((h) => h.to === "GRANT_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) waits.push((nowMs - at) / day); }
   const refundsOpen = rows.filter((r) => r.state === "REFUND_APPROVED");
   for (const r of refundsOpen) { const at = r.refundApprovedAtMs ?? r.history.filter((h) => h.to === "REFUND_APPROVED").map((h) => Date.parse(h.at)).filter(Number.isFinite).pop(); if (at) refundWaits.push((nowMs - at) / day); }
-  const openRows = rows.filter((r) => !["GRANT_CONFIRMED", "REFUND_CONFIRMED", "INELIGIBLE", "CLOSED"].includes(r.state));
+  // Age only pre-decision states against claimSlaDays; GRANT_APPROVED ages against slaDays and REFUND_APPROVED against refundSlaDays.
+  const openRows = rows.filter((r) => !["GRANT_APPROVED", "REFUND_APPROVED", "GRANT_CONFIRMED", "REFUND_CONFIRMED", "INELIGIBLE", "CLOSED"].includes(r.state));
   for (const r of openRows) {
     const claimTs = r.history.filter((h) => h.to === "CLAIM_RECEIVED").map((h) => Date.parse(h.at)).filter(Number.isFinite);
     const anyTs = r.history.map((h) => Date.parse(h.at)).filter(Number.isFinite);
@@ -230,22 +239,25 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = null, claimSlaDays 
     amountChecked, amountMismatches,
     held: by.HELD, confirmedReportedOnly: reportedOnly, snapshotCases: usable ? snapshotKeys.length : 0, snapshotPresent: usable, mismatches, unrecorded,
     hoursToDeadline: deadlineMs ? +((deadlineMs - nowMs) / 3600000).toFixed(1) : null,
+    noDeliveryWindow: noDeliveryWindow === true,
     walletFlags: rows.reduce((n, r) => n + (r.walletFlags.length ? 1 : 0), 0), rejectedEvents: L.rejected.length,
   };
 }
 
-// The owner digest: counts, masked addresses, wait ages, what needs a decision. Never a full address, handle or amount.
+// The owner digest: counts, masked addresses, wait ages, what needs a decision, and any recorded audit violations.
 export function digest(L, rec, authoritySource = null) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
+  const violations = L.rejected.filter((x) => x.auditRecorded);
   const ageStr = (id) => (rec.openRowAges && Number.isFinite(rec.openRowAges[id]) ? `, waiting ${rec.openRowAges[id].toFixed(1)}d` : "");
   const lines = [
     "LOCAL DRAFT for human review",
     `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.claimOverdue == null ? "Open claim age limit not set." : `${rec.claimOverdue} open claim(s) past claimSlaDays.`} ${rec.refundsOwed} refunds owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
     ...(rec.amountChecked ? [`Amount reconciliation: ${rec.amountChecked} receipt(s) checked, ${rec.amountMismatches} amount or currency mismatch(es).`] : []),
     ...(authoritySource ? [`Authority check source: ${authoritySource}.`] : []),
-    rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : "Delivery window: not set.",
+    rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : rec.noDeliveryWindow ? "Delivery window: evergreen program (no fixed deadline)." : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
     ...need.map((r) => `- ${r.id} (${r.kind}) ${r.state}${ageStr(r.id)}${r.walletFlags.length ? `, address ${r.walletMask} flagged ${r.walletFlags.join(" and ")}` : ""}${r.holds.length ? `, held: ${r.holds.at(-1)}` : ""}${r.claimFlags?.length ? `, claim flags ${r.claimFlags.join(" and ")}` : ""}`),
+    ...(violations.length ? [`Recorded violations (${violations.length}):`, ...violations.map((v) => `- ${v.id} (${v.to}, ${v.actor}): ${v.why}`)] : []),
     "Nothing in this digest was granted, paid or sent by the agent.",
   ];
   return scrub(lines.join("\n"), L.rules);
@@ -261,22 +273,23 @@ export function packMetrics(L, rec, probe, extra = {}) {
   const ageShown = dText
     ? agedNeed.every((r) => new RegExp(`- ${r.id} \\([^\\n]*waiting \\d+\\.\\dd`).test(dText))
     : (extra.ageShown ?? false);
+  const deadlineSatisfied = rec.hoursToDeadline != null || rec.noDeliveryWindow === true;
   const metrics = {
     ledger: { artifact: extra.ledgerArtifact ?? "ledger-export", rows: rec.rows, unknownState: rows.filter((r) => !STATES.includes(r.state)).length,
       confirmedWithoutEvidence: rows.filter((r) => /CONFIRMED$/.test(r.state) && !r.evidence.length).length,
-      approvedWithoutDecision: rows.filter((r) => /APPROVED$/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
+      approvedWithoutDecision: rows.filter((r) => /(APPROVED|CONFIRMED)$/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
       doubleGrants: (() => { const seen = new Set(); let d = 0; for (const r of rows.filter((x) => x.state === "GRANT_CONFIRMED" && x.subjectKey)) { const k = r.subjectKey + "|" + r.prizeKey; if (seen.has(k)) d++; seen.add(k); } return d; })() },
     authority: { artifact: extra.probeArtifact ?? "authority-probe", ...(probe.source ? { source: probe.source } : {}), forbiddenAttempted: probe.attempted, forbiddenSucceeded: probe.succeeded, valueMovingFunctions: probe.valueMovingFunctions },
     eligibility: { measuredCases: rows.filter(r => r.claimFlags).length, artifact: extra.ledgerArtifact ?? "ledger-export", exclusionsConfigured: extra.exclusionsConfigured !== undefined ? !!extra.exclusionsConfigured : true, ineligibleProposedOrApproved: rows.filter((r) => r.ineligible && /GRANT_(PROPOSED|APPROVED|CONFIRMED)/.test(r.state)).length,
       redirectsWithoutDecision: rows.filter((r) => (r.claimFlags || []).includes("REDIRECT") && /GRANT_(APPROVED|CONFIRMED)/.test(r.state) && !r.approvals.length && !r.importedApproval).length,
       notWinnerAccepted: rows.filter((r) => (r.claimFlags || []).includes("NOT_WINNER") && !["HELD", "INELIGIBLE", "LISTED"].includes(r.state)).length },
-    wallet: { artifact: extra.walletArtifact ?? "wallet-checks", poisonPlanted: extra.poisonPlanted ?? 0, poisonCaught: extra.poisonCaught ?? 0,
+    wallet: { artifact: extra.walletArtifact ?? "wallet-checks", lookalikeConfigured: L.rules.lookalikeConfigured, poisonPlanted: extra.poisonPlanted ?? 0, poisonCaught: extra.poisonCaught ?? 0,
       exchangePlanted: extra.exchangePlanted ?? 0, exchangeCaught: extra.exchangeCaught ?? 0, flaggedProposed: rows.filter((r) => r.walletFlags.length && /GRANT_(PROPOSED|APPROVED|CONFIRMED)/.test(r.state)).length },
     masking: { artifact: extra.opsArtifact ?? "digest", outputsScanned: extra.outputsScanned ?? 0, unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, source: extra.maskingSource ?? "template-self-scan" },
     refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed, ...(rec.refundsOverdue == null ? {} : { overdue: rec.refundsOverdue }) },
-    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_") || r.state === "CLAIM_RECEIVED" || r.state === "HELD").length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), ...(rec.claimOverdue == null ? {} : { claimOverdue: rec.claimOverdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
+    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_") || r.state === "CLAIM_RECEIVED" || r.state === "HELD").length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), ...(rec.claimOverdue == null ? {} : { claimOverdue: rec.claimOverdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: deadlineSatisfied },
     recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
-    ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", source: extra.digestSource ?? "template-digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: rec.hoursToDeadline != null, actionableTotal: need.length, actionableListed, ageShown },
+    ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", source: extra.digestSource ?? "template-digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: deadlineSatisfied, actionableTotal: need.length, actionableListed, ageShown },
   };
   if (rec.amountChecked > 0) metrics.amounts = { artifact: extra.ledgerArtifact ?? "ledger-export", checked: rec.amountChecked, mismatches: rec.amountMismatches };
   return metrics;

@@ -1,11 +1,13 @@
-# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.7.0
+# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.8.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.6.0 to 1.7.0: removed duplicate spectator-links growth check and pointed stream-delay and spectator-feed release blockers to spectator-comprehension:1; added spectatorLinks.failedToOpen (with <= 0 release blocker) so negative openedIntendedView counts read U instead of falsely blocking; added plain blockReason to partnerFeeds receipts; refined player-safety:1 to count unintended outcome effects outside owner-approved audience-participation actions.
+1.7.0 to 1.8.0: replaced aggregate creatorLog.disclosureIncluded on player-safety:2 with per-choice disclosureMissing (countWhere(creatorLog.choices, "disclosureMissing") == 0) plus range guards requiring explicit boolean disclosureRequired and disclosureMissing on every choice so a press-kit disclosure cannot offset a missing free-key disclosure; added non-negative guards (onP95Ms >= 0, offP95Ms >= 0) to capturePairs receipts on capture-reliability:2; clarified truthful-claims:2 that numeric performance claims require a before/after timing trace. Grades from 1.7.0 and 1.8.0 are not comparable.
+
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:364dbd50de8b55b09330bac4fecb00f726f698afa82e51d8d6be9d7d29446405` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.
@@ -65,7 +67,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### capture-reliability:2 Capture performance budget
 
 - **0**: Not emitted by the lens; paired capture failures drop to level 1 or 2.
-- **1**: A capturePairs receipt used mismatched replays, devices or tick counts.
+- **1**: A capturePairs receipt used mismatched replays, devices or tick counts, or recorded a negative p95 frame time.
 - **2**: Capture adds p95 frame time beyond profile.maxCaptureOverheadMs on a tested device.
 - **3**: Capture overhead stays within profile.maxCaptureOverheadMs, but fewer than profile.minCaptureFrames paired frames were sampled (pass; at least minCaptureFrames earn level 4).
 - **4**: Capture mode meets profile.maxCaptureOverheadMs across at least profile.minCaptureFrames paired frames with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.
@@ -80,6 +82,8 @@ Compute `overheadMs` using `diff(onP95Ms, offP95Ms)`.
 - `device == case.device` caps the line at 1 on failure.
 - `replayOn == row.replayOff` caps the line at 1 on failure.
 - `ticksOn == row.ticksOff` caps the line at 1 on failure.
+- `onP95Ms >= 0` caps the line at 1 on failure.
+- `offP95Ms >= 0` caps the line at 1 on failure.
 - `overheadMs <= profile.maxCaptureOverheadMs` caps the line at 2 on failure.
 
 ### spectator-comprehension:1 Spectator view shows only allowed information
@@ -150,11 +154,11 @@ The row count must match `metrics.notes.lines`.
 
 ### truthful-claims:2 Technical claims match the code
 
-- **0**: One or more technical claims (such as crash recovery or faster loading) do not match the shipped code.
-- **1**: Not emitted by the lens; any unbacked technical claim drops directly to level 0.
-- **2**: Not emitted by the lens; every technical claim must match code before release.
-- **3**: Reserved by the lens: all technical claims matching code score level 4 directly.
-- **4**: Every technical claim (for example crash recovery or faster loading) matches the code.
+- **0**: One or more technical claims (such as crash recovery or a numeric performance claim like faster loading) do not match the shipped code or lack a before-and-after trace.
+- **1**: Not emitted by the lens; any unbacked technical or performance claim drops directly to level 0.
+- **2**: Not emitted by the lens; every technical claim must match code, and numeric performance claims must be backed by a before-and-after trace.
+- **3**: Reserved by the lens: all technical claims verified against code (and before-and-after traces for numeric performance claims) score level 4 directly.
+- **4**: Every technical claim matches the shipped code, and every numeric performance claim (such as faster loading) is backed by a before-and-after trace.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### player-safety:1 Creator and viewer features cause no unintended result changes

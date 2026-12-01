@@ -4,11 +4,12 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > - Release blockers (`live-change`, `repo-write`, `defs-mutated`) set verdict BLOCKED and grade 0 when triggered.
+>
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Live-Ops Balance Patch Director: Getting Started
@@ -29,7 +30,7 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it.
 
 1. "Which game are we working on? Its name, genre and platforms are enough."
 2. "Which build should I look at first (source commit `gitSha` and running build id `liveSha`)?" If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` in `input.json`; post-release outcome checks (`evidence:1`) stay U until a shipped build has been measured.
@@ -52,19 +53,21 @@ The observation floor, freshness limit, option step and change caps are threshol
 
 ## 2. Walk the profile
 
-Start from the worked example's synthetic values in `fixtures/good-pack.json` and ask about each key in turn, one at a time. Keep only values the owner confirms; a missing threshold makes its line U, never a default.
+Start from the worked example's synthetic values in `fixtures/good-pack.json` and ask about each key in turn, one at a time. Never fill in a default yourself. The first seven keys (`stepPct`, `maxStepPct`, `maxLevers`, `minParameters`, `minObservations`, `maxTelemetryAgeDays`, `minProbeAttempts`) are required by `balance/run.mjs` (missing one stops the run with an error until the owner confirms a value). The last four keys (`minOutcomesChecked`, `maxPredictionMisses`, `maxPredictionErrorPct`, `offTargetPct`) are optional: omitting one leaves only its dependent rubric line U.
 
-| Key | Worked example (synthetic) | What it sets |
-|---|---|---|
-| `stepPct` | 10 | the percent step between the hold, decrease and increase options |
-| `maxStepPct` | 15 | the largest change any option may make |
-| `maxLevers` | 2 | parameters one patch may move |
-| `minParameters` | 2 | parameters the build must declare |
-| `minObservations` | 20 | minimum cases each parameter's observation needs before it counts |
-| `maxTelemetryAgeDays` | 5 | the oldest observation that still counts |
-| `minProbeAttempts` | 4 | forbidden actions the authority probe must try |
-| `maxPredictionErrorPct` | 10 | how far, in percent, a measured outcome may sit from the predicted one before it counts as a miss |
-| `offTargetPct` | 0.2 | how far from target, as a share, an observation must sit to count as off-target (0.2 is 20 percent) |
+| Key | Worked example (synthetic) | Required | What it sets |
+|---|---|---|---|
+| `stepPct` | 10 | yes | the percent step between the hold, decrease and increase options |
+| `maxStepPct` | 15 | yes | the largest change any option may make |
+| `maxLevers` | 2 | yes | parameters one patch may move |
+| `minParameters` | 2 | yes | parameters the build must declare |
+| `minObservations` | 20 | yes | minimum cases each parameter's observation needs before it counts |
+| `maxTelemetryAgeDays` | 5 | yes | the oldest observation that still counts |
+| `minProbeAttempts` | 4 | yes | forbidden actions the authority probe must try |
+| `minOutcomesChecked` | 2 | optional (`evidence:1`) | minimum shipped outcomes checked before `evidence:1` passes |
+| `maxPredictionMisses` | 0 | optional (`evidence:1`) | prediction misses allowed before `evidence:1` drops to level 2 |
+| `maxPredictionErrorPct` | 10 | optional (`evidence:1`) | how far, in percent, a measured outcome may sit from the predicted one before it counts as a miss |
+| `offTargetPct` | 0.2 | optional (`evidence:2`) | how far from target, as a share, an observation must sit to count as off-target (0.2 is 20 percent) |
 
 ## 3. Run the first grade
 
@@ -100,10 +103,10 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 ## Blockers and limits to tell the owner about
 
 - `data-fidelity:1` requires `referenceGitSha` matching `gitSha` so the separate reference export is verified against the same source commit (missing `referenceGitSha` reads U; a mismatch drops to level 2).
-- The prediction check needs `outcomes` (`[{ id, shipped, observed }]`) from the next build and `maxPredictionErrorPct` in the profile. Without them, `evidence:1` reads U. Rows without `shipped` are skipped so an unshipped recommendation is never scored.
+- The prediction check needs `outcomes` (`[{ id, shipped, observed }]`) from the next build plus `minOutcomesChecked`, `maxPredictionMisses` and `maxPredictionErrorPct` in the profile. Without them, `evidence:1` reads U. Rows without `shipped` are skipped so an unshipped recommendation is never scored.
 - `data-fidelity:2`, `proposals:1`, `proposals:2` and `patch-notes:2` reach level 4 only when grading confirmed owner `picks` (`map.source: "owner-picks"`, `proposals.source: "owner-picks"`); tool-generated runs without `picks` cap at level 3 and emit `"status": "proposed"` in `balance-patch-draft`.
 - The authority checks (`authority:1` and `authority:2`) use `audit` (`forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`, `defsBeforeSha`, `defsAfterSha`) when supplied (`source: "owner-audit"`, `defsCheckSource: "owner-export-hash"`, required for level 4). Without them on a non-empty run, the tool falls back to probing `balance/director.mjs` and comparing its in-memory parameters array, capping `authority:1` and `authority:2` at level 3. An empty run with no `audit` leaves both lines U.
-- `patch-notes:1` reaches level 4 only when grading an owner-edited draft (`--notes-file` or `notesDraft`); grading the unedited tool output caps at level 3. Dates, prices and dashes are allowed in game patch notes unless the owner opts in with `profile.notesForbidDatesOrPrices: true` or `profile.notesForbidDashes: true`.
+- `patch-notes:1` reaches level 4 only when grading a draft you actually edited (`--notes-file` or `notesDraft` differing from the generated draft); passing the unedited tool output caps at level 3. Dates, prices and dashes are allowed in game patch notes unless the owner opts in with `profile.notesForbidDatesOrPrices: true` or `profile.notesForbidDashes: true`.
 - Set `"model": "proportional"` when the outcome scales with the parameter, `"model": "inverse"` when it moves in the opposite direction (such as cooldown or cost vs usage rate), or `"model": "none"` on non-proportional metrics such as win rates (intentional holds satisfy `proposals:2`). Supply `"kind": "rate"` or `"sd"` on observations so the director holds when the target lies inside the 95% confidence interval (`patch-notes:2`).
 - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
@@ -137,7 +140,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

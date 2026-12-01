@@ -1,4 +1,13 @@
 {
   "synthetic": true,
-  "note": "Synthetic creator/viewer outcome isolation trace."
+  "note": "Synthetic creator/viewer outcome isolation trace. Not a measurement of any game.",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "approvedAudienceActions": [],
+  "replays": [
+    { "scenario": "chapter-1-run", "streamerModeOn": true, "scoreDelta": 0, "saveDelta": 0, "unintendedEffect": false },
+    { "scenario": "chapter-2-run", "streamerModeOn": true, "scoreDelta": 0, "saveDelta": 0, "unintendedEffect": false },
+    { "scenario": "chapter-3-run", "streamerModeOn": true, "scoreDelta": 0, "saveDelta": 0, "unintendedEffect": false },
+    { "scenario": "share-link-launch", "streamerModeOn": true, "scoreDelta": 0, "saveDelta": 0, "unintendedEffect": false },
+    { "scenario": "press-build-seed", "streamerModeOn": true, "scoreDelta": 0, "saveDelta": 0, "unintendedEffect": false }
+  ]
 }

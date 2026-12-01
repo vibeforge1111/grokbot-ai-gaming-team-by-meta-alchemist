@@ -12,12 +12,12 @@
     "shippedClaims": [
       {
         "id": "save-fix",
-        "claim": "save-fix",
+        "claim": "Fixed a save that would not load after chapter 3.",
         "commit": "sample-change-save"
       },
       {
         "id": "subtitle-size",
-        "claim": "subtitle-size",
+        "claim": "Added a subtitle size option.",
         "commit": "sample-change-subtitles"
       }
     ]

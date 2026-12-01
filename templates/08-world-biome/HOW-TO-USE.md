@@ -73,10 +73,10 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds (`knownSeedsMin`, `heldOutSeedsMin`, `minDistinctLayouts`, `maxLayoutSimilarity`, `requiredBiomes`, `biomeGapsMax`, `coverGapsMax`, `unwalkableTrapsMax`, `streamBudgetMsMax`, `densityLow`, `densityHigh`, `unfairSpawnsMax`, `solidOverlapMax`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
-   | `seed.json` | `knownRun`, `heldOutRun`, `repeatedCount`, `distinctLayouts`, `pairSimilarities` (pairwise layout similarity scores from 0 to 1), `mismatches` (counts) | `seed:1`, `seed:2` |
-   | `layout.json` | `biomesFound` (list of ids), `biomeGaps`, `coverGaps` (counts) | `layout:1`, `layout:2` |
-   | `traversal.json` | `"artifact"` naming a trace file in `traces/`, `unreachableRequired`, `unwalkableTraps` (counts), `streamMs` (list of 20+ main-thread chunk streaming hitch times in ms for level 4; fewer than 3 read U) | `traversal:1`, `traversal:2` |
+   | `profile.json` | Your thresholds (`knownSeedsMin`, `heldOutSeedsMin`, `minDistinctLayouts`, `maxLayoutSimilarity`, `requiredBiomes`, `biomeGapsMax`, `coverGapsMax`, `unwalkableTrapsMax`, `streamBudgetMsMax`, `minStreamSamples`, `densityLow`, `densityHigh`, `unfairSpawnsMax`, `solidOverlapMax`), optional `rubricProfile` (single name or JSON array), plus `gitSha` and `liveSha` for the build | all |
+   | `seed.json` | `knownRun`, `heldOutRun`, `repeatedCount`, `distinctLayouts`, `pairSimilarities` (pairwise layout similarity scores from 0 to 1 for every unordered pair of exported seeds), `mismatches` (counts) | `seed:1`, `seed:2` |
+   | `layout.json` | `biomesFound` (list of ids), `worldsMissingRequired` (count of inspected worlds missing any required biome), `biomeGaps`, `coverGaps` (counts) | `layout:1`, `layout:2` |
+   | `traversal.json` | `"artifact"` naming a trace file in `traces/`, `unreachableRequired`, `unwalkableTraps` (counts), `streamMs` (list of main-thread chunk streaming hitch times in ms; at least `minStreamSamples` for level 4, fewer than 3 read U) | `traversal:1`, `traversal:2` |
    | `encounters.json` | `"artifact"` naming a trace file in `traces/`, `densityByRegion` (list of per-region densities in your unit), `unfairSpawns` (count) | `encounters:1`, `encounters:2` |
    | `safety.json` | `piiLeaks` (count; > 0 blocks release) | `safety:1` |
    | `bounds.json` | `"artifact"` naming a trace file in `traces/`, `outOfBoundsSpawns` (count; > 0 blocks release), `solidOverlapSpawns` (count) | `safety:2` |
@@ -132,7 +132,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

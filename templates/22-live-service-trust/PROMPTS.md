@@ -15,7 +15,8 @@ Run the live-service-trust-getting-started skill. Ask me one question at a time.
 Owner calls the bot will ask you to settle early:
 
 - Who is the qualified person (for example a lawyer or a privacy lead) who reviews privacy, rights and age?
-- Does the game sell anything for real money, and if so, which isolated sandbox will you use for the purchase drills? If not, you approve the `no-store` profile: the transaction lines read N/A and the paid-item blockers no longer apply.
+- Does the game sell anything for real money, and if so, which isolated sandbox will you use for the purchase drills? If not, approve `no-store` before scoring (the transaction lines read N/A and the paid-item blockers no longer apply). If the store sells only non-restorable consumables, approve `no-restorable-items` so restore checks read N/A while paid-loss and duplicate-grant stay active.
+- Do players sign in to accounts, and does the game run a deployed backend? If not, approve `no-accounts` and `no-live-service` before scoring.
 - Which save failures and interruptions must the game survive?
 
 ## 2. Routine prompts

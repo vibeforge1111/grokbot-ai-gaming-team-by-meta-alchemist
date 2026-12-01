@@ -97,7 +97,10 @@
     "metrics.seed.pairSimilarities": [
      0.2,
      0.92,
-     0.3
+     0.3,
+     0.25,
+     0.28,
+     0.19
     ]
    }
   },
@@ -140,6 +143,15 @@
   },
   {
    "id": "layout:1#neg2",
+   "line": "layout:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.layout.worldsMissingRequired": 1
+   }
+  },
+  {
+   "id": "layout:1#neg3",
    "line": "layout:1",
    "expect": "fail",
    "areas": [],
@@ -507,12 +519,26 @@
    "line": "seed:2"
   },
   {
+   "id": "seed:2#too-few-pairs",
+   "expect": "U",
+   "set": {
+    "metrics.seed.pairSimilarities": [
+     0.1
+    ]
+   },
+   "line": "seed:2"
+  },
+  {
    "id": "seed:2#neg-similarity",
    "expect": "U",
    "set": {
     "metrics.seed.pairSimilarities": [
      -0.1,
-     0.2
+     0.2,
+     0.25,
+     0.22,
+     0.27,
+     0.19
     ]
    },
    "line": "seed:2"
@@ -523,7 +549,11 @@
    "set": {
     "metrics.seed.pairSimilarities": [
      0.2,
-     1.1
+     1.1,
+     0.25,
+     0.22,
+     0.27,
+     0.19
     ]
    },
    "line": "seed:2"
@@ -543,6 +573,22 @@
     "profile.maxLayoutSimilarity": 1.1
    },
    "line": "seed:2"
+  },
+  {
+   "id": "layout:1#neg-worlds-missing",
+   "expect": "U",
+   "set": {
+    "metrics.layout.worldsMissingRequired": -1
+   },
+   "line": "layout:1"
+  },
+  {
+   "id": "layout:1#worlds-missing-over-measured",
+   "expect": "U",
+   "set": {
+    "metrics.layout.worldsMissingRequired": 4
+   },
+   "line": "layout:1"
   },
   {
    "id": "layout:1#neg-biome-gaps",
@@ -642,6 +688,14 @@
    "expect": "U",
    "set": {
     "profile.streamBudgetMsMax": 0
+   },
+   "line": "traversal:2"
+  },
+  {
+   "id": "traversal:2#bad-min-stream-samples",
+   "expect": "U",
+   "set": {
+    "profile.minStreamSamples": 2
    },
    "line": "traversal:2"
   },

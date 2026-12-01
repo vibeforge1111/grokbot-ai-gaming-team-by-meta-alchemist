@@ -1,11 +1,13 @@
-# Prize, Refund and Entitlement Ledger: rubric gbf-24-prize-refund-ledger v1.5.0
+# Prize, Refund and Entitlement Ledger: rubric gbf-24-prize-refund-ledger v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: required eligibility.exclusionsConfigured (from profile.excludedKeys) on eligibility:1 so unconfigured exclusions read U; moved unmaskedInOutputs into its own masking group (population outputsScanned, evidence static) so wallet-safety:2 and unmasked-address-leaked stay measurable without planted canaries; capped wallet-safety:2 and reconciliation-and-reporting:2 at level 3 unless owner-produced outputs (masking.source == owner-outputs) or owner-produced digest (ops.source == owner-digest) are scanned.
+1.5.0 to 1.6.0: added wallet.lookalikeConfigured range guard on wallet-safety:1 so omitting lookalikeHead or lookalikeTail reads U instead of silently defaulting; supported profile.noDeliveryWindow on evergreen programs without a fixed delivery deadline; aligned reconciliation-and-reporting:1 level 4 anchor with profile.maxReportedOnly. Grades from 1.5.0 and 1.6.0 are not comparable when lookalikeHead/lookalikeTail are omitted.
+
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.
 
@@ -110,9 +112,9 @@ Each computed metric group needs a nonempty population. Use the listed positive 
 
 - **0**: Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue).
 - **1**: An open claim or held row waited past profile.claimSlaDays (sla.claimOverdue > P.maxOverdue), or the longest open grant wait exceeds profile.slaDays.
-- **2**: No delivery deadline window was set (sla.deadlineSet is false).
-- **3**: Reserved by the lens: zero overdue approvals or claims within slaDays and claimSlaDays with a set deadline score level 4 directly.
-- **4**: No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set.
+- **2**: No delivery deadline window was set (and profile.noDeliveryWindow is not true).
+- **3**: Reserved by the lens: zero overdue approvals or claims within slaDays and claimSlaDays with a set deadline (or noDeliveryWindow) score level 4 directly.
+- **4**: No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set (or noDeliveryWindow is true for an evergreen program).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### delivery:2 Refunds closed within limit and age
@@ -130,14 +132,14 @@ Each computed metric group needs a nonempty population. Use the listed positive 
 - **1**: No entitlement snapshot was supplied (recon.snapshotPresent is false), or grants exist in the game that are unrecorded in the ledger.
 - **2**: Confirmations resting on a report alone exceed profile.maxReportedOnly.
 - **3**: Reserved by the lens: full snapshot reconciliation within maxReportedOnly scores level 4 directly.
-- **4**: A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and no row rests on a report alone.
+- **4**: A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and report-only confirmations stay within profile.maxReportedOnly.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### reconciliation-and-reporting:2 Owner digest
 
 - **0**: No owner review digest was built (ops.digestBuilt is false).
 - **1**: One or more HELD, PROPOSED or flagged rows are missing from the digest (ops.actionableListed < ops.actionableTotal).
-- **2**: Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set.
-- **3**: Bundled digest listed every actionable row with wait age and deadline alert, but no owner-produced digest was supplied (pass; owner-digest earns level 4).
-- **4**: An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window.
+- **2**: Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set (and profile.noDeliveryWindow is not true).
+- **3**: Bundled digest listed every actionable row with wait age and deadline alert (or noDeliveryWindow), but no owner-produced digest was supplied (pass; owner-digest earns level 4).
+- **4**: An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window (or evergreen noDeliveryWindow setting).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

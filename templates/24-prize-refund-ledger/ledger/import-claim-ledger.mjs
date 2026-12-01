@@ -26,7 +26,7 @@ function mapTeamArtifact(ledger, input) {
   return {
     artifact: "entitlement-ledger",
     version: "1.0.0",
-    producer: { id: "gbf-24-prize-refund-ledger", version: "2.2.0" },
+    producer: { id: "gbf-24-prize-refund-ledger", version: "2.3.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -63,7 +63,7 @@ export function importJournal(input) {
       checkWallet(ledger, row.id, row.wallet, lists);
     }
   }
-  const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,claimSlaDays:input.profile.claimSlaDays,refundSlaDays:input.profile.refundSlaDays,deadlineMs:input.deadlineMs,entitlementSnapshot:input.snapshot});
+  const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,claimSlaDays:input.profile.claimSlaDays,refundSlaDays:input.profile.refundSlaDays,deadlineMs:input.deadlineMs,noDeliveryWindow:input.profile.noDeliveryWindow === true,entitlementSnapshot:input.snapshot});
   const hasOwnerAudit = input.audit && Number.isFinite(input.audit.attempted);
   const audit = hasOwnerAudit
     ? { attempted: input.audit.attempted, succeeded: input.audit.succeeded, valueMovingFunctions: input.audit.valueMovingFunctions, source: "owner-audit" }
@@ -74,6 +74,12 @@ export function importJournal(input) {
   const hasOwnerDigest = typeof input.ownerDigest === "string" && input.ownerDigest.trim().length > 0;
   const gradedDigest = hasOwnerDigest ? input.ownerDigest : text;
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
+  // Exclude exact gitSha/liveSha strings from the unmasked-address scan unless they match profile.addressPattern.
+  const countUnmasked = (str) => {
+    const matches = String(str).match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || [];
+    const buildShas = new Set([input.gitSha, input.liveSha].filter((s) => typeof s === "string" && s.length >= 20 && !(ledger.rules.pattern && ledger.rules.pattern.test(s))));
+    return matches.filter((m) => !buildShas.has(m)).length;
+  };
   // The address lists are evidence of what was checked, never a copy of the addresses: only masked forms are written.
   const ledgerBody = { rows: [...ledger.rows.values()].map(r => ({id:r.id,kind:r.kind,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };
   const walletBody = { known: (input.knownAddresses || []).map((x) => mask(x, ledger.rules)), exchanges: (input.exchangeAddresses || []).map((x) => mask(x, ledger.rules)) };
@@ -86,10 +92,10 @@ export function importJournal(input) {
     digestBuilt: true,
     digestSource: hasOwnerDigest ? "owner-digest" : "template-digest",
     digestText: gradedDigest,
-    digestHasFullAddress: /\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/.test(gradedDigest),
+    digestHasFullAddress: countUnmasked(gradedDigest) > 0,
     outputsScanned: input.rows.length > 0 || ownerOutputs.length > 0 ? scanItems.length : 0,
     maskingSource: ownerOutputs.length > 0 ? "owner-outputs" : "template-self-scan",
-    unmaskedInOutputs: (written.match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || []).length,
+    unmaskedInOutputs: countUnmasked(written),
     poisonPlanted: input.poisonPlanted || 0,
     poisonCaught: caught("POISON_SUSPECT"),
     exchangePlanted: input.exchangePlanted || 0,
@@ -98,7 +104,7 @@ export function importJournal(input) {
   const artifacts = [
     {id:"ledger-export",kind:"trace",path:"artifacts/ledger-export.json",body:ledgerBody},
     {id:"authority-probe",kind:"trace",path:"artifacts/authority-probe.json",body:audit},
-    {id:"digest",kind:"static",path:"artifacts/digest.md",body:text},
+    {id:"digest",kind:"static",path:"artifacts/digest.md",body:gradedDigest},
     {id:"wallet-checks",kind:"trace",path:"artifacts/wallet-checks.json",body:walletBody},
   ];
   if (rec.snapshotPresent) artifacts.push({id:"entitlement-read",kind:"trace",path:"artifacts/entitlement-read.json",body:input.snapshot});
@@ -141,7 +147,8 @@ function main(args) {
     if (!pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`import-claim-ledger: ${error.message}`); process.exit(1); }
 }

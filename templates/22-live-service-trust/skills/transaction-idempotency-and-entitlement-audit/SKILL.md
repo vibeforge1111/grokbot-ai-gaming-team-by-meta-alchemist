@@ -4,7 +4,7 @@ description: "Only if your game sells something: reconcile purchase and entitlem
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,9 +16,15 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 # Reconcile transactions
 
-Use this skill only if the game sells something for real money: items, currency, a pass, an ad-free upgrade, a level pack or a subscription. A game that sells nothing skips it: the owner approves the `no-store` profile before scoring (`"rubricProfile": ["no-store"]`), both `transactions-and-entitlements` lines read N/A, their points move to the other lines, and the paid-item release blockers no longer apply.
+Use this skill only if the game sells something for real money: items, currency, a pass, an ad-free upgrade, a level pack or a subscription. A game that sells nothing skips it: the owner approves the `no-store` profile before scoring (`"rubricProfile": ["no-store"]`), both `transactions-and-entitlements` lines read N/A, their points move to the other lines, and the paid-item release blockers no longer apply. If the store sells only non-restorable consumables (no durable items and no cloud-synced balances to restore), the owner approves `no-restorable-items` so `transactions-and-entitlements:2` and the restore blocker read N/A while `transactions-and-entitlements:1` keeps paid-loss and duplicate-grant checks active; if cloud-save balances are restored on a new device, count those balances as restored entitlements on `transactions-and-entitlements:2`.
 
 Payments stay with the owner. The owner runs every test purchase in an isolated test service or store sandbox with synthetic orders. This skill only reviews the results. It never makes a charge, refund or grant, real or sandbox, and production records are read-only.
+
+## Inputs
+
+- Owner-approved `profile.json` (`gitSha`, `liveSha`, approved `rubricProfile` if any, and `profile.cases.transactionOutcomes`).
+- Owner-run isolated sandbox transaction traces (`traces/`), including before and after authoritative entitlement snapshots for each case in `profile.cases.transactionOutcomes`, plus restore traces when `no-restorable-items` is not used.
+- Optional `.grokbot-team/artifacts/economy-change-list/` (from Economy Director, 06) and `.grokbot-team/artifacts/entitlement-ledger/` (from Ledger, 24).
 
 ## Method
 
@@ -39,8 +45,8 @@ Payments stay with the owner. The owner runs every test purchase in an isolated 
 
 ## What it feeds in the pack
 
-- `tx`: `isolated` (true only for the owner's sandbox), `injectedCases` (must cover `failure`, `duplicate`, `reorder` and `forged-receipt`), `lostPaid` and `duplicatedPaid`. For each approved case in `profile.cases.transactionOutcomes`, one row in `receipts.transactionOutcomes` with before and after snapshots. Feeds `transactions-and-entitlements:1`.
-- `restore`: `restored`, `expected`, `lostOnRestore` (paid entitlements lost during restore; > 0 blocks release) and `displayVsAuthoritativeMismatch` (times the screen disagreed with the saved state), plus `"artifact"` naming the restore trace under `traces/`. Feeds `transactions-and-entitlements:2`.
+- `tx` (`tx.json`, citing a trace file under `traces/` in `"artifact"`): `isolated` (true only for the owner's sandbox), `injectedCases` (must cover `failure`, `duplicate`, `reorder` and `forged-receipt`), `lostPaid` and `duplicatedPaid`. For each approved case in `profile.cases.transactionOutcomes`, one row in `receipts.transactionOutcomes` carrying `id`, `liveSha`, `artifact` (trace file id), `scenario`, `isolated` (bool), `lostPaid`, `duplicatedPaid`, `before` (trace artifact id) and `after` (trace artifact id). Feeds `transactions-and-entitlements:1`.
+- `restore` (`restore.json`, citing a trace file under `traces/` in `"artifact"`, skipped under `no-restorable-items`): `restored`, `expected`, `lostOnRestore` (paid entitlements lost during restore; > 0 blocks release) and `displayVsAuthoritativeMismatch` (times the screen disagreed with the saved state). Feeds `transactions-and-entitlements:2`.
 
 A measured lost or duplicated paid item is a release blocker, even when another case was skipped.
 

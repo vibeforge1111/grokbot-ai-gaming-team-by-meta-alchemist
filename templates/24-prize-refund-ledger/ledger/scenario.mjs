@@ -100,7 +100,8 @@ function main(args) {
   else if (out) console.log(JSON.stringify(writeEvidencePack(out, pack, {producer:"gbf-24-prize-refund-ledger",profileId:"synthetic-ledger-profile",device:"ledger-export",hook:"scenario",gameplayArtifact:"ledger-export"}),null,2));
   else console.log(JSON.stringify(pack, null, 1));
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`scenario: ${error.message}`); process.exit(1); }
 }

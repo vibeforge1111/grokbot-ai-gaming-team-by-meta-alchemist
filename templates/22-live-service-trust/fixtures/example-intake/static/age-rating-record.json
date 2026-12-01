@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example age-rating review record. Not a measurement of any game.",
+  "reviewerRole": "compliance-lead",
+  "disposition": "accepted",
+  "ratings": [
+    { "region": "region-a", "board": "rating-board-a", "tier": "everyone", "questionnaireRef": "docs/compliance/age-rating-a.md", "verified": true },
+    { "region": "region-b", "board": "rating-board-b", "tier": "all-ages", "questionnaireRef": "docs/compliance/age-rating-b.md", "verified": true },
+    { "region": "region-c", "board": "rating-board-c", "tier": "general", "questionnaireRef": "docs/compliance/age-rating-c.md", "verified": true },
+    { "region": "region-d", "board": "rating-board-d", "tier": "all-ages", "questionnaireRef": "docs/compliance/age-rating-d.md", "verified": true },
+    { "region": "region-e", "board": "rating-board-e", "tier": "everyone", "questionnaireRef": "docs/compliance/age-rating-e.md", "verified": true }
+  ]
+}

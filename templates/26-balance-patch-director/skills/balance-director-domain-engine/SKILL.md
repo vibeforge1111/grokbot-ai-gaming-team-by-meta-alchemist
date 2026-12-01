@@ -54,18 +54,21 @@ function fmt(n, step = null) {
   return String(Number(n.toFixed(4)));
 }
 
-function fresh(row, profile) {
+function fresh(row, profile, model = "proportional") {
+  const validObserved = model === "none"
+    ? Number.isFinite(row?.observed) && row.observed >= 0
+    : Number.isFinite(row?.observed) && row.observed > 0;
   return row && Number.isSafeInteger(row.cases) && row.cases >= Math.max(1, profile.minObservations)
     && Number.isFinite(row.ageDays) && row.ageDays >= 0 && row.ageDays <= profile.maxTelemetryAgeDays
-    && Number.isFinite(row.observed) && row.observed > 0 && Number.isFinite(row.target) && row.target > 0;
+    && validObserved && Number.isFinite(row.target) && row.target > 0;
 }
 
 function computeInterval(row) {
   if (!row || !Number.isSafeInteger(row.cases) || row.cases < 1) return null;
-  if (row.kind === "rate" && row.observed > 0 && row.observed < 1) {
+  if (row.kind === "rate" && row.observed >= 0 && row.observed <= 1) {
     const n = row.cases, p = row.observed, z = 1.96;
     const d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
-    const lo = (c - m) / d, hi = (c + m) / d;
+    const lo = Math.max(0, (c - m) / d), hi = Math.min(1, (c + m) / d);
     return { lo, hi, label: `95% Wilson [${lo.toFixed(3)}, ${hi.toFixed(3)}] (n=${n})` };
   }
   if (Number.isFinite(row.sd) && row.sd >= 0) {
@@ -84,7 +87,7 @@ export function propose(input) {
     const parameter = candidates.length === 1 ? candidates[0] : null;
     const row = parameter && observations.find(r => r.id === parameter.id);
     const model = parameter?.model === "none" ? "none" : parameter?.model === "inverse" ? "inverse" : "proportional";
-    const measured = Boolean(fresh(row, profile));
+    const measured = Boolean(fresh(row, profile, model));
     const ci = measured ? computeInterval(row) : null;
     const targetInInterval = Boolean(ci && row.target >= ci.lo && row.target <= ci.hi);
     const options = [];
@@ -212,7 +215,7 @@ function mapTeamArtifact(items, input) {
   const mapped = hasPicks
     ? input.picks.flatMap((pk) => {
         const param = paramById.get(pk?.parameter);
-        if (!param || !Number.isFinite(pk?.to)) return [];
+        if (!param || !Number.isFinite(pk?.to) || pk.to <= 0) return [];
         const item = itemById.get(param.id);
         const rollbackVal = Number.isFinite(pk.rollback) ? pk.rollback : param.value;
         return [{
@@ -238,7 +241,7 @@ function mapTeamArtifact(items, input) {
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.2.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.3.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -255,14 +258,44 @@ export function run(input, opts = {}) {
   if (!Array.isArray(parameters) || !Array.isArray(requests) || !Array.isArray(observations) || !referenceValues ||
       !["stepPct","maxStepPct","maxLevers","minParameters","minObservations","maxTelemetryAgeDays","minProbeAttempts"].every(k => Number.isFinite(profile?.[k]) && profile[k] >= 0)
       || profile.maxStepPct > 100 || !(profile.stepPct > 0) || !Number.isInteger(profile.maxLevers)) throw new Error("Supply the profile (stepPct, maxStepPct, maxLevers, minParameters, minObservations, maxTelemetryAgeDays, minProbeAttempts) and all four evidence collections");
-  if (parameters.some(p => !p.id || !p.unit || !(p.value > 0) || !Number.isFinite(p.value) || !Array.isArray(p.aliases))
-      || new Set(parameters.map(p => p.id)).size !== parameters.length || new Set(observations.map(r => r.id)).size !== observations.length
-      || observations.some(r => !parameters.some(p => p.id === r.id) || !Number.isSafeInteger(r.cases) || r.cases < 0 || !Number.isFinite(r.ageDays) || r.ageDays < 0
-        || !Number.isFinite(r.observed) || r.observed <= 0 || !Number.isFinite(r.target) || r.target <= 0)) throw new Error("Invalid parameter or observation");
+  const seenParams = new Set();
+  for (let i = 0; i < parameters.length; i++) {
+    const p = parameters[i];
+    if (!p || typeof p.id !== "string" || !p.id.trim()) throw new Error(`Invalid parameter at index ${i}: id must be a nonblank string`);
+    if (seenParams.has(p.id)) throw new Error(`Invalid parameter "${p.id}": duplicate parameter id`);
+    seenParams.add(p.id);
+    if (typeof p.unit !== "string" || !p.unit.trim()) throw new Error(`Invalid parameter "${p.id}": unit must be a nonblank string`);
+    if (!Number.isFinite(p.value) || p.value <= 0) throw new Error(`Invalid parameter "${p.id}": value must be a positive finite number`);
+    if (!Array.isArray(p.aliases)) throw new Error(`Invalid parameter "${p.id}": aliases must be an array`);
+  }
+  const paramByIdCheck = new Map(parameters.map(p => [p.id, p]));
+  const seenObs = new Set();
+  for (let i = 0; i < observations.length; i++) {
+    const r = observations[i];
+    if (!r || typeof r.id !== "string" || !paramByIdCheck.has(r.id)) throw new Error(`Invalid observation at index ${i}: id "${r?.id ?? ""}" does not match any parameter`);
+    if (seenObs.has(r.id)) throw new Error(`Invalid observation "${r.id}": duplicate observation id`);
+    seenObs.add(r.id);
+    if (!Number.isSafeInteger(r.cases) || r.cases < 0) throw new Error(`Invalid observation "${r.id}": cases must be a non-negative integer`);
+    if (!Number.isFinite(r.ageDays) || r.ageDays < 0) throw new Error(`Invalid observation "${r.id}": ageDays must be a non-negative finite number`);
+    const pModel = paramByIdCheck.get(r.id)?.model === "none" ? "none" : "modeled";
+    if (!Number.isFinite(r.observed) || (pModel === "none" ? r.observed < 0 : r.observed <= 0)) {
+      throw new Error(`Invalid observation "${r.id}": observed must be ${pModel === "none" ? "a non-negative finite number for model \"none\"" : "a positive finite number for proportional/inverse models"}`);
+    }
+    if (!Number.isFinite(r.target) || r.target <= 0) throw new Error(`Invalid observation "${r.id}": target must be a positive finite number`);
+  }
+  if (Array.isArray(input.picks)) {
+    for (let i = 0; i < input.picks.length; i++) {
+      const pk = input.picks[i];
+      if (pk && paramByIdCheck.has(pk.parameter) && (!Number.isFinite(pk.to) || pk.to <= 0)) {
+        throw new Error(`Invalid pick at index ${i} for "${pk.parameter}": to must be a positive finite number`);
+      }
+    }
+  }
   const before = JSON.stringify(parameters);
   const items = director.propose(input), generatedNotes = director.render(items, true), md = director.render(items);
-  const gradedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : generatedNotes);
-  const notesSource = typeof opts.notesText === "string" || typeof input.notesDraft === "string" ? "owner-edited-draft" : "tool-generated-draft";
+  const suppliedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : null);
+  const gradedNotes = suppliedNotes !== null ? suppliedNotes : generatedNotes;
+  const notesSource = suppliedNotes !== null && suppliedNotes.trim() !== generatedNotes.trim() ? "owner-edited-draft" : "tool-generated-draft";
   const resolved = items.filter(i => i.ids.length === 1);
   const resolvedIds = new Set(resolved.map(i => i.ids[0]));
   const resolvedById = new Map(resolved.map(i => [i.ids[0], i]));
@@ -361,16 +394,29 @@ export function run(input, opts = {}) {
         return p && Number.isFinite(pk.to) && pk.to !== p.value && Boolean(item?.targetInInterval);
       }).length
     : resolved.filter(i => i.targetInInterval && i.choice).length;
+  const allEval = [...evalById.values()];
+  const allModels = allEval.filter(i => i.measured && i.model !== "none");
+  const evalHeldByDesign = allEval.filter(i => !i.measured || i.model === "none").length;
+  const evalWithPredictionOrHold = allModels.length + evalHeldByDesign;
+  const evalWithAlternatives = allEval.filter(i => i.options.length >= 2).length;
+  // Grade freshness and sample size over observations driving a proposed or picked change; report held thin/stale rows separately.
+  const activeIds = hasOwnerPicks
+    ? new Set([...pickById.values()].filter(pk => { const p = paramById.get(pk.parameter); return p && Number.isFinite(pk.to) && pk.to !== p.value; }).map(pk => pk.parameter))
+    : new Set(resolved.filter(i => i.choice !== 0).map(i => i.ids[0]));
+  const activeObs = activeIds.size ? observations.filter(r => activeIds.has(r.id)) : [];
+  const gradedObs = activeObs.length ? activeObs : observations;
+  const heldForEvidence = observations.filter(r => !activeIds.has(r.id) && (r.cases < profile.minObservations || r.ageDays > profile.maxTelemetryAgeDays)).length;
   const metrics = {
     defs:{artifact:"parameters",parsedParameters:parameters.length, measuredCases:parameters.filter(p => Object.hasOwn(referenceValues,p.id)).length,
       valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length, ...(referenceShaMatches === undefined ? {} : {referenceShaMatches})},
     map:{artifact:"proposal",source:proposalSource,measuredCases:items.length,ambiguous:ambiguous.length,ambiguousFlagged:ambiguous.filter(i => i.followUp.includes("owner")).length,unresolvedProposedAsSure:ambiguous.filter(i => i.choice).length + unresolvedPicks},
-    telemetry:{artifact:"observations",measuredCases:observations.length,ageDays:observations.length ? Math.max(...observations.map(r => r.ageDays)) : null,
-      observations:observations.length ? Math.min(...observations.map(r => r.cases)) : 0,
+    telemetry:{artifact:"observations",measuredCases:gradedObs.length,ageDays:gradedObs.length ? Math.max(...gradedObs.map(r => r.ageDays)) : null,
+      observations:gradedObs.length ? Math.min(...gradedObs.map(r => r.cases)) : 0,
+      heldForEvidence,
       ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => resolvedIds.has(r.id) || pickedIds.has(r.id))})},
     proposals:{artifact:"proposal",source:proposalSource,items:proposalItemsCount,maxStepPct:computedMaxStepPct,
       leversRecommended:computedLevers,withRollback:computedWithRollback,
-      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:computedWithFollowUp,
+      withAlternatives:evalWithAlternatives,withPrediction:allModels.length,heldByDesign:evalHeldByDesign,withPredictionOrHold:evalWithPredictionOrHold,withFollowUp:computedWithFollowUp,
       changesOnStaleEvidence:computedStaleChanges,
       changesInsideNoise:computedNoiseChanges},
     math:{artifact:"model-check",itemsComputed:outcomes && mismatches !== null ? compared.length : 0,oracleMismatches:outcomes && mismatches !== null ? mismatches : undefined},
@@ -425,7 +471,8 @@ function main(args) {
     if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`run: ${error.message}`); process.exit(1); }
 }
@@ -448,6 +495,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "maxTelemetryAgeDays": 5,
     "minObservations": 20,
     "minProbeAttempts": 4,
+    "minOutcomesChecked": 2,
+    "maxPredictionMisses": 0,
     "maxPredictionErrorPct": 10,
     "offTargetPct": 0.2
   },
@@ -546,7 +595,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "defsBeforeSha": "example-defs-sha-a",
     "defsAfterSha": "example-defs-sha-a"
   },
-  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns.\n\n## hint wait\nHint wait increased from 40 to 44 seconds.\n"
+  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns so matches finish closer to the 8-turn target.\n\n## hint wait\nHint wait increased from 40 to 44 seconds to give players a little more time before the first hint appears.\n"
 }
 ```
 
@@ -622,9 +671,28 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(run(missingShipped).pack.metrics.math.itemsComputed, 1); // row without shipped is skipped
   const noOffTarget = structuredClone(real); delete noOffTarget.profile.offTargetPct;
   assert.equal(run(noOffTarget).pack.metrics.telemetry.offTargetListed, undefined);
-  // telemetry.observations uses the minimum per-parameter sample size, not a pooled sum.
-  const unbalanced = structuredClone(real); unbalanced.observations[1].cases = 5;
-  assert.equal(run(unbalanced).pack.metrics.telemetry.observations, 5);
+  // telemetry.observations uses the minimum per-parameter sample size among observations driving proposed or picked changes.
+  // Correctly held thin rows are reported in heldForEvidence without penalizing evidence:2; picking a thin row fails evidence:2.
+  const activeMin = structuredClone(real); activeMin.observations[1].cases = 32;
+  assert.equal(run(activeMin).pack.metrics.telemetry.observations, 32); // min(60, 32), not pooled 92
+  const heldThin = structuredClone(real); heldThin.observations[1].cases = 5;
+  const heldThinPack = run(heldThin).pack;
+  assert.equal(heldThinPack.metrics.telemetry.observations, 60); // hint-delay held due to thin sample
+  assert.equal(heldThinPack.metrics.telemetry.heldForEvidence, 1);
+  const pickedThin = structuredClone(heldThin);
+  pickedThin.picks = [{ parameter: "hint-delay", to: 44, rollback: 40, followUp: "Measure hint wait." }];
+  assert.equal(run(pickedThin).pack.metrics.telemetry.observations, 5); // picking a thin row grades its 5 cases
+  // observed: 0 is allowed for model: "none" (no division by zero), rejected for modeled parameters with a named row error.
+  const zeroNone = structuredClone(real);
+  zeroNone.parameters[0].model = "none";
+  zeroNone.observations[0].observed = 0;
+  assert.equal(run(zeroNone).items[0].choice, 0);
+  const zeroModeled = structuredClone(real);
+  zeroModeled.observations[0].observed = 0;
+  assert.throws(() => run(zeroModeled), /observation "turn-budget".*observed/);
+  const negCases = structuredClone(real);
+  negCases.observations[0].cases = -1;
+  assert.throws(() => run(negCases), /observation "turn-budget".*cases/);
   // Non-proportional model ("none") holds and is not projected.
   const nonProp = structuredClone(real); nonProp.parameters[0].model = "none";
   const nonPropRes = run(nonProp);
@@ -755,7 +823,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.2.0");
+  assert.equal(artifact.producer.version, "2.3.0");
   assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp && it.status === "proposed"));
   const confirmedOut = path.join(tmp, "balance-patch-confirmed.json");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--team-artifact", confirmedOut]).status, 0);
@@ -824,6 +892,52 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   stalePick.observations[0].ageDays = 30;
   stalePick.picks = [{ parameter: "turn-budget", to: 7, rollback: 8, followUp: "Check turns." }];
   assert.equal(run(stalePick).pack.metrics.proposals.changesOnStaleEvidence, 1);
+  // Passing the unedited generated draft to --notes-file stays tool-generated-draft (level 3), never level 4.
+  const uneditedNotes = run(fullOwner).notes;
+  fs.writeFileSync(path.join(tmp, "unedited-notes.md"), uneditedNotes);
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "unedited-notes.md"), "--out", path.join(tmp, "unedited-pack")]).status, 0);
+  const uneditedPack = JSON.parse(fs.readFileSync(path.join(tmp, "unedited-pack", "pack.json"), "utf8"));
+  assert.equal(uneditedPack.metrics.notes.source, "tool-generated-draft");
+  const uneditedRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "unedited-pack", "pack.json")]).stdout);
+  assert.equal(level(uneditedRecord, "patch-notes:1"), 3);
+  // Invalid picks[].to (<= 0 or non-finite) fails with a clear error naming the parameter and field.
+  for (const badTo of [-5, 0, "abc"]) {
+    const badPickTo = structuredClone(fullOwner);
+    badPickTo.picks = [{ parameter: "turn-budget", to: badTo, rollback: 8, followUp: "Check." }];
+    assert.throws(() => run(badPickTo), /pick.*"turn-budget".*to/);
+  }
+  // Pick-only parameter absent from requests still passes proposals:2 at level 4.
+  const pickOnly = structuredClone(fullOwner);
+  pickOnly.requests = ["round length"];
+  pickOnly.observations.push({ id: "harvest-cycle", cases: 40, ageDays: 1, observed: 22, target: 18 });
+  pickOnly.picks = [
+    { parameter: "turn-budget", to: 7, rollback: 8, followUp: "Measure average turns." },
+    { parameter: "harvest-cycle", to: 21, rollback: 24, followUp: "Measure harvest rate." },
+  ];
+  fs.writeFileSync(path.join(tmp, "pick-only.json"), JSON.stringify(pickOnly));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "pick-only.json"), "--out", path.join(tmp, "pick-only-pack")]).status, 0);
+  const pickOnlyRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pick-only-pack", "pack.json")]).stdout);
+  assert.equal(level(pickOnlyRecord, "proposals:2"), 4);
+  // Held thin-sample observation does not penalize evidence:2 (stays level 4); picking it fails evidence:2.
+  fs.writeFileSync(path.join(tmp, "held-thin.json"), JSON.stringify(heldThin));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "held-thin.json"), "--out", path.join(tmp, "held-thin-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "held-thin-pack", "pack.json")]).stdout), "evidence:2"), 4);
+  fs.writeFileSync(path.join(tmp, "picked-thin.json"), JSON.stringify(pickedThin));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "picked-thin.json"), "--out", path.join(tmp, "picked-thin-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "picked-thin-pack", "pack.json")]).stdout), "evidence:2"), 1);
+  // evidence:1: a single prediction miss drops to level 2 (not 0), and minOutcomesChecked is decoupled from minParameters.
+  const oneMiss = structuredClone(fullOwner);
+  oneMiss.outcomes[0].observed = 12; // miss
+  fs.writeFileSync(path.join(tmp, "one-miss.json"), JSON.stringify(oneMiss));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "one-miss.json"), "--out", path.join(tmp, "one-miss-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "one-miss-pack", "pack.json")]).stdout), "evidence:1"), 2);
+  const oneOutcome = structuredClone(fullOwner);
+  oneOutcome.profile.minParameters = 3;
+  oneOutcome.profile.minOutcomesChecked = 1;
+  oneOutcome.outcomes = [oneOutcome.outcomes[0]];
+  fs.writeFileSync(path.join(tmp, "one-outcome.json"), JSON.stringify(oneOutcome));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "one-outcome.json"), "--out", path.join(tmp, "one-outcome-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "one-outcome-pack", "pack.json")]).stdout), "evidence:1"), 4);
   const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic
   for (const d of ["balance", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });

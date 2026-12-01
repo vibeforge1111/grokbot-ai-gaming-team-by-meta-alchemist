@@ -15,7 +15,7 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Write each answer into `profile.json` under the key named in the question. Never fill in a threshold the owner did not give. A missing key leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Skip any question the first prompt already answered, and say which answers you took from it. Write each answer into `profile.json` under the key named in the question. Never fill in a threshold the owner did not give. A missing key leaves its line unmeasured (U). If the owner approves more than one not-applicable profile below, combine them as a JSON array in `rubricProfile` (for example `["no-cover", "no-streaming"]`) instead of overwriting earlier choices.
 
 1. Which game are we reviewing?
 2. Which engine does it use?
@@ -25,26 +25,28 @@ Ask one question, wait for the answer, then ask the next. Write each answer into
 6. How many known seeds must be exported on this build? Write it as `knownSeedsMin` (suggested starting value to confirm, never a default: 3), and record the seed values in your notes.
 7. How many held-out seeds (seeds nobody tuned against) must be run? Write it as `heldOutSeedsMin` (suggested starting value to confirm: 1).
 8. Across all exported seeds, how many distinct world layouts must the generator produce so different seeds do not collapse into identical worlds? Write it as `minDistinctLayouts` (suggested starting value to confirm: 2, or equal to `knownSeedsMin`).
-9. What is the highest pairwise layout similarity allowed between two different seeds (from 0 to 1, for example Jaccard similarity over region graphs or biome/tile histograms, so near-duplicate worlds are caught)? Write it as `maxLayoutSimilarity` (suggested starting value to confirm: 0.8), and keep the chosen similarity metric in your notes.
-10. Which biomes or regions must every world contain? Write the list of ids as `requiredBiomes` in `profile.json`. If Environment Design (11) wrote a `layout-brief` (`producer.id` is `gbf-11-environment-design`), offer its `space` list to confirm.
-11. What counts as a biome gap in this game (for example missing biome adjacency, broken transition width, or a region below a minimum area)? Keep the definition in your notes for layout checks.
-12. How many biome gaps are allowed across the inspected worlds? Write it as `biomeGapsMax` (suggested starting value to confirm: 0).
-13. Does this game have combat cover or sightline gameplay? If no, ask the owner up front to approve `no-cover` in `rubricProfile` so `layout:2` is marked N/A and skip questions 14 and 15.
-14. What counts as a cover or sightline gap in this game (for example an exposed lane length or missing cover spacing)? Keep the definition in your notes for layout checks.
-15. How many cover or sightline gaps are allowed? Write it as `coverGapsMax` (suggested starting value to confirm: 0).
-16. What counts as a walkable route in this game (for example player capsule radius, jump height, or navmesh link rules)? Keep the definition in your notes for traversal checks.
-17. How many unwalkable traps (places a player can enter and not leave) are allowed? Write it as `unwalkableTrapsMax` (suggested starting value to confirm: 0). Required objectives, spawns and exits must always remain reachable (`unreachableRequired` must be 0).
-18. Does the game stream chunks during play? If no (single-load world), ask the owner up front to approve `no-streaming` in `rubricProfile` so `traversal:2` is marked N/A and skip question 19.
-19. What is the main-thread chunk streaming hitch budget in milliseconds (the frame-time spike on the main thread when a chunk streams in, not background async load time)? Write it as `streamBudgetMsMax` (suggested starting value to confirm: 16 ms for 60 fps or 33 ms for 30 fps).
-20. Does the game place combat or hostile encounters? If no (exploration, puzzle or sandbox world), ask the owner up front to approve `no-encounters` in `rubricProfile` so `encounters:1` and `encounters:2` are marked N/A and skip questions 21 to 25.
-21. In what unit do you count encounter density per region (for example encounters per region or per minute of travel)? Keep the unit in your notes.
-22. Are there peaceful hubs or safe zones that intentionally have zero encounters? Keep any excluded safe-zone ids in your notes.
-23. What is the lowest acceptable encounter density per region, in that unit? Write it as `densityLow` (use 0 if peaceful regions are included in `densityByRegion`).
-24. What is the highest acceptable encounter density per region, in that unit? Write it as `densityHigh` (it must be at least `densityLow`).
-25. How many unfair spawns (for example an inescapable trap encounter) are allowed? Write it as `unfairSpawnsMax` (suggested starting value to confirm: 0).
-26. How many spawns overlapping solid geometry are allowed? Write it as `solidOverlapMax` (suggested starting value to confirm: 0). Spawns outside world bounds always block release (`outOfBoundsSpawns` must be 0).
-27. Who reviews the local finding drafts?
-28. Where should the local drafts be saved?
+9. Which pairwise layout similarity metric will you use to compare two seeds on a 0 to 1 scale (for example Jaccard similarity over region graphs or biome/tile histograms)? Keep the chosen metric in your notes.
+10. What is the highest pairwise layout similarity allowed between any two different seeds under that metric (from 0 to 1, so near-duplicate worlds are caught)? Write it as `maxLayoutSimilarity` (suggested starting value to confirm: 0.8).
+11. Which biomes or regions must every world contain? Write the list of ids as `requiredBiomes` in `profile.json`. If Environment Design (11) wrote a `layout-brief` (`producer.id` is `gbf-11-environment-design`), offer its `space` list to confirm.
+12. What counts as a biome gap in this game (for example missing biome adjacency, broken transition width, or a region below a minimum area)? Keep the definition in your notes for layout checks.
+13. How many biome gaps are allowed across the inspected worlds? Write it as `biomeGapsMax` (suggested starting value to confirm: 0).
+14. Does this game have combat cover or sightline gameplay? If no, ask the owner up front to approve `no-cover` in `rubricProfile` (add it to the array if another profile is already approved) so `layout:2` is marked N/A and skip questions 15 and 16.
+15. What counts as a cover or sightline gap in this game (for example an exposed lane length or missing cover spacing)? Keep the definition in your notes for layout checks.
+16. How many cover or sightline gaps are allowed? Write it as `coverGapsMax` (suggested starting value to confirm: 0).
+17. What counts as a walkable route in this game (for example player capsule radius, jump height, or navmesh link rules)? Keep the definition in your notes for traversal checks.
+18. How many unwalkable traps (places a player can enter and not leave) are allowed? Write it as `unwalkableTrapsMax` (suggested starting value to confirm: 0). Required objectives, spawns and exits must always remain reachable (`unreachableRequired` must be 0).
+19. Does the game stream chunks during play? If no (single-load world), ask the owner up front to approve `no-streaming` in `rubricProfile` (combine with any earlier approved profile as a JSON array, such as `["no-cover", "no-streaming"]`) so `traversal:2` is marked N/A and skip questions 20 and 21.
+20. What is the main-thread chunk streaming hitch budget in milliseconds (the frame-time spike on the main thread when a chunk streams in, not background async load time)? Write it as `streamBudgetMsMax` (suggested starting value to confirm: 16 ms for 60 fps or 33 ms for 30 fps).
+21. How many chunk-streaming samples must a trace contain to earn level 4 on streaming (must be at least 3 so p95 is meaningful; 3 to `minStreamSamples - 1` within budget earn level 3)? Write it as `minStreamSamples` (suggested starting value to confirm: 20).
+22. Does the game place combat or hostile encounters? If no (exploration, puzzle or sandbox world), ask the owner up front to approve `no-encounters` in `rubricProfile` (combine with any earlier approved profiles as a JSON array) so `encounters:1` and `encounters:2` are marked N/A and skip questions 23 to 27.
+23. In what unit do you count encounter density per region (for example encounters per region or per minute of travel)? Keep the unit in your notes.
+24. Are there peaceful hubs or safe zones that intentionally have zero encounters? Keep any excluded safe-zone ids in your notes.
+25. What is the lowest acceptable encounter density per region, in that unit? Write it as `densityLow` (use 0 if peaceful regions are included in `densityByRegion`).
+26. What is the highest acceptable encounter density per region, in that unit? Write it as `densityHigh` (it must be at least `densityLow`).
+27. How many unfair spawns (for example an inescapable trap encounter) are allowed? Write it as `unfairSpawnsMax` (suggested starting value to confirm: 0).
+28. How many spawns overlapping solid geometry are allowed? Write it as `solidOverlapMax` (suggested starting value to confirm: 0). Spawns outside world bounds always block release (`outOfBoundsSpawns` must be 0).
+29. Who reviews the local finding drafts?
+30. Where should the local drafts be saved?
 
 ## 2. Collect the evidence
 
@@ -107,7 +109,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -4,7 +4,7 @@ description: "Record which build is really published or running and compare it w
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -18,9 +18,18 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Two checks. Build identity applies to every shipped game; the incident and rollback drill applies only to a game with a running service (servers, a backend, or a web build you deploy).
 
+## Inputs
+
+- Owner-approved `profile.json` (`gitSha`, `liveSha`, `profile.cases.runningBuild`, plus `maxDetectMinutes`, `maxRestoreMinutes` and `profile.cases.rollback` when the game runs a deployed service).
+- Published or running build config export stored under `config/` (for `live.json` and `receipts.runningBuild`).
+- For running services only: owner-run isolated incident and rollback drill logs stored under `traces/` (for `ops.json` and `receipts.rollback`).
+
 ## Build identity (every game)
 
-Record the running or published build identifier, the source revision it came from and its effective configuration. The grade is only valid for that build. For an offline game, this is the build players can download from the store page; for an online game, it is the build the servers are running. Note whether the live build is behind the graded one (`live.liveBehindRecorded`). Feeds `operations:1`, with one row per approved case in `receipts.runningBuild`.
+1. Identify the running or published build identifier (`liveSha`) and the source revision it was built from (`gitSha`). For an offline game, this is the build players download from the store page; for an online game, it is the build the servers are running.
+2. Save the running configuration file under `config/` and compute its SHA-256 digest (`configuration`).
+3. Record `liveShaRecorded`, `liveBehindRecorded` (whether how far the live build is behind source was recorded) and `runningConfigRecorded` in `live.json`, citing the config file id in `"artifact"`.
+4. Add one row per approved case in `receipts.runningBuild` matching `pack.gitSha` and `pack.liveSha`. Feeds `operations:1`.
 
 ## Incident drill and rollback (running services only)
 
