@@ -4,7 +4,7 @@ description: "Show players what just happened and where: a direction cue for an 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -50,7 +50,7 @@ function recapState(optIn, event) {
 ## 4. Which lines this feeds
 
 - `information-priority:1`: the event's essential information is visible in each state and viewport in the profile.
-- `readable-combat-states:2`: the cue survives colour removal in both tested palettes. The line id says combat, but the line covers readable game states in any genre.
+- `readable-combat-states:2`: the cue survives colour removal in greyscale and meets colour-blind separation in the tested HUD palette. The line id says combat, but the line covers readable game states in any genre.
 - `operability:1`: focus returns to the right control after a recap is dismissed.
 
 ## 5. When to stop

@@ -6,7 +6,7 @@ Check whether players can read the information they need and operate the control
 
 The short name of this template is HUD Designer (09). It reviews any game's HUD and menus: score, timer, inventory, dialogue, map, health and anything else players must read. "Combat telemetry" (hit direction, damage recaps) is one optional part for games with combat, and "UI skin" means the visual theme of the interface. It works with any UI stack: engine UI (Unity, Unreal, Godot or a custom engine), canvas or WebGL, or a browser DOM UI.
 
-Rubric: `gbf-09-hud-ui-designer` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-09-hud-ui-designer` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -43,11 +43,13 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 Run these from this folder (`templates/09-hud-designer`):
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build your own evidence pack (--groups lists the files)
-node engine/lens.mjs <pack-folder>/pack.json                    # grade it
+node engine/lens.mjs fixtures/good-pack.json                           # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric match, recipe embed and text checks
+node engine/build-pack.mjs fixtures/example-intake --out ./tmp-pack    # try the producer on the synthetic intake
+node engine/lens.mjs ./tmp-pack/pack.json                              # grade the built pack (remove ./tmp-pack when done)
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # build your own evidence pack (--groups lists the files)
+node engine/lens.mjs <pack-folder>/pack.json                           # grade it
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, lacks liveSha, gitSha or packId, or (for real non-synthetic packs) lacks a valid producer receipt and matching local artifact bytes.
@@ -55,7 +57,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Case receipt checks have the caps shown in the rubric. All conditions passing gives 4. A case receipt (`case-receipts.json`, copied into `pack.receipts`) is one row per approved test case (for example the contrast of one element in one state) with the values measured for it, separate from the pack-level producer receipt (`pack.producerReceipt`) stamped by `engine/build-pack.mjs`.
+- Each failing check caps the line's level: a critical failure caps it at 0, a major failure caps it at 1, a standard failure caps it at 2, and a polish-only miss caps it at 3. Case receipt checks carry the caps shown in the rubric. All checks passing gives 4. A case receipt (`case-receipts.json`, copied into `pack.receipts`) is one row per approved test case (for example the contrast of one element in one state) with the values measured for it, separate from the pack-level producer receipt (`pack.producerReceipt`) stamped by `engine/build-pack.mjs`.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -70,7 +72,7 @@ For real packs, supply the producer receipt (your capture tool's record of the b
 | `information-priority:1` | Captures of required game states | computed | `priority.statesCaptured`, `priority.viewports`, `priority.essentialMissing` | priority.essentialMissing == 0 (level 0 on fail); priority.statesCaptured covers P.states (level 1); priority.viewports covers P.viewports (level 2) |
 | `information-priority:2` | String inventory | computed | `strings.inventoryComplete`, `strings.hardcodedStrings` | strings.inventoryComplete is true (level 0); strings.hardcodedStrings == 0 (level 2) |
 | `readable-combat-states:1` | Contrast from pack screenshots | computed | `contrast.source`, `contrast.pairs`, `receipts.elementContrast` | `contrast.source == "pack-screenshots"` (level 0), `contrastMin(contrast.pairs) >= P.minContrast` (level 2), approved receipt cases pass |
-| `readable-combat-states:2` | Colour distinction across the two tested palettes | computed | `cvd.paletteA`, `cvd.paletteB`, `cvd.infoSurvivesGreyscale` | cvd.infoSurvivesGreyscale is true (level 0); cvdMinDeltaE(cvd.paletteA) >= P.minCvdDeltaE (level 1); cvdMinDeltaE(cvd.paletteB) >= P.minCvdDeltaE (level 2) |
+| `readable-combat-states:2` | Colour distinction and greyscale survival | computed | `cvd.paletteA`, `cvd.infoSurvivesGreyscale` | cvd.infoSurvivesGreyscale is true (level 0); cvdMinDeltaE(cvd.paletteA) >= P.minCvdDeltaE (level 1) |
 | `operability:1` | Focus and navigation with keyboard or gamepad | computed | `focus.focusVisible`, `focus.focusReturnsAfterDialog`, `focus.navReachableActions`, `focus.hudActions`, `receipts.actionBounds` | `focus.focusVisible is true` (level 0), `focus.navReachableActions == focus.hudActions` (level 1), `focus.focusReturnsAfterDialog is true` (level 2), approved `actionBounds` cases across `navInputs` and `navViewports` pass |
 | `operability:2` | Touch targets and spacing | computed | `touch.targetPx`, `touch.minSpacing` | `min(touch.targetPx) >= P.minTouchTarget` (level 2); `touch.minSpacing >= P.minTouchSpacing` (level 2) |
 | `responsive-behaviour:1` | Minimum rendered font size | computed | `text.minSizeLargeViewport`, `text.minSizeSmallViewport` | `text.minSizeLargeViewport >= P.minTextSize` (level 1); `text.minSizeSmallViewport >= P.minTextSize` (level 2) |
@@ -84,13 +86,14 @@ For real packs, supply the producer receipt (your capture tool's record of the b
 |---|---|---|---|
 | `hud-chrome-coverage` | hud-clarity | `hudChrome.screenCoverPctMaxDuringPlay` | hudChrome.screenCoverPctMaxDuringPlay <= P.maxHudCoverPct |
 | `hud-hierarchy` | hud-clarity | `hierarchy.glancePassRate` | hierarchy.glancePassRate >= P.minGlancePassRate |
-| `optional-retry` | navigation | `retryInput.withoutGesture`, `retryInput.afterGesture` | retryInput.withoutGesture == 0 (hard); retryInput.afterGesture == 1 (hard) |
+| `optional-retry` | navigation | `retryInput.withoutGesture`, `retryInput.afterGesture` | retryInput.withoutGesture == 0 (level 1 on fail); retryInput.afterGesture == 1 (level 1 on fail) |
+| `secondary-palette-cvd` | hud-accessibility | `cvd.paletteB` | cvdMinDeltaE(cvd.paletteB) >= P.minCvdDeltaE (level 2 on fail; omit `paletteB` for single-palette games) |
 
-`screenCoverPctMaxDuringPlay` is the share of the screen the HUD covers at the busiest moment of play; the name comes from a combat game. `hud-hierarchy` records the share of fresh reviewers who name the owner's must-read HUD items first in a timed 2-second glance test. `optional-retry` applies only when your game offers a retry: no input must start no new attempt and one retry input exactly one. Leave `retryInput` out if there is no retry.
+`screenCoverPctMaxDuringPlay` is the share of the screen the HUD covers at the busiest moment of play; the name comes from a combat game. `hud-hierarchy` records the share of fresh reviewers who name the owner's must-read HUD items first in a timed 2-second glance test. `optional-retry` applies only when your game offers a retry: no input must start no new attempt and one retry input exactly one. Leave `retryInput` out if there is no retry. `secondary-palette-cvd` checks an optional second or alternate HUD palette (`cvd.paletteB`); leave `paletteB` out if the game ships one HUD palette.
 
 ## Adapt to your game
 
-List the screens and moments players must read (`states` in the profile) and the information each one must show. The synthetic fixture uses state names from an action game; replace them with your own:
+List the screens and moments players must read (`states` in the profile) and the information each one must show. The synthetic fixture uses generic placeholder state names (`busiest-moment`, `fail-state`, `inventory`, `results`); replace them with your own:
 
 | Genre | States to capture | Must stay readable |
 |---|---|---|
@@ -121,10 +124,10 @@ For a playable game, pick at most one of `no-touch` and `touch-only`. Note that 
 ### Set up the pack
 
 - Sample foreground and background hex pairs from real pack screenshots for the contrast line. The engine gives level 0 when `contrast.source` is not `"pack-screenshots"`, and because it cannot verify where hex values came from, the reviewer confirms every pair was sampled from real screenshots. Put text pairs in `contrast.pairs` (checked against `profile.minContrast`, for example 4.5); per-element minimums for text, graphics and focus indicators (for example 3.0 for graphics and focus) live in `receipts.elementContrast`.
-- Supply the two UI palettes under review (for example your default palette and an alternate or high-contrast theme) as hex arrays for the colour-blind check. The engine simulates protan, deutan and tritan colour vision deficiency over each palette using Machado 2009 matrices and computes the minimum pairwise CIE76 deltaE (a larger number means more separation; because CIE76 can overstate separation in saturated blues and greens, visually confirm borderline pairs too).
+- Supply your tested HUD palette (`cvd.paletteA`, and optionally a second or alternate HUD theme in `cvd.paletteB` for the `secondary-palette-cvd` growth check) as hex arrays for the colour-blind check. The engine simulates protan, deutan and tritan colour vision deficiency over each palette using Machado 2009 matrices and computes the minimum pairwise CIE76 deltaE (a larger number means more separation; because CIE76 can overstate separation in saturated blues and greens, visually confirm borderline pairs too). Single-palette games supply only `cvd.paletteA`.
 - Record `profile.sizeUnit` (`dp`, `pt`, or `px` at a named `profile.referenceHeightPx`) so font sizes, touch target dimensions and touch spacing use one density-independent unit. The engine compares `minTextSize`, `minTouchTarget` and `minTouchSpacing` as plain numbers in that declared unit (the `touch.targetPx` array keeps its legacy field name for compatibility with kit fixtures). Measure text as rendered font size (em box in `profile.sizeUnit`, not cap height).
 - `text.minSizeLargeViewport` is the smallest rendered font size on your wide layout and `text.minSizeSmallViewport` the smallest on your small-screen layout. If you do not ship on phones, use your smallest supported screen and name it in the profile notes.
-- Record `uiCost.uiMs` as UI **frame production time** (profiler CPU/GPU work, not the display interval capped at 60 fps) across at least `profile.minUiFrames` frames from one busy-moment trace on your **weakest supported device only**. Fewer than `profile.minUiFrames` frames leave `measured-ui-cost:1` U. Never mix fast and slow devices in one `uiCost.uiMs` array; build one pack per device when budgets differ.
+- Record `uiCost.uiMs` as per-frame UI pass **frame production time** from engine profiler markers (CPU/GPU work to update and draw the UI, not the display interval capped at 60 fps and not a difference between two unaligned runs) across at least `profile.minUiFrames` frames from one busy-moment trace on your **weakest supported device only**. The engine checks the **p95** (95th percentile: 95 percent of sampled frames finish at or under this time, so one outlier does not mask steady UI cost) against `profile.uiBudgetMs`. Fewer than `profile.minUiFrames` frames leave `measured-ui-cost:1` U. Never mix fast and slow devices in one `uiCost.uiMs` array; build one pack per device when budgets differ.
 - For `operability:1`, list only non-touch navigation inputs in `profile.navInputs` (for example `["keyboard", "pad"]`) and only the viewports that support them in `profile.navViewports` (for example `["desktop-1280"]`), so mixed desktop and touch games do not have to test impossible combinations.
 - Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: intake `profile.json` for your game profile, one file per metric group, `case-receipts.json` for case receipt rows, and your evidence files under `captures/`, `traces/`, `static/` or `config/`; see `fixtures/example-intake/` for a complete synthetic intake folder), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. For a build with no live deployment, use the commit for both `gitSha` and `liveSha` with a note. The producer writes the artifact files, their SHA-256 digests and the pack-level producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
@@ -133,7 +136,7 @@ For a playable game, pick at most one of `no-touch` and `touch-only`. Note that 
 
 - The size unit and reference height (`sizeUnit`, `referenceHeightPx`), the smallest rendered font size (`minTextSize`), the smallest touch target and edge-to-edge gap if you support touch (`minTouchTarget`, `minTouchSpacing`), and the UI frame production budget and minimum frame count on your weakest supported device (`uiBudgetMs`, `minUiFrames`, or one pack per device when budgets differ).
 - Which navigation inputs and viewports apply to `operability:1` (`navInputs`, `navViewports`).
-- The contrast each element must reach (`minContrast` and `cases.elementContrast`), which two palettes to check for colour blindness (`minCvdDeltaE`), max HUD screen cover (`maxHudCoverPct`), and the timed glance-test pass rate (`minGlancePassRate`).
+- The contrast each element must reach (`minContrast` and `cases.elementContrast`), which HUD palette to check for colour blindness (and an optional second theme for `secondary-palette-cvd`, `minCvdDeltaE`), max HUD screen cover (`maxHudCoverPct`), and the timed glance-test pass rate (`minGlancePassRate`).
 - Which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`, `no-text`), approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Blockers

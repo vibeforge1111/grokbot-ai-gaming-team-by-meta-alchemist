@@ -1,4 +1,15 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder for lossless HUD screenshots across board and level-complete states."
+  "note": "Synthetic HUD screenshot manifest for a mobile puzzle game across board and level-complete states. Replace with real lossless PNG captures from your build.",
+  "device": "example-midrange-phone",
+  "sizeUnit": "dp",
+  "referenceHeightPx": 720,
+  "captures": [
+    { "id": "board-portrait-01", "state": "board", "viewport": "phone-portrait", "resolution": "720x1280", "essentialVisible": ["score", "moves-left", "goal"], "clipped": 0, "obscured": 0, "minFontDp": 14, "minTouchDp": 48, "minSpacingDp": 10 },
+    { "id": "board-portrait-02", "state": "board", "viewport": "phone-portrait", "resolution": "720x1280", "essentialVisible": ["score", "moves-left", "goal"], "clipped": 0, "obscured": 0, "minFontDp": 14, "minTouchDp": 52, "minSpacingDp": 12 },
+    { "id": "board-landscape-01", "state": "board", "viewport": "phone-landscape", "resolution": "1280x720", "essentialVisible": ["score", "moves-left", "goal"], "clipped": 0, "obscured": 0, "minFontDp": 15, "minTouchDp": 48, "minSpacingDp": 10 },
+    { "id": "complete-portrait-01", "state": "level-complete", "viewport": "phone-portrait", "resolution": "720x1280", "essentialVisible": ["final-score", "stars", "next-button"], "clipped": 0, "obscured": 0, "minFontDp": 14, "minTouchDp": 56, "minSpacingDp": 14 },
+    { "id": "complete-landscape-01", "state": "level-complete", "viewport": "phone-landscape", "resolution": "1280x720", "essentialVisible": ["final-score", "stars", "next-button"], "clipped": 0, "obscured": 0, "minFontDp": 15, "minTouchDp": 56, "minSpacingDp": 14 },
+    { "id": "greyscale-board-01", "state": "board", "viewport": "phone-portrait", "resolution": "720x1280", "mode": "greyscale", "allStatesDistinguishable": true }
+  ]
 }

@@ -9,7 +9,7 @@ Turn recorded gameplay into a devlog or trailer. Choose moments that show the pl
 - **You provide:** Gameplay recordings or streams of the build, brand rules, and the delivery formats you need (for example wide 16:9 and vertical 9:16).
 - **You get:** Ranked moments, an edit list, one export per approved format, and a final review report (redaction, captions, loudness).
 - **Takes from:** playtest captures, live streams, HUD capture sets (template 09), audio mix reports (template 13), change lists (templates 16 and 18) and pitch drafts (template 12).
-- **Hands to:** Store Page & Presskit Director (template 19), Streamer Scout & Patch Notes (template 20), Studio Dashboard (template 29), Bug Desk (template 18) and Indie Producer (template 12) as local drafts.
+- **Hands to:** Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Studio Director (29), Playtest Bug Desk and Repro Triage Director (18) and Parallel Game Producer and Pitch Architect (12) as local drafts.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -57,7 +57,7 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 ## Rubric
 
-`gbf-10-trailer-director` v2.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-10-trailer-director` v3.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -65,7 +65,7 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 | `authentic-gameplay:2` | No unavailable features implied | 10 | static |
 | `readable-story:1` | Opening hook, end card and edit decisions | 10 | static |
 | `readable-story:2` | Action readable in the main wide cut | 10 | capture |
-| `composition:1` | Action and essential UI kept in the approved crop | 10 | capture |
+| `composition:1` | Action and essential UI kept in every approved crop | 10 | capture |
 | `composition:2` | Sensitive information redacted | 10 | capture |
 | `technical-export:1` | Approved delivery cuts exported and decoded | 10 | capture |
 | `technical-export:2` | Safe areas and platform overlay clearance | 10 | capture |
@@ -114,7 +114,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-10-trailer-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-10-trailer-director` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

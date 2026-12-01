@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-02
+
+### Breaking
+
+- Updated rubric `gbf-03-prop-rig` from 2.0.0 to 3.0.0: replaced flat `profile.maxTriangles` and `profile.maxTextureBytes` with per-class budget maps `profile.maxTrianglesByClass` and `profile.maxTextureBytesByClass`, and replaced `assetBudget.triangles` / `assetBudget.textureBytes` arrays with `assetBudget.assets[]` rows (`{ caseId, assetClass, triangles, textureBytes }`) checked via `withinShare` on `scene-budget:1` so hero assets and small props pass honestly in the same pack.
+
+### Added
+
+- Approved `no-attached-props` rubric profile marking `silhouette:2` N/A (`silhouette:1` takes 20 points) so rigged characters or creatures without held or attached props keep rig-integrity scoring instead of using `static-props`.
+- Failing negative test cases for `poseSweep`, `slopeContacts`, `colliderViews`, `seedRuns` and `assetBudget` (including unknown `assetClass`), plus realistic synthetic export rows in `fixtures/example-intake/` capture, trace and static files.
+
+### Changed
+
+- Lowered `p95(scene.frameMs) <= profile.frameP95BudgetMs` on `scene-budget:1` from level 0 to level 2 and clarified that `scene.frameMs` is measured in a controlled prop test scene so unrelated lighting or AI regressions do not zero out prop scores.
+- Fixed the level-3 anchor on `animation-and-weapon-clearance:2` (no longer repeats level-0 text), fixed `"Prop & Rig Director"` to `"Prop and Rig Director"` in `entry-scene-optional-interactions`, added a runnable `fixtures/example-intake` example to `README.md` Quick start, defined `p95` in plain words, replaced internal tier wording in `README.md`, aligned `rig` and `assetBudget` artifact kind notes with `engine/build-pack.mjs --groups`, and added a rule in `prop-rig-getting-started` to skip questions already answered in the first prompt.
+
 ## [3.0.0] - 2026-12-02
 
 ### Breaking

@@ -4,7 +4,7 @@ description: "Observe a new player's first task, run a timed HUD glance test and
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -34,7 +34,7 @@ Pick the first action that shows the player understood the game, and an observat
 
 1. Show a lossless screenshot of your busiest state in `profile.states` to fresh testers (or reviewers who did not build the HUD) for 2 seconds, then hide it.
 2. Ask them to name the two or three items they noticed first.
-3. Record the share of testers who named the owner's must-read HUD items first in `hierarchy.glancePassRate` and the tester count in `hierarchy.measuredCases`, citing the `capture` artifact. This feeds the `hud-hierarchy` growth check (reported beside the grade against `profile.minGlancePassRate`).
+3. Record the share of testers who named the owner's must-read HUD items first in `hierarchy.glancePassRate` and the tester count in `hierarchy.measuredCases`, citing the screenshot `capture` artifact (or using the default `static` group artifact shown by `--groups`; growth checks accept any artifact kind). This feeds the `hud-hierarchy` growth check (reported beside the grade against `profile.minGlancePassRate`).
 
 ## 3. Observe and record first sessions
 

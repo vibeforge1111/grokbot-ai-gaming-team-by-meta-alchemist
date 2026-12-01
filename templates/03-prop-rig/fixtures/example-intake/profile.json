@@ -23,8 +23,14 @@
   "maxLodSwapsPerSecond": 2,
   "maxPaletteDeltaE": 6,
   "currentArtRefVersion": "art-ref-v3",
-  "maxTriangles": 8000,
-  "maxTextureBytes": 4194304,
+  "maxTrianglesByClass": {
+    "hero": 25000,
+    "prop": 5000
+  },
+  "maxTextureBytesByClass": {
+    "hero": 8388608,
+    "prop": 2097152
+  },
   "viewports": [
     "desktop",
     "phone"

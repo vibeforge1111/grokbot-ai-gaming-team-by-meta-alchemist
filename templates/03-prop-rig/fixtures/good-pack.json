@@ -25,8 +25,14 @@
   "currentArtRefVersion": "art-ref-v3",
   "maxJoints": 64,
   "maxSkinInfluences": 4,
-  "maxTriangles": 8000,
-  "maxTextureBytes": 4194304,
+  "maxTrianglesByClass": {
+   "hero": 25000,
+   "prop": 5000
+  },
+  "maxTextureBytesByClass": {
+   "hero": 8388608,
+   "prop": 2097152
+  },
   "viewports": [
    "desktop",
    "phone"
@@ -484,15 +490,25 @@
   },
   "assetBudget": {
    "artifact": "art-assetBudget",
-   "triangles": [
-    1200,
-    3400,
-    5200
-   ],
-   "textureBytes": [
-    524288,
-    1048576,
-    2097152
+   "assets": [
+    {
+     "caseId": "hero-character",
+     "assetClass": "hero",
+     "triangles": 24000,
+     "textureBytes": 4194304
+    },
+    {
+     "caseId": "sample-lantern",
+     "assetClass": "prop",
+     "triangles": 3400,
+     "textureBytes": 1048576
+    },
+    {
+     "caseId": "wood-crate",
+     "assetClass": "prop",
+     "triangles": 1200,
+     "textureBytes": 524288
+    }
    ]
   }
  },

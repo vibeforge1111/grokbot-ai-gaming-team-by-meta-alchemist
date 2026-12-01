@@ -1,7 +1,7 @@
 {
   "id": "gbf-10-trailer-director",
-  "version": "2.0.0",
-  "migration": "1.5.0 to 2.0.0: renames rubric id from gbf-10-trailer-cut-director to gbf-10-trailer-director to match the folder and display name (Trailer Director); adds blockOn: [\"hits\"] to composition:2 finalReview receipts so confirmed leaks in audio, captions, title, filename or metadata channels block release with grade 0; changes captions.matchedCues <= captions.totalCues to a tier-u range guard; replaces non-negative captionAlignment.offsetMs with captionMs and cueMs timestamps deriving offsetMs = absdiff(captionMs, cueMs) so both early and late captions can be recorded; includes blocker ids in release blocker reasons so RUBRIC.md names them explicitly.",
+  "version": "3.0.0",
+  "migration": "2.0.0 to 3.0.0: stops double-scoring loudness and true peak by moving per-cut loudness and true-peak receipt checks out of technical-export:1 decodedCuts into accessible-delivery:2 cutLoudness (technical-export:1 now covers video/container format, length, decode and AV sync only, while accessible-delivery:2 owns all loudness and true-peak checks); upgrades composition:1 from a single cropFraming.cut string to profile.cropCuts, cropFraming.cutsChecked and per-crop cropChecks receipts so every non-wide delivery cut (9:16, 1:1, 4:5) is framing-checked.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -164,24 +164,65 @@
     {
       "id": "composition:1",
       "pillar": "Composition",
-      "name": "Action and essential UI kept in the approved crop",
+      "name": "Action and essential UI kept in every approved crop",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "The cropped cut loses an action point in at least one shot (cropFraming.shotsWithActionPoint != cropFraming.shots).",
-        "1": "The named crop cut (cropFraming.cut) is not listed in profile.deliveryCuts.",
-        "2": "Action points survive the crop, but essential UI context is lost (cropFraming.hudContextKept is false).",
-        "3": "Not emitted by this automated line; keeping every action point and essential UI context in an approved delivery cut gives level 4.",
-        "4": "Every shot in the approved cropped cut keeps its action point and essential UI context (wide-only deliveries mark this N/A via wide-only).",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "0": "A cropped cut loses an action point in at least one shot (cropFraming.shotsWithActionPoint != cropFraming.shots or a cropChecks receipt has shotsWithActionPoint != shots).",
+        "1": "One or more non-wide crops in profile.cropCuts were skipped (cropFraming.cutsChecked) or a cropChecks receipt fails cut or shot-count identity.",
+        "2": "Action points survive every crop, but essential UI context is lost in at least one cropped cut (cropFraming.hudContextKept or a cropChecks receipt hudContextKept is false).",
+        "3": "Not emitted by this automated line; keeping every action point and essential UI context across every cut in profile.cropCuts gives level 4.",
+        "4": "Every shot in every cropped cut listed in profile.cropCuts keeps its action point and essential UI context, and all cropChecks receipts pass (wide-only deliveries mark this N/A via wide-only).",
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, or a crop in profile.cropCuts is absent from profile.deliveryCuts. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line composition:1",
         "cwd": "templates/10-trailer-director",
         "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
-      }
+      },
+      "receipts": [
+        {
+          "name": "cropChecks",
+          "description": "Verify framing for every non-wide cropped cut listed in profile.cropCuts (such as 9:16 vertical, 1:1 square or 4:5 portrait).",
+          "fields": {
+            "cut": "text",
+            "shots": "positive",
+            "shotsWithActionPoint": "count",
+            "hudContextKept": "bool"
+          },
+          "tests": [
+            [
+              "cut",
+              "==",
+              "case.cut",
+              1
+            ],
+            [
+              "shots",
+              "==",
+              "case.shots",
+              1
+            ],
+            [
+              "shotsWithActionPoint",
+              "==",
+              "row.shots",
+              0
+            ],
+            [
+              "hudContextKept",
+              "==",
+              true,
+              2
+            ]
+          ],
+          "axes": {
+            "cut": "profile.cropCuts"
+          }
+        }
+      ]
     },
     {
       "id": "composition:2",
@@ -269,10 +310,10 @@
       "evidence": "capture",
       "anchors": {
         "0": "No real rendered export exists (exports.rendered is false).",
-        "1": "An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps, codec, targetLufs identity or per-cut truePeakDb checks.",
-        "2": "Exports decode cleanly, but length exceeds profile.maxLengthS or a cut case.maxLengthS, per-cut loudness exceeds case.lufsTolerance, or audio-video sync drift exceeds profile.maxAvSyncMs.",
+        "1": "An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps or codec checks.",
+        "2": "Exports decode cleanly, but length exceeds profile.maxLengthS or a cut case.maxLengthS, or audio-video sync drift exceeds profile.maxAvSyncMs.",
         "3": "Not emitted by this automated line; passing render, decode, length, sync and all decodedCuts cases gives level 4.",
-        "4": "Every approved delivery cut renders and decodes independently at its target width, height, fps, codec, per-cut maxLengthS, per-cut loudness and true-peak limits, within profile.maxAvSyncMs.",
+        "4": "Every approved delivery cut renders and decodes independently at its target width, height, fps, codec and per-cut maxLengthS, within profile.maxAvSyncMs.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -284,16 +325,13 @@
       "receipts": [
         {
           "name": "decodedCuts",
-          "description": "Compare independent decoder output against each required delivery format, including dimensions, frame rate, encoding, per-cut length, integrated loudness and true peak.",
+          "description": "Compare independent decoder output against each required delivery format, including dimensions, frame rate, encoding, per-cut length and rights artifact (loudness and true peak are checked under accessible-delivery:2 cutLoudness).",
           "fields": {
             "width": "positive",
             "height": "positive",
             "fps": "number",
             "codec": "text",
             "lengthS": "number",
-            "integratedLufs": "number",
-            "targetLufs": "number",
-            "truePeakDb": "number",
             "decoder": "text",
             "rights": "artifact:static"
           },
@@ -327,35 +365,10 @@
               "<=",
               "case.maxLengthS",
               2
-            ],
-            [
-              "targetLufs",
-              "==",
-              "case.targetLufs",
-              1
-            ],
-            [
-              "lufsDelta",
-              "<=",
-              "case.lufsTolerance",
-              2
-            ],
-            [
-              "truePeakDb",
-              "<=",
-              "case.maxTruePeakDb",
-              1
             ]
           ],
           "axes": {
             "id": "profile.deliveryCuts"
-          },
-          "derive": {
-            "lufsDelta": [
-              "absdiff",
-              "integratedLufs",
-              "targetLufs"
-            ]
           }
         }
       ]
@@ -461,10 +474,10 @@
       "evidence": "capture",
       "anchors": {
         "0": "Loudness was not measured on the decoded export file (sound.checkedOnDecodedFile is false).",
-        "1": "Decoded file was measured, but true peak (sound.truePeakDb) exceeds profile.maxTruePeakDb.",
-        "2": "True peak passes, but integrated loudness (sound.integratedLufs) is outside profile.targetLufs plus or minus profile.lufsTolerance.",
-        "3": "Not emitted by this automated line; measuring integrated loudness and true peak on the decoded file within profile bounds gives level 4.",
-        "4": "Integrated loudness and true peak are measured on the decoded file and stay within profile.targetLufs, profile.lufsTolerance and profile.maxTruePeakDb.",
+        "1": "Decoded files were measured, but true peak (sound.truePeakDb or a cutLoudness receipt truePeakDb) exceeds its limit, or a cutLoudness targetLufs does not match profile.cases.cutLoudness.",
+        "2": "True peak passes, but integrated loudness (sound.integratedLufs or a cutLoudness receipt) is outside its target plus or minus tolerance.",
+        "3": "Not emitted by this automated line; measuring integrated loudness and true peak on every decoded delivery cut within profile bounds gives level 4.",
+        "4": "Integrated loudness and true peak are measured on every decoded delivery cut and stay within profile.targetLufs, profile.lufsTolerance, profile.maxTruePeakDb and every approved cutLoudness case.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -472,12 +485,54 @@
         "cmd": "node tests/lens-negative-fixtures.mjs --line accessible-delivery:2",
         "cwd": "templates/10-trailer-director",
         "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
-      }
+      },
+      "receipts": [
+        {
+          "name": "cutLoudness",
+          "description": "Measure integrated loudness (LUFS) and true peak (dBTP) on every decoded delivery cut in profile.deliveryCuts (single authoritative loudness gate; not duplicated in technical-export:1).",
+          "fields": {
+            "integratedLufs": "number",
+            "targetLufs": "number",
+            "truePeakDb": "number",
+            "decoder": "text"
+          },
+          "tests": [
+            [
+              "targetLufs",
+              "==",
+              "case.targetLufs",
+              1
+            ],
+            [
+              "lufsDelta",
+              "<=",
+              "case.lufsTolerance",
+              2
+            ],
+            [
+              "truePeakDb",
+              "<=",
+              "case.maxTruePeakDb",
+              1
+            ]
+          ],
+          "axes": {
+            "id": "profile.deliveryCuts"
+          },
+          "derive": {
+            "lufsDelta": [
+              "absdiff",
+              "integratedLufs",
+              "targetLufs"
+            ]
+          }
+        }
+      ]
     }
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.",
   "source": "Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.",
-  "hash": "sha256:57e7c27befd990a9233c001b6e8750d104f282ca0df03e051c7218024d5836e7",
+  "hash": "sha256:6933048d3d849c09abecc9254d8b88fe828e643f81e69daeaf327f0631423d9e",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "shots": [

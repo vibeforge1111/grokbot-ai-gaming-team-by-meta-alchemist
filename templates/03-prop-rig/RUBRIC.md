@@ -1,11 +1,11 @@
-# Prop and Rig Director: rubric gbf-03-prop-rig v2.0.0
+# Prop and Rig Director: rubric gbf-03-prop-rig v3.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0 to 2.0.0: renames rubric id from gbf-03-procedural-rig-crafter to gbf-03-prop-rig to match the folder and display name (Prop and Rig Director); promotes rig integrity checks (rig.maxInfluences <= profile.maxSkinInfluences, rig.unmappedBones == 0, rig.rootOrientationOk, rig.jointCount <= profile.maxJoints) into scored line animation-and-weapon-clearance:1 (which stays N/A under static-props); promotes per-asset triangle and texture memory budgets (max(assetBudget.triangles) <= profile.maxTriangles, max(assetBudget.textureBytes) <= profile.maxTextureBytes) into scored line scene-budget:1 so oversized assets or broken rigs cannot pass 100.
+2.0.0 to 3.0.0: replaces flat profile.maxTriangles and profile.maxTextureBytes with per-class maps profile.maxTrianglesByClass and profile.maxTextureBytesByClass checked against assetBudget.assets[] rows ({ caseId, assetClass, triangles, textureBytes }) via withinShare on scene-budget:1 so hero assets and small props can pass honestly in one pack; lowers scene.frameMs from level 0 to level 2 on scene-budget:1 so non-prop scene regressions do not zero out prop scores; adds approved profile no-attached-props marking silhouette:2 N/A for rigged creatures without held props; clarifies animation-and-weapon-clearance:2 level-3 anchor.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:f8983a0bda341040d8917d524d5e1b546d28f662ff83bba5af0262fc91aa04c0` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:79f5a876b83e15c54957b4544f72ab685cc476be5c529c51727ea6ed3c0421d0` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Gameplay-camera captures, collider overlays, art references and render measurements for the target build.
@@ -13,6 +13,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 ## Approved profiles
 
 - **static-props**: Props are static (never held, attached, animated through extreme poses or using a per-frame floor probe). Select only after the owner approves it, before scoring. Weights: silhouette:1 = 20, silhouette:2 = 0, animation-and-weapon-clearance:1 = 0, animation-and-weapon-clearance:2 = 20, collider-agreement:1 = 20, collider-agreement:2 = 0.
+- **no-attached-props**: Assets have rigs or locomotion but no held or attached props to check at extreme poses. Select only after the owner approves it, before scoring. Weights: silhouette:1 = 20, silhouette:2 = 0.
 - **hand-authored**: Props and rigs are hand-authored with no procedural seed generator. Select only after the owner approves it, before scoring. Weights: visual-consistency:1 = 20, visual-consistency:2 = 0.
 
 ## Evidence populations
@@ -29,7 +30,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - `artRef`: `paletteDeltaE`.
 - `variation`: `sameSeedHashes`.
 - `animation`: `clipsChecked`.
-- `assetBudget`: `triangles`.
+- `assetBudget`: `assets`.
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -39,7 +40,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Animation and attachment clearance | animation-and-weapon-clearance:2 | Grounding on slopes | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line animation-and-weapon-clearance:2 |
 | Collider agreement | collider-agreement:1 | Visible shape vs collision shape overlay | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line collider-agreement:1 |
 | Collider agreement | collider-agreement:2 | Floor probe cost | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line collider-agreement:2 |
-| Scene budget | scene-budget:1 | Full-scene and per-asset budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line scene-budget:1 |
+| Scene budget | scene-budget:1 | Prop test-scene and per-class asset budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line scene-budget:1 |
 | Scene budget | scene-budget:2 | LOD transitions | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line scene-budget:2 |
 | Visual consistency | visual-consistency:1 | One current art reference | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line visual-consistency:1 |
 | Visual consistency | visual-consistency:2 | Reproducible variation | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line visual-consistency:2 |
@@ -88,7 +89,7 @@ The row count must match `metrics.clearance.posesChecked`.
 - **0**: Not emitted by this automated line; a slope missing from receipts gives U, a metrics-vs-receipts or slopeContacts identity mismatch gives level 1, and a foot or base gap above profile.maxFootGapCm gives level 2.
 - **1**: A slopeContacts receipt row does not match its approved slopeDeg in profile.cases.slopeContacts, or grounding.slopeDegTested disagrees with profile.requiredSlopesDeg.
 - **2**: Foot or base gap (max(grounding.footGapCm) or a slopeContacts gapCm) exceeds profile.maxFootGapCm.
-- **3**: Not emitted by this automated line; a slope omitted from receipts gives U, a metrics-vs-receipts mismatch gives level 1, and excess foot gap gives level 2.
+- **3**: Not emitted by this automated line; passing grounding within profile.maxFootGapCm across every slope in profile.requiredSlopesDeg and every slopeContacts receipt gives level 4.
 - **4**: Grounding stays within profile.maxFootGapCm on every slope in profile.requiredSlopesDeg, and every slopeContacts receipt passes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -134,14 +135,14 @@ Compute `iou` using `ratio(intersection, union)`.
 - **4**: For rigged or moving assets that probe the ground each frame, p95 probe time stays within profile.floorProbeBudgetMs with zero per-frame allocations (static props mark this N/A via static-props).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### scene-budget:1 Full-scene and per-asset budgets
+### scene-budget:1 Prop test-scene and per-class asset budgets
 
-- **0**: A representative full scene exceeds the target frame-time budget (p95(scene.frameMs) > profile.frameP95BudgetMs).
-- **1**: Frame time passes, but at least one asset exceeds its triangle budget (max(assetBudget.triangles) > profile.maxTriangles).
-- **2**: Frame time and triangles pass, but scene draw calls (scene.drawCalls > profile.maxDrawCalls) or per-asset texture memory (max(assetBudget.textureBytes) > profile.maxTextureBytes) exceed the profile budget.
-- **3**: Not emitted by this automated line; staying within frame-time, draw-call, triangle and texture-memory budgets gives level 4.
-- **4**: Representative scenes meet profile.frameP95BudgetMs and profile.maxDrawCalls on the weakest target device, and every asset meets profile.maxTriangles and profile.maxTextureBytes.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **0**: Not emitted by this automated line; exceeding per-class triangle budgets gives level 1, and exceeding texture-memory, draw-call or prop test-scene p95 frame-time budgets gives level 2.
+- **1**: At least one asset in assetBudget.assets exceeds its assetClass triangle limit in profile.maxTrianglesByClass.
+- **2**: Every asset meets its per-class triangle limit, but at least one asset exceeds its profile.maxTextureBytesByClass limit, scene draw calls exceed profile.maxDrawCalls, or prop test-scene p95 frame time (p95(scene.frameMs)) exceeds profile.frameP95BudgetMs.
+- **3**: Not emitted by this automated line; staying within per-class triangle and texture-memory limits plus draw-call and prop test-scene frame-time budgets gives level 4.
+- **4**: Every asset in assetBudget.assets meets its class limits in profile.maxTrianglesByClass and profile.maxTextureBytesByClass, and the prop test scene stays within profile.frameP95BudgetMs and profile.maxDrawCalls on the weakest target device.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, unlisted assetClass, or invalid negative metric. Earns 0 points, never filed as a defect.
 
 ### scene-budget:2 LOD transitions
 

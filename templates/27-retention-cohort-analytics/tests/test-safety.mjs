@@ -74,7 +74,7 @@ const leakOut = path.join(tmp, "leaky-pack");
 const leakRun = cli(["cohorts/scenario.mjs", path.join(tmp, "leaky.json"), "--out", leakOut]);
 const allFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? allFiles(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 const leakText = leakRun.status === 0 ? allFiles(leakOut).map((f) => fs.readFileSync(f, "utf8")).join("\n") : "";
-t("R29 refused personal rows never appear in any written pack file", leakRun.status === 0 && !leakText.includes("someone@example.com") && !leakText.includes("alice-raw-id"), leakRun.stderr);
+t("R29 refused personal rows and player ids never appear in any written pack file", leakRun.status === 0 && !leakText.includes("someone@example.com") && !leakText.includes("alice-raw-id") && !/sub_[0-9a-f]{32}/.test(leakText), leakRun.stderr);
 const straddlePack = { packId: "test-ci", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "cohort-table", kind: "trace" }], metrics: { ret: { measuredCases: 200, artifact: "cohort-table", refusedShare: 0, d1: 0.34, d1Low: 0.27, d7: 0.14, d7Low: 0.125 }, ret30: { measuredCases: 200, artifact: "cohort-table", refusedShare: 0, d30: 0.06, d30Low: 0.04 } } };
 const straddleGrade = grade(LENS, straddlePack);
 t("R30 Wilson lower bound straddling a target caps retention at level 3 (pass)", straddleGrade.lines.find((l) => l.id === "retention:1").level === 3 && straddleGrade.lines.find((l) => l.id === "retention:2").level === 3);
@@ -87,7 +87,16 @@ const blockCases = [
 ];
 t("R31 privacy leaks, individual exports and accepted personal rows block release with grade 0", blockCases.every(([id, fn]) => { const p = structuredClone(goodPack); fn(p); const g = grade(LENS, p); return g.verdict === "BLOCKED" && g.grade === 0 && g.blocking?.some((b) => b.id === id); }));
 const reportArtifactPath = path.join(tmp, "artifacts", "cohort-report.json");
-const samplePath = path.join(here, "fixtures", "sample-input.json");
+const bundledSample = path.join(here, "fixtures", "sample-input.json");
+const fallbackSample = path.join(tmp, "synthetic-sample.json");
+if (!fs.existsSync(bundledSample)) {
+  const synthEvents = [
+    ...Array.from({ length: 30 }, (_, i) => [{ player: S(1000 + i), day: 0, segment: i % 2 ? "segment-a" : "segment-b" }, ...(i % 2 === 0 ? [{ player: S(1000 + i), day: 1, segment: i % 2 ? "segment-a" : "segment-b" }] : [])]).flat(),
+    ...Array.from({ length: 5 }, (_, i) => ({ player: S(2000 + i), day: 14, segment: "segment-a" })),
+  ];
+  fs.writeFileSync(fallbackSample, JSON.stringify({ synthetic: true, packId: "synthetic-fallback", gitSha: "synthetic", liveSha: "synthetic", today: 49, profile: PROFILE, events: synthEvents }));
+}
+const samplePath = fs.existsSync(bundledSample) ? bundledSample : fallbackSample;
 const crRun = cli(["cohorts/scenario.mjs", samplePath, "--cohort-report", reportArtifactPath]);
 const crText = crRun.status === 0 ? fs.readFileSync(reportArtifactPath, "utf8") : "";
 const crJson = crRun.status === 0 ? JSON.parse(crText) : null;
@@ -124,6 +133,14 @@ t("R37 left-censored export flags warning and leftCensoredCohorts=1; excludeEdge
 const junkRun = run({ ...real, today: 5, events: [{ player: S(1), day: 0 }, { player: S(1), day: 1 }, { player: S(2), day: 0 }, { player: S(3), day: 2 }] });
 const junkGrade = grade(LENS, { packId: "junk", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "schema-check", kind: "trace" }, { id: "cohort-table", kind: "trace" }, { id: "interval-table", kind: "static" }, { id: "events", kind: "trace" }], metrics: junkRun.metrics });
 t("R38 tiny 4-row junk export fails correctness:1, correctness:2, confidence:1 and confidence:2", ["correctness:1", "correctness:2", "confidence:2"].every((id) => junkGrade.lines.find((l) => l.id === id).level < 3) && junkGrade.lines.find((l) => l.id === "confidence:1").level === "U");
+const comboOut = path.join(tmp, "combo-pack");
+const comboRun = cli(["cohorts/scenario.mjs", path.join(tmp, "real.json"), "--report", "--out", comboOut]);
+t("R39 combining --report and --out prints the report and writes the pack", comboRun.status === 0 && comboRun.stdout.includes("# DRAFT retention by first-play week") && fs.existsSync(path.join(comboOut, "pack.json")), comboRun.stderr);
+const linkDir = path.join(tmp, "symlinked-template");
+fs.symlinkSync(here, linkDir, "dir");
+const symScenario = spawnSync(process.execPath, [path.join(linkDir, "cohorts", "scenario.mjs"), "--report"], { cwd: linkDir, encoding: "utf8" });
+const symProbe = spawnSync(process.execPath, [path.join(linkDir, "cohorts", "probe-only.mjs"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "abc1234", "--live-sha", "abc1234", "--out", path.join(tmp, "sym-probe")], { cwd: linkDir, encoding: "utf8" });
+t("R40 scenario.mjs and probe-only.mjs run through a symlinked template path", symScenario.status === 0 && symScenario.stdout.includes("# DRAFT retention by first-play week") && symProbe.status === 0 && fs.existsSync(path.join(tmp, "sym-probe", "pack.json")), `${symScenario.stderr}\n${symProbe.stderr}`.trim());
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-27 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

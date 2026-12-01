@@ -1,7 +1,7 @@
 {
   "id": "gbf-03-prop-rig",
-  "version": "2.0.0",
-  "migration": "1.5.0 to 2.0.0: renames rubric id from gbf-03-procedural-rig-crafter to gbf-03-prop-rig to match the folder and display name (Prop and Rig Director); promotes rig integrity checks (rig.maxInfluences <= profile.maxSkinInfluences, rig.unmappedBones == 0, rig.rootOrientationOk, rig.jointCount <= profile.maxJoints) into scored line animation-and-weapon-clearance:1 (which stays N/A under static-props); promotes per-asset triangle and texture memory budgets (max(assetBudget.triangles) <= profile.maxTriangles, max(assetBudget.textureBytes) <= profile.maxTextureBytes) into scored line scene-budget:1 so oversized assets or broken rigs cannot pass 100.",
+  "version": "3.0.0",
+  "migration": "2.0.0 to 3.0.0: replaces flat profile.maxTriangles and profile.maxTextureBytes with per-class maps profile.maxTrianglesByClass and profile.maxTextureBytesByClass checked against assetBudget.assets[] rows ({ caseId, assetClass, triangles, textureBytes }) via withinShare on scene-budget:1 so hero assets and small props can pass honestly in one pack; lowers scene.frameMs from level 0 to level 2 on scene-budget:1 so non-prop scene regressions do not zero out prop scores; adds approved profile no-attached-props marking silhouette:2 N/A for rigged creatures without held props; clarifies animation-and-weapon-clearance:2 level-3 anchor.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -145,7 +145,7 @@
         "0": "Not emitted by this automated line; a slope missing from receipts gives U, a metrics-vs-receipts or slopeContacts identity mismatch gives level 1, and a foot or base gap above profile.maxFootGapCm gives level 2.",
         "1": "A slopeContacts receipt row does not match its approved slopeDeg in profile.cases.slopeContacts, or grounding.slopeDegTested disagrees with profile.requiredSlopesDeg.",
         "2": "Foot or base gap (max(grounding.footGapCm) or a slopeContacts gapCm) exceeds profile.maxFootGapCm.",
-        "3": "Not emitted by this automated line; a slope omitted from receipts gives U, a metrics-vs-receipts mismatch gives level 1, and excess foot gap gives level 2.",
+        "3": "Not emitted by this automated line; passing grounding within profile.maxFootGapCm across every slope in profile.requiredSlopesDeg and every slopeContacts receipt gives level 4.",
         "4": "Grounding stays within profile.maxFootGapCm on every slope in profile.requiredSlopesDeg, and every slopeContacts receipt passes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -291,17 +291,17 @@
     {
       "id": "scene-budget:1",
       "pillar": "Scene budget",
-      "name": "Full-scene and per-asset budgets",
+      "name": "Prop test-scene and per-class asset budgets",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A representative full scene exceeds the target frame-time budget (p95(scene.frameMs) > profile.frameP95BudgetMs).",
-        "1": "Frame time passes, but at least one asset exceeds its triangle budget (max(assetBudget.triangles) > profile.maxTriangles).",
-        "2": "Frame time and triangles pass, but scene draw calls (scene.drawCalls > profile.maxDrawCalls) or per-asset texture memory (max(assetBudget.textureBytes) > profile.maxTextureBytes) exceed the profile budget.",
-        "3": "Not emitted by this automated line; staying within frame-time, draw-call, triangle and texture-memory budgets gives level 4.",
-        "4": "Representative scenes meet profile.frameP95BudgetMs and profile.maxDrawCalls on the weakest target device, and every asset meets profile.maxTriangles and profile.maxTextureBytes.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "0": "Not emitted by this automated line; exceeding per-class triangle budgets gives level 1, and exceeding texture-memory, draw-call or prop test-scene p95 frame-time budgets gives level 2.",
+        "1": "At least one asset in assetBudget.assets exceeds its assetClass triangle limit in profile.maxTrianglesByClass.",
+        "2": "Every asset meets its per-class triangle limit, but at least one asset exceeds its profile.maxTextureBytesByClass limit, scene draw calls exceed profile.maxDrawCalls, or prop test-scene p95 frame time (p95(scene.frameMs)) exceeds profile.frameP95BudgetMs.",
+        "3": "Not emitted by this automated line; staying within per-class triangle and texture-memory limits plus draw-call and prop test-scene frame-time budgets gives level 4.",
+        "4": "Every asset in assetBudget.assets meets its class limits in profile.maxTrianglesByClass and profile.maxTextureBytesByClass, and the prop test scene stays within profile.frameP95BudgetMs and profile.maxDrawCalls on the weakest target device.",
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, unlisted assetClass, or invalid negative metric. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -413,7 +413,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Gameplay-camera captures, collider overlays, art references and render measurements for the target build.",
-  "hash": "sha256:f8983a0bda341040d8917d524d5e1b546d28f662ff83bba5af0262fc91aa04c0",
+  "hash": "sha256:79f5a876b83e15c54957b4544f72ab685cc476be5c529c51727ea6ed3c0421d0",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "silhouette": [
@@ -447,7 +447,7 @@
       "clipsChecked"
     ],
     "assetBudget": [
-      "triangles"
+      "assets"
     ]
   },
   "profiles": {
@@ -460,6 +460,13 @@
         "animation-and-weapon-clearance:2": 20,
         "collider-agreement:1": 20,
         "collider-agreement:2": 0
+      }
+    },
+    "no-attached-props": {
+      "reason": "Assets have rigs or locomotion but no held or attached props to check at extreme poses. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "silhouette:1": 20,
+        "silhouette:2": 0
       }
     },
     "hand-authored": {

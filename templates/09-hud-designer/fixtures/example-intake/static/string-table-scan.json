@@ -1,4 +1,14 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder for exported string inventory and hard-coded string scan."
+  "note": "Synthetic exported string inventory and hard-coded UI string scan. Replace with your localization table export and source scan.",
+  "hardcodedHits": 0,
+  "entries": [
+    { "key": "hud.score_label", "screen": "board", "text": "Score", "inTable": true },
+    { "key": "hud.moves_left", "screen": "board", "text": "Moves: {count}", "inTable": true },
+    { "key": "hud.goal_tiles", "screen": "board", "text": "Clear {count} tiles", "inTable": true },
+    { "key": "hud.pause_button", "screen": "board", "text": "Pause", "inTable": true },
+    { "key": "results.heading", "screen": "level-complete", "text": "Level Complete", "inTable": true },
+    { "key": "results.next_level", "screen": "level-complete", "text": "Next Level", "inTable": true },
+    { "key": "results.replay", "screen": "level-complete", "text": "Replay", "inTable": true }
+  ]
 }

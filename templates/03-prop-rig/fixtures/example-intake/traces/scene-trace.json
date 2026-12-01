@@ -1,4 +1,16 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder for weakest-device full-scene frame production trace."
+  "note": "Synthetic prop test-scene frame production trace on the weakest supported device. Replace with profiler trace frames from your controlled prop test scene.",
+  "device": "example-target-device",
+  "drawCalls": 140,
+  "frames": [
+    { "frame": 1, "frameMs": 7.2 },
+    { "frame": 2, "frameMs": 8.0 },
+    { "frame": 3, "frameMs": 8.6 },
+    { "frame": 4, "frameMs": 9.1 },
+    { "frame": 5, "frameMs": 9.5 },
+    { "frame": 6, "frameMs": 9.8 },
+    { "frame": 7, "frameMs": 10.1 },
+    { "frame": 8, "frameMs": 10.4 }
+  ]
 }

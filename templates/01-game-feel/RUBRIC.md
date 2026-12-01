@@ -1,11 +1,11 @@
-# Game Feel Director: rubric gbf-01-game-feel v2.0.0
+# Game Feel Director: rubric gbf-01-game-feel v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0 to 2.0.0: removes unused profile.inputLatencyP95MsByDevice (per-device budgets live only in cases.deviceLatency[].maxP95Ms); defines hitFeedback.cueLatencyMs as milliseconds from action-takes-effect to first confirmation cue; replaces degrees-only targeting with unit-declared targeting.errorP95 against profile.targetingErrorP95Max and profile.targetingErrorUnit (deg, px, dp, pt, tiles or pct) and renames assistedDevices/assistDevices/assistHitRates to targetingDevices/devices/hitRates so zero-assist aiming games can score without misapplying no-aiming; replaces camera.hazardsOffscreen with camera.unwarnedOffscreenHazards (off-screen hits without a prior on-screen or audio warning); moves offline presentation-FX simulation hash parity (style.offlineWithFx == style.offlineNoFx) into parity:2 so offline-only games still score offline FX parity while parity:1 covers online/predicted simulation paths.
+2.0.0 to 2.1.0: splits readable-feedback:2 readyEmissions receipt test into emits >= 1 (level 0) and emits <= 1 (level 2) so duplicate cues give level 2 consistently across metrics and receipts; moves tasks.deviceSwitchOk from control-intent:1 into the optional mid-task-device-switch growth check beside the grade so single-device games do not have to record an impossible device switch.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:1e3e75f08b3a21fccc741b61ccc05b579ebe066901c4fca02856df6948ca135a` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:49ea08f34a3904dbcb08a996e50b9353023071adbd233d88701c1acd4529202d` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Input traces, matched feedback captures and simulation replays from the build under review.
@@ -94,9 +94,9 @@ Compute `sampleCount` using `length(latencyMs)`.
 
 ### readable-feedback:2 Ready-again cues
 
-- **0**: A ready-again event emits zero cues or a readyEmissions receipt records emits != 1.
-- **1**: Not emitted by this automated line; missed ready cues or receipt mismatches give level 0 and duplicate ready cues in readyCue.emitCounts give level 2.
-- **2**: Every ready event fired at least once, but readyCue.emitCounts recorded duplicate emissions (> 1).
+- **0**: A ready-again event emits zero cues (countLt(readyCue.emitCounts, 1) > 0 or a readyEmissions receipt records emits == 0).
+- **1**: Not emitted by this automated line; missed ready cues give level 0 and duplicate ready cues give level 2.
+- **2**: Every ready event fired at least once, but at least one ready event fired more than once (readyCue.emitCounts > 1 or a readyEmissions receipt records emits > 1).
 - **3**: Not emitted by this automated line; emitting exactly once on every traced ready event gives level 4.
 - **4**: Every ready-again event (cooldown done, turn start, crop ready) emits its configured cue exactly once, traced to file and line in readyEmissions.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -107,15 +107,16 @@ Match each case in `profile.cases.readyEmissions` with one row in `receipts.read
 
 The row count must match `metrics.readyCue.emitCounts`.
 
-- `emits == 1` caps the line at 0 on failure.
+- `emits >= 1` caps the line at 0 on failure.
+- `emits <= 1` caps the line at 2 on failure.
 
 ### control-intent:1 Input task completion
 
-- **0**: Not emitted by this automated line; missing devices, failed tasks or failed mid-task device switches give level 1.
-- **1**: A supported device in profile.inputDevices was omitted from tasks.devices, an inputTasks receipt failed completion or identity, or switching controls mid-task failed (tasks.deviceSwitchOk is false).
-- **2**: Not emitted by this automated line; missing devices, failed tasks or failed device switches give level 1.
-- **3**: Not emitted by this automated line; completing all inputTasks across every supported device plus mid-task switching gives level 4.
-- **4**: The full profile task matrix completes across every supported input device, including after a mid-task device switch, and all inputTasks cases pass.
+- **0**: Not emitted by this automated line; missing devices or failed inputTasks receipts give level 1.
+- **1**: A supported device in profile.inputDevices was omitted from tasks.devices, or an inputTasks receipt failed completion or identity.
+- **2**: Not emitted by this automated line; missing devices or failed inputTasks receipts give level 1.
+- **3**: Not emitted by this automated line; completing all inputTasks across every supported device gives level 4.
+- **4**: The full profile task matrix completes across every supported input device and all inputTasks cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Capture the same profile task on each supported input.

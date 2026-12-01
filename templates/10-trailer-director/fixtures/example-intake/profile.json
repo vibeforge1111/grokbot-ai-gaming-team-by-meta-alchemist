@@ -77,7 +77,12 @@
         "height": 1080,
         "fps": 30,
         "codec": "h264",
-        "maxLengthS": 30,
+        "maxLengthS": 30
+      }
+    ],
+    "cutLoudness": [
+      {
+        "id": "wide",
         "targetLufs": -14,
         "lufsTolerance": 1,
         "maxTruePeakDb": -1

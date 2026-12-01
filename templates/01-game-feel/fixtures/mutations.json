@@ -284,17 +284,6 @@
    }
   },
   {
-   "id": "control-intent:1#neg2",
-   "line": "control-intent:1",
-   "expect": "fail",
-   "areas": [
-    "input-devices"
-   ],
-   "set": {
-    "metrics.tasks.deviceSwitchOk": false
-   }
-  },
-  {
    "id": "control-intent:1#missing",
    "line": "control-intent:1",
    "expect": "U",
@@ -592,6 +581,34 @@
    "areas": [],
    "del": [
     "metrics.style.offlineWithFx"
+   ]
+  },
+  {
+   "id": "mid-task-device-switch#empty-tasks.devices",
+   "line": "mid-task-device-switch",
+   "expect": "U",
+   "set": {
+    "metrics.tasks.devices": []
+   }
+  },
+  {
+   "id": "mid-task-device-switch#neg1",
+   "line": "mid-task-device-switch",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
+    "metrics.tasks.deviceSwitchOk": false
+   }
+  },
+  {
+   "id": "mid-task-device-switch#missing",
+   "line": "mid-task-device-switch",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.tasks.deviceSwitchOk"
    ]
   },
   {
@@ -1058,6 +1075,40 @@
    "line": "response:1"
   },
   {
+   "id": "deviceLatency#sample-count-mismatch",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.samples": 19
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "deviceLatency#wrong-seed",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.seed": "wrong-seed"
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "deviceLatency#wrong-run",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.run": "run-1",
+    "receipts.deviceLatency.1.run": "run-0"
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "deviceLatency#wrong-device",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.device": "touch",
+    "receipts.deviceLatency.3.device": "mouse"
+   },
+   "line": "response:1"
+  },
+  {
    "id": "response:2#neg-drift",
    "expect": "U",
    "set": {
@@ -1083,9 +1134,17 @@
   },
   {
    "id": "readyEmissions#double",
-   "expect": 0,
+   "expect": 2,
    "set": {
     "receipts.readyEmissions.0.emits": 2
+   },
+   "line": "readable-feedback:2"
+  },
+  {
+   "id": "readyEmissions#missed",
+   "expect": 0,
+   "set": {
+    "receipts.readyEmissions.0.emits": 0
    },
    "line": "readable-feedback:2"
   },
@@ -1109,6 +1168,15 @@
    "expect": 1,
    "set": {
     "receipts.inputTasks.0.completed": false
+   },
+   "line": "control-intent:1"
+  },
+  {
+   "id": "inputTasks#wrong-device",
+   "expect": 1,
+   "set": {
+    "receipts.inputTasks.0.device": "touch",
+    "receipts.inputTasks.1.device": "mouse"
    },
    "line": "control-intent:1"
   },
@@ -1199,6 +1267,38 @@
    "expect": 1,
    "set": {
     "receipts.pairedTiming.0.offSeed": "another"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#wrong-device",
+   "expect": 1,
+   "set": {
+    "receipts.pairedTiming.0.device": "pad"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#wrong-onSeed",
+   "expect": 1,
+   "set": {
+    "receipts.pairedTiming.0.onSeed": "wrong-seed"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#wrong-run",
+   "expect": 1,
+   "set": {
+    "receipts.pairedTiming.0.offRun": "other-run"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#hash-mismatch",
+   "expect": 0,
+   "set": {
+    "receipts.pairedTiming.0.offHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
    },
    "line": "parity:1"
   },

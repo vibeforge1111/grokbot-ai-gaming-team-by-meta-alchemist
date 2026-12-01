@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,7 +20,7 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Each threshold question below includes a plain suggested starting value that you must confirm or replace; a suggested value is never a default, and any threshold left unset makes its line grade U until you set it.
+Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Each threshold question below includes a plain suggested starting value that you must confirm or replace; a suggested value is never a default, and any threshold left unset makes its line grade U until you set it.
 
 1. Which game are we reviewing (name, genre, engine and platforms)?
 2. Which build should I grade? Give a commit (`gitSha`) and a running build id (`liveSha`); if there is no live deployment yet, use the commit for both and add a note saying so (captures and replays still require a running local build).
@@ -28,7 +28,7 @@ Ask one question, wait for the answer, then ask the next. Never stack questions 
 4. Which two or three actions do players use most, and what is the first cue that shows each one worked (for example jump, tile swap, confirm move, brake, dialogue choice)?
 5. Which input devices will you actually capture on this build (for example `mouse`, `touch`, `pad`)? List only devices you can capture in your harness or on real hardware, because listing an uncapturable device leaves `response:1`, `readable-feedback:1` and `control-intent:1` unmeasured. (`inputDevices`)
 6. Which screen sizes or viewports should I check, for example `desktop` and `phone`? (`viewports`)
-7. What is the maximum p95 end-to-end input-to-response latency (in milliseconds) for each device you listed? Suggested starting values to confirm: `85` ms for wired mouse/keyboard, `100` ms for gamepad, `115` ms for touch. (Stored per case in `profile.cases.deviceLatency[].maxP95Ms`)
+7. What is the maximum **p95** (95th percentile: 95 percent of samples finish at or under this time) end-to-end input-to-response latency (in milliseconds) for each device you listed? Suggested starting values to confirm: `85` ms for wired mouse/keyboard, `100` ms for gamepad, `115` ms for touch. (Stored per case in `profile.cases.deviceLatency[].maxP95Ms`)
 8. How many repeat runs per device will you capture? Suggested starting value to confirm: `3` (`["run-0", "run-1", "run-2"]`). (`latencyRunIds`)
 9. How many latency samples per run should count as a valid p95? Suggested starting value to confirm: `20` (so p95 is not just the single worst sample). (`minLatencySamples`)
 10. Once an action takes effect in the simulation, how soon must the first visual or audio confirmation cue appear (in milliseconds, measured from action-takes-effect to first cue, separate from end-to-end input latency)? Suggested starting value to confirm: `50` ms. (`feedbackCueMaxMs`)
@@ -140,7 +140,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

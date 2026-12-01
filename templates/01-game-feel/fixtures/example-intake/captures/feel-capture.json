@@ -1,4 +1,17 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder for input latency, feedback, targeting, camera, reduced motion and style captures."
+  "note": "Synthetic capture manifest for an offline 2D platformer on keyboard. Replace with real input, feedback, targeting, camera, reduced motion and style captures from your build.",
+  "device": "keyboard",
+  "seed": "level-1",
+  "determinismControlPair": { "offRunAHash": "sha:a1", "offRunBHash": "sha:a1", "deterministic": true },
+  "captures": [
+    { "id": "jump-run-0", "kind": "latency", "action": "jump", "samples": 20, "p95Ms": 74 },
+    { "id": "jump-run-1", "kind": "latency", "action": "jump", "samples": 20, "p95Ms": 74 },
+    { "id": "buffered-jump-01", "kind": "heldInput", "bufferedPresses": 3, "honored": 3, "heldRateDeltaPctMax": 1.2 },
+    { "id": "jump-cue-01", "kind": "hitFeedback", "visualCue": true, "audioCue": true, "cueLatencyMsMax": 25 },
+    { "id": "cursor-select-01", "kind": "targeting", "unit": "px", "errorP95": 2.5, "hitRate": 0.94 },
+    { "id": "camera-desktop-01", "kind": "camera", "viewport": "desktop", "unwarnedOffscreenHazards": 0, "edgeHazardVisibleRatio": 0.98 },
+    { "id": "reduced-motion-01", "kind": "reducedMotion", "promised": ["shake", "flash"], "applied": ["shake", "flash"], "shakePxWhenReduced": 0 },
+    { "id": "style-fx-on-off", "kind": "style", "offlineWithFx": "sha:a1", "offlineNoFx": "sha:a1", "observedEffects": ["coyote-time", "landing-dust"], "outOfContractEffects": 0 }
+  ]
 }

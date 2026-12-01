@@ -307,6 +307,14 @@
    ]
   },
   {
+   "id": "scene-budget:1#empty-assetBudget.assets",
+   "line": "scene-budget:1",
+   "expect": "U",
+   "set": {
+    "metrics.assetBudget.assets": []
+   }
+  },
+  {
    "id": "scene-budget:1#empty-scene.frameMs",
    "line": "scene-budget:1",
    "expect": "U",
@@ -315,23 +323,29 @@
    }
   },
   {
-   "id": "scene-budget:1#empty-assetBudget.triangles",
-   "line": "scene-budget:1",
-   "expect": "U",
-   "set": {
-    "metrics.assetBudget.triangles": []
-   }
-  },
-  {
-   "id": "scene-budget:1#empty-assetBudget.textureBytes",
-   "line": "scene-budget:1",
-   "expect": "U",
-   "set": {
-    "metrics.assetBudget.textureBytes": []
-   }
-  },
-  {
    "id": "scene-budget:1#neg1",
+   "line": "scene-budget:1",
+   "expect": "fail",
+   "areas": [
+    "scene-budget"
+   ],
+   "set": {
+    "metrics.assetBudget.assets.0.triangles": 30000
+   }
+  },
+  {
+   "id": "scene-budget:1#neg2",
+   "line": "scene-budget:1",
+   "expect": "fail",
+   "areas": [
+    "scene-budget"
+   ],
+   "set": {
+    "metrics.assetBudget.assets.1.textureBytes": 4194304
+   }
+  },
+  {
+   "id": "scene-budget:1#neg3",
    "line": "scene-budget:1",
    "expect": "fail",
    "areas": [
@@ -348,22 +362,7 @@
    }
   },
   {
-   "id": "scene-budget:1#neg2",
-   "line": "scene-budget:1",
-   "expect": "fail",
-   "areas": [
-    "scene-budget"
-   ],
-   "set": {
-    "metrics.assetBudget.triangles": [
-     1200,
-     9500,
-     3400
-    ]
-   }
-  },
-  {
-   "id": "scene-budget:1#neg3",
+   "id": "scene-budget:1#neg4",
    "line": "scene-budget:1",
    "expect": "fail",
    "areas": [
@@ -374,27 +373,12 @@
    }
   },
   {
-   "id": "scene-budget:1#neg4",
-   "line": "scene-budget:1",
-   "expect": "fail",
-   "areas": [
-    "scene-budget"
-   ],
-   "set": {
-    "metrics.assetBudget.textureBytes": [
-     524288,
-     8388608,
-     1048576
-    ]
-   }
-  },
-  {
    "id": "scene-budget:1#missing",
    "line": "scene-budget:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.scene.frameMs"
+    "metrics.assetBudget.assets"
    ]
   },
   {
@@ -840,6 +824,22 @@
    "line": "animation-and-weapon-clearance:1"
   },
   {
+   "id": "poseSweep#wrong-clip",
+   "expect": 1,
+   "set": {
+    "receipts.poseSweep.0.clip": "wrong-clip"
+   },
+   "line": "animation-and-weapon-clearance:1"
+  },
+  {
+   "id": "poseSweep#wrong-pose",
+   "expect": 1,
+   "set": {
+    "receipts.poseSweep.0.pose": "wrong-pose"
+   },
+   "line": "animation-and-weapon-clearance:1"
+  },
+  {
    "id": "clearance#below-minimum-poses",
    "expect": 1,
    "set": {
@@ -888,6 +888,15 @@
    "expect": 2,
    "set": {
     "receipts.slopeContacts.0.gapCm": 4
+   },
+   "line": "animation-and-weapon-clearance:2"
+  },
+  {
+   "id": "slopeContacts#wrong-slope",
+   "expect": 1,
+   "set": {
+    "receipts.slopeContacts.0.slopeDeg": 15,
+    "receipts.slopeContacts.1.slopeDeg": 0
    },
    "line": "animation-and-weapon-clearance:2"
   },
@@ -956,6 +965,38 @@
    "expect": 1,
    "set": {
     "receipts.colliderViews.0.colliderType": "capsule"
+   },
+   "line": "collider-agreement:1"
+  },
+  {
+   "id": "colliderViews#wrong-asset",
+   "expect": 1,
+   "set": {
+    "receipts.colliderViews.0.asset": "other-asset"
+   },
+   "line": "collider-agreement:1"
+  },
+  {
+   "id": "colliderViews#wrong-view",
+   "expect": 1,
+   "set": {
+    "receipts.colliderViews.0.view": "bottom"
+   },
+   "line": "collider-agreement:1"
+  },
+  {
+   "id": "colliderViews#wrong-tool",
+   "expect": 1,
+   "set": {
+    "receipts.colliderViews.0.tool": "other-tool"
+   },
+   "line": "collider-agreement:1"
+  },
+  {
+   "id": "colliderViews#intersection-gt-union",
+   "expect": 1,
+   "set": {
+    "receipts.colliderViews.0.intersection": 110
    },
    "line": "collider-agreement:1"
   },
@@ -1029,11 +1070,7 @@
    "id": "assetBudget#neg-triangles",
    "expect": "U",
    "set": {
-    "metrics.assetBudget.triangles": [
-     -10,
-     3400,
-     5200
-    ]
+    "metrics.assetBudget.assets.0.triangles": -10
    },
    "line": "scene-budget:1"
   },
@@ -1041,11 +1078,15 @@
    "id": "assetBudget#neg-textureBytes",
    "expect": "U",
    "set": {
-    "metrics.assetBudget.textureBytes": [
-     -1,
-     1048576,
-     2097152
-    ]
+    "metrics.assetBudget.assets.0.textureBytes": -1
+   },
+   "line": "scene-budget:1"
+  },
+  {
+   "id": "assetBudget#unknown-class",
+   "expect": "U",
+   "set": {
+    "metrics.assetBudget.assets.0.assetClass": "unlisted"
    },
    "line": "scene-budget:1"
   },
@@ -1090,6 +1131,14 @@
    "expect": 1,
    "set": {
     "receipts.seedRuns.0.repeatRun": "first"
+   },
+   "line": "visual-consistency:2"
+  },
+  {
+   "id": "seedRuns#wrong-seed",
+   "expect": 1,
+   "set": {
+    "receipts.seedRuns.0.repeatSeed": "other-seed"
    },
    "line": "visual-consistency:2"
   },

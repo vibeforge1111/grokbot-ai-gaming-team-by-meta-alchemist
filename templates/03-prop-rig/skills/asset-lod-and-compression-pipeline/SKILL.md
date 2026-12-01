@@ -4,7 +4,7 @@ description: "Make simpler and smaller versions of a 3D asset for your target de
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v3.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `frameP95BudgetMs` for your weakest target device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -54,17 +54,17 @@ Overlay the original and the candidate at matched camera positions. Test shadows
 
 ## 4. Negative fixture and record
 
-Build a test candidate with a missing joint or a moved collider and confirm the comparison fails. Record the chosen export settings, the source format, exporter and decoder versions, and the **frame production time** (CPU/GPU work in the profiler, not the display interval capped at 60 fps) in `scene.frameMs` on the weakest target hardware. If an asset or tool is unavailable, record NOT_RUN and keep its measurements out of the pack.
+Build a test candidate with a missing joint or a moved collider and confirm the comparison fails. Record the chosen export settings, the source format, exporter and decoder versions, and the **frame production time** (CPU/GPU work in the profiler in a controlled prop test scene, not the display interval capped at 60 fps, so unrelated lighting or AI changes do not dominate prop cost) in `scene.frameMs` on the weakest target hardware. If an asset or tool is unavailable, record NOT_RUN and keep its measurements out of the pack.
 
 ## 5. Write the asset budget report
 
-Other templates read one small file per review, the `asset-budget-report`. Write it after the comparison, as a local file for the human to review, and populate `assetBudget.triangles` and `assetBudget.textureBytes` in the pack (scored on `scene-budget:1` against `profile.maxTriangles` and `profile.maxTextureBytes`):
+Other templates read one small file per review, the `asset-budget-report`. Write it after the comparison, as a local file for the human to review, and populate `assetBudget.assets` (`[{ caseId, assetClass, triangles, textureBytes }]`) in the pack (scored on `scene-budget:1` against `profile.maxTrianglesByClass[assetClass]` and `profile.maxTextureBytesByClass[assetClass]`; `assetBudget` can cite a `static` export artifact while `scene` supplies the line's `trace` artifact):
 
 1. Add one item per asset you measured, with these fields:
-   - `asset`: the asset path or id.
-   - `triangles` and `textureBytes`: the counts you recorded for the version that ships, compared against `profile.maxTriangles` and `profile.maxTextureBytes`.
+   - `asset`: the asset path or id (matching `caseId` in `assetBudget.assets`).
+   - `triangles` and `textureBytes`: the counts you recorded for the version that ships, compared against `profile.maxTrianglesByClass[assetClass]` and `profile.maxTextureBytesByClass[assetClass]`.
    - `colliderAgreement`: the overlap between the collider and the visible shape, from 0 to 1, from `turntable-collider-proof`. Leave it out if that check did not run.
-   - `withinBudget`: true only when every value the profile budgets is inside its limit for the scene and asset class: frame time (`frameP95BudgetMs`), draw calls (`maxDrawCalls`), LOD swaps (`maxLodSwapsPerSecond`), triangles (`maxTriangles`), texture bytes (`maxTextureBytes`) and, when measured, collider overlap (`minColliderIoU` / `minColliderIoUByType`). If one of those was not measured, set false and say which in `notes`.
+   - `withinBudget`: true only when every value the profile budgets is inside its limit for the scene and asset class: frame time (`frameP95BudgetMs`), draw calls (`maxDrawCalls`), LOD swaps (`maxLodSwapsPerSecond`), triangles (`maxTrianglesByClass[assetClass]`), texture bytes (`maxTextureBytesByClass[assetClass]`) and, when measured, collider overlap (`minColliderIoU` / `minColliderIoUByType`). If one of those was not measured, set false and say which in `notes`.
    - `notes`: what to change or keep, in one line.
 2. Wrap the items in the kit's envelope: `artifact` ("asset-budget-report"), `version` ("1.0.0"), `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`. Set `synthetic` to true for a worked example.
 3. Save it as `.grokbot-team/artifacts/asset-budget-report/<UTC date>-<short label>.json` in the game project. Environment Design (11) reads the newest file.

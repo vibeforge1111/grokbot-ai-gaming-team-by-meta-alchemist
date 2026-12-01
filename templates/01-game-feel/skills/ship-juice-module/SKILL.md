@@ -4,7 +4,7 @@ description: "Add visual, audio or haptic feedback (often called juice) to an ac
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -51,13 +51,13 @@ Hitstop, shake and similar effects are style choices. Add them only when the own
 
 Run the game simulation and presentation effects on separate clocks: presentation effects (flashes, particles, camera shake, sound, haptics) read the game state and never write to it. Drive fades from elapsed time so they look the same at any frame rate. Apply camera offsets to the rendered camera after aiming, picking or targeting has been computed, so a shake never moves where the player's input lands. Expose duration, strength and a reduced-motion option in the game's settings. Cap simultaneous effects with measured CPU, GPU and audio budgets.
 
-If the owner's design contract explicitly includes a simulation-time effect such as gameplay hitstop (freezing simulation ticks for a few frames on impact), keep that contracted effect ON in both traces of a `parity:1` paired replay so the on/off parity test isolates presentation-only effects.
+If the owner's design contract explicitly includes a simulation-time effect such as gameplay hitstop (freezing simulation ticks for a few frames on impact), keep that contracted effect ON in both runs of a paired replay (`parity:1` for predicted/online traces, `parity:2` for offline runs) so the on/off parity test isolates presentation-only effects.
 
 For a camera shake that decays the same way at any frame rate, scale its strength each frame by `exp(-decayPerSecond * elapsedSeconds)`. In JavaScript: `intensity *= Math.exp(-decayPerSecond * elapsedSeconds)`. Sample the result only when rendering, and keep the unshaken camera for input and simulation.
 
 ## 3. Prove it changed nothing else
 
-Capture a replay twice with the same input and seed, toggling presentation-only feedback on and off (while keeping any contracted simulation-time effect such as gameplay hitstop identical in both runs). Check that the game state matches, that the cue appears at the intended time, and that the reduced-motion run removes or softens the promised effects. Measure frame time on a target device at the busiest moment of effects.
+First run an **FX-off vs FX-off determinism control pair** on the same build, seed, device and inputs; if those two FX-off runs diverge, record NOT_RUN for hash parity and state that the engine is not bit-deterministic rather than attributing drift to the new feedback. When the control pair matches, replay twice with the same input and seed, toggling presentation-only feedback on and off (while keeping any contracted simulation-time effect such as gameplay hitstop identical in both runs). Check that the game state matches (a mismatch on a deterministic run is a parity failure, not NOT_RUN), that the cue appears at the intended time, and that the reduced-motion run removes or softens the promised effects. Measure frame time on a target device at the busiest moment of effects.
 
 The new feedback sits behind a switch that is off by default. Test the switch missing, invalid and explicitly off: each case must keep the original input and timing. Then test the effects switched on, with reduced motion on, and keep both captures.
 
@@ -76,7 +76,7 @@ If the feedback adds or changes a sound, note the event name and its priority fo
 ## What you hand back
 
 - The change on the working branch, behind a switch that is off by default. The human merges it.
-- Two captures of the same inputs and seed, with the feedback on and off, and the matching game state hashes. These are the rows for `parity:1`.
+- The FX-off vs FX-off determinism control result plus the same-seed on/off replay pair and game state hashes: for predicted or online paths, keep both `trace` artifacts and fill `simTiming` and `receipts.pairedTiming` (`parity:1`, which requires `trace` artifacts); for offline games (including `offline-only`, where `parity:1` is N/A), record the offline hashes in `style.offlineWithFx` and `style.offlineNoFx` (`parity:2`).
 - A reduced-motion capture for `camera-comfort:2`.
 - The `feel-findings` notes from section 4.
 

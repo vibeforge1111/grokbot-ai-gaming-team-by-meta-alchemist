@@ -1,13 +1,11 @@
-# HUD and Game UI Designer: rubric gbf-09-hud-ui-designer v2.0.0
+# HUD and Game UI Designer: rubric gbf-09-hud-ui-designer v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 2.0.0: renames minTextPx to minTextSize, minTouchTargetPx to minTouchTarget, minPxLargeViewport to minSizeLargeViewport and minPxSmallViewport to minSizeSmallViewport so density-independent dp and pt profiles do not use Px field names (touch.targetPx and line id readable-combat-states stay unchanged for compatibility with kit fixtures); defines responsive-behaviour:1 as rendered font size (em box, not cap height); adds touch-target edge-to-edge spacing (touch.minSpacing >= profile.minTouchSpacing) to operability:2; adds an owner-set minimum frame count (profile.minUiFrames) as a tier-u range guard on measured-ui-cost:1.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+2.0.0 to 2.1.0: readable-combat-states:2 now scores colour-blind separation on the tested HUD palette (cvd.paletteA) plus greyscale survival so single-palette games can measure the line without a second theme; an optional second HUD palette (cvd.paletteB) is checked by the secondary-palette-cvd growth check beside the grade.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:3be3d9d85af07be672814f93ffe986ec2907e63a286fc032e5d11b2b31cca17e` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:1a00fefb4f63e2042b506f62837b1452b789f006737165b16cd80f442f45d77a` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Screen captures, input checks and UI timing traces from the profiled build and devices.
@@ -37,7 +35,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Information priority | information-priority:1 | Captures of required game states | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line information-priority:1 |
 | Information priority | information-priority:2 | String inventory | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line information-priority:2 |
 | Readable game states | readable-combat-states:1 | Contrast from pack screenshots | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line readable-combat-states:1 |
-| Readable game states | readable-combat-states:2 | Colour distinction across the two tested palettes | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line readable-combat-states:2 |
+| Readable game states | readable-combat-states:2 | Colour distinction and greyscale survival | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line readable-combat-states:2 |
 | Operability | operability:1 | Focus and navigation with keyboard or gamepad | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line operability:1 |
 | Operability | operability:2 | Touch targets and spacing | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line operability:2 |
 | Responsive behaviour | responsive-behaviour:1 | Minimum rendered font size | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line responsive-behaviour:1 |
@@ -86,13 +84,13 @@ Compute `ratio` using `contrast(foreground, background)`.
 - `state == case.state` caps the line at 1 on failure.
 - `ratio >= case.minimum` caps the line at 2 on failure.
 
-### readable-combat-states:2 Colour distinction across the two tested palettes
+### readable-combat-states:2 Colour distinction and greyscale survival
 
 - **0**: Essential game state relies on colour alone and fails in greyscale (cvd.infoSurvivesGreyscale is false).
-- **1**: Greyscale passes, but primary palette (cvd.paletteA) pairs fall below profile.minCvdDeltaE under simulated colour blindness.
-- **2**: Greyscale and primary palette pass, but secondary palette (cvd.paletteB) pairs fall below profile.minCvdDeltaE under simulated colour blindness.
-- **3**: Not emitted by this automated line; passing greyscale and both CVD palette checks gives level 4.
-- **4**: Required information survives greyscale and both tested palettes meet profile.minCvdDeltaE across simulated protan, deutan and tritan views.
+- **1**: Greyscale passes, but tested palette (cvd.paletteA) pairs fall below profile.minCvdDeltaE under simulated colour blindness.
+- **2**: Not emitted by this automated line; failing greyscale gives level 0 and failing cvd.paletteA gives level 1.
+- **3**: Not emitted by this automated line; passing greyscale and cvd.paletteA gives level 4.
+- **4**: Required information survives greyscale and the tested HUD palette (cvd.paletteA) meets profile.minCvdDeltaE across simulated protan, deutan and tritan views.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### operability:1 Focus and navigation with keyboard or gamepad

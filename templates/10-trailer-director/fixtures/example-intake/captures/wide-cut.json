@@ -1,4 +1,15 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder capture manifest for a 15-second 1080p 30 fps wide teaser cut. Replace with real decoded export logs and captures."
+  "note": "Synthetic decoded export log and frame-review manifest for a 15-second 1080p 30 fps wide teaser cut. Replace with real ffprobe, EBU R128 and capture logs from your build.",
+  "cut": "wide",
+  "stream": { "width": 1920, "height": 1080, "fps": 30, "codec": "h264", "durationS": 15, "totalFrames": 450, "avSyncMs": 12 },
+  "loudness": { "decoder": "ffprobe-ebur128", "integratedLufs": -14.1, "truePeakDb": -1.3 },
+  "checks": [
+    { "channel": "picture", "unitsExpected": 450, "unitsChecked": 450, "sensitiveHits": 0, "safeAreaClips": 0 },
+    { "channel": "audio", "unitsExpected": 15, "unitsChecked": 15, "sensitiveHits": 0 },
+    { "channel": "captions", "unitsExpected": 2, "unitsChecked": 2, "sensitiveHits": 0, "cues": [{ "id": "cue-01", "cueMs": 2000, "captionMs": 1970 }, { "id": "cue-02", "cueMs": 7000, "captionMs": 7030 }] },
+    { "channel": "title", "unitsExpected": 1, "unitsChecked": 1, "sensitiveHits": 0 },
+    { "channel": "filename", "unitsExpected": 1, "unitsChecked": 1, "sensitiveHits": 0 },
+    { "channel": "metadata", "unitsExpected": 1, "unitsChecked": 1, "sensitiveHits": 0 }
+  ]
 }

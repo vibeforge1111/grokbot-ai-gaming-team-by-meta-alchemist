@@ -161,6 +161,14 @@
    }
   },
   {
+   "id": "composition:1#empty-cropFraming.cutsChecked",
+   "line": "composition:1",
+   "expect": "U",
+   "set": {
+    "metrics.cropFraming.cutsChecked": []
+   }
+  },
+  {
    "id": "composition:1#empty-cropFraming.shots",
    "line": "composition:1",
    "expect": "U",
@@ -198,7 +206,9 @@
     "safe-zones"
    ],
    "set": {
-    "metrics.cropFraming.cut": "unlisted-crop"
+    "metrics.cropFraming.cutsChecked": [
+     "wide"
+    ]
    }
   },
   {
@@ -655,6 +665,30 @@
    }
   },
   {
+   "line": "composition:1",
+   "expect": "U",
+   "id": "cropChecks#missing-row",
+   "set": {
+    "receipts.cropChecks": []
+   }
+  },
+  {
+   "line": "composition:1",
+   "expect": "U",
+   "id": "cropChecks#stale",
+   "set": {
+    "receipts.cropChecks.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "composition:1",
+   "expect": "U",
+   "id": "cropChecks#artifact",
+   "set": {
+    "receipts.cropChecks.0.artifact": "unknown-artifact"
+   }
+  },
+  {
    "line": "composition:2",
    "expect": "U",
    "id": "finalReview#missing-row",
@@ -827,10 +861,7 @@
       "codec": "h264",
       "decoder": "independent-reader",
       "rights": "art-licensing",
-      "lengthS": 40,
-      "integratedLufs": -14,
-      "targetLufs": -14,
-      "truePeakDb": -1.1
+      "lengthS": 40
      }
     ]
    }
@@ -940,6 +971,40 @@
    }
   },
   {
+   "line": "accessible-delivery:2",
+   "expect": "U",
+   "id": "cutLoudness#missing-row",
+   "set": {
+    "receipts.cutLoudness": [
+     {
+      "id": "vertical",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cutLoudness-vertical",
+      "integratedLufs": -14,
+      "targetLufs": -14,
+      "truePeakDb": -1.1,
+      "decoder": "independent-reader"
+     }
+    ]
+   }
+  },
+  {
+   "line": "accessible-delivery:2",
+   "expect": "U",
+   "id": "cutLoudness#stale",
+   "set": {
+    "receipts.cutLoudness.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "accessible-delivery:2",
+   "expect": "U",
+   "id": "cutLoudness#artifact",
+   "set": {
+    "receipts.cutLoudness.0.artifact": "unknown-artifact"
+   }
+  },
+  {
    "id": "shots#neg-fromGraded",
    "expect": "U",
    "set": {
@@ -1021,6 +1086,22 @@
    "line": "readable-story:1"
   },
   {
+   "id": "editDecisions#wrong-shot",
+   "expect": 1,
+   "set": {
+    "receipts.editDecisions.0.shot": "other-shot"
+   },
+   "line": "readable-story:1"
+  },
+  {
+   "id": "editDecisions#wrong-build-label",
+   "expect": 1,
+   "set": {
+    "receipts.editDecisions.0.buildLabelVisible": true
+   },
+   "line": "readable-story:1"
+  },
+  {
    "id": "edl#neg-hook",
    "expect": "U",
    "set": {
@@ -1057,6 +1138,41 @@
    "line": "readable-story:2"
   },
   {
+   "id": "cropChecks#lost-action",
+   "expect": 0,
+   "set": {
+    "receipts.cropChecks.0.shotsWithActionPoint": 11
+   },
+   "line": "composition:1"
+  },
+  {
+   "id": "cropChecks#lost-hud",
+   "expect": 2,
+   "set": {
+    "receipts.cropChecks.0.hudContextKept": false
+   },
+   "line": "composition:1"
+  },
+  {
+   "id": "cropChecks#wrong-shots",
+   "expect": 1,
+   "set": {
+    "receipts.cropChecks.0.shots": 11,
+    "receipts.cropChecks.0.shotsWithActionPoint": 11
+   },
+   "line": "composition:1"
+  },
+  {
+   "id": "cropFraming#unlisted-cropCut",
+   "expect": "U",
+   "set": {
+    "profile.deliveryCuts": [
+     "wide"
+    ]
+   },
+   "line": "composition:1"
+  },
+  {
    "id": "cropFraming#neg-action",
    "expect": "U",
    "set": {
@@ -1077,6 +1193,33 @@
    "expect": 1,
    "set": {
     "receipts.finalReview.0.checkedUnits": 1199
+   },
+   "line": "composition:2"
+  },
+  {
+   "id": "finalReview#wrong-expectedUnits",
+   "expect": 1,
+   "set": {
+    "receipts.finalReview.0.expectedUnits": 900,
+    "receipts.finalReview.0.checkedUnits": 900
+   },
+   "line": "composition:2"
+  },
+  {
+   "id": "finalReview#wrong-cut",
+   "expect": 1,
+   "set": {
+    "receipts.finalReview.0.cut": "vertical",
+    "receipts.finalReview.6.cut": "wide"
+   },
+   "line": "composition:2"
+  },
+  {
+   "id": "finalReview#wrong-channel",
+   "expect": 1,
+   "set": {
+    "receipts.finalReview.0.channel": "audio",
+    "receipts.finalReview.1.channel": "picture"
    },
    "line": "composition:2"
   },
@@ -1113,10 +1256,34 @@
    "line": "composition:2"
   },
   {
-   "id": "decodedCuts#wrong-size",
+   "id": "decodedCuts#wrong-width",
    "expect": 1,
    "set": {
     "receipts.decodedCuts.0.width": 120
+   },
+   "line": "technical-export:1"
+  },
+  {
+   "id": "decodedCuts#wrong-height",
+   "expect": 1,
+   "set": {
+    "receipts.decodedCuts.0.height": 720
+   },
+   "line": "technical-export:1"
+  },
+  {
+   "id": "decodedCuts#wrong-fps",
+   "expect": 1,
+   "set": {
+    "receipts.decodedCuts.0.fps": 24
+   },
+   "line": "technical-export:1"
+  },
+  {
+   "id": "decodedCuts#wrong-codec",
+   "expect": 1,
+   "set": {
+    "receipts.decodedCuts.0.codec": "vp9"
    },
    "line": "technical-export:1"
   },
@@ -1125,22 +1292,6 @@
    "expect": 2,
    "set": {
     "receipts.decodedCuts.1.lengthS": 85
-   },
-   "line": "technical-export:1"
-  },
-  {
-   "id": "decodedCuts#cut-loudness-off",
-   "expect": 2,
-   "set": {
-    "receipts.decodedCuts.1.integratedLufs": -8
-   },
-   "line": "technical-export:1"
-  },
-  {
-   "id": "decodedCuts#cut-true-peak-hot",
-   "expect": 1,
-   "set": {
-    "receipts.decodedCuts.1.truePeakDb": 0.5
    },
    "line": "technical-export:1"
   },
@@ -1185,6 +1336,14 @@
    "line": "accessible-delivery:1"
   },
   {
+   "id": "captionAlignment#wrong-cue",
+   "expect": 1,
+   "set": {
+    "receipts.captionAlignment.0.cue": "wrong-cue"
+   },
+   "line": "accessible-delivery:1"
+  },
+  {
    "id": "captionAlignment#wrong-caption",
    "expect": 1,
    "set": {
@@ -1220,6 +1379,30 @@
     "metrics.captions.matchedCues": -1
    },
    "line": "accessible-delivery:1"
+  },
+  {
+   "id": "cutLoudness#wrong-target",
+   "expect": 1,
+   "set": {
+    "receipts.cutLoudness.0.targetLufs": -16
+   },
+   "line": "accessible-delivery:2"
+  },
+  {
+   "id": "cutLoudness#cut-loudness-off",
+   "expect": 2,
+   "set": {
+    "receipts.cutLoudness.1.integratedLufs": -8
+   },
+   "line": "accessible-delivery:2"
+  },
+  {
+   "id": "cutLoudness#cut-true-peak-hot",
+   "expect": 1,
+   "set": {
+    "receipts.cutLoudness.1.truePeakDb": 0.5
+   },
+   "line": "accessible-delivery:2"
   },
   {
    "id": "unlicensed-music",
