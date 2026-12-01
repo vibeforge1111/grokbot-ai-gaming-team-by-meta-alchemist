@@ -3,16 +3,22 @@
   "reports": [
     {
       "id": "FLK-1",
+      "attempts": 10,
+      "reproduced": 4,
       "cleanRuns": 10,
       "fixedBelowCriterion": false
     },
     {
       "id": "FLK-2",
+      "attempts": 10,
+      "reproduced": 3,
       "cleanRuns": 12,
       "fixedBelowCriterion": false
     },
     {
       "id": "FLK-3",
+      "attempts": 20,
+      "reproduced": 5,
       "cleanRuns": 11,
       "fixedBelowCriterion": false
     }

@@ -2,5 +2,14 @@
   "id": "receipt-choice",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real playtest captures or traces."
+  "note": "Synthetic paired baseline vs alternate choice trace from the same starting board. Not from real players.",
+  "source": "fixtures/session-notes.md#choice",
+  "seed": "board-01-synthetic",
+  "pairs": [
+    { "caseId": "choice-p1", "baselineInput": "place-straight", "baseline": "same route", "alternateInput": "place-corner", "expected": "alternate route", "actual": "alternate route" },
+    { "caseId": "choice-p2", "baselineInput": "place-straight", "baseline": "same route", "alternateInput": "place-corner", "expected": "alternate route", "actual": "alternate route" },
+    { "caseId": "choice-p3", "baselineInput": "place-straight", "baseline": "same route", "alternateInput": "place-corner", "expected": "alternate route", "actual": "alternate route" },
+    { "caseId": "choice-pilot-a", "baselineInput": "place-straight", "baseline": "same route", "alternateInput": "place-corner", "expected": "alternate route", "actual": "alternate route" },
+    { "caseId": "choice-pilot-b", "baselineInput": "place-straight", "baseline": "same route", "alternateInput": "place-corner", "expected": "alternate route", "actual": "alternate route" }
+  ]
 }

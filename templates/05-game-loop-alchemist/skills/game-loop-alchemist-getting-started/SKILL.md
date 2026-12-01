@@ -26,25 +26,33 @@ If the engine files are not on disk yet, write the six files the `game-loop-alch
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Never stack questions in one message. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set. Write each answer into a draft game profile, using the profile in `fixtures/good-pack.json` as the shape. Its numbers are synthetic examples, never defaults.
+Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set. Write each answer into a draft game profile, using the profile in `fixtures/good-pack.json` as the shape. Its numbers are synthetic examples, never defaults.
 
 1. "Which game are we working on? Tell me its name or a code name, its genre, engine and platforms."
 2. "Which build should I look at? Give me the source revision and the build testers actually play, for example a commit id and a version number. If there is no live deployment yet, use the local commit id for both and note that it was a local run." (`gitSha`, `liveSha`)
 3. "Which loop change do you want to check? For example a new opening, a faster retry or a new invitation to play again."
-4. "What is the first meaningful action a new player takes, and what should it change? For example placing a tile connects a path, or the first jump reaches a ledge." (`action`, `outcome`)
-5. "How many seconds from the first moment of control to that action is acceptable? Suggested starting value (confirm or change, not a default): `15` to `20` seconds for a puzzle or strategy opening, `2` to `5` seconds for an arcade or rhythm game." (`actionBudgetS`)
-6. "After one choice resolves, how many seconds may pass before the next choice is available (leaving out pauses like cutscenes, loading or an opponent's turn)? Suggested starting value (confirm or change, not a default): `8` to `10` seconds. If the game's chart or song fixes input timing so wait time between decisions does not apply, say so and we can propose the `chart-driven-pacing` profile." (`beatBudgetS`)
-7. "Which setback, undo or retry should we test, and how many seconds may pass before the player can act usefully again? Suggested starting value (confirm or change, not a default): `5` to `15` seconds. If the game has no setback or retry loop, say so and we can propose the `no-setback` profile." (`recoveryBudgetS`)
-8. "Where is the agreed stop point in the loop (for example level end, results screen, end of a day or chapter end)?"
-9. "What should happen when the player declines another cycle at that stop point?"
-10. "Who is in the eligible cohort (for example first-session testers)?" (`cohort`)
-11. "When does the observation window for a return close (for example when the session ends)?" (`window`)
-12. "How will observers code answers? I need a short key for the goal, for what changed, and for the reason to play again, with indifference and obligation as options."
-13. "What share of cases should count as the floor, pass and target for opening, consequence, pacing and choice? Suggested starting values (confirm or change, not defaults): `0.5`, `0.75` and `1.0`." (`bands`)
-14. "What separate share of cases should count as the floor, pass and target for intrinsic replay reason (`replay:1`) and voluntary replay (`replay:2`)? Suggested starting values (confirm or change, not defaults): `0.3`, `0.5` and `0.8`." (`replayBands`)
-15. "How many observed cases must a line have before a share is scored? `profile.bands.minCases` is required; without it every line reads U. Suggested starting value (confirm or change, not a default): `5` testers suits early qualitative discovery, while roughly `15` to `20` or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm (`3` is used only as a compact floor in the synthetic examples)." (`bands.minCases`)
-16. "Who makes the captures and traces, and where will the files live?"
-17. "Where should I save local drafts (reports, loop maps, experiment cards, ticket drafts), and who reviews them before anything is filed or sent?"
+4. "What is the first meaningful action a new player takes? For example placing a tile, jumping onto a platform or giving a first order." (`action`)
+5. "What is the intended outcome of that action? For example connecting a path or reaching a ledge." (`outcome`)
+6. "How many seconds from the first moment of control to that action is acceptable? Suggested starting value (confirm or change, not a default): `15` to `20` seconds for a puzzle or strategy opening, `2` to `5` seconds for an arcade or rhythm game." (`actionBudgetS`)
+7. "After one choice resolves, how many seconds may pass before the next choice is available (leaving out pauses like cutscenes, loading or an opponent's turn)? Suggested starting value (confirm or change, not a default): `8` to `10` seconds. If the game's chart or song fixes input timing so wait time between decisions does not apply, say so and we can propose the `chart-driven-pacing` profile." (`beatBudgetS`)
+8. "Which setback, undo or retry should we test? If the game has no setback or retry loop, say so and we can propose the `no-setback` profile and skip question 9."
+9. "How many seconds after that setback may pass before the player can act usefully again? Suggested starting value (confirm or change, not a default): `5` to `15` seconds." (`recoveryBudgetS`)
+10. "Where is the agreed stop point in the loop (for example level end, results screen, end of a day or chapter end)?"
+11. "What should happen when the player declines another cycle at that stop point?"
+12. "Who is in the eligible cohort (for example first-session testers)?" (`cohort`)
+13. "When does the observation window for a return close (for example when the session ends)?" (`window`)
+14. "What short key should observers use for the intended opening goal readback (for example `connect exits`)?" (`goalKey`)
+15. "What short key names the intended resulting state after the core action in traces (for example `connected`)?" (`stateKey`)
+16. "What short key should observers use for the expected consequence readback after feedback (for example `route opened`)?" (`consequenceKey`)
+17. "What short key names the expected alternate-choice outcome distinct from the baseline (for example `alternate route`)?" (`choiceKey`)
+18. "How should observers code the post-loop replay reason (with indifference and obligation explicitly listed as `intrinsic: false` options)?"
+19. "What share of cases should count as the floor, pass and target for opening, consequence, pacing and choice? Suggested starting values (confirm or change, not defaults): `0.5`, `0.75` and `1.0`." (`bands`)
+20. "What separate share of cases should count as the floor, pass and target for intrinsic replay reason (`replay:1`) and voluntary replay (`replay:2`)? Suggested starting values (confirm or change, not defaults): `0.3`, `0.5` and `0.8`." (`replayBands`)
+21. "How many observed cases must a line have before a share is scored? `profile.bands.minCases` is required; without it every line reads U. Suggested starting value (confirm or change, not a default): `5` testers suits early qualitative discovery, while roughly `15` to `20` or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm (`3` is used only as a compact floor in the synthetic examples)." (`bands.minCases`)
+22. "Who makes the playtest captures and traces?"
+23. "Where will the capture and trace files live?"
+24. "Where should I save local drafts (reports, loop maps, experiment cards, ticket drafts)?"
+25. "Who reviews those local drafts before anything is filed or sent?"
 
 Then choose a scope name for this approved profile revision (for example `opening-window-a`). Read back any selected not-applicable profile (`no-setback` or `chart-driven-pacing`) and, once the owner approves, set `"rubricProfile": [...]` in `pack.profile` before scoring. Confirm `bands`, `replayBands` and `minCases` again before any change of scope. Run `node engine/lens.mjs --meta` to check that every profile value a line reads is set.
 
@@ -70,14 +78,22 @@ Ask for timestamped first-session traces, anonymous playtest observations and re
 | `feedback` | `consequence:2` | `{caseId, expected, readback}` | `loop-consequence` |
 | `beat` | `pacing:1` | `{caseId, resolvedS, choiceS}` | `decision-pacing` |
 | `recovery` | `pacing:2` | `{caseId, setbackS, controlS}` | `decision-pacing` |
-| `choice` | `agency:1` | `{caseId, expected, actual}` | `loop-agency` |
+| `choice` | `agency:1` | `{caseId, baseline, expected, actual}` | `loop-agency` |
 | `exit` | `agency:2` | `{caseId, honored}` | `loop-agency` |
 | `reason` | `replay:1` | `{caseId, intrinsic}` | `voluntary-replay` |
 | `return` | `replay:2` | `{caseId, offerRef, cohort, window, windowClosed, returned}` | `voluntary-replay` |
 
 Each group names its line receipt in `artifact`. The line receipt carries the line id, both build ids, the profile scope, a `context` with the profile's `cohort`, `window`, `action` and `outcome`, and a `source` path with a locator. For a real pack, follow the real-pack producer instructions at the top of `game-loop-alchemist-lens-engine` (`node engine/build-pack.mjs --groups` and `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, or "First real pack" in `HOW-TO-USE.md` if you have the folder; keep the intake `profile.json` distinct from the sealed `pack.profile`, and keep line receipts in `pack.artifacts` distinct from the pack-level `producerReceipt`). A pack without `gitSha`, `liveSha`, `packId` or a valid producer receipt is INVALID. Then run `node engine/lens.mjs <pack-folder>/pack.json`.
 
-If several kit templates work on this game, read the owner's earlier decisions first with `node engine/team-memory.mjs read decisions` from the game project root, so you do not ask again. Save the engine output as a local `grade-record` (for example under `.grokbot-team/artifacts/grade-record/<UTC date>-<pack id>.json`) for Producer (12), which can use it as a milestone gate. Save the loop map, pacing diagnosis and experiment card together as a local `loop-report` (under `.grokbot-team/artifacts/loop-report/`) for Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09).
+If several kit templates work on this game, read the owner's earlier decisions first with `node engine/team-memory.mjs read decisions` from the game project root, so you do not ask again. Save the engine output as a local `grade-record` (for example under `.grokbot-team/artifacts/grade-record/<UTC date>-<pack id>.json`) for Producer (12), which can use it as a milestone gate. Save the loop map, pacing diagnosis and experiment card together as a local `loop-report` (under `.grokbot-team/artifacts/loop-report/<UTC date>-<label>.json`) for Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09), using envelope fields `artifact: "loop-report"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, optional `build: { gitSha, liveSha }` and `items` with one object per finding or experiment:
+
+| Field | Required | Meaning | Example (synthetic) |
+|---|---|---|---|
+| `kind` | yes | `"loop-map"`, `"pacing"` or `"experiment"` | `"pacing"` |
+| `finding` | yes | What was observed or proposed | `"Recovery after dead end averaged 11 s against 14 s budget."` |
+| `lineId` | no | Rubric line id | `"pacing:2"` |
+| `packId` | no | Pack id | `"synthetic-game-loop-alchemist"` |
+| `forTemplate` | no | Template that should act on it (for example `"01"`, `"06"`, `"09"`, `"13"`) | `"09"` |
 
 ## 4. Report in plain English
 
@@ -124,7 +140,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

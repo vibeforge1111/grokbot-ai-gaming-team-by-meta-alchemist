@@ -2,5 +2,16 @@
   "id": "sample-buildLag-running",
   "kind": "config",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic build-lag check record showing liveSha behind gitSha so runtime-only logs are capped. Not from a real game.",
+  "source": "example-git-sha",
+  "live": "example-live-sha",
+  "behind": true,
+  "capped": true,
+  "historyCheck": [
+    { "step": 1, "sha": "example-live-sha", "tag": "live-deploy" },
+    { "step": 2, "sha": "example-mid-04", "tag": "branch-commit" },
+    { "step": 3, "sha": "example-git-sha", "tag": "reviewed-head" },
+    { "step": 4, "rule": "runtime-only-logs-capped", "applied": true },
+    { "step": 5, "rule": "repro-must-confirm-on-head", "applied": true }
+  ]
 }

@@ -2,5 +2,17 @@
   "id": "sample-sightlines-approach",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic sightline-v1 route trace for the approach case. Not from a real game.",
+  "schema": "sightline-v1",
+  "seed": "sample-seed",
+  "route": "approach",
+  "camera": "player-follow",
+  "captureFps": 60,
+  "frames": [
+    { "frame": 0, "target": "next-ledge", "expectedVisible": true, "rayVisible": true, "cueOccluded": false },
+    { "frame": 15, "target": "next-ledge", "expectedVisible": true, "rayVisible": true, "cueOccluded": false },
+    { "frame": 30, "target": "next-ledge", "expectedVisible": true, "rayVisible": true, "cueOccluded": false },
+    { "frame": 45, "target": "next-ledge", "expectedVisible": true, "rayVisible": true, "cueOccluded": false },
+    { "frame": 60, "target": "next-ledge", "expectedVisible": true, "rayVisible": true, "cueOccluded": false }
+  ]
 }

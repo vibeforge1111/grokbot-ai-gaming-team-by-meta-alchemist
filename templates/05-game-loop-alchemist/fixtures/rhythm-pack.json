@@ -24,6 +24,10 @@
     "window": "optional phrase offered before practice closes",
     "action": "tap a response",
     "outcome": "phrase answered",
+    "goalKey": "answer phrase",
+    "stateKey": "answered",
+    "consequenceKey": "phrase echoed",
+    "choiceKey": "alternate echo",
     "actionBudgetS": 2,
     "beatBudgetS": 3,
     "recoveryBudgetS": 4
@@ -306,16 +310,19 @@
       "samples": [
         {
           "caseId": "phrase-choice-r1",
+          "baseline": "standard echo",
           "expected": "alternate echo",
           "actual": "alternate echo"
         },
         {
           "caseId": "phrase-choice-r2",
+          "baseline": "standard echo",
           "expected": "alternate echo",
           "actual": "alternate echo"
         },
         {
           "caseId": "phrase-choice-r3",
+          "baseline": "standard echo",
           "expected": "alternate echo",
           "actual": "alternate echo"
         }

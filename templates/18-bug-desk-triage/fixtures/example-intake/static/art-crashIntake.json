@@ -1,0 +1,14 @@
+{
+  "id": "art-crashIntake",
+  "kind": "static",
+  "synthetic": true,
+  "note": "Synthetic redacted crash intake export showing build sha presence and triage window compliance. Not from a real game.",
+  "totalReceived": 14,
+  "sampleReports": [
+    { "crashId": "CR-01", "buildSha": "example-live-sha", "topFrame": "SaveWriter::flush", "triagedInWindow": true },
+    { "crashId": "CR-02", "buildSha": "example-live-sha", "topFrame": "AudioMixer::steal", "triagedInWindow": true },
+    { "crashId": "CR-03", "buildSha": "example-live-sha", "topFrame": "DoorTrigger::enter", "triagedInWindow": true },
+    { "crashId": "CR-04", "buildSha": "example-live-sha", "topFrame": "InventoryGrid::swap", "triagedInWindow": true },
+    { "crashId": "CR-05", "buildSha": "example-live-sha", "topFrame": "PhysicsStep::resolve", "triagedInWindow": true }
+  ]
+}

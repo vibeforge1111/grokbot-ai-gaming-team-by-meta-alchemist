@@ -2,5 +2,15 @@
   "id": "art-landmarks",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic landmark visibility capture export for example-11-intake. Not from a real game.",
+  "device": "phone",
+  "viewportPx": [390, 844],
+  "samples": [
+    { "decisionPoint": "dp-entry-gate", "landmark": "bell-tower", "visible": true, "bboxWidthPx": 42, "bboxHeightPx": 68, "minDimPx": 42 },
+    { "decisionPoint": "dp-plaza-fork", "landmark": "bell-tower", "visible": true, "bboxWidthPx": 34, "bboxHeightPx": 56, "minDimPx": 34 },
+    { "decisionPoint": "dp-market-arch", "landmark": "red-arch", "visible": true, "bboxWidthPx": 28, "bboxHeightPx": 36, "minDimPx": 28 },
+    { "decisionPoint": "dp-alley-turn", "landmark": "lantern-spire", "visible": true, "bboxWidthPx": 22, "bboxHeightPx": 44, "minDimPx": 22 },
+    { "decisionPoint": "dp-courtyard-step", "landmark": "fountain-obelisk", "visible": true, "bboxWidthPx": 31, "bboxHeightPx": 52, "minDimPx": 31 },
+    { "decisionPoint": "dp-exit-ramp", "landmark": "gate-beacon", "visible": true, "bboxWidthPx": 26, "bboxHeightPx": 39, "minDimPx": 26 }
+  ]
 }

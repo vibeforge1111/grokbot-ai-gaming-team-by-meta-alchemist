@@ -2,16 +2,25 @@
   "artifact": "art-consistency",
   "devices": [
     "desktop",
-    "phone"
+    "phone",
+    "tablet"
   ],
   "pairs": [
     [
-      "#5b7f4a",
-      "#5d824c"
+      "#5d824c",
+      "#5b7f4a"
     ],
     [
-      "#c2b280",
-      "#c0af7d"
+      "#c0af7d",
+      "#c2b280"
+    ],
+    [
+      "#5c804b",
+      "#5b7f4a"
+    ],
+    [
+      "#c1b17f",
+      "#c2b280"
     ]
   ]
 }

@@ -209,6 +209,69 @@
    }
   },
   {
+   "line": "environment-consistency:2",
+   "expect": "U",
+   "id": "colourSamples#missing-row",
+   "set": {
+    "receipts.colourSamples": [
+     {
+      "id": "phone-stone",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "phone",
+      "baseline": "desktop",
+      "material": "sandstone-trim",
+      "hex": "#c0af7d",
+      "baselineHex": "#c2b280"
+     },
+     {
+      "id": "tablet-moss",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "tablet",
+      "baseline": "desktop",
+      "material": "foliage-moss",
+      "hex": "#5c804b",
+      "baselineHex": "#5b7f4a"
+     },
+     {
+      "id": "tablet-stone",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "tablet",
+      "baseline": "desktop",
+      "material": "sandstone-trim",
+      "hex": "#c1b17f",
+      "baselineHex": "#c2b280"
+     }
+    ]
+   }
+  },
+  {
+   "line": "environment-consistency:2",
+   "expect": "U",
+   "id": "colourSamples#stale",
+   "set": {
+    "receipts.colourSamples.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "environment-consistency:2",
+   "expect": "U",
+   "id": "colourSamples#artifact",
+   "set": {
+    "receipts.colourSamples.0.artifact": "unknown-artifact"
+   }
+  },
+  {
+   "id": "visual-navigation:1#bad-min-px",
+   "expect": "U",
+   "set": {
+    "profile.minLandmarkPx": 0
+   },
+   "line": "visual-navigation:1"
+  },
+  {
    "id": "visual-navigation:1#neg-px",
    "expect": "U",
    "set": {
@@ -315,6 +378,22 @@
    "line": "visual-navigation:2"
   },
   {
+   "id": "camera-occlusion:1#neg-max-failed",
+   "expect": "U",
+   "set": {
+    "profile.maxFailedProbes": -1
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:1#hard-below-max",
+   "expect": "U",
+   "set": {
+    "profile.maxFailedProbes": 6
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
    "id": "camera-occlusion:1#neg-failed",
    "expect": "U",
    "set": {
@@ -331,10 +410,18 @@
    "line": "camera-occlusion:1"
   },
   {
-   "id": "camera-occlusion:1#failed-probe",
-   "expect": 0,
+   "id": "camera-occlusion:1#minor-failed-probes",
+   "expect": 2,
    "set": {
     "metrics.occlusionProbe.failedProbes": 2
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:1#severe-failed-probes",
+   "expect": 0,
+   "set": {
+    "metrics.occlusionProbe.failedProbes": 8
    },
    "line": "camera-occlusion:1"
   },
@@ -347,10 +434,42 @@
    "line": "camera-occlusion:1"
   },
   {
+   "id": "sightlines#wrong-seed",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.seed": "other-seed"
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#wrong-route",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.route": "other-route"
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#wrong-camera",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.camera": "free-cam"
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
    "id": "sightlines#wrong-fps",
    "expect": 1,
    "set": {
     "receipts.sightlines.0.captureFps": 30
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#wrong-expected",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.expectedVisible": false
    },
    "line": "camera-occlusion:1"
   },
@@ -454,6 +573,29 @@
    "line": "environment-consistency:2"
   },
   {
+   "id": "environment-consistency:2#compare-outside-devices",
+   "expect": "U",
+   "set": {
+    "profile.devices": [
+     "desktop",
+     "phone"
+    ],
+    "metrics.consistency.devices": [
+     "desktop",
+     "phone"
+    ]
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#baseline-outside-devices",
+   "expect": "U",
+   "set": {
+    "profile.baselineDevice": "console"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
    "id": "environment-consistency:2#deltae-exceeded",
    "expect": 2,
    "set": {
@@ -476,6 +618,72 @@
       "#a04a4a"
      ]
     ]
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#wrong-device-axis",
+   "expect": "U",
+   "set": {
+    "receipts.colourSamples.0.device": "console"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#wrong-material-axis",
+   "expect": "U",
+   "set": {
+    "receipts.colourSamples.0.material": "unknown-material"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#swapped-device",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.device": "tablet",
+    "receipts.colourSamples.2.device": "phone"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#wrong-baseline",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.baseline": "console"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#same-device-baseline",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.baseline": "phone"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#swapped-material",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.material": "sandstone-trim",
+    "receipts.colourSamples.1.material": "foliage-moss"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#deltae-exceeded",
+   "expect": 2,
+   "set": {
+    "receipts.colourSamples.0.hex": "#749658"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#deltae-severe",
+   "expect": 0,
+   "set": {
+    "receipts.colourSamples.0.hex": "#a04a4a"
    },
    "line": "environment-consistency:2"
   }

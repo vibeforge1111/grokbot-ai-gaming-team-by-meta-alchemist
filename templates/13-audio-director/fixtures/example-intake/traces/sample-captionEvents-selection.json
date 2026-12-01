@@ -2,5 +2,13 @@
   "id": "sample-captionEvents-selection",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic caption onset trace for the selection utterance. Not from a real game.",
+  "cue": "selection",
+  "timeline": [
+    { "timeMs": 4460, "event": "cue-queued", "cue": "selection" },
+    { "timeMs": 4468.2, "event": "caption-shown", "text": "[Guide] Choose a path." },
+    { "timeMs": 4500, "event": "audio-onset", "cue": "selection" },
+    { "timeMs": 5950, "event": "audio-end", "cue": "selection" },
+    { "timeMs": 6100, "event": "caption-hidden", "cue": "selection" }
+  ]
 }

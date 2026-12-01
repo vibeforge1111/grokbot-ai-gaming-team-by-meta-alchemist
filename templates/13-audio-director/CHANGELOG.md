@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Profile keys `musicStates` (replacing pack-declared `music.statesSpecified` so required music states come from the approved game profile), `hardColdAudioBytes` and `hardTruePeakDb` (level 0 ceilings beside `maxColdAudioBytes` and `maxTruePeakDb` level 2 budgets), `minLoudnessWindowS` (minimum representative loudness recording length in seconds) and `leakSessions` (replacing the hard-coded ten-session leak rule).
+- `engine/check-intake.mjs` to refuse non-stress `voiceStress` runs, single-cue `mixedPeak` bursts, and mismatched `transitions`/`captionEvents` case metadata before sealing a pack.
+- Negative fixture cases covering every receipt test in `transitions`, `mixedPeak`, `voiceStress` and `captionEvents`, plus all new soft/hard bands and range guards.
+- Multi-row labelled synthetic sample meter, profiler and trace data inside every file under `fixtures/example-intake/captures/` and `traces/`.
+
+### Changed
+
+- Rubric `gbf-13-audio-director` updated to v1.7.0 with soft and hard cold-load and true-peak bands, profile-owned `musicStates`, owner-set `minLoudnessWindowS` and `leakSessions`, and updated anchors.
+- Updated `audio-director-getting-started` to skip questions already answered by the first prompt, split stacked questions (first-input unlock and music ducking), and replace owner-chosen `micNoiseFloorRms`/`micTriggerRms` with calibration window plus `micTriggerMarginDb` above the device-measured noise floor.
+- Updated `audio-startup-mix-spatial-and-captions` to require synchronized per-bus/stem captures or middleware per-bus meters when measuring essential-cue margin over the background bed.
+- Updated `sound-effect-bus-and-voice-limits` to state a total `voiceCap` plus any per-bus limits kept in project settings, and updated `MEMORY.md` to explain real-pack sealing with `engine/build-pack.mjs`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

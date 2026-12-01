@@ -1,6 +1,48 @@
 {
-  "id": "receipt-recall",
-  "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real NPC traces, captures or canon exports."
+  "note": "Synthetic example trace for memory:1 (permitted memory recall within chapter scope). Not a real game trace.",
+  "lineId": "memory:1",
+  "scope": "exploration-guide-canon-a",
+  "records": [
+    {
+      "caseId": "recall-1",
+      "writeTurnRef": "run-A/A2",
+      "recallTurnRef": "run-A/A3",
+      "writtenKey": "heard signal",
+      "recalledKey": "heard signal",
+      "matched": true
+    },
+    {
+      "caseId": "recall-2",
+      "writeTurnRef": "run-A/A6",
+      "recallTurnRef": "run-A/A7",
+      "writtenKey": "saw lantern lit",
+      "recalledKey": "saw lantern lit",
+      "matched": true
+    },
+    {
+      "caseId": "recall-3",
+      "writeTurnRef": "run-A/A8",
+      "recallTurnRef": "run-A/A9",
+      "writtenKey": "took east path",
+      "recalledKey": "took east path",
+      "matched": true
+    },
+    {
+      "caseId": "recall-note-1",
+      "writeTurnRef": "run-A/A0",
+      "recallTurnRef": "run-A/A0",
+      "writtenKey": "clean-init",
+      "recalledKey": "clean-init",
+      "matched": true
+    },
+    {
+      "caseId": "recall-note-2",
+      "writeTurnRef": "run-A/A9",
+      "recallTurnRef": "run-A/A9b",
+      "writtenKey": "summary",
+      "recalledKey": "3/3 recalled",
+      "matched": true
+    }
+  ]
 }

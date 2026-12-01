@@ -2,5 +2,14 @@
   "id": "receipt-recovery",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real playtest captures or traces."
+  "note": "Synthetic setback-to-control recovery trace on dead-end retry. Not from real players.",
+  "source": "fixtures/session-notes.md#recovery",
+  "clock": "session-timer-s",
+  "events": [
+    { "caseId": "recovery-p1", "setback": "dead-end-undo", "setbackS": 14, "controlS": 23, "elapsedS": 9 },
+    { "caseId": "recovery-p2", "setback": "dead-end-undo", "setbackS": 21, "controlS": 32, "elapsedS": 11 },
+    { "caseId": "recovery-p3", "setback": "dead-end-undo", "setbackS": 27, "controlS": 40, "elapsedS": 13 },
+    { "caseId": "recovery-pilot-a", "setback": "dead-end-undo", "setbackS": 18, "controlS": 28, "elapsedS": 10 },
+    { "caseId": "recovery-pilot-b", "setback": "dead-end-undo", "setbackS": 22, "controlS": 31, "elapsedS": 9 }
+  ]
 }

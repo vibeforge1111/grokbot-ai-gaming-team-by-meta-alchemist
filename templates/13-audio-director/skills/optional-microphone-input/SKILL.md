@@ -4,7 +4,7 @@ description: "Design optional sound-driven controls that use the microphone only
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -34,7 +34,7 @@ Every sound-driven action needs a button, stick, key or touch alternative with t
 
 ## 3. Turn sound into a game value
 
-Define what sound intensity means for the action, and record the owner-approved values in `pack.profile`: `micFocusLossRule`, `micNoiseFloorRms`, `micCalibrationWindowMs`, `micSmoothingAlpha` and `micTriggerRms` (asked in onboarding only when the game uses the microphone). Use RMS, a simple loudness level: the square root of the average of the squared sample values. Compute it from a reused buffer so nothing piles up in memory. Handle denied permission, revoked permission and an interrupted input device without losing the alternative control.
+Define what sound intensity means for the action, and record the owner-approved calibration settings in `pack.profile`: `micFocusLossRule`, `micCalibrationWindowMs` (how long the device measures the quiet-room ambient noise floor), `micSmoothingAlpha` and `micTriggerMarginDb` (how many dB above the device-measured noise floor triggers the action; asked in onboarding only when the game uses the microphone). Never hard-code a room noise floor: calibrate it on the player's device during the calibration window. Use RMS, a simple loudness level: the square root of the average of the squared sample values. Compute it from a reused buffer so nothing piles up in memory. Handle denied permission, revoked permission and an interrupted input device without losing the alternative control.
 
 ## 4. Test with synthetic signals
 

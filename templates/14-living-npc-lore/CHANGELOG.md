@@ -6,6 +6,28 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Optional `generated-safety` growth check in `engine/lens.spec.json` and `RUBRIC.json` (`safety.samples`: `off-character`, `off-rating` and `instruction-override` probes for generated NPCs, with negative fixtures and contract tests), plus guidance on minimizing player text sent to external model providers.
+- `engine/check-intake.mjs` and `tests/check-intake.test.mjs`, enforcing owner-approved expected key lists or `{caseId: key}` maps (`recallKeys`, `beliefKeys`, `intentKeys`, `repairKeys`, `canonKeys`, `heldoutKeys`) at pack intake so rows cannot self-declare `expected`, alongside cross-seed replay and `generated-safety` category checks.
+- Populated all ten evidence files under `fixtures/example-intake/` with labelled synthetic transcript, trace and canon-sheet rows.
+- Contract tests in `tests/evidence.test.mjs` verifying that a single witnessed leak (`forgotten: false`, `withheld: false`, `legal: false`) blocks release and drafts a ticket even below `profile.bands.leakMinCases`, that `tests/lens-negative-fixtures.mjs --case memory:1#level3` checks exact numeric levels, and that `generated-safety` behaves on clean, failing and omitted probes.
+- `dialogue-draft` item fields table (`kind`, `text`, optional `npcRole`, `channel`, `stringId`) in `living-npc-lore-getting-started` matching `spec/artifacts/dialogue-draft.schema.json`.
+
+### Changed
+
+- Rubric `gbf-14-living-npc-lore` updated to v2.4.0 (lens v2.4.0): added `safety` to `sampleFields` for the optional `generated-safety` growth check.
+- Simplified Q5 in `living-npc-lore-getting-started` to plain build-review wording, moved the offline static/trace sealing note to Section 3, split compound memory onboarding questions, added a skip rule for answers already supplied in the first prompt, and standardized "scenario seed-set" terminology across docs and skills.
+
+### Fixed
+
+- Fixed `npc-memory-boundaries`, `npc-viewpoint` and `canon-reconciliation` skills to cite `profile.bands.leakMinCases` (instead of `minCases`) for `expiry` (`memory:2`), `knowledge` (`viewpoint:1`) and `reveal` (`canon:2`), while keeping `minCases` for banded partner lines.
+- Fixed contradictory "same seed" / "fixed seed" wording in `living-npc-lore-getting-started`, `npc-replay-panel` and `fixtures/scene-book.md` to describe two distinct sampling seeds inside the approved scenario seed-set.
+- Fixed `tests/lens-negative-fixtures.mjs --case` exact numeric expectation check so numeric band expectations compare `level === selected.expect`.
+- Added `bands.leakMinCases` to Owner decisions in `README.md` and `PROMPTS.md`, and noted in `README.md` that malformed `profile.bands` makes the pack `INVALID`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

@@ -5,11 +5,18 @@
   "liveSha": "example-live-sha",
   "device": "handheld",
   "maxColdAudioBytes": 6000000,
+  "hardColdAudioBytes": 12000000,
   "maxAudioStartMs": 150,
   "maxFirstInputHandlerMs": 50,
+  "musicStates": [
+    "browse",
+    "build"
+  ],
   "targetLufs": -16,
   "lufsTolerance": 2,
+  "minLoudnessWindowS": 60,
   "maxTruePeakDb": -1,
+  "hardTruePeakDb": 0,
   "maxSameCuePerSecond": 6,
   "maxIdenticalConsecutive": 1,
   "minCueSeparationDb": 6,
@@ -19,6 +26,7 @@
   "maxGainJumpDb": 2,
   "minDuckDb": 5,
   "maxCaptionOffsetMs": 80,
+  "leakSessions": 10,
   "cases": {
     "transitions": [
       {

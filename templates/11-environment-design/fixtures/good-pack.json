@@ -11,6 +11,8 @@
   "maxArtDeltaE": 8,
   "hardArtDeltaE": 20,
   "captureFps": 60,
+  "maxFailedProbes": 0,
+  "hardFailedProbes": 5,
   "maxOccludedCueFrames": 0,
   "hardOccludedCueFrames": 4,
   "allowedMaterials": [
@@ -22,7 +24,17 @@
   "maxRejectedPlacements": 0,
   "devices": [
    "desktop",
-   "phone"
+   "phone",
+   "tablet"
+  ],
+  "baselineDevice": "desktop",
+  "compareDevices": [
+   "phone",
+   "tablet"
+  ],
+  "colourMaterials": [
+   "foliage-moss",
+   "sandstone-trim"
   ],
   "overlayStates": [
    "boss-fight",
@@ -44,6 +56,32 @@
      "route": "exit",
      "camera": "player-follow",
      "expectedVisible": true
+    }
+   ],
+   "colourSamples": [
+    {
+     "id": "phone-moss",
+     "device": "phone",
+     "baseline": "desktop",
+     "material": "foliage-moss"
+    },
+    {
+     "id": "phone-stone",
+     "device": "phone",
+     "baseline": "desktop",
+     "material": "sandstone-trim"
+    },
+    {
+     "id": "tablet-moss",
+     "device": "tablet",
+     "baseline": "desktop",
+     "material": "foliage-moss"
+    },
+    {
+     "id": "tablet-stone",
+     "device": "tablet",
+     "baseline": "desktop",
+     "material": "sandstone-trim"
     }
    ]
   }
@@ -148,16 +186,25 @@
    "artifact": "art-consistency",
    "devices": [
     "desktop",
-    "phone"
+    "phone",
+    "tablet"
    ],
    "pairs": [
     [
-     "#5b7f4a",
-     "#5d824c"
+     "#5d824c",
+     "#5b7f4a"
     ],
     [
-     "#c2b280",
-     "#c0af7d"
+     "#c0af7d",
+     "#c2b280"
+    ],
+    [
+     "#5c804b",
+     "#5b7f4a"
+    ],
+    [
+     "#c1b17f",
+     "#c2b280"
     ]
    ]
   },
@@ -198,7 +245,7 @@
    "evidenceIds": [
     "cap-routes"
    ],
-   "note": "Synthetic example: annotated player-height route clips cover approach, fork and exit on every approved route with usable ledges and doors clearly marked."
+   "note": "Synthetic example: entry arches, central fork, exit gate and blocked side alley read immediately at player height from the gameplay camera on every approved route."
   },
   "environment-consistency:1": {
    "level": 3,
@@ -236,6 +283,48 @@
     "expectedVisible": true,
     "rayVisible": true,
     "cueOccludedFrames": 0
+   }
+  ],
+  "colourSamples": [
+   {
+    "id": "phone-moss",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "phone",
+    "baseline": "desktop",
+    "material": "foliage-moss",
+    "hex": "#5d824c",
+    "baselineHex": "#5b7f4a"
+   },
+   {
+    "id": "phone-stone",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "phone",
+    "baseline": "desktop",
+    "material": "sandstone-trim",
+    "hex": "#c0af7d",
+    "baselineHex": "#c2b280"
+   },
+   {
+    "id": "tablet-moss",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "tablet",
+    "baseline": "desktop",
+    "material": "foliage-moss",
+    "hex": "#5c804b",
+    "baselineHex": "#5b7f4a"
+   },
+   {
+    "id": "tablet-stone",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "tablet",
+    "baseline": "desktop",
+    "material": "sandstone-trim",
+    "hex": "#c1b17f",
+    "baselineHex": "#c2b280"
    }
   ]
  }

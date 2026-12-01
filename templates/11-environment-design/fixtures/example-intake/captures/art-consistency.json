@@ -2,5 +2,14 @@
   "id": "art-consistency",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic cross-device material colour capture samples under matched lighting and camera framing. Not from a real game.",
+  "baselineDevice": "desktop",
+  "lightingState": "daylight-neutral",
+  "samples": [
+    { "id": "phone-moss", "device": "phone", "baseline": "desktop", "material": "foliage-moss", "hex": "#5d824c", "baselineHex": "#5b7f4a", "camera": "mat-check-01" },
+    { "id": "phone-stone", "device": "phone", "baseline": "desktop", "material": "sandstone-trim", "hex": "#c0af7d", "baselineHex": "#c2b280", "camera": "mat-check-02" },
+    { "id": "tablet-moss", "device": "tablet", "baseline": "desktop", "material": "foliage-moss", "hex": "#5c804b", "baselineHex": "#5b7f4a", "camera": "mat-check-01" },
+    { "id": "tablet-stone", "device": "tablet", "baseline": "desktop", "material": "sandstone-trim", "hex": "#c1b17f", "baselineHex": "#c2b280", "camera": "mat-check-02" },
+    { "id": "desktop-moss-ref", "device": "desktop", "baseline": "desktop", "material": "foliage-moss", "hex": "#5b7f4a", "baselineHex": "#5b7f4a", "camera": "mat-check-01" }
+  ]
 }

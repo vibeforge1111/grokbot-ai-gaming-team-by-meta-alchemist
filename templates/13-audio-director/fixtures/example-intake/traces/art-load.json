@@ -2,5 +2,13 @@
   "id": "art-load",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic cold audio asset fetch and first-sound latency trace. Not from a real game.",
+  "coldBytes": 4200000,
+  "trials": [
+    { "run": 1, "coldBytes": 4200000, "firstCue": "ui-ready", "startLatencyMs": 60 },
+    { "run": 2, "coldBytes": 4200000, "firstCue": "ui-ready", "startLatencyMs": 80 },
+    { "run": 3, "coldBytes": 4200000, "firstCue": "ui-ready", "startLatencyMs": 95 },
+    { "run": 4, "coldBytes": 4200000, "firstCue": "ui-ready", "startLatencyMs": 110 },
+    { "run": 5, "coldBytes": 4200000, "firstCue": "ui-ready", "startLatencyMs": 88 }
+  ]
 }

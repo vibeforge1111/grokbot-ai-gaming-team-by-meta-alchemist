@@ -2,5 +2,15 @@
   "id": "sample-intakeReplay-B-1",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic minimal intake replay trace reproducing B-1. Not from a real game.",
+  "ticket": "B-1",
+  "signature": "route-B-1",
+  "liveSha": "example-live-sha",
+  "steps": [
+    { "frame": 0, "input": "load-seed-101", "state": "hub" },
+    { "frame": 12, "input": "open-shop", "state": "shop-open" },
+    { "frame": 24, "input": "buy-item", "state": "purchase-pending" },
+    { "frame": 48, "input": "timeout-retry", "state": "receipt-missing" },
+    { "frame": 50, "input": "assert-failure", "state": "reproduced" }
+  ]
 }

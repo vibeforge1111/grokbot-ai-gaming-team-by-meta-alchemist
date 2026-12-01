@@ -5,7 +5,7 @@
   "slug": "11-environment-design",
   "name": "Environment Design Director",
   "shortName": "Environment",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "status": "shipping",
   "summary": "Review placement, sightlines and visual cues so players can identify landmarks and navigate the spaces in your game.",
   "stage": "Production, Polish",
@@ -30,8 +30,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-11-environment-design",
-    "version": "1.5.0",
-    "hash": "sha256:175f3f97f4042fddb8d96b77808a20458e257fb2f5a30f373c0441e4cd6311c2"
+    "version": "1.6.0",
+    "hash": "sha256:5e1e54aa4415109a5c4ca662bfc439970784c6795332d5dc26eefda7cba2760b"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

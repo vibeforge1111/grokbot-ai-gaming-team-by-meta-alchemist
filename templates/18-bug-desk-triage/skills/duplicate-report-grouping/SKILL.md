@@ -4,7 +4,7 @@ description: "Use when many crash reports, error logs, player reports or finding
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -14,7 +14,7 @@ description: "Use when many crash reports, error logs, player reports or finding
 
 Many reports can describe one bug, and one vague report can hide two bugs. This skill proposes groups. Only the human merges, after reviewing a local candidate draft.
 
-Rubric lines this feeds: `correct-dedup:1` and `correct-dedup:2`. Growth checks (reported beside the grade, never scored): `crash-intake`, and `share-link-intake` only if your game has share, invite or referral links.
+Rubric lines this feeds: `correct-dedup:1` and `correct-dedup:2`. Growth checks (reported beside the grade, never scored): `crash-intake`, and optionally `external-integration-intake` when your game tracks external integration bug reports.
 
 ## Words used here
 
@@ -29,13 +29,13 @@ Rubric lines this feeds: `correct-dedup:1` and `correct-dedup:2`. Growth checks 
 2. Propose candidates. Compare the normalized reports with any similarity method (splitting the text into short overlapping chunks and comparing them with MinHash is one common choice; plain text distance works for a small queue). Tune the cutoff on past reports you have already labelled. The cutoff only proposes pairs.
 3. Review. Draft the evidence for each candidate pair locally: both signatures, both builds, and a replay of each when one exists. Count the pairs that are really different bugs (`dedup.distinctPairs`) and how many of them stayed separate (`dedup.distinctPairsKeptSeparate`). Count the confirmed same-root pairs (`dedup.sameRoot`) and how many the human merged (`dedup.sameRootMerged`). Record every candidate pair in `dedup.pairs` with `sameRoot`, `autoMerged`, `leftSignature`, `rightSignature` and `symptom`. Any pair merged by a script without a human counts against the line.
 4. Crash intake. Every crash report carries the build id it came from and is triaged inside the window your team agreed: `crashIntake.received`, `crashIntake.withBuildSha`, `crashIntake.triagedInWindow`.
-5. Share, invite and referral links (optional, only if your game has them). A report about a broken link carries a sample of the failing link and reaches the link owner: `shareIntake.reports`, `shareIntake.withLinkSample`, `shareIntake.routedToLinkOwner`. If your game has no such links, leave `shareIntake` out of the pack; the growth check reads U and never changes the grade.
+5. External integration reports (optional, only if your game tracks external platform, store, deep-link or SDK integration bugs). Each report carries a redacted failing sample and reaches the integration owner: `integrationIntake.reports`, `integrationIntake.withSample`, `integrationIntake.routedToIntegrationOwner`. If you do not track this separately, leave `integrationIntake` out of the pack; the growth check reads U and never changes the grade.
 
 ## Output
 
 Hand back a local candidate-group draft (never auto-merged) and populate:
 - `metrics.dedup`: `artifact` (trace), `artifactsByLine["correct-dedup:2"]` (static), `distinctPairs`, `distinctPairsKeptSeparate`, `sameRoot`, `sameRootMerged`, and `pairs[]`.
-- `metrics.crashIntake` (and `metrics.shareIntake` only when applicable).
+- `metrics.crashIntake` (and `metrics.integrationIntake` only when applicable).
 
 ## Stop conditions
 

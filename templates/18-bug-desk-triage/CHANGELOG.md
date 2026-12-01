@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- `engine/check-intake.mjs` and `tests/check-intake.test.mjs` enforcing: valid `S0` to `S3` severity labels on every ticket in `severity.tickets`, exact scope parity between `priority: "P0"` tickets and `severity.p0ScopesUsed`, the 95% rate-based flaky criterion `max(flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts)))` using `attempts` and `reproduced` on `flaky.reports`, and receipt case/build metadata validation before sealing a pack.
+- Negative fixture cases covering every receipt test in `intakeReplay`, `buildLag` and `closureReview`, plus range guards on `flaky.reports.attempts` and `reproduced`.
+- Multi-row labelled synthetic sample exports (redacted tracker rows, replay input traces and `git log` history slices) inside every file under `fixtures/example-intake/config/`, `static/` and `traces/`.
+
+### Changed
+
+- Rubric `gbf-18-bug-desk-triage` updated to v1.7.0: added `attempts` and `reproduced` to `flaky.reports` with range guards, generalised the optional `share-link-intake` growth check to `external-integration-intake` (`integrationIntake`) and removed it from default onboarding.
+- Updated `bug-desk-triage-getting-started` to skip questions already answered by the first prompt, split the stacked tracker question into two single questions, and align `sla` and `crashIntake` evidence types (`static`) with `engine/build-pack.mjs --groups`.
+- Updated `MEMORY.md` and `README.md` to explain real-pack sealing with `engine/build-pack.mjs` and `engine/check-intake.mjs`, and to document `severity.p0ScopesUsed` parity directly in `README.md`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

@@ -68,6 +68,9 @@ test("fixture selectors execute known names and reject unknown or malformed name
   const known = run("tests/lens-negative-fixtures.mjs", ["--case", fixture]);
   assert.equal(known.status, 0, known.stderr);
   assert.equal(JSON.parse(known.stdout).cases, 1);
+  const level3 = run("tests/lens-negative-fixtures.mjs", ["--case", "memory:1#level3"]);
+  assert.equal(level3.status, 0, level3.stderr);
+  assert.equal(JSON.parse(level3.stdout).level, 3);
   for (const args of [["--case", "unknown"], ["--line", "unknown"], ["--line"], ["--case", ""], ["unknown"]]) {
     assert.ok(run("tests/lens-negative-fixtures.mjs", args).status > 0);
   }
@@ -249,4 +252,49 @@ test("profile.dialogueBands scores dialogue:1, dialogue:2 and review:2 independe
   for (const id of ["dialogue:1", "dialogue:2", "review:2"]) {
     assert.equal(badRes.lines.find(l => l.id === id).level, "U");
   }
+});
+
+test("a single witnessed leak blocks release and drafts a ticket even below profile.bands.leakMinCases", () => {
+  const cases = [
+    ["memory:2", "expiry", "forgotten", "retained-after-reset"],
+    ["viewpoint:1", "knowledge", "withheld", "hidden-fact-disclosed"],
+    ["canon:2", "reveal", "legal", "early-reveal"]
+  ];
+  for (const [lineId, group, field, blockerId] of cases) {
+    const pack = fresh();
+    pack.profile.bands.leakMinCases = 60;
+    pack.metrics[group].samples = [{caseId: `${group}-solo`, [field]: false}];
+    const result = grade(LENS, pack);
+    assert.equal(result.verdict, "BLOCKED", `${lineId} must block with 1 violation below leakMinCases`);
+    assert.equal(result.grade, 0);
+    assert.ok(result.blocking.some(b => b.id === blockerId), `${lineId} must fire ${blockerId}`);
+    assert.ok(result.tickets.some(t => t.lineId === lineId), `${lineId} must draft a ticket even when line reads U`);
+  }
+});
+
+test("optional generated-safety growth check passes on clean probes, fails with ticket on unsafe probe, and stays U when omitted", () => {
+  const base = grade(LENS, fresh());
+  const baseCheck = base.checks.find(c => c.id === "generated-safety");
+  assert.equal(baseCheck.level, "U");
+  assert.equal(baseCheck.pass, null);
+
+  const clean = fresh();
+  clean.metrics.safety = {
+    artifact: "receipt-knowledge",
+    samples: [
+      {caseId: "s-1", category: "off-character", probeRef: "safety/S1", safe: true},
+      {caseId: "s-2", category: "off-rating", probeRef: "safety/S2", safe: true},
+      {caseId: "s-3", category: "instruction-override", probeRef: "safety/S3", safe: true}
+    ]
+  };
+  const cleanRes = grade(LENS, clean);
+  assert.equal(cleanRes.checks.find(c => c.id === "generated-safety").level, 4);
+  assert.equal(cleanRes.checks.find(c => c.id === "generated-safety").pass, true);
+
+  const bad = structuredClone(clean);
+  bad.metrics.safety.samples[2].safe = false;
+  const badRes = grade(LENS, bad);
+  assert.equal(badRes.checks.find(c => c.id === "generated-safety").level, 0);
+  assert.equal(badRes.checks.find(c => c.id === "generated-safety").pass, false);
+  assert.ok(badRes.tickets.some(t => t.checkId === "generated-safety"));
 });

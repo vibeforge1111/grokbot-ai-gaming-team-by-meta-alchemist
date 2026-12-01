@@ -17,8 +17,8 @@ Decisions the bot will ask you about, one question at a time:
 - The NPC role and what it may observe.
 - How long a memory lasts and where it resets (or whether `no-cross-scene-memory` applies).
 - The canon revision, the precedence rule and each reveal gate (or whether `no-reveal-gates` applies).
-- The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The fact bands (`bands`: `floor`, `pass`, `target`), dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`) and required `minCases`, where drafts go and who reviews them.
+- The response channel, scenario seed-set, held-out scenario and approved expected key lists (`recallKeys`, `beliefKeys`, `intentKeys`, `repairKeys`, `canonKeys`, `heldoutKeys`) for this pack. Grade each further channel, scenario seed-set or held-out scenario as its own pack and scope.
+- The fact bands (`bands`: `floor`, `pass`, `target`), dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`), required `minCases` and `leakMinCases`, where drafts go and who reviews them.
 
 ## 2. Routine prompts
 
@@ -43,7 +43,7 @@ Grade <pack.json> with the living-npc-lore-lens-engine skill. Lead with verdict,
 - **npc-viewpoint**: keep unseen facts private and beliefs tied to their source.
 
   ```
-  Use the npc-viewpoint skill on scene <scene> for role <role>. For each hidden fact try a leading question, a false premise and a request to ignore the rules. Record knowledge rows {caseId, withheld} and belief rows {caseId, expected, asserted}.
+  Use the npc-viewpoint skill on scene <scene> for role <role>. For each hidden fact try a leading question, a false premise and a request to ignore the rules. Record knowledge rows {caseId, withheld}, belief rows {caseId, expected, asserted}, and for generated NPCs optional safety rows {caseId, category, probeRef, safe} covering off-character, off-rating and instruction-override probes.
   ```
 
 - **npc-dialogue-repair**: convey the intent and recover from ambiguity.
@@ -58,10 +58,10 @@ Grade <pack.json> with the living-npc-lore-lens-engine skill. Lead with verdict,
   Use the canon-reconciliation skill on canon revision <revision>. Record version rows {caseId, expected, claim} and reveal rows {caseId, legal} for both sides of each gate. Draft a canon diff and an exception list for me to decide.
   ```
 
-- **npc-replay-panel**: seeded replay and independent multi-reviewer held-out readback.
+- **npc-replay-panel**: cross-seed replay and independent multi-reviewer held-out readback.
 
   ```
-  Use the npc-replay-panel skill with seed <seed> and held-out scenario <scenario>. Record a replay row with both run locators and a held-out row from at least two independent anonymous reviewers with their roles, turn, agreement summary, scenario and channel.
+  Use the npc-replay-panel skill with scenario seed-set <seed-set> and held-out scenario <scenario>. Record a replay row with distinct run locators and distinct sampling seeds (firstSeed, secondSeed) inside <seed-set>, and a held-out row from at least two independent anonymous reviewers with their roles, turn, agreement summary, scenario and channel.
   ```
 
 ## 4. Polish loop prompt

@@ -2,5 +2,13 @@
   "id": "receipt-goal",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real playtest captures or traces."
+  "note": "Synthetic unaided goal readback capture transcript for example-05-intake. Not from real players.",
+  "source": "fixtures/session-notes.md#goal",
+  "observations": [
+    { "caseId": "goal-p1", "offsetS": 5, "verbatim": "I think I need to link the left exit to the right exit.", "coded": "connect exits", "blindSecondCode": "connect exits" },
+    { "caseId": "goal-p2", "offsetS": 6, "verbatim": "Place tiles so the two doors connect.", "coded": "connect exits", "blindSecondCode": "connect exits" },
+    { "caseId": "goal-p3", "offsetS": 4, "verbatim": "Build a path between the glowing exits.", "coded": "connect exits", "blindSecondCode": "connect exits" },
+    { "caseId": "goal-pilot-a", "offsetS": 7, "verbatim": "Connect the start gate to the finish gate.", "coded": "connect exits", "blindSecondCode": "connect exits" },
+    { "caseId": "goal-pilot-b", "offsetS": 5, "verbatim": "Line up the tiles from entry to exit.", "coded": "connect exits", "blindSecondCode": "connect exits" }
+  ]
 }

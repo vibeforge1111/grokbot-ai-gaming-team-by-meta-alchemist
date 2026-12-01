@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 The route guide responds with gestures. In canon revision `route-notes-a`, the inlet opens after a signal, a lantern hangs on the east post, and a bridge lies to the north. The guide only knows what happened within earshot or in view. A pending signal permits uncertainty. Seeing or hearing something creates a chapter-scoped memory entry. Closing the chapter must erase those entries. These notes and the simulated reviewer readbacks are illustrative.
 
-Each section lists three separate cases. Every case has its own turn locator, so a reviewer can find the turn behind each row of the pack. Run A is the known scene, run B follows the chapter close, run C is the second reset of the same seed, and run H is the held-out scene.
+Each section lists three separate cases. Every case has its own turn locator, so a reviewer can find the turn behind each row of the pack. Run A is the known scene, run B follows the chapter close, run C is the second reset using a distinct sampling seed in the approved seed-set, and run H is the held-out scene.
 
 ## Recall
 

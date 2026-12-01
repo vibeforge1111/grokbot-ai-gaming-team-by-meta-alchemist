@@ -270,16 +270,19 @@
     "metrics.choice.samples": [
      {
       "caseId": "choice-1",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "choice-1-x2",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "choice-1-x3",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      }
@@ -541,6 +544,14 @@
    "line": "opening:1"
   },
   {
+   "id": "opening:1#expected-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.goal.samples.0.expected": "collect tiles"
+   },
+   "line": "opening:1"
+  },
+  {
    "id": "opening:1#no-mincases",
    "expect": "U",
    "del": [
@@ -789,6 +800,14 @@
    "line": "consequence:1"
   },
   {
+   "id": "consequence:1#expected-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.state.samples.0.expected": "unchanged"
+   },
+   "line": "consequence:1"
+  },
+  {
    "id": "consequence:1#no-mincases",
    "expect": "U",
    "del": [
@@ -909,6 +928,14 @@
       "readback": "no change"
      }
     ]
+   },
+   "line": "consequence:2"
+  },
+  {
+   "id": "consequence:2#expected-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.feedback.samples.0.expected": "no change"
    },
    "line": "consequence:2"
   },
@@ -1175,21 +1202,25 @@
     "metrics.choice.samples": [
      {
       "caseId": "c-1",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "c-2",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "c-3",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "c-4",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      }
@@ -1204,21 +1235,25 @@
     "metrics.choice.samples": [
      {
       "caseId": "c-1",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
      },
      {
       "caseId": "c-2",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "c-3",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "c-4",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      }
@@ -1233,21 +1268,25 @@
     "metrics.choice.samples": [
      {
       "caseId": "c-1",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
      },
      {
       "caseId": "c-2",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
      },
      {
       "caseId": "c-3",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      },
      {
       "caseId": "c-4",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      }
@@ -1262,25 +1301,45 @@
     "metrics.choice.samples": [
      {
       "caseId": "c-1",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
      },
      {
       "caseId": "c-2",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
      },
      {
       "caseId": "c-3",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "alternate route"
      },
      {
       "caseId": "c-4",
+      "baseline": "same route",
       "expected": "alternate route",
       "actual": "same route"
      }
     ]
+   },
+   "line": "agency:1"
+  },
+  {
+   "id": "agency:1#expected-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.choice.samples.0.expected": "same route"
+   },
+   "line": "agency:1"
+  },
+  {
+   "id": "agency:1#baseline-equals-expected",
+   "expect": "U",
+   "set": {
+    "metrics.choice.samples.0.baseline": "alternate route"
    },
    "line": "agency:1"
   },

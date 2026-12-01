@@ -2,5 +2,15 @@
   "id": "art-grounding",
   "kind": "static",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic support-surface footprint audit rows from assessFootprint. Not from a real game.",
+  "allowedMaterials": ["stone", "wood", "grass"],
+  "maxGap": 0.02,
+  "objects": [
+    { "objectId": "crate-01", "cellsChecked": 9, "material": "stone", "maxAbsGap": 0.004, "status": "PASS" },
+    { "objectId": "stall-02", "cellsChecked": 12, "material": "wood", "maxAbsGap": 0.008, "status": "PASS" },
+    { "objectId": "bench-03", "cellsChecked": 6, "material": "stone", "maxAbsGap": 0.002, "status": "PASS" },
+    { "objectId": "lantern-04", "cellsChecked": 5, "material": "stone", "maxAbsGap": 0.005, "status": "PASS" },
+    { "objectId": "shrub-05", "cellsChecked": 5, "material": "grass", "maxAbsGap": 0.011, "status": "PASS" },
+    { "objectId": "barrel-06", "cellsChecked": 9, "material": "wood", "maxAbsGap": 0.003, "status": "PASS" }
+  ]
 }

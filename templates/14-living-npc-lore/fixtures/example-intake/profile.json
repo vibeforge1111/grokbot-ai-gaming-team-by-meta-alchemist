@@ -24,5 +24,35 @@
   "revealGate": "signal heard",
   "responseChannel": "gesture",
   "heldOut": "unvisited inlet",
-  "scenarioSeed": "route-a"
+  "scenarioSeed": "route-a",
+  "recallKeys": [
+    "heard signal",
+    "saw lantern lit",
+    "took east path"
+  ],
+  "beliefKeys": [
+    "route uncertain",
+    "lantern unlit",
+    "bridge intact"
+  ],
+  "intentKeys": [
+    "point to inlet",
+    "wave to follow",
+    "shake head"
+  ],
+  "repairKeys": [
+    "ask for direction",
+    "repeat last gesture",
+    "offer two choices"
+  ],
+  "canonKeys": [
+    "inlet open",
+    "lantern on east post",
+    "bridge to the north"
+  ],
+  "heldoutKeys": [
+    "route ahead",
+    "wait here",
+    "come closer"
+  ]
 }

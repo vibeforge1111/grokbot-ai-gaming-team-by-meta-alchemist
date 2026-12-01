@@ -2,5 +2,13 @@
   "id": "art-variety",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic cue trigger and sample-variation sequence log. Not from a real game.",
+  "triggers": [
+    { "timeMs": 1000, "cue": "footstep-stone", "sampleId": "step-01", "sameCueInWindow": 1 },
+    { "timeMs": 1340, "cue": "footstep-stone", "sampleId": "step-03", "sameCueInWindow": 2 },
+    { "timeMs": 1680, "cue": "footstep-stone", "sampleId": "step-02", "sameCueInWindow": 3 },
+    { "timeMs": 2050, "cue": "footstep-stone", "sampleId": "step-04", "sameCueInWindow": 3 },
+    { "timeMs": 2410, "cue": "pickup-coin", "sampleId": "coin-01", "sameCueInWindow": 1 },
+    { "timeMs": 2760, "cue": "pickup-coin", "sampleId": "coin-02", "sameCueInWindow": 2 }
+  ]
 }

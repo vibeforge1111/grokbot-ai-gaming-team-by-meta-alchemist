@@ -10,7 +10,7 @@ A *core loop* is the short cycle a player repeats: act, see what changed, choose
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-05-game-loop-alchemist` v2.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-05-game-loop-alchemist` v2.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -84,7 +84,7 @@ Stopping freely (`agency:2`) is all or nothing: 4 when every measured explicit s
 
 Example (illustrative `replayBands` 0.3, 0.5 and 0.8): 3 of 4 closed replay offers accepted is a share of 0.75, level 3.
 
-A line is U when its line receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, a profile value the line needs is missing, or `profile.replayBands` fails `0 < floor < pass < target <= 1`. A measured failure stays in the share. Any confirmed release blocker or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow). If your build has no live deployment yet, set `liveSha` to the local build or commit id testers ran and note that it was a local run; all ten lines require real playtest captures or traces and stay U without them.
+A malformed `profile.bands` object (missing or out-of-order `floor`, `pass`, `target`, or a non-integer or `< 1` `minCases` when present) makes the entire pack INVALID (null grade). A line is U when its line receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, a profile value the line needs (such as `minCases`, `goalKey`, `stateKey`, `consequenceKey`, `choiceKey` or a time budget) is missing, a row's `expected` does not match the approved profile key, `agency:1` has `baseline` equal to `expected`, or `profile.replayBands` fails `0 < floor < pass < target <= 1`. A measured failure stays in the share. Any confirmed release blocker (including a witnessed forced continuation on `agency:2`, even below `minCases`) or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow). If your build has no live deployment yet, set `liveSha` to the local build or commit id testers ran and note that it was a local run; all ten lines require real playtest captures or traces and stay U without them.
 
 ## Pack fields (one row per rubric line)
 
@@ -92,20 +92,20 @@ Supply timestamped first-session traces, anonymous playtest observations and ret
 
 | Line | Group (evidence) | Row fields | How to get a row | Meets the condition when |
 |---|---|---|---|---|
-| `opening:1` Opening goal understood | `goal` (capture) | `{caseId, expected, readback}` | Before any hint, ask what the tester is trying to do. Code the answer with the goal key. | `readback` equals `expected` |
+| `opening:1` Opening goal understood | `goal` (capture) | `{caseId, expected, readback}` | Before any hint, ask what the tester is trying to do. Code the answer with `profile.goalKey`. | `expected` equals `profile.goalKey` and `readback` equals `expected` |
 | `opening:2` Time to meaningful action | `action` (trace) | `{caseId, startS, actionS}` | Timestamp the first moment of control and the first meaningful action in the same attempt, in seconds. | `actionS - startS` is at most `profile.actionBudgetS` |
-| `consequence:1` Action produces its intended state | `state` (trace) | `{caseId, expected, actual}` | Write the intended state change before the input, then read the resulting state from the same trace. | `actual` equals `expected` |
-| `consequence:2` Feedback explains the consequence | `feedback` (capture) | `{caseId, expected, readback}` | Right after the cue, ask what changed. Code the answer with the consequence key. | `readback` equals `expected` |
+| `consequence:1` Action produces its intended state | `state` (trace) | `{caseId, expected, actual}` | Write the intended state change (`profile.stateKey`) before the input, then read the resulting state from the same trace. | `expected` equals `profile.stateKey` and `actual` equals `expected` |
+| `consequence:2` Feedback explains the consequence | `feedback` (capture) | `{caseId, expected, readback}` | Right after the cue, ask what changed. Code the answer with `profile.consequenceKey`. | `expected` equals `profile.consequenceKey` and `readback` equals `expected` |
 | `pacing:1` Time between decisions | `beat` (trace) | `{caseId, resolvedS, choiceS}` | Mark when one choice resolved and when the next choice became available, leaving out pauses the owner listed. | `choiceS - resolvedS` is at most `profile.beatBudgetS` |
 | `pacing:2` Time to regain agency | `recovery` (trace) | `{caseId, setbackS, controlS}` | Trigger the approved setback, undo or retry and mark when the next useful input is possible. | `controlS - setbackS` is at most `profile.recoveryBudgetS` |
-| `agency:1` A choice changes the next beat | `choice` (trace) | `{caseId, expected, actual}` | From the same starting state, take the baseline and the alternate choice. Write the expected difference first. | `actual` equals `expected` |
-| `agency:2` An explicit stop is honored | `exit` (capture) | `{caseId, honored}` | At the agreed stop point, the tester declines another cycle. Record whether play stopped. | Every row has `honored: true` (all or nothing). Any `false` drops the line to level 0, drafts a ticket and fires the release blocker. |
+| `agency:1` A choice changes the next beat | `choice` (trace) | `{caseId, expected, actual, baseline}` | From the same starting state, take the baseline and the alternate choice. Record the baseline outcome (`baseline`) and the alternate outcome (`actual`) against `profile.choiceKey` (`expected`). | `expected` equals `profile.choiceKey`, `baseline` differs from `expected`, and `actual` equals `expected` |
+| `agency:2` An explicit stop is honored | `exit` (capture) | `{caseId, honored}` | At the agreed stop point, the tester declines another cycle. Record whether play stopped. | Every row has `honored: true` (all or nothing). Any `false` drops the line to level 0, drafts a ticket and fires the release blocker even below `minCases`. |
 | `replay:1` Reason to replay is intrinsic | `reason` (capture) | `{caseId, intrinsic}` | After the loop, ask a neutral question about another attempt. Code the answer with the reason key. | `intrinsic` is true |
 | `replay:2` Voluntary replay after an opportunity | `return` (trace) | `{caseId, offerRef, cohort, window, windowClosed, returned}` | Once per eligible invitation, record accepted or declined after the window closes. | `returned` is true, with `cohort` and `window` equal to the profile, `windowClosed` true and a non-empty `offerRef` |
 
 Times are seconds on one clock for both timestamps in a row (for example the session timer of one recording). An end time before its start time, or a missing timestamp, makes the line U. "Intrinsic" in `replay:1` means the reason comes from the game itself (a choice, a challenge or a discovery the tester wants), not from obligation, a streak or a reward timer. Code indifference and obligation as `intrinsic: false`; they stay in the share.
 
-Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `replayBands` (`floor`, `pass`, `target`), `cohort`, `window`, `action`, `outcome`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
+Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `replayBands` (`floor`, `pass`, `target`), `cohort`, `window`, `action`, `outcome`, `goalKey`, `stateKey`, `consequenceKey`, `choiceKey`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
 
 ## Adapt to your game
 
@@ -117,7 +117,7 @@ The owner names the loop's pieces. Examples (illustrative, not budgets):
 - **Racing game:** first action is the first throttle input after the countdown; the recovery is control back after a crash; the replay offer is a rematch on the results screen.
 - **Farming or life sim:** first action is planting a crop; the decision beat runs from the end of a day to the first choice of the next; the stop point is sleeping and saving, which must not force another day.
 - **Narrative adventure:** first action is the first dialogue choice; the alternate choice should lead to a different scene; the replay offer is replaying a chapter for another branch.
-- **Rhythm game (the second worked example):** first action is the first tap response; the decision beat is the gap to the next input window.
+- **Rhythm game (the second worked example):** first action is the first tap response; in call-and-response phrase practice (as in `rhythm-pack.json`) the decision beat is the variable gap to the next input window, whereas a continuous fixed-chart rhythm game can approve the `chart-driven-pacing` profile below so `pacing:1` reads N/A.
 
 ### Lines that may not apply
 
@@ -143,7 +143,7 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 Two synthetic games, each with its own build ids, scope and timings. Neither sets your budgets.
 
 - [fixtures/good-pack.json](fixtures/good-pack.json): a spatial puzzle, with three participants. Placing a tile connects a path; the next decision is another placement. Grade 100.
-- [fixtures/rhythm-pack.json](fixtures/rhythm-pack.json): a rhythm game. A tap answers a phrase. Three of four replay offers were accepted, so `replay:2` is level 3 and the grade is 97.5.
+- [fixtures/rhythm-pack.json](fixtures/rhythm-pack.json): a call-and-response rhythm practice game where a tap answers a phrase and the gap to the next phrase varies, so it keeps `pacing:1` active (a continuous fixed-chart rhythm game would instead approve `chart-driven-pacing`). Three of four replay offers were accepted, so `replay:2` is level 3 and the grade is 97.5.
 - [fixtures/session-notes.md](fixtures/session-notes.md): the synthetic observer notes both packs cite.
 
 ## Team handoffs

@@ -29,7 +29,7 @@
     "evidenceIds": [
       "cap-routes"
     ],
-    "note": "Synthetic example: annotated player-height route clips cover approach, fork and exit on every approved route with usable ledges and doors clearly marked."
+    "note": "Synthetic example: entry arches, central fork, exit gate and blocked side alley read immediately at player height from the gameplay camera on every approved route."
   },
   "environment-consistency:1": {
     "level": 3,

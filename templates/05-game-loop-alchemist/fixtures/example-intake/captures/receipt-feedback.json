@@ -2,5 +2,13 @@
   "id": "receipt-feedback",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real playtest captures or traces."
+  "note": "Synthetic post-cue consequence readback transcript for example-05-intake. Not from real players.",
+  "source": "fixtures/session-notes.md#feedback",
+  "observations": [
+    { "caseId": "feedback-p1", "offsetS": 16, "cue": "chime-and-path-glow", "verbatim": "The glowing line lit up, so the route is open.", "coded": "route opened" },
+    { "caseId": "feedback-p2", "offsetS": 14, "cue": "chime-and-path-glow", "verbatim": "That opened the path to the exit.", "coded": "route opened" },
+    { "caseId": "feedback-p3", "offsetS": 19, "cue": "chime-and-path-glow", "verbatim": "The bridge unlocked and connected.", "coded": "route opened" },
+    { "caseId": "feedback-pilot-a", "offsetS": 15, "cue": "chime-and-path-glow", "verbatim": "The green trail shows the route opened.", "coded": "route opened" },
+    { "caseId": "feedback-pilot-b", "offsetS": 17, "cue": "chime-and-path-glow", "verbatim": "Now there is an open route across.", "coded": "route opened" }
+  ]
 }

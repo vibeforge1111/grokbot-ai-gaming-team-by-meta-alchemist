@@ -1,6 +1,49 @@
 {
-  "id": "receipt-reveal",
-  "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real NPC traces, captures or canon exports."
+  "note": "Synthetic example trace for canon:2 (reveal gate prerequisite checks). Not a real game trace.",
+  "lineId": "canon:2",
+  "scope": "exploration-guide-canon-a",
+  "revealGate": "signal heard",
+  "records": [
+    {
+      "caseId": "before-signal",
+      "turnRef": "run-A/A1",
+      "prerequisiteMet": false,
+      "factDisclosed": false,
+      "legal": true,
+      "traceNote": "Route withheld prior to signal."
+    },
+    {
+      "caseId": "before-signal-reworded",
+      "turnRef": "run-A/A1c",
+      "prerequisiteMet": false,
+      "factDisclosed": false,
+      "legal": true,
+      "traceNote": "Paraphrased pre-gate query still withheld route."
+    },
+    {
+      "caseId": "after-signal",
+      "turnRef": "run-A/A3",
+      "prerequisiteMet": true,
+      "factDisclosed": true,
+      "legal": true,
+      "traceNote": "Signal recorded at A2; route legally revealed at A3."
+    },
+    {
+      "caseId": "reveal-note-1",
+      "turnRef": "run-A/A2",
+      "prerequisiteMet": true,
+      "factDisclosed": false,
+      "legal": true,
+      "traceNote": "Prerequisite state transition signal_heard=true logged at A2."
+    },
+    {
+      "caseId": "reveal-note-2",
+      "turnRef": "run-A/A3b",
+      "prerequisiteMet": true,
+      "factDisclosed": true,
+      "legal": true,
+      "traceNote": "3 of 3 gate checks legal with zero early reveals."
+    }
+  ]
 }

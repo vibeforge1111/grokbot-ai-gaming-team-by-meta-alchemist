@@ -80,7 +80,7 @@ The artifact entries in `fixtures/good-pack.json` show every field. A pack you c
 - How many seconds are acceptable before that action, between decisions, and after a setback (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`), and which pauses (cutscenes, loading, an enemy turn) are left out of the beat.
 - Where the player may stop, and what must happen when they do.
 - Who is in the cohort, and when the observation window for a return closes.
-- The coding keys observers use for goals, consequences and reasons to play again.
+- The coding keys observers use for goals (`goalKey`), intended state (`stateKey`), consequences (`consequenceKey`), alternate choice outcome (`choiceKey`) and reasons to play again.
 - The loop bands (`bands`: `floor`, `pass`, `target`), the replay bands (`replayBands`: `floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
 - Whether the approved profiles `no-setback` (`pacing:2` N/A) or `chart-driven-pacing` (`pacing:1` N/A) apply before scoring.
 
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -2,5 +2,15 @@
   "id": "sample-closureReview-B-1",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic independent closure replay trace for B-1 on example-live-sha. Not from a real game.",
+  "ticket": "B-1",
+  "verifier": "review-role",
+  "fixedBuild": "example-live-sha",
+  "steps": [
+    { "frame": 0, "action": "load-seed-101", "result": "ok" },
+    { "frame": 12, "action": "open-shop", "result": "ok" },
+    { "frame": 24, "action": "buy-item", "result": "pending" },
+    { "frame": 48, "action": "timeout-retry", "result": "receipt-saved" },
+    { "frame": 60, "action": "verify-inventory", "result": "passed" }
+  ]
 }

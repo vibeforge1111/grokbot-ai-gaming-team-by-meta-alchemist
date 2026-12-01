@@ -2,5 +2,13 @@
   "id": "art-flaky",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic repeated-run log for flaky bugs proposed to leave flaky status. Not from a real game.",
+  "flakyRunsRequiredFloor": 10,
+  "reports": [
+    { "id": "FLK-1", "attempts": 10, "reproduced": 4, "rateP": 0.4, "required95PctRuns": 10, "cleanRuns": 10, "fixedBelowCriterion": false },
+    { "id": "FLK-2", "attempts": 10, "reproduced": 3, "rateP": 0.3, "required95PctRuns": 10, "cleanRuns": 12, "fixedBelowCriterion": false },
+    { "id": "FLK-3", "attempts": 20, "reproduced": 5, "rateP": 0.25, "required95PctRuns": 11, "cleanRuns": 11, "fixedBelowCriterion": false },
+    { "id": "FLK-OPEN-4", "attempts": 20, "reproduced": 1, "rateP": 0.05, "required95PctRuns": 59, "cleanRuns": 8, "status": "kept-open-as-flaky-excluded-from-exit" },
+    { "id": "FLK-OPEN-5", "attempts": 10, "reproduced": 1, "rateP": 0.1, "required95PctRuns": 29, "cleanRuns": 4, "status": "kept-open-as-flaky-excluded-from-exit" }
+  ]
 }

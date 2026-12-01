@@ -21,6 +21,10 @@
   "window": "next optional board offered before the session closes",
   "action": "place a tile",
   "outcome": "path connected",
+  "goalKey": "connect exits",
+  "stateKey": "connected",
+  "consequenceKey": "route opened",
+  "choiceKey": "alternate route",
   "actionBudgetS": 18,
   "beatBudgetS": 9,
   "recoveryBudgetS": 14

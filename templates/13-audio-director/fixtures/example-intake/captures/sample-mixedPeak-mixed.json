@@ -2,5 +2,15 @@
   "id": "sample-mixedPeak-mixed",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build captures or traces."
+  "note": "Synthetic worst-case overlapping cue burst true-peak measurement. Not from a real game.",
+  "meter": "sample-true-peak-meter",
+  "simultaneous": 4,
+  "truePeakDb": -1.4,
+  "frames": [
+    { "timeMs": 0, "activeCues": ["hit-heavy", "music-build", "explosion-a", "voice-alert"], "truePeakDb": -2.1 },
+    { "timeMs": 20, "activeCues": ["hit-heavy", "music-build", "explosion-a", "voice-alert"], "truePeakDb": -1.4 },
+    { "timeMs": 40, "activeCues": ["hit-heavy", "music-build", "explosion-a", "voice-alert"], "truePeakDb": -1.6 },
+    { "timeMs": 60, "activeCues": ["hit-heavy", "music-build", "explosion-a", "voice-alert"], "truePeakDb": -2.4 },
+    { "timeMs": 80, "activeCues": ["music-build", "explosion-a", "voice-alert"], "truePeakDb": -3.0 }
+  ]
 }

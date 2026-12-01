@@ -2,5 +2,14 @@
   "id": "art-liveBehind",
   "kind": "config",
   "synthetic": true,
-  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+  "note": "Synthetic read-only git log ancestry slice comparing deployed liveSha to reviewed gitSha. Not from a real repository.",
+  "source": "example-git-sha",
+  "live": "example-live-sha",
+  "commits": [
+    { "sha": "example-base-01", "summary": "synthetic: initial level loading setup" },
+    { "sha": "example-base-02", "summary": "synthetic: add save-slot validation" },
+    { "sha": "example-live-sha", "summary": "synthetic: deployed playtest build" },
+    { "sha": "example-mid-04", "summary": "synthetic: fix door collision seam" },
+    { "sha": "example-git-sha", "summary": "synthetic: current branch tip under review" }
+  ]
 }
