@@ -12,10 +12,10 @@ Run the splat-cleaner-getting-started skill. Ask me one question at a time. My s
 
 Decisions the bot will ask you about, one question at a time:
 
-- The source capture SHA-256 digest (`sourceSha256`).
-- The floater outlier rule (`floaterK`, `floaterMult`), remaining floater limit, held-out view fidelity minimum (`fidelityMin`) and seam break limit.
-- The splat count, memory (`memoryMbMax`) and viewer frame-time (`frameBudgetMs`) budgets.
-- Whether a walkable proxy is required (or whether `"rubricProfile": "no-proxy"` applies for backdrops), plus `holesMax` and `walkPassShareMin`.
+- The source capture 64-hex SHA-256 digest (`sourceSha256`).
+- Remaining-floater limits, planted-floater recall target (`injectedRecallMin`), held-out ground-truth fidelity metric and minimum (`fidelityMetric`, `fidelityMin`), and seam break limits.
+- The splat count, memory (`memoryMbMax`), viewer frame-time (`frameBudgetMs`), severe multiplier (`budgetSevereMultiplier`), and minimum sample count (`minSamples`).
+- Whether a walkable proxy is required (or whether `"rubricProfile": "no-proxy"` applies for backdrops), plus `holesMax`, `holesSevereMax` and `walkPassShareMin`.
 - Where local drafts go and who reviews them.
 
 ## 2. Routine prompts
@@ -23,7 +23,7 @@ Decisions the bot will ask you about, one question at a time:
 **Gaussian Splat Cleaner: weekly grade** (weekly by default. Create it as a routine at the time the owner picks, for example "Monday at 09:00" or "after each playtest"):
 
 ```
-Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
+Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner-approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage, interval and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
 ```
 
 ## 3. Audit prompts

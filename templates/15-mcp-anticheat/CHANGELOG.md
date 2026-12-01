@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- `rateType` axis (`profile.cadenceRateTypes` covering both `"over-rate"` and `"valid"`) on `cadenceCases` receipts so a server cannot pass `cadence-and-timing:1` without testing legitimate in-rate actions.
+- `flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond` on `exposure-and-abuse:2` so connection-flood abuse is measured alongside message floods and malformed packets.
+- `parityCases` receipts on `parity:1` verifying 64-hex SHA-256 server decision-log digests for a shared action script across `human`, `bot` and `script` input paths.
+- Tier-u range guards across count, rate, rewind and assist conditions (with matching U-expecting fixture cases) so negative or impossible values read U instead of false failures or silent passes.
+- Labelled synthetic intake folder at `fixtures/example-intake/` (with `"synthetic": true`, raw traces under `traces/`, and `case-receipts.json`) and realistic sample sizes in `fixtures/good-pack.json`, including the `sample-sceneParity-client-export` and `sample-sceneParity-server-export` artifacts.
+- Onboarding questions for `profile.cases.authorityCases`, `profile.cases.cadenceCases`, `profile.cases.parityCases`, and `maxConnectionsPerSecond`, plus plain-word glossary entries (`95% Wilson upper bound`, `gitSha`/`liveSha`, `P0`) in `README.md`.
+
+### Changed
+
+- Rubric `gbf-15-mcp-anticheat-director` bumped to 1.5.0; `scene-parity` growth check validates 64-hex SHA-256 digests (`clientDigests` and `serverDigests`) alongside distinct export ids.
+- Updated `template.json` `layout-brief` `whenMissing` text to refer to `sceneParity.json` instead of the removed `profile.cases.sceneParity`.
+- Synced `recipe.json` weekly routine text with `PROMPTS.md` (removing the blurred U/N/A wording and restoring release blockers, growth checks and team artifact outputs).
+- Clarified in `server-authority-fairness-audit` that `authority.impossibleActions` must equal the number of `authorityCases` rows and defined `actionParity` values as SHA-256 decision-log digests.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

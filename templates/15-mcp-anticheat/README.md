@@ -41,7 +41,7 @@ Who it is for: any game with a server or host player that decides outcomes, such
 
 Defensive only: it reviews your own server's rules on a local or staging copy with your written go-ahead. It never targets players, live servers or other games, never writes or shares cheats, and never bans, mutes or contacts anyone. Suspected cheating and suspected multi-account groups go to a human review queue as local drafts.
 
-Rubric: `gbf-15-mcp-anticheat-director` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-15-mcp-anticheat-director` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -76,22 +76,29 @@ For real packs, supply the producer receipt and local artifact files described i
 |---|---|---|---|---|
 | `server-authority:1` | Server decides every action and reward (for example moves, turns, hits, scores, rewards) | any server game | `authority.authorizedLocal`, `authority.rejected`, `authority.impossibleActions`, `receipts.authorityCases` | `authority.authorizedLocal` is true (release blocker if false), `authority.rejected == authority.impossibleActions`, approved `authorityCases` pass |
 | `server-authority:2` | Input validation and clamping | any server game | `clamping.clamped`, `clamping.malformedInputs` | `clamping.clamped == clamping.malformedInputs` |
-| `cadence-and-timing:1` | Action rate and cooldown enforcement | any server game | `cadence.enforced`, `cadence.overRateAttempts`, `receipts.cadenceCases` | `cadence.enforced == cadence.overRateAttempts`, approved `cadenceCases` pass (over-rate throttled and valid allowed) |
+| `cadence-and-timing:1` | Action rate and cooldown enforcement | any server game | `cadence.enforced`, `cadence.overRateAttempts`, `receipts.cadenceCases` | `cadence.enforced == cadence.overRateAttempts`, approved `cadenceCases` pass across both `over-rate` and `valid` rows (`profile.cadenceRateTypes`) |
 | `cadence-and-timing:2` | Lag compensation window integrity (only for real-time hit judging) | real-time hit judging | `lagComp.rewindMsObserved`, `lagComp.declaredPolicyMs` | `max(lagComp.rewindMsObserved) <= lagComp.declaredPolicyMs`; `lagComp.declaredPolicyMs <= P.lagCompMaxMs` |
-| `parity:1` | Same action rules for humans, bots and scripted input | bots or scripted input | `actionParity.humanRules`, `actionParity.botRules`, `actionParity.scriptRules` | `actionParity.humanRules == actionParity.botRules`; `actionParity.humanRules == actionParity.scriptRules` |
+| `parity:1` | Same action rules for humans, bots and scripted input | bots or scripted input | `actionParity.humanRules`, `actionParity.botRules`, `actionParity.scriptRules`, `receipts.parityCases` | `humanRules`, `botRules` and `scriptRules` match across all three 64-hex SHA-256 decision-log digests in `receipts.parityCases` |
 | `parity:2` | Input assist matches declared design per device (only with input assists) | input assists on two or more devices | `assist.maxDeviationPct`, `assist.strengthByDevicePct`, `receipts.assistDevices` | `assist.maxDeviationPct <= P.maxAssistDeltaPct`, `len(assist.strengthByDevicePct) >= 2`, each device matches `case.expectedPct` within `P.maxAssistDeltaPct` |
 | `exposure-and-abuse:1` | Hidden information stays hidden | hidden match state | `hiddenInfo.hiddenStateSent`, `hiddenInfo.relyOnDistanceOnly` | `hiddenInfo.hiddenStateSent == 0`, `hiddenInfo.relyOnDistanceOnly` is false |
-| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | any server game | `flood.peakAcceptedPerSecond`, `flood.malformedCrashes` | `flood.malformedCrashes == 0`; `flood.peakAcceptedPerSecond <= P.maxMsgsPerSecond` |
+| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | any server game | `flood.peakAcceptedPerSecond`, `flood.connectionsAcceptedPerSecond`, `flood.malformedCrashes` | `flood.malformedCrashes == 0`; `flood.peakAcceptedPerSecond <= P.maxMsgsPerSecond`; `flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond` |
 | `recovery-and-detection:1` | Reconnect and duplicate-join handling | games with live sessions | `joins.duplicateJoinAccepted`, `joins.reconnectStateLeaks` | `joins.duplicateJoinAccepted == 0`; `joins.reconnectStateLeaks == 0` |
 | `recovery-and-detection:2` | Automatic detection meets its error budgets | an automatic detector | `detection.assistiveInputIncluded`, `detection.falsePositives`, `detection.negativeCases`, `detection.falseNegatives`, `detection.positiveCases` | `detection.assistiveInputIncluded` is true; both point rates and 95% Wilson upper bounds stay at or below `P.maxFalsePositiveRate` and `P.maxFalseNegativeRate` |
 
-In plain words: an action rate limit is any limit on how often an action can happen (one move per turn, a daily reward once a day). An input assist is any help the game gives an input (aim assist, steering assist, touch snap); each device declares its own `expectedPct` target so crossplay designs (for example pad 30%, mouse 0%) grade accurately. Hidden information is whatever the server must not tell a player's device (behind cover, under fog of war, in an opponent's hand).
+## Words used here
+
+- **Action rate limit:** any limit on how often an action can happen (one move per turn, a daily reward once a day).
+- **Input assist:** any help the game gives an input (aim assist, steering assist, touch snap); each device declares its own `expectedPct` target so crossplay designs (for example pad 30%, mouse 0%) grade accurately. List only devices you will capture in `profile.assistDevices`.
+- **Hidden information:** whatever the server must not tell a player's device (behind cover, under fog of war, in an opponent's hand).
+- **95% Wilson upper bound:** the highest error rate the sample cannot rule out at 95% confidence, so small test sets cannot pass by luck.
+- **gitSha and liveSha:** the source commit the build was made from (`gitSha`) and the commit the running server reports (`liveSha`). For a build with no live deployment yet, use the commit SHA for both and note that it was captured locally.
+- **P0:** a release-stopping defect that blocks shipping while unresolved.
 
 ## Growth checks (reported beside the grade, not scored)
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `scene-parity` | scene-parity | `sceneParity.clientExport`, `sceneParity.serverExport`, `sceneParity.clientGeometry`, `sceneParity.serverGeometry`, `sceneParity.clientRotation`, `sceneParity.serverRotation`, `sceneParity.clientSpawn`, `sceneParity.serverSpawn` | Independent client and server export ids, and matching geometry, rotation and spawn SHA-256 digests |
+| `scene-parity` | scene-parity | `sceneParity.clientExport`, `sceneParity.serverExport`, `sceneParity.clientDigests`, `sceneParity.serverDigests` | Distinct export ids (`clientExport != serverExport`), three valid 64-hex SHA-256 digests (`[geometry, rotation, spawn]`) on each side, and `clientDigests == serverDigests` |
 | `multi-account` | multi-account | `multiAccount.reviewedByHuman`, `multiAccount.flaggedClusters`, `multiAccount.autoBans`, `multiAccount.rulesDocumented` | `multiAccount.reviewedByHuman == multiAccount.flaggedClusters`; `multiAccount.autoBans == 0`; `multiAccount.rulesDocumented` is true |
 
 Games with no level geometry (such as an online card game) leave `sceneParity` out without blocking `exposure-and-abuse:1`. The `multi-account` check covers suspected groups of accounts run by one person in an event, contest, guild or leaderboard; automatic bans must be zero.

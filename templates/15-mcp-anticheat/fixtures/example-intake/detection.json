@@ -1,0 +1,9 @@
+{
+  "note": "Synthetic detection metrics for example intake. Not a measurement of any game.",
+  "artifact": "art-detection",
+  "assistiveInputIncluded": true,
+  "negativeCases": 4000,
+  "positiveCases": 100,
+  "falsePositives": 0,
+  "falseNegatives": 4
+}

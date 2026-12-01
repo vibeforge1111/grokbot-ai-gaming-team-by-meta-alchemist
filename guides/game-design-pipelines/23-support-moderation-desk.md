@@ -13,7 +13,7 @@ Template folder: [templates/23-support-moderation-desk](../../templates/23-suppo
 
 ## Inputs and outputs
 
-- **Inputs:** Your game profile (`game-profile`), an evidence pack (`evidence-pack`), and, when you have them, an incident report, an entitlement ledger, and a patch-notes draft.
+- **Inputs:** Your game profile (`game-profile`), an evidence pack (`evidence-pack`), and, when you have them, an incident report, an entitlement ledger, a patch-notes draft, and a local tracker export.
 - **Outputs:** Local support-case drafts and a digest (`support-case-draft`), a 100-point grade (`grade-record`), and local ticket drafts (`ticket-draft`). Nothing is sent or filed until you do it.
 
 ## Handoffs

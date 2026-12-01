@@ -1,0 +1,11 @@
+{
+  "note": "Synthetic lagComp metrics for example intake. Not a measurement of any game.",
+  "artifact": "art-lagComp",
+  "rewindMsObserved": [
+    60,
+    110,
+    180,
+    200
+  ],
+  "declaredPolicyMs": 200
+}

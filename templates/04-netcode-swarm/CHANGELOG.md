@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-04-netcode-swarm` bumped to 0.3.0: moved severity multipliers and minimum sample sizes into the game profile (`severeMultiplier`, `minSamples`, `desyncSevereMax`, `minStateChecks`, `serverTickP99MaxMs`), replaced division in `sync:1` with profile limits so `desyncRateMax: 0` works cleanly for deterministic lockstep, added `prediction.profileP95s` so LAN samples cannot mask poor-network spikes, added `sync.stateChecks` as the sync population, and added a p99 server tick check on `swarm:1`.
+
+### Added
+
+- Tier-u range guards across all ten rubric lines (with matching negative cases expecting U) so negative counts, shares above 1, or `spoofedClaimsRejected > spoofedClaimsTested` read U instead of false failures or false release blockers.
+- Labelled synthetic raw evidence files (`traces/session-01.csv`, `traces/soak-01.log`, `static/safety-scan-01.txt`) in `fixtures/example-intake/` cited by each group file, with `"synthetic": true` in `fixtures/example-intake/profile.json`.
+- Stop conditions in `skills/netcode-swarm-lens-engine/SKILL.md`.
+- Glossary entries for p95, p99 and P0 in `HOW-TO-USE.md`.
+
+### Changed
+
+- Updated `netcode-swarm-getting-started` to ask about each not-applicable `rubricProfile` up front, name every `profile.json` key, give owner-confirmed suggested starting values, document local-build `liveSha` handling, and state `> 0` constraints.
+- Updated `authoritative-prediction-and-interpolation-audit` so authority gaps flagged by `fairness-findings` are proposed for `profile.serverOwnedEvents` with owner approval, and updated `netcode-safety-check` so omitting `liveWrites` leaves only `safety:2` U without dropping `safety:1`.
+- Switched `swarm.botsFlagged` to the typed boolean check (`true`), and synced `PROMPTS.md` with `routines.json`.
+
 ## [0.3.0] - 2026-12-01
 
 ### Breaking

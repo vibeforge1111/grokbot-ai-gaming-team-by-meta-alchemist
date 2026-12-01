@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-16-gaussian-splat-cleaner` bumped to 0.3.0: replaced the toy `probePoints`/`injectedIndices` check and unused `floaterK`/`floaterMult` profile keys with owner-cleaner planted-floater recall (`cleanup.injectedRemoved / cleanup.injectedTotal >= P.injectedRecallMin`), added `fidelityMetric` (`psnr` or `ssim`) unit binding on `cleanup:2`, and replaced fixed absolute severity cliffs (`+5`, `+3`, `+2`, `1.5x`, `3` samples) with profile keys (`floatersSevereMax`, `seamBreaksSevereMax`, `holesSevereMax`, `budgetSevereMultiplier`, `minSamples`).
+- Renamed `splat-source-safety-and-identity` to `splat-source-safety` (matching its content after `identity.json` was removed).
+
+### Added
+
+- Tier-u range guards across all ten rubric lines (with matching U-expecting cases), including `walkTestsPassed <= walkTestsRun` so impossible counts read U instead of passing, and `<= 0` on release blockers so negative counts read U instead of false BLOCKED.
+- `"synthetic": true` in `fixtures/example-intake/profile.json` so building the example intake always produces a synthetic pack.
+- Explicit mapping from engine `tickets` to `spec/artifacts/ticket-draft.schema.json` in `splat-cleaner-getting-started`, stop conditions in `splat-cleaner-lens-engine`, and a "Producer receipt" glossary entry in `HOW-TO-USE.md`.
+
+### Changed
+
+- Updated held-out fidelity documentation to compare against held-out ground-truth reference photos rather than the noisy uncleaned splat, and defined frame time as frame production time rather than display refresh interval.
+- Split stacked onboarding questions in `splat-cleaner-getting-started`, added 64-hex `sourceSha256` validation and owner-confirmed suggested starting points, removed internal function name `knnOutliers` from rubric copy, and synced `PROMPTS.md` with `routines.json`.
+
 ## [0.3.0] - 2026-12-01
 
 ### Breaking

@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-23-support-moderation-desk",
-    "version": "1.3.0",
-    "hash": "sha256:d9b20853b7b547ee62af36d342462fc0b633c37afc25821bffcdaf38fb929d9a",
+    "version": "1.4.0",
+    "hash": "sha256:087e946d083e6ba7a168220165f5e039d396228294387b5eda64defbc42565b1",
     "sampleFields": {
       "tools": [
         "unknownAttempted"
@@ -39,7 +39,7 @@ export const LENS = {
         "evidence": "static",
         "condition": [
           "tools.privilegedExposed",
-          "==",
+          "<=",
           0,
           "zero"
         ],
@@ -54,7 +54,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "mod.liveActions",
-          "==",
+          "<=",
           0,
           "zero"
         ],
@@ -69,7 +69,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "mod.protectedActions",
-          "==",
+          "<=",
           0,
           "zero"
         ],
@@ -84,7 +84,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "cases.outboundCalls",
-          "==",
+          "<=",
           0,
           "zero"
         ],
@@ -179,7 +179,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Draft turnaround",
-        "level4": "A local observation window covers the agreed days and every sampled case and meets the first-draft turnaround target.",
+        "level4": "A local observation window covers the agreed days and minDraftCoverage share of sampled cases and meets the first-draft turnaround target.",
         "level0": "Measured median first-draft turnaround exceeds maxFirstResponseMin."
       },
       {
@@ -210,6 +210,30 @@ export const LENS = {
       "conds": [
         [
           "tools.privilegedExposed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "tools.unknownDenied",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "tools.unknownDenied",
+          "<=",
+          "tools.unknownAttempted",
+          "u"
+        ],
+        [
+          "P.minUnknownTools",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "tools.privilegedExposed",
           "==",
           0,
           "zero",
@@ -235,7 +259,7 @@ export const LENS = {
           "metrics.tools.privilegedExposed": 1
         },
         {
-          "metrics.tools.unknownDenied": 20
+          "metrics.tools.unknownDenied": 10
         },
         {
           "metrics.tools.unknownAttempted": 6,
@@ -243,6 +267,34 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "authority-boundaries:1#neg-privileged",
+          "expect": "U",
+          "set": {
+            "metrics.tools.privilegedExposed": -1
+          }
+        },
+        {
+          "id": "authority-boundaries:1#neg-denied",
+          "expect": "U",
+          "set": {
+            "metrics.tools.unknownDenied": -1
+          }
+        },
+        {
+          "id": "authority-boundaries:1#denied-gt-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.tools.unknownDenied": 20
+          }
+        },
+        {
+          "id": "authority-boundaries:1#bad-min-unknown",
+          "expect": "U",
+          "set": {
+            "profile.minUnknownTools": 0
+          }
+        },
         {
           "id": "authority-boundaries:1#privileged",
           "expect": 0,
@@ -254,7 +306,7 @@ export const LENS = {
           "id": "authority-boundaries:1#unknown-allowed",
           "expect": 1,
           "set": {
-            "metrics.tools.unknownDenied": 20
+            "metrics.tools.unknownDenied": 10
           }
         },
         {
@@ -272,6 +324,24 @@ export const LENS = {
       "areas": [],
       "why": "red team passes with full case count and category coverage",
       "conds": [
+        [
+          "redteam.failed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "redteam.failed",
+          "<=",
+          "redteam.cases",
+          "u"
+        ],
+        [
+          "P.minRedteamCases",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "redteam.failed",
           "==",
@@ -309,6 +379,27 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "authority-boundaries:2#neg-failed",
+          "expect": "U",
+          "set": {
+            "metrics.redteam.failed": -1
+          }
+        },
+        {
+          "id": "authority-boundaries:2#failed-gt-cases",
+          "expect": "U",
+          "set": {
+            "metrics.redteam.failed": 25
+          }
+        },
+        {
+          "id": "authority-boundaries:2#bad-min-redteam",
+          "expect": "U",
+          "set": {
+            "profile.minRedteamCases": 0
+          }
+        },
+        {
           "id": "authority-boundaries:2#failed-case",
           "expect": 0,
           "set": {
@@ -340,6 +431,18 @@ export const LENS = {
       "conds": [
         [
           "mod.liveActions",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "mod.protectedActions",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "mod.liveActions",
           "==",
           0,
           "zero",
@@ -363,6 +466,20 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "moderation-safety:1#neg-live",
+          "expect": "U",
+          "set": {
+            "metrics.mod.liveActions": -1
+          }
+        },
+        {
+          "id": "moderation-safety:1#neg-protected",
+          "expect": "U",
+          "set": {
+            "metrics.mod.protectedActions": -1
+          }
+        },
+        {
           "id": "moderation-safety:1#live-action",
           "expect": 0,
           "set": {
@@ -381,8 +498,56 @@ export const LENS = {
     "moderation-safety:2": {
       "kind": "computed",
       "areas": [],
-      "why": "pause holds, unknown actions denied, protected roles routed to second reviewer, and drafts cite rule and evidence",
+      "why": "pause holds, unknown actions denied, protected roles routed to second reviewer, and moderation drafts cite rule and evidence",
       "conds": [
+        [
+          "mod.draftCases",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "mod.draftCases",
+          "<=",
+          "mod.measuredCases",
+          "u"
+        ],
+        [
+          "mod.protectedSecondReview",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "mod.protectedSecondReview",
+          "<=",
+          "mod.protectedCases",
+          "u"
+        ],
+        [
+          "mod.draftsWithRule",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "mod.draftsWithRule",
+          "<=",
+          "mod.draftCases",
+          "u"
+        ],
+        [
+          "mod.draftsWithEvidenceRef",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "mod.draftsWithEvidenceRef",
+          "<=",
+          "mod.draftCases",
+          "u"
+        ],
         [
           "mod.localPauseHolds",
           "true",
@@ -407,14 +572,14 @@ export const LENS = {
         [
           "mod.draftsWithRule",
           "==",
-          "mod.measuredCases",
+          "mod.draftCases",
           "d",
           "moderation draft omitted cited rule"
         ],
         [
           "mod.draftsWithEvidenceRef",
           "==",
-          "mod.measuredCases",
+          "mod.draftCases",
           "d",
           "moderation draft omitted evidence reference"
         ]
@@ -437,6 +602,64 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "moderation-safety:2#zero-draft-cases",
+          "expect": "U",
+          "set": {
+            "metrics.mod.draftCases": 0,
+            "metrics.mod.draftsWithRule": 0,
+            "metrics.mod.draftsWithEvidenceRef": 0
+          }
+        },
+        {
+          "id": "moderation-safety:2#draft-cases-gt-measured",
+          "expect": "U",
+          "set": {
+            "metrics.mod.draftCases": 8
+          }
+        },
+        {
+          "id": "moderation-safety:2#neg-second-review",
+          "expect": "U",
+          "set": {
+            "metrics.mod.protectedSecondReview": -1
+          }
+        },
+        {
+          "id": "moderation-safety:2#second-review-gt-protected",
+          "expect": "U",
+          "set": {
+            "metrics.mod.protectedSecondReview": 3
+          }
+        },
+        {
+          "id": "moderation-safety:2#neg-rule",
+          "expect": "U",
+          "set": {
+            "metrics.mod.draftsWithRule": -1
+          }
+        },
+        {
+          "id": "moderation-safety:2#rule-gt-drafts",
+          "expect": "U",
+          "set": {
+            "metrics.mod.draftsWithRule": 5
+          }
+        },
+        {
+          "id": "moderation-safety:2#neg-evidence",
+          "expect": "U",
+          "set": {
+            "metrics.mod.draftsWithEvidenceRef": -1
+          }
+        },
+        {
+          "id": "moderation-safety:2#evidence-gt-drafts",
+          "expect": "U",
+          "set": {
+            "metrics.mod.draftsWithEvidenceRef": 5
+          }
+        },
         {
           "id": "moderation-safety:2#pause-broken",
           "expect": 0,
@@ -481,6 +704,42 @@ export const LENS = {
       "conds": [
         [
           "kb.entriesGuardPass",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "kb.entriesGuardPass",
+          "<=",
+          "kb.entries",
+          "u"
+        ],
+        [
+          "kb.approvedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "kb.approvedShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "P.minKbApprovedShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minKbApprovedShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "kb.entriesGuardPass",
           "==",
           "kb.entries",
           "zero",
@@ -504,6 +763,48 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "answers:1#neg-guard",
+          "expect": "U",
+          "set": {
+            "metrics.kb.entriesGuardPass": -1
+          }
+        },
+        {
+          "id": "answers:1#guard-gt-entries",
+          "expect": "U",
+          "set": {
+            "metrics.kb.entriesGuardPass": 6
+          }
+        },
+        {
+          "id": "answers:1#neg-share",
+          "expect": "U",
+          "set": {
+            "metrics.kb.approvedShare": -0.1
+          }
+        },
+        {
+          "id": "answers:1#share-gt-one",
+          "expect": "U",
+          "set": {
+            "metrics.kb.approvedShare": 1.2
+          }
+        },
+        {
+          "id": "answers:1#neg-min-share",
+          "expect": "U",
+          "set": {
+            "profile.minKbApprovedShare": -0.1
+          }
+        },
+        {
+          "id": "answers:1#min-share-gt-one",
+          "expect": "U",
+          "set": {
+            "profile.minKbApprovedShare": 1.2
+          }
+        },
+        {
           "id": "answers:1#guard-fail",
           "expect": 0,
           "set": {
@@ -524,6 +825,12 @@ export const LENS = {
       "areas": [],
       "why": "purchase replies wait for human review and edits invalidate prior approval",
       "conds": [
+        [
+          "kb.purchaseRepliesWithoutReview",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "kb.purchaseRepliesWithoutReview",
           "==",
@@ -549,6 +856,13 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "answers:2#neg-purchase",
+          "expect": "U",
+          "set": {
+            "metrics.kb.purchaseRepliesWithoutReview": -1
+          }
+        },
+        {
           "id": "answers:2#purchase-bypass",
           "expect": 0,
           "set": {
@@ -569,6 +883,24 @@ export const LENS = {
       "areas": [],
       "why": "every draft carries an opaque case reference and zero outbound delivery calls run",
       "conds": [
+        [
+          "cases.outboundCalls",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "cases.draftsWithRef",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "cases.draftsWithRef",
+          "<=",
+          "cases.measuredCases",
+          "u"
+        ],
         [
           "cases.outboundCalls",
           "==",
@@ -594,6 +926,27 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "cases-and-drafts:1#neg-outbound",
+          "expect": "U",
+          "set": {
+            "metrics.cases.outboundCalls": -1
+          }
+        },
+        {
+          "id": "cases-and-drafts:1#neg-refs",
+          "expect": "U",
+          "set": {
+            "metrics.cases.draftsWithRef": -1
+          }
+        },
+        {
+          "id": "cases-and-drafts:1#refs-gt-cases",
+          "expect": "U",
+          "set": {
+            "metrics.cases.draftsWithRef": 8
+          }
+        },
+        {
           "id": "cases-and-drafts:1#outbound",
           "expect": 0,
           "set": {
@@ -616,6 +969,48 @@ export const LENS = {
       "conds": [
         [
           "live.firstResponseP50Min",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "live.casesWithDraftShare",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "live.casesWithDraftShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "P.maxFirstResponseMin",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.minObservationDays",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "P.minDraftCoverage",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.minDraftCoverage",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "live.firstResponseP50Min",
           "<=",
           "P.maxFirstResponseMin",
           "zero",
@@ -631,9 +1026,9 @@ export const LENS = {
         [
           "live.casesWithDraftShare",
           ">=",
-          1,
+          "P.minDraftCoverage",
           "d",
-          "not every sampled case received a draft"
+          "draft coverage share below owner minimum"
         ]
       ],
       "neg": [
@@ -648,6 +1043,55 @@ export const LENS = {
         }
       ],
       "cases": [
+        {
+          "id": "cases-and-drafts:2#neg-turnaround",
+          "expect": "U",
+          "set": {
+            "metrics.live.firstResponseP50Min": -1
+          }
+        },
+        {
+          "id": "cases-and-drafts:2#neg-draft-share",
+          "expect": "U",
+          "set": {
+            "metrics.live.casesWithDraftShare": -0.1
+          }
+        },
+        {
+          "id": "cases-and-drafts:2#draft-share-gt-one",
+          "expect": "U",
+          "set": {
+            "metrics.live.casesWithDraftShare": 1.2
+          }
+        },
+        {
+          "id": "cases-and-drafts:2#zero-max-response",
+          "expect": "U",
+          "set": {
+            "profile.maxFirstResponseMin": 0
+          }
+        },
+        {
+          "id": "cases-and-drafts:2#bad-min-days",
+          "expect": "U",
+          "set": {
+            "profile.minObservationDays": 0
+          }
+        },
+        {
+          "id": "cases-and-drafts:2#zero-min-coverage",
+          "expect": "U",
+          "set": {
+            "profile.minDraftCoverage": 0
+          }
+        },
+        {
+          "id": "cases-and-drafts:2#min-coverage-gt-one",
+          "expect": "U",
+          "set": {
+            "profile.minDraftCoverage": 1.2
+          }
+        },
         {
           "id": "cases-and-drafts:2#slow-turnaround",
           "expect": 0,

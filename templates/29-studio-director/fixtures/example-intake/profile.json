@@ -9,5 +9,6 @@
   "runtimeSMax": 180,
   "unplannedHoldsMax": 0,
   "axisBreaksMax": 0,
-  "singleSizeBeatsMax": 1
+  "singleSizeBeatsMax": 1,
+  "synthetic": true
 }

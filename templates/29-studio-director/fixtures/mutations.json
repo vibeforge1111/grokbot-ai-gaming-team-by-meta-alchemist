@@ -171,7 +171,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.pace.runtimeS": 5
+    "metrics.pace.runtimeS": 10
    }
   },
   {
@@ -181,6 +181,24 @@
    "areas": [],
    "set": {
     "metrics.pace.runtimeS": 240
+   }
+  },
+  {
+   "id": "pace:1#neg3",
+   "line": "pace:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.runtimeS": 14
+   }
+  },
+  {
+   "id": "pace:1#neg4",
+   "line": "pace:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.runtimeS": 190
    }
   },
   {
@@ -328,7 +346,16 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.staging.beatsWithSingleShotSize": 3
+    "metrics.staging.beatsWithSingleShotSize": 4
+   }
+  },
+  {
+   "id": "staging:2#neg2",
+   "line": "staging:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.staging.beatsWithSingleShotSize": 2
    }
   },
   {
@@ -369,6 +396,22 @@
    ]
   },
   {
+   "id": "continuity:1#neg-breaks",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.breaks": -3
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#neg-max",
+   "expect": "U",
+   "set": {
+    "profile.continuityBreaksMax": -1
+   },
+   "line": "continuity:1"
+  },
+  {
    "id": "continuity:1#severe-breaks",
    "expect": 0,
    "set": {
@@ -383,6 +426,22 @@
     "metrics.continuity.breaks": 1
    },
    "line": "continuity:1"
+  },
+  {
+   "id": "continuity:2#neg-compared",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.charactersCompared": -1
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#compared-gt-checklist",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.charactersCompared": 5
+   },
+   "line": "continuity:2"
   },
   {
    "id": "continuity:2#under-half",
@@ -401,6 +460,22 @@
    "line": "continuity:2"
   },
   {
+   "id": "coverage:1#neg-missing",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.missingBeats": -1
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#neg-max",
+   "expect": "U",
+   "set": {
+    "profile.missingBeatsMax": -1
+   },
+   "line": "coverage:1"
+  },
+  {
    "id": "coverage:1#many-missing",
    "expect": 0,
    "set": {
@@ -415,6 +490,22 @@
     "metrics.coverage.missingBeats": 1
    },
    "line": "coverage:1"
+  },
+  {
+   "id": "coverage:2#neg-unsourced",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.rowsWithoutSource": -1
+   },
+   "line": "coverage:2"
+  },
+  {
+   "id": "coverage:2#unsourced-gt-rows",
+   "expect": "U",
+   "set": {
+    "metrics.coverage.rowsWithoutSource": 12
+   },
+   "line": "coverage:2"
   },
   {
    "id": "coverage:2#many-unsourced",
@@ -433,20 +524,77 @@
    "line": "coverage:2"
   },
   {
-   "id": "pace:1#too-short",
-   "expect": 0,
+   "id": "pace:1#neg-runtime",
+   "expect": "U",
    "set": {
-    "metrics.pace.runtimeS": 5
+    "metrics.pace.runtimeS": -5
    },
    "line": "pace:1"
   },
   {
-   "id": "pace:1#too-long",
-   "expect": 2,
+   "id": "pace:1#neg-min",
+   "expect": "U",
+   "set": {
+    "profile.runtimeSMin": -1
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#min-gt-max",
+   "expect": "U",
+   "set": {
+    "profile.runtimeSMin": 200,
+    "profile.runtimeSMax": 100
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#severe-short",
+   "expect": 0,
+   "set": {
+    "metrics.pace.runtimeS": 10
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#severe-long",
+   "expect": 0,
    "set": {
     "metrics.pace.runtimeS": 240
    },
    "line": "pace:1"
+  },
+  {
+   "id": "pace:1#minor-short",
+   "expect": 2,
+   "set": {
+    "metrics.pace.runtimeS": 14
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#minor-long",
+   "expect": 2,
+   "set": {
+    "metrics.pace.runtimeS": 190
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:2#neg-holds",
+   "expect": "U",
+   "set": {
+    "metrics.pace.unplannedHolds": -1
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "pace:2#neg-max",
+   "expect": "U",
+   "set": {
+    "profile.unplannedHoldsMax": -1
+   },
+   "line": "pace:2"
   },
   {
    "id": "pace:2#many-holds",
@@ -465,6 +613,14 @@
    "line": "pace:2"
   },
   {
+   "id": "rights:1#neg-missing",
+   "expect": "U",
+   "set": {
+    "metrics.rights.missing": -1
+   },
+   "line": "rights:1"
+  },
+  {
    "id": "rights:1#missing-note",
    "expect": 0,
    "set": {
@@ -473,12 +629,36 @@
    "line": "rights:1"
   },
   {
+   "id": "rights:2#neg-credits",
+   "expect": "U",
+   "set": {
+    "metrics.rights.creditsRows": -1
+   },
+   "line": "rights:2"
+  },
+  {
    "id": "rights:2#no-credits",
    "expect": 0,
    "set": {
     "metrics.rights.creditsRows": 0
    },
    "line": "rights:2"
+  },
+  {
+   "id": "staging:1#neg-axis",
+   "expect": "U",
+   "set": {
+    "metrics.staging.axisAndEyelineBreaks": -1
+   },
+   "line": "staging:1"
+  },
+  {
+   "id": "staging:1#neg-max",
+   "expect": "U",
+   "set": {
+    "profile.axisBreaksMax": -1
+   },
+   "line": "staging:1"
   },
   {
    "id": "staging:1#severe-axis",
@@ -497,10 +677,34 @@
    "line": "staging:1"
   },
   {
+   "id": "staging:2#neg-single",
+   "expect": "U",
+   "set": {
+    "metrics.staging.beatsWithSingleShotSize": -1
+   },
+   "line": "staging:2"
+  },
+  {
+   "id": "staging:2#neg-max",
+   "expect": "U",
+   "set": {
+    "profile.singleSizeBeatsMax": -1
+   },
+   "line": "staging:2"
+  },
+  {
+   "id": "staging:2#severe-single",
+   "expect": 0,
+   "set": {
+    "metrics.staging.beatsWithSingleShotSize": 4
+   },
+   "line": "staging:2"
+  },
+  {
    "id": "staging:2#over-limit",
    "expect": 2,
    "set": {
-    "metrics.staging.beatsWithSingleShotSize": 3
+    "metrics.staging.beatsWithSingleShotSize": 2
    },
    "line": "staging:2"
   },

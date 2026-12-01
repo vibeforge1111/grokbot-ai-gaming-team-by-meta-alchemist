@@ -1,0 +1,7 @@
+{
+  "note": "Synthetic joins metrics for example intake. Not a measurement of any game.",
+  "artifact": "art-joins",
+  "duplicateJoinAccepted": 0,
+  "reconnectStateLeaks": 0,
+  "measuredCases": 10
+}

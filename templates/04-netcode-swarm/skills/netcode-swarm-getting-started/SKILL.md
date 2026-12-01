@@ -15,35 +15,38 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Write each answer into `profile.json` under the key named in the question. Never fill in a threshold the owner did not give. A missing key leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Write each answer into `profile.json` under the key named in the question. Suggested starting values below are examples the owner must confirm or replace; never fill in a threshold the owner did not approve. A missing threshold leaves its line unmeasured (U).
 
-1. Which game are we reviewing?
-2. Which engine does it use?
-3. Which netcode model does it use (authoritative server with client prediction, rollback, deterministic lockstep, or peer to peer)? Pick any not-applicable rubric profiles that fit and write them under `rubricProfile`:
-   - `lockstep` when there is no client-side prediction or entity interpolation (`prediction:1` and `prediction:2` become N/A).
-   - `peer-to-peer` when there is no authoritative game server (`authority:1` and `authority:2` become N/A).
-   - `no-bot-swarm` when the project does not run a headless bot swarm (`swarm:1` and `swarm:2` become N/A).
-   You may combine profiles in a list, for example `["lockstep", "no-bot-swarm"]`. Skip questions for any pillar marked N/A.
-4. Which commit was the build we are grading made from? Write it as `gitSha` in `profile.json`, beside the thresholds.
-5. Which commit does the running build report? Write it as `liveSha`.
-6. What is the maximum p95 prediction correction distance between predicted and confirmed state for the same tick, in your world unit (for example meters or pixels)? It must be greater than 0. Write it as `predictionErrorMax`.
-7. What is the maximum acceptable rate of prediction corrections per minute? Write it as `correctionsPerMinMax`.
-8. Which network conditions must be sampled (for example `["lan-10ms", "wan-60ms-1pct-loss", "poor-150ms-3pct-loss"]`)? Write the list as `networkProfiles`.
-9. How far may entity interpolation overshoot the confirmed pose, in the same world unit? Write it as `interpolationOvershootMax`. Use 0 for no overshoot.
-10. Which event types must the server decide (for example `["hit-confirm", "damage", "inventory-grant", "match-result"]`)? Write the list as `serverOwnedEvents`.
-11. What desync rate is acceptable in a soak, as the share of state checks that disagreed (0.01 is 1 in 100)? Write it as `desyncRateMax`.
-12. How long must the soak last, in minutes? Write it as `soakMinutesMin`.
-13. What is the server tick time budget, in milliseconds, at the 95th percentile under bot-swarm load (for example 16 for a 60 Hz server)? Write it as `serverTickBudgetMs`.
-14. What is the minimum peak concurrent bot connections the swarm test must reach? Write it as `connectionsMin`.
-15. How many scripted bot scenarios must complete? Write it as `botScenariosMin`.
-16. Who reviews the local finding drafts?
-17. Where should the local drafts be saved?
+1. Which game are we reviewing? Write it as `game`.
+2. Which engine does it use? Write it as `engine`.
+3. Does your game use client-side state prediction and entity interpolation? If not (for example deterministic lockstep), ask the owner to approve adding `lockstep` to `rubricProfile` (`prediction:1` and `prediction:2` become N/A; skip questions 8 through 11).
+4. Does your game run an authoritative game server? If not (peer-to-peer with no authoritative server), ask the owner to approve adding `peer-to-peer` to `rubricProfile` (`authority:1` and `authority:2` become N/A and `client-trusted-valuable` is switched off; skip question 12).
+5. Does your project run a headless bot swarm? If not, ask the owner to approve adding `no-bot-swarm` to `rubricProfile` (`swarm:1` and `swarm:2` become N/A; skip questions 17 through 20). You may combine approved profiles in a list, for example `["lockstep", "no-bot-swarm"]`.
+6. Which commit was the build we are grading made from? Write it as `gitSha` in `profile.json`.
+7. Which commit does the running build report? Write it as `liveSha`. If the build has no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally; lines that require a live session trace or soak run cannot be measured without a running server and stay U.
+8. What is the maximum p95 prediction correction distance between predicted and confirmed state for the same tick, in your world unit (for example meters or pixels)? It must be greater than 0 (suggested starting point to confirm: `0.15` meters). Write it as `predictionErrorMax`.
+9. What is the maximum acceptable rate of prediction corrections per minute? It must be 0 or greater (suggested starting point to confirm: `6`). Write it as `correctionsPerMinMax`.
+10. Which network conditions must be sampled (suggested starting point to confirm: `["lan-10ms", "wan-60ms-1pct-loss", "poor-150ms-3pct-loss"]`)? Write the list as `networkProfiles`.
+11. How far may entity interpolation overshoot the confirmed pose, in the same world unit? It must be 0 or greater (suggested starting point to confirm: `0` for no overshoot). Write it as `interpolationOvershootMax`.
+12. Which event types must the server decide (suggested starting point to confirm: `["hit-confirm", "damage", "inventory-grant", "match-result"]`)? Write the list as `serverOwnedEvents`.
+13. What desync rate is acceptable in a soak, as the share of state checks that disagreed (0 to 1; suggested starting point to confirm: `0.01`, or `0` for zero-tolerance lockstep)? Write it as `desyncRateMax`.
+14. What desync rate triggers a severe (level 0) failure (between `desyncRateMax` and 1; suggested starting point to confirm: `0.02`, or `0` for zero-tolerance lockstep)? Write it as `desyncSevereMax`.
+15. How many state checks must a soak run for full marks on `sync:1` (1 or more; suggested starting point to confirm: `500`)? Write it as `minStateChecks`.
+16. How long must the soak last, in minutes? It must be greater than 0 (suggested starting point to confirm: `30`). Write it as `soakMinutesMin`.
+17. What is the server tick time budget, in milliseconds, at the 95th percentile under bot-swarm load? It must be greater than 0 (suggested starting point to confirm: `16` for a 60 Hz server). Write it as `serverTickBudgetMs`.
+18. What is the 99th-percentile server tick time ceiling under bot-swarm load, in milliseconds (at least `serverTickBudgetMs`; suggested starting point to confirm: `20`)? Write it as `serverTickP99MaxMs`.
+19. What is the minimum peak concurrent bot connections the swarm test must reach (0 or more; suggested starting point to confirm: `32`)? Write it as `connectionsMin`.
+20. How many scripted bot scenarios must complete (0 or more; suggested starting point to confirm: `3`)? Write it as `botScenariosMin`.
+21. What severe-overrun multiplier should drop `prediction:1`, `sync:2` and `swarm:1` to level 0 (1 or greater; suggested starting point to confirm: `2`, meaning 2x over budget or under half the required soak duration)? Write it as `severeMultiplier`.
+22. How many correction samples and server tick samples are required for full marks on `prediction:1` and `swarm:1` (1 or more; suggested starting point to confirm: `10`)? Write it as `minSamples`.
+23. Who reviews the local finding drafts? Write their role or name as `reviewer`.
+24. Where should the local drafts be saved? Write the local folder path as `draftsDir`.
 
 Read the profile and any chosen `rubricProfile` names back to the owner before moving on.
 
 ## 2. Collect the evidence
 
-The evidence skills fill one file per metric group. `node engine/build-pack.mjs --groups` prints the same list.
+The evidence skills fill one file per metric group and place raw trace or scan files under `traces/` or `static/` so the producer hashes real evidence, not only summaries. `node engine/build-pack.mjs --groups` prints the full schema list.
 
 | File | Filled by | Lines it feeds |
 |---|---|---|
@@ -54,7 +57,7 @@ The evidence skills fill one file per metric group. `node engine/build-pack.mjs 
 | `swarm.json` | `bot-swarm-and-soak-report` | `swarm:1`, `swarm:2` |
 | `safety.json` | `netcode-safety-check` | `safety:1`, `safety:2` |
 
-Every group file also carries `measuredCases`: how many real observations its numbers rest on. It must be 1 or more, or the group reads U. Leave out a file you have no evidence for. Its lines read U, which is honest.
+Each group file cites its raw trace or scan file in `artifact` and carries its required population (`stateChecks` of 1 or more in `sync.json`; `measuredCases` of 1 or more in every other group). Leave out a file you have no evidence for. Its lines read U, which is honest.
 
 ## 3. Build the pack and run the first grade
 
@@ -66,13 +69,13 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, w
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
 
-You can also inspect `fixtures/example-intake/` (a labelled synthetic intake folder) to see what real input files look like before you build your own.
+You can also inspect `fixtures/example-intake/` (a labelled synthetic intake folder with raw trace files and `"synthetic": true`) to see what real input files look like before you build your own.
 
 The synthetic example prints verdict PASS and grade 100/100. It is not a measurement of any game. The producer refuses a real pack whose evidence files are missing, and a real pack without a receipt grades INVALID.
 
 ## 4. Report in plain English
 
-Lead with verdict, grade, coverage and any `rubricProfile` used. Call out any active release blocker first (`client-trusted-valuable`, `pii-leak`, or `live-server-write` sets grade to 0 and verdict to BLOCKED). List U lines as not measured yet with the capture that would measure them. Write one local ticket draft per measured finding.
+Lead with verdict, grade, coverage, interval and any `rubricProfile` used. Call out any active release blocker first (`client-trusted-valuable`, `pii-leak`, or `live-server-write` sets grade to 0 and verdict to BLOCKED). List U lines as not measured yet with the capture that would measure them. Write one local ticket draft per measured finding.
 
 ## Stop when
 
@@ -105,7 +108,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

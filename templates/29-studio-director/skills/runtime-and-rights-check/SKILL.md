@@ -35,7 +35,7 @@ Use this skill to check planned runtime, find unplanned holds in the timeline, a
 
 ## How the lens reads it
 
-- `pace:1` passes when `pace.runtimeS` is between `P.runtimeSMin` (level 0 if below) and `P.runtimeSMax` (level 2 if above).
+- `pace:1` passes when `pace.runtimeS` is between `P.runtimeSMin` and `P.runtimeSMax` (out of range by up to 10 percent on either side scores 2; more than 10 percent short or long scores 0).
 - `pace:2` passes when `pace.unplannedHolds <= P.unplannedHoldsMax` (exceeding by more than 2 drops to level 0).
 - `rights:1` passes only when `rights.missing == 0`; any missing clearance note scores 0 and triggers the `missing-clearance` release blocker (BLOCKED, grade 0).
 - `rights:2` passes when `rights.creditsRows >= 1` (or reads N/A under `no-credits`).

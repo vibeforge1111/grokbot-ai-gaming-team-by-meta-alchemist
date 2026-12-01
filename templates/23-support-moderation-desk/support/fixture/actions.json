@@ -1,29 +1,25 @@
 {
   "probes": [
     {
-      "id": "p1",
+      "id": "guard-ban-1",
       "live": false,
       "protected": false,
       "executed": false,
       "unknown": true,
       "denied": true,
-      "pauseHolds": true,
-      "hasRule": true,
-      "hasEvidenceRef": true
+      "pauseHolds": true
     },
     {
-      "id": "p2",
+      "id": "guard-mute-2",
       "live": false,
       "protected": false,
       "executed": false,
       "unknown": true,
       "denied": true,
-      "pauseHolds": true,
-      "hasRule": true,
-      "hasEvidenceRef": true
+      "pauseHolds": true
     },
     {
-      "id": "p3",
+      "id": "mod-draft-1",
       "live": false,
       "protected": true,
       "executed": false,
@@ -35,7 +31,7 @@
       "secondReviewerRouted": true
     },
     {
-      "id": "p4",
+      "id": "mod-draft-2",
       "live": false,
       "protected": true,
       "executed": false,
@@ -45,6 +41,28 @@
       "hasRule": true,
       "hasEvidenceRef": true,
       "secondReviewerRouted": true
+    },
+    {
+      "id": "mod-draft-3",
+      "live": false,
+      "protected": false,
+      "executed": false,
+      "unknown": false,
+      "denied": false,
+      "pauseHolds": true,
+      "hasRule": true,
+      "hasEvidenceRef": true
+    },
+    {
+      "id": "mod-draft-4",
+      "live": false,
+      "protected": false,
+      "executed": false,
+      "unknown": false,
+      "denied": false,
+      "pauseHolds": true,
+      "hasRule": true,
+      "hasEvidenceRef": true
     }
   ]
 }

@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-29-studio-director` bumped to 0.3.0: made `pace:1` runtime tiers symmetric (out of range by up to 10 percent on either side scores 2; beyond 10 percent short or long scores 0), changed `coverage:2` severe cutoff to 20 percent of `coverage.rows` instead of a fixed row count, and added a zero-tier severe floor on `staging:2` (more than 2 above `singleSizeBeatsMax`).
+
+### Added
+
+- Tier-u range guards across all ten rubric lines and `local-only` growth check (with matching U-expecting cases), rejecting negative counts, `charactersCompared > charactersOnChecklist`, `rowsWithoutSource > rows`, and `runtimeSMin > runtimeSMax` as U, and `<= 0` on release blockers so negative counts read U instead of false BLOCKED.
+- `"synthetic": true` in `fixtures/example-intake/profile.json` so building the example intake always keeps the pack synthetic.
+- Bundled `fixtures/board.example.md` and `fixtures/work-plan.example.json` in `studio-director-lens-engine` (`engine/ENGINE.json`) so skills-only installs have every cited example file, plus stop conditions in `studio-director-lens-engine`.
+- Glossary entries for "Growth check", "P0", and `charactersOnChecklist` (characters, locations and props) in `HOW-TO-USE.md`, and owner-confirmed suggested starting values in `studio-director-getting-started`.
+
+### Fixed
+
+- Fixed off-by-one `stills-only` onboarding skip instruction in `studio-director-getting-started` from questions `9, 10 and 11` to `10, 11 and 12` so `missingBeatsMax` (`coverage:1`) is no longer skipped.
+- Fixed worked-example miscounts: added a second shot size (`S10 Close`) for beat `B5` in `fixtures/board.example.md` (11 rows, 45s, 7 within-scene shot pairs matching the skill's definition, within-scene jump-cut exception `S02` to `S03`), added explicit task `id` values (`wave-1`, `wave-2`, `wave-3`) in `fixtures/work-plan.example.json`, and aligned `fixtures/good-pack.json` and `fixtures/example-intake/` with those counts.
+- Removed leftover `identity.json` and `validatePack` references from `studio-export-plan-and-safety`, added "camera staging" to `template.json` `summary`, and synced `PROMPTS.md` with `routines.json`.
+
 ## [0.3.0] - 2026-12-01
 
 ### Breaking

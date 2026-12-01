@@ -1,5 +1,6 @@
 {
   "note": "Synthetic example intake profile. Not a measurement of any game.",
+  "synthetic": true,
   "packId": "example-intake-04-netcode-swarm",
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
@@ -18,8 +19,13 @@
     "match-result"
   ],
   "desyncRateMax": 0.01,
+  "desyncSevereMax": 0.02,
+  "minStateChecks": 500,
   "soakMinutesMin": 30,
   "serverTickBudgetMs": 16,
+  "serverTickP99MaxMs": 20,
   "connectionsMin": 32,
-  "botScenariosMin": 3
+  "botScenariosMin": 3,
+  "severeMultiplier": 2,
+  "minSamples": 10
 }

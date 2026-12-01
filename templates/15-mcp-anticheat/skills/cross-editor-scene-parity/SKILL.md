@@ -4,7 +4,7 @@ description: "The Scene Parity half of this template, for games with a server an
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -30,7 +30,7 @@ MCP (Model Context Protocol) is a common way to connect an AI agent to an editor
 2. Choose one target coordinate system and convert position, orientation, scale and units with a tested transform for each editor. Round to a fixed precision before hashing so float noise does not change the hash.
 3. Build the server collision set from the same exported file the client loads, never from a hand-kept copy.
 4. Hash each independently loaded collision set, sorted by ID. Include position, normalized rotation with a canonical quaternion sign, scale, collider shape and geometry, spawn transforms and tags. Compare the client and server digests. Any mismatch fails the `scene-parity` growth check.
-5. Write `sceneParity.json` for the intake folder with `scene`, `coordinates`, `clientGeometry`, `serverGeometry`, `clientRotation`, `serverRotation`, `clientSpawn`, `serverSpawn`, `clientExport`, `serverExport` (must be distinct artifact ids), and `measuredCases`. This feeds the `scene-parity` growth check alongside the rubric grade.
+5. Put both export files under `traces/` in the intake folder and write `sceneParity.json` with `scene`, `coordinates`, `clientDigests` (`[geometrySha256, rotationSha256, spawnSha256]`, each a 64-hex SHA-256 digest), `serverDigests` (`[geometrySha256, rotationSha256, spawnSha256]`), `clientExport`, `serverExport` (distinct export artifact ids or labels), and `measuredCases`. The `scene-parity` growth check verifies that all six digests are valid 64-hex SHA-256 values, that `clientExport != serverExport`, and that `clientDigests` matches `serverDigests`.
 6. Confirm that server visibility filtering (interest management) uses the same scene geometry and record `hiddenInfo.hiddenStateSent` and `hiddenInfo.relyOnDistanceOnly` for `exposure-and-abuse:1`.
 
 ## Short examples (synthetic, for illustration only)

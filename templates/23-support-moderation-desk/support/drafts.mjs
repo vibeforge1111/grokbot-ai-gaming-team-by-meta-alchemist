@@ -25,14 +25,17 @@ const SENSITIVE = [
   /[\w.+-]+@[\w.-]+\.\w+/, /(?<![\w.])@[A-Za-z0-9_]{2,}/,
   /\b(?:password|private key|seed phrase|api key)\b/i,
 ];
-function sensitive(text) {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+export function containsSensitive(text) {
+  if (typeof text !== "string" || !text.trim() || ISO_DATE.test(text.trim())) return false;
   if (SENSITIVE.some((pattern) => pattern.test(text))) return true;
-  // A phone number: a run of digits and separators with at least eight digits.
-  return (text.match(/\+?\d[\d\s().-]{6,}\d/g) || []).some((run) => run.replace(/\D/g, "").length >= 8);
+  // A phone number: a run of digits and separators with at least eight digits (ignoring embedded ISO dates).
+  const withoutDates = text.replace(/\b\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?\b/g, "");
+  return (withoutDates.match(/\+?\d[\d\s().-]{6,}\d/g) || []).some((run) => run.replace(/\D/g, "").length >= 8);
 }
 export function revision(entry) {
   if (!entry || ![entry.question, entry.answer, entry.source].every(value => typeof value === "string" && value.trim())) return null;
-  if ([entry.question,entry.answer,entry.source].some(sensitive)) return null;
+  if ([entry.question, entry.answer, entry.source].some(containsSensitive)) return null;
   return createHash("sha256").update(JSON.stringify([entry.question, entry.answer, entry.source])).digest("hex");
 }
 
@@ -56,7 +59,7 @@ export function digest(drafts) {
 }
 
 // Wrap local drafts into a team artifact matching spec/artifacts/support-case-draft.schema.json.
-export function toTeamArtifact(drafts, { producerVersion = "1.2.0", synthetic = false, build = null } = {}) {
+export function toTeamArtifact(drafts, { producerVersion = "1.3.0", synthetic = false, build = null } = {}) {
   const items = (Array.isArray(drafts) ? drafts : [])
     .filter((item) => item && item.status === "LOCAL_DRAFT" && Object.hasOwn(messages, item.topic) && /^case-[a-z0-9]{1,12}$/.test(item.caseRef || ""))
     .map((item) => ({

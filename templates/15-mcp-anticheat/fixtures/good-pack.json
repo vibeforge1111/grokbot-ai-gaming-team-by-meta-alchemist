@@ -51,11 +51,35 @@
      "device": "mouse",
      "expectedPct": 0
     }
+   ],
+   "parityCases": [
+    {
+     "id": "human",
+     "inputPath": "human"
+    },
+    {
+     "id": "bot",
+     "inputPath": "bot"
+    },
+    {
+     "id": "script",
+     "inputPath": "script"
+    }
    ]
   },
   "assistDevices": [
    "pad",
    "mouse"
+  ],
+  "maxConnectionsPerSecond": 10,
+  "cadenceRateTypes": [
+   "over-rate",
+   "valid"
+  ],
+  "parityPaths": [
+   "human",
+   "bot",
+   "script"
   ]
  },
  "artifacts": [
@@ -166,6 +190,36 @@
    "kind": "trace",
    "path": "receipts/assistDevices/mouse.json",
    "sha256": null
+  },
+  {
+   "id": "sample-parityCases-human",
+   "kind": "trace",
+   "path": "receipts/parityCases/human.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-parityCases-bot",
+   "kind": "trace",
+   "path": "receipts/parityCases/bot.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-parityCases-script",
+   "kind": "trace",
+   "path": "receipts/parityCases/script.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-sceneParity-client-export",
+   "kind": "trace",
+   "path": "traces/client-scene-export.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-sceneParity-server-export",
+   "kind": "trace",
+   "path": "traces/server-scene-export.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -197,10 +251,10 @@
   },
   "actionParity": {
    "artifact": "art-actionParity",
-   "humanRules": "r1",
-   "botRules": "r1",
-   "scriptRules": "r1",
-   "measuredCases": 1
+   "humanRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+   "botRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+   "scriptRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+   "measuredCases": 20
   },
   "assist": {
    "artifact": "art-assist",
@@ -214,19 +268,20 @@
    "artifact": "art-hiddenInfo",
    "hiddenStateSent": 0,
    "relyOnDistanceOnly": false,
-   "measuredCases": 1
+   "measuredCases": 40
   },
   "flood": {
    "artifact": "art-flood",
    "peakAcceptedPerSecond": 58,
+   "connectionsAcceptedPerSecond": 8,
    "malformedCrashes": 0,
-   "measuredCases": 1
+   "measuredCases": 5
   },
   "joins": {
    "artifact": "art-joins",
    "duplicateJoinAccepted": 0,
    "reconnectStateLeaks": 0,
-   "measuredCases": 1
+   "measuredCases": 10
   },
   "detection": {
    "artifact": "art-detection",
@@ -240,15 +295,19 @@
    "artifact": "art-sceneParity",
    "scene": "sample-scene",
    "coordinates": "right-handed-y-up-metres",
-   "clientGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-   "serverGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-   "clientRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-   "serverRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-   "clientSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
-   "serverSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
+   "clientDigests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+   ],
+   "serverDigests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+   ],
    "clientExport": "sample-sceneParity-client-export",
    "serverExport": "sample-sceneParity-server-export",
-   "measuredCases": 1
+   "measuredCases": 3
   },
   "multiAccount": {
    "artifact": "art-multiAccount",
@@ -315,6 +374,32 @@
     "device": "mouse",
     "expectedPct": 0,
     "strengthPct": 0
+   }
+  ],
+  "parityCases": [
+   {
+    "id": "human",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-parityCases-human",
+    "inputPath": "human",
+    "scriptCases": 20,
+    "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+   },
+   {
+    "id": "bot",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-parityCases-bot",
+    "inputPath": "bot",
+    "scriptCases": 20,
+    "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+   },
+   {
+    "id": "script",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-parityCases-script",
+    "inputPath": "script",
+    "scriptCases": 20,
+    "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
    }
   ]
  }

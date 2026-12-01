@@ -1,0 +1,86 @@
+{
+  "authorityCases": [
+    {
+      "id": "invalid-action",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-authorityCases-invalid-action",
+      "scenario": "invalid-action",
+      "isolated": true,
+      "decision": "reject",
+      "rewardBefore": 1,
+      "rewardAfter": 1
+    },
+    {
+      "id": "duplicate-reward",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-authorityCases-duplicate-reward",
+      "scenario": "duplicate-reward",
+      "isolated": true,
+      "decision": "reject",
+      "rewardBefore": 1,
+      "rewardAfter": 1
+    }
+  ],
+  "cadenceCases": [
+    {
+      "id": "over-rate-burst",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-over-rate-burst",
+      "action": "primary-action",
+      "rateType": "over-rate",
+      "decision": "throttle"
+    },
+    {
+      "id": "valid-cadence",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-valid-cadence",
+      "action": "primary-action",
+      "rateType": "valid",
+      "decision": "allow"
+    }
+  ],
+  "assistDevices": [
+    {
+      "id": "pad",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-assistDevices-pad",
+      "device": "pad",
+      "expectedPct": 30,
+      "strengthPct": 30
+    },
+    {
+      "id": "mouse",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-assistDevices-mouse",
+      "device": "mouse",
+      "expectedPct": 0,
+      "strengthPct": 0
+    }
+  ],
+  "parityCases": [
+    {
+      "id": "human",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-parityCases-human",
+      "inputPath": "human",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+    },
+    {
+      "id": "bot",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-parityCases-bot",
+      "inputPath": "bot",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+    },
+    {
+      "id": "script",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-parityCases-script",
+      "inputPath": "script",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+    }
+  ]
+}

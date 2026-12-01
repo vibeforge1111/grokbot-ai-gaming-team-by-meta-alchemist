@@ -1,0 +1,24 @@
+# Synthetic netcode session trace (not a measurement of any game)
+# build: example-git-sha / example-live-sha
+# profiles: lan-10ms, wan-60ms-1pct-loss, poor-150ms-3pct-loss
+tick,profile,correction_m,overshoot_m,underrun,event,owner,spoof_tested,spoof_rejected,client_valuable
+101,lan-10ms,0.02,0,0,hit-confirm,server,1,1,0
+102,lan-10ms,0.03,0,0,damage,server,1,1,0
+103,lan-10ms,0.04,0,0,inventory-grant,server,1,1,0
+104,lan-10ms,0.03,0,0,match-result,server,1,1,0
+105,lan-10ms,0.04,0,0,hit-confirm,server,0,0,0
+106,lan-10ms,0.03,0,0,damage,server,0,0,0
+107,lan-10ms,0.02,0,0,hit-confirm,server,0,0,0
+201,wan-60ms-1pct-loss,0.05,0,0,hit-confirm,server,0,0,0
+202,wan-60ms-1pct-loss,0.06,0,0,damage,server,0,0,0
+203,wan-60ms-1pct-loss,0.07,0,0,inventory-grant,server,0,0,0
+204,wan-60ms-1pct-loss,0.08,0,0,match-result,server,0,0,0
+205,wan-60ms-1pct-loss,0.06,0,0,hit-confirm,server,0,0,0
+206,wan-60ms-1pct-loss,0.07,0,0,damage,server,0,0,0
+207,wan-60ms-1pct-loss,0.08,0,0,hit-confirm,server,0,0,0
+301,poor-150ms-3pct-loss,0.09,0,0,hit-confirm,server,0,0,0
+302,poor-150ms-3pct-loss,0.11,0,0,damage,server,0,0,0
+303,poor-150ms-3pct-loss,0.12,0,0,inventory-grant,server,0,0,0
+304,poor-150ms-3pct-loss,0.10,0,0,match-result,server,0,0,0
+305,poor-150ms-3pct-loss,0.12,0,0,hit-confirm,server,0,0,0
+306,poor-150ms-3pct-loss,0.11,0,0,damage,server,0,0,0

@@ -1,0 +1,13 @@
+# Synthetic soak and bot-swarm load log (not a measurement of any game)
+# target: staging-netcode-01 (non-production)
+# build: example-git-sha / example-live-sha
+soak_minutes=45
+state_checksum_method=per-tick-world-hash
+state_checks=1000
+state_disagreements=2
+desync_rate=0.002
+peak_bot_connections=40
+scenarios_completed=5
+bots_flagged=true
+bots_counted_as_players=0
+tick_ms_samples=10.2,11.0,11.4,11.8,12.1,12.3,12.6,11.9,12.4,12.8,13.1,12.5,13.4,12.9,13.6,13.2,13.8,14.0,14.2,14.8

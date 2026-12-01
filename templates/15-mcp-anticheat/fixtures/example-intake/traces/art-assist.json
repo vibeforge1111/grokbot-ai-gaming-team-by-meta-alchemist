@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
+  "artifactId": "art-assist",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha"
+}

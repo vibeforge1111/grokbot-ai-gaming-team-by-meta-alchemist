@@ -21,53 +21,45 @@
       "match-result"
     ],
     "desyncRateMax": 0.01,
+    "desyncSevereMax": 0.02,
+    "minStateChecks": 500,
     "soakMinutesMin": 30,
     "serverTickBudgetMs": 16,
+    "serverTickP99MaxMs": 20,
     "connectionsMin": 32,
-    "botScenariosMin": 3
+    "botScenariosMin": 3,
+    "severeMultiplier": 2,
+    "minSamples": 10
   },
   "artifacts": [
     {
-      "id": "art-prediction",
+      "id": "session-01",
       "kind": "trace",
-      "path": "traces/prediction.json",
+      "path": "traces/session-01.csv",
       "sha256": null
     },
     {
-      "id": "art-authority",
+      "id": "soak-01",
       "kind": "trace",
-      "path": "traces/authority.json",
+      "path": "traces/soak-01.log",
       "sha256": null
     },
     {
-      "id": "art-sync",
-      "kind": "trace",
-      "path": "traces/sync.json",
-      "sha256": null
-    },
-    {
-      "id": "art-swarm",
-      "kind": "trace",
-      "path": "traces/swarm.json",
-      "sha256": null
-    },
-    {
-      "id": "art-safety",
+      "id": "safety-scan-01",
       "kind": "static",
-      "path": "static/safety.json",
+      "path": "static/safety-scan-01.txt",
       "sha256": null
     }
   ],
   "metrics": {
     "prediction": {
-      "artifact": "art-prediction",
+      "artifact": "session-01",
       "correctionDistance": [
-        0.04,
-        0.06,
-        0.09,
-        0.05,
-        0.08
+        0.02, 0.03, 0.04, 0.03, 0.04, 0.03, 0.02,
+        0.05, 0.06, 0.07, 0.08, 0.06, 0.07, 0.08,
+        0.09, 0.11, 0.12, 0.10, 0.12, 0.11
       ],
+      "profileP95s": [0.04, 0.08, 0.12],
       "correctionsPerMinute": 2,
       "profilesTested": [
         "lan-10ms",
@@ -76,10 +68,10 @@
       ],
       "maxOvershoot": 0,
       "bufferUnderruns": 0,
-      "measuredCases": 5
+      "measuredCases": 20
     },
     "authority": {
-      "artifact": "art-authority",
+      "artifact": "session-01",
       "serverOwnedSeen": [
         "hit-confirm",
         "damage",
@@ -92,28 +84,25 @@
       "measuredCases": 4
     },
     "sync": {
-      "artifact": "art-sync",
+      "artifact": "soak-01",
       "desyncRate": 0.002,
-      "soakMinutes": 45,
-      "measuredCases": 1
+      "stateChecks": 1000,
+      "soakMinutes": 45
     },
     "swarm": {
-      "artifact": "art-swarm",
+      "artifact": "soak-01",
       "serverTickMs": [
-        10.2,
-        11.4,
-        12.1,
-        11.8,
-        12.6
+        10.2, 11.0, 11.4, 11.8, 12.1, 12.3, 12.6, 11.9, 12.4, 12.8,
+        13.1, 12.5, 13.4, 12.9, 13.6, 13.2, 13.8, 14.0, 14.2, 14.8
       ],
       "peakConnections": 40,
       "scenariosCompleted": 5,
       "botsCountedAsPlayers": 0,
       "botsFlagged": true,
-      "measuredCases": 5
+      "measuredCases": 20
     },
     "safety": {
-      "artifact": "art-safety",
+      "artifact": "safety-scan-01",
       "piiLeaks": 0,
       "liveWrites": 0,
       "measuredCases": 5

@@ -1,5 +1,6 @@
 {
-  "note": "Synthetic example safety check. Not a measurement of any game.",
+  "note": "Synthetic example safety check derived from static/safety-scan-01.txt. Not a measurement of any game.",
+  "artifact": "safety-scan-01",
   "piiLeaks": 0,
   "liveWrites": 0,
   "measuredCases": 5

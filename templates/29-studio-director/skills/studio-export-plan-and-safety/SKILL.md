@@ -11,7 +11,7 @@ description: "Use when writing the local work plan and export plan, optional med
 
 # Export plan and local-only safety
 
-Use this skill last. It writes the local work plan (with the export plan inside it), an optional media export manifest for files a person already exported, and records `safety.json` for the `local-only` growth check and `unapproved-publish` release blocker. Pack build identity (`gitSha` and `liveSha`) is enforced directly on `profile.json` by the engine, so no separate `identity.json` file is needed.
+Use this skill last. It writes the local work plan (with the export plan inside it), an optional media export manifest for files a person already exported, and records `safety.json` for the `local-only` growth check and `unapproved-publish` release blocker. Build identity (`gitSha` and `liveSha`) is recorded in `profile.json`.
 
 ## What you need
 
@@ -33,7 +33,7 @@ Use this skill last. It writes the local work plan (with the export plan inside 
 ## How the lens reads it
 
 - `unapproved-publish` release blocker and `local-only` growth check require `safety.publishes == 0`.
-- Build identity (`gitSha`, `liveSha`) is enforced directly by `validatePack` in the engine.
+- The engine refuses any pack without `gitSha` and `liveSha`.
 
 ## Stop conditions
 

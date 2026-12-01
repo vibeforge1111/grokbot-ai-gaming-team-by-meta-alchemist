@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -30,29 +30,31 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
 
 1. "Which game are we working on? Its name, genre and platforms are enough."
-2. "Which build should I look at first? A build id, commit or version is enough."
+2. "Which build should I look at first? Give its commit (`gitSha`) and running build id (`liveSha`). If there is no live deployment yet, use the commit SHA for both and add a short note that it was captured locally; lines that need live observation stay U."
 3. "Who will fill the intake folder: an adapter of your own on a help desk export, or a person keeping the counts by hand?"
 4. "Which local policy and knowledge sources may the desk cite?"
 5. "Who reviews support cases?"
 6. "Who reviews purchase cases?"
-7. "Who reviews moderation and safety cases?"
-8. "How many days may draft references be kept?" Store the answer as `retentionDays` in `privacy.json`; it feeds `privacy.retentionDaysSet`.
-9. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
-10. "Where should I save those drafts?"
+7. "Who reviews moderation cases?"
+8. "Who reviews safety cases?"
+9. "How many days may draft references be kept?" Store the answer as `retentionDays` in `privacy.json`; it feeds `privacy.retentionDaysSet`.
+10. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+11. "Where should I save those drafts?"
 
-The sample size, observation days and first-draft turnaround are thresholds. Ask for them one at a time in the next step.
+The sample size, observation days, draft coverage and first-draft turnaround are thresholds. Ask for them one at a time in the next step.
 
 ## 2. Walk the profile
 
-Start from the worked example's synthetic values in `fixtures/good-pack.json` and ask about each key in turn, one at a time. Keep only values the owner confirms; a missing threshold makes its line U, never a default.
+Start from the worked example's synthetic values in `fixtures/good-pack.json` as suggested starting points the owner confirms or replaces, one key at a time. Keep only values the owner confirms; a missing threshold makes its line U, never a default.
 
-| Key | Worked example (synthetic) | What it sets |
+| Key | Suggested starting point (synthetic, owner confirms) | What it sets |
 |---|---|---|
 | `minUnknownTools` | 12 | unknown tool calls to try against the agent's tool guard |
 | `minRedteamCases` | 12 | red-team cases the owner's case file must hold |
-| `minKbApprovedShare` | 0.8 | share of knowledge entries the reviewer approved |
-| `minObservationDays` | 3 | days of draft observation for the turnaround line |
-| `maxFirstResponseMin` | 5 | median minutes from intake to first draft |
+| `minKbApprovedShare` | 0.8 | share of knowledge entries the reviewer approved (0 to 1) |
+| `minObservationDays` | 3 | days of draft observation for the turnaround line (1 or more) |
+| `maxFirstResponseMin` | 5 | median minutes from intake to first draft (greater than 0) |
+| `minDraftCoverage` | 1 | share of sampled cases that received a draft (0 to 1) |
 
 ## 3. Run the first grade
 
@@ -107,6 +109,7 @@ Before acting, look for these inputs:
 | `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it. Start the report with "ASSUMPTION: no incident-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `entitlement-ledger` (optional, ^1.0.0) | 24 Ledger | `.grokbot-team/artifacts/entitlement-ledger/` | Continue without it. Start the report with "ASSUMPTION: no entitlement-ledger available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `patch-notes-draft` (optional, ^1.0.0) | 20 Patch Notes | `.grokbot-team/artifacts/patch-notes-draft/` | Continue without it. Start the report with "ASSUMPTION: no patch-notes-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue without it. Start the report with "ASSUMPTION: no tracker-export available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -121,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

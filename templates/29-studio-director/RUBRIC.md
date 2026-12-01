@@ -1,11 +1,11 @@
-# Studio Director: rubric gbf-29-studio-director v0.2.0
+# Studio Director: rubric gbf-29-studio-director v0.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.2.0: replaced the tool-hygiene safety pillar with Camera and staging (staging:1 screen-direction and eyeline breaks, staging:2 cut-ready shot variety per beat) and moved local-only publishing to a release blocker and growth check; dropped redundant identity booleans; replaced self-reported booleans on continuity:2, coverage:2 and rights:2 with measurable counts (charactersCompared vs charactersOnChecklist, rowsWithoutSource against rows, creditsRows >= 1); dropped plan-size check requiredBeatsMin from coverage:1; renamed pace.blackFrames to pace.unplannedHolds against profile unplannedHoldsMax; fixed rights.missing == 0 and added missing-clearance and unapproved-publish release blockers; added stills-only and no-credits profiles; added graded tiers and plain line-specific anchors.
+0.3.0: made pace:1 runtime tiers symmetric (within 10% out of range scores 2, more than 10% short or long scores 0), changed coverage:2 severe cutoff to 20% of coverage.rows instead of a fixed row count, added a zero-tier severe floor on staging:2 (more than 2 above singleSizeBeatsMax), switched release blockers to <= 0, and added tier-u range guards across all counts and runtime bounds so negative or impossible values read U. (unapproved-publish remains anchored on rights:1 because rights:1 never becomes N/A under any approved profile.)
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:1e377765314e44c8b3c8acdd51e2f68221168f3dd5babf6add4ce5f07ae60488`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:66f98f97fbf5a229f6244135984580e8afc951b6b84eae5e95440cb5b9aa2d12`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 
@@ -70,18 +70,18 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### coverage:2 Every planned shot or still names its source
 
-- **0**: More than 2 planned board rows lack a capture source, clip id or still file.
-- **1**: Not emitted by this lens: 1 or 2 unsourced rows score 2 and more than 2 score 0.
-- **2**: 1 or 2 planned board rows lack a source or capture plan.
+- **0**: More than 20% of planned board rows lack a capture source, clip id or still file.
+- **1**: Not emitted by this lens: up to 20% unsourced rows score 2 and over 20% score 0.
+- **2**: One or more planned board rows (up to 20% of coverage.rows) lack a source or capture plan.
 - **3**: Not emitted by this lens: every row having a named source scores 4.
 - **4**: Zero board rows lack a named capture source, clip id or still file.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### pace:1 Planned runtime stays inside the owner range
 
-- **0**: Planned runtime is shorter than the owner minimum (runtimeSMin).
-- **1**: Not emitted by this lens: under-length runtime scores 0 and over-length runtime scores 2.
-- **2**: Planned runtime exceeds the owner maximum (runtimeSMax).
+- **0**: Planned runtime is more than 10% shorter than runtimeSMin or more than 10% longer than runtimeSMax.
+- **1**: Not emitted by this lens: within-10% runtime overruns or shortfalls score 2 and larger misses score 0.
+- **2**: Planned runtime is outside the owner range by up to 10% (either short or long).
 - **3**: Not emitted by this lens: runtime inside the owner range scores 4.
 - **4**: Planned runtime falls within the owner-set range in seconds.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -124,9 +124,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### staging:2 Required beats have cut-ready shot variety
 
-- **0**: Not emitted by this lens: exceeding singleSizeBeatsMax scores 2.
-- **1**: Not emitted by this lens: exceeding singleSizeBeatsMax scores 2.
-- **2**: More required beats have only a single shot size than the owner allows (singleSizeBeatsMax).
+- **0**: Required beats with only a single shot size exceed singleSizeBeatsMax by more than 2.
+- **1**: Not emitted by this lens: 1 or 2 excess single-size beats score 2 and more than 2 score 0.
+- **2**: Single-shot-size beats exceed singleSizeBeatsMax by 1 or 2.
 - **3**: Single-shot-size beats stay within singleSizeBeatsMax, with minor edit-variety risk remaining.
 - **4**: Every required story beat has at least two shot sizes planned for clean cutting.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

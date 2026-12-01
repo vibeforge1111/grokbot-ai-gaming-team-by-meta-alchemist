@@ -1,7 +1,7 @@
 {
   "id": "gbf-15-mcp-anticheat-director",
-  "version": "1.4.0",
-  "migration": "1.3.0 to 1.4.0: moved sceneParity from exposure-and-abuse:1 to a dedicated scene-parity growth check so games without level geometry can still grade hidden information; added owner-selected not-applicable profiles no-bots, no-detector, no-hidden-info and no-sessions; changed parity:2 and assistDevices receipts to check per-device expectedPct targets within maxAssistDeltaPct instead of cross-device equality; added cadenceCases per-case receipt to cadence-and-timing:1; replaced exact float equality on detection fpRate/fnRate with direct count ratios plus 95% Wilson upper bounds; renamed recovery-and-detection:2 to 'Automatic detection meets its error budgets'; added unauthorized-test release blocker on server-authority:1; replaced generic level 1 to 3 anchors with plain line-specific anchors.",
+  "version": "1.5.0",
+  "migration": "1.4.0 to 1.5.0: enforced both over-rate and valid cases on cadenceCases via rateType axis (profile.cadenceRateTypes), added flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond on exposure-and-abuse:2 to cover connection abuse, added parityCases receipts verifying 64-hex SHA-256 decision-log digests across human, bot and script paths on parity:1, tightened scene-parity growth check to validate 64-hex SHA-256 digests, and added tier-u range guards across count, rate, rewind and assist fields so impossible values read U.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -257,7 +257,10 @@
               "case.expected",
               0
             ]
-          ]
+          ],
+          "axes": {
+            "rateType": "profile.cadenceRateTypes"
+          }
         }
       ]
     },
@@ -291,11 +294,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Bots follow a different action rule set than human players.",
-        "1": "Not emitted by this lens: bot rule drift scores 0 and scripted-input drift scores 2.",
-        "2": "Bots match human action rules, but scripted input follows a different rule set.",
+        "0": "Bots or scripted input produced a different server decision-log SHA-256 digest than human input on the same action script.",
+        "1": "A parityCases receipt mismatched its approved inputPath label.",
+        "2": "Bot rules matched humans, but scripted input followed a different action-rule digest.",
         "3": "Not emitted by this lens: identical rules across humans, bots and scripts scores 4.",
-        "4": "Humans, bots and scripted input follow the exact same server action rules.",
+        "4": "Humans, bots and scripted input produce matching 64-hex SHA-256 server decision-log digests on the same action script across all approved `parityCases` receipts.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -303,7 +306,35 @@
         "cmd": "node tests/lens-negative-fixtures.mjs --line parity:1",
         "cwd": "templates/15-mcp-anticheat",
         "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
-      }
+      },
+      "receipts": [
+        {
+          "name": "parityCases",
+          "description": "Run one shared action script through human, bot and scripted input paths and compare 64-hex SHA-256 server decision-log digests.",
+          "fields": {
+            "inputPath": "text",
+            "scriptCases": "positive",
+            "decisionDigest": "sha256"
+          },
+          "tests": [
+            [
+              "inputPath",
+              "==",
+              "case.inputPath",
+              1
+            ],
+            [
+              "decisionDigest",
+              "==",
+              "pack.metrics.actionParity.humanRules",
+              0
+            ]
+          ],
+          "axes": {
+            "inputPath": "profile.parityPaths"
+          }
+        }
+      ]
     },
     {
       "id": "parity:2",
@@ -412,9 +443,9 @@
       "anchors": {
         "0": "One or more malformed messages crashed or wedged the server.",
         "1": "Not emitted by this lens: malformed crashes score 0 and rate-limit overruns score 2.",
-        "2": "Malformed messages caused zero crashes, but peak accepted messages per second exceeded the owner's rate limit.",
+        "2": "Malformed messages caused zero crashes, but peak accepted messages or connections per second exceeded the owner limits.",
         "3": "Not emitted by this lens: surviving malformed packets within the message rate limit scores 4.",
-        "4": "Malformed messages cause zero crashes and accepted message rates stay at or below the profile maximum.",
+        "4": "Malformed messages cause zero crashes and accepted message and connection rates stay at or below the profile maximums.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -469,5 +500,5 @@
       }
     }
   ],
-  "hash": "sha256:b0df9d2191e62885a01192b6e787a37fda03a59e8d907404e626a5f007d0d490"
+  "hash": "sha256:950617b5562fe8a6b4f70f4fe4d1d5bfe3527608fcb045da1e4efaada50007f7"
 }
