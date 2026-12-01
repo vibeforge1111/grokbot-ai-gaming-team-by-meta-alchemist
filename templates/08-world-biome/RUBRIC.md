@@ -1,11 +1,11 @@
-# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.2.0
+# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.2.0: moved held-out seed count to seed:1, required full-set seed repeat for level 4 on seed:2, checked requiredBiomes list on layout:1, added reachability on traversal:1, switched encounters:1 to per-region densityByRegion, replaced redundant build-identity checks on safety:2 with out-of-bounds and solid-overlap spawn safety, added release blockers for personal-data leaks and out-of-bounds spawns, added no-cover, no-encounters and no-streaming profiles, and replaced generic level 1 to 3 anchors. Grades from 0.1.0 and 0.2.0 are not comparable.
+0.3.0: added distinctLayouts seed variety check on seed:2, removed the hard-coded zero-encounter failure on encounters:1 so profile.densityLow controls peaceful regions, moved traversal:2 fewer-than-3-samples from a level-2 defect to a range guard (U), defined streamMs as main-thread hitch spikes, and added range guards (tier u) on counts, bounds and timings across all lines. Grades from 0.2.0 and 0.3.0 are not comparable.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:6e4ba90e6ce57992c53d99ee583da1263b3c2b5b99d6d2c5860592af77560178`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:500d05bf311e775af3941cccc76193f31a0d65941a5604e8221021c0ddba2d92`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. A measured release blocker sets the grade to 0 and verdict to BLOCKED.
 
@@ -28,7 +28,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
 | Seed | seed:1 | Known and held-out seeds were exported on this build | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line seed:1 |
-| Seed | seed:2 | Repeated known seeds reproduce the same world | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line seed:2 |
+| Seed | seed:2 | Repeated known seeds reproduce the same world and different seeds stay distinct | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line seed:2 |
 | Layout | layout:1 | Required biomes or regions appear with no agreed gaps | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:1 |
 | Layout | layout:2 | Cover or sightline gaps stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line layout:2 |
 | Traversal | traversal:1 | Required points are reachable and unwalkable traps stay within the owner limit | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line traversal:1 |
@@ -49,13 +49,13 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Known seeds and held-out seeds both meet the owner minimums.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### seed:2 Repeated known seeds reproduce the same world
+### seed:2 Repeated known seeds reproduce the same world and different seeds stay distinct
 
 - **0**: Re-running a known seed produced one or more chunk or tile mismatches.
 - **1**: No known seed was repeated to test determinism (repeatedCount is 0).
-- **2**: Not emitted by the lens; determinism failures drop to level 0 or 1.
-- **3**: At least one known seed repeated with zero mismatches, but fewer than knownSeedsMin were repeated (pass).
-- **4**: At least knownSeedsMin known seeds were repeated with zero mismatches.
+- **2**: Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts.
+- **3**: At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts, but fewer than knownSeedsMin were repeated (pass).
+- **4**: At least knownSeedsMin known seeds were repeated with zero mismatches and distinct seeds met minDistinctLayouts.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### layout:1 Required biomes or regions appear with no agreed gaps
@@ -88,17 +88,17 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### traversal:2 Chunk streaming stays inside the owner budget
 
 - **0**: Not emitted by the lens; streaming budget misses drop to level 1.
-- **1**: The 95th percentile chunk streaming time exceeds streamBudgetMsMax.
-- **2**: Fewer than 3 chunk-load samples were captured, too few for a percentile check.
-- **3**: p95 streaming time is inside streamBudgetMsMax across 3 to 19 samples (pass; 20 or more samples earn level 4).
-- **4**: p95 streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-load samples.
+- **1**: The 95th percentile main-thread streaming hitch time exceeds streamBudgetMsMax.
+- **2**: Not emitted by the lens; fewer than 3 samples read U (too little evidence), and budget misses drop to level 1.
+- **3**: p95 main-thread streaming hitch time is inside streamBudgetMsMax across 3 to 19 samples (pass; 20 or more samples earn level 4).
+- **4**: p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 20 chunk-streaming samples.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### encounters:1 Per-region encounter density stays inside the owner range
 
-- **0**: At least one generated region has zero encounters (min(densityByRegion) <= 0).
+- **0**: Not emitted by the lens; out-of-range regions drop to level 1.
 - **1**: At least one region falls below densityLow or exceeds densityHigh.
-- **2**: Not emitted by the lens; out-of-range regions drop to level 0 or 1.
+- **2**: Not emitted by the lens; out-of-range regions drop to level 1.
 - **3**: Reserved by the lens: every region inside [densityLow, densityHigh] scores level 4 directly.
 - **4**: Every region's encounter density stays inside the owner-set low and high bounds.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

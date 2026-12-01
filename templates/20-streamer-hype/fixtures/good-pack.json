@@ -7,6 +7,7 @@
  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "maxCaptureOverheadMs": 1.5,
+  "minCaptureFrames": 60,
   "streamResolutions": [
    "1920x1080",
    "1280x720"
@@ -175,7 +176,7 @@
   },
   "captureCost": {
    "artifact": "art-captureCost",
-   "note": "Synthetic 60-frame paired replay slice (1 second at 60 Hz), capture off vs on.",
+   "note": "Synthetic 60-frame paired replay slice for compact fixture readability. Real captures should set profile.minCaptureFrames to 30 to 60 seconds of the same replay (for example 1800 to 3600 frames at 60 Hz), capture off vs on.",
    "frameMsOff": [
     7.6,
     7.6,
@@ -355,20 +356,22 @@
     {
      "observedOn": "synthetic-observation-1",
      "sourceRef": "local-source-note-1",
-     "reason": "recent genre coverage matching core loop",
+     "reason": "recent genre coverage matching core loop (free key offer)",
      "sourceOpened": true,
-     "reviewed": true
+     "reviewed": true,
+     "disclosureRequired": true
     },
     {
      "observedOn": "synthetic-observation-2",
      "sourceRef": "local-source-note-2",
-     "reason": "long-form strategy campaign audience",
+     "reason": "long-form strategy campaign audience (press kit only, no key or payment)",
      "sourceOpened": true,
-     "reviewed": true
+     "reviewed": true,
+     "disclosureRequired": false
     }
    ],
    "brandSafetyChecked": 2,
-   "disclosureIncluded": 2,
+   "disclosureIncluded": 1,
    "outreachAutoSent": 0
   }
  },

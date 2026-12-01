@@ -21,21 +21,22 @@ Ask one question, wait for the answer, then ask the next. Write each answer into
 2. Which engine does it use?
 3. How are its worlds generated?
 4. Which commit was the build we are grading made from? Write it as `gitSha` in `profile.json`, beside the thresholds.
-5. Which commit does the running build report? Write it as `liveSha`.
-6. How many known seeds must be exported on this build? Write it as `knownSeedsMin`, and keep the seed values in your notes.
-7. How many held-out seeds (seeds nobody tuned against) must be run? Write it as `heldOutSeedsMin`.
-8. Which biomes or regions must every world contain? Write the list of ids as `requiredBiomes` in `profile.json`. If Environment Design (11) wrote a `layout-brief`, offer its `space` list to confirm.
-9. Does this game have combat cover or sightline gameplay? If no, ask whether to add `no-cover` to `rubricProfile` so `layout:2` is marked N/A. If yes, ask how many cover or sightline gaps are allowed and write it as `coverGapsMax` (0 for none).
-10. What counts as a walkable route in this game (for example player capsule radius, jump height, or navmesh link rules)? Keep the definition in your notes for traversal checks.
-11. How many unwalkable traps (places a player can enter and not leave) are allowed? Write it as `unwalkableTrapsMax`. Required objectives, spawns and exits must always remain reachable (`unreachableRequired` must be 0).
-12. Does the game stream chunks during play? If no (single-load world), ask whether to add `no-streaming` to `rubricProfile` so `traversal:2` is marked N/A. If yes, ask for the chunk streaming budget in milliseconds per chunk load and write it as `streamBudgetMsMax`.
-13. Does the game place combat or hostile encounters? If no (exploration, puzzle or sandbox world), ask whether to add `no-encounters` to `rubricProfile` so `encounters:1` and `encounters:2` are marked N/A and skip questions 14 to 16.
-14. In what unit do you count encounter density per region (for example encounters per region or per minute of travel)? Keep the unit in your notes.
-15. What is the lowest and highest acceptable encounter density per region, in that unit? Ask for the low bound first (`densityLow`), then the high bound (`densityHigh`).
-16. How many unfair spawns (for example an inescapable trap encounter) are allowed? Write it as `unfairSpawnsMax`.
-17. How many spawns overlapping solid geometry are allowed? Write it as `solidOverlapMax` (0 for none). Spawns outside world bounds always block release (`outOfBoundsSpawns` must be 0).
-18. Who reviews the local finding drafts?
-19. Where should the local drafts be saved?
+5. Which commit does the running build report? Write it as `liveSha`. If the build has no live deployment yet, use the same commit for both `gitSha` and `liveSha` and add a short `note` field explaining that it is a local build; runtime streaming and live trace checks stay U until a running build is captured.
+6. How many known seeds must be exported on this build? Write it as `knownSeedsMin` (suggested starting value to confirm, never a default: 3), and keep the seed values in your notes.
+7. How many held-out seeds (seeds nobody tuned against) must be run? Write it as `heldOutSeedsMin` (suggested starting value to confirm: 1).
+8. Across all exported seeds, how many distinct world layouts must the generator produce so different seeds do not collapse into identical worlds? Write it as `minDistinctLayouts` (suggested starting value to confirm: 2, or equal to `knownSeedsMin`).
+9. Which biomes or regions must every world contain? Write the list of ids as `requiredBiomes` in `profile.json`. If Environment Design (11) wrote a `layout-brief`, offer its `space` list to confirm.
+10. Does this game have combat cover or sightline gameplay? If no, ask the owner up front to approve `no-cover` in `rubricProfile` so `layout:2` is marked N/A. If yes, ask how many cover or sightline gaps are allowed and write it as `coverGapsMax` (suggested starting value to confirm: 0).
+11. What counts as a walkable route in this game (for example player capsule radius, jump height, or navmesh link rules)? Keep the definition in your notes for traversal checks.
+12. How many unwalkable traps (places a player can enter and not leave) are allowed? Write it as `unwalkableTrapsMax` (suggested starting value to confirm: 0). Required objectives, spawns and exits must always remain reachable (`unreachableRequired` must be 0).
+13. Does the game stream chunks during play? If no (single-load world), ask the owner up front to approve `no-streaming` in `rubricProfile` so `traversal:2` is marked N/A. If yes, ask for the main-thread chunk streaming hitch budget in milliseconds (the frame-time spike on the main thread when a chunk streams in, not background async load time) and write it as `streamBudgetMsMax` (suggested starting value to confirm: 16 ms for 60 fps or 33 ms for 30 fps).
+14. Does the game place combat or hostile encounters? If no (exploration, puzzle or sandbox world), ask the owner up front to approve `no-encounters` in `rubricProfile` so `encounters:1` and `encounters:2` are marked N/A and skip questions 15 to 17.
+15. In what unit do you count encounter density per region (for example encounters per region or per minute of travel), and are there peaceful hubs or safe zones that intentionally have zero encounters? Keep the unit and any excluded safe-zone ids in your notes.
+16. What is the lowest and highest acceptable encounter density per region, in that unit? Ask for the low bound first (`densityLow`; use 0 if peaceful regions are included in `densityByRegion`), then the high bound (`densityHigh`, which must be at least `densityLow`).
+17. How many unfair spawns (for example an inescapable trap encounter) are allowed? Write it as `unfairSpawnsMax` (suggested starting value to confirm: 0).
+18. How many spawns overlapping solid geometry are allowed? Write it as `solidOverlapMax` (suggested starting value to confirm: 0). Spawns outside world bounds always block release (`outOfBoundsSpawns` must be 0).
+19. Who reviews the local finding drafts?
+20. Where should the local drafts be saved?
 
 ## 2. Collect the evidence
 
@@ -98,7 +99,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

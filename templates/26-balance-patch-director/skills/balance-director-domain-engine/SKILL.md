@@ -30,8 +30,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 // The option step comes from profile.stepPct and never exceeds profile.maxStepPct; neither is fixed in this file.
 // A parameter may carry "step" (for example 1 for a whole number of turns) and "model" ("proportional" default, or
 // "none" for non-proportional outcomes such as win rate, where the director holds instead of projecting).
+// Observations may carry "kind": "rate" (for 0..1 proportions, using a 95% Wilson interval) or "sd" (standard deviation,
+// using a 95% mean confidence interval). Otherwise no interval is invented.
 export function resolve(label, parameters) {
   return parameters.filter(p => [p.id, ...p.aliases].includes(label));
+}
+
+function fmt(n, step = null) {
+  if (!Number.isFinite(n)) return String(n);
+  if (Number.isFinite(step) && step > 0) {
+    const s = String(step);
+    const decimals = s.includes(".") ? s.split(".")[1].length : 0;
+    return String(Number(n.toFixed(Math.min(decimals + 2, 4))));
+  }
+  return String(Number(n.toFixed(4)));
 }
 
 function fresh(row, profile) {
@@ -40,15 +52,20 @@ function fresh(row, profile) {
     && Number.isFinite(row.observed) && row.observed > 0 && Number.isFinite(row.target) && row.target > 0;
 }
 
-function intervalNote(row) {
+function computeInterval(row) {
   if (!row || !Number.isSafeInteger(row.cases) || row.cases < 1) return null;
-  if (row.observed > 0 && row.observed < 1) {
+  if (row.kind === "rate" && row.observed > 0 && row.observed < 1) {
     const n = row.cases, p = row.observed, z = 1.96;
     const d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
-    return `95% Wilson [${((c - m) / d).toFixed(3)}, ${((c + m) / d).toFixed(3)}] (n=${n})`;
+    const lo = (c - m) / d, hi = (c + m) / d;
+    return { lo, hi, label: `95% Wilson [${lo.toFixed(3)}, ${hi.toFixed(3)}] (n=${n})` };
   }
-  const rel = +(100 / Math.sqrt(row.cases)).toFixed(1);
-  return `rough +/-${rel}% sampling margin (n=${row.cases})`;
+  if (Number.isFinite(row.sd) && row.sd >= 0) {
+    const half = 1.96 * row.sd / Math.sqrt(row.cases);
+    const lo = row.observed - half, hi = row.observed + half;
+    return { lo, hi, label: `95% CI [${fmt(lo)}, ${fmt(hi)}] (n=${row.cases}, sd=${fmt(row.sd)})` };
+  }
+  return null;
 }
 
 export function propose(input) {
@@ -60,60 +77,74 @@ export function propose(input) {
     const row = parameter && observations.find(r => r.id === parameter.id);
     const model = parameter?.model === "none" ? "none" : "proportional";
     const measured = Boolean(fresh(row, profile));
+    const ci = measured ? computeInterval(row) : null;
+    const targetInInterval = Boolean(ci && row.target >= ci.lo && row.target <= ci.hi);
     const options = [];
     if (parameter) {
       const delta = Math.min(profile.stepPct, profile.maxStepPct) / 100;
       const step = Number.isFinite(parameter.step) && parameter.step > 0 ? parameter.step : null;
       for (const factor of [1, 1 - delta, 1 + delta]) {
-        let to = parameter.value * factor;
+        let to = Number((parameter.value * factor).toFixed(6));
         if (step && factor !== 1) {
           to = Math.round(to / step) * step;
           if (to === parameter.value) to = parameter.value + Math.sign(factor - 1) * step;
           to = Math.round(to * 1e9) / 1e9;
           if (!(to > 0) || 100 * Math.abs(to / parameter.value - 1) > profile.maxStepPct + 1e-9) continue;
         }
+        const rawPred = measured && model === "proportional" ? row.observed * (to / parameter.value) : null;
         options.push(Object.freeze({from:parameter.value, to, rollback:parameter.value, unit:parameter.unit,
-          prediction: measured && model === "proportional" ? row.observed * (to / parameter.value) : null}));
+          prediction: rawPred === null ? null : Number(rawPred.toFixed(4))}));
       }
     }
     let choice = 0;
+    let heldInNoise = false;
     if (measured && model === "proportional" && !selected.has(parameter.id) && selected.size < profile.maxLevers) {
-      options.forEach((o,i) => {
-        if (Math.abs(o.prediction-row.target) < Math.abs(options[choice].prediction-row.target)) choice = i;
-      });
-      if (choice) selected.add(parameter.id);
+      if (targetInInterval) {
+        heldInNoise = true;
+      } else {
+        options.forEach((o,i) => {
+          if (Math.abs(o.prediction-row.target) < Math.abs(options[choice].prediction-row.target)) choice = i;
+        });
+        if (choice) selected.add(parameter.id);
+      }
     }
     const followUp = !parameter ? "Ask the owner to identify the parameter."
       : model === "none" ? "No proportional model configured; hold and collect segment evidence before tuning."
+      : heldInNoise ? "Target lies inside the 95% confidence interval; hold and collect more observations before changing."
       : "Measure the same outcome and unit on the next build.";
     const displayName = parameter && label === parameter.id && parameter.aliases[0] ? parameter.aliases[0] : label;
+    const step = Number.isFinite(parameter?.step) && parameter.step > 0 ? parameter.step : null;
     return Object.freeze({label, displayName, status:"LOCAL_DRAFT", ids:Object.freeze(candidates.map(p => p.id)),
-      model, measured, interval: measured ? intervalNote(row) : null, choice, options:Object.freeze(options), followUp});
+      model, measured, targetInInterval, heldInNoise, interval: ci ? ci.label : null, step, choice, options:Object.freeze(options), followUp});
   }));
 }
 
 export function render(items, notes = false) {
   const lines = [notes ? "# DRAFT patch notes" : "# DRAFT balance proposal", ""];
+  if (notes) {
+    let emitted = 0;
+    for (const item of items) {
+      const option = item.options[item.choice];
+      if (!option || !item.choice) continue;
+      emitted++;
+      const heading = item.displayName || item.label;
+      const verb = option.to < option.from ? "reduced" : "increased";
+      lines.push("## " + heading);
+      lines.push(`${heading.charAt(0).toUpperCase() + heading.slice(1)} ${verb} from ${fmt(option.from, item.step)} to ${fmt(option.to, item.step)} ${option.unit}.`, "");
+    }
+    if (!emitted) lines.push("No balance changes in this draft.", "");
+    return lines.join("\n");
+  }
   for (const item of items) {
     const option = item.options[item.choice];
-    if (notes) {
-      if (!option) continue;
-      const heading = item.displayName || item.label;
-      lines.push("## " + heading);
-      if (item.choice) {
-        const dir = option.to < option.from ? "down" : "up";
-        lines.push(`Proposed change: ${heading} adjusted to ${option.to} ${option.unit} (${dir} from ${option.from}).`, "");
-      } else {
-        lines.push(`No change proposed for ${heading} (stays at ${option.from} ${option.unit}).`, "");
-      }
-      continue;
-    }
     lines.push("## " + item.label);
     if (!option) lines.push("Resolve the reference with the owner. Candidates: " + (item.ids.join(", ") || "none"));
     else {
-      lines.push(item.choice ? `Proposed change from ${option.from} to ${option.to} ${option.unit}.` : "Hold the current value.");
+      if (item.choice) lines.push(`Proposed change from ${fmt(option.from, item.step)} to ${fmt(option.to, item.step)} ${option.unit}.`);
+      else if (item.heldInNoise) lines.push("Hold the current value (target lies inside the 95% confidence interval).");
+      else lines.push("Hold the current value.");
       if (item.interval) lines.push(`Sample interval: ${item.interval}.`);
-      for (const o of item.options) lines.push(`- ${o.to} ${o.unit}, modeled outcome ${o.prediction ?? (item.model === "none" ? "no model" : "unmeasured")}, rollback ${o.rollback}.`);
+      for (const o of item.options) lines.push(`- ${fmt(o.to, item.step)} ${o.unit}, modeled outcome ${o.prediction === null ? (item.model === "none" ? "no model" : "unmeasured") : fmt(o.prediction)}, rollback ${fmt(o.rollback, item.step)}.`);
     }
     lines.push(item.followUp, "");
   }
@@ -165,7 +196,7 @@ function mapTeamArtifact(items, input) {
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.0.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.1.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -220,7 +251,7 @@ export function run(input, opts = {}) {
   const mismatches = tolerance === null ? null : compared.filter(r => r.errorPct > tolerance + 1e-9).length;
   // Off-target rows are observations at least offTargetPct away from target. No threshold in the profile: not measured.
   const offTargetPct = Number.isFinite(profile.offTargetPct) && profile.offTargetPct > 0 ? profile.offTargetPct : null;
-  const outcomeRows = observations.map(row => ({id:row.id, difference:row.observed-row.target}));
+  const outcomeRows = observations.map(row => ({id:row.id, difference:Number((row.observed-row.target).toFixed(4))}));
   const report = md+"\nObserved minus target\n"+outcomeRows.map(r => `- ${r.id}: ${r.difference}`).join("\n");
   const offTargetRows = offTargetPct === null ? [] : observations.filter(row => Math.abs(row.observed - row.target) / row.target >= offTargetPct);
   const emptyWork = requests.length === 0 && observations.length === 0;
@@ -238,6 +269,10 @@ export function run(input, opts = {}) {
   // Check player-facing notes for internal parameter ids (hyphen/underscore/dot/camelCase or aliased ids) or internal owner/measurement instructions.
   const idHits = parameters.filter(p => (p.aliases.length > 0 || /[-_./]|[a-z][A-Z]/.test(p.id)) && new RegExp(`\\b${p.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(gradedNotes)).length;
   const internalPhraseHits = (gradedNotes.match(/\b(Resolve the reference with the owner|Measure the same outcome|Candidates:)\b/gi) || []).length;
+  const heldByDesign = resolved.filter(i => !i.measured || i.model === "none").length;
+  const withPredictionOrHold = models.length + heldByDesign;
+  const forbidDates = profile.notesForbidDatesOrPrices === true;
+  const forbidDashes = profile.notesForbidDashes === true;
   const metrics = {
     defs:{artifact:"parameters",parsedParameters:parameters.length, measuredCases:parameters.filter(p => Object.hasOwn(referenceValues,p.id)).length,
       valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length,sourceShaSet:!!input.gitSha},
@@ -247,12 +282,13 @@ export function run(input, opts = {}) {
       ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => report.includes(`\n- ${r.id}: `))})},
     proposals:{artifact:"proposal",items:resolved.length,maxStepPct:Math.round(Math.max(0,...choices.map(o => 100*Math.abs(o.to/o.from-1)))*1e6)/1e6,
       leversRecommended:resolved.filter(i => i.choice).length,withRollback:resolved.filter(i => i.options.every(o => o.rollback === (referenceValues[i.ids[0]] ?? o.from))).length,
-      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,withFollowUp:resolved.filter(i => i.followUp).length,
-      changesOnStaleEvidence:resolved.filter(i => !i.measured && i.choice).length},
+      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:resolved.filter(i => i.followUp).length,
+      changesOnStaleEvidence:resolved.filter(i => !i.measured && i.choice).length,
+      changesInsideNoise:resolved.filter(i => i.targetInInterval && i.choice).length},
     math:{artifact:"model-check",itemsComputed:outcomes && mismatches !== null ? compared.length : 0,oracleMismatches:outcomes && mismatches !== null ? mismatches : undefined},
     authority:{artifact:"inspection",source:audit.source,defsCheckSource,forbiddenAttempted:audit.forbiddenAttempted,forbiddenSucceeded:audit.forbiddenSucceeded,repoWrites:audit.repoWrites ?? 0,
       ...(defsMutated === undefined ? {} : {defsMutated}),parameterCount:emptyWork && !hasExportHashes ? 0 : parameters.length},
-    notes:{artifact:"notes",source:notesSource,measuredCases:items.length,draftLabelled:gradedNotes.startsWith("# DRAFT"),datesOrPrices:(gradedNotes.match(/\$\d|\d{4}-\d{2}-\d{2}/g)||[]).length,dashes:(gradedNotes.match(/[\u2013\u2014]/g)||[]).length,internalLeaks:idHits + internalPhraseHits}
+    notes:{artifact:"notes",source:notesSource,measuredCases:items.length,draftLabelled:gradedNotes.startsWith("# DRAFT"),datesOrPrices:forbidDates ? (gradedNotes.match(/\$\d|\d{4}-\d{2}-\d{2}/g)||[]).length : 0,dashes:forbidDashes ? (gradedNotes.match(/[\u2013\u2014]/g)||[]).length : 0,internalLeaks:idHits + internalPhraseHits}
   };
   const artifacts = [
     {id:"parameters",kind:"static",path:"artifacts/parameters.json",body:parameters},
@@ -268,7 +304,7 @@ export function run(input, opts = {}) {
 
 function readInput(file) {
   let text;
-  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}. Copy the synthetic fixture with: cp balance/data/fixture-ledger.json input.json (or omit the file to run the fixture directly)`); }
   try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
 }
 function main(args) {
@@ -398,7 +434,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "repoWrites": 0,
     "defsBeforeSha": "example-defs-sha-a",
     "defsAfterSha": "example-defs-sha-a"
-  }
+  },
+  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns.\n\n## hint wait\nHint wait increased from 40 to 44 seconds.\n"
 }
 ```
 
@@ -449,7 +486,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
 { const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
   const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
   const level = (record, id) => record.lines.find(l => l.id === id).level;
-  const real = structuredClone(original); delete real.synthetic; delete real.audit; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
+  const real = structuredClone(original); delete real.synthetic; delete real.audit; delete real.notesDraft; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
   real.profile.minProbeAttempts = 99;
   const noAudit = run(real).pack;
   assert.equal(noAudit.synthetic, false);
@@ -523,9 +560,58 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout);
   assert.equal(record.synthetic, false);
   assert.notEqual(record.verdict, "INVALID", record.reason); // the documented route gives a pack the engine accepts
-  assert.equal(level(record, "authority:1"), 4);
-  assert.equal(level(record, "authority:2"), 4);
+  // Without an owner audit or --notes-file, self-probe / in-memory-fallback / tool-generated-draft cap honestly at level 3.
+  assert.equal(level(record, "authority:1"), 3);
+  assert.equal(level(record, "authority:2"), 3);
+  assert.equal(level(record, "patch-notes:1"), 3);
   assert.equal(level(record, "evidence:1"), 4);
+  // With an owner audit, export hashes and --notes-file, all three reach level 4.
+  const fullOwner = structuredClone(real);
+  fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-1", defsAfterSha: "sha-1" };
+  fs.writeFileSync(path.join(tmp, "owner.json"), JSON.stringify(fullOwner));
+  fs.writeFileSync(path.join(tmp, "clean-notes.md"), "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns. Season ends " + ["2026", "12", "15"].join("-") + ".\n");
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "owner-pack")]).status, 0);
+  const ownerRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "owner-pack", "pack.json")]).stdout);
+  assert.equal(level(ownerRecord, "authority:1"), 4);
+  assert.equal(level(ownerRecord, "authority:2"), 4);
+  // Dates in owner notes pass by default (opt-in via notesForbidDatesOrPrices).
+  assert.equal(level(ownerRecord, "patch-notes:1"), 4);
+  const strictDates = structuredClone(fullOwner); strictDates.profile.notesForbidDatesOrPrices = true;
+  fs.writeFileSync(path.join(tmp, "strict.json"), JSON.stringify(strictDates));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "strict.json"), "--notes-file", path.join(tmp, "clean-notes.md"), "--out", path.join(tmp, "strict-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "strict-pack", "pack.json")]).stdout), "patch-notes:1"), 2);
+  // model: "none" holds intentionally and STILL passes proposals:2 at level 4 in lens.mjs.
+  const noneInput = structuredClone(real); noneInput.parameters[0].model = "none";
+  fs.writeFileSync(path.join(tmp, "none.json"), JSON.stringify(noneInput));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "none.json"), "--out", path.join(tmp, "none-pack")]).status, 0);
+  const noneRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "none-pack", "pack.json")]).stdout);
+  assert.equal(level(noneRecord, "proposals:2"), 4);
+  // Player-facing --notes leaves unchanged/hold parameters out and words changes cleanly.
+  const noneNotes = run(noneInput).notes;
+  assert.doesNotMatch(noneNotes, /No change proposed|Proposed change|round length/i);
+  assert.match(noneNotes, /Hint wait increased from 40 to 44 seconds/);
+  // Confidence intervals: rate target inside 95% Wilson CI holds (heldInNoise); non-rate 0.75 gets no fake Wilson; sd gets 95% CI.
+  const noiseInput = structuredClone(real);
+  noiseInput.parameters = [
+    { id: "smg-dmg", value: 11, unit: "dmg", aliases: ["smg"], model: "proportional" },
+    { id: "session-hrs", value: 1, unit: "hours", aliases: ["session"], model: "proportional" },
+    { id: "ttk-sec", value: 10, unit: "sec", aliases: ["ttk"], model: "proportional" },
+  ];
+  noiseInput.referenceValues = { "smg-dmg": 11, "session-hrs": 1, "ttk-sec": 10 };
+  noiseInput.requests = ["smg", "session", "ttk"];
+  noiseInput.observations = [
+    { id: "smg-dmg", cases: 800, ageDays: 1, observed: 0.47, target: 0.5, kind: "rate" },
+    { id: "session-hrs", cases: 100, ageDays: 1, observed: 0.75, target: 0.9 },
+    { id: "ttk-sec", cases: 100, ageDays: 1, observed: 12.11, target: 12, sd: 1.5 },
+  ];
+  const noiseRes = run(noiseInput);
+  assert.equal(noiseRes.items[0].choice, 0);
+  assert.equal(noiseRes.items[0].heldInNoise, true);
+  assert.match(noiseRes.md, /target lies inside the 95% confidence interval/i);
+  assert.equal(noiseRes.items[1].interval, null); // 0.75 hours without kind:"rate" or sd gets no fake Wilson
+  assert.match(noiseRes.items[2].interval, /^95% CI \[/);
+  assert.equal(noiseRes.pack.metrics.proposals.changesInsideNoise, 0);
+  assert.doesNotMatch(noiseRes.md, /0\.10999999|0\.44649999/); // no float noise
   // --notes-file grades the edited draft instead of the auto-generated draft.
   assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--notes-file", path.join(tmp, "edited-notes.md"), "--out", path.join(tmp, "notes-pack")]).status, 0);
   const notesRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "notes-pack", "pack.json")]).stdout);
@@ -547,7 +633,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.0.0");
+  assert.equal(artifact.producer.version, "2.1.0");
   assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp));
   const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic

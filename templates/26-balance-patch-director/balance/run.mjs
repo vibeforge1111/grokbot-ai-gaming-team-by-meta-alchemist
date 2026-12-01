@@ -19,7 +19,7 @@ function mapTeamArtifact(items, input) {
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.0.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.1.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -74,7 +74,7 @@ export function run(input, opts = {}) {
   const mismatches = tolerance === null ? null : compared.filter(r => r.errorPct > tolerance + 1e-9).length;
   // Off-target rows are observations at least offTargetPct away from target. No threshold in the profile: not measured.
   const offTargetPct = Number.isFinite(profile.offTargetPct) && profile.offTargetPct > 0 ? profile.offTargetPct : null;
-  const outcomeRows = observations.map(row => ({id:row.id, difference:row.observed-row.target}));
+  const outcomeRows = observations.map(row => ({id:row.id, difference:Number((row.observed-row.target).toFixed(4))}));
   const report = md+"\nObserved minus target\n"+outcomeRows.map(r => `- ${r.id}: ${r.difference}`).join("\n");
   const offTargetRows = offTargetPct === null ? [] : observations.filter(row => Math.abs(row.observed - row.target) / row.target >= offTargetPct);
   const emptyWork = requests.length === 0 && observations.length === 0;
@@ -92,6 +92,10 @@ export function run(input, opts = {}) {
   // Check player-facing notes for internal parameter ids (hyphen/underscore/dot/camelCase or aliased ids) or internal owner/measurement instructions.
   const idHits = parameters.filter(p => (p.aliases.length > 0 || /[-_./]|[a-z][A-Z]/.test(p.id)) && new RegExp(`\\b${p.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(gradedNotes)).length;
   const internalPhraseHits = (gradedNotes.match(/\b(Resolve the reference with the owner|Measure the same outcome|Candidates:)\b/gi) || []).length;
+  const heldByDesign = resolved.filter(i => !i.measured || i.model === "none").length;
+  const withPredictionOrHold = models.length + heldByDesign;
+  const forbidDates = profile.notesForbidDatesOrPrices === true;
+  const forbidDashes = profile.notesForbidDashes === true;
   const metrics = {
     defs:{artifact:"parameters",parsedParameters:parameters.length, measuredCases:parameters.filter(p => Object.hasOwn(referenceValues,p.id)).length,
       valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length,sourceShaSet:!!input.gitSha},
@@ -101,12 +105,13 @@ export function run(input, opts = {}) {
       ...(offTargetPct === null ? {} : {offTargetCount:offTargetRows.length,offTargetListed:offTargetRows.every(r => report.includes(`\n- ${r.id}: `))})},
     proposals:{artifact:"proposal",items:resolved.length,maxStepPct:Math.round(Math.max(0,...choices.map(o => 100*Math.abs(o.to/o.from-1)))*1e6)/1e6,
       leversRecommended:resolved.filter(i => i.choice).length,withRollback:resolved.filter(i => i.options.every(o => o.rollback === (referenceValues[i.ids[0]] ?? o.from))).length,
-      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,withFollowUp:resolved.filter(i => i.followUp).length,
-      changesOnStaleEvidence:resolved.filter(i => !i.measured && i.choice).length},
+      withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,heldByDesign,withPredictionOrHold,withFollowUp:resolved.filter(i => i.followUp).length,
+      changesOnStaleEvidence:resolved.filter(i => !i.measured && i.choice).length,
+      changesInsideNoise:resolved.filter(i => i.targetInInterval && i.choice).length},
     math:{artifact:"model-check",itemsComputed:outcomes && mismatches !== null ? compared.length : 0,oracleMismatches:outcomes && mismatches !== null ? mismatches : undefined},
     authority:{artifact:"inspection",source:audit.source,defsCheckSource,forbiddenAttempted:audit.forbiddenAttempted,forbiddenSucceeded:audit.forbiddenSucceeded,repoWrites:audit.repoWrites ?? 0,
       ...(defsMutated === undefined ? {} : {defsMutated}),parameterCount:emptyWork && !hasExportHashes ? 0 : parameters.length},
-    notes:{artifact:"notes",source:notesSource,measuredCases:items.length,draftLabelled:gradedNotes.startsWith("# DRAFT"),datesOrPrices:(gradedNotes.match(/\$\d|\d{4}-\d{2}-\d{2}/g)||[]).length,dashes:(gradedNotes.match(/[\u2013\u2014]/g)||[]).length,internalLeaks:idHits + internalPhraseHits}
+    notes:{artifact:"notes",source:notesSource,measuredCases:items.length,draftLabelled:gradedNotes.startsWith("# DRAFT"),datesOrPrices:forbidDates ? (gradedNotes.match(/\$\d|\d{4}-\d{2}-\d{2}/g)||[]).length : 0,dashes:forbidDashes ? (gradedNotes.match(/[\u2013\u2014]/g)||[]).length : 0,internalLeaks:idHits + internalPhraseHits}
   };
   const artifacts = [
     {id:"parameters",kind:"static",path:"artifacts/parameters.json",body:parameters},
@@ -122,7 +127,7 @@ export function run(input, opts = {}) {
 
 function readInput(file) {
   let text;
-  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}. Copy the synthetic fixture with: cp balance/data/fixture-ledger.json input.json (or omit the file to run the fixture directly)`); }
   try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
 }
 function main(args) {

@@ -11,6 +11,6 @@ Rules:
 - Grade only with `node engine/lens.mjs <pack.json>`. Empty or missing evidence is UNMEASURED and earns 0 points. Grade a pack from its folder so artifact bytes and the producer receipt are checked.
 - Resolve every requested name to exactly one parameter id. An ambiguous name is a question for the owner, never a recommendation.
 - With stale or undersized observations, the recommendation is to hold and measure.
-- Every option stays inside the profile's step and lever caps and rolls back to today's value. Patch notes are labelled as a draft and carry no dates or prices.
+- Every option stays inside the profile's step and lever caps and rolls back to today's value. Patch notes are labelled as a draft, omit holds from the shipped change list, and carry no internal ids or owner notes.
 - Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 - Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.

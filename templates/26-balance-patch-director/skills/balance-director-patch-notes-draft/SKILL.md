@@ -4,7 +4,7 @@ description: "Use when the owner has picked which proposed balance options to sh
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -19,14 +19,14 @@ Rubric lines this informs: `patch-notes:1`.
 ## Steps
 
 1. Input: the same `input.json` and the owner's pick for each requested label (an option or a hold), confirmed in chat. The input file does not carry the picks, so confirm them before drafting.
-2. Seed draft: `node balance/run.mjs input.json --notes > drafts/patch-notes.md`. The tool writes player-facing prose for its own recommendation and omits unresolved items and internal owner instructions. Edit `drafts/patch-notes.md` to match the owner's confirmed picks and note any holds in plain player language.
-3. Keep the `# DRAFT` heading, describe changes as proposed, and add no internal parameter ids, internal owner instructions, dates, prices or long dashes (`notes.draftLabelled`, `notes.datesOrPrices`, `notes.internalLeaks`, `notes.dashes`).
+2. Seed draft: `node balance/run.mjs input.json --notes > drafts/patch-notes.md`. The tool writes player-facing prose for changed parameters only (omitting holds, unresolved items and internal owner instructions). Edit `drafts/patch-notes.md` to match the owner's confirmed picks in plain player language.
+3. Keep the `# DRAFT` heading and add no internal parameter ids or internal owner instructions (`notes.draftLabelled`, `notes.internalLeaks`). Dates, prices and dashes are allowed unless the owner enabled `profile.notesForbidDatesOrPrices` or `profile.notesForbidDashes`.
 4. Grade the edited draft:
    ```sh
    node balance/run.mjs input.json --notes-file drafts/patch-notes.md --out pack-dir
    node engine/lens.mjs pack-dir/pack.json
    ```
-   Confirm `metrics.notes.source` is `"owner-edited-draft"` so `patch-notes:1` checks the file you edited rather than the unedited tool output.
+   Confirm `metrics.notes.source` is `"owner-edited-draft"` (required for level 4; grading the unedited tool draft caps `patch-notes:1` at level 3).
 5. Stop: if a pick names a parameter the tool could not resolve, ask the owner which id they mean before drafting. Keep the unresolved name in the internal proposal draft, never in player-facing notes. The release owner publishes the notes.
 
 ## Output

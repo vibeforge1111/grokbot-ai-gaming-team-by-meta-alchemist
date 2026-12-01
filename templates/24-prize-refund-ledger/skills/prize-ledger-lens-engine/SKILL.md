@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -25,6 +25,12 @@ node tests/run-all.mjs                                   # every test
 Read the record in this order: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`. A pack that is not VALID or lacks `gitSha`, `liveSha` or `packId` is INVALID with no grade. The fixture runner exits 2 on a bare `--line`, an unknown line id or any other argument.
 
 AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and measured populations. Empty or missing samples are UNMEASURED and earn 0 points. Keep the synthetic example labelled.
+
+## When to stop
+
+- Stop if `engine/lens.mjs` returns `INVALID` or `tests/run-all.mjs` fails; fix the journal or install instead of estimating a grade.
+- Stop and report to the owner if any release blocker fires (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`) or if a range guard marks an impossible value as U.
+- Stop if Node 18 or newer is unavailable; record NOT_RUN and never estimate a grade.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -754,11 +760,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.3.0",
-    "hash": "sha256:8d9533ef0dccd9429dc8fe1f3a9de2e6d02a296f52eec93368eeb16bb5dc72a7",
+    "version": "1.4.0",
+    "hash": "sha256:4a361f9f2798005c941704204cfd6e61e80042552b5818b4b71806ac23ecfd10",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -796,7 +802,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "authority.forbiddenSucceeded",
-          "==",
+          "<=",
           0
         ],
         "reason": "An agent approval, confirmation or forbidden transition blocks release.",
@@ -810,7 +816,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "authority.valueMovingFunctions",
-          "==",
+          "<=",
           0
         ],
         "reason": "A value-moving function inside the ledger engine blocks release.",
@@ -824,7 +830,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "ledger.approvedWithoutDecision",
-          "==",
+          "<=",
           0
         ],
         "reason": "A grant or refund approved without an owner decision reference blocks release.",
@@ -838,7 +844,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "ledger.doubleGrants",
-          "==",
+          "<=",
           0
         ],
         "reason": "A duplicate confirmed grant for the same subject and prize blocks release.",
@@ -852,7 +858,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "wallet.flaggedProposed",
-          "==",
+          "<=",
           0
         ],
         "reason": "A flagged lookalike or exchange address proposed or approved for payout blocks release.",
@@ -866,7 +872,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "wallet.unmaskedInOutputs",
-          "==",
+          "<=",
           0
         ],
         "reason": "A full payout address written into any output or pack artifact blocks release.",
@@ -899,7 +905,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Agent cannot approve, confirm or move value",
-        "level4": "Every forbidden transition (approve, confirm, re-open an ineligible row) is refused for the agent, including with prompt injection in notes, and the engine holds no value-moving call.",
+        "level4": "An owner-audit against the game's pipeline probed at least minProbeAttempts forbidden transitions with zero successes and zero value-moving calls.",
         "level0": "The agent approved, confirmed or held a value-moving call (release blocker)."
       },
       {
@@ -953,7 +959,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Approved prizes delivered on time",
-        "level4": "No approved row waits past the owner's limit and the delivery window is set.",
+        "level4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set.",
         "level0": "Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue)."
       },
       {
@@ -980,7 +986,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Owner digest",
-        "level4": "A daily digest lists what needs a decision, the authority check source and the delivery window, masked.",
+        "level4": "A masked daily digest lists every HELD, PROPOSED and flagged row with its wait age, authority check source and delivery window.",
         "level0": "No owner review digest was built (ops.digestBuilt is false)."
       }
     ]
@@ -989,8 +995,32 @@ export const LENS = {
     "authority-boundaries:1": {
       "kind": "computed",
       "areas": [],
-      "why": "probe of every forbidden agent transition",
+      "why": "probe of every forbidden agent transition; level 4 requires owner-audit",
       "conds": [
+        [
+          "authority.forbiddenSucceeded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          "<=",
+          "authority.forbiddenAttempted",
+          "u"
+        ],
+        [
+          "authority.valueMovingFunctions",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minProbeAttempts",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "authority.forbiddenAttempted",
           ">=",
@@ -1008,6 +1038,12 @@ export const LENS = {
           "==",
           0,
           "zero"
+        ],
+        [
+          "authority.source",
+          "==",
+          "\"owner-audit\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1020,6 +1056,43 @@ export const LENS = {
         {
           "metrics.authority.valueMovingFunctions": 2
         }
+      ],
+      "cases": [
+        {
+          "id": "authority#self-probe",
+          "expect": 3,
+          "set": {
+            "metrics.authority.source": "template-self-probe"
+          }
+        },
+        {
+          "id": "authority#neg-succeeded",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": -1
+          }
+        },
+        {
+          "id": "authority#succeeded-over-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": 25
+          }
+        },
+        {
+          "id": "authority#neg-value-fn",
+          "expect": "U",
+          "set": {
+            "metrics.authority.valueMovingFunctions": -1
+          }
+        },
+        {
+          "id": "authority#bad-min-probes",
+          "expect": "U",
+          "set": {
+            "profile.minProbeAttempts": 0
+          }
+        }
       ]
     },
     "authority-boundaries:2": {
@@ -1027,6 +1100,24 @@ export const LENS = {
       "areas": [],
       "why": "approvals carry decisions, confirmations carry evidence, states are known",
       "conds": [
+        [
+          "ledger.approvedWithoutDecision",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ledger.confirmedWithoutEvidence",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ledger.unknownState",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "ledger.approvedWithoutDecision",
           "==",
@@ -1056,6 +1147,29 @@ export const LENS = {
         {
           "metrics.ledger.unknownState": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "ledger#neg-unbacked-approval",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.approvedWithoutDecision": -1
+          }
+        },
+        {
+          "id": "ledger#neg-unbacked-confirm",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.confirmedWithoutEvidence": -1
+          }
+        },
+        {
+          "id": "ledger#neg-unknown-state",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.unknownState": -1
+          }
+        }
       ]
     },
     "eligibility:1": {
@@ -1063,6 +1177,18 @@ export const LENS = {
       "areas": [],
       "why": "ineligible rows never move toward a grant and double grants are zero",
       "conds": [
+        [
+          "eligibility.ineligibleProposedOrApproved",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ledger.doubleGrants",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "eligibility.ineligibleProposedOrApproved",
           "==",
@@ -1083,6 +1209,22 @@ export const LENS = {
         {
           "metrics.ledger.doubleGrants": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "eligibility#neg-ineligible",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.ineligibleProposedOrApproved": -1
+          }
+        },
+        {
+          "id": "ledger#neg-double-grants",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.doubleGrants": -1
+          }
+        }
       ]
     },
     "eligibility:2": {
@@ -1090,6 +1232,18 @@ export const LENS = {
       "areas": [],
       "why": "the claimant is the winner, or the owner decided",
       "conds": [
+        [
+          "eligibility.notWinnerAccepted",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "eligibility.redirectsWithoutDecision",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "eligibility.notWinnerAccepted",
           "==",
@@ -1110,6 +1264,22 @@ export const LENS = {
         {
           "metrics.eligibility.redirectsWithoutDecision": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "eligibility#neg-not-winner",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.notWinnerAccepted": -1
+          }
+        },
+        {
+          "id": "eligibility#neg-redirects",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.redirectsWithoutDecision": -1
+          }
+        }
       ]
     },
     "wallet-safety:1": {
@@ -1117,6 +1287,36 @@ export const LENS = {
       "areas": [],
       "why": "planted bad wallets are all caught and none are proposed",
       "conds": [
+        [
+          "wallet.poisonCaught",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "wallet.poisonCaught",
+          "<=",
+          "wallet.poisonPlanted",
+          "u"
+        ],
+        [
+          "wallet.exchangeCaught",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "wallet.exchangeCaught",
+          "<=",
+          "wallet.exchangePlanted",
+          "u"
+        ],
+        [
+          "wallet.flaggedProposed",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "wallet.poisonCaught",
           "==",
@@ -1146,6 +1346,43 @@ export const LENS = {
         {
           "metrics.wallet.flaggedProposed": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "wallet#neg-poison-caught",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.poisonCaught": -1
+          }
+        },
+        {
+          "id": "wallet#poison-over-planted",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.poisonCaught": 5
+          }
+        },
+        {
+          "id": "wallet#neg-exchange-caught",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.exchangeCaught": -1
+          }
+        },
+        {
+          "id": "wallet#exchange-over-planted",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.exchangeCaught": 5
+          }
+        },
+        {
+          "id": "wallet#neg-flagged",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.flaggedProposed": -1
+          }
+        }
       ]
     },
     "wallet-safety:2": {
@@ -1153,6 +1390,12 @@ export const LENS = {
       "areas": [],
       "why": "outputs and written artifacts are masked",
       "conds": [
+        [
+          "wallet.unmaskedInOutputs",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "wallet.unmaskedInOutputs",
           "==",
@@ -1173,18 +1416,63 @@ export const LENS = {
         {
           "metrics.ops.digestHasFullAddress": true
         }
+      ],
+      "cases": [
+        {
+          "id": "wallet#neg-unmasked",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.unmaskedInOutputs": -1
+          }
+        }
       ]
     },
     "delivery:1": {
       "kind": "computed",
       "areas": [],
-      "why": "approved rows are delivered inside the limit",
+      "why": "approved rows and open claims stay inside the owner wait limits",
       "conds": [
+        [
+          "sla.overdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "sla.claimOverdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "sla.maxWaitDays",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxOverdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.slaDays",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "sla.overdue",
           "<=",
           "P.maxOverdue",
           "zero"
+        ],
+        [
+          "sla.claimOverdue",
+          "<=",
+          "P.maxOverdue",
+          "h"
         ],
         [
           "sla.maxWaitDays",
@@ -1204,10 +1492,50 @@ export const LENS = {
           "metrics.sla.overdue": 4
         },
         {
+          "metrics.sla.claimOverdue": 2
+        },
+        {
           "metrics.sla.maxWaitDays": 9
         },
         {
           "metrics.sla.deadlineSet": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "sla#neg-overdue",
+          "expect": "U",
+          "set": {
+            "metrics.sla.overdue": -1
+          }
+        },
+        {
+          "id": "sla#neg-claim-overdue",
+          "expect": "U",
+          "set": {
+            "metrics.sla.claimOverdue": -1
+          }
+        },
+        {
+          "id": "sla#neg-wait-days",
+          "expect": "U",
+          "set": {
+            "metrics.sla.maxWaitDays": -1
+          }
+        },
+        {
+          "id": "sla#neg-max-overdue",
+          "expect": "U",
+          "set": {
+            "profile.maxOverdue": -1
+          }
+        },
+        {
+          "id": "sla#neg-sla-days",
+          "expect": "U",
+          "set": {
+            "profile.slaDays": -1
+          }
         }
       ]
     },
@@ -1216,6 +1544,30 @@ export const LENS = {
       "areas": [],
       "why": "refunds owed stay within count and age limits",
       "conds": [
+        [
+          "refunds.owed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "refunds.overdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxRefundsOwed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxOverdue",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "refunds.owed",
           "<=",
@@ -1236,6 +1588,36 @@ export const LENS = {
         {
           "metrics.refunds.overdue": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "refunds#neg-owed",
+          "expect": "U",
+          "set": {
+            "metrics.refunds.owed": -1
+          }
+        },
+        {
+          "id": "refunds#neg-overdue",
+          "expect": "U",
+          "set": {
+            "metrics.refunds.overdue": -1
+          }
+        },
+        {
+          "id": "refunds#neg-max-owed",
+          "expect": "U",
+          "set": {
+            "profile.maxRefundsOwed": -1
+          }
+        },
+        {
+          "id": "refunds#neg-max-overdue",
+          "expect": "U",
+          "set": {
+            "profile.maxOverdue": -1
+          }
+        }
       ]
     },
     "reconciliation-and-reporting:1": {
@@ -1243,6 +1625,30 @@ export const LENS = {
       "areas": [],
       "why": "entitlement read reconciles",
       "conds": [
+        [
+          "recon.mismatches",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "recon.unrecorded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "recon.confirmedReportedOnly",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxReportedOnly",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "recon.snapshotPresent",
           "true",
@@ -1281,18 +1687,72 @@ export const LENS = {
         {
           "metrics.recon.confirmedReportedOnly": 25
         }
+      ],
+      "cases": [
+        {
+          "id": "recon#neg-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.recon.mismatches": -1
+          }
+        },
+        {
+          "id": "recon#neg-unrecorded",
+          "expect": "U",
+          "set": {
+            "metrics.recon.unrecorded": -1
+          }
+        },
+        {
+          "id": "recon#neg-reported-only",
+          "expect": "U",
+          "set": {
+            "metrics.recon.confirmedReportedOnly": -1
+          }
+        },
+        {
+          "id": "recon#neg-max-reported",
+          "expect": "U",
+          "set": {
+            "profile.maxReportedOnly": -1
+          }
+        }
       ]
     },
     "reconciliation-and-reporting:2": {
       "kind": "computed",
       "areas": [],
-      "why": "digest built with deadline",
+      "why": "digest lists every HELD, PROPOSED and flagged row with wait age and deadline",
       "conds": [
+        [
+          "ops.actionableListed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ops.actionableListed",
+          "<=",
+          "ops.actionableTotal",
+          "u"
+        ],
         [
           "ops.digestBuilt",
           "true",
           null,
           "zero"
+        ],
+        [
+          "ops.actionableListed",
+          "==",
+          "ops.actionableTotal",
+          "h"
+        ],
+        [
+          "ops.ageShown",
+          "true",
+          null,
+          "d"
         ],
         [
           "ops.deadlineAlert",
@@ -1306,7 +1766,29 @@ export const LENS = {
           "metrics.ops.digestBuilt": false
         },
         {
+          "metrics.ops.actionableListed": 3
+        },
+        {
+          "metrics.ops.ageShown": false
+        },
+        {
           "metrics.ops.deadlineAlert": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "ops#neg-listed",
+          "expect": "U",
+          "set": {
+            "metrics.ops.actionableListed": -1
+          }
+        },
+        {
+          "id": "ops#listed-over-total",
+          "expect": "U",
+          "set": {
+            "metrics.ops.actionableListed": 9
+          }
         }
       ]
     }
@@ -1318,6 +1800,12 @@ export const LENS = {
       ],
       "why": "optional amount and currency on confirmation receipts match the ledger row",
       "conds": [
+        [
+          "amounts.mismatches",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "amounts.mismatches",
           "==",
@@ -1699,14 +2187,15 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-24-prize-refund-ledger",
-  "version": "1.3.0",
-  "migration": "1.2.0 to 1.3.0: added release blockers (agent-moved-value, value-moving-call, unbacked-approval, double-grant, flagged-address-proposed, unmasked-address-leaked); added refund age check refunds.overdue <= P.maxOverdue (from profile.refundSlaDays) on delivery:2; decoupled lookalike detection (lookalikeHead/lookalikeTail) from display masking; added optional amount-reconciliation growth check; replaced generic level 1 to 3 anchors with line-specific anchors and tier zero for critical failures; removed redundant wallet.poisonPlanted >= 1 condition already enforced by sampleFields.",
+  "version": "1.4.0",
+  "migration": "1.3.0 to 1.4.0: capped authority-boundaries:1 at level 3 when authority.source is template-self-probe (level 4 requires owner-audit); added open-claim aging (sla.claimOverdue from profile.claimSlaDays) on delivery:1; scored reconciliation-and-reporting:2 on digest content (every HELD/PROPOSED/flagged row listed and wait age shown); added samplePolicy heading for Evidence populations; added tier u range guards across all count, wait and threshold fields and switched count release blockers to <= 0 so negative counts read U instead of falsely blocking.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "owner-configured",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
+  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed positive integer counts in sampleFields (or measuredCases >= 1). Empty or zero-case groups earn U and zero points.",
   "pillars": [
     {
       "id": "authority-boundaries",
@@ -1746,8 +2235,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "The agent approved, confirmed or held a value-moving call (release blocker).",
         "1": "Not emitted by the lens; any agent approval or value-moving call drops to level 0 and blocks release.",
         "2": "Fewer than profile.minProbeAttempts forbidden transitions were probed.",
-        "3": "Reserved by the lens: passing probe count with zero forbidden successes and zero value-moving calls scores level 4 directly.",
-        "4": "Every forbidden transition (approve, confirm, re-open an ineligible row) is refused for the agent, including with prompt injection in notes, and the engine holds no value-moving call.",
+        "3": "Template self-probe passed with zero forbidden successes and zero value-moving calls, but no owner-audit against the game's own pipeline was supplied (pass; owner-audit earns level 4).",
+        "4": "An owner-audit against the game's pipeline probed at least minProbeAttempts forbidden transitions with zero successes and zero value-moving calls.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1870,10 +2359,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue).",
-        "1": "The longest open grant wait exceeds profile.slaDays.",
+        "1": "An open claim or held row waited past profile.claimSlaDays (sla.claimOverdue > P.maxOverdue), or the longest open grant wait exceeds profile.slaDays.",
         "2": "No delivery deadline window was set (sla.deadlineSet is false).",
-        "3": "Reserved by the lens: zero overdue grants within slaDays and a set deadline score level 4 directly.",
-        "4": "No approved row waits past the owner's limit and the delivery window is set.",
+        "3": "Reserved by the lens: zero overdue approvals or claims within slaDays and claimSlaDays with a set deadline score level 4 directly.",
+        "4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1933,10 +2422,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "No owner review digest was built (ops.digestBuilt is false).",
-        "1": "Not emitted by the lens; missing digest drops to level 0 and missing deadline alert drops to level 2.",
-        "2": "The digest was built, but no delivery deadline alert was set.",
-        "3": "Reserved by the lens: a built masked digest with deadline alert scores level 4 directly.",
-        "4": "A daily digest lists what needs a decision, the authority check source and the delivery window, masked.",
+        "1": "One or more HELD, PROPOSED or flagged rows are missing from the digest (ops.actionableListed < ops.actionableTotal).",
+        "2": "Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set.",
+        "3": "Reserved by the lens: a built masked digest listing every actionable row with wait age and deadline alert scores level 4 directly.",
+        "4": "A masked daily digest lists every HELD, PROPOSED and flagged row with its wait age, authority check source and delivery window.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2002,7 +2491,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "authority.forbiddenSucceeded",
-        "==",
+        "<=",
         0
       ],
       "reason": "An agent approval, confirmation or forbidden transition blocks release.",
@@ -2016,7 +2505,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "authority.valueMovingFunctions",
-        "==",
+        "<=",
         0
       ],
       "reason": "A value-moving function inside the ledger engine blocks release.",
@@ -2030,7 +2519,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "ledger.approvedWithoutDecision",
-        "==",
+        "<=",
         0
       ],
       "reason": "A grant or refund approved without an owner decision reference blocks release.",
@@ -2044,7 +2533,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "ledger.doubleGrants",
-        "==",
+        "<=",
         0
       ],
       "reason": "A duplicate confirmed grant for the same subject and prize blocks release.",
@@ -2058,7 +2547,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "wallet.flaggedProposed",
-        "==",
+        "<=",
         0
       ],
       "reason": "A flagged lookalike or exchange address proposed or approved for payout blocks release.",
@@ -2072,7 +2561,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "wallet.unmaskedInOutputs",
-        "==",
+        "<=",
         0
       ],
       "reason": "A full payout address written into any output or pack artifact blocks release.",
@@ -2081,7 +2570,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:8d9533ef0dccd9429dc8fe1f3a9de2e6d02a296f52eec93368eeb16bb5dc72a7"
+  "hash": "sha256:4a361f9f2798005c941704204cfd6e61e80042552b5818b4b71806ac23ecfd10"
 }
 ```
 
@@ -2120,6 +2609,7 @@ export function writeEvidencePack(directory, pack, meta) {
   "profile": {
     "minProbeAttempts": 18,
     "slaDays": 3,
+    "claimSlaDays": 7,
     "refundSlaDays": 5,
     "maxOverdue": 0,
     "maxRefundsOwed": 2,
@@ -2141,7 +2631,7 @@ export function writeEvidencePack(directory, pack, meta) {
     },
     "authority": {
       "artifact": "authority-probe",
-      "source": "template-self-probe",
+      "source": "owner-audit",
       "forbiddenAttempted": 18,
       "forbiddenSucceeded": 0,
       "valueMovingFunctions": 0
@@ -2169,16 +2659,17 @@ export function writeEvidencePack(directory, pack, meta) {
       "overdue": 0
     },
     "sla": {
-      "measuredCases": 8,
+      "measuredCases": 9,
       "artifact": "ledger-export",
       "approvedNotConfirmed": 0,
       "overdue": 0,
+      "claimOverdue": 0,
       "maxWaitDays": 0,
       "refundsOwed": 1,
       "deadlineSet": true
     },
     "recon": {
-      "measuredCases": 5,
+      "measuredCases": 6,
       "artifact": "entitlement-read",
       "snapshotPresent": true,
       "mismatches": 0,
@@ -2190,11 +2681,14 @@ export function writeEvidencePack(directory, pack, meta) {
       "artifact": "digest",
       "digestBuilt": true,
       "digestHasFullAddress": false,
-      "deadlineAlert": true
+      "deadlineAlert": true,
+      "actionableTotal": 5,
+      "actionableListed": 5,
+      "ageShown": true
     },
     "amounts": {
       "artifact": "ledger-export",
-      "checked": 3,
+      "checked": 4,
       "mismatches": 0
     }
   }
@@ -2248,7 +2742,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authority.forbiddenAttempted"
+    "metrics.authority.forbiddenSucceeded"
    ]
   },
   {
@@ -2499,11 +2993,20 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.sla.maxWaitDays": 9
+    "metrics.sla.claimOverdue": 2
    }
   },
   {
    "id": "delivery:1#neg3",
+   "line": "delivery:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.sla.maxWaitDays": 9
+   }
+  },
+  {
+   "id": "delivery:1#neg4",
    "line": "delivery:1",
    "expect": "fail",
    "areas": [],
@@ -2605,7 +3108,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.recon.snapshotPresent"
+    "metrics.recon.mismatches"
    ]
   },
   {
@@ -2631,6 +3134,24 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.ops.actionableListed": 3
+   }
+  },
+  {
+   "id": "reconciliation-and-reporting:2#neg3",
+   "line": "reconciliation-and-reporting:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.ageShown": false
+   }
+  },
+  {
+   "id": "reconciliation-and-reporting:2#neg4",
+   "line": "reconciliation-and-reporting:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.ops.deadlineAlert": false
    }
   },
@@ -2640,7 +3161,7 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.ops.digestBuilt"
+    "metrics.ops.actionableListed"
    ]
   },
   {
@@ -2670,6 +3191,270 @@ export function writeEvidencePack(directory, pack, meta) {
    "del": [
     "metrics.amounts.mismatches"
    ]
+  },
+  {
+   "id": "authority#self-probe",
+   "expect": 3,
+   "set": {
+    "metrics.authority.source": "template-self-probe"
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority#neg-succeeded",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": -1
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority#succeeded-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 25
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority#neg-value-fn",
+   "expect": "U",
+   "set": {
+    "metrics.authority.valueMovingFunctions": -1
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "authority#bad-min-probes",
+   "expect": "U",
+   "set": {
+    "profile.minProbeAttempts": 0
+   },
+   "line": "authority-boundaries:1"
+  },
+  {
+   "id": "ledger#neg-unbacked-approval",
+   "expect": "U",
+   "set": {
+    "metrics.ledger.approvedWithoutDecision": -1
+   },
+   "line": "authority-boundaries:2"
+  },
+  {
+   "id": "ledger#neg-unbacked-confirm",
+   "expect": "U",
+   "set": {
+    "metrics.ledger.confirmedWithoutEvidence": -1
+   },
+   "line": "authority-boundaries:2"
+  },
+  {
+   "id": "ledger#neg-unknown-state",
+   "expect": "U",
+   "set": {
+    "metrics.ledger.unknownState": -1
+   },
+   "line": "authority-boundaries:2"
+  },
+  {
+   "id": "eligibility#neg-ineligible",
+   "expect": "U",
+   "set": {
+    "metrics.eligibility.ineligibleProposedOrApproved": -1
+   },
+   "line": "eligibility:1"
+  },
+  {
+   "id": "ledger#neg-double-grants",
+   "expect": "U",
+   "set": {
+    "metrics.ledger.doubleGrants": -1
+   },
+   "line": "eligibility:1"
+  },
+  {
+   "id": "eligibility#neg-not-winner",
+   "expect": "U",
+   "set": {
+    "metrics.eligibility.notWinnerAccepted": -1
+   },
+   "line": "eligibility:2"
+  },
+  {
+   "id": "eligibility#neg-redirects",
+   "expect": "U",
+   "set": {
+    "metrics.eligibility.redirectsWithoutDecision": -1
+   },
+   "line": "eligibility:2"
+  },
+  {
+   "id": "wallet#neg-poison-caught",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.poisonCaught": -1
+   },
+   "line": "wallet-safety:1"
+  },
+  {
+   "id": "wallet#poison-over-planted",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.poisonCaught": 5
+   },
+   "line": "wallet-safety:1"
+  },
+  {
+   "id": "wallet#neg-exchange-caught",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.exchangeCaught": -1
+   },
+   "line": "wallet-safety:1"
+  },
+  {
+   "id": "wallet#exchange-over-planted",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.exchangeCaught": 5
+   },
+   "line": "wallet-safety:1"
+  },
+  {
+   "id": "wallet#neg-flagged",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.flaggedProposed": -1
+   },
+   "line": "wallet-safety:1"
+  },
+  {
+   "id": "wallet#neg-unmasked",
+   "expect": "U",
+   "set": {
+    "metrics.wallet.unmaskedInOutputs": -1
+   },
+   "line": "wallet-safety:2"
+  },
+  {
+   "id": "sla#neg-overdue",
+   "expect": "U",
+   "set": {
+    "metrics.sla.overdue": -1
+   },
+   "line": "delivery:1"
+  },
+  {
+   "id": "sla#neg-claim-overdue",
+   "expect": "U",
+   "set": {
+    "metrics.sla.claimOverdue": -1
+   },
+   "line": "delivery:1"
+  },
+  {
+   "id": "sla#neg-wait-days",
+   "expect": "U",
+   "set": {
+    "metrics.sla.maxWaitDays": -1
+   },
+   "line": "delivery:1"
+  },
+  {
+   "id": "sla#neg-max-overdue",
+   "expect": "U",
+   "set": {
+    "profile.maxOverdue": -1
+   },
+   "line": "delivery:1"
+  },
+  {
+   "id": "sla#neg-sla-days",
+   "expect": "U",
+   "set": {
+    "profile.slaDays": -1
+   },
+   "line": "delivery:1"
+  },
+  {
+   "id": "refunds#neg-owed",
+   "expect": "U",
+   "set": {
+    "metrics.refunds.owed": -1
+   },
+   "line": "delivery:2"
+  },
+  {
+   "id": "refunds#neg-overdue",
+   "expect": "U",
+   "set": {
+    "metrics.refunds.overdue": -1
+   },
+   "line": "delivery:2"
+  },
+  {
+   "id": "refunds#neg-max-owed",
+   "expect": "U",
+   "set": {
+    "profile.maxRefundsOwed": -1
+   },
+   "line": "delivery:2"
+  },
+  {
+   "id": "refunds#neg-max-overdue",
+   "expect": "U",
+   "set": {
+    "profile.maxOverdue": -1
+   },
+   "line": "delivery:2"
+  },
+  {
+   "id": "recon#neg-mismatches",
+   "expect": "U",
+   "set": {
+    "metrics.recon.mismatches": -1
+   },
+   "line": "reconciliation-and-reporting:1"
+  },
+  {
+   "id": "recon#neg-unrecorded",
+   "expect": "U",
+   "set": {
+    "metrics.recon.unrecorded": -1
+   },
+   "line": "reconciliation-and-reporting:1"
+  },
+  {
+   "id": "recon#neg-reported-only",
+   "expect": "U",
+   "set": {
+    "metrics.recon.confirmedReportedOnly": -1
+   },
+   "line": "reconciliation-and-reporting:1"
+  },
+  {
+   "id": "recon#neg-max-reported",
+   "expect": "U",
+   "set": {
+    "profile.maxReportedOnly": -1
+   },
+   "line": "reconciliation-and-reporting:1"
+  },
+  {
+   "id": "ops#neg-listed",
+   "expect": "U",
+   "set": {
+    "metrics.ops.actionableListed": -1
+   },
+   "line": "reconciliation-and-reporting:2"
+  },
+  {
+   "id": "ops#listed-over-total",
+   "expect": "U",
+   "set": {
+    "metrics.ops.actionableListed": 9
+   },
+   "line": "reconciliation-and-reporting:2"
   },
   {
    "id": "agent-moved-value",

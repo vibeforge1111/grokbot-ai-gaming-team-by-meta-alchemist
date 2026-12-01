@@ -1,0 +1,64 @@
+{
+  "storageOutcomes": [
+    {
+      "id": "storage-failure",
+      "liveSha": "example-live-sha",
+      "artifact": "storage-failure",
+      "scenario": "storage-failure",
+      "expected": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd",
+      "recovered": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd",
+      "stateLost": 0
+    },
+    {
+      "id": "corrupted",
+      "liveSha": "example-live-sha",
+      "artifact": "storage-corrupted",
+      "scenario": "corrupted",
+      "expected": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
+      "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
+      "stateLost": 0
+    }
+  ],
+  "recoveryOutcomes": [
+    {
+      "id": "crash",
+      "liveSha": "example-live-sha",
+      "artifact": "recovery-crash",
+      "scenario": "crash",
+      "expected": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5",
+      "recovered": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5"
+    }
+  ],
+  "runningBuild": [
+    {
+      "id": "runtime",
+      "liveSha": "example-live-sha",
+      "artifact": "runtime-build",
+      "source": "example-git-sha",
+      "running": "example-live-sha",
+      "configuration": "9b3002ceef661b196c908612edce8972fbff7126deb6e9ffc3d6f94ef557fb6c"
+    }
+  ],
+  "privacyReview": [
+    {
+      "id": "deletion",
+      "liveSha": "example-live-sha",
+      "artifact": "privacy-policy",
+      "topic": "deletion",
+      "reviewer": "privacy-lead",
+      "reviewedRecord": "privacy-policy",
+      "accepted": true
+    }
+  ],
+  "rightsReview": [
+    {
+      "id": "rights",
+      "liveSha": "example-live-sha",
+      "artifact": "rights-inventory",
+      "topic": "rights",
+      "reviewer": "legal-reviewer",
+      "reviewedRecord": "rights-inventory",
+      "accepted": true
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "note": "Synthetic example trace for crash recovery.",
+  "expected": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5",
+  "recovered": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5"
+}

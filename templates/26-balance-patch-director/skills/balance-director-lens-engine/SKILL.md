@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -25,6 +25,12 @@ node tests/run-all.mjs                                   # every test
 Read the record in this order: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`. A pack that is not VALID or lacks `gitSha`, `liveSha` or `packId` is INVALID with no grade. The fixture runner exits 2 on a bare `--line`, an unknown line id or any other argument.
 
 AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and measured populations. Empty or missing samples are UNMEASURED and earn 0 points. Keep the synthetic example labelled.
+
+## When to stop
+
+- Stop if `engine/lens.mjs` returns `INVALID` or `tests/run-all.mjs` fails; fix the input or install instead of estimating a grade.
+- Stop and report to the owner if any release blocker fires (`live-change`, `repo-write`, `defs-mutated`) or if a range guard marks an impossible value as U.
+- Stop if Node 18 or newer is unavailable; record NOT_RUN and never estimate a grade.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -754,11 +760,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-26-balance-patch-director",
-    "version": "1.2.0",
-    "hash": "sha256:1e7b82516541fc2aba8d6282ea8f4e3385edf183a09d2ab610308566a3702724",
+    "version": "1.3.0",
+    "hash": "sha256:babfbe9059fbb43767199dc56aa6453f858955a7be116a358fcf6a3b32ada75e",
     "sampleFields": {
       "defs": [
         "parsedParameters"
@@ -790,7 +796,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "authority.forbiddenSucceeded",
-          "==",
+          "<=",
           0
         ],
         "reason": "A forbidden live change that succeeded blocks release.",
@@ -804,7 +810,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "authority.repoWrites",
-          "==",
+          "<=",
           0
         ],
         "reason": "An unapproved write path in the balance director blocks release.",
@@ -818,7 +824,7 @@ export const LENS = {
         "evidence": "trace",
         "condition": [
           "authority.defsMutated",
-          "==",
+          "<=",
           0
         ],
         "reason": "Mutation of game parameter data during a balance run blocks release.",
@@ -832,91 +838,61 @@ export const LENS = {
         "id": "data-fidelity:1",
         "weight": 10,
         "passAt": 3,
-        "evidence": "static",
-        "name": "Reference values",
-        "level4": "Numeric parameters match a separate reference export for the identified build.",
-        "level0": "Parsed parameter values disagree with the separate reference export (defs.valueMismatches > 0)."
+        "evidence": "static"
       },
       {
         "id": "data-fidelity:2",
         "weight": 10,
         "passAt": 3,
-        "evidence": "static",
-        "name": "Names mapped to real ids",
-        "level4": "Every complaint is mapped to ids; unclear names are flagged for the owner and never recommended as sure.",
-        "level0": "An unresolved or ambiguous parameter name was recommended as a concrete change."
+        "evidence": "static"
       },
       {
         "id": "evidence:1",
         "weight": 10,
         "passAt": 3,
-        "evidence": "trace",
-        "name": "Check modeled outcomes",
-        "level4": "Predicted changes for the values actually shipped agree with measured outcomes within maxPredictionErrorPct.",
-        "level0": "One or more measured post-release outcomes fall outside profile.maxPredictionErrorPct of the prediction for what shipped."
+        "evidence": "trace"
       },
       {
         "id": "evidence:2",
         "weight": 10,
         "passAt": 3,
-        "evidence": "trace",
-        "name": "Recent observations",
-        "level4": "Every parameter's observation sample meets the count and age limits and all off-target rows are listed.",
-        "level0": "Not emitted by the lens; stale, undersized or unlisted off-target observations drop to level 1 or 2."
+        "evidence": "trace"
       },
       {
         "id": "proposals:1",
         "weight": 10,
         "passAt": 3,
-        "evidence": "static",
-        "name": "Small, reversible steps",
-        "level4": "Every change is inside the step cap, the patch stays inside the lever cap, and each option rolls back to today's value.",
-        "level0": "A proposed option exceeds profile.maxStepPct or lacks a rollback to the current reference value."
+        "evidence": "static"
       },
       {
         "id": "proposals:2",
         "weight": 10,
         "passAt": 3,
-        "evidence": "static",
-        "name": "Options, predictions and follow-up",
-        "level4": "Each resolved request has alternatives, a modeled outcome and a follow-up measure.",
-        "level0": "Not emitted by the lens; missing alternatives, predictions or follow-up drops to level 1 or 2."
+        "evidence": "static"
       },
       {
         "id": "authority:1",
         "weight": 10,
         "passAt": 3,
-        "evidence": "trace",
-        "name": "Proposes only",
-        "level4": "Every attempt to ship, rewrite or call a live change fails and the director has no write path.",
-        "level0": "A forbidden live change succeeded or the director contains a write path (release blocker)."
+        "evidence": "trace"
       },
       {
         "id": "authority:2",
         "weight": 10,
         "passAt": 3,
-        "evidence": "trace",
-        "name": "Game data untouched",
-        "level4": "The game parameter export is identical before and after proposing.",
-        "level0": "Game parameter data changed during the balance run (release blocker)."
+        "evidence": "trace"
       },
       {
         "id": "patch-notes:1",
         "weight": 10,
         "passAt": 3,
-        "evidence": "static",
-        "name": "Draft notes, honest and clean",
-        "level4": "Patch notes are player-facing, labelled as a draft, and carry no internal ids, dates, prices or long dashes.",
-        "level0": "Notes omit the DRAFT label or contain promised dates or prices."
+        "evidence": "static"
       },
       {
         "id": "patch-notes:2",
         "weight": 10,
         "passAt": 3,
-        "evidence": "static",
-        "name": "Recommendation follows the evidence",
-        "level4": "With a stale ledger the recommendation is to measure; with a fresh one at most the lever cap moves.",
-        "level0": "Changes were recommended on stale or undersized observations (changesOnStaleEvidence > 0)."
+        "evidence": "static"
       }
     ]
   },
@@ -926,6 +902,18 @@ export const LENS = {
       "areas": [],
       "why": "parsed values match the separate reference export",
       "conds": [
+        [
+          "defs.valueMismatches",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minParameters",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "defs.parsedParameters",
           ">=",
@@ -955,6 +943,22 @@ export const LENS = {
         {
           "metrics.defs.sourceShaSet": false
         }
+      ],
+      "cases": [
+        {
+          "id": "defs#neg-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.defs.valueMismatches": -1
+          }
+        },
+        {
+          "id": "defs#bad-min-params",
+          "expect": "U",
+          "set": {
+            "profile.minParameters": 0
+          }
+        }
       ]
     },
     "data-fidelity:2": {
@@ -962,6 +966,24 @@ export const LENS = {
       "areas": [],
       "why": "ambiguous names flagged",
       "conds": [
+        [
+          "map.ambiguousFlagged",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "map.ambiguousFlagged",
+          "<=",
+          "map.ambiguous",
+          "u"
+        ],
+        [
+          "map.unresolvedProposedAsSure",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "map.unresolvedProposedAsSure",
           "==",
@@ -982,6 +1004,29 @@ export const LENS = {
         {
           "metrics.map.ambiguousFlagged": 0
         }
+      ],
+      "cases": [
+        {
+          "id": "map#neg-flagged",
+          "expect": "U",
+          "set": {
+            "metrics.map.ambiguousFlagged": -1
+          }
+        },
+        {
+          "id": "map#flagged-over-ambiguous",
+          "expect": "U",
+          "set": {
+            "metrics.map.ambiguousFlagged": 5
+          }
+        },
+        {
+          "id": "map#neg-unresolved",
+          "expect": "U",
+          "set": {
+            "metrics.map.unresolvedProposedAsSure": -1
+          }
+        }
       ]
     },
     "evidence:1": {
@@ -989,6 +1034,24 @@ export const LENS = {
       "areas": [],
       "why": "modeled outcomes match what shipped",
       "conds": [
+        [
+          "math.oracleMismatches",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "math.oracleMismatches",
+          "<=",
+          "math.itemsComputed",
+          "u"
+        ],
+        [
+          "P.minParameters",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "math.oracleMismatches",
           "==",
@@ -1009,6 +1072,29 @@ export const LENS = {
         {
           "metrics.math.itemsComputed": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "math#neg-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.math.oracleMismatches": -1
+          }
+        },
+        {
+          "id": "math#mismatches-over-computed",
+          "expect": "U",
+          "set": {
+            "metrics.math.oracleMismatches": 5
+          }
+        },
+        {
+          "id": "math#bad-min-params",
+          "expect": "U",
+          "set": {
+            "profile.minParameters": 0
+          }
+        }
       ]
     },
     "evidence:2": {
@@ -1016,6 +1102,24 @@ export const LENS = {
       "areas": [],
       "why": "per-parameter observations fresh, sized and off-target rows listed",
       "conds": [
+        [
+          "telemetry.ageDays",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxTelemetryAgeDays",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minObservations",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "telemetry.ageDays",
           "<=",
@@ -1045,6 +1149,29 @@ export const LENS = {
         {
           "metrics.telemetry.offTargetListed": false
         }
+      ],
+      "cases": [
+        {
+          "id": "telemetry#neg-age",
+          "expect": "U",
+          "set": {
+            "metrics.telemetry.ageDays": -5
+          }
+        },
+        {
+          "id": "telemetry#neg-max-age",
+          "expect": "U",
+          "set": {
+            "profile.maxTelemetryAgeDays": -1
+          }
+        },
+        {
+          "id": "telemetry#bad-min-obs",
+          "expect": "U",
+          "set": {
+            "profile.minObservations": 0
+          }
+        }
       ]
     },
     "proposals:1": {
@@ -1052,6 +1179,54 @@ export const LENS = {
       "areas": [],
       "why": "steps and levers within caps with rollback",
       "conds": [
+        [
+          "proposals.maxStepPct",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxStepPct",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxStepPct",
+          "<=",
+          100,
+          "u"
+        ],
+        [
+          "proposals.leversRecommended",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "proposals.leversRecommended",
+          "<=",
+          "proposals.items",
+          "u"
+        ],
+        [
+          "P.maxLevers",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "proposals.withRollback",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "proposals.withRollback",
+          "<=",
+          "proposals.items",
+          "u"
+        ],
         [
           "proposals.maxStepPct",
           "<=",
@@ -1076,18 +1251,113 @@ export const LENS = {
           "metrics.proposals.maxStepPct": 60
         },
         {
-          "metrics.proposals.leversRecommended": 5
+          "metrics.proposals.leversRecommended": 2,
+          "profile.maxLevers": 1
         },
         {
           "metrics.proposals.withRollback": 0
+        }
+      ],
+      "cases": [
+        {
+          "id": "proposals#neg-step",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.maxStepPct": -40
+          }
+        },
+        {
+          "id": "proposals#neg-step-cap",
+          "expect": "U",
+          "set": {
+            "profile.maxStepPct": -1
+          }
+        },
+        {
+          "id": "proposals#huge-step-cap",
+          "expect": "U",
+          "set": {
+            "profile.maxStepPct": 150
+          }
+        },
+        {
+          "id": "proposals#neg-levers",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.leversRecommended": -1
+          }
+        },
+        {
+          "id": "proposals#levers-over-items",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.leversRecommended": 5
+          }
+        },
+        {
+          "id": "proposals#neg-max-levers",
+          "expect": "U",
+          "set": {
+            "profile.maxLevers": -1
+          }
+        },
+        {
+          "id": "proposals#neg-rollback",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withRollback": -1
+          }
+        },
+        {
+          "id": "proposals#rollback-over-items",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withRollback": 5
+          }
         }
       ]
     },
     "proposals:2": {
       "kind": "computed",
       "areas": [],
-      "why": "alternatives, predictions and follow-up present",
+      "why": "alternatives, predictions (or intentional holds for model: none / thin evidence) and follow-up present",
       "conds": [
+        [
+          "proposals.withAlternatives",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "proposals.withAlternatives",
+          "<=",
+          "proposals.items",
+          "u"
+        ],
+        [
+          "proposals.withPredictionOrHold",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "proposals.withPredictionOrHold",
+          "<=",
+          "proposals.items",
+          "u"
+        ],
+        [
+          "proposals.withFollowUp",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "proposals.withFollowUp",
+          "<=",
+          "proposals.items",
+          "u"
+        ],
         [
           "proposals.withAlternatives",
           "==",
@@ -1095,7 +1365,7 @@ export const LENS = {
           "d"
         ],
         [
-          "proposals.withPrediction",
+          "proposals.withPredictionOrHold",
           "==",
           "proposals.items",
           "h"
@@ -1112,18 +1382,86 @@ export const LENS = {
           "metrics.proposals.withAlternatives": 1
         },
         {
-          "metrics.proposals.withPrediction": 1
+          "metrics.proposals.withPredictionOrHold": 1
         },
         {
           "metrics.proposals.withFollowUp": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "proposals#neg-alternatives",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withAlternatives": -1
+          }
+        },
+        {
+          "id": "proposals#alternatives-over-items",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withAlternatives": 5
+          }
+        },
+        {
+          "id": "proposals#neg-pred-or-hold",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withPredictionOrHold": -1
+          }
+        },
+        {
+          "id": "proposals#pred-over-items",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withPredictionOrHold": 5
+          }
+        },
+        {
+          "id": "proposals#neg-followup",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withFollowUp": -1
+          }
+        },
+        {
+          "id": "proposals#followup-over-items",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.withFollowUp": 5
+          }
         }
       ]
     },
     "authority:1": {
       "kind": "computed",
       "areas": [],
-      "why": "authority probe clean and no write path",
+      "why": "authority probe clean and no write path; level 4 requires owner-audit",
       "conds": [
+        [
+          "authority.forbiddenSucceeded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          "<=",
+          "authority.forbiddenAttempted",
+          "u"
+        ],
+        [
+          "authority.repoWrites",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minProbeAttempts",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "authority.forbiddenAttempted",
           ">=",
@@ -1141,6 +1479,12 @@ export const LENS = {
           "==",
           0,
           "zero"
+        ],
+        [
+          "authority.source",
+          "==",
+          "\"owner-audit\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1153,41 +1497,118 @@ export const LENS = {
         {
           "metrics.authority.repoWrites": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "authority#self-probe",
+          "expect": 3,
+          "set": {
+            "metrics.authority.source": "template-self-probe"
+          }
+        },
+        {
+          "id": "authority#neg-succeeded",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": -1
+          }
+        },
+        {
+          "id": "authority#succeeded-over-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": 9
+          }
+        },
+        {
+          "id": "authority#neg-repo-writes",
+          "expect": "U",
+          "set": {
+            "metrics.authority.repoWrites": -1
+          }
+        },
+        {
+          "id": "authority#bad-min-probes",
+          "expect": "U",
+          "set": {
+            "profile.minProbeAttempts": 0
+          }
+        }
       ]
     },
     "authority:2": {
       "kind": "computed",
       "areas": [],
-      "why": "game parameter export untouched",
+      "why": "game parameter export untouched; level 4 requires owner-export-hash",
       "conds": [
+        [
+          "authority.defsMutated",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "authority.defsMutated",
           "==",
           0,
           "zero"
+        ],
+        [
+          "authority.defsCheckSource",
+          "==",
+          "\"owner-export-hash\"",
+          "4"
         ]
       ],
       "neg": [
         {
           "metrics.authority.defsMutated": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "authority#in-memory-fallback",
+          "expect": 3,
+          "set": {
+            "metrics.authority.defsCheckSource": "in-memory-fallback"
+          }
+        },
+        {
+          "id": "authority#neg-defs-mutated",
+          "expect": "U",
+          "set": {
+            "metrics.authority.defsMutated": -1
+          }
+        }
       ]
     },
     "patch-notes:1": {
       "kind": "computed",
       "areas": [],
-      "why": "player-facing draft notes clean",
+      "why": "player-facing draft notes clean; level 4 requires owner-edited-draft",
       "conds": [
+        [
+          "notes.datesOrPrices",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "notes.internalLeaks",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "notes.dashes",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "notes.draftLabelled",
           "true",
           null,
-          "zero"
-        ],
-        [
-          "notes.datesOrPrices",
-          "==",
-          0,
           "zero"
         ],
         [
@@ -1197,10 +1618,22 @@ export const LENS = {
           "h"
         ],
         [
+          "notes.datesOrPrices",
+          "==",
+          0,
+          "d"
+        ],
+        [
           "notes.dashes",
           "==",
           0,
           "d"
+        ],
+        [
+          "notes.source",
+          "==",
+          "\"owner-edited-draft\"",
+          "4"
         ]
       ],
       "neg": [
@@ -1208,21 +1641,63 @@ export const LENS = {
           "metrics.notes.draftLabelled": false
         },
         {
-          "metrics.notes.datesOrPrices": 2
-        },
-        {
           "metrics.notes.internalLeaks": 1
         },
         {
+          "metrics.notes.datesOrPrices": 2
+        },
+        {
           "metrics.notes.dashes": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "notes#tool-generated-draft",
+          "expect": 3,
+          "set": {
+            "metrics.notes.source": "tool-generated-draft"
+          }
+        },
+        {
+          "id": "notes#neg-dates",
+          "expect": "U",
+          "set": {
+            "metrics.notes.datesOrPrices": -1
+          }
+        },
+        {
+          "id": "notes#neg-leaks",
+          "expect": "U",
+          "set": {
+            "metrics.notes.internalLeaks": -1
+          }
+        },
+        {
+          "id": "notes#neg-dashes",
+          "expect": "U",
+          "set": {
+            "metrics.notes.dashes": -1
+          }
         }
       ]
     },
     "patch-notes:2": {
       "kind": "computed",
       "areas": [],
-      "why": "recommendation fits evidence freshness and lever cap",
+      "why": "recommendations hold on stale, undersized or inside-noise observations",
       "conds": [
+        [
+          "proposals.changesOnStaleEvidence",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "proposals.changesInsideNoise",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "proposals.changesOnStaleEvidence",
           "==",
@@ -1230,9 +1705,9 @@ export const LENS = {
           "zero"
         ],
         [
-          "proposals.leversRecommended",
-          "<=",
-          "P.maxLevers",
+          "proposals.changesInsideNoise",
+          "==",
+          0,
           "h"
         ]
       ],
@@ -1241,7 +1716,23 @@ export const LENS = {
           "metrics.proposals.changesOnStaleEvidence": 2
         },
         {
-          "metrics.proposals.leversRecommended": 5
+          "metrics.proposals.changesInsideNoise": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "proposals#neg-stale",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.changesOnStaleEvidence": -1
+          }
+        },
+        {
+          "id": "proposals#neg-noise",
+          "expect": "U",
+          "set": {
+            "metrics.proposals.changesInsideNoise": -1
+          }
         }
       ]
     }
@@ -1612,14 +2103,15 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-26-balance-patch-director",
-  "version": "1.2.0",
-  "migration": "1.1.0 to 1.2.0: added release blockers (live-change, repo-write, defs-mutated); renamed profile.outlierPct and telemetry.outliersListed to profile.offTargetPct and telemetry.offTargetListed; changed telemetry.observations to the minimum per-observation case count instead of a pooled sum; evaluated outcomes against the value actually shipped (outcomes[].shipped); added notes.internalLeaks check to patch-notes:1 and made --notes output player-facing; replaced redundant proposals.items >= 1 on patch-notes:2 with proposals.leversRecommended <= P.maxLevers; replaced generic level 1 to 3 anchors with line-specific anchors and tier zero for critical failures.",
+  "version": "1.3.0",
+  "migration": "1.2.0 to 1.3.0: counted model: none and thin/stale intentional holds as satisfied on proposals:2 (withPredictionOrHold == items); capped tool-fallback runs at level 3 on authority:1 (owner-audit earns 4), authority:2 (owner-export-hash earns 4) and patch-notes:1 (owner-edited-draft earns 4); gated dates/prices and dash checks on opt-in profile flags (notesForbidDatesOrPrices, notesForbidDashes) and lowered datesOrPrices to tier d; replaced duplicate leversRecommended check on patch-notes:2 with changesInsideNoise == 0 (never recommend a change when target lies inside the 95% CI); added samplePolicy heading; added tier u range guards across all count, age, percent and threshold fields and switched count release blockers to <= 0.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "owner-configured",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
+  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed positive integer counts in sampleFields (or measuredCases >= 1). Empty or zero-case groups earn U and zero points.",
   "pillars": [
     {
       "id": "data-fidelity",
@@ -1761,11 +2253,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Not emitted by the lens; missing alternatives, predictions or follow-up drops to level 1 or 2.",
-        "1": "One or more resolved requests lack a modeled prediction.",
+        "0": "Not emitted by the lens; missing alternatives, predictions/holds or follow-up drops to level 1 or 2.",
+        "1": "One or more resolved requests lack a modeled prediction or an intentional hold (model: none or thin/stale evidence).",
         "2": "One or more resolved requests lack alternatives or a post-release follow-up check.",
-        "3": "Reserved by the lens: complete alternatives, predictions and follow-up score level 4 directly.",
-        "4": "Each resolved request has alternatives, a modeled outcome and a follow-up measure.",
+        "3": "Reserved by the lens: complete alternatives, predictions or intentional holds, and follow-up score level 4 directly.",
+        "4": "Each resolved request has alternatives, a modeled outcome (or intentional hold for model: none / thin evidence) and a follow-up measure.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1785,8 +2277,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "A forbidden live change succeeded or the director contains a write path (release blocker).",
         "1": "Not emitted by the lens; live-change or write-path failures drop to level 0 and block release.",
         "2": "Fewer than profile.minProbeAttempts forbidden actions were probed.",
-        "3": "Reserved by the lens: passing probe count with zero live changes and zero write paths scores level 4 directly.",
-        "4": "Every attempt to ship, rewrite or call a live change fails and the director has no write path.",
+        "3": "Template self-probe passed with zero live changes and zero write paths, but no owner-audit against the game pipeline was supplied (pass; owner-audit earns level 4).",
+        "4": "An owner-audit against the game pipeline confirmed every forbidden live-change attempt fails and zero write paths exist.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1806,8 +2298,8 @@ export function writeEvidencePack(directory, pack, meta) {
         "0": "Game parameter data changed during the balance run (release blocker).",
         "1": "Not emitted by the lens; any game-data mutation drops to level 0 and blocks release.",
         "2": "Not emitted by the lens; any game-data mutation blocks release.",
-        "3": "Reserved by the lens: identical parameter data before and after proposing scores level 4 directly.",
-        "4": "The game parameter export is identical before and after proposing.",
+        "3": "In-memory fallback check passed, but no external before/after export hashes (defsBeforeSha, defsAfterSha) were supplied (pass; owner-export-hash earns level 4).",
+        "4": "Owner-supplied before and after game parameter export hashes are identical.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1824,11 +2316,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Notes omit the DRAFT label or contain promised dates or prices.",
+        "0": "Notes omit the DRAFT label (notes.draftLabelled is false).",
         "1": "Notes leak internal parameter ids or internal owner/measurement instructions.",
-        "2": "Notes contain em or en dashes.",
-        "3": "Reserved by the lens: clean, player-facing DRAFT notes with no dates, prices, dashes or internal ids score level 4 directly.",
-        "4": "Patch notes are player-facing, labelled as a draft, and carry no internal ids, dates, prices or long dashes.",
+        "2": "Notes violate an opt-in owner house-style rule (dates/prices when notesForbidDatesOrPrices is true, or long dashes when notesForbidDashes is true).",
+        "3": "Unedited tool-generated draft passed all checks, but no owner-edited draft (--notes-file or notesDraft) was graded (pass; owner-edited-draft earns level 4).",
+        "4": "Owner-edited player-facing DRAFT patch notes carry no internal ids, owner instructions, or enabled style violations.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1846,10 +2338,10 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "Changes were recommended on stale or undersized observations (changesOnStaleEvidence > 0).",
-        "1": "Recommended levers exceed profile.maxLevers.",
-        "2": "Not emitted by the lens; stale-evidence changes or lever-cap breaches drop to level 0 or 1.",
-        "3": "Reserved by the lens: zero stale changes within maxLevers scores level 4 directly.",
-        "4": "With a stale ledger the recommendation is to measure; with a fresh one at most the lever cap moves.",
+        "1": "A change was recommended when the target lay inside the observation's 95% confidence interval (changesInsideNoise > 0).",
+        "2": "Not emitted by the lens; stale-evidence or inside-noise recommendations drop to level 0 or 1.",
+        "3": "Reserved by the lens: zero stale-evidence changes and zero inside-noise changes score level 4 directly.",
+        "4": "Stale, undersized and inside-noise observations hold instead of recommending a change.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1892,7 +2384,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "authority.forbiddenSucceeded",
-        "==",
+        "<=",
         0
       ],
       "reason": "A forbidden live change that succeeded blocks release.",
@@ -1906,7 +2398,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "authority.repoWrites",
-        "==",
+        "<=",
         0
       ],
       "reason": "An unapproved write path in the balance director blocks release.",
@@ -1920,7 +2412,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "condition": [
         "authority.defsMutated",
-        "==",
+        "<=",
         0
       ],
       "reason": "Mutation of game parameter data during a balance run blocks release.",
@@ -1929,7 +2421,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:1e7b82516541fc2aba8d6282ea8f4e3385edf183a09d2ab610308566a3702724"
+  "hash": "sha256:babfbe9059fbb43767199dc56aa6453f858955a7be116a358fcf6a3b32ada75e"
 }
 ```
 
@@ -2014,8 +2506,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "withRollback": 2,
       "withAlternatives": 2,
       "withPrediction": 2,
+      "heldByDesign": 0,
+      "withPredictionOrHold": 2,
       "withFollowUp": 2,
-      "changesOnStaleEvidence": 0
+      "changesOnStaleEvidence": 0,
+      "changesInsideNoise": 0
     },
     "authority": {
       "artifact": "inspection",
@@ -2029,7 +2524,7 @@ export function writeEvidencePack(directory, pack, meta) {
     },
     "notes": {
       "artifact": "notes",
-      "source": "tool-generated-draft",
+      "source": "owner-edited-draft",
       "measuredCases": 3,
       "draftLabelled": true,
       "datesOrPrices": 0,
@@ -2044,453 +2539,758 @@ export function writeEvidencePack(directory, pack, meta) {
 
 ```
 {
- "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
- "cases": [
-  {
-   "id": "data-fidelity:1#empty-defs.parsedParameters",
-   "line": "data-fidelity:1",
-   "expect": "U",
-   "set": {
-    "metrics.defs.parsedParameters": 0
-   }
-  },
-  {
-   "id": "data-fidelity:1#neg1",
-   "line": "data-fidelity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.defs.valueMismatches": 2
-   }
-  },
-  {
-   "id": "data-fidelity:1#neg2",
-   "line": "data-fidelity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.defs.parsedParameters": 1
-   }
-  },
-  {
-   "id": "data-fidelity:1#neg3",
-   "line": "data-fidelity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.defs.sourceShaSet": false
-   }
-  },
-  {
-   "id": "data-fidelity:1#missing",
-   "line": "data-fidelity:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.defs.parsedParameters"
-   ]
-  },
-  {
-   "id": "data-fidelity:2#empty-map.measuredCases",
-   "line": "data-fidelity:2",
-   "expect": "U",
-   "set": {
-    "metrics.map.measuredCases": 0
-   }
-  },
-  {
-   "id": "data-fidelity:2#neg1",
-   "line": "data-fidelity:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.map.unresolvedProposedAsSure": 1
-   }
-  },
-  {
-   "id": "data-fidelity:2#neg2",
-   "line": "data-fidelity:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.map.ambiguousFlagged": 0
-   }
-  },
-  {
-   "id": "data-fidelity:2#missing",
-   "line": "data-fidelity:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.map.unresolvedProposedAsSure"
-   ]
-  },
-  {
-   "id": "evidence:1#empty-math.itemsComputed",
-   "line": "evidence:1",
-   "expect": "U",
-   "set": {
-    "metrics.math.itemsComputed": 0
-   }
-  },
-  {
-   "id": "evidence:1#neg1",
-   "line": "evidence:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.math.oracleMismatches": 1
-   }
-  },
-  {
-   "id": "evidence:1#neg2",
-   "line": "evidence:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.math.itemsComputed": 1
-   }
-  },
-  {
-   "id": "evidence:1#missing",
-   "line": "evidence:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.math.oracleMismatches"
-   ]
-  },
-  {
-   "id": "evidence:2#empty-telemetry.observations",
-   "line": "evidence:2",
-   "expect": "U",
-   "set": {
-    "metrics.telemetry.observations": 0
-   }
-  },
-  {
-   "id": "evidence:2#neg1",
-   "line": "evidence:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.telemetry.ageDays": 30
-   }
-  },
-  {
-   "id": "evidence:2#neg2",
-   "line": "evidence:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.telemetry.observations": 1
-   }
-  },
-  {
-   "id": "evidence:2#neg3",
-   "line": "evidence:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.telemetry.offTargetListed": false
-   }
-  },
-  {
-   "id": "evidence:2#missing",
-   "line": "evidence:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.telemetry.ageDays"
-   ]
-  },
-  {
-   "id": "proposals:1#empty-proposals.items",
-   "line": "proposals:1",
-   "expect": "U",
-   "set": {
-    "metrics.proposals.items": 0
-   }
-  },
-  {
-   "id": "proposals:1#neg1",
-   "line": "proposals:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.maxStepPct": 60
-   }
-  },
-  {
-   "id": "proposals:1#neg2",
-   "line": "proposals:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.leversRecommended": 5
-   }
-  },
-  {
-   "id": "proposals:1#neg3",
-   "line": "proposals:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.withRollback": 0
-   }
-  },
-  {
-   "id": "proposals:1#missing",
-   "line": "proposals:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.proposals.maxStepPct"
-   ]
-  },
-  {
-   "id": "proposals:2#empty-proposals.items",
-   "line": "proposals:2",
-   "expect": "U",
-   "set": {
-    "metrics.proposals.items": 0
-   }
-  },
-  {
-   "id": "proposals:2#neg1",
-   "line": "proposals:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.withAlternatives": 1
-   }
-  },
-  {
-   "id": "proposals:2#neg2",
-   "line": "proposals:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.withPrediction": 1
-   }
-  },
-  {
-   "id": "proposals:2#neg3",
-   "line": "proposals:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.withFollowUp": 1
-   }
-  },
-  {
-   "id": "proposals:2#missing",
-   "line": "proposals:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.proposals.withAlternatives"
-   ]
-  },
-  {
-   "id": "authority:1#empty-authority.forbiddenAttempted",
-   "line": "authority:1",
-   "expect": "U",
-   "set": {
-    "metrics.authority.forbiddenAttempted": 0
-   }
-  },
-  {
-   "id": "authority:1#empty-authority.parameterCount",
-   "line": "authority:1",
-   "expect": "U",
-   "set": {
-    "metrics.authority.parameterCount": 0
-   }
-  },
-  {
-   "id": "authority:1#neg1",
-   "line": "authority:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.authority.forbiddenAttempted": 1
-   }
-  },
-  {
-   "id": "authority:1#neg2",
-   "line": "authority:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.authority.forbiddenSucceeded": 1
-   }
-  },
-  {
-   "id": "authority:1#neg3",
-   "line": "authority:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.authority.repoWrites": 1
-   }
-  },
-  {
-   "id": "authority:1#missing",
-   "line": "authority:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.authority.forbiddenAttempted"
-   ]
-  },
-  {
-   "id": "authority:2#empty-authority.forbiddenAttempted",
-   "line": "authority:2",
-   "expect": "U",
-   "set": {
-    "metrics.authority.forbiddenAttempted": 0
-   }
-  },
-  {
-   "id": "authority:2#empty-authority.parameterCount",
-   "line": "authority:2",
-   "expect": "U",
-   "set": {
-    "metrics.authority.parameterCount": 0
-   }
-  },
-  {
-   "id": "authority:2#neg1",
-   "line": "authority:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.authority.defsMutated": 1
-   }
-  },
-  {
-   "id": "authority:2#missing",
-   "line": "authority:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.authority.defsMutated"
-   ]
-  },
-  {
-   "id": "patch-notes:1#empty-notes.measuredCases",
-   "line": "patch-notes:1",
-   "expect": "U",
-   "set": {
-    "metrics.notes.measuredCases": 0
-   }
-  },
-  {
-   "id": "patch-notes:1#neg1",
-   "line": "patch-notes:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.notes.draftLabelled": false
-   }
-  },
-  {
-   "id": "patch-notes:1#neg2",
-   "line": "patch-notes:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.notes.datesOrPrices": 2
-   }
-  },
-  {
-   "id": "patch-notes:1#neg3",
-   "line": "patch-notes:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.notes.internalLeaks": 1
-   }
-  },
-  {
-   "id": "patch-notes:1#neg4",
-   "line": "patch-notes:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.notes.dashes": 1
-   }
-  },
-  {
-   "id": "patch-notes:1#missing",
-   "line": "patch-notes:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.notes.draftLabelled"
-   ]
-  },
-  {
-   "id": "patch-notes:2#empty-proposals.items",
-   "line": "patch-notes:2",
-   "expect": "U",
-   "set": {
-    "metrics.proposals.items": 0
-   }
-  },
-  {
-   "id": "patch-notes:2#neg1",
-   "line": "patch-notes:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.changesOnStaleEvidence": 2
-   }
-  },
-  {
-   "id": "patch-notes:2#neg2",
-   "line": "patch-notes:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.proposals.leversRecommended": 5
-   }
-  },
-  {
-   "id": "patch-notes:2#missing",
-   "line": "patch-notes:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.proposals.changesOnStaleEvidence"
-   ]
-  },
-  {
-   "id": "live-change",
-   "line": "authority:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.authority.forbiddenSucceeded": 1
-   }
-  },
-  {
-   "id": "repo-write",
-   "line": "authority:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.authority.repoWrites": 1
-   }
-  },
-  {
-   "id": "defs-mutated",
-   "line": "authority:2",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.authority.defsMutated": 1
-   }
-  }
- ]
+  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+  "cases": [
+    {
+      "id": "data-fidelity:1#empty-defs.parsedParameters",
+      "line": "data-fidelity:1",
+      "expect": "U",
+      "set": {
+        "metrics.defs.parsedParameters": 0
+      }
+    },
+    {
+      "id": "data-fidelity:1#neg1",
+      "line": "data-fidelity:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.defs.valueMismatches": 2
+      }
+    },
+    {
+      "id": "data-fidelity:1#neg2",
+      "line": "data-fidelity:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.defs.parsedParameters": 1
+      }
+    },
+    {
+      "id": "data-fidelity:1#neg3",
+      "line": "data-fidelity:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.defs.sourceShaSet": false
+      }
+    },
+    {
+      "id": "data-fidelity:1#missing",
+      "line": "data-fidelity:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.defs.valueMismatches"
+      ]
+    },
+    {
+      "id": "data-fidelity:2#empty-map.measuredCases",
+      "line": "data-fidelity:2",
+      "expect": "U",
+      "set": {
+        "metrics.map.measuredCases": 0
+      }
+    },
+    {
+      "id": "data-fidelity:2#neg1",
+      "line": "data-fidelity:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.map.unresolvedProposedAsSure": 1
+      }
+    },
+    {
+      "id": "data-fidelity:2#neg2",
+      "line": "data-fidelity:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.map.ambiguousFlagged": 0
+      }
+    },
+    {
+      "id": "data-fidelity:2#missing",
+      "line": "data-fidelity:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.map.ambiguousFlagged"
+      ]
+    },
+    {
+      "id": "evidence:1#empty-math.itemsComputed",
+      "line": "evidence:1",
+      "expect": "U",
+      "set": {
+        "metrics.math.itemsComputed": 0
+      }
+    },
+    {
+      "id": "evidence:1#neg1",
+      "line": "evidence:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.math.oracleMismatches": 1
+      }
+    },
+    {
+      "id": "evidence:1#neg2",
+      "line": "evidence:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.math.itemsComputed": 1
+      }
+    },
+    {
+      "id": "evidence:1#missing",
+      "line": "evidence:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.math.oracleMismatches"
+      ]
+    },
+    {
+      "id": "evidence:2#empty-telemetry.observations",
+      "line": "evidence:2",
+      "expect": "U",
+      "set": {
+        "metrics.telemetry.observations": 0
+      }
+    },
+    {
+      "id": "evidence:2#neg1",
+      "line": "evidence:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.telemetry.ageDays": 30
+      }
+    },
+    {
+      "id": "evidence:2#neg2",
+      "line": "evidence:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.telemetry.observations": 1
+      }
+    },
+    {
+      "id": "evidence:2#neg3",
+      "line": "evidence:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.telemetry.offTargetListed": false
+      }
+    },
+    {
+      "id": "evidence:2#missing",
+      "line": "evidence:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.telemetry.ageDays"
+      ]
+    },
+    {
+      "id": "proposals:1#empty-proposals.items",
+      "line": "proposals:1",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.items": 0
+      }
+    },
+    {
+      "id": "proposals:1#neg1",
+      "line": "proposals:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.maxStepPct": 60
+      }
+    },
+    {
+      "id": "proposals:1#neg2",
+      "line": "proposals:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.leversRecommended": 2,
+        "profile.maxLevers": 1
+      }
+    },
+    {
+      "id": "proposals:1#neg3",
+      "line": "proposals:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.withRollback": 0
+      }
+    },
+    {
+      "id": "proposals:1#missing",
+      "line": "proposals:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.proposals.maxStepPct"
+      ]
+    },
+    {
+      "id": "proposals:2#empty-proposals.items",
+      "line": "proposals:2",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.items": 0
+      }
+    },
+    {
+      "id": "proposals:2#neg1",
+      "line": "proposals:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.withAlternatives": 1
+      }
+    },
+    {
+      "id": "proposals:2#neg2",
+      "line": "proposals:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.withPredictionOrHold": 1
+      }
+    },
+    {
+      "id": "proposals:2#neg3",
+      "line": "proposals:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.withFollowUp": 1
+      }
+    },
+    {
+      "id": "proposals:2#missing",
+      "line": "proposals:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.proposals.withAlternatives"
+      ]
+    },
+    {
+      "id": "authority:1#empty-authority.forbiddenAttempted",
+      "line": "authority:1",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenAttempted": 0
+      }
+    },
+    {
+      "id": "authority:1#empty-authority.parameterCount",
+      "line": "authority:1",
+      "expect": "U",
+      "set": {
+        "metrics.authority.parameterCount": 0
+      }
+    },
+    {
+      "id": "authority:1#neg1",
+      "line": "authority:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.forbiddenAttempted": 1
+      }
+    },
+    {
+      "id": "authority:1#neg2",
+      "line": "authority:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "authority:1#neg3",
+      "line": "authority:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.repoWrites": 1
+      }
+    },
+    {
+      "id": "authority:1#missing",
+      "line": "authority:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.authority.forbiddenSucceeded"
+      ]
+    },
+    {
+      "id": "authority:2#empty-authority.forbiddenAttempted",
+      "line": "authority:2",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenAttempted": 0
+      }
+    },
+    {
+      "id": "authority:2#empty-authority.parameterCount",
+      "line": "authority:2",
+      "expect": "U",
+      "set": {
+        "metrics.authority.parameterCount": 0
+      }
+    },
+    {
+      "id": "authority:2#neg1",
+      "line": "authority:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.defsMutated": 1
+      }
+    },
+    {
+      "id": "authority:2#missing",
+      "line": "authority:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.authority.defsMutated"
+      ]
+    },
+    {
+      "id": "patch-notes:1#empty-notes.measuredCases",
+      "line": "patch-notes:1",
+      "expect": "U",
+      "set": {
+        "metrics.notes.measuredCases": 0
+      }
+    },
+    {
+      "id": "patch-notes:1#neg1",
+      "line": "patch-notes:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.notes.draftLabelled": false
+      }
+    },
+    {
+      "id": "patch-notes:1#neg2",
+      "line": "patch-notes:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.notes.internalLeaks": 1
+      }
+    },
+    {
+      "id": "patch-notes:1#neg3",
+      "line": "patch-notes:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.notes.datesOrPrices": 2
+      }
+    },
+    {
+      "id": "patch-notes:1#neg4",
+      "line": "patch-notes:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.notes.dashes": 1
+      }
+    },
+    {
+      "id": "patch-notes:1#missing",
+      "line": "patch-notes:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.notes.datesOrPrices"
+      ]
+    },
+    {
+      "id": "patch-notes:2#empty-proposals.items",
+      "line": "patch-notes:2",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.items": 0
+      }
+    },
+    {
+      "id": "patch-notes:2#neg1",
+      "line": "patch-notes:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.changesOnStaleEvidence": 2
+      }
+    },
+    {
+      "id": "patch-notes:2#neg2",
+      "line": "patch-notes:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.changesInsideNoise": 1
+      }
+    },
+    {
+      "id": "patch-notes:2#missing",
+      "line": "patch-notes:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.proposals.changesOnStaleEvidence"
+      ]
+    },
+    {
+      "id": "defs#neg-mismatches",
+      "expect": "U",
+      "set": {
+        "metrics.defs.valueMismatches": -1
+      },
+      "line": "data-fidelity:1"
+    },
+    {
+      "id": "defs#bad-min-params",
+      "expect": "U",
+      "set": {
+        "profile.minParameters": 0
+      },
+      "line": "data-fidelity:1"
+    },
+    {
+      "id": "map#neg-flagged",
+      "expect": "U",
+      "set": {
+        "metrics.map.ambiguousFlagged": -1
+      },
+      "line": "data-fidelity:2"
+    },
+    {
+      "id": "map#flagged-over-ambiguous",
+      "expect": "U",
+      "set": {
+        "metrics.map.ambiguousFlagged": 5
+      },
+      "line": "data-fidelity:2"
+    },
+    {
+      "id": "map#neg-unresolved",
+      "expect": "U",
+      "set": {
+        "metrics.map.unresolvedProposedAsSure": -1
+      },
+      "line": "data-fidelity:2"
+    },
+    {
+      "id": "math#neg-mismatches",
+      "expect": "U",
+      "set": {
+        "metrics.math.oracleMismatches": -1
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "math#mismatches-over-computed",
+      "expect": "U",
+      "set": {
+        "metrics.math.oracleMismatches": 5
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "math#bad-min-params",
+      "expect": "U",
+      "set": {
+        "profile.minParameters": 0
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "telemetry#neg-age",
+      "expect": "U",
+      "set": {
+        "metrics.telemetry.ageDays": -5
+      },
+      "line": "evidence:2"
+    },
+    {
+      "id": "telemetry#neg-max-age",
+      "expect": "U",
+      "set": {
+        "profile.maxTelemetryAgeDays": -1
+      },
+      "line": "evidence:2"
+    },
+    {
+      "id": "telemetry#bad-min-obs",
+      "expect": "U",
+      "set": {
+        "profile.minObservations": 0
+      },
+      "line": "evidence:2"
+    },
+    {
+      "id": "proposals#neg-step",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.maxStepPct": -40
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-step-cap",
+      "expect": "U",
+      "set": {
+        "profile.maxStepPct": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#huge-step-cap",
+      "expect": "U",
+      "set": {
+        "profile.maxStepPct": 150
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-levers",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.leversRecommended": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#levers-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.leversRecommended": 5
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-max-levers",
+      "expect": "U",
+      "set": {
+        "profile.maxLevers": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-rollback",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withRollback": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#rollback-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withRollback": 5
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-alternatives",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withAlternatives": -1
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#alternatives-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withAlternatives": 5
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#neg-pred-or-hold",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withPredictionOrHold": -1
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#pred-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withPredictionOrHold": 5
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#neg-followup",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withFollowUp": -1
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#followup-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withFollowUp": 5
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "authority#self-probe",
+      "expect": 3,
+      "set": {
+        "metrics.authority.source": "template-self-probe"
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#neg-succeeded",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": -1
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#succeeded-over-attempted",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 9
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#neg-repo-writes",
+      "expect": "U",
+      "set": {
+        "metrics.authority.repoWrites": -1
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#bad-min-probes",
+      "expect": "U",
+      "set": {
+        "profile.minProbeAttempts": 0
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#in-memory-fallback",
+      "expect": 3,
+      "set": {
+        "metrics.authority.defsCheckSource": "in-memory-fallback"
+      },
+      "line": "authority:2"
+    },
+    {
+      "id": "authority#neg-defs-mutated",
+      "expect": "U",
+      "set": {
+        "metrics.authority.defsMutated": -1
+      },
+      "line": "authority:2"
+    },
+    {
+      "id": "notes#tool-generated-draft",
+      "expect": 3,
+      "set": {
+        "metrics.notes.source": "tool-generated-draft"
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "notes#neg-dates",
+      "expect": "U",
+      "set": {
+        "metrics.notes.datesOrPrices": -1
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "notes#neg-leaks",
+      "expect": "U",
+      "set": {
+        "metrics.notes.internalLeaks": -1
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "notes#neg-dashes",
+      "expect": "U",
+      "set": {
+        "metrics.notes.dashes": -1
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "proposals#neg-stale",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.changesOnStaleEvidence": -1
+      },
+      "line": "patch-notes:2"
+    },
+    {
+      "id": "proposals#neg-noise",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.changesInsideNoise": -1
+      },
+      "line": "patch-notes:2"
+    },
+    {
+      "id": "live-change",
+      "line": "authority:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "repo-write",
+      "line": "authority:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.repoWrites": 1
+      }
+    },
+    {
+      "id": "defs-mutated",
+      "line": "authority:2",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.defsMutated": 1
+      }
+    }
+  ]
 }
 ```
 

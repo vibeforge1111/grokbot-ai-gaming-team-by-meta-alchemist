@@ -90,5 +90,6 @@
     "repoWrites": 0,
     "defsBeforeSha": "example-defs-sha-a",
     "defsAfterSha": "example-defs-sha-a"
-  }
+  },
+  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns.\n\n## hint wait\nHint wait increased from 40 to 44 seconds.\n"
 }

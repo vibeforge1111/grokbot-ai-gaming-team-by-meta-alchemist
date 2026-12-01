@@ -158,12 +158,38 @@
    }
   },
   {
+   "id": "spectator-comprehension:1#empty-spectatorLinks.tested",
+   "line": "spectator-comprehension:1",
+   "expect": "U",
+   "set": {
+    "metrics.spectatorLinks.tested": 0
+   }
+  },
+  {
    "id": "spectator-comprehension:1#neg1",
    "line": "spectator-comprehension:1",
    "expect": "fail",
    "areas": [],
    "set": {
     "metrics.spectatorPolicy.policyViolations": 1
+   }
+  },
+  {
+   "id": "spectator-comprehension:1#neg2",
+   "line": "spectator-comprehension:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.spectatorLinks.openedIntendedView": 3
+   }
+  },
+  {
+   "id": "spectator-comprehension:1#neg3",
+   "line": "spectator-comprehension:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.spectatorLinks.respectsDelay": false
    }
   },
   {
@@ -213,7 +239,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.spectatorRead.resolutionsChecked"
+    "metrics.spectatorRead.unreadable"
    ]
   },
   {
@@ -310,7 +336,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.links.links"
+    "metrics.links.resolved"
    ]
   },
   {
@@ -434,7 +460,7 @@
     "outreach-safety"
    ],
    "set": {
-    "metrics.creatorLog.disclosureIncluded": 1
+    "metrics.creatorLog.disclosureIncluded": 0
    }
   },
   {
@@ -455,7 +481,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.creatorLog.choices"
+    "metrics.creatorLog.brandSafetyChecked"
    ]
   },
   {
@@ -625,6 +651,170 @@
    "line": "capture-reliability:2"
   },
   {
+   "id": "captureCost#unequal-lengths",
+   "expect": "U",
+   "set": {
+    "metrics.captureCost.frameMsOff": [
+     7.8
+    ]
+   },
+   "line": "capture-reliability:2"
+  },
+  {
+   "id": "captureCost#neg-on",
+   "expect": "U",
+   "set": {
+    "metrics.captureCost.frameMsOn": [
+     -1,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5,
+     8.5
+    ]
+   },
+   "line": "capture-reliability:2"
+  },
+  {
+   "id": "captureCost#neg-off",
+   "expect": "U",
+   "set": {
+    "metrics.captureCost.frameMsOff": [
+     -1,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6,
+     7.6
+    ]
+   },
+   "line": "capture-reliability:2"
+  },
+  {
+   "id": "captureCost#neg-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxCaptureOverheadMs": -1
+   },
+   "line": "capture-reliability:2"
+  },
+  {
+   "id": "captureCost#bad-min-frames",
+   "expect": "U",
+   "set": {
+    "profile.minCaptureFrames": 0
+   },
+   "line": "capture-reliability:2"
+  },
+  {
    "id": "capturePairs#unpaired",
    "expect": 1,
    "set": {
@@ -639,6 +829,30 @@
     "receipts.capturePairs.0.onP95Ms": 16
    },
    "line": "capture-reliability:2"
+  },
+  {
+   "id": "spectatorPolicy#neg-violations",
+   "expect": "U",
+   "set": {
+    "metrics.spectatorPolicy.policyViolations": -1
+   },
+   "line": "spectator-comprehension:1"
+  },
+  {
+   "id": "spectatorLinks#neg-opened",
+   "expect": "U",
+   "set": {
+    "metrics.spectatorLinks.openedIntendedView": -1
+   },
+   "line": "spectator-comprehension:1"
+  },
+  {
+   "id": "spectatorLinks#opened-over-tested",
+   "expect": "U",
+   "set": {
+    "metrics.spectatorLinks.openedIntendedView": 9
+   },
+   "line": "spectator-comprehension:1"
   },
   {
    "id": "partnerFeeds#early",
@@ -657,12 +871,132 @@
    "line": "spectator-comprehension:1"
   },
   {
+   "id": "spectatorRead#neg-unreadable",
+   "expect": "U",
+   "set": {
+    "metrics.spectatorRead.unreadable": -1
+   },
+   "line": "spectator-comprehension:2"
+  },
+  {
+   "id": "streamerMode#neg-names",
+   "expect": "U",
+   "set": {
+    "metrics.streamerMode.namesLeaked": -1
+   },
+   "line": "creator-controls:1"
+  },
+  {
+   "id": "streamerMode#neg-sensitive",
+   "expect": "U",
+   "set": {
+    "metrics.streamerMode.sensitiveLeaked": -1
+   },
+   "line": "creator-controls:1"
+  },
+  {
+   "id": "links#neg-resolved",
+   "expect": "U",
+   "set": {
+    "metrics.links.resolved": -1
+   },
+   "line": "creator-controls:2"
+  },
+  {
+   "id": "links#resolved-over-total",
+   "expect": "U",
+   "set": {
+    "metrics.links.resolved": 5
+   },
+   "line": "creator-controls:2"
+  },
+  {
+   "id": "notes#neg-mapped",
+   "expect": "U",
+   "set": {
+    "metrics.notes.mappedToCommits": -1
+   },
+   "line": "truthful-claims:1"
+  },
+  {
+   "id": "notes#mapped-over-lines",
+   "expect": "U",
+   "set": {
+    "metrics.notes.mappedToCommits": 9
+   },
+   "line": "truthful-claims:1"
+  },
+  {
    "id": "shippedClaims#disabled",
    "expect": 0,
    "set": {
     "receipts.shippedClaims.0.switchEnabled": false
    },
    "line": "truthful-claims:1"
+  },
+  {
+   "id": "claims#neg-matching",
+   "expect": "U",
+   "set": {
+    "metrics.claims.matchingCode": -1
+   },
+   "line": "truthful-claims:2"
+  },
+  {
+   "id": "claims#matching-over-claims",
+   "expect": "U",
+   "set": {
+    "metrics.claims.matchingCode": 9
+   },
+   "line": "truthful-claims:2"
+  },
+  {
+   "id": "fairness#neg-effects",
+   "expect": "U",
+   "set": {
+    "metrics.fairness.creatorFeatureOutcomeEffects": -1
+   },
+   "line": "player-safety:1"
+  },
+  {
+   "id": "creatorLog#neg-brand-safety",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.brandSafetyChecked": -1
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#brand-safety-over-choices",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.brandSafetyChecked": 5
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#neg-disclosure",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.disclosureIncluded": -1
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#disclosure-over-choices",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.disclosureIncluded": 5
+   },
+   "line": "player-safety:2"
+  },
+  {
+   "id": "creatorLog#neg-auto-sent",
+   "expect": "U",
+   "set": {
+    "metrics.creatorLog.outreachAutoSent": -1
+   },
+   "line": "player-safety:2"
   },
   {
    "id": "spectator-policy",

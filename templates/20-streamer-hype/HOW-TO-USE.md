@@ -8,7 +8,7 @@ Match creators to your intended audience and turn verified build changes into pa
 - **When:** Every patch, and when planning creator outreach.
 - **You provide:** A change list, intended audience and update schedule, and, if your game has them, its recording, streamer mode, share links and spectator view.
 - **You get:** Patch notes drafts, a creator shortlist with outreach drafts, and a review of your stream, replay and (if your game has one) spectator features.
-- **Takes from:** a verified change list from your repo or Bug Desk (template 18), Economy Director (template 06, economy changes to explain), Stream-to-Devlog & Trailer Cut Director (template 10, clips) and Store Page & Presskit Director (template 19, the press kit link).
+- **Takes from:** a verified change list from your repo or Bug Desk (template 18), Economy Director (template 06, economy changes to explain), Balance Patch Director (template 26, shipped balance changes), Stream-to-Devlog & Trailer Cut Director (template 10, clips) and Store Page & Presskit Director (template 19, the press kit link).
 - **Hands to:** The owner (every post and DM stays a draft). Support Desk, template 23, reads the patch notes draft.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
@@ -57,7 +57,7 @@ node engine/lens.mjs <pack-folder>/pack.json                     # your build
 
 ## Rubric
 
-`gbf-20-streamer-hype-director` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-20-streamer-hype-director` v1.6.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -74,7 +74,7 @@ node engine/lens.mjs <pack-folder>/pack.json                     # your build
 
 ## Decisions only you make
 
-- How much frame time recording may add on each device (the capture overhead budget).
+- How much frame time recording may add (`maxCaptureOverheadMs`, one scalar budget per pack; run separate packs if target devices have different budgets) and the minimum paired frame count (`minCaptureFrames`).
 - If your game has a spectator or streaming mode: what a spectator may see, and the minimum stream delay.
 - Which rubric profiles apply (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`), approved before scoring and set as `rubricProfile` in the game profile.
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

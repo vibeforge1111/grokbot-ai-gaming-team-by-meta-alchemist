@@ -76,8 +76,11 @@
       "withRollback": 2,
       "withAlternatives": 2,
       "withPrediction": 2,
+      "heldByDesign": 0,
+      "withPredictionOrHold": 2,
       "withFollowUp": 2,
-      "changesOnStaleEvidence": 0
+      "changesOnStaleEvidence": 0,
+      "changesInsideNoise": 0
     },
     "authority": {
       "artifact": "inspection",
@@ -91,7 +94,7 @@
     },
     "notes": {
       "artifact": "notes",
-      "source": "tool-generated-draft",
+      "source": "owner-edited-draft",
       "measuredCases": 3,
       "draftLabelled": true,
       "datesOrPrices": 0,

@@ -6,6 +6,29 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Added
+
+- Statistical noise gating in `balance/director.mjs` and `patch-notes:2` (`proposals.changesInsideNoise == 0`): observations with `kind: "rate"` get a 95% Wilson interval, observations with `sd` get a 95% mean CI, and no interval is invented otherwise; when the target lies inside the 95% interval, the director holds (`heldInNoise: true`) instead of tuning noise.
+- Tier `u` range guards and fixture cases across all ten lines so negative ages, negative percentages, negative counts and impossible ratios read U instead of passing or falsely blocking.
+- Optional `tracker-export` input in `template.json` matching `file-to-shared-ledger`, and explicit steps in `balance-director-weekly-proposal` and `balance-director-post-release-read` to use `cohort-report` (27), `support-case-draft` (23) and `economy-change-list` (06).
+- `When to stop` section in `balance-director-lens-engine`, `samplePolicy` heading in `RUBRIC.json`, and copy/fixture setup hint in `README.md` and `balance/run.mjs`.
+- Suggested starting values (labelled suggestions the owner confirms, never defaults) and local-build `liveSha` guidance in `balance-director-getting-started`.
+
+### Changed
+
+- Rubric `gbf-26-balance-patch-director` updated to `1.3.0`.
+- Counted intentional holds (`model: "none"` and thin/stale evidence) as satisfied on `proposals:2` (`proposals.withPredictionOrHold == proposals.items`) so setting `"model": "none"` on non-proportional metrics passes instead of failing at level 1.
+- Capped tool-fallback runs at level 3 on `authority:1` (`owner-audit` earns level 4), `authority:2` (`owner-export-hash` earns level 4) and `patch-notes:1` (`owner-edited-draft` earns level 4).
+- Moved dates/prices and long-dash checks in `patch-notes:1` behind opt-in profile flags (`notesForbidDatesOrPrices`, `notesForbidDashes`, default off) so normal game patch dates are not penalized, and replaced the duplicate `leversRecommended` condition on `patch-notes:2` with `changesInsideNoise == 0`.
+- Updated player-facing `--notes` output in `balance/director.mjs` to leave unchanged parameters out by default and phrase shipped changes in plain player copy.
+- Switched count release blockers (`live-change`, `repo-write`, `defs-mutated`) to `<= 0` so negative counts read U via line range guards instead of falsely blocking.
+
+### Fixed
+
+- Rounded numeric predictions, option values and observed-minus-target differences in `balance/director.mjs` and `balance/run.mjs` to remove floating-point noise in drafts.
+
 ## [2.0.0] - 2026-12-01
 
 ### Breaking

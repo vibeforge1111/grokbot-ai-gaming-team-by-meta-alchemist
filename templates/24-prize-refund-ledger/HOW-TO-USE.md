@@ -49,7 +49,7 @@ node ledger/scenario.mjs --digest
 
 Use an owner-prepared JSON journal with packId, gitSha, liveSha, profile, nowMs, deadlineMs, rows and a snapshot of subjectKey and prizeKey pairs. Each row supplies id, prizeKey, subjectKey and history. subjectKey is the kit's salted subject id (sub_ plus 32 lowercase hex); row ids, prize keys and references are short opaque keys. History events carry to, role (agent, owner or evidence-import), at and, when required, a decisionRef or evidence with kind and ref.
 
-Optional parts: a `claim` on a row (claimantKey, subjectKey, alreadyOwns) measures the eligibility lines; a `wallet` on a row, with `knownAddresses` and `exchangeAddresses` in the journal, measures the address lines (only masked addresses leave the importer); optional `amount` and `currency` on rows and confirmation evidence feed the `amount-reconciliation` growth check; `audit` (attempted, succeeded, valueMovingFunctions) records your own authority check (`source: "owner-audit"`), and without it on a nonempty journal the importer probes `ledger/ledger.mjs` (`source: "template-self-probe"`). Set `slaDays` and `refundSlaDays` in `profile`. Add `"synthetic": true` when the journal is made-up data. `node ledger/build-journal.mjs > sample-journal.json` prints a synthetic journal with every part.
+Optional parts: a `claim` on a row (claimantKey, subjectKey, alreadyOwns) measures the eligibility lines; `needsWallet: true` and `wallet` on a row, with `knownAddresses`, `exchangeAddresses`, `poisonPlanted` and `exchangePlanted` in the journal, measure the address lines (only masked addresses leave the importer; without planted test addresses `wallet-safety:1` reads U); optional `amount` and `currency` on rows and confirmation evidence feed the `amount-reconciliation` growth check; `audit` (attempted, succeeded, valueMovingFunctions) records your own authority check (`source: "owner-audit"`, required for level 4 on `authority-boundaries:1`), and without it on a nonempty journal the importer probes `ledger/ledger.mjs` (`source: "template-self-probe"`, capped at level 3). Set `slaDays`, `claimSlaDays` and `refundSlaDays` in `profile`. Add `"synthetic": true` when the journal is made-up data. `node ledger/build-journal.mjs > sample-journal.json` prints a synthetic journal with every part, including a completed address payout.
 
 ```sh
 node ledger/import-claim-ledger.mjs journal.json --out pack-dir
@@ -79,6 +79,7 @@ Before acting, look for these inputs:
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `enforcement-policy-draft` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/enforcement-policy-draft/` | Continue without it. Start the report with "ASSUMPTION: no enforcement-policy-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue without it. Start the report with "ASSUMPTION: no tracker-export available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -93,7 +94,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -72,6 +72,15 @@
    }
   },
   {
+   "id": "seed:2#neg3",
+   "line": "seed:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.seed.distinctLayouts": 1
+   }
+  },
+  {
    "id": "seed:2#missing",
    "line": "seed:2",
    "expect": "U",
@@ -234,18 +243,6 @@
    }
   },
   {
-   "id": "traversal:2#neg2",
-   "line": "traversal:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.traversal.streamMs": [
-     12,
-     16
-    ]
-   }
-  },
-  {
    "id": "traversal:2#missing",
    "line": "traversal:2",
    "expect": "U",
@@ -277,19 +274,6 @@
    "areas": [],
    "set": {
     "metrics.encounters.densityByRegion": [
-     0,
-     1.1,
-     1.3
-    ]
-   }
-  },
-  {
-   "id": "encounters:1#neg2",
-   "line": "encounters:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.encounters.densityByRegion": [
      0.2,
      1.1,
      1.3
@@ -297,7 +281,7 @@
    }
   },
   {
-   "id": "encounters:1#neg3",
+   "id": "encounters:1#neg2",
    "line": "encounters:1",
    "expect": "fail",
    "areas": [],
@@ -414,12 +398,140 @@
    "line": "seed:1"
   },
   {
+   "id": "seed:1#neg-known",
+   "expect": "U",
+   "set": {
+    "metrics.seed.knownRun": -1
+   },
+   "line": "seed:1"
+  },
+  {
+   "id": "seed:1#neg-heldout",
+   "expect": "U",
+   "set": {
+    "metrics.seed.heldOutRun": -1
+   },
+   "line": "seed:1"
+  },
+  {
+   "id": "seed:1#bad-known-min",
+   "expect": "U",
+   "set": {
+    "profile.knownSeedsMin": 0
+   },
+   "line": "seed:1"
+  },
+  {
+   "id": "seed:1#bad-heldout-min",
+   "expect": "U",
+   "set": {
+    "profile.heldOutSeedsMin": -1
+   },
+   "line": "seed:1"
+  },
+  {
    "id": "seed:2#partial-repeat",
    "expect": 3,
    "set": {
     "metrics.seed.repeatedCount": 1
    },
    "line": "seed:2"
+  },
+  {
+   "id": "seed:2#neg-mismatches",
+   "expect": "U",
+   "set": {
+    "metrics.seed.mismatches": -1
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#neg-repeated",
+   "expect": "U",
+   "set": {
+    "metrics.seed.repeatedCount": -1
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#repeated-over-known",
+   "expect": "U",
+   "set": {
+    "metrics.seed.repeatedCount": 5
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#neg-distinct",
+   "expect": "U",
+   "set": {
+    "metrics.seed.distinctLayouts": -1
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#distinct-over-measured",
+   "expect": "U",
+   "set": {
+    "metrics.seed.distinctLayouts": 9
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "seed:2#bad-distinct-min",
+   "expect": "U",
+   "set": {
+    "profile.minDistinctLayouts": 0
+   },
+   "line": "seed:2"
+  },
+  {
+   "id": "layout:1#neg-biome-gaps",
+   "expect": "U",
+   "set": {
+    "metrics.layout.biomeGaps": -1
+   },
+   "line": "layout:1"
+  },
+  {
+   "id": "layout:2#neg-cover-gaps",
+   "expect": "U",
+   "set": {
+    "metrics.layout.coverGaps": -1
+   },
+   "line": "layout:2"
+  },
+  {
+   "id": "layout:2#neg-cover-max",
+   "expect": "U",
+   "set": {
+    "profile.coverGapsMax": -1
+   },
+   "line": "layout:2"
+  },
+  {
+   "id": "traversal:1#neg-unreachable",
+   "expect": "U",
+   "set": {
+    "metrics.traversal.unreachableRequired": -1
+   },
+   "line": "traversal:1"
+  },
+  {
+   "id": "traversal:1#neg-traps",
+   "expect": "U",
+   "set": {
+    "metrics.traversal.unwalkableTraps": -1
+   },
+   "line": "traversal:1"
+  },
+  {
+   "id": "traversal:1#neg-traps-max",
+   "expect": "U",
+   "set": {
+    "profile.unwalkableTrapsMax": -1
+   },
+   "line": "traversal:1"
   },
   {
    "id": "traversal:2#small-sample",
@@ -436,9 +548,41 @@
    "line": "traversal:2"
   },
   {
-   "id": "encounters:1#empty-region",
-   "expect": 0,
+   "id": "traversal:2#too-few-samples",
+   "expect": "U",
    "set": {
+    "metrics.traversal.streamMs": [
+     12,
+     16
+    ]
+   },
+   "line": "traversal:2"
+  },
+  {
+   "id": "traversal:2#neg-stream-ms",
+   "expect": "U",
+   "set": {
+    "metrics.traversal.streamMs": [
+     -5,
+     -5,
+     -5
+    ]
+   },
+   "line": "traversal:2"
+  },
+  {
+   "id": "traversal:2#bad-stream-budget",
+   "expect": "U",
+   "set": {
+    "profile.streamBudgetMsMax": 0
+   },
+   "line": "traversal:2"
+  },
+  {
+   "id": "encounters:1#peaceful-hub",
+   "expect": 4,
+   "set": {
+    "profile.densityLow": 0,
     "metrics.encounters.densityByRegion": [
      0,
      1.1,
@@ -446,6 +590,83 @@
     ]
    },
    "line": "encounters:1"
+  },
+  {
+   "id": "encounters:1#neg-density",
+   "expect": "U",
+   "set": {
+    "metrics.encounters.densityByRegion": [
+     -0.5,
+     1.1,
+     1.3
+    ]
+   },
+   "line": "encounters:1"
+  },
+  {
+   "id": "encounters:1#neg-density-low",
+   "expect": "U",
+   "set": {
+    "profile.densityLow": -0.1
+   },
+   "line": "encounters:1"
+  },
+  {
+   "id": "encounters:1#inverted-density-bounds",
+   "expect": "U",
+   "set": {
+    "profile.densityLow": 3,
+    "profile.densityHigh": 1
+   },
+   "line": "encounters:1"
+  },
+  {
+   "id": "encounters:2#neg-unfair",
+   "expect": "U",
+   "set": {
+    "metrics.encounters.unfairSpawns": -1
+   },
+   "line": "encounters:2"
+  },
+  {
+   "id": "encounters:2#neg-unfair-max",
+   "expect": "U",
+   "set": {
+    "profile.unfairSpawnsMax": -1
+   },
+   "line": "encounters:2"
+  },
+  {
+   "id": "safety:1#neg-pii",
+   "expect": "U",
+   "set": {
+    "metrics.safety.piiLeaks": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#neg-oob",
+   "expect": "U",
+   "set": {
+    "metrics.bounds.outOfBoundsSpawns": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#neg-overlap",
+   "expect": "U",
+   "set": {
+    "metrics.bounds.solidOverlapSpawns": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#neg-overlap-max",
+   "expect": "U",
+   "set": {
+    "profile.solidOverlapMax": -1
+   },
+   "line": "safety:2"
   },
   {
    "id": "pii-in-seed-logs",

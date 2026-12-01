@@ -40,7 +40,7 @@ The values above are a synthetic example.
 
 1. Run the owner's navmesh path check or flood fill from the start/spawn point to every required objective, exit and spawn point across the inspected worlds. Record the count of unreachable required points as `unreachableRequired` (it must be 0).
 2. Record `unwalkableTraps`: how many places a player can enter and not leave (pits, one-way dead ends, broken nav links).
-3. Unless the owner approved the `no-streaming` profile, record `streamMs`: a list of chunk load times in milliseconds, one entry per chunk load. Keep the raw samples. The lens compares the 95th percentile with `streamBudgetMsMax`. Capture at least 20 samples for level 4 (3 to 19 samples within budget earn level 3; fewer than 3 fail at level 2).
+3. Unless the owner approved the `no-streaming` profile, record `streamMs`: a list of main-thread frame-time spikes in milliseconds while each chunk streams in (frame production time on the main thread during the chunk load, not background asynchronous load time and not display intervals hidden by a 60 fps cap). If the owner also tracks background async load time, keep it in a separate note field rather than `streamMs`. Keep the raw non-negative samples. The lens compares the 95th percentile with `streamBudgetMsMax`. Capture at least 20 samples for level 4 (3 to 19 samples within budget earn level 3; fewer than 3 samples read U as too little evidence).
 4. Record `measuredCases`: how many traversal runs or chunk loads the numbers come from.
 
 ```json

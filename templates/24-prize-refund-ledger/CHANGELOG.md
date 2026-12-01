@@ -6,6 +6,29 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Added
+
+- Open-claim and held-row aging (`profile.claimSlaDays` and `sla.claimOverdue` on `delivery:1`, plus wait age in days printed on actionable rows in the digest).
+- Digest content scoring on `reconciliation-and-reporting:2` (`ops.actionableListed == ops.actionableTotal` and `ops.ageShown` checked against the rendered digest text).
+- Tier `u` range guards and fixture cases across all ten lines and the `amount-reconciliation` check, and switched count release blockers to `<= 0` so negative counts read U instead of passing or falsely blocking.
+- Optional `tracker-export` input in `template.json` matching `file-to-shared-ledger`, and explicit steps in `prize-ledger-claim-and-wallet-checks` to use `enforcement-policy-draft` (15) and `support-case-draft` (23).
+- `When to stop` section in `prize-ledger-lens-engine`, `samplePolicy` heading in `RUBRIC.json`, and safety tests S53 to S57 covering completed address payouts, double-grant blocking, 60-day held claims, self-probe capping and negative counts.
+- Suggested starting values (labelled suggestions the owner confirms, never defaults), local-build `liveSha` guidance, and questions for `claimSlaDays` and planted test addresses (`poisonPlanted`, `exchangePlanted`) in `prize-ledger-getting-started`.
+
+### Changed
+
+- Rubric `gbf-24-prize-refund-ledger` updated to `1.4.0`.
+- Capped `authority-boundaries:1` at level 3 when `authority.source` is `template-self-probe` (level 4 requires an `owner-audit` against the game's own pipeline).
+- Advanced a clean contest payout row (`c01`) all the way through `WALLET_CHECKED` to `GRANT_CONFIRMED` in both `ledger/build-journal.mjs` and `ledger/scenario.mjs` so worked examples show a completed address payout.
+- Documented `needsWallet`, `poisonPlanted`, `exchangePlanted` and `claimSlaDays` in `HOW-TO-USE.md`.
+
+### Fixed
+
+- Fixed `ledger/import-claim-ledger.mjs` so `checkWallet` runs before wallet-gated transitions (`WALLET_CHECKED`, `GRANT_PROPOSED`, `GRANT_APPROVED`), allowing completed address payouts (`needsWallet: true`) to import cleanly.
+- Recorded real-world `owner` and `evidence-import` violations (double grants, unbacked approvals, ineligible or flagged approvals) into ledger metrics during journal import so the lens grades and blocks them instead of aborting, while continuing to refuse forbidden `agent` transitions.
+
 ## [2.0.0] - 2026-12-01
 
 ### Breaking

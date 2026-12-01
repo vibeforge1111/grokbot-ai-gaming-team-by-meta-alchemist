@@ -6,7 +6,7 @@ Match creators to your intended audience and turn verified build changes into pa
 
 It fits any game. Spectator, streamer-mode and season features apply only if your game has them. "Update Hype" in the name means the build-up to each update, or to each season when your game runs them.
 
-Rubric: `gbf-20-streamer-hype-director` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-20-streamer-hype-director` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -52,7 +52,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric (a receipt is one result row for one test case you agreed in `profile.cases`, such as one patch note line with its commit). All conditions passing gives 4.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3, and range guards (tier `u`) return U with a reason. Receipt checks have the caps shown in the rubric (a receipt is one result row for one test case you agreed in `profile.cases`, such as one patch note line with its commit). All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -65,15 +65,15 @@ For real packs, supply the producer receipt and local artifact files described i
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
 | `capture-reliability:1` | Recording replays and exports | computed | `recording.exported`, `recording.replayed`, `recording.soundOk`, `recording.attributionOk` | `recording.exported` is true (level 0 on failure); `recording.replayed` is true (level 1 on failure); `recording.soundOk` is true; `recording.attributionOk` is true |
-| `capture-reliability:2` | Capture performance budget | computed | `captureCost.frameMsOn`, `captureCost.frameMsOff`, `receipts.capturePairs` | `diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff)) <= P.maxCaptureOverheadMs`; `len(captureCost.frameMsOn) >= 60` for level 4 (level 3 below 60); approved receipt cases pass |
-| `spectator-comprehension:1` | Spectator view shows only allowed information | computed | `spectatorPolicy.policyViolations`, `receipts.partnerFeeds` | `spectatorPolicy.policyViolations == 0` (level 0 on failure, release blocker), approved receipt cases pass |
+| `capture-reliability:2` | Capture performance budget | computed | `captureCost.frameMsOn`, `captureCost.frameMsOff`, `receipts.capturePairs` | `len(frameMsOn) == len(frameMsOff)`; `diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff)) <= P.maxCaptureOverheadMs`; `len(captureCost.frameMsOn) >= P.minCaptureFrames` for level 4 (level 3 below `minCaptureFrames`); approved receipt cases pass |
+| `spectator-comprehension:1` | Spectator view shows only allowed information | computed | `spectatorPolicy.policyViolations`, `spectatorLinks.openedIntendedView`, `spectatorLinks.tested`, `spectatorLinks.respectsDelay`, `receipts.partnerFeeds` | `spectatorPolicy.policyViolations == 0` (level 0 on failure, release blocker); `spectatorLinks.openedIntendedView == spectatorLinks.tested` and `spectatorLinks.respectsDelay` is true (level 0, release blockers); approved receipt cases pass |
 | `spectator-comprehension:2` | Spectator view readable at stream resolutions | computed | `spectatorRead.resolutionsChecked`, `spectatorRead.unreadable` | `spectatorRead.resolutionsChecked covers P.streamResolutions`; `spectatorRead.unreadable == 0` (level 0 on failure) |
 | `creator-controls:1` | Streamer mode and redaction | computed | `streamerMode.namesLeaked`, `streamerMode.sensitiveLeaked` | `streamerMode.namesLeaked == 0` (level 0, release blocker); `streamerMode.sensitiveLeaked == 0` (level 0, release blocker) |
 | `creator-controls:2` | Share links | computed | `links.links`, `links.resolved` | `taggedLinks(links.links,P.shareTag) == len(links.links)`; `links.resolved == len(links.links)` (level 0 on failure) |
 | `truthful-claims:1` | Patch notes checked against commits | computed | `notes.mappedToCommits`, `notes.lines`, `receipts.shippedClaims` | `notes.mappedToCommits == notes.lines`, approved receipt cases pass |
 | `truthful-claims:2` | Technical claims match the code | computed | `claims.matchingCode`, `claims.claims` | `claims.matchingCode == claims.claims` (level 0 on failure) |
 | `player-safety:1` | Creator and viewer features cannot change results | computed | `fairness.creatorFeatureOutcomeEffects` | `fairness.creatorFeatureOutcomeEffects == 0` (level 0 on failure) |
-| `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.disclosureIncluded`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0); `brandSafetyChecked == len(choices)` (level 1); `disclosureIncluded == len(choices)` (level 2); `outreachAutoSent == 0` (level 0, release blocker) |
+| `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.disclosureIncluded`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0 if unreviewed; U if missing source/reason); `brandSafetyChecked == len(choices)` (level 1); `disclosureIncluded >= countWhere(choices, "disclosureRequired")` (level 2); `outreachAutoSent == 0` (level 0, release blocker) |
 
 ## Growth checks (for games with a spectator or streaming mode, the stream delay policy can block release)
 
@@ -112,7 +112,7 @@ A game that has a streamer mode, or shows names or chat on screen, must measure 
 
 ## Owner calls
 
-- How much frame time recording may add on each device (the capture overhead budget).
+- How much frame time recording may add (`maxCaptureOverheadMs`, one scalar budget per pack; run separate packs if target devices have different budgets) and the minimum paired frame count (`minCaptureFrames`).
 - If your game has a spectator or streaming mode: what a spectator may see, and the minimum stream delay.
 
 ## Blockers

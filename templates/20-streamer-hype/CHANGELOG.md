@@ -6,6 +6,28 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Added
+
+- Profile threshold `minCaptureFrames` on `capture-reliability:2` (replacing the hard-coded 60-frame cap) and equal-length population checks across `frameMsOn` and `frameMsOff`.
+- Tier `u` range guards and fixture cases across all ten lines so negative counts, negative frame times, unequal paired frame lists and counts exceeding totals read U instead of passing or falsely blocking.
+- Explicit `Inputs`, `Output` and `Stop` sections in `stream-and-replay-features-review`, plus frame production time guidance and optional `fairness-findings` cross-check.
+- Steps in `git-diff-patch-notes-hype-compiler` to read optional `balance-patch-draft` (26), `economy-change-list` (06), `clip-list`, `media-export-manifest` and `work-plan` artifacts.
+- Suggested starting values (labelled as suggestions the owner confirms, never defaults) and local-build `liveSha` guidance in `streamer-hype-getting-started`.
+
+### Changed
+
+- Rubric `gbf-20-streamer-hype-director` updated to `1.6.0`.
+- Bound `spectatorLinks` capture checks into `spectator-comprehension:1` (`evidence: "capture"`) so `engine/build-pack.mjs` stamps `spectatorLinks.json` as `capture` and spectator-game packs evaluate `stream-delay` and `spectator-feed` blockers properly.
+- Changed `player-safety:2` disclosure check to `creatorLog.disclosureIncluded >= countWhere(creatorLog.choices, "disclosureRequired")` so press-kit-only outreach without free keys or payment is not penalized, and updated anchor 0 to match `creatorLogComplete` (unreviewed entries give level 0; missing source or reason reads U).
+- Clarified across skills and docs that `maxCaptureOverheadMs` is a single scalar budget per pack (run separate packs if target devices have different budgets).
+- Switched count-based release blockers (`spectator-policy`, `redaction-namesLeaked`, `redaction-sensitiveLeaked`, `outreach-auto-sent`) to `<= 0` so negative counts read U via line range guards instead of falsely blocking.
+
+### Fixed
+
+- Added `no-built-in-recording` to the profile decision bullet in `PROMPTS.md`, added Balance Patch Director (26) to `HOW-TO-USE.md` and `template.json` handoffs, and included the zero tier and range guards in `README.md`.
+
 ## [2.0.0] - 2026-12-01
 
 ### Breaking

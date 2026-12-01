@@ -14,9 +14,9 @@ Run the streamer-hype-getting-started skill. Ask me one question at a time. My g
 
 Decisions the bot will ask you to make early, one question at a time:
 
-- How much frame time recording may add on each device (the capture overhead budget).
+- How much frame time recording may add (`maxCaptureOverheadMs`, one scalar budget per pack) and the minimum paired frame count (`minCaptureFrames`).
 - If your game has a spectator or streaming mode: what a spectator may see, and the minimum stream delay.
-- Does the game have a spectator or live viewing mode? Does it create share or watch links? Does it have a streamer mode, or show names, chat or account details on screen? Each "no" selects a profile (`no-spectator-mode`, `no-share-links`, `no-streamer-mode`) once you approve it.
+- Does the game have built-in recording or replays? Does it have a spectator or live viewing mode? Does it create share or watch links? Does it have a streamer mode, or show names, chat or account details on screen? Each "no" selects a profile (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`) once you approve it.
 
 ## 2. Routine prompts
 

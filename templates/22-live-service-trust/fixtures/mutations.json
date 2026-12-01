@@ -32,7 +32,8 @@
    "set": {
     "metrics.tx.injectedCases": [
      "failure",
-     "duplicate"
+     "duplicate",
+     "reorder"
     ]
    }
   },
@@ -66,7 +67,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.tx.isolated"
+    "metrics.tx.lostPaid"
    ]
   },
   {
@@ -162,7 +163,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authz.forbiddenTransitionsAttempted"
+    "metrics.authz.forbiddenTransitionsSucceeded"
    ]
   },
   {
@@ -197,7 +198,8 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.replay.burstSent": 90
+    "metrics.replay.burstSent": 90,
+    "metrics.replay.burstAcceptedPerMinute": 90
    }
   },
   {
@@ -215,7 +217,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.replay.replaysAttempted"
+    "metrics.replay.replaysAccepted"
    ]
   },
   {
@@ -257,7 +259,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.storage.cases"
+    "metrics.storage.stateLost"
    ]
   },
   {
@@ -298,7 +300,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.recovery.cases"
+    "metrics.recovery.unrecovered"
    ]
   },
   {
@@ -611,6 +613,17 @@
       "duplicatedPaid": 0,
       "before": "tx-reorder-before",
       "after": "tx-reorder-after"
+     },
+     {
+      "id": "forged-receipt",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-transactionOutcomes-forged-receipt",
+      "scenario": "forged-receipt",
+      "isolated": true,
+      "lostPaid": 0,
+      "duplicatedPaid": 0,
+      "before": "tx-forged-receipt-before",
+      "after": "tx-forged-receipt-after"
      }
     ]
    }
@@ -643,7 +656,8 @@
       "artifact": "sample-storageOutcomes-corrupted",
       "scenario": "corrupted",
       "expected": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
-      "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920"
+      "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
+      "stateLost": 0
      },
      {
       "id": "migration",
@@ -651,7 +665,8 @@
       "artifact": "sample-storageOutcomes-migration",
       "scenario": "migration",
       "expected": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba",
-      "recovered": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba"
+      "recovered": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba",
+      "stateLost": 0
      },
      {
       "id": "memory-fallback",
@@ -659,7 +674,8 @@
       "artifact": "sample-storageOutcomes-memory-fallback",
       "scenario": "memory-fallback",
       "expected": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315",
-      "recovered": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315"
+      "recovered": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315",
+      "stateLost": 0
      }
     ]
    }
@@ -856,6 +872,22 @@
    }
   },
   {
+   "id": "tx#neg-lost-paid",
+   "expect": "U",
+   "set": {
+    "metrics.tx.lostPaid": -1
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
+   "id": "tx#neg-dup-paid",
+   "expect": "U",
+   "set": {
+    "metrics.tx.duplicatedPaid": -1
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
    "id": "transactionOutcomes#loss",
    "expect": 0,
    "set": {
@@ -872,12 +904,124 @@
    "line": "transactions-and-entitlements:1"
   },
   {
+   "id": "restore#neg-tx-lost",
+   "expect": "U",
+   "set": {
+    "metrics.tx.lostPaid": -1
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "restore#neg-restored",
+   "expect": "U",
+   "set": {
+    "metrics.restore.restored": -1
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "restore#neg-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.restore.displayVsAuthoritativeMismatch": -1
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "authz#neg-succeeded",
+   "expect": "U",
+   "set": {
+    "metrics.authz.forbiddenTransitionsSucceeded": -1
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#succeeded-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authz.forbiddenTransitionsSucceeded": 20
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#neg-cross-account",
+   "expect": "U",
+   "set": {
+    "metrics.authz.crossAccountReads": -1
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "replay#neg-accepted",
+   "expect": "U",
+   "set": {
+    "metrics.replay.replaysAccepted": -1
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#accepted-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.replay.replaysAccepted": 20
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#neg-burst-accepted",
+   "expect": "U",
+   "set": {
+    "metrics.replay.burstAcceptedPerMinute": -1
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#accepted-over-sent",
+   "expect": "U",
+   "set": {
+    "metrics.replay.burstAcceptedPerMinute": 250
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#bad-rate-limit",
+   "expect": "U",
+   "set": {
+    "profile.maxRequestsPerMinute": 0
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "storage#neg-state-lost",
+   "expect": "U",
+   "set": {
+    "metrics.storage.stateLost": -3
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
    "id": "storageOutcomes#state-loss",
    "expect": 0,
    "set": {
     "receipts.storageOutcomes.0.recovered": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11"
    },
    "line": "durability-and-recovery:1"
+  },
+  {
+   "id": "storageOutcomes#receipt-loss-count",
+   "expect": 0,
+   "set": {
+    "receipts.storageOutcomes.0.stateLost": 1
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
+   "id": "recovery#neg-unrecovered",
+   "expect": "U",
+   "set": {
+    "metrics.recovery.unrecovered": -1
+   },
+   "line": "durability-and-recovery:2"
   },
   {
    "id": "recoveryOutcomes#state-loss",

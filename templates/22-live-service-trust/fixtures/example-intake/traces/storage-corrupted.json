@@ -1,0 +1,5 @@
+{
+  "note": "Synthetic example trace for corrupted save.",
+  "expected": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
+  "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920"
+}

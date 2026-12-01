@@ -1,9 +1,11 @@
 {
   "note": "Synthetic example intake profile. Not a measurement of any game.",
+  "synthetic": true,
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
   "knownSeedsMin": 2,
   "heldOutSeedsMin": 1,
+  "minDistinctLayouts": 2,
   "requiredBiomes": [
     "forest",
     "coast",
