@@ -1,0 +1,10 @@
+{
+  "readable-story:2": {
+    "level": 4,
+    "judge": "owner-review",
+    "evidenceIds": [
+      "wide-cut"
+    ],
+    "note": "Synthetic example: wide teaser action reads cleanly on first watch."
+  }
+}

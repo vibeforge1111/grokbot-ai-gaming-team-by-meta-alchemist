@@ -1,0 +1,44 @@
+{
+  "colliderViews": [
+    {
+      "id": "front",
+      "liveSha": "example-live-sha",
+      "artifact": "prop-captures",
+      "asset": "wooden-crate",
+      "view": "front",
+      "colliderType": "box",
+      "tool": "sample-export-v1",
+      "intersection": 92,
+      "union": 100
+    },
+    {
+      "id": "side",
+      "liveSha": "example-live-sha",
+      "artifact": "prop-captures",
+      "asset": "wooden-crate",
+      "view": "side",
+      "colliderType": "box",
+      "tool": "sample-export-v1",
+      "intersection": 89,
+      "union": 100
+    }
+  ],
+  "slopeContacts": [
+    {
+      "id": "0",
+      "liveSha": "example-live-sha",
+      "artifact": "prop-captures",
+      "slopeDeg": 0,
+      "gapCm": 0.2,
+      "surface": "flat-floor"
+    },
+    {
+      "id": "15",
+      "liveSha": "example-live-sha",
+      "artifact": "prop-captures",
+      "slopeDeg": 15,
+      "gapCm": 0.5,
+      "surface": "ramp-15"
+    }
+  ]
+}

@@ -11,7 +11,7 @@
    "touch",
    "pad"
   ],
-  "assistedDevices": [
+  "targetingDevices": [
    "touch",
    "pad"
   ],
@@ -22,7 +22,8 @@
   "minLatencySamples": 20,
   "heldInputMaxDeltaPct": 5,
   "feedbackCueMaxMs": 50,
-  "targetingErrorP95Deg": 2,
+  "targetingErrorUnit": "deg",
+  "targetingErrorP95Max": 2,
   "assistParityTolerance": 0.05,
   "edgeHazardVisibleMin": 0.95,
   "reducedMotionShakeMaxPx": 0,
@@ -149,12 +150,7 @@
   ],
   "journeyTasks": [
    "place"
-  ],
-  "inputLatencyP95MsByDevice": {
-   "mouse": 85,
-   "touch": 115,
-   "pad": 100
-  }
+  ]
  },
  "artifacts": [
   {
@@ -403,17 +399,17 @@
   },
   "targeting": {
    "artifact": "art-aim",
-   "errorDegP95": [
+   "errorP95": [
     0.9,
     1.4,
     1.6
    ],
    "assistDocumented": true,
-   "assistDevices": [
+   "devices": [
     "touch",
     "pad"
    ],
-   "assistHitRates": [
+   "hitRates": [
     0.84,
     0.81
    ],
@@ -428,7 +424,7 @@
     "desktop",
     "phone"
    ],
-   "hazardsOffscreen": 0,
+   "unwarnedOffscreenHazards": 0,
    "edgeHazardVisibleRatio": 0.98
   },
   "reducedMotion": {
@@ -447,14 +443,14 @@
   },
   "simTiming": {
    "artifact": "art-simTiming",
-   "offlineWithFx": "sha:a1",
-   "offlineNoFx": "sha:a1",
    "predictedWithFx": "sha:b2",
    "predictedNoFx": "sha:b2",
    "measuredCases": 1
   },
   "style": {
    "artifact": "art-style",
+   "offlineWithFx": "sha:a1",
+   "offlineNoFx": "sha:a1",
    "designContractPresent": true,
    "contractEffects": [
     "hitstop-3f",

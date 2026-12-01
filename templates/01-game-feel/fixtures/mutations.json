@@ -304,27 +304,27 @@
    ]
   },
   {
-   "id": "control-intent:2#empty-targeting.errorDegP95",
+   "id": "control-intent:2#empty-targeting.errorP95",
    "line": "control-intent:2",
    "expect": "U",
    "set": {
-    "metrics.targeting.errorDegP95": []
+    "metrics.targeting.errorP95": []
    }
   },
   {
-   "id": "control-intent:2#empty-targeting.assistDevices",
+   "id": "control-intent:2#empty-targeting.devices",
    "line": "control-intent:2",
    "expect": "U",
    "set": {
-    "metrics.targeting.assistDevices": []
+    "metrics.targeting.devices": []
    }
   },
   {
-   "id": "control-intent:2#empty-targeting.assistHitRates",
+   "id": "control-intent:2#empty-targeting.hitRates",
    "line": "control-intent:2",
    "expect": "U",
    "set": {
-    "metrics.targeting.assistHitRates": []
+    "metrics.targeting.hitRates": []
    }
   },
   {
@@ -335,7 +335,7 @@
     "input-devices"
    ],
    "set": {
-    "metrics.targeting.errorDegP95": [
+    "metrics.targeting.errorP95": [
      0.9,
      2.8,
      1.6
@@ -361,7 +361,7 @@
     "input-devices"
    ],
    "set": {
-    "metrics.targeting.assistDevices": [
+    "metrics.targeting.devices": [
      "touch"
     ]
    }
@@ -374,7 +374,7 @@
     "input-devices"
    ],
    "set": {
-    "metrics.targeting.assistHitRates": [
+    "metrics.targeting.hitRates": [
      0.84
     ]
    }
@@ -387,7 +387,7 @@
     "input-devices"
    ],
    "set": {
-    "metrics.targeting.assistHitRates": [
+    "metrics.targeting.hitRates": [
      0.92,
      0.72
     ]
@@ -399,7 +399,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.targeting.errorDegP95"
+    "metrics.targeting.errorP95"
    ]
   },
   {
@@ -431,7 +431,7 @@
     "camera"
    ],
    "set": {
-    "metrics.camera.hazardsOffscreen": 2
+    "metrics.camera.unwarnedOffscreenHazards": 2
    }
   },
   {
@@ -518,15 +518,6 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.simTiming.offlineWithFx": "sha:ff"
-   }
-  },
-  {
-   "id": "parity:1#neg2",
-   "line": "parity:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.simTiming.predictedWithFx": "sha:ff"
    }
   },
@@ -536,7 +527,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.simTiming.offlineWithFx"
+    "metrics.simTiming.predictedWithFx"
    ]
   },
   {
@@ -561,11 +552,20 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.style.designContractPresent": false
+    "metrics.style.offlineWithFx": "sha:ff"
    }
   },
   {
    "id": "parity:2#neg2",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.style.designContractPresent": false
+   }
+  },
+  {
+   "id": "parity:2#neg3",
    "line": "parity:2",
    "expect": "fail",
    "areas": [],
@@ -577,7 +577,7 @@
    }
   },
   {
-   "id": "parity:2#neg3",
+   "id": "parity:2#neg4",
    "line": "parity:2",
    "expect": "fail",
    "areas": [],
@@ -591,7 +591,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.style.designContractPresent"
+    "metrics.style.offlineWithFx"
    ]
   },
   {
@@ -1113,10 +1113,18 @@
    "line": "control-intent:1"
   },
   {
-   "id": "control-intent:2#neg-errorDeg",
+   "id": "control-intent:2#bad-unit",
    "expect": "U",
    "set": {
-    "metrics.targeting.errorDegP95": [
+    "profile.targetingErrorUnit": "bogus"
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "control-intent:2#neg-error",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.errorP95": [
      -0.5,
      1.4,
      1.6
@@ -1128,7 +1136,7 @@
    "id": "control-intent:2#neg-hitRate",
    "expect": "U",
    "set": {
-    "metrics.targeting.assistHitRates": [
+    "metrics.targeting.hitRates": [
      -0.1,
      0.81
     ]
@@ -1139,7 +1147,7 @@
    "id": "control-intent:2#gt1-hitRate",
    "expect": "U",
    "set": {
-    "metrics.targeting.assistHitRates": [
+    "metrics.targeting.hitRates": [
      1.2,
      0.81
     ]
@@ -1150,7 +1158,7 @@
    "id": "camera-comfort:1#neg-offscreen",
    "expect": "U",
    "set": {
-    "metrics.camera.hazardsOffscreen": -1
+    "metrics.camera.unwarnedOffscreenHazards": -1
    },
    "line": "camera-comfort:1"
   },

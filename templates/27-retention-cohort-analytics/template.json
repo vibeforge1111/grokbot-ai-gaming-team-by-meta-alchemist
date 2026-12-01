@@ -4,7 +4,7 @@
   "slug": "27-retention-cohort-analytics",
   "name": "Retention and Cohort Analytics",
   "shortName": "Retention",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review.",
   "stage": "Product analytics",
@@ -32,8 +32,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-27-retention-cohort-analytics",
-    "version": "1.3.0",
-    "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa"
+    "version": "2.0.0",
+    "hash": "sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42"
   },
   "engine": {
     "cmd": [

@@ -21,9 +21,11 @@
   "referenceHeightPx": 720,
   "minContrast": 4.5,
   "minCvdDeltaE": 12,
-  "minTouchTargetPx": 44,
-  "minTextPx": 14,
+  "minTouchTarget": 44,
+  "minTouchSpacing": 8,
+  "minTextSize": 14,
   "uiBudgetMs": 2,
+  "minUiFrames": 20,
   "pseudoLocExpansion": 1.4,
   "maxHudCoverPct": 20,
   "minGlancePassRate": 0.85,
@@ -379,12 +381,13 @@
     48,
     48,
     44
-   ]
+   ],
+   "minSpacing": 10
   },
   "text": {
    "artifact": "art-text",
-   "minPxLargeViewport": 14,
-   "minPxSmallViewport": 14.5,
+   "minSizeLargeViewport": 14,
+   "minSizeSmallViewport": 14.5,
    "measuredCases": 1
   },
   "orientation": {
@@ -397,10 +400,25 @@
    "artifact": "art-uiCost",
    "uiMs": [
     0.6,
+    0.7,
     0.8,
+    0.9,
+    1,
+    1,
     1.1,
+    1.1,
+    1.2,
+    1.2,
+    1.2,
     1.3,
-    1.5
+    1.3,
+    1.3,
+    1.4,
+    1.4,
+    1.4,
+    1.5,
+    1.6,
+    1.8
    ]
   },
   "expansion": {

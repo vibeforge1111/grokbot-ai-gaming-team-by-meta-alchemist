@@ -1,4 +1,4 @@
-# Stream-to-Devlog & Trailer Cut Director in your pipeline
+# Trailer Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

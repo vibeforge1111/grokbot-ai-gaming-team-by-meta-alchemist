@@ -1,4 +1,4 @@
-# How to use: Prop & Rig Director
+# How to use: Prop and Rig Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -50,26 +50,26 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 | Skill | Use it when |
 |---|---|
-| [`prop-rig-getting-started`](skills/prop-rig-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Prop & Rig Director grade. |
+| [`prop-rig-getting-started`](skills/prop-rig-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Prop and Rig Director grade. |
 | [`procedural-prop-builder`](skills/procedural-prop-builder/SKILL.md) | Build a prop or rig from art references in your engine, check rig limits and art-reference alignment, and record reproducible variation. |
 | [`asset-lod-and-compression-pipeline`](skills/asset-lod-and-compression-pipeline/SKILL.md) | Make simpler and smaller versions of a 3D asset for your target devices and check that its look, animation, collision and triangle/texture budgets still hold. |
 | [`turntable-collider-proof`](skills/turntable-collider-proof/SKILL.md) | Use after building a prop or rig: prove collision proxies match the visible model from every angle and measure extreme-pose silhouettes, clearance, slope grounding, foot slide and floor-probe cost. |
-| [`entry-scene-optional-interactions`](skills/entry-scene-optional-interactions/SKILL.md) | Optional: use only if your game has a title, menu or showcase scene with decorative interactive props, to design opt-in reactions that respect reduced motion and feed `scene-budget:1`. |
-| [`prop-rig-lens-engine`](skills/prop-rig-lens-engine/SKILL.md) | Use when you need to grade a Prop & Rig Director evidence pack: write the engine files from this skill and run them. |
+| [`entry-scene-optional-interactions`](skills/entry-scene-optional-interactions/SKILL.md) | Optional (shared with Environment Design 11): skip unless your game has a title, menu or showcase scene with decorative interactive props. |
+| [`prop-rig-lens-engine`](skills/prop-rig-lens-engine/SKILL.md) | Use when you need to grade a Prop and Rig Director evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-03-procedural-rig-crafter` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). The line id `animation-and-weapon-clearance` says weapon, but it covers any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
+`gbf-03-prop-rig` v2.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). The line id `animation-and-weapon-clearance` says weapon, but it covers rig integrity and any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
 | `silhouette:1` | Readable silhouettes at the gameplay camera | 10 | capture |
 | `silhouette:2` | Held or attached prop silhouette at extreme poses | 10 | capture |
-| `animation-and-weapon-clearance:1` | Clip capture of extreme poses | 10 | capture |
+| `animation-and-weapon-clearance:1` | Rig integrity and extreme-pose clearance | 10 | capture |
 | `animation-and-weapon-clearance:2` | Grounding on slopes | 10 | capture |
 | `collider-agreement:1` | Visible shape vs collision shape overlay | 10 | capture |
 | `collider-agreement:2` | Floor probe cost | 10 | trace |
-| `scene-budget:1` | Full-scene draw and CPU cost | 10 | trace |
+| `scene-budget:1` | Full-scene and per-asset budgets | 10 | trace |
 | `scene-budget:2` | LOD transitions | 10 | capture |
 | `visual-consistency:1` | One current art reference | 10 | capture |
 | `visual-consistency:2` | Reproducible variation | 10 | static |
@@ -113,7 +113,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-prop-rig` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

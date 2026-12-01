@@ -4,7 +4,7 @@ description: "Observe a new player's first task, run a timed HUD glance test and
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -49,8 +49,8 @@ If the game offers a retry after a fail, record one explicit retry input and a r
 ## 5. Which lines and growth checks this feeds
 
 - `information-priority:1`: the first-session states in `profile.states` are captured and nothing essential is missing.
-- `operability:1` and `operability:2`: every first-session control is reachable with each navigation input in `profile.navInputs` on `profile.navViewports`, and touch targets meet `profile.minTouchTargetPx` where touch is supported.
-- `responsive-behaviour:1`: first-session text meets `profile.minTextPx` on each layout.
+- `operability:1` and `operability:2`: every first-session control is reachable with each navigation input in `profile.navInputs` on `profile.navViewports`, and touch targets meet `profile.minTouchTarget` and `profile.minTouchSpacing` where touch is supported.
+- `responsive-behaviour:1`: first-session rendered font size meets `profile.minTextSize` on each layout.
 - `hud-hierarchy` (growth check, reported beside the grade): `hierarchy.glancePassRate >= profile.minGlancePassRate`.
 - `optional-retry` (growth check, reported beside the grade): `retryInput.withoutGesture == 0` and `retryInput.afterGesture == 1`.
 

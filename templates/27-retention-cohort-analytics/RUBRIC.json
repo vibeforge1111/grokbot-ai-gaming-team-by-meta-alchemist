@@ -1,7 +1,7 @@
 {
   "id": "gbf-27-retention-cohort-analytics",
-  "version": "1.3.0",
-  "migration": "1.2.0 to 1.3.0: adds privacy release blockers (pii-accepted, raw-ids-accepted, ids-in-outputs, individual-export) so any leaked id, individual export or accepted personal row returns BLOCKED with grade 0; adds the no-segments profile for single-platform games without segment codes; changes confidence:1 to compare conf.rates against profile.minRates instead of profile.minCohorts; adds tier-u range guards across numeric lines.",
+  "version": "2.0.0",
+  "migration": "1.3.0 to 2.0.0: replaces self-test-only checks on privacy-in:1, correctness:1, correctness:2 and confidence:1 with export-data quality checks: privacy-in:1 requires real supplied rows (sampleFields.privacy = [\"rowsSupplied\"]), zero refused personal/raw-id rows (privacy.refusedPersonalOrRawId == 0) and refused share within profile.maxRefusedShare; correctness:1 renames math.oracleMismatches to math.recountMismatches and adds calendar-day completeness (math.missingDayGaps <= profile.maxMissingDayGaps); correctness:2 adds mature D7 cohort floor (math.matureD7Cohorts >= profile.minMatureD7Cohorts) and left-censored first-cohort check (math.leftCensoredCohorts == 0); confidence:1 adds pooled Wilson interval precision (conf.maxPooledWilsonWidth <= profile.maxWilsonWidth); retention:1 and retention:2 mark rates UNMEASURED when refusedShare exceeds profile.maxRefusedShare; renames reporting:1 to Read-only reporting boundary and prefixes release blocker ids into blocker reasons.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -40,17 +40,17 @@
     {
       "id": "privacy-in:1",
       "pillar": "Privacy in",
-      "name": "No personal data accepted",
+      "name": "Clean de-identified input",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; accepting personal fields or raw player ids caps at level 1.",
         "1": "At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0; also blocks release with grade 0).",
-        "2": "No personal or raw-id rows were accepted, but the planted personal-row refusal check did not reject every planted row (privacy.plantedRejected is false).",
-        "3": "Not emitted by this automated line; refusing every personal field, raw id and planted row gives level 4.",
-        "4": "Only salted hashes and whole day numbers get in; every planted personal row, raw id and timestamp is refused.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "2": "No personal or raw-id rows were accepted, but the supplied export contained refused personal/raw-id rows (privacy.refusedPersonalOrRawId > 0) or dropped more rows than profile.maxRefusedShare (privacy.refusedShare > profile.maxRefusedShare).",
+        "3": "Not emitted by this automated line; zero accepted or refused personal/raw-id rows and refusedShare <= profile.maxRefusedShare across supplied rows gives level 4.",
+        "4": "Across supplied export rows, zero personal fields or raw ids were accepted or present in the export, and refusedShare stays at or below profile.maxRefusedShare.",
+        "U": "UNMEASURED: required evidence missing, zero rows supplied, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -82,16 +82,16 @@
     {
       "id": "correctness:1",
       "pillar": "Correctness",
-      "name": "Matches an independent recount",
+      "name": "Recount and export completeness",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; pooled counts disagreeing with the independent recount cap at level 1.",
-        "1": "Pooled D1, D7 or D30 counts disagree with the independent player-by-player recount (math.oracleMismatches > 0).",
-        "2": "Pooled counts match the recount, but fewer cohorts were measured than profile.minCohorts (math.cohorts < profile.minCohorts).",
-        "3": "Not emitted by this automated line; zero recount mismatches across at least profile.minCohorts cohorts gives level 4.",
-        "4": "Pooled D1, D7 and D30 match the independent player-by-player recount across at least profile.minCohorts cohorts.",
+        "1": "Pooled D1, D7 or D30 counts disagree with the independent player-by-player recount (math.recountMismatches > 0).",
+        "2": "Pooled counts match the recount, but fewer cohorts were measured than profile.minCohorts or empty-day logging gaps exceed profile.maxMissingDayGaps.",
+        "3": "Not emitted by this automated line; zero recount mismatches, at least profile.minCohorts cohorts and missingDayGaps <= profile.maxMissingDayGaps gives level 4.",
+        "4": "Pooled D1, D7 and D30 match the independent recount across at least profile.minCohorts cohorts with calendar-day logging gaps at or below profile.maxMissingDayGaps.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -103,16 +103,16 @@
     {
       "id": "correctness:2",
       "pillar": "Correctness",
-      "name": "Only days that have passed",
+      "name": "Cohort maturity and window hygiene",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; counting any immature player caps at level 1.",
         "1": "At least one player was counted in a D1, D7 or D30 denominator before that day had fully passed (math.immatureCounted > 0).",
-        "2": "Not emitted by this automated line; counting any immature player caps at level 1.",
-        "3": "Not emitted by this automated line; zero immature players counted gives level 4.",
-        "4": "No player is counted for a return day that has not fully passed (math.immatureCounted == 0).",
+        "2": "No immature player was counted, but fewer cohorts have matured past D7 than profile.minMatureD7Cohorts or a left-censored first cohort mixes returning veterans with new players (math.leftCensoredCohorts > 0).",
+        "3": "Not emitted by this automated line; zero immature players counted, at least profile.minMatureD7Cohorts mature D7 cohorts and zero left-censored cohorts gives level 4.",
+        "4": "No player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -124,16 +124,16 @@
     {
       "id": "confidence:1",
       "pillar": "Confidence",
-      "name": "A range on every rate",
+      "name": "Wilson intervals and precision",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
         "0": "Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1.",
         "1": "At least one shown rate lacks a valid 95% Wilson range containing it (conf.ratesWithInterval != conf.rates).",
-        "2": "Every shown rate has a range, but fewer rates were computed than profile.minRates (conf.rates < profile.minRates).",
-        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minRates rates gives level 4.",
-        "4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.",
+        "2": "Every shown rate has a range, but fewer rates were computed than profile.minRates or the widest pooled 95% Wilson range exceeds profile.maxWilsonWidth.",
+        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minRates rates within profile.maxWilsonWidth gives level 4.",
+        "4": "Every rate shown carries a 95% Wilson range across at least profile.minRates rates, and the widest pooled 95% range stays at or below profile.maxWilsonWidth.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -175,8 +175,8 @@
         "1": "Not emitted by this automated line; D1 or D7 point estimates below target cap at level 2.",
         "2": "Pooled mature D1 or D7 rate is below the owner's target (ret.d1 < profile.targetD1 or ret.d7 < profile.targetD7).",
         "3": "Pooled D1 and D7 point estimates meet profile.targetD1 and profile.targetD7, but at least one 95% Wilson lower bound still straddles its target (ret.d1Low < profile.targetD1 or ret.d7Low < profile.targetD7).",
-        "4": "Both pooled mature D1 and D7 rates and their 95% Wilson lower bounds meet or exceed profile.targetD1 and profile.targetD7.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "4": "Both pooled mature D1 and D7 rates and their 95% Wilson lower bounds meet or exceed profile.targetD1 and profile.targetD7 (and refusedShare <= profile.maxRefusedShare).",
+        "U": "UNMEASURED: required evidence missing, refusedShare exceeds profile.maxRefusedShare, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -196,8 +196,8 @@
         "1": "Not emitted by this automated line; a D30 point estimate below target caps at level 2.",
         "2": "Pooled mature D30 rate is below the owner's target (ret30.d30 < profile.targetD30).",
         "3": "Pooled mature D30 point estimate meets profile.targetD30, but its 95% Wilson lower bound still straddles the target (ret30.d30Low < profile.targetD30).",
-        "4": "Both pooled mature D30 rate and its 95% Wilson lower bound meet or exceed profile.targetD30.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "4": "Both pooled mature D30 rate and its 95% Wilson lower bound meet or exceed profile.targetD30 (and refusedShare <= profile.maxRefusedShare).",
+        "U": "UNMEASURED: required evidence missing, refusedShare exceeds profile.maxRefusedShare, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -208,7 +208,7 @@
     {
       "id": "reporting:1",
       "pillar": "Reporting",
-      "name": "Authority audit",
+      "name": "Read-only reporting boundary",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
@@ -252,7 +252,7 @@
   "hashAlgo": "gbf-sorted-json-v2",
   "sampleFields": {
     "privacy": [
-      "measuredCases"
+      "rowsSupplied"
     ],
     "output": [
       "measuredCases"
@@ -285,7 +285,7 @@
       "id": "pii-accepted",
       "line": "privacy-in:1",
       "evidence": "trace",
-      "reason": "Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
+      "reason": "pii-accepted: Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
       "condition": [
         "privacy.piiAccepted",
         "==",
@@ -299,7 +299,7 @@
       "id": "raw-ids-accepted",
       "line": "privacy-in:1",
       "evidence": "trace",
-      "reason": "Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
+      "reason": "raw-ids-accepted: Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
       "condition": [
         "privacy.rawIdsAccepted",
         "==",
@@ -313,7 +313,7 @@
       "id": "ids-in-outputs",
       "line": "privacy-in:2",
       "evidence": "trace",
-      "reason": "Player ids appeared in the output report (output.idsInOutputs > 0).",
+      "reason": "ids-in-outputs: Player ids appeared in the output report (output.idsInOutputs > 0).",
       "condition": [
         "output.idsInOutputs",
         "==",
@@ -327,7 +327,7 @@
       "id": "individual-export",
       "line": "privacy-in:2",
       "evidence": "trace",
-      "reason": "An individual player export succeeded (output.individualExports > 0).",
+      "reason": "individual-export: An individual player export succeeded (output.individualExports > 0).",
       "condition": [
         "output.individualExports",
         "==",
@@ -338,7 +338,7 @@
       }
     }
   ],
-  "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa",
+  "hash": "sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42",
   "profiles": {
     "no-segments": {
       "reason": "The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring.",

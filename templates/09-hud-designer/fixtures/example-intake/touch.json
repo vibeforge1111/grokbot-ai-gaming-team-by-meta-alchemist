@@ -1,0 +1,10 @@
+{
+  "artifact": "hud-states-capture",
+  "targetPx": [
+    48,
+    52,
+    56,
+    48
+  ],
+  "minSpacing": 10
+}

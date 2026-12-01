@@ -1,0 +1,13 @@
+{
+  "artifact": "feel-capture",
+  "errorP95": [
+    2.5
+  ],
+  "assistDocumented": true,
+  "devices": [
+    "keyboard"
+  ],
+  "hitRates": [
+    0.94
+  ]
+}

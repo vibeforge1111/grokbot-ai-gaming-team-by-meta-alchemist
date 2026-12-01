@@ -1,0 +1,12 @@
+{
+  "artifact": "feel-capture",
+  "promised": [
+    "shake",
+    "flash"
+  ],
+  "applied": [
+    "shake",
+    "flash"
+  ],
+  "shakePxWhenReduced": 0
+}

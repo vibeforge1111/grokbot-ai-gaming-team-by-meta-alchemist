@@ -4,7 +4,7 @@ description: "Measure text and icon contrast (the WCAG contrast ratio), colour-b
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -45,30 +45,30 @@ Compare the lowest sampled ratio with the profile minimum for that element.
 
 This feeds `readable-combat-states:2`.
 
-## 4. Measure touch targets
+## 4. Measure touch targets and spacing
 
 Skip this step only if the owner approved the `no-touch` rubric profile.
 
-1. Confirm `profile.sizeUnit` (`pt`, `dp`, or `px` at `profile.referenceHeightPx`) and `profile.minTouchTargetPx` with the owner. Platform baselines are typically 44 pt on iOS and 48 dp on Android; the engine compares numbers in the owner's declared unit.
-2. On every supported touch device and orientation, measure the shortest interactive hit dimension (width or height, including invisible hit padding) of every touchable HUD control in `profile.sizeUnit`.
-3. Put all measured dimensions in `touch.targetPx` and cite the `capture` artifact.
+1. Confirm `profile.sizeUnit` (`pt`, `dp`, or `px` at `profile.referenceHeightPx`), `profile.minTouchTarget` and `profile.minTouchSpacing` with the owner. Platform baselines are typically 44 pt on iOS or 48 dp on Android for target size, paired with around 8 dp or 8 pt edge-to-edge separation between adjacent targets; the engine compares numbers in the owner's declared unit.
+2. On every supported touch device and orientation, measure the shortest interactive hit dimension (width or height, including invisible hit padding) of every touchable HUD control in `profile.sizeUnit`, and measure the smallest edge-to-edge gap between any two adjacent touch hit boxes (`touch.minSpacing`; 0 means touching edges, negative means overlapping hit boxes).
+3. Put all measured dimensions in `touch.targetPx` and the smallest edge-to-edge gap in `touch.minSpacing`, citing the `capture` artifact.
 
 This feeds `operability:2`.
 
 ## 5. Measure UI frame cost
 
-Record UI **frame production time** (CPU and GPU work to update and draw the UI in the engine profiler or frame trace, not the display interval between presented frames, which a 60 fps cap hides at 16.67 ms) during a busy moment on the **weakest supported device only**, then a matched run with the tested overlay hidden. Never pool fast-device and weak-device samples into the same `uiCost.uiMs` array, because fast frames dilute the weak device's p95; if you enforce different budgets per device, build one evidence pack per device. Put the UI share in `uiCost.uiMs` for `measured-ui-cost:1`.
+Record UI **frame production time** (CPU and GPU work to update and draw the UI in the engine profiler or frame trace, not the display interval between presented frames, which a 60 fps cap hides at 16.67 ms) for at least `profile.minUiFrames` frames from one busy-moment trace on the **weakest supported device only**, then a matched run with the tested overlay hidden. Never pool fast-device and weak-device samples into the same `uiCost.uiMs` array, because fast frames dilute the weak device's p95; if you enforce different budgets per device, build one evidence pack per device. Fewer than `profile.minUiFrames` samples leave `measured-ui-cost:1` U. Put the UI share in `uiCost.uiMs` for `measured-ui-cost:1`.
 
 ## 6. Prove the checks can fail
 
-In a test copy, set one foreground colour close to its background and confirm that the contrast check catches it, even when the theme's declared colours look fine. Shrink one touch hit box below `profile.minTouchTargetPx` and confirm `operability:2` catches it.
+In a test copy, set one foreground colour close to its background and confirm that the contrast check catches it, even when the theme's declared colours look fine. Shrink one touch hit box below `profile.minTouchTarget`, or push two adjacent touch hit boxes closer than `profile.minTouchSpacing`, and confirm `operability:2` catches it.
 
 ## 7. When to stop
 
 - The colours come from a theme file or a design mock-up and not from screenshots of the build: stop. The engine gives level 0 when `contrast.source` is not `"pack-screenshots"`, and it cannot verify where hex pairs came from, so the reviewer must confirm every colour came from real screenshots.
-- No frame trace exists for the weakest supported device: record NOT_RUN and leave `measured-ui-cost:1` unmeasured. A trace from a faster machine is not a substitute.
-- The profile has no minimum contrast, CVD threshold, touch size unit or UI budget: ask the owner. A missing threshold leaves the line unmeasured, never a default.
+- No frame trace exists for the weakest supported device, or the trace has fewer than `profile.minUiFrames` frames: record NOT_RUN and leave `measured-ui-cost:1` unmeasured. A trace from a faster machine is not a substitute.
+- The profile has no minimum contrast, CVD threshold, touch size unit, spacing floor, UI budget or minimum UI frame count: ask the owner. A missing threshold leaves the line unmeasured, never a default.
 
-Hand back the sampled contrast pairs with their screenshot ids, the `elementContrast` receipt rows, the two CVD palettes and greyscale check result, the touch target measurements with their unit, the UI cost samples, and one local ticket draft per pair, target or budget that failed.
+Hand back the sampled contrast pairs with their screenshot ids, the `elementContrast` case receipt rows, the two CVD palettes and greyscale check result, the touch target dimensions and minimum edge-to-edge spacing with their unit, the UI cost samples, and one local ticket draft per pair, target, spacing or budget that failed.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

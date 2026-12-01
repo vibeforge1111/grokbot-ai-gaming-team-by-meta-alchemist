@@ -1,10 +1,30 @@
 # Changelog
 
-All notable changes to Stream-to-Devlog & Trailer Cut Director (`gbf-10-trailer-cut-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Trailer Director (`gbf-10-trailer-director`, formerly Stream-to-Devlog & Trailer Cut Director `gbf-10-trailer-cut-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Renamed template and rubric id from `gbf-10-trailer-cut-director` to `gbf-10-trailer-director` and display name to **Trailer Director**.
+- `receipts.captionAlignment` rows now record `captionMs` and `cueMs` (milliseconds) instead of pre-computed `offsetMs`, and the engine derives `offsetMs = abs(captionMs - cueMs)` so both early and late captions are checked symmetrically against `maxOffsetMs`.
+- `captions.matchedCues <= captions.totalCues` is now a tier-u validity guard (invalid cue counts grade U rather than level 0).
+- Sensitive hits (`hits > 0`) on any `receipts.finalReview` channel (`picture`, `audio`, `captions`, `title`, `filename`, `metadata`) now trigger a release blocker (verdict BLOCKED, grade 0), matching `redaction.namesVisibleUnredacted > 0`.
+
+### Added
+
+- Synthetic example intake folder (`fixtures/example-intake/`) showing how to build a real pack with `engine/build-pack.mjs` (using `wide-only` and `no-music` profiles and both early and late caption cues).
+- Negative fixtures verifying that `finalReview` channel hits on `picture` and `audio` return verdict BLOCKED and that both early and late caption offsets exceeding `maxOffsetMs` drop `accessible-delivery:1` below pass.
+
+### Changed
+
+- Updated `trailer-director-getting-started` Section 2 and Section 3 to build packs via `engine/build-pack.mjs` and to distinguish intake `profile.json` from game profile (`pack.profile`) and case receipts (`case-receipts.json`) from the producer receipt (`pack.producerReceipt`).
+- Prefixed release blocker ids (`unlicensed-music:` and `unredacted-sensitive:`) into `RUBRIC.json` blocker reasons so generated `RUBRIC.md` shows the exact blocker ids.
+- Fixed the `export-recovery` growth check area in `README.md` from `export-recovery` to `platform-exports` to match `RUBRIC.json`.
 
 ## [1.2.0] - 2026-12-02
 

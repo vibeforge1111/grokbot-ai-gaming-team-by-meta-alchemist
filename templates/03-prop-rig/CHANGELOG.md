@@ -1,10 +1,26 @@
 # Changelog
 
-All notable changes to Prop & Rig Director (`gbf-03-procedural-rig-crafter`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Prop and Rig Director (`gbf-03-prop-rig`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [3.0.0] - 2026-12-02
+
+### Breaking
+
+- Renamed template and rubric id from `gbf-03-procedural-rig-crafter` to `gbf-03-prop-rig` and display name to Prop and Rig Director in rubric v2.0.0.
+- Promoted rig integrity (`rig.maxInfluences <= profile.maxSkinInfluences`, `rig.unmappedBones == 0`, `rig.rootOrientationOk`, `rig.jointCount <= profile.maxJoints`) into scored line `animation-and-weapon-clearance:1` (remains N/A under `static-props`) and per-asset budgets (`max(assetBudget.triangles) <= profile.maxTriangles`, `max(assetBudget.textureBytes) <= profile.maxTextureBytes`) into scored line `scene-budget:1` so broken rigs and oversized assets fail the grade instead of passing 100.
+
+### Added
+
+- Synthetic example intake folder (`fixtures/example-intake/`) showing a `static-props` and `hand-authored` intake with aligned `colliderViews` and `slopeContacts` case receipts and labelled synthetic capture, trace and static files for `engine/build-pack.mjs`.
+
+### Changed
+
+- Reconciled `fixtures/good-pack.json` so `receipts.colliderViews` (`91/100`, `88/100`, `93/100`, `90/100`) match `metrics.colliders.iou` and `receipts.slopeContacts` (`0.2`, `0.5`, `0.4` cm) match `metrics.grounding.footGapCm`.
+- Aligned every skill's audit contract and `MEMORY.md` to the single scalar `frameP95BudgetMs` on the weakest target device (or one pack per device when budgets differ), split stacked onboarding questions in `prop-rig-getting-started`, and updated Section 3 to build real packs through `engine/build-pack.mjs`.
 
 ## [2.2.0] - 2026-12-02
 

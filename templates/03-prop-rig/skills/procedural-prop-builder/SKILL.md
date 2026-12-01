@@ -4,15 +4,15 @@ description: "Build a prop or rig from art references in your engine (for exampl
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
-> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
+> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `frameP95BudgetMs` for your weakest target device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Build a prop or rig and check art and rig rules
 
-Use this when you assemble a prop or rig, by script or by hand, and want measurable silhouette, art-reference consistency, rig hygiene and repeatable seeded variation. It feeds `silhouette:1`, `visual-consistency:1`, `visual-consistency:2`, the `rig-quality` growth check and, for animated props, `animation-and-weapon-clearance:1`.
+Use this when you assemble a prop or rig, by script or by hand, and want measurable silhouette, art-reference consistency, rig integrity and repeatable seeded variation. It feeds `silhouette:1`, `visual-consistency:1`, `visual-consistency:2`, and, for rigged or animated props, `animation-and-weapon-clearance:1`.
 
 ## 0. Ask first
 
@@ -51,7 +51,7 @@ Short examples (synthetic, for illustration only):
 4. Compare the prop's bounding-box height and footprint against the reference asset (for example a character height block or tile unit); count any out-of-scale asset in `artRef.scaleRefMismatch`.
 5. Cite the contact-sheet `capture` artifact.
 
-## 3. Check rig quality (`rig-quality` growth check)
+## 3. Check rig integrity (scored on `animation-and-weapon-clearance:1`)
 
 For any rigged character, creature, vehicle or articulated prop:
 

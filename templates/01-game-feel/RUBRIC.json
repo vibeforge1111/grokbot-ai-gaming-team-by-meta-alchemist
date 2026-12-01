@@ -1,7 +1,7 @@
 {
   "id": "gbf-01-game-feel",
-  "version": "1.5.0",
-  "migration": "1.4.0 to 1.5.0: response:1 checks per-device latency budgets (case.maxP95Ms) and profile.latencyRunIds length instead of one scalar budget and a hard-coded 3-run floor; readable-feedback:1 checks device counts on visualByDevice and audioByDevice; control-intent:1 caps missing device coverage consistently at level 1; control-intent:2 compares per-device assist outcome parity (targeting.assistHitRates) instead of equal raw strength; adds tier-u range guards for negative counts and out-of-range ratios.",
+  "version": "2.0.0",
+  "migration": "1.5.0 to 2.0.0: removes unused profile.inputLatencyP95MsByDevice (per-device budgets live only in cases.deviceLatency[].maxP95Ms); defines hitFeedback.cueLatencyMs as milliseconds from action-takes-effect to first confirmation cue; replaces degrees-only targeting with unit-declared targeting.errorP95 against profile.targetingErrorP95Max and profile.targetingErrorUnit (deg, px, dp, pt, tiles or pct) and renames assistedDevices/assistDevices/assistHitRates to targetingDevices/devices/hitRates so zero-assist aiming games can score without misapplying no-aiming; replaces camera.hazardsOffscreen with camera.unwarnedOffscreenHazards (off-screen hits without a prior on-screen or audio warning); moves offline presentation-FX simulation hash parity (style.offlineWithFx == style.offlineNoFx) into parity:2 so offline-only games still score offline FX parity while parity:1 covers online/predicted simulation paths.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -155,9 +155,9 @@
       "anchors": {
         "0": "The visual action confirmation cue is missing on a supported device (countFalse(hitFeedback.visualByDevice) > 0).",
         "1": "Visual cues are present, but an audio confirmation cue is missing or visualByDevice/audioByDevice omits a device in profile.inputDevices.",
-        "2": "Visual and audio cues are present on every device, but cue latency exceeds profile.feedbackCueMaxMs.",
-        "3": "Not emitted by this automated line; passing visual, audio and latency checks gives level 4.",
-        "4": "Visual and audio cues for the chosen action appear on every supported device within profile.feedbackCueMaxMs.",
+        "2": "Visual and audio cues are present on every device, but action-to-cue latency (milliseconds from when the action takes effect to first confirmation cue in hitFeedback.cueLatencyMs) exceeds profile.feedbackCueMaxMs.",
+        "3": "Not emitted by this automated line; passing visual, audio and action-to-cue latency checks gives level 4.",
+        "4": "Visual and audio confirmation cues appear on every supported device within profile.feedbackCueMaxMs after the action takes effect.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -269,17 +269,17 @@
     {
       "id": "control-intent:2",
       "pillar": "Control intent",
-      "name": "Input intent and assist parity",
+      "name": "Input intent and targeting parity",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Deg (max(targeting.errorDegP95)).",
-        "1": "Targeting accuracy passes, but one or more assisted devices in profile.assistedDevices were omitted from targeting.assistDevices or targeting.assistHitRates.",
-        "2": "Targeting accuracy and device coverage pass, but assist rules are undocumented or outcome hit-rate spread across targeting.assistHitRates exceeds profile.assistParityTolerance.",
-        "3": "Not emitted by this automated line; passing accuracy, documentation and assist parity gives level 4.",
-        "4": "Aimed, selected or steered input stays within profile.targetingErrorP95Deg on every device, assist rules are documented, and measured outcome hit rates in targeting.assistHitRates stay within profile.assistParityTolerance across all profile.assistedDevices.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "0": "Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Max in profile.targetingErrorUnit (max(targeting.errorP95)).",
+        "1": "Targeting accuracy passes, but one or more devices in profile.targetingDevices were omitted from targeting.devices or targeting.hitRates.",
+        "2": "Targeting accuracy and device coverage pass, but assist or no-assist rules are undocumented (targeting.assistDocumented is false) or target-acquisition rate spread across targeting.hitRates exceeds profile.assistParityTolerance.",
+        "3": "Not emitted by this automated line; passing accuracy, documentation and targeting parity gives level 4.",
+        "4": "Aimed, selected or steered input stays within profile.targetingErrorP95Max (in profile.targetingErrorUnit: deg, px, dp, pt, tiles or pct) on every device, assist or no-assist rules are documented, and measured target-acquisition rates in targeting.hitRates stay within profile.assistParityTolerance across all profile.targetingDevices.",
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, or unsupported targetingErrorUnit. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -291,16 +291,16 @@
     {
       "id": "camera-comfort:1",
       "pillar": "Camera comfort",
-      "name": "Camera framing of hazards",
+      "name": "Camera framing and hazard warnings",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "A gameplay hazard that can hurt or fail the player is hidden off screen (camera.hazardsOffscreen > 0).",
-        "1": "No hazard was off screen, but one or more viewports in profile.viewports were not captured (camera.viewports).",
-        "2": "All viewports were captured with no off-screen hazards, but edge hazard visibility ratio falls below profile.edgeHazardVisibleMin.",
-        "3": "Not emitted by this automated line; passing off-screen, viewport coverage and edge-visibility checks gives level 4.",
-        "4": "Zero hazards are hidden off screen and edge hazards stay visible at or above profile.edgeHazardVisibleMin across every viewport in the game profile.",
+        "0": "An off-screen hazard hurts or fails the player without a prior on-screen indicator or audio warning cue (camera.unwarnedOffscreenHazards > 0).",
+        "1": "Zero unwarned off-screen hazard hits occurred, but one or more viewports in profile.viewports were not captured (camera.viewports).",
+        "2": "All viewports were captured with zero unwarned off-screen hits, but edge hazard visibility ratio falls below profile.edgeHazardVisibleMin.",
+        "3": "Not emitted by this automated line; passing unwarned-hazard, viewport coverage and edge-visibility checks gives level 4.",
+        "4": "Zero off-screen hazards hurt or fail the player without a prior on-screen or audio warning cue, and edge hazards stay visible at or above profile.edgeHazardVisibleMin across every viewport in the game profile.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -335,16 +335,16 @@
     {
       "id": "parity:1",
       "pillar": "Parity",
-      "name": "Presentation feedback preserves simulation timing",
+      "name": "Predicted and online simulation timing parity",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Presentation-only feedback effects alter the offline or predicted simulation digest, or a pairedTiming receipt shows onHash != offHash.",
+        "0": "Presentation-only feedback effects alter the predicted simulation digest (simTiming.predictedWithFx != simTiming.predictedNoFx), or a pairedTiming receipt shows onHash != offHash.",
         "1": "Simulation hashes match, but a pairedTiming receipt fails device, seed, run or tick-count comparability.",
         "2": "Not emitted by this automated line; hash divergence gives level 0 and incomparable replay pairs give level 1.",
-        "3": "Not emitted by this automated line; identical hashes across comparable offline and predicted traces give level 4.",
-        "4": "Presentation feedback effects never change simulation timing in offline or predicted paths on comparable same-seed traces (contracted simulation-time effects such as gameplay hitstop stay on in both traces of a pair).",
+        "3": "Not emitted by this automated line; identical hashes across comparable predicted replay traces give level 4.",
+        "4": "Presentation feedback effects never change simulation timing in predicted or online paths on comparable same-seed traces (contracted simulation-time effects such as gameplay hitstop stay on in both traces of a pair).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -356,7 +356,7 @@
       "receipts": [
         {
           "name": "pairedTiming",
-          "description": "Compare equal-length traces from the same build, seed, device, simulation path and input replay with presentation feedback effects on and off. Effects on the design contract that intentionally alter simulation time (such as gameplay hitstop) stay on in both traces of a pair.",
+          "description": "Compare equal-length traces from the same build, seed, device, predicted simulation path and input replay with presentation feedback effects on and off. Effects on the design contract that intentionally alter simulation time (such as gameplay hitstop) stay on in both traces of a pair.",
           "fields": {
             "device": "text",
             "onSeed": "text",
@@ -413,16 +413,16 @@
     {
       "id": "parity:2",
       "pillar": "Parity",
-      "name": "Contracted style effects verified in captures",
+      "name": "Offline simulation parity and contracted style effects",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "No written owner design contract exists for intended style effects (style.designContractPresent is false).",
-        "1": "A design contract exists, but one or more contracted style effects in style.contractEffects were not observed in build captures (style.observedEffects).",
-        "2": "Every contracted style effect was observed, but an uncontracted or out-of-spec style effect appeared in captures (style.outOfContractEffects > 0).",
-        "3": "Not emitted by this automated line; observing every contracted style effect with zero out-of-contract effects gives level 4.",
-        "4": "The owner's written design contract is present, every contracted style effect (such as hitstop, screen shake or coyote time) is observed in build captures, and zero out-of-contract style effects appear.",
+        "0": "No written owner design contract exists (style.designContractPresent is false), or presentation-only feedback effects alter the offline simulation digest (style.offlineWithFx != style.offlineNoFx).",
+        "1": "Offline simulation hashes match and a design contract exists, but one or more contracted style effects in style.contractEffects were not observed in build captures (style.observedEffects).",
+        "2": "Offline simulation hashes match and every contracted style effect was observed, but an uncontracted or out-of-spec style effect appeared in captures (style.outOfContractEffects > 0).",
+        "3": "Not emitted by this automated line; matching offline simulation hashes plus observing every contracted style effect with zero out-of-contract effects gives level 4.",
+        "4": "Offline same-seed simulation hashes stay identical with presentation-only effects on and off (keeping contracted simulation-time effects such as gameplay hitstop on in both runs), the owner's written design contract is present, every contracted style effect (or [\"none\"] when zero style effects are contracted) is observed in captures, and zero out-of-contract effects appear.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -435,7 +435,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Input traces, matched feedback captures and simulation replays from the build under review.",
-  "hash": "sha256:9b90c898c8c83479de673fe860fc0b3e0bbf3b7dfa19bc3af1081d47dec5d516",
+  "hash": "sha256:1e3e75f08b3a21fccc741b61ccc05b579ebe066901c4fca02856df6948ca135a",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "latency": [
@@ -454,8 +454,8 @@
       "devices"
     ],
     "targeting": [
-      "errorDegP95",
-      "assistHitRates"
+      "errorP95",
+      "hitRates"
     ],
     "camera": [
       "viewports"
@@ -483,7 +483,7 @@
       }
     },
     "offline-only": {
-      "reason": "The game has no online or predicted simulation path to compare. Select only after the owner approves it, before scoring.",
+      "reason": "The game has no online or predicted simulation path to compare, so parity:1 reads N/A while parity:2 takes 20 points and still scores offline FX-to-simulation timing parity. Select only after the owner approves it, before scoring.",
       "weights": {
         "parity:1": 0,
         "parity:2": 20

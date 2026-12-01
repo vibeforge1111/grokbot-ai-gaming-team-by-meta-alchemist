@@ -5,7 +5,7 @@
   "slug": "09-hud-designer",
   "name": "HUD and Game UI Designer",
   "shortName": "HUD",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Check whether players can read the information they need and operate the controls on each target device, and list first-session friction for the owner.",
   "stage": "Polish",
@@ -31,8 +31,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-09-hud-ui-designer",
-    "version": "1.4.0",
-    "hash": "sha256:097c81fb93bd25b3005c3bfb0b46a1bde544c056b14c725022c8d815fa97a336"
+    "version": "2.0.0",
+    "hash": "sha256:3be3d9d85af07be672814f93ffe986ec2907e63a286fc032e5d11b2b31cca17e"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

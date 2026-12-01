@@ -4,7 +4,7 @@ description: "Keep HUD elements that change often (score, timer, health, resourc
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -41,7 +41,7 @@ Reuse frequent pop-ups (score numbers, "+1" pickups, damage numbers) from a pool
 
 ## 3. Measure it
 
-- Record UI **frame production time** (CPU/GPU profiler work, not the display interval capped at 60 fps) during the busiest moment on the **weakest supported device only**, and once more with the HUD hidden for comparison. Put the HUD's share in `uiCost.uiMs`. Never pool fast-device and slow-device samples in the same `uiCost.uiMs` array (fast frames dilute the weakest device's p95; build one pack per device when budgets differ). This feeds `measured-ui-cost:1`.
+- Record UI **frame production time** (CPU/GPU profiler work, not the display interval capped at 60 fps) for at least `profile.minUiFrames` frames from one busy-moment trace on the **weakest supported device only**, and once more with the HUD hidden for comparison. Put the HUD's share in `uiCost.uiMs`. Never pool fast-device and slow-device samples in the same `uiCost.uiMs` array (fast frames dilute the weakest device's p95; build one pack per device when budgets differ), and note that fewer than `profile.minUiFrames` frames leave `measured-ui-cost:1` U. This feeds `measured-ui-cost:1`.
 - Record how much of the screen the HUD covers at that moment in `hudChrome.screenCoverPctMaxDuringPlay`. The name comes from a combat game; use the busiest moment of your game. This feeds the `hud-chrome-coverage` growth check, which is reported beside the grade and not scored.
 - Note the peak number of active elements and whether focus stayed in place while values changed.
 - Prove the check can fail: in a test copy, fill the pop-up pool past its limit and confirm the must-read elements stay readable.

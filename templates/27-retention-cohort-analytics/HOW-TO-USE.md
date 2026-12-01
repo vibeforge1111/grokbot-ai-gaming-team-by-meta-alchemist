@@ -32,15 +32,15 @@ Use [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) as the system prompt, and give the agen
 
 ## First run
 
-Run the `retention-cohorts-getting-started` skill. It asks one question at a time:
+Run the `retention-cohorts-getting-started` skill. It asks one question at a time, never stacked:
 
 1. Which game is this?
 2. Which build should it look at first?
 3. Who or what produces the session export?
 4. What counts as a session?
 5. When does a reporting day end?
-6. What is the smallest cohort a report may show (`minCellSize`), the minimum cohorts/rates/days/players, whether the game compares segments (or uses the `no-segments` rubric profile), the segment codes, and the D1, D7 and D30 targets (asked one question at a time)?
-7. Which build and acquisition window belong in each comparison?
+6. Each profile threshold one at a time: `minCellSize`, whether segments apply (or `no-segments`), `allowedSegments`, `minSegments`, `targetD1`, `targetD7`, `targetD30`, `minCohorts`, `minMatureD7Cohorts`, `maxMissingDayGaps`, `minRates`, `maxWilsonWidth`, `minPlayers`, `minDays`, `maxRefusedShare`.
+7. Whether the export starts at launch day 0 (or carries `firstPlayDay` / `exportStartDay` + `excludeEdgeCohort`) and which build and acquisition window belong in each comparison.
 8. Has anyone audited the export pipeline? Without an audit both `reporting:1` and `privacy-in:2` stay unmeasured (U).
 
 Then it checks the install and grades the synthetic worked example:
@@ -56,7 +56,7 @@ For your own export, write the pack with `node cohorts/scenario.mjs input.json -
 
 ## Local input and review output
 
-Supply `packId`, `gitSha`, `liveSha`, `profile`, `events` and `today` as JSON. `fixtures/sample-input.json` is a synthetic example of the shape. Set `profile.minRates` (the minimum matured rate count required on `confidence:1`) alongside `minCohorts`, `minDays`, `minPlayers`, `minCellSize`, `allowedSegments`, `minSegments` and the retention targets. If your game has only one segment, add `rubricProfiles: ["no-segments"]` to the pack so `reporting:2` becomes N/A and its weight moves to `reporting:1`. Add an `audit` block (`forbiddenAttempted`, `forbiddenSucceeded`, `writes`, `individualExports`) only from a real audit of the export pipeline; without it both `reporting:1` and `privacy-in:2` read U. Privacy failures (`piiAccepted > 0`, `rawIdsAccepted > 0`, `idsInOutputs > 0`, `individualExports > 0`) trigger release blockers and produce verdict `BLOCKED`. Events contain a salted player key (`sub_` plus 32 lowercase hex), a whole day number and optional session kind and approved segment code. Provide no raw identity lookup. `today` is the first unfinished day.
+Supply `packId`, `gitSha`, `liveSha`, `profile`, `events` and `today` as JSON (plus optional `exportStartDay` and `excludeEdgeCohort` when the export begins after launch day 0). `fixtures/sample-input.json` is a synthetic example of the shape. Set `profile.minCellSize`, `minCohorts`, `minMatureD7Cohorts`, `maxMissingDayGaps`, `minRates`, `maxWilsonWidth`, `maxRefusedShare`, `minDays`, `minPlayers`, `allowedSegments`, `minSegments`, `minProbeAttempts` and the retention targets (`targetD1`, `targetD7`, `targetD30`). If your game has only one segment, set `"rubricProfile": ["no-segments"]` inside `profile` so `reporting:2` becomes N/A and its weight moves to `reporting:1`. Add an `audit` block (`forbiddenAttempted`, `forbiddenSucceeded`, `writes`, `individualExports`) only from a real audit of the export pipeline; without it both `reporting:1` and `privacy-in:2` read U. Privacy failures (`piiAccepted > 0`, `rawIdsAccepted > 0`, `idsInOutputs > 0`, `individualExports > 0`) trigger release blockers and produce verdict `BLOCKED`. If `refusedShare > profile.maxRefusedShare`, `privacy-in:1` fails at level 2 and `retention:1`/`retention:2` read U so dropped rows never bias retention. Events contain a salted player key (`sub_` plus 32 lowercase hex), a whole day number, and optional `firstPlayDay`, session kind and approved segment code. Provide no raw identity lookup. `today` is the first unfinished day.
 
 You get an evidence pack and a local report of D1, D7 and D30 by first-play week with ranges, small cohorts hidden. No player list or individual export exists.
 
@@ -92,7 +92,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

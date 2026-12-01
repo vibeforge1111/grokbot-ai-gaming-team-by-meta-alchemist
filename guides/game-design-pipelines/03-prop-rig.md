@@ -1,4 +1,4 @@
-# Prop & Rig Director in your pipeline
+# Prop and Rig Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -37,11 +37,11 @@ Template folder: [templates/03-prop-rig](../../templates/03-prop-rig/). Install 
 ## Rubric pillars
 
 - **Silhouette** (20): Readable silhouettes at the gameplay camera; Held or attached prop silhouette at extreme poses (any held prop, such as a tool or lantern)
-- **Animation and attachment clearance** (20): Clip capture of extreme poses; Grounding on slopes. "Weapon" here means any held or attached prop.
+- **Animation and attachment clearance** (20): Rig integrity and extreme-pose clearance; Grounding on slopes. "Weapon" here means any held or attached prop.
 - **Collider agreement** (20): Visible shape vs collision shape overlay; Floor probe cost
-- **Scene budget** (20): Full-scene draw and CPU cost; LOD transitions
+- **Scene budget** (20): Full-scene and per-asset budgets; LOD transitions
 - **Visual consistency** (20): One current art reference; Reproducible variation
 
-Growth checks reported beside the grade: `animation-foot-slide`, `rig-quality` and `asset-budgets`.
+Growth check reported beside the grade: `animation-foot-slide`.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

@@ -12,7 +12,11 @@
    "segment-b"
   ],
   "minCohorts": 4,
+  "minMatureD7Cohorts": 2,
+  "maxMissingDayGaps": 0,
   "minRates": 8,
+  "maxWilsonWidth": 0.1,
+  "maxRefusedShare": 0.01,
   "minSegments": 2,
   "minPlayers": 500,
   "minDays": 35,
@@ -55,7 +59,10 @@
  ],
  "metrics": {
   "privacy": {
-   "measuredCases": 5,
+   "rowsSupplied": 11302,
+   "rowsRefused": 0,
+   "refusedShare": 0,
+   "refusedPersonalOrRawId": 0,
    "artifact": "schema-check",
    "piiAccepted": 0,
    "rawIdsAccepted": 0,
@@ -76,14 +83,18 @@
   },
   "math": {
    "artifact": "cohort-table",
-   "oracleMismatches": 0,
+   "recountMismatches": 0,
    "cohorts": 10,
-   "immatureCounted": 0
+   "immatureCounted": 0,
+   "matureD7Cohorts": 9,
+   "missingDayGaps": 0,
+   "leftCensoredCohorts": 0
   },
   "conf": {
    "artifact": "interval-table",
    "rates": 25,
-   "ratesWithInterval": 25
+   "ratesWithInterval": 25,
+   "maxPooledWilsonWidth": 0.0393
   },
   "data": {
    "artifact": "events",
@@ -93,6 +104,7 @@
   "ret": {
    "measuredCases": 2400,
    "artifact": "cohort-table",
+   "refusedShare": 0,
    "d1": 0.4054,
    "d1Low": 0.3859,
    "d7": 0.1427,
@@ -101,6 +113,7 @@
   "ret30": {
    "artifact": "cohort-table",
    "measuredCases": 1468,
+   "refusedShare": 0,
    "d30": 0.0688,
    "d30Low": 0.0569
   },

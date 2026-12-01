@@ -1,0 +1,6 @@
+{
+  "artifact": "hud-states-capture",
+  "minSizeLargeViewport": 15,
+  "minSizeSmallViewport": 14,
+  "measuredCases": 2
+}

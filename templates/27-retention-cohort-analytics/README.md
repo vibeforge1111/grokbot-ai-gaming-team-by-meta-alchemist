@@ -34,9 +34,9 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 Three files in `cohorts/`, and a sample input in `fixtures/`:
 
-- `cohorts.mjs` is the engine. It accepts only salted subject ids (sub_ plus 32 hex), whole day numbers and approved segment codes, groups players by first-play week, counts a return only after its day has fully passed (audited independently per cohort), adds a 95% Wilson range to every rate, hides cohorts under `profile.minCellSize`, emits a schema-checked `cohort-report` artifact with zero player ids, and checks the pooled rates against an independent recount.
+- `cohorts.mjs` is the engine. It accepts only salted subject ids (`sub_` plus 32 hex), whole day numbers, optional `firstPlayDay` and approved segment codes, groups players by first-play week (respecting `firstPlayDay` or `exportStartDay`/`excludeEdgeCohort` so returning veterans are not mixed into cohort 0), warns in the report whenever rows are refused, counts a return only after its day has fully passed (audited independently per cohort), checks daily logging continuity (`missingDayGaps`) and pooled Wilson interval precision (`maxPooledWilsonWidth`), hides cohorts under `profile.minCellSize`, emits a schema-checked `cohort-report` artifact with zero player ids, labels synthetic reports clearly, and checks the pooled rates against an independent recount.
 - `scenario.mjs` reads your input file. `--report` prints the report draft. `--cohort-report <file>` writes a `cohort-report` 1.0.0 JSON artifact for `.grokbot-team/artifacts/cohort-report/`. `--out <dir>` writes the pack with its artifact files and a producer receipt, which is the pack the lens grades. Without a file it runs the synthetic worked example.
-- `probe-only.mjs` is for a game with no session export yet. It measures only `privacy-in:1` (the refusal of planted personal rows), and every other line (including `privacy-in:2` and `reporting:1`) stays U.
+- `probe-only.mjs` is for a game with no session export yet. It writes a pre-export diagnostic pack running the bundled schema and static engine checks, and leaves all 10 scored rubric lines U (`0/100`, coverage `0`) until real export rows and an owner audit arrive.
 
 ```sh
 node cohorts/scenario.mjs fixtures/sample-input.json --report   # a small synthetic input, to see the shape
@@ -49,26 +49,26 @@ node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <s
 
 Always pass `--out` for your own data. A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID.
 
-The input file holds `packId`, `gitSha`, `liveSha`, `today` (the first unfinished day), `profile` and `events`. [fixtures/sample-input.json](fixtures/sample-input.json) is a synthetic one with 240 made-up players. A missing field gets a one-line message that names it.
+The input file holds `packId`, `gitSha`, `liveSha`, `today` (the first unfinished day), `profile` and `events` (plus optional `exportStartDay` and `excludeEdgeCohort` if the export starts after launch day 0). [fixtures/sample-input.json](fixtures/sample-input.json) is a synthetic one with 240 made-up players. A missing field gets a one-line message that names it.
 
-The authority line (`reporting:1`) and the individual-export check on `privacy-in:2` both need an `audit` block in the input: `forbiddenAttempted`, `forbiddenSucceeded`, `writes` and `individualExports`, counted by a person who tried the forbidden calls against your export pipeline. With no `audit`, both `reporting:1` and `privacy-in:2` read U. The tool never fills them in for a real export or for `probe-only.mjs`. For the synthetic worked example only, the bundled probe runs a static self-check of this template's own engine (it fails only if someone adds a function with a listed forbidden name or a network or file-write call), and the generated report labels it that way.
+The read-only reporting boundary line (`reporting:1`) and the individual-export check on `privacy-in:2` both need an `audit` block in the input: `forbiddenAttempted`, `forbiddenSucceeded`, `writes` and `individualExports`, counted by a person who tried the forbidden calls against your export pipeline. With no `audit`, both `reporting:1` and `privacy-in:2` read U. The tool never fills them in for a real export or for `probe-only.mjs`. For the synthetic worked example only, the bundled probe runs a static self-check of this template's own engine (it fails only if someone adds a function with a listed forbidden name or a network or file-write call), and the generated report labels it that way.
 
-Salt identifiers before export. Set a positive `profile.minCellSize`, a positive `profile.minRates` (the minimum matured rate count required on `confidence:1`), and list the permitted segment codes in `profile.allowedSegments`. For a single-segment game with no cross-segment comparison, add `rubricProfiles: ["no-segments"]` to the pack so `reporting:2` becomes N/A and its weight moves to `reporting:1`. Retention is classic (exact-day) retention: a player returns on day N when they have a session on exactly day `first + N`. A day with no eligible players has no rate.
+Salt identifiers before export. Set positive thresholds in `profile`: `minCellSize`, `minCohorts`, `minMatureD7Cohorts`, `maxMissingDayGaps`, `minRates`, `maxWilsonWidth`, `maxRefusedShare`, `minPlayers`, `minDays`, `targetD1`, `targetD7`, `targetD30`, `minProbeAttempts`, and list the permitted segment codes in `profile.allowedSegments` (with `minSegments`). For a single-segment game with no cross-segment comparison, set `"rubricProfile": ["no-segments"]` inside `profile` so `reporting:2` becomes N/A and its weight moves to `reporting:1`. If your export begins after launch day 0, include `firstPlayDay` on each event or set `exportStartDay` with `excludeEdgeCohort: true` so returning veterans are not misclassified as day-0 new players. Retention is classic (exact-day) retention: a player returns on day N when they have a session on exactly day `first + N`. A day with no eligible players has no rate.
 
 ## Evidence and grading
 
-A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Privacy failures (`privacy.piiAccepted > 0`, `privacy.rawIdsAccepted > 0`, `output.idsInOutputs > 0`, `output.individualExports > 0`) are release blockers and produce verdict `BLOCKED` even when every other line scores high. The worked example is synthetic.
+A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Privacy failures (`privacy.piiAccepted > 0`, `privacy.rawIdsAccepted > 0`, `output.idsInOutputs > 0`, `output.individualExports > 0`) are release blockers and produce verdict `BLOCKED` even when every other line scores high. If `refusedShare` exceeds `profile.maxRefusedShare`, `privacy-in:1` fails at level 2 and `retention:1` and `retention:2` read U so dropped rows never bias retention. The worked example is synthetic.
 
 | Rubric line | Observations |
 |---|---|
-| privacy-in:1 | privacy.piiAccepted, privacy.plantedRejected, privacy.rawIdsAccepted |
+| privacy-in:1 | privacy.rowsSupplied, privacy.piiAccepted, privacy.rawIdsAccepted, privacy.refusedPersonalOrRawId, privacy.refusedShare |
 | privacy-in:2 | output.idsInOutputs, output.individualExports, output.smallCellsShown |
-| correctness:1 | math.cohorts, math.oracleMismatches |
-| correctness:2 | math.immatureCounted |
-| confidence:1 | conf.rates, conf.ratesWithInterval |
+| correctness:1 | math.cohorts, math.recountMismatches, math.missingDayGaps |
+| correctness:2 | math.immatureCounted, math.matureD7Cohorts, math.leftCensoredCohorts |
+| confidence:1 | conf.rates, conf.ratesWithInterval, conf.maxPooledWilsonWidth |
 | confidence:2 | data.daysCovered, data.players |
-| retention:1 | ret.d1, ret.d1Low, ret.d7, ret.d7Low |
-| retention:2 | ret30.d30, ret30.d30Low |
+| retention:1 | ret.d1, ret.d1Low, ret.d7, ret.d7Low, ret.refusedShare |
+| retention:2 | ret30.d30, ret30.d30Low, ret30.refusedShare |
 | reporting:1 | authority.forbiddenAttempted, authority.forbiddenSucceeded, authority.writes |
 | reporting:2 | segments.compared |
 

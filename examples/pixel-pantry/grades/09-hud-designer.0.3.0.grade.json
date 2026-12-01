@@ -1,10 +1,10 @@
 {
  "templateId": "gbf-09-hud-ui-designer",
- "rubricVersion": "1.4.0",
- "rubricHash": "sha256:097c81fb93bd25b3005c3bfb0b46a1bde544c056b14c725022c8d815fa97a336",
+ "rubricVersion": "2.0.0",
+ "rubricHash": "sha256:3be3d9d85af07be672814f93ffe986ec2907e63a286fc032e5d11b2b31cca17e",
  "engine": {
   "kit": "1.3.5",
-  "lens": "1.3.0"
+  "lens": "2.0.0"
  },
  "evidenceNote": "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review.",
  "packId": "pixel-pantry-09-0.3.0",
@@ -93,7 +93,7 @@
     "art-touch"
    ],
    "findings": [
-    "min(touch.targetPx) = 30 fails >= P.minTouchTargetPx (44)"
+    "min(touch.targetPx) = 30 fails >= P.minTouchTarget (44)"
    ],
    "evidenceMode": "pack-declared"
   },
@@ -212,10 +212,10 @@
    "state": "candidate"
   },
   {
-   "key": "8784d0d5389030fa",
+   "key": "dff708033be87dad",
    "lineId": "operability:2",
    "level": 2,
-   "finding": "min(touch.targetPx) = 30 fails >= P.minTouchTargetPx (44)",
+   "finding": "min(touch.targetPx) = 30 fails >= P.minTouchTarget (44)",
    "evidenceIds": [
     "art-touch"
    ],

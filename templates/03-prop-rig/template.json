@@ -1,11 +1,11 @@
 {
   "$schema": "../../spec/template.schema.json",
   "kitVersion": 1,
-  "id": "gbf-03-procedural-rig-crafter",
+  "id": "gbf-03-prop-rig",
   "slug": "03-prop-rig",
-  "name": "Prop & Rig Director",
+  "name": "Prop and Rig Director",
   "shortName": "Prop and Rig",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Build and optimize props and rigs for your runtime. Compare their appearance, animation and collision shapes with your art and performance targets.",
   "stage": "Production",
@@ -29,9 +29,9 @@
   ],
   "rubric": {
     "path": "RUBRIC.json",
-    "id": "gbf-03-procedural-rig-crafter",
-    "version": "1.5.0",
-    "hash": "sha256:7402128c84b4112d76f14a46437c2285708bd4e61e2bfa6e728c265b560308f1"
+    "id": "gbf-03-prop-rig",
+    "version": "2.0.0",
+    "hash": "sha256:f8983a0bda341040d8917d524d5e1b546d28f662ff83bba5af0262fc91aa04c0"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

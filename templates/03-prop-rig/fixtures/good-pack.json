@@ -405,7 +405,6 @@
    "footGapCm": [
     0.2,
     0.5,
-    0.9,
     0.4
    ],
    "slopeDegTested": [
@@ -507,7 +506,7 @@
     "view": "front",
     "colliderType": "convex-hull",
     "tool": "sample-export-v1",
-    "intersection": 90,
+    "intersection": 91,
     "union": 100
    },
    {
@@ -518,7 +517,7 @@
     "view": "side",
     "colliderType": "convex-hull",
     "tool": "sample-export-v1",
-    "intersection": 90,
+    "intersection": 88,
     "union": 100
    },
    {
@@ -529,7 +528,7 @@
     "view": "rear",
     "colliderType": "convex-hull",
     "tool": "sample-export-v1",
-    "intersection": 90,
+    "intersection": 93,
     "union": 100
    },
    {
@@ -661,16 +660,16 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-slopeContacts-0",
     "slopeDeg": 0,
-    "gapCm": 0.4,
-    "surface": "sample-support"
+    "gapCm": 0.2,
+    "surface": "flat-ground"
    },
    {
     "id": "15",
     "liveSha": "example-live-sha",
     "artifact": "sample-slopeContacts-15",
     "slopeDeg": 15,
-    "gapCm": 0.4,
-    "surface": "sample-support"
+    "gapCm": 0.5,
+    "surface": "ramp-15"
    },
    {
     "id": "30",
@@ -678,7 +677,7 @@
     "artifact": "sample-slopeContacts-30",
     "slopeDeg": 30,
     "gapCm": 0.4,
-    "surface": "sample-support"
+    "surface": "ramp-30"
    }
   ]
  }
