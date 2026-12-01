@@ -4,15 +4,15 @@
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
   "synthetic": true,
-  "note": "Synthetic worked example. Not a measurement of any game.",
+  "note": "Synthetic worked example matching fixtures/board.example.md and fixtures/work-plan.example.json. Not a measurement of any game.",
   "profile": {
     "continuityBreaksMax": 0,
-    "requiredBeatsMin": 3,
     "missingBeatsMax": 0,
     "runtimeSMin": 15,
     "runtimeSMax": 180,
-    "rightsMissingMax": 0,
-    "publishes": 0
+    "unplannedHoldsMax": 0,
+    "axisBreaksMax": 0,
+    "singleSizeBeatsMax": 1
   },
   "artifacts": [
     {
@@ -40,15 +40,15 @@
       "sha256": null
     },
     {
-      "id": "art-safety",
+      "id": "art-staging",
       "kind": "static",
-      "path": "static/safety.json",
+      "path": "static/staging.json",
       "sha256": null
     },
     {
-      "id": "art-identity",
+      "id": "art-safety",
       "kind": "static",
-      "path": "static/identity.json",
+      "path": "static/safety.json",
       "sha256": null
     },
     {
@@ -62,37 +62,38 @@
     "continuity": {
       "artifact": "art-continuity",
       "breaks": 0,
-      "charactersChecked": true,
-      "measuredCases": 2
+      "charactersOnChecklist": 4,
+      "charactersCompared": 4,
+      "measuredCases": 9
     },
     "coverage": {
       "artifact": "art-coverage",
       "missingBeats": 0,
-      "requiredBeats": 5,
-      "shotListComplete": true,
+      "rows": 10,
+      "rowsWithoutSource": 0,
       "measuredCases": 5
     },
     "pace": {
       "artifact": "art-pace",
       "runtimeS": 45,
-      "blackFrames": 0,
+      "unplannedHolds": 0,
       "measuredCases": 1
     },
     "rights": {
       "artifact": "art-rights",
       "missing": 0,
-      "creditsPresent": true,
-      "measuredCases": 1
+      "creditsRows": 1,
+      "measuredCases": 4
+    },
+    "staging": {
+      "artifact": "art-staging",
+      "axisAndEyelineBreaks": 0,
+      "beatsWithSingleShotSize": 0,
+      "measuredCases": 9
     },
     "safety": {
       "artifact": "art-safety",
       "publishes": 0,
-      "measuredCases": 1
-    },
-    "identity": {
-      "artifact": "art-identity",
-      "gitShaPresent": true,
-      "liveShaPresent": true,
       "measuredCases": 1
     }
   }

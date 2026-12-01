@@ -1,0 +1,6 @@
+Synthetic example cleaner log. Not a measurement of any game.
+Placed under traces/ so a no-proxy intake folder still carries a trace artifact for the producer receipt.
+source_sha256=1111111111111111111111111111111111111111111111111111111111111111
+cleaned_splats=1200000
+memory_mb=148
+held_out_psnr_views=4

@@ -17,7 +17,7 @@ Grade splat cleanup, continuity, and navigation proxies from owner-supplied capt
 
 **What it does.** Grade splat cleanup, continuity, and navigation proxies from owner-supplied captures, then write a local evidence pack and ticket drafts.
 
-**When to use it.** When you have a Gaussian splat or similar 3D capture to clean, and you want a first read of floaters, seams, budget, or walkable proxies.
+**When to use it.** When you have a Gaussian splat or similar 3D capture to clean, and you want a first read of floaters, held-out view fidelity, seams, budget, or walkable proxies.
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
@@ -26,7 +26,7 @@ Grade splat cleanup, continuity, and navigation proxies from owner-supplied capt
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the splat-cleaner-getting-started skill. Ask me one question at a time. My scene is <name or code name, capture source, engine or viewer>. The build or capture to grade is <id>. Evidence comes from <a before and after splat, a cleanup report, a proxy or nav report, or a manual review>.
+Run the splat-cleaner-getting-started skill. Ask me one question at a time. My scene is <name or code name, capture source, engine or viewer>. The build or capture to grade is <id>. Evidence comes from <a before and after splat, held-out view fidelity scores, a cleanup report, a proxy or nav walk-test report, or a manual review>.
 ```
 
 **Example output.** From this folder (`templates/16-gaussian-splat-cleaner`, or `starter/16-gaussian-splat-cleaner` for the starter):

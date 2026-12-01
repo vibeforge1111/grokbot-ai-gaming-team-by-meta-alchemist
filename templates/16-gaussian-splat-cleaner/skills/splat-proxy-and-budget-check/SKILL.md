@@ -1,6 +1,6 @@
 ---
 name: splat-proxy-and-budget-check
-description: "Use when checking splat count or memory against a budget, and whether a walkable proxy or nav mesh is usable."
+description: "Use when checking splat count, memory footprint and viewer frame time against budgets, and verifying collision proxy holes and walk-test pass rates."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -11,36 +11,55 @@ description: "Use when checking splat count or memory against a budget, and whet
 
 # Splat proxy and budget check
 
-Use this skill to fill `budget.json` and `navigation.json`.
+Use this skill to fill `budget.json` and `navigation.json` (or configure the `no-proxy` path with a cleaner log under `traces/`).
 
 ## You need
 
-- `splatCountMax` in the profile, and `holesMax` when a proxy is in scope. Stop and ask the owner if one is missing.
-- The cleaned file, and the proxy or nav mesh when one was made.
+- From `profile.json`: `splatCountMax`, `memoryMbMax` and `frameBudgetMs`, plus `holesMax` and `walkPassShareMin` unless `"rubricProfile": "no-proxy"` is set. Stop and ask the owner if a needed threshold is missing.
+- The cleaned splat asset, a memory and viewer frame-time capture on the target device, and the collision proxy or nav mesh walk-test log when a proxy is in scope.
 
 ## Budget (`budget.json`, static)
 
-1. Record `splatCount`: the number of splats in the cleaned file, read from the file by a tool. The lens compares it with `splatCountMax`.
-2. Record `measured`: true only when the count was read from the cleaned file, not estimated.
-3. Record `measuredCases` as 1 for each cleaned file you counted.
+1. Record `splatCount`: the exact count of splats read from the cleaned file by a tool (never estimated).
+2. Record `memoryMb`: the loaded memory footprint of the cleaned splat asset in megabytes (reflecting spherical-harmonic degree and precision).
+3. Record `frameMs`: a list of viewer frame times in milliseconds captured on the target device while rendering the cleaned splat. Three or more samples are required for full marks on `budget:2`.
+4. Record `measuredCases`: how many viewer runs or camera passes stand behind the measurements (1 or more).
 
 ```json
-{ "splatCount": 1200000, "measured": true, "measuredCases": 1 }
+{
+  "splatCount": 1200000,
+  "memoryMb": 148,
+  "frameMs": [9.8, 10.4, 11.1, 10.6, 11.4],
+  "measuredCases": 5
+}
 ```
 
-The values above are a synthetic example. This rubric does not grade memory. If you have a memory figure, quote it in the report.
+The values above are a synthetic example.
 
 ## Navigation (`navigation.json`, a trace)
 
-1. Record `proxyPresent`: true only when a proxy or nav mesh was produced from the cleaned file and a person reviewed it.
-2. Record `holes`: how many walkable holes the proxy has.
-3. Record `measuredCases`: how many walk tests or proxy checks the numbers come from.
+If the capture is a non-walkable backdrop and `"rubricProfile": "no-proxy"` is set in `profile.json`:
+1. Leave `navigation.json` out of the intake folder (`navigation:1` and `navigation:2` will read N/A cleanly).
+2. Put the cleaner's run log or a viewer capture log under `traces/` in the intake folder (for example `traces/cleaner-log.txt`), because `engine/build-pack.mjs` requires at least one capture or trace artifact to write a valid producer receipt.
+
+When a walkable proxy IS in scope:
+1. Record `holes`: how many walkable holes a player can fall through or snag on in the collision proxy or nav mesh.
+2. Record `walkTestsRun`: total number of walk-test routes or collider checks executed on the proxy (must be 1 or more; 0 reads U).
+3. Record `walkTestsPassed`: how many of those walk tests completed without falling through, snagging or blocking.
+4. Record `measuredCases`: match `walkTestsRun` (1 or more).
+
+```json
+{ "holes": 0, "walkTestsRun": 20, "walkTestsPassed": 20, "measuredCases": 20 }
+```
+
+The values above are a synthetic example.
 
 ## Output
 
-Two files for the intake folder, plus one local ticket draft per measured finding.
+- `budget.json` and either `navigation.json` or a cleaner trace file under `traces/` for the intake folder.
+- One local ticket draft per measured finding.
 
 ## Stop when
 
-- A proxy is not in scope. Leave `navigation.json` out so those lines read U.
-- The splat count would have to be estimated. Leave `budget.json` out.
+- Splat count, memory or frame time would have to be estimated instead of measured on the cleaned file and target device. Leave `budget.json` out so those lines read U.
+- A proxy is in scope but no walk tests have run yet. Leave `navigation.json` out so `navigation:1` and `navigation:2` read U.

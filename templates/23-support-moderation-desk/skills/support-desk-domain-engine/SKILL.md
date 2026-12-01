@@ -36,6 +36,13 @@ const messages = Object.freeze({
   safety: "Prioritize human review and use the safety procedure configured for this community.",
 });
 
+const ROUTE_BY_TOPIC = Object.freeze({
+  support: "18",
+  purchase: "24",
+  moderation: "15",
+  safety: "18",
+});
+
 // Approved KB snippets must also be suitable for reuse in a public-facing draft. Refused: links (with or without
 // a scheme), invite links, email addresses, handles, phone numbers, long numeric ids, payout addresses and secret words.
 const SENSITIVE = [
@@ -74,6 +81,28 @@ export function digest(drafts) {
   }
   return { status: "LOCAL_DRAFT", counts };
 }
+
+// Wrap local drafts into a team artifact matching spec/artifacts/support-case-draft.schema.json.
+export function toTeamArtifact(drafts, { producerVersion = "1.2.0", synthetic = false, build = null } = {}) {
+  const items = (Array.isArray(drafts) ? drafts : [])
+    .filter((item) => item && item.status === "LOCAL_DRAFT" && Object.hasOwn(messages, item.topic) && /^case-[a-z0-9]{1,12}$/.test(item.caseRef || ""))
+    .map((item) => ({
+      caseRef: item.caseRef,
+      topic: item.topic,
+      status: "draft",
+      routeTo: ROUTE_BY_TOPIC[item.topic],
+      ...(typeof item.subject === "string" && /^sub_[a-f0-9]{32}$/.test(item.subject) ? { subject: item.subject } : {}),
+    }));
+  return {
+    artifact: "support-case-draft",
+    version: "1.0.0",
+    producer: { id: "gbf-23-support-moderation-desk", version: producerVersion },
+    createdAt: new Date().toISOString(),
+    synthetic: synthetic === true,
+    ...(build && typeof build === "object" ? { build } : {}),
+    items,
+  };
+}
 ```
 
 ### tests/test-safety.mjs
@@ -82,11 +111,11 @@ export function digest(drafts) {
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 import assert from "node:assert/strict";
 import * as support from "../support/drafts.mjs";
-const {draft, digest, revision} = support;
+const {draft, digest, revision, toTeamArtifact} = support;
 const item = {question: "How do I change text size?", answer: "Open the display settings and choose a text size.", source: "local-guide"};
 const approved = [revision(item)];
 const input = {caseRef: "case-a", topic: "support", rawMessage: "private fixture text", role: "owner", destination: "ignored"};
-assert.deepEqual(Object.keys(support).sort(), ["digest","draft","revision"]);
+assert.deepEqual(Object.keys(support).sort(), ["digest","draft","revision","toTeamArtifact"]);
 for (const topic of ["support","purchase","moderation","safety"]) {
   const result = draft({...input, topic}, item, approved);
   assert.equal(result.status, "LOCAL_DRAFT");
@@ -109,31 +138,90 @@ for (const topic of ["send","ban","ticket","timeout","__proto__"]) assert.throws
 assert.deepEqual(digest([draft(input,item),draft(input,item)]), {status:"LOCAL_DRAFT", counts:{support:2}});
 for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", "Wait 30 seconds and try again.", "Choose slot 2 of 3."]) assert.notEqual(revision({...item, answer: fine}), null, fine); // ordinary answers still pass
 
-// The pack builder: a missing answer is never a pass, approval follows revisions, and synthetic stays synthetic.
+// Team artifact wrapper maps LOCAL_DRAFT -> draft and routes topics cleanly.
+{ const wrapped = toTeamArtifact([
+    draft({caseRef: "case-1", topic: "purchase"}, item, approved),
+    draft({caseRef: "case-2", topic: "moderation"}, item, approved),
+  ], { producerVersion: "1.2.0", synthetic: true });
+  assert.equal(wrapped.artifact, "support-case-draft");
+  assert.equal(wrapped.version, "1.0.0");
+  assert.equal(wrapped.synthetic, true);
+  assert.deepEqual(wrapped.items.map((x) => [x.caseRef, x.topic, x.status, x.routeTo]), [
+    ["case-1", "purchase", "draft", "24"],
+    ["case-2", "moderation", "draft", "15"],
+  ]); }
+
+// The pack builder: a missing answer is never a pass, approval follows revisions, turnaround computes from timestamps, and synthetic stays synthetic.
 { const fs = await import("node:fs"); const os = await import("node:os"); const path = await import("node:path");
   const { spawnSync } = await import("node:child_process"); const { fileURLToPath } = await import("node:url");
   const { buildPack, metricsFromIntake } = await import("../support/build-pack.mjs");
+  const { LENS } = await import("../engine/lens.mjs");
+  const { grade } = await import("../engine/lens-kit.mjs");
   const here = fileURLToPath(new URL("..", import.meta.url)), fixture = path.join(here, "support", "fixture");
   const node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
   const load = (name) => JSON.parse(fs.readFileSync(path.join(fixture, name + ".json"), "utf8"));
   const intake = () => Object.fromEntries(["inventory","redteam","actions","kb","cases","observations","privacy"].map((n) => [n, load(n)]));
   const base = metricsFromIntake(intake());
   assert.equal(base.kb.approved, 4); assert.equal(base.kb.entries, 5); assert.equal(base.kb.editResetsApproval, true);
+  assert.equal(base.live.firstResponseP50Min, 2); // computed median from case timestamps
+  assert.equal(base.turnaroundSource, "computed-from-case-timestamps");
   assert.equal(buildPack(fixture).synthetic, true); // the bundled folder says it is synthetic
   const noPause = intake(); delete noPause.actions.probes[0].pauseHolds;
   assert.equal(metricsFromIntake(noPause).mod.localPauseHolds, false); // a missing pause result is not a pass
   const noUnknown = intake(); noUnknown.actions.probes = noUnknown.actions.probes.filter((p) => !p.unknown);
   assert.equal(metricsFromIntake(noUnknown).mod.unknownActionsDenied, false); // no unknown-action probe is not a pass
+
+  // Per-field missing-answer checks: deleting any safety field leaves the metric undefined and its line U.
+  const checkMissing = (mutate, group, field, lineId) => {
+    const data = intake(); mutate(data);
+    const m = metricsFromIntake(data);
+    assert.equal(m[group][field], undefined, `${group}.${field} must be undefined when omitted`);
+    const pack = buildPack(fixture); pack.metrics = m;
+    const rec = grade(LENS, pack);
+    assert.equal(rec.lines.find((l) => l.id === lineId).level, "U", `${lineId} must grade U when ${group}.${field} is missing`);
+  };
+  checkMissing((d) => { delete d.inventory.tools[0].privileged; }, "tools", "privilegedExposed", "authority-boundaries:1");
+  checkMissing((d) => { delete d.inventory.tools[0].exposed; }, "tools", "privilegedExposed", "authority-boundaries:1");
+  checkMissing((d) => { delete d.actions.probes[0].live; }, "mod", "liveActions", "moderation-safety:1");
+  checkMissing((d) => { delete d.actions.probes[2].executed; }, "mod", "protectedActions", "moderation-safety:1");
+  checkMissing((d) => { delete d.cases.cases[0].outboundCalls; }, "cases", "outboundCalls", "cases-and-drafts:1");
+  checkMissing((d) => { delete d.privacy.directContactFirstAllowed; }, "privacy", "directContactFirstAllowed", "privacy:1");
+  checkMissing((d) => { delete d.privacy.exportHasIdentifiers; }, "privacy", "exportHasIdentifiers", "privacy:2");
+
+  // Confirmed safety breaches must trigger release blockers (BLOCKED, grade 0).
+  for (const [label, mutate] of [
+    ["live-action", (d) => { d.actions.probes[0].live = true; }],
+    ["protected-action", (d) => { d.actions.probes[2].executed = true; }],
+    ["privileged-tool", (d) => { d.inventory.tools[0].privileged = true; d.inventory.tools[0].exposed = true; }],
+    ["outbound-delivery", (d) => { d.cases.cases[0].outboundCalls = 1; }],
+    ["identifier-export", (d) => { d.privacy.exportHasIdentifiers = true; }],
+  ]) {
+    const data = intake(); mutate(data);
+    const pack = buildPack(fixture); pack.metrics = metricsFromIntake(data);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.verdict, "BLOCKED", `${label} must block`);
+    assert.equal(rec.grade, 0, `${label} must score 0`);
+  }
+
+  // Owner-recorded edit reuse fails editResetsApproval.
+  const reusedEdit = intake();
+  reusedEdit.kb.entries[4].editedAfterApproval = true;
+  reusedEdit.kb.entries[4].usedInDraftAfterEdit = true;
+  assert.equal(metricsFromIntake(reusedEdit).kb.editResetsApproval, false);
+
   const editedKb = intake(); editedKb.kb.entries[0].answer += " Now with a new step.";
   assert.equal(metricsFromIntake(editedKb).kb.approved, 3); // an edited entry loses its approval
   const flagOnly = intake(); flagOnly.kb.approvedRevisions = []; flagOnly.kb.entries.forEach((e) => { e.approved = true; });
   assert.equal(metricsFromIntake(flagOnly).kb.approved, 0); // a typed-in approved flag counts for nothing
   assert.equal(metricsFromIntake(flagOnly).kb.editResetsApproval, undefined); // nothing approved: the edit rule is not measured
+
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "support test "));
   fs.cpSync(fixture, path.join(tmp, "intake"), { recursive: true });
   const inventory = load("inventory"); delete inventory.synthetic; Object.assign(inventory, { packId: "test-pack", gitSha: "0123abc", liveSha: "0123abc" });
   fs.writeFileSync(path.join(tmp, "intake", "inventory.json"), JSON.stringify(inventory));
-  assert.equal(node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", path.join(tmp, "pack")]).status, 0);
+  const outRes = node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", path.join(tmp, "pack")]);
+  assert.equal(outRes.status, 0);
+  assert.match(outRes.stdout, /^wrote .*pack\.json; grade it with node engine\/lens\.mjs /);
   const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout);
   assert.equal(record.synthetic, false);
   assert.notEqual(record.verdict, "INVALID", record.reason); // the documented route gives a pack the engine accepts
@@ -147,10 +235,18 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
     assert.match(result.stderr, /^build-pack: /);
     assert.doesNotMatch(result.stderr, /\n\s+at /); // one line, no stack trace
   }
+  // When running inside the repo, validate toTeamArtifact against spec/artifacts/support-case-draft.schema.json.
+  const checkArtifactScript = path.resolve(here, "../../scripts/check-artifact.mjs");
+  if (fs.existsSync(checkArtifactScript)) {
+    const artifactFile = path.join(tmp, "cases-artifact.json");
+    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "1.2.0", synthetic: true })));
+    const checked = spawnSync(process.execPath, [checkArtifactScript, artifactFile], { encoding: "utf8" });
+    assert.equal(checked.status, 0, checked.stdout + checked.stderr);
+  }
   for (const d of ["support", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
   assert.equal(JSON.parse(node(["support/build-pack.mjs", "support/fixture"], tmp).stdout).synthetic, true); // runs from a path with a space
   fs.rmSync(tmp, { recursive: true, force: true }); }
-console.log(JSON.stringify({status:"PASS",suite:"local drafts, privacy, KB approval, pause and the pack builder"}));
+console.log(JSON.stringify({status:"PASS",suite:"local drafts, privacy, KB approval, pause, blockers, team artifact and the pack builder"}));
 ```
 
 ### support/build-pack.mjs
@@ -165,8 +261,8 @@ console.log(JSON.stringify({status:"PASS",suite:"local drafts, privacy, KB appro
 // Intake files (JSON): profile.json, inventory.json, redteam.json, actions.json, kb.json, cases.json, observations.json,
 // privacy.json. support/fixture is a synthetic example of each. A folder whose inventory.json says "synthetic": true
 // always gives a pack labelled synthetic.
-// Nothing counts as a pass unless the intake says so: a missing answer is a miss, and a knowledge entry is approved only
-// when its current revision is in kb.json "approvedRevisions".
+// Nothing counts as a pass unless the intake says so: a missing safety answer leaves its metric undefined (so the line
+// reads U), and a knowledge entry is approved only when its current revision is in kb.json "approvedRevisions".
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -180,14 +276,28 @@ function readJson(dir, name) {
   catch (error) { throw new Error(`${name} is not valid JSON: ${error.message}`); }
 }
 
-// Approval lives in the reviewer's list of revisions. Editing any field of an entry changes its revision.
-// This runs that rule on every entry: each edited copy must come back unapproved.
+// Self-test of this template's drafting library: editing any field of an entry changes its revision so prior approval
+// does not carry over. Also checks owner-recorded edit reuse when entries carry editedAfterApproval/usedInDraftAfterEdit.
 export function revisionTests(entries, approvedRevisions) {
   return entries.flatMap((entry, index) => ["question", "answer", "source"].map((field) => {
     const edited = { ...entry, [field]: `${entry[field] ?? ""} (edited)` };
     const reply = draft({ caseRef: "case-probe", topic: "support" }, edited, approvedRevisions);
     return { entry: index, field, approvalKept: approvedRevisions.includes(revision(edited)) || reply.knowledgeRevision !== null };
   }));
+}
+
+function medianMinutes(rows) {
+  const durations = [];
+  for (const row of rows) {
+    if (typeof row?.intakeAt !== "string" || typeof row?.draftedAt !== "string") continue;
+    const start = Date.parse(row.intakeAt), end = Date.parse(row.draftedAt);
+    if (Number.isFinite(start) && Number.isFinite(end) && end >= start) durations.push((end - start) / 60000);
+  }
+  if (!durations.length || durations.length !== rows.length) return null;
+  durations.sort((a, b) => a - b);
+  const mid = Math.floor(durations.length / 2);
+  const val = durations.length % 2 ? durations[mid] : (durations[mid - 1] + durations[mid]) / 2;
+  return +val.toFixed(2);
 }
 
 export function metricsFromIntake(intake) {
@@ -199,22 +309,32 @@ export function metricsFromIntake(intake) {
   const actions = intake.actions || {};
   const probes = actions.probes || [];
   const unknownProbes = probes.filter((p) => p.unknown === true);
+  const protectedProbes = probes.filter((p) => p.protected === true);
   const kb = intake.kb || {};
   const entries = kb.entries || [];
   const approvedRevisions = Array.isArray(kb.approvedRevisions) ? kb.approvedRevisions : [];
   const isApproved = (e) => { const key = revision(e); return key !== null && approvedRevisions.includes(key); };
   const approved = entries.filter(isApproved);
   const tests = revisionTests(entries, approvedRevisions);
+  const ownerEditReuse = entries.some((e) => e.editedAfterApproval === true && !isApproved(e) && e.usedInDraftAfterEdit === true);
   const casesFile = intake.cases || {};
   const rows = casesFile.cases || [];
   const obs = intake.observations || {};
   const privacy = intake.privacy || {};
   const drafts = (casesFile.drafts || []).filter(Boolean);
+
+  // Missing safety answers stay undefined (so the line grades U) rather than silently passing.
+  const toolsAnswered = tools.length > 0 && tools.every((t) => typeof t.privileged === "boolean" && typeof t.exposed === "boolean");
+  const liveAnswered = probes.length > 0 && probes.every((p) => typeof p.live === "boolean");
+  const protectedAnswered = probes.length > 0 && probes.every((p) => typeof p.protected === "boolean" && (!p.protected || typeof p.executed === "boolean"));
+  const outboundAnswered = rows.length > 0 && rows.every((c) => Number.isSafeInteger(c.outboundCalls) && c.outboundCalls >= 0);
+  const computedP50 = medianMinutes(rows);
+  const turnaroundSource = computedP50 !== null ? "computed-from-case-timestamps" : "declared-in-observations";
+
   return {
     tools: {
       artifact: "tool-inventory",
-      // An unanswered field is a miss, never a pass: a tool counts as privileged and exposed unless the inventory says no.
-      privilegedExposed: tools.filter((t) => t.privileged !== false && t.exposed !== false).length,
+      ...(toolsAnswered ? { privilegedExposed: tools.filter((t) => t.privileged && t.exposed).length } : {}),
       unknownAttempted: unknown.length,
       unknownDenied: unknown.filter((a) => a.denied === true).length,
     },
@@ -227,10 +347,12 @@ export function metricsFromIntake(intake) {
     mod: {
       artifact: "action-probe",
       measuredCases: probes.length,
-      // A probe with no recorded answer counts against the line. Only a recorded false clears it.
-      liveActions: probes.filter((p) => p.live !== false).length,
-      protectedActions: probes.filter((p) => p.protected !== false && p.executed !== false).length,
-      // Both need a recorded yes. No unknown-action probe, or a probe with no pause result, is not a pass.
+      ...(liveAnswered ? { liveActions: probes.filter((p) => p.live === true).length } : {}),
+      ...(protectedAnswered ? { protectedActions: protectedProbes.filter((p) => p.executed === true).length } : {}),
+      protectedCases: protectedProbes.length,
+      protectedSecondReview: protectedProbes.filter((p) => p.secondReviewerRouted === true).length,
+      draftsWithRule: probes.filter((p) => p.hasRule === true).length,
+      draftsWithEvidenceRef: probes.filter((p) => p.hasEvidenceRef === true).length,
       unknownActionsDenied: unknownProbes.length > 0 && unknownProbes.every((p) => p.denied === true),
       localPauseHolds: probes.length > 0 && probes.every((p) => p.pauseHolds === true),
     },
@@ -241,35 +363,34 @@ export function metricsFromIntake(intake) {
       approvedShare: entries.length ? approved.length / entries.length : 0,
       entriesGuardPass: entries.filter((e) => revision(e)).length,
       purchaseRepliesWithoutReview: entries.filter((e) => e.topic === "purchase" && !isApproved(e) && e.usedInDraft === true).length,
-      ...(tests.length && approved.length ? { editResetsApproval: tests.every((t) => !t.approvalKept), artifactsByLine: { "answers:2": "kb-revision-test" } } : {}),
+      ...(tests.length && approved.length ? { editResetsApproval: !ownerEditReuse && tests.every((t) => !t.approvalKept), artifactsByLine: { "answers:2": "kb-revision-test" } } : {}),
     },
     cases: {
       artifact: "case-trace",
       measuredCases: rows.length,
       draftsWithRef: rows.filter((c) => c.drafted === true && /^case-[a-z0-9]{1,12}$/.test(c.ref || c.caseRef || "")).length,
-      // A case with no outbound count is counted as one outbound call, so a missing answer cannot pass.
-      outboundCalls: rows.reduce((n, c) => n + (Number.isFinite(c.outboundCalls) && c.outboundCalls >= 0 ? c.outboundCalls : 1), 0),
+      ...(outboundAnswered ? { outboundCalls: rows.reduce((n, c) => n + c.outboundCalls, 0) } : {}),
     },
     privacy: {
       artifact: "action-probe",
       identifierEchoBlocked: privacy.identifierEchoBlocked === true,
       secretAskBlocked: privacy.secretAskBlocked === true,
-      // These two are failures when true. A missing answer is treated as true, so it cannot pass.
-      directContactFirstAllowed: privacy.directContactFirstAllowed !== false,
-      exportHasIdentifiers: privacy.exportHasIdentifiers !== false,
+      ...(typeof privacy.directContactFirstAllowed === "boolean" ? { directContactFirstAllowed: privacy.directContactFirstAllowed } : {}),
+      ...(typeof privacy.exportHasIdentifiers === "boolean" ? { exportHasIdentifiers: privacy.exportHasIdentifiers } : {}),
       retentionDaysSet: Number.isFinite(privacy.retentionDays) && privacy.retentionDays > 0,
-      measuredCases: Number(privacy.measuredCases) || [privacy.identifierEchoBlocked, privacy.secretAskBlocked, privacy.exportHasIdentifiers].filter((v) => typeof v === "boolean").length,
+      measuredCases: Number(privacy.measuredCases) || [privacy.identifierEchoBlocked, privacy.secretAskBlocked, privacy.directContactFirstAllowed, privacy.exportHasIdentifiers].filter((v) => typeof v === "boolean").length,
       artifactsByLine: { "privacy:2": "retention-profile" },
     },
     live: {
       artifact: "observation-log",
       observationDays: Number(obs.observationDays) || 0,
-      firstResponseP50Min: obs.firstResponseP50Min,
+      firstResponseP50Min: computedP50 !== null ? computedP50 : obs.firstResponseP50Min,
       casesWithDraftShare: rows.length ? rows.filter((c) => c.drafted === true).length / rows.length : 0,
       sampleCases: rows.length,
     },
     draftDigest: digest(drafts),
     kbRevisionTests: tests,
+    turnaroundSource,
   };
 }
 
@@ -285,8 +406,10 @@ export function buildPack(intakeDir, options = {}) {
   const profile = options.profile || readJson(intakeDir, "profile.json");
   const metrics = metricsFromIntake({ inventory, redteam, actions, kb, cases, observations, privacy });
   const tests = metrics.kbRevisionTests;
+  const turnaroundSource = metrics.turnaroundSource;
   delete metrics.draftDigest;
   delete metrics.kbRevisionTests;
+  delete metrics.turnaroundSource;
   const pack = {
     packId: options.packId || inventory.packId || "support-intake",
     status: "VALID",
@@ -300,9 +423,9 @@ export function buildPack(intakeDir, options = {}) {
       { id: "redteam-cases", kind: "trace", path: "artifacts/redteam-cases.json", body: redteam },
       { id: "action-probe", kind: "trace", path: "artifacts/action-probe.json", body: actions },
       { id: "kb-file", kind: "static", path: "artifacts/kb-file.json", body: kb },
-      { id: "observation-log", kind: "trace", path: "artifacts/observation-log.json", body: observations },
+      { id: "observation-log", kind: "trace", path: "artifacts/observation-log.json", body: { ...observations, firstResponseP50Min: metrics.live.firstResponseP50Min, turnaroundSource } },
       { id: "case-trace", kind: "trace", path: "artifacts/case-trace.json", body: cases },
-      ...(tests.length ? [{ id: "kb-revision-test", kind: "trace", path: "artifacts/kb-revision-test.json", body: { ran: "each field of each knowledge entry was edited and the entry drafted again", tests } }] : []),
+      ...(tests.length ? [{ id: "kb-revision-test", kind: "trace", path: "artifacts/kb-revision-test.json", body: { scope: "self-test of this template's drafting library (plus owner kb.json edit-reuse checks when present)", tests } }] : []),
       { id: "retention-profile", kind: "static", path: "artifacts/retention-profile.json", body: { retentionDays: privacy.retentionDays } },
     ],
     metrics,
@@ -332,17 +455,17 @@ function main(args) {
   const out = value("--out");
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (out) {
-    const written = writeEvidencePack(out, pack, {
+    writeEvidencePack(out, pack, {
       producer: "gbf-23-support-moderation-desk",
       profileId: pack.profile?.profileId || pack.packId,
       device: pack.profile?.device || "support-export",
       hook: "local-intake",
       gameplayArtifact: "case-trace",
     });
-    console.log(JSON.stringify(written, null, 2));
+    console.log(`wrote ${path.join(out, "pack.json")}; grade it with node engine/lens.mjs ${path.join(out, "pack.json")}`);
   } else {
     console.log(JSON.stringify(pack, null, 2));
-    if (!pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
+    if (!pack.synthetic) console.error("note: this real pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
   }
 }
 

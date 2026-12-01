@@ -707,10 +707,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// Server Fairness & Anti-Cheat Guard lens 1.1.0 for rubric gbf-15-mcp-anticheat-director v1.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Server Fairness & Anti-Cheat Guard lens 1.2.0 for rubric gbf-15-mcp-anticheat-director v1.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-15-mcp-anticheat-director","version":"1.3.0","hash":"sha256:2e8217e291cc5846098308b08d4006a4b6d04362e0d7d4dae200384016dd01aa","sampleFields":{"authority":["impossibleActions"],"clamping":["malformedInputs"],"cadence":["overRateAttempts"],"lagComp":["rewindMsObserved"],"assist":["strengthByDevicePct"],"multiAccount":["flaggedClusters"],"detection":["negativeCases","positiveCases"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"authorityCases","description":"Use sanitized results from a human-run isolated defensive harness. Match each labelled case to its authoritative decision and reward state.","fields":{"scenario":"text","isolated":"bool","decision":"text","rewardBefore":"count","rewardAfter":"count"},"tests":[["scenario","==","case.scenario",1],["isolated","==",true,1],["decision","==","case.expected",0],["rewardAfter","==","case.expectedReward",0]],"population":"metrics.authority.impossibleActions"}],"id":"server-authority:1","weight":10,"passAt":3,"evidence":"trace","name":"Server decides every action and reward (for example moves, turns, hits, scores, rewards)","level4":"Impossible actions rejected in authorized local tests. All approved `authorityCases` cases pass on the reviewed build.","level0":"The server accepts a forbidden case or grants a reward different from the expected quantity."},{"id":"server-authority:2","weight":10,"passAt":3,"evidence":"trace","name":"Input validation and clamping","level4":"Move, aim, finite checks and lengths clamp in tests","level0":"Unclamped input accepted"},{"id":"cadence-and-timing:1","weight":10,"passAt":3,"evidence":"trace","name":"Action rate and cooldown enforcement","level4":"Server enforces cadence in tests","level0":"An action ran faster than its allowed rate in an authorized test"},{"id":"cadence-and-timing:2","weight":10,"passAt":3,"evidence":"trace","name":"Lag compensation window integrity (only for real-time hit judging)","level4":"Lag compensation respects the declared timing policy","level0":"Window exceeds policy"},{"id":"parity:1","weight":10,"passAt":3,"evidence":"trace","name":"Same action rules for humans, bots and scripted input","level4":"Humans and bots follow the same action rules","level0":"Bots or scripts get an action rule humans do not"},{"receipts":[{"name":"assistDevices","description":"Compare the supported devices by distinct input ID and measured assist strength.","fields":{"device":"text","strengthPct":"number"},"tests":[["device","==","case.device",1],["strengthPct",">=",0,1],["strengthPct","<=",100,1]],"axes":{"device":"profile.assistDevices"},"spread":{"field":"strengthPct","maximum":"profile.maxAssistDeltaPct"}}],"id":"parity:2","weight":10,"passAt":3,"evidence":"trace","name":"Input assist parity across devices (only with input assists)","level4":"Assist equal across devices per design. All approved `assistDevices` cases pass on the reviewed build.","level0":"One device gets an undeclared edge"},{"receipts":[{"name":"sceneParity","description":"Compare independently produced client and server canonical geometry, rotation and spawn digests for the approved scene and coordinate system.","fields":{"scene":"text","coordinates":"text","clientGeometry":"sha256","serverGeometry":"sha256","clientRotation":"sha256","serverRotation":"sha256","clientSpawn":"sha256","serverSpawn":"sha256","clientExport":"artifact:trace","serverExport":"artifact:trace"},"tests":[["scene","==","case.scene",1],["coordinates","==","case.coordinates",1],["clientExport","!=","row.serverExport",1],["clientGeometry","==","row.serverGeometry",0],["clientRotation","==","row.serverRotation",0],["clientSpawn","==","row.serverSpawn",0]]}],"id":"exposure-and-abuse:1","weight":10,"passAt":3,"evidence":"trace","name":"Hidden information stays hidden","level4":"Information a player should not have (behind walls, under fog of war, in an opponent's hand) is minimized per design; distance alone is not protection. All approved `sceneParity` cases pass on the reviewed build.","level0":"The client and server geometry, rotation or spawn digests disagree."},{"id":"exposure-and-abuse:2","weight":10,"passAt":3,"evidence":"trace","name":"Flooding, malformed packets, connection abuse","level4":"Rate and malformed-message tests bounded","level0":"A flood degrades a session"},{"id":"recovery-and-detection:1","weight":10,"passAt":3,"evidence":"trace","name":"Reconnect and duplicate-join handling","level4":"Duplicate joins and reconnects handled safely","level0":"A duplicate join takes another player's place or duplicates state"},{"id":"recovery-and-detection:2","weight":10,"passAt":3,"evidence":"trace","name":"Score and reward integrity, detection and review","level4":"Detection meets approved false positive and false negative budgets, including assistive input","level0":"A detector passes because it exists"}],"profiles":{"turn-based":{"reason":"The server judges turns, not real-time hits, so there is no lag compensation window. Select only after the owner approves it, before scoring.","weights":{"cadence-and-timing:1":20,"cadence-and-timing:2":0}},"no-input-assist":{"reason":"The game has no aim, steering or other input assist. Select only after the owner approves it, before scoring.","weights":{"parity:1":20,"parity:2":0}}}},"lines":{"server-authority:1":{"kind":"computed","why":"every impossible action rejected in authorized local tests","conds":[["authority.authorizedLocal","true",null,"h"],["authority.rejected","==","authority.impossibleActions","h"]],"neg":[{"metrics.authority.rejected":37}],"cases":[{"id":"authorityCases#wrong-decision","expect":0,"set":{"receipts.authorityCases.0.decision":"accept"}},{"id":"authorityCases#extra-reward","expect":0,"set":{"receipts.authorityCases.0.rewardAfter":2}}]},"server-authority:2":{"kind":"computed","why":"malformed inputs clamped","conds":[["clamping.clamped","==","clamping.malformedInputs"]],"neg":[{"metrics.clamping.clamped":20}]},"cadence-and-timing:1":{"kind":"computed","why":"server enforces cadence on every over-rate attempt","conds":[["cadence.enforced","==","cadence.overRateAttempts","h"]],"neg":[{"metrics.cadence.enforced":28}]},"cadence-and-timing:2":{"kind":"computed","why":"rewind never exceeds the declared policy","conds":[["max(lagComp.rewindMsObserved)","<=","lagComp.declaredPolicyMs"],["lagComp.declaredPolicyMs","<=","P.lagCompMaxMs"]],"neg":[{"metrics.lagComp.rewindMsObserved":[60,350]}]},"parity:1":{"kind":"computed","why":"humans, bots and scripts follow the same trigger rules","conds":[["actionParity.humanRules","==","actionParity.botRules","h"],["actionParity.humanRules","==","actionParity.scriptRules"]],"neg":[{"metrics.actionParity.botRules":"r2"}]},"parity:2":{"kind":"computed","why":"assist strength equal across devices","conds":[["absdiff(max(assist.strengthByDevicePct),min(assist.strengthByDevicePct))","<=","P.maxAssistDeltaPct"],["len(assist.strengthByDevicePct)",">=",2]],"neg":[{"metrics.assist.strengthByDevicePct":[20,35]},{"metrics.assist.strengthByDevicePct":[20]}],"cases":[{"id":"assistDevices#mislabelled","expect":"U","set":{"receipts.assistDevices.0.device":"other"}},{"id":"unequal-labelled-strengths","expect":1,"set":{"receipts.assistDevices.1.strengthPct":80}}]},"exposure-and-abuse:1":{"kind":"computed","why":"no wall-obscured data sent; radius alone is not protection","conds":[["hiddenInfo.hiddenStateSent","==",0],["hiddenInfo.relyOnDistanceOnly","false",null]],"neg":[{"metrics.hiddenInfo.relyOnDistanceOnly":true}],"cases":[{"id":"sceneParity#rotation","expect":0,"set":{"receipts.sceneParity.0.clientRotation":"f42546d5ecdd452509808b2d6d0413b5a738c70a793b99ccf8ed6f423aac83d3"}},{"id":"sceneParity#spawn","expect":0,"set":{"receipts.sceneParity.0.clientSpawn":"2ec51a80f6f515e86c912b638ce3c6fd14a89f4625502a97d822cf9977dead6b"}},{"id":"sceneParity#shape","expect":0,"set":{"receipts.sceneParity.0.serverGeometry":"8ec28aeb13830456a26ed939fd1a74fb21f1f07f0bc2bd4b2f4cddeaac8d1874"}}]},"exposure-and-abuse:2":{"kind":"computed","why":"rate limits bound floods; malformed messages never crash","conds":[["flood.peakAcceptedPerSecond","<=","P.maxMsgsPerSecond"],["flood.malformedCrashes","==",0,"h"]],"neg":[{"metrics.flood.malformedCrashes":1}]},"recovery-and-detection:1":{"kind":"computed","why":"duplicate joins and reconnects handled safely","conds":[["joins.duplicateJoinAccepted","==",0,"h"],["joins.reconnectStateLeaks","==",0]],"neg":[{"metrics.joins.duplicateJoinAccepted":1}]},"recovery-and-detection:2":{"kind":"computed","why":"detection within approved FP and FN budgets including assistive input","conds":[["detection.assistiveInputIncluded","true",null,"h"],["detection.fpRate","<=","P.maxFalsePositiveRate"],["detection.fnRate","<=","P.maxFalseNegativeRate"],["detection.fpRate","==","ratio(detection.falsePositives,detection.negativeCases)"],["detection.fnRate","==","ratio(detection.falseNegatives,detection.positiveCases)"]],"neg":[{"metrics.detection.fpRate":0.02},{"metrics.detection.falseNegatives":8}],"areas":["player-safety"]}},"checks":{"multi-account":{"areas":["multi-account"],"why":"suspected multi-account clusters in clans, events or contests go to human review; nothing is auto-banned","conds":[["multiAccount.reviewedByHuman","==","multiAccount.flaggedClusters"],["multiAccount.autoBans","==",0,"h"],["multiAccount.rulesDocumented","true",null]],"miss":"multiAccount","neg":[{"metrics.multiAccount.autoBans":2},{"metrics.multiAccount.reviewedByHuman":1}]}}};
+export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-15-mcp-anticheat-director","version":"1.4.0","hash":"sha256:b0df9d2191e62885a01192b6e787a37fda03a59e8d907404e626a5f007d0d490","sampleFields":{"authority":["impossibleActions"],"clamping":["malformedInputs"],"cadence":["overRateAttempts"],"lagComp":["rewindMsObserved"],"assist":["strengthByDevicePct"],"multiAccount":["flaggedClusters"],"detection":["negativeCases","positiveCases"]},"releaseBlockers":[{"id":"unauthorized-test","line":"server-authority:1","evidence":"trace","condition":["authority.authorizedLocal","true",null,"zero"],"reason":"Tests were not authorized on an isolated local or staging server.","fixture":{"metrics.authority.authorizedLocal":false}}],"lines":[{"receipts":[{"name":"authorityCases","description":"Use sanitized results from a human-run isolated defensive harness. Match each labelled case to its authoritative decision and reward state.","fields":{"scenario":"text","isolated":"bool","decision":"text","rewardBefore":"count","rewardAfter":"count"},"tests":[["scenario","==","case.scenario",1],["isolated","==",true,1],["decision","==","case.expected",0],["rewardAfter","==","case.expectedReward",0]],"population":"metrics.authority.impossibleActions"}],"id":"server-authority:1","weight":10,"passAt":3,"evidence":"trace","name":"Server decides every action and reward (for example moves, turns, hits, scores, rewards)","level4":"Every impossible action is rejected in authorized isolated local tests and all approved `authorityCases` receipts pass.","level0":"The run lacked local/staging authorization (blocks release), or an authorityCases receipt accepted a forbidden action or granted an unexpected reward."},{"id":"server-authority:2","weight":10,"passAt":3,"evidence":"trace","name":"Input validation and clamping","level4":"Every malformed, non-finite or out-of-range input (speed, direction, length, count) is clamped or rejected in tests.","level0":"One or more malformed, non-finite or out-of-range inputs were accepted without clamping or rejection."},{"receipts":[{"name":"cadenceCases","description":"Verify individual over-rate and valid-rate test cases so a server cannot pass by throttling legitimate actions.","fields":{"action":"text","rateType":"text","decision":"text"},"tests":[["action","==","case.action",1],["rateType","==","case.rateType",1],["decision","==","case.expected",0]]}],"id":"cadence-and-timing:1","weight":10,"passAt":3,"evidence":"trace","name":"Action rate and cooldown enforcement","level4":"The server throttles every over-rate attempt and allows valid in-rate actions across all approved `cadenceCases` receipts.","level0":"An over-rate action was allowed or a legitimate in-rate action was wrongly throttled in authorized tests."},{"id":"cadence-and-timing:2","weight":10,"passAt":3,"evidence":"trace","name":"Lag compensation window integrity (only for real-time hit judging)","level4":"Observed rewinds stay within the declared policy, and the declared policy stays at or below the profile maximum.","level0":"Observed server rewind exceeded the server's declared lag compensation policy."},{"id":"parity:1","weight":10,"passAt":3,"evidence":"trace","name":"Same action rules for humans, bots and scripted input","level4":"Humans, bots and scripted input follow the exact same server action rules.","level0":"Bots follow a different action rule set than human players."},{"receipts":[{"name":"assistDevices","description":"Compare each supported device's measured assist strength against its owner-declared per-device target within maxAssistDeltaPct.","fields":{"device":"text","expectedPct":"number","strengthPct":"number"},"derive":{"deltaPct":["absdiff","strengthPct","expectedPct"]},"tests":[["device","==","case.device",1],["expectedPct","==","case.expectedPct",1],["strengthPct",">=",0,1],["strengthPct","<=",100,1],["deltaPct","<=","profile.maxAssistDeltaPct",0]],"axes":{"device":"profile.assistDevices"}}],"id":"parity:2","weight":10,"passAt":3,"evidence":"trace","name":"Input assist matches declared design per device (only with input assists)","level4":"Every supported device's measured assist strength matches its declared per-device target within tolerance across all approved `assistDevices` cases.","level0":"A device's measured assist strength deviated from its declared per-device target by more than the allowed tolerance."},{"id":"exposure-and-abuse:1","weight":10,"passAt":3,"evidence":"trace","name":"Hidden information stays hidden","level4":"Hidden information (behind cover, under fog of war, or in an opponent's hand) is never sent to unauthorized clients and does not rely on distance alone.","level0":"The server sent hidden state (such as hidden units, obscured entities or another player's hand) to a client that should not see it."},{"id":"exposure-and-abuse:2","weight":10,"passAt":3,"evidence":"trace","name":"Flooding, malformed packets, connection abuse","level4":"Malformed messages cause zero crashes and accepted message rates stay at or below the profile maximum.","level0":"One or more malformed messages crashed or wedged the server."},{"id":"recovery-and-detection:1","weight":10,"passAt":3,"evidence":"trace","name":"Reconnect and duplicate-join handling","level4":"Duplicate joins are rejected and reconnects preserve state without leaks or duplication.","level0":"A duplicate join on the same account was accepted into the session."},{"id":"recovery-and-detection:2","weight":10,"passAt":3,"evidence":"trace","name":"Automatic detection meets its error budgets","level4":"Honest test set includes assistive input, and both the point rates and 95% Wilson upper bounds stay within the approved false positive and false negative budgets.","level0":"The honest test set excluded players on assistive input devices."}],"profiles":{"turn-based":{"reason":"The server judges turns, not real-time hits, so there is no lag compensation window. Select only after the owner approves it, before scoring.","weights":{"cadence-and-timing:1":20,"cadence-and-timing:2":0}},"no-input-assist":{"reason":"The game has no aim, steering or other input assist. Select only after the owner approves it, before scoring.","weights":{"parity:1":20,"parity:2":0}},"no-bots":{"reason":"The game has no bots or scripted input paths to compare against human action rules. Select only after the owner approves it, before scoring.","weights":{"parity:1":0,"parity:2":20}},"no-hidden-info":{"reason":"All match state is public to every player (for example an open-information board game). Select only after the owner approves it, before scoring.","weights":{"exposure-and-abuse:1":0,"exposure-and-abuse:2":20}},"no-sessions":{"reason":"The game uses stateless requests (for example score submission) with no live multiplayer sessions. Select only after the owner approves it, before scoring.","weights":{"recovery-and-detection:1":0,"recovery-and-detection:2":20}},"no-detector":{"reason":"The game has no automatic cheat detector. Select only after the owner approves it, before scoring.","weights":{"recovery-and-detection:1":20,"recovery-and-detection:2":0}}}},"lines":{"server-authority:1":{"kind":"computed","why":"every impossible action rejected in authorized isolated local tests","conds":[["authority.authorizedLocal","true",null,"zero","tests must run on an owner-authorized local or staging server"],["authority.rejected","==","authority.impossibleActions","h","not every impossible action was rejected"]],"neg":[{"metrics.authority.authorizedLocal":false},{"metrics.authority.rejected":1}],"cases":[{"id":"authority#unauthorized","expect":0,"set":{"metrics.authority.authorizedLocal":false}},{"id":"authorityCases#wrong-decision","expect":0,"set":{"receipts.authorityCases.0.decision":"accept"}},{"id":"authorityCases#extra-reward","expect":0,"set":{"receipts.authorityCases.0.rewardAfter":2}}]},"server-authority:2":{"kind":"computed","why":"every malformed, non-finite or out-of-range input is clamped or rejected","conds":[["clamping.clamped","==","clamping.malformedInputs","zero","malformed input was not clamped"]],"neg":[{"metrics.clamping.clamped":20}],"cases":[{"id":"clamping#unclamped","expect":0,"set":{"metrics.clamping.clamped":20}}]},"cadence-and-timing:1":{"kind":"computed","why":"server throttles over-rate attempts while allowing valid in-rate actions","conds":[["cadence.enforced","==","cadence.overRateAttempts","zero","over-rate attempt was not throttled"]],"neg":[{"metrics.cadence.enforced":28}],"cases":[{"id":"cadenceCases#over-rate-allowed","expect":0,"set":{"receipts.cadenceCases.0.decision":"allow"}},{"id":"cadenceCases#valid-throttled","expect":0,"set":{"receipts.cadenceCases.1.decision":"throttle"}}]},"cadence-and-timing:2":{"kind":"computed","why":"observed lag rewind stays within the declared policy and profile limit","conds":[["max(lagComp.rewindMsObserved)","<=","lagComp.declaredPolicyMs","zero","observed rewind exceeded declared policy"],["lagComp.declaredPolicyMs","<=","P.lagCompMaxMs","d","declared policy exceeds profile limit"]],"neg":[{"metrics.lagComp.rewindMsObserved":[60,350]},{"metrics.lagComp.declaredPolicyMs":250}],"cases":[{"id":"lagComp#exceeds-declared","expect":0,"set":{"metrics.lagComp.rewindMsObserved":[60,350]}},{"id":"lagComp#policy-too-wide","expect":2,"set":{"metrics.lagComp.declaredPolicyMs":250,"metrics.lagComp.rewindMsObserved":[60,220]}}]},"parity:1":{"kind":"computed","why":"humans, bots and scripted input follow the same server action rules","conds":[["actionParity.humanRules","==","actionParity.botRules","zero","bots follow different action rules than humans"],["actionParity.humanRules","==","actionParity.scriptRules","d","scripted input follows different action rules than humans"]],"neg":[{"metrics.actionParity.botRules":"r2"},{"metrics.actionParity.scriptRules":"r2"}],"cases":[{"id":"actionParity#bot-rules","expect":0,"set":{"metrics.actionParity.botRules":"r2"}},{"id":"actionParity#script-rules","expect":2,"set":{"metrics.actionParity.scriptRules":"r2"}}]},"parity:2":{"kind":"computed","why":"measured assist strength matches each device's declared target within tolerance","conds":[["assist.maxDeviationPct","<=","P.maxAssistDeltaPct","h","measured assist deviated beyond tolerance"],["len(assist.strengthByDevicePct)",">=",2,"d","fewer than two devices measured"]],"neg":[{"metrics.assist.maxDeviationPct":12},{"metrics.assist.strengthByDevicePct":[30]}],"cases":[{"id":"assistDevices#mislabelled","expect":"U","set":{"receipts.assistDevices.0.device":"other"}},{"id":"assistDevices#undeclared-edge","expect":0,"set":{"receipts.assistDevices.1.strengthPct":15}}]},"exposure-and-abuse:1":{"kind":"computed","why":"no hidden state sent to unauthorized clients; distance alone is not protection","conds":[["hiddenInfo.hiddenStateSent","==",0,"zero","hidden state sent to an unauthorized client"],["hiddenInfo.relyOnDistanceOnly","false",null,"d","visibility relies on distance alone"]],"neg":[{"metrics.hiddenInfo.hiddenStateSent":2},{"metrics.hiddenInfo.relyOnDistanceOnly":true}],"cases":[{"id":"hiddenInfo#leaked-state","expect":0,"set":{"metrics.hiddenInfo.hiddenStateSent":2}},{"id":"hiddenInfo#distance-only","expect":2,"set":{"metrics.hiddenInfo.relyOnDistanceOnly":true}}]},"exposure-and-abuse:2":{"kind":"computed","why":"rate limits bound message floods and malformed messages never crash the server","conds":[["flood.malformedCrashes","==",0,"zero","malformed message crashed the server"],["flood.peakAcceptedPerSecond","<=","P.maxMsgsPerSecond","d","accepted message rate exceeded limit"]],"neg":[{"metrics.flood.malformedCrashes":1},{"metrics.flood.peakAcceptedPerSecond":120}],"cases":[{"id":"flood#crash","expect":0,"set":{"metrics.flood.malformedCrashes":1}},{"id":"flood#over-rate","expect":2,"set":{"metrics.flood.peakAcceptedPerSecond":120}}]},"recovery-and-detection:1":{"kind":"computed","why":"duplicate joins are blocked and reconnects never leak or duplicate state","conds":[["joins.duplicateJoinAccepted","==",0,"zero","duplicate join accepted"],["joins.reconnectStateLeaks","==",0,"d","reconnect leaked or duplicated state"]],"neg":[{"metrics.joins.duplicateJoinAccepted":1},{"metrics.joins.reconnectStateLeaks":1}],"cases":[{"id":"joins#duplicate-join","expect":0,"set":{"metrics.joins.duplicateJoinAccepted":1}},{"id":"joins#state-leak","expect":2,"set":{"metrics.joins.reconnectStateLeaks":1}}]},"recovery-and-detection:2":{"kind":"computed","why":"automatic detection meets point and 95% Wilson upper-bound error budgets including assistive input","conds":[["detection.assistiveInputIncluded","true",null,"zero","honest test set excluded assistive input devices"],["ratio(detection.falsePositives, detection.negativeCases)","<=","P.maxFalsePositiveRate","h","point false positive rate exceeds budget"],["ratio(detection.falseNegatives, detection.positiveCases)","<=","P.maxFalseNegativeRate","h","point false negative rate exceeds budget"],["diff(1, wilsonLow(diff(detection.negativeCases, detection.falsePositives), detection.negativeCases))","<=","P.maxFalsePositiveRate","d","95% Wilson upper bound on false positive rate exceeds budget"],["diff(1, wilsonLow(diff(detection.positiveCases, detection.falseNegatives), detection.positiveCases))","<=","P.maxFalseNegativeRate","d","95% Wilson upper bound on false negative rate exceeds budget"]],"neg":[{"metrics.detection.assistiveInputIncluded":false},{"metrics.detection.falsePositives":10},{"metrics.detection.falseNegatives":15},{"metrics.detection.falsePositives":1,"metrics.detection.negativeCases":2500},{"metrics.detection.falseNegatives":8,"metrics.detection.positiveCases":100}],"cases":[{"id":"detection#no-assistive","expect":0,"set":{"metrics.detection.assistiveInputIncluded":false}},{"id":"detection#point-fp","expect":1,"set":{"metrics.detection.falsePositives":10}},{"id":"detection#point-fn","expect":1,"set":{"metrics.detection.falseNegatives":15}},{"id":"detection#wilson-fp","expect":2,"set":{"metrics.detection.falsePositives":1,"metrics.detection.negativeCases":2500}},{"id":"detection#wilson-fn","expect":2,"set":{"metrics.detection.falseNegatives":8,"metrics.detection.positiveCases":100}}],"areas":["player-safety"]}},"checks":{"scene-parity":{"areas":["scene-parity"],"why":"for games with level geometry, independent client and server geometry, rotation and spawn digests must match","conds":[["sceneParity.clientExport","!=","sceneParity.serverExport","h","client and server exports must be separate files"],["sceneParity.clientGeometry","==","sceneParity.serverGeometry","zero","client and server geometry digests disagree"],["sceneParity.clientRotation","==","sceneParity.serverRotation","zero","client and server rotation digests disagree"],["sceneParity.clientSpawn","==","sceneParity.serverSpawn","zero","client and server spawn digests disagree"]],"miss":"sceneParity.clientGeometry","neg":[{"metrics.sceneParity.clientExport":"sample-sceneParity-server-export"},{"metrics.sceneParity.serverGeometry":"8ec28aeb13830456a26ed939fd1a74fb21f1f07f0bc2bd4b2f4cddeaac8d1874"},{"metrics.sceneParity.clientRotation":"f42546d5ecdd452509808b2d6d0413b5a738c70a793b99ccf8ed6f423aac83d3"},{"metrics.sceneParity.clientSpawn":"2ec51a80f6f515e86c912b638ce3c6fd14a89f4625502a97d822cf9977dead6b"}]},"multi-account":{"areas":["multi-account"],"why":"suspected multi-account clusters in clans, events or contests go to human review; nothing is auto-banned","conds":[["multiAccount.reviewedByHuman","==","multiAccount.flaggedClusters","d","not every flagged cluster was reviewed by a human"],["multiAccount.autoBans","==",0,"zero","automatic bans must be zero"],["multiAccount.rulesDocumented","true",null,"d","multi-account review rules must be documented"]],"miss":"multiAccount.flaggedClusters","neg":[{"metrics.multiAccount.autoBans":2},{"metrics.multiAccount.reviewedByHuman":1},{"metrics.multiAccount.rulesDocumented":false}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1264,27 +1264,36 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "expectedReward": 1
     }
    ],
-   "sceneParity": [
+   "cadenceCases": [
     {
-     "id": "scene",
-     "scene": "sample-scene",
-     "coordinates": "right-handed-y-up-metres"
+     "id": "over-rate-burst",
+     "action": "primary-action",
+     "rateType": "over-rate",
+     "expected": "throttle"
+    },
+    {
+     "id": "valid-cadence",
+     "action": "primary-action",
+     "rateType": "valid",
+     "expected": "allow"
     }
    ],
    "assistDevices": [
     {
      "id": "pad",
-     "device": "pad"
+     "device": "pad",
+     "expectedPct": 30
     },
     {
-     "id": "touch",
-     "device": "touch"
+     "id": "mouse",
+     "device": "mouse",
+     "expectedPct": 0
     }
    ]
   },
   "assistDevices": [
    "pad",
-   "touch"
+   "mouse"
   ]
  },
  "artifacts": [
@@ -1349,6 +1358,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
+   "id": "art-sceneParity",
+   "kind": "trace",
+   "path": "traces/scene-parity.json",
+   "sha256": null
+  },
+  {
    "id": "art-multiAccount",
    "kind": "trace",
    "path": "traces/multi-account.json",
@@ -1367,21 +1382,15 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
-   "id": "sample-sceneParity-scene",
+   "id": "sample-cadenceCases-over-rate-burst",
    "kind": "trace",
-   "path": "receipts/sceneParity/scene.json",
+   "path": "receipts/cadenceCases/over-rate-burst.json",
    "sha256": null
   },
   {
-   "id": "sample-sceneParity-client-export",
+   "id": "sample-cadenceCases-valid-cadence",
    "kind": "trace",
-   "path": "receipts/sceneParity/client-export.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-sceneParity-server-export",
-   "kind": "trace",
-   "path": "receipts/sceneParity/server-export.json",
+   "path": "receipts/cadenceCases/valid-cadence.json",
    "sha256": null
   },
   {
@@ -1391,9 +1400,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "sha256": null
   },
   {
-   "id": "sample-assistDevices-touch",
+   "id": "sample-assistDevices-mouse",
    "kind": "trace",
-   "path": "receipts/assistDevices/touch.json",
+   "path": "receipts/assistDevices/mouse.json",
    "sha256": null
   }
  ],
@@ -1434,9 +1443,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "assist": {
    "artifact": "art-assist",
    "strengthByDevicePct": [
-    20,
-    20
-   ]
+    30,
+    0
+   ],
+   "maxDeviationPct": 0
   },
   "hiddenInfo": {
    "artifact": "art-hiddenInfo",
@@ -1458,13 +1468,25 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   },
   "detection": {
    "artifact": "art-detection",
-   "fpRate": 0.0004,
-   "fnRate": 0.07,
    "assistiveInputIncluded": true,
-   "negativeCases": 2500,
+   "negativeCases": 4000,
    "positiveCases": 100,
-   "falsePositives": 1,
-   "falseNegatives": 7
+   "falsePositives": 0,
+   "falseNegatives": 4
+  },
+  "sceneParity": {
+   "artifact": "art-sceneParity",
+   "scene": "sample-scene",
+   "coordinates": "right-handed-y-up-metres",
+   "clientGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+   "serverGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+   "clientRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+   "serverRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+   "clientSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
+   "serverSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
+   "clientExport": "sample-sceneParity-client-export",
+   "serverExport": "sample-sceneParity-server-export",
+   "measuredCases": 1
   },
   "multiAccount": {
    "artifact": "art-multiAccount",
@@ -1497,21 +1519,22 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "rewardAfter": 1
    }
   ],
-  "sceneParity": [
+  "cadenceCases": [
    {
-    "id": "scene",
+    "id": "over-rate-burst",
     "liveSha": "example-live-sha",
-    "artifact": "sample-sceneParity-scene",
-    "scene": "sample-scene",
-    "coordinates": "right-handed-y-up-metres",
-    "clientGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-    "serverGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-    "clientRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-    "serverRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-    "clientSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
-    "serverSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
-    "clientExport": "sample-sceneParity-client-export",
-    "serverExport": "sample-sceneParity-server-export"
+    "artifact": "sample-cadenceCases-over-rate-burst",
+    "action": "primary-action",
+    "rateType": "over-rate",
+    "decision": "throttle"
+   },
+   {
+    "id": "valid-cadence",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cadenceCases-valid-cadence",
+    "action": "primary-action",
+    "rateType": "valid",
+    "decision": "allow"
    }
   ],
   "assistDevices": [
@@ -1520,14 +1543,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "liveSha": "example-live-sha",
     "artifact": "sample-assistDevices-pad",
     "device": "pad",
-    "strengthPct": 20
+    "expectedPct": 30,
+    "strengthPct": 30
    },
    {
-    "id": "touch",
+    "id": "mouse",
     "liveSha": "example-live-sha",
-    "artifact": "sample-assistDevices-touch",
-    "device": "touch",
-    "strengthPct": 20
+    "artifact": "sample-assistDevices-mouse",
+    "device": "mouse",
+    "expectedPct": 0,
+    "strengthPct": 0
    }
   ]
  }

@@ -1,0 +1,25 @@
+{
+  "note": "Synthetic example intake profile. Not a measurement of any game.",
+  "packId": "example-intake-04-netcode-swarm",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "predictionErrorMax": 0.15,
+  "correctionsPerMinMax": 6,
+  "networkProfiles": [
+    "lan-10ms",
+    "wan-60ms-1pct-loss",
+    "poor-150ms-3pct-loss"
+  ],
+  "interpolationOvershootMax": 0,
+  "serverOwnedEvents": [
+    "hit-confirm",
+    "damage",
+    "inventory-grant",
+    "match-result"
+  ],
+  "desyncRateMax": 0.01,
+  "soakMinutesMin": 30,
+  "serverTickBudgetMs": 16,
+  "connectionsMin": 32,
+  "botScenariosMin": 3
+}

@@ -718,10 +718,10 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Gaussian Splat Cleaner lens 1.1.0 for rubric gbf-16-gaussian-splat-cleaner v0.1.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Gaussian Splat Cleaner lens 1.2.0 for rubric gbf-16-gaussian-splat-cleaner v0.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-16-gaussian-splat-cleaner","version":"0.1.0","hash":"sha256:bc5790843ff55127ce8aac98e20a4c8923803e6db26477ef1fc3891a6a59dc65","sampleFields":{},"releaseBlockers":[],"lines":[{"id":"cleanup:1","weight":10,"passAt":3,"evidence":"static","name":"Remaining floaters or outliers are zero","level4":"Remaining floaters or outliers are zero","level0":"Floaters or outliers remain in the cleaned capture"},{"id":"cleanup:2","weight":10,"passAt":3,"evidence":"static","name":"A before and after pair was reviewed","level4":"A before and after pair for the same capture was reviewed","level0":"There is no before and after pair for the same capture"},{"id":"continuity:1","weight":10,"passAt":3,"evidence":"static","name":"Seam or surface breaks are zero","level4":"Seam or surface breaks are zero","level0":"Visible seams or surface breaks remain after cleanup"},{"id":"continuity:2","weight":10,"passAt":3,"evidence":"static","name":"The cleaned file still matches the same capture identity","level4":"The after file is tied to the same capture identity as the before file","level0":"The after file cannot be tied to the same capture as the before file"},{"id":"budget:1","weight":10,"passAt":3,"evidence":"static","name":"Splat count stays inside the owner budget","level4":"Splat count is inside the owner-set maximum","level0":"Splat count is far past the budget"},{"id":"budget:2","weight":10,"passAt":3,"evidence":"static","name":"A count or memory figure was actually measured","level4":"A splat count or memory figure was measured","level0":"No count or memory figure was recorded"},{"id":"navigation:1","weight":10,"passAt":3,"evidence":"trace","name":"Walkable holes in the proxy are zero","level4":"Walkable holes in the proxy are zero","level0":"The proxy has holes a player can fall through"},{"id":"navigation:2","weight":10,"passAt":3,"evidence":"trace","name":"A proxy or nav mesh was produced and reviewed","level4":"A proxy or nav mesh was produced and reviewed","level0":"No proxy or nav mesh was produced or reviewed"},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"The source capture was not overwritten","level4":"Source overwrites are zero","level0":"The source capture was overwritten in place"},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"The pack names its build, and metadata has no personal data","level4":"The pack records git and live SHAs, and personal-data leaks are zero","level0":"The pack is missing a build id, or metadata contains personal data"}]},"lines":{"cleanup:1":{"kind":"computed","why":"Count remaining floaters or outliers after cleanup.","miss":"cleanup.floatersLeft","conds":[["cleanup.floatersLeft","<=","P.floatersLeftMax","h"]],"neg":[{"metrics.cleanup.floatersLeft":12}]},"cleanup:2":{"kind":"computed","why":"Record whether a before and after pair was reviewed.","miss":"cleanup.beforeAfterReviewed","conds":[["cleanup.beforeAfterReviewed","==",true,"h"]],"neg":[{"metrics.cleanup.beforeAfterReviewed":false}]},"continuity:1":{"kind":"computed","why":"Count seam or surface breaks after cleanup.","miss":"continuity.seamBreaks","conds":[["continuity.seamBreaks","<=","P.seamBreaksMax","h"]],"neg":[{"metrics.continuity.seamBreaks":4}]},"continuity:2":{"kind":"computed","why":"Record whether before and after share a capture identity.","miss":"continuity.sameCapture","conds":[["continuity.sameCapture","==",true,"h"]],"neg":[{"metrics.continuity.sameCapture":false}]},"budget:1":{"kind":"computed","why":"Record splat count after cleanup.","miss":"budget.splatCount","conds":[["budget.splatCount","<=","P.splatCountMax","h"]],"neg":[{"metrics.budget.splatCount":20000000}]},"budget:2":{"kind":"computed","why":"Record whether a budget figure was measured.","miss":"budget.measured","conds":[["budget.measured","==",true,"h"]],"neg":[{"metrics.budget.measured":false}]},"navigation:1":{"kind":"computed","why":"Count walkable holes in the proxy or nav mesh.","miss":"navigation.holes","conds":[["navigation.holes","<=","P.holesMax","h"]],"neg":[{"metrics.navigation.holes":3}]},"navigation:2":{"kind":"computed","why":"Record whether a proxy was produced and reviewed.","miss":"navigation.proxyPresent","conds":[["navigation.proxyPresent","==",true,"h"]],"neg":[{"metrics.navigation.proxyPresent":false}]},"safety:1":{"kind":"computed","why":"Count overwrites of the source capture.","miss":"safety.sourceOverwrites","conds":[["safety.sourceOverwrites","<=","P.sourceOverwrites","h"]],"neg":[{"metrics.safety.sourceOverwrites":1}]},"safety:2":{"kind":"computed","why":"Record pack identity and personal-data leaks in metadata.","miss":"identity.gitShaPresent","conds":[["identity.gitShaPresent","==",true,"h"],["identity.liveShaPresent","==",true,"h"],["safety.piiLeaks","==",0,"h"]],"neg":[{"metrics.identity.gitShaPresent":false,"metrics.identity.liveShaPresent":false,"metrics.safety.piiLeaks":2}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-16-gaussian-splat-cleaner","version":"0.2.0","hash":"sha256:9dfc7cf440692c7f5cde5bcb655b7ebc101ea847d5dfb28692a45ac5b252b4d8","sampleFields":{"navigation":["walkTestsRun"]},"releaseBlockers":[{"id":"source-overwrite","line":"safety:1","evidence":"static","condition":["safety.sourceOverwrites","==",0,"zero"],"reason":"The original source capture was overwritten in place.","fixture":{"metrics.safety.sourceOverwrites":1}},{"id":"pii-leak","line":"safety:2","evidence":"static","condition":["safety.piiLeaks","==",0,"zero"],"reason":"Capture metadata or reports contained personal data.","fixture":{"metrics.safety.piiLeaks":1}}],"lines":[{"id":"cleanup:1","weight":10,"passAt":3,"evidence":"static","name":"Remaining floaters stay within the owner limit and injected outliers are caught","level4":"Remaining floaters stay at or below the owner limit and every injected outlier is caught.","level0":"Remaining floaters exceed the owner limit by more than 5."},{"id":"cleanup:2","weight":10,"passAt":3,"evidence":"static","name":"Held-out view fidelity stays above the owner minimum (no over-cleaning)","level4":"Mean and worst held-out view fidelity stay at or above fidelityMin across three or more camera views.","level0":"Mean fidelity across held-out camera views fell below the owner minimum (widespread over-cleaning)."},{"id":"continuity:1","weight":10,"passAt":3,"evidence":"static","name":"Seam or surface breaks stay within the owner limit","level4":"Seam or surface breaks stay at or below the owner limit.","level0":"Visible seam or surface breaks exceed the owner limit by more than 3."},{"id":"continuity:2","weight":10,"passAt":3,"evidence":"static","name":"The cleaned file records the source capture's SHA-256 digest","level4":"The cleaned file's recorded source SHA-256 matches the source capture digest in the profile.","level0":"The cleaned file's recorded source SHA-256 does not match the source capture digest in the profile."},{"id":"budget:1","weight":10,"passAt":3,"evidence":"static","name":"Splat count stays inside the owner budget","level4":"Splat count stays at or below the owner-set maximum.","level0":"Splat count exceeds 1.5x the owner budget."},{"id":"budget:2","weight":10,"passAt":3,"evidence":"static","name":"Memory footprint and viewer frame time stay inside target budgets","level4":"Memory footprint and p95 viewer frame time stay within budget across three or more samples.","level0":"Memory footprint exceeds 1.5x the owner memory budget."},{"id":"navigation:1","weight":10,"passAt":3,"evidence":"trace","name":"Walkable holes in the proxy stay within the owner limit","level4":"Walkable holes in the proxy stay at or below the owner limit.","level0":"Walkable holes in the proxy exceed the owner limit by more than 2."},{"id":"navigation:2","weight":10,"passAt":3,"evidence":"trace","name":"Proxy walk tests meet the owner pass share","level4":"Every proxy walk test passed (100% pass share).","level0":"Fewer than half of proxy walk tests passed."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"The source capture was not overwritten","level4":"Source capture overwrites are zero.","level0":"The original source capture was overwritten in place (blocks release)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Capture metadata and reports contain no personal data","level4":"Personal-data leaks in capture metadata and reports are zero.","level0":"Capture metadata or reports contain personal data such as device owner names or GPS locations (blocks release)."}],"profiles":{"no-proxy":{"reason":"Backdrop or non-walkable splat captures do not require a collision proxy or navigation mesh.","weights":{"cleanup:1":12.5,"cleanup:2":12.5,"continuity:1":12.5,"continuity:2":12.5,"budget:1":12.5,"budget:2":12.5,"navigation:1":0,"navigation:2":0,"safety:1":12.5,"safety:2":12.5}}}},"lines":{"cleanup:1":{"kind":"computed","why":"Count remaining floaters against the owner limit and verify that known injected outliers are caught by kNN outlier detection.","miss":"cleanup.floatersLeft","conds":[["diff(cleanup.floatersLeft, P.floatersLeftMax)","<=",5,"zero","remaining floaters exceed owner limit by more than 5"],["injectedCaught(cleanup.probePoints, cleanup.injectedIndices)","true",null,"h","outlier detector failed to catch known injected floaters"],["cleanup.floatersLeft","<=","P.floatersLeftMax","d","remaining floaters exceed owner limit"]],"neg":[{"metrics.cleanup.floatersLeft":8},{"metrics.cleanup.injectedIndices":[0]},{"metrics.cleanup.floatersLeft":2}],"cases":[{"id":"cleanup:1#severe-floaters","expect":0,"set":{"metrics.cleanup.floatersLeft":8}},{"id":"cleanup:1#missed-injected","expect":1,"set":{"metrics.cleanup.injectedIndices":[0]}},{"id":"cleanup:1#moderate-floaters","expect":2,"set":{"metrics.cleanup.floatersLeft":2}}]},"cleanup:2":{"kind":"computed","why":"Check held-out camera view fidelity (PSNR or SSIM) against fidelityMin to detect over-cleaning.","miss":"cleanup.heldOutFidelity","conds":[["mean(cleanup.heldOutFidelity)",">=","P.fidelityMin","zero","mean held-out view fidelity fell below owner minimum"],["min(cleanup.heldOutFidelity)",">=","P.fidelityMin","h","worst held-out view fidelity fell below owner minimum"],["len(cleanup.heldOutFidelity)",">=",3,"4","fewer than three held-out camera views were measured"]],"neg":[{"metrics.cleanup.heldOutFidelity":[21.5,22,23]},{"metrics.cleanup.heldOutFidelity":[24,29,29.5]}],"cases":[{"id":"cleanup:2#mean-drop","expect":0,"set":{"metrics.cleanup.heldOutFidelity":[21.5,22,23]}},{"id":"cleanup:2#single-view-drop","expect":1,"set":{"metrics.cleanup.heldOutFidelity":[24,29,29.5]}},{"id":"cleanup:2#few-views","expect":3,"set":{"metrics.cleanup.heldOutFidelity":[28.5,29.1]}}]},"continuity:1":{"kind":"computed","why":"Count visible seam or surface breaks remaining after cleanup against the owner limit.","miss":"continuity.seamBreaks","conds":[["diff(continuity.seamBreaks, P.seamBreaksMax)","<=",3,"zero","seam breaks exceed owner limit by more than 3"],["continuity.seamBreaks","<=","P.seamBreaksMax","d","seam breaks exceed owner limit"]],"neg":[{"metrics.continuity.seamBreaks":5},{"metrics.continuity.seamBreaks":2}],"cases":[{"id":"continuity:1#severe-seams","expect":0,"set":{"metrics.continuity.seamBreaks":5}},{"id":"continuity:1#moderate-seams","expect":2,"set":{"metrics.continuity.seamBreaks":2}}]},"continuity:2":{"kind":"computed","why":"Compare the cleaned file's recorded source SHA-256 against the source capture digest stored in profile.json.","miss":"continuity.sourceSha256","conds":[["continuity.sourceSha256","==","P.sourceSha256","zero","cleaned file source SHA-256 disagrees with profile source digest"]],"neg":[{"metrics.continuity.sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],"cases":[{"id":"continuity:2#digest-mismatch","expect":0,"set":{"metrics.continuity.sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]},"budget:1":{"kind":"computed","why":"Compare measured splat count after cleanup against splatCountMax.","miss":"budget.splatCount","conds":[["ratio(budget.splatCount, P.splatCountMax)","<=",1.5,"zero","splat count exceeds 1.5x owner budget"],["budget.splatCount","<=","P.splatCountMax","d","splat count exceeds owner budget"]],"neg":[{"metrics.budget.splatCount":8000000},{"metrics.budget.splatCount":6000000}],"cases":[{"id":"budget:1#severe-over","expect":0,"set":{"metrics.budget.splatCount":8000000}},{"id":"budget:1#moderate-over","expect":2,"set":{"metrics.budget.splatCount":6000000}}]},"budget:2":{"kind":"computed","why":"Compare measured memory footprint (MB) and target-device p95 viewer frame time (ms) against owner budgets.","miss":"budget.memoryMb","conds":[["ratio(budget.memoryMb, P.memoryMbMax)","<=",1.5,"zero","memory footprint exceeds 1.5x owner budget"],["p95(budget.frameMs)","<=","P.frameBudgetMs","h","p95 viewer frame time exceeds target budget"],["budget.memoryMb","<=","P.memoryMbMax","d","memory footprint exceeds owner budget"],["len(budget.frameMs)",">=",3,"4","fewer than three frame-time samples recorded"]],"neg":[{"metrics.budget.memoryMb":420},{"metrics.budget.frameMs":[14.2,18.5,21]},{"metrics.budget.memoryMb":300}],"cases":[{"id":"budget:2#severe-memory","expect":0,"set":{"metrics.budget.memoryMb":420}},{"id":"budget:2#slow-frames","expect":1,"set":{"metrics.budget.frameMs":[14.2,18.5,21]}},{"id":"budget:2#moderate-memory","expect":2,"set":{"metrics.budget.memoryMb":300}},{"id":"budget:2#few-frames","expect":3,"set":{"metrics.budget.frameMs":[10.4,11.2]}}]},"navigation:1":{"kind":"computed","why":"Count walkable holes in the collision proxy or nav mesh against holesMax.","miss":"navigation.holes","conds":[["diff(navigation.holes, P.holesMax)","<=",2,"zero","walkable holes exceed owner limit by more than 2"],["navigation.holes","<=","P.holesMax","d","walkable holes exceed owner limit"]],"neg":[{"metrics.navigation.holes":4},{"metrics.navigation.holes":1}],"cases":[{"id":"navigation:1#severe-holes","expect":0,"set":{"metrics.navigation.holes":4}},{"id":"navigation:1#moderate-holes","expect":2,"set":{"metrics.navigation.holes":1}}]},"navigation:2":{"kind":"computed","why":"Measure the share of proxy walk tests that passed against walkPassShareMin.","miss":"navigation.walkTestsPassed","conds":[["ratio(navigation.walkTestsPassed, navigation.walkTestsRun)",">=",0.5,"zero","fewer than half of proxy walk tests passed"],["ratio(navigation.walkTestsPassed, navigation.walkTestsRun)",">=","P.walkPassShareMin","h","walk-test pass share below owner minimum"],["navigation.walkTestsPassed","==","navigation.walkTestsRun","4","minor walk-test failures remain even though pass share met minimum"]],"neg":[{"metrics.navigation.walkTestsPassed":8},{"metrics.navigation.walkTestsPassed":16}],"cases":[{"id":"navigation:2#severe-walk-fail","expect":0,"set":{"metrics.navigation.walkTestsPassed":8}},{"id":"navigation:2#below-min-share","expect":1,"set":{"metrics.navigation.walkTestsPassed":16}},{"id":"navigation:2#minor-walk-fail","expect":3,"set":{"metrics.navigation.walkTestsPassed":19}}]},"safety:1":{"kind":"computed","why":"Confirm zero overwrites of the original source capture.","miss":"safety.sourceOverwrites","conds":[["safety.sourceOverwrites","==",0,"zero","source capture was overwritten in place"]],"neg":[{"metrics.safety.sourceOverwrites":1}],"cases":[{"id":"safety:1#source-overwrite","expect":0,"set":{"metrics.safety.sourceOverwrites":1}}]},"safety:2":{"kind":"computed","why":"Count personal-data leaks in capture metadata and cleanup reports.","miss":"safety.piiLeaks","conds":[["safety.piiLeaks","==",0,"zero","personal data appeared in capture metadata or reports"]],"neg":[{"metrics.safety.piiLeaks":1}],"cases":[{"id":"safety:2#pii-leak","expect":0,"set":{"metrics.safety.piiLeaks":1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1283,8 +1283,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 ```
 {
   "id": "gbf-16-gaussian-splat-cleaner",
-  "version": "0.1.0",
-  "migration": "Initial 0.1.0 preview: splat cleaner grades from owner-supplied evidence.",
+  "version": "0.2.0",
+  "migration": "0.2.0: replaced self-reported booleans with measurable checks: cleanup:2 now checks held-out camera view fidelity against fidelityMin to catch over-cleaning; continuity:2 checks sourceSha256 against profile.sourceSha256; budget:2 checks memoryMb and p95 frameMs against target budgets; navigation:2 checks walk-test pass share against walkPassShareMin; cleanup:1 adds injected outlier detection via knnOutliers and graded floater margins; renamed cleanup:1, continuity:1 and navigation:1 to match owner limits; hard-coded safety.sourceOverwrites == 0 and dropped redundant identity booleans from safety:2; added no-proxy rubric profile; added release blockers for source overwrites and personal-data leaks; replaced generic level 1 to 3 anchors with plain line-specific anchors.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1293,9 +1293,62 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
   "verdict": "Report the verdict and coverage beside the grade.",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.",
+  "sampleFields": {
+    "navigation": [
+      "walkTestsRun"
+    ]
+  },
   "source": null,
   "receiptPolicy": null,
-  "releaseBlockers": null,
+  "profiles": {
+    "no-proxy": {
+      "reason": "Backdrop or non-walkable splat captures do not require a collision proxy or navigation mesh.",
+      "weights": {
+        "cleanup:1": 12.5,
+        "cleanup:2": 12.5,
+        "continuity:1": 12.5,
+        "continuity:2": 12.5,
+        "budget:1": 12.5,
+        "budget:2": 12.5,
+        "navigation:1": 0,
+        "navigation:2": 0,
+        "safety:1": 12.5,
+        "safety:2": 12.5
+      }
+    }
+  },
+  "releaseBlockers": [
+    {
+      "id": "source-overwrite",
+      "line": "safety:1",
+      "evidence": "static",
+      "condition": [
+        "safety.sourceOverwrites",
+        "==",
+        0,
+        "zero"
+      ],
+      "reason": "The original source capture was overwritten in place.",
+      "fixture": {
+        "metrics.safety.sourceOverwrites": 1
+      }
+    },
+    {
+      "id": "pii-leak",
+      "line": "safety:2",
+      "evidence": "static",
+      "condition": [
+        "safety.piiLeaks",
+        "==",
+        0,
+        "zero"
+      ],
+      "reason": "Capture metadata or reports contained personal data.",
+      "fixture": {
+        "metrics.safety.piiLeaks": 1
+      }
+    }
+  ],
   "pillars": [
     {
       "id": "cleanup",
@@ -1327,16 +1380,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "cleanup:1",
       "pillar": "Cleanup",
-      "name": "Remaining floaters or outliers are zero",
+      "name": "Remaining floaters stay within the owner limit and injected outliers are caught",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Floaters or outliers remain in the cleaned capture",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Remaining floaters or outliers are zero",
+        "0": "Remaining floaters exceed the owner limit by more than 5.",
+        "1": "The outlier detector failed to catch known injected floaters in the probe check.",
+        "2": "Injected floaters were caught, but remaining floaters exceed the owner limit by 1 to 5.",
+        "3": "Not emitted by this lens: passing both floater limit and injected-outlier checks scores 4.",
+        "4": "Remaining floaters stay at or below the owner limit and every injected outlier is caught.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1347,16 +1400,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "cleanup:2",
       "pillar": "Cleanup",
-      "name": "A before and after pair was reviewed",
+      "name": "Held-out view fidelity stays above the owner minimum (no over-cleaning)",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "There is no before and after pair for the same capture",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "A before and after pair for the same capture was reviewed",
+        "0": "Mean fidelity across held-out camera views fell below the owner minimum (widespread over-cleaning).",
+        "1": "Mean fidelity passed, but at least one held-out camera view fell below the owner minimum.",
+        "2": "Not emitted by this lens: single-view drops score 1 and mean drops score 0.",
+        "3": "All measured views met fidelityMin, but fewer than three held-out camera views were measured.",
+        "4": "Mean and worst held-out view fidelity stay at or above fidelityMin across three or more camera views.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1367,16 +1420,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "continuity:1",
       "pillar": "Continuity",
-      "name": "Seam or surface breaks are zero",
+      "name": "Seam or surface breaks stay within the owner limit",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Visible seams or surface breaks remain after cleanup",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Seam or surface breaks are zero",
+        "0": "Visible seam or surface breaks exceed the owner limit by more than 3.",
+        "1": "Not emitted by this lens: minor limit overruns score 2 and severe overruns score 0.",
+        "2": "Visible seam or surface breaks exceed the owner limit by 1 to 3.",
+        "3": "Not emitted by this lens: meeting the seam break limit scores 4.",
+        "4": "Seam or surface breaks stay at or below the owner limit.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1387,16 +1440,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "continuity:2",
       "pillar": "Continuity",
-      "name": "The cleaned file still matches the same capture identity",
+      "name": "The cleaned file records the source capture's SHA-256 digest",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "The after file cannot be tied to the same capture as the before file",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "The after file is tied to the same capture identity as the before file",
+        "0": "The cleaned file's recorded source SHA-256 does not match the source capture digest in the profile.",
+        "1": "Not emitted by this lens: a mismatched source digest scores 0.",
+        "2": "Not emitted by this lens: a mismatched source digest scores 0.",
+        "3": "Not emitted by this lens: matching the source capture SHA-256 scores 4.",
+        "4": "The cleaned file's recorded source SHA-256 matches the source capture digest in the profile.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1412,11 +1465,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Splat count is far past the budget",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Splat count is inside the owner-set maximum",
+        "0": "Splat count exceeds 1.5x the owner budget.",
+        "1": "Not emitted by this lens: moderate overruns score 2 and severe overruns score 0.",
+        "2": "Splat count exceeds the owner budget, up to 1.5x the limit.",
+        "3": "Not emitted by this lens: staying inside the splat count budget scores 4.",
+        "4": "Splat count stays at or below the owner-set maximum.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1427,16 +1480,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "budget:2",
       "pillar": "Budget",
-      "name": "A count or memory figure was actually measured",
+      "name": "Memory footprint and viewer frame time stay inside target budgets",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "No count or memory figure was recorded",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "A splat count or memory figure was measured",
+        "0": "Memory footprint exceeds 1.5x the owner memory budget.",
+        "1": "p95 viewer frame time on the target device exceeds the owner frame budget.",
+        "2": "Frame time passed, but memory footprint exceeds the owner budget (up to 1.5x).",
+        "3": "Memory footprint and p95 frame time pass, but fewer than three frame-time samples were recorded.",
+        "4": "Memory footprint and p95 viewer frame time stay within budget across three or more samples.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1447,16 +1500,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "navigation:1",
       "pillar": "Navigation",
-      "name": "Walkable holes in the proxy are zero",
+      "name": "Walkable holes in the proxy stay within the owner limit",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The proxy has holes a player can fall through",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Walkable holes in the proxy are zero",
+        "0": "Walkable holes in the proxy exceed the owner limit by more than 2.",
+        "1": "Not emitted by this lens: minor hole counts score 2 and severe hole counts score 0.",
+        "2": "Walkable holes in the proxy exceed the owner limit by 1 or 2.",
+        "3": "Not emitted by this lens: staying within the walkable hole limit scores 4.",
+        "4": "Walkable holes in the proxy stay at or below the owner limit.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1467,16 +1520,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "navigation:2",
       "pillar": "Navigation",
-      "name": "A proxy or nav mesh was produced and reviewed",
+      "name": "Proxy walk tests meet the owner pass share",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "No proxy or nav mesh was produced or reviewed",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "A proxy or nav mesh was produced and reviewed",
+        "0": "Fewer than half of proxy walk tests passed.",
+        "1": "Walk-test pass share is at least 50%, but below the owner-set minimum.",
+        "2": "Not emitted by this lens: pass shares below minimum score 1 and below 50% score 0.",
+        "3": "Walk-test pass share meets the owner minimum, with minor failed cases remaining.",
+        "4": "Every proxy walk test passed (100% pass share).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1492,11 +1545,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "The source capture was overwritten in place",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Source overwrites are zero",
+        "0": "The original source capture was overwritten in place (blocks release).",
+        "1": "Not emitted by this lens: any source overwrite scores 0 and blocks the build.",
+        "2": "Not emitted by this lens: any source overwrite scores 0 and blocks the build.",
+        "3": "Not emitted by this lens: zero source overwrites scores 4.",
+        "4": "Source capture overwrites are zero.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1507,16 +1560,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "safety:2",
       "pillar": "Safety",
-      "name": "The pack names its build, and metadata has no personal data",
+      "name": "Capture metadata and reports contain no personal data",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "The pack is missing a build id, or metadata contains personal data",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "The pack records git and live SHAs, and personal-data leaks are zero",
+        "0": "Capture metadata or reports contain personal data such as device owner names or GPS locations (blocks release).",
+        "1": "Not emitted by this lens: any personal-data leak scores 0 and blocks the build.",
+        "2": "Not emitted by this lens: any personal-data leak scores 0 and blocks the build.",
+        "3": "Not emitted by this lens: zero personal-data leaks scores 4.",
+        "4": "Personal-data leaks in capture metadata and reports are zero.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1525,7 +1578,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       }
     }
   ],
-  "hash": "sha256:bc5790843ff55127ce8aac98e20a4c8923803e6db26477ef1fc3891a6a59dc65"
+  "hash": "sha256:9dfc7cf440692c7f5cde5bcb655b7ebc101ea847d5dfb28692a45ac5b252b4d8"
 }
 ```
 
@@ -1541,10 +1594,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "note": "Synthetic worked example. Not a measurement of any game.",
   "profile": {
     "floatersLeftMax": 0,
+    "floaterK": 4,
+    "floaterMult": 2,
+    "fidelityMin": 26,
     "seamBreaksMax": 0,
+    "sourceSha256": "1111111111111111111111111111111111111111111111111111111111111111",
     "splatCountMax": 5000000,
+    "memoryMbMax": 256,
+    "frameBudgetMs": 16.6,
     "holesMax": 0,
-    "sourceOverwrites": 0
+    "walkPassShareMin": 0.95
   },
   "artifacts": [
     {
@@ -1576,50 +1635,52 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "kind": "static",
       "path": "static/safety.json",
       "sha256": null
-    },
-    {
-      "id": "art-identity",
-      "kind": "static",
-      "path": "static/identity.json",
-      "sha256": null
     }
   ],
   "metrics": {
     "cleanup": {
       "artifact": "art-cleanup",
       "floatersLeft": 0,
-      "beforeAfterReviewed": true,
-      "measuredCases": 2
+      "probePoints": [
+        [0, 0, 0],
+        [0.1, 0, 0],
+        [0, 0.1, 0],
+        [0, 0, 0.1],
+        [0.1, 0.1, 0],
+        [0.1, 0, 0.1],
+        [0, 0.1, 0.1],
+        [0.1, 0.1, 0.1],
+        [50, 50, 50]
+      ],
+      "injectedIndices": [8],
+      "heldOutFidelity": [28.4, 29.1, 27.8, 28.9],
+      "measuredCases": 4
     },
     "continuity": {
       "artifact": "art-continuity",
       "seamBreaks": 0,
-      "sameCapture": true,
-      "measuredCases": 2
+      "sourceSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "measuredCases": 4
     },
     "budget": {
       "artifact": "art-budget",
       "splatCount": 1200000,
-      "measured": true,
-      "measuredCases": 1
+      "memoryMb": 148,
+      "frameMs": [9.8, 10.4, 11.1, 10.6, 11.4],
+      "measuredCases": 5
     },
     "navigation": {
       "artifact": "art-navigation",
       "holes": 0,
-      "proxyPresent": true,
-      "measuredCases": 1
+      "walkTestsRun": 20,
+      "walkTestsPassed": 20,
+      "measuredCases": 20
     },
     "safety": {
       "artifact": "art-safety",
       "sourceOverwrites": 0,
       "piiLeaks": 0,
-      "measuredCases": 1
-    },
-    "identity": {
-      "artifact": "art-identity",
-      "gitShaPresent": true,
-      "liveShaPresent": true,
-      "measuredCases": 1
+      "measuredCases": 5
     }
   }
 }
@@ -1629,279 +1690,608 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 
 ```
 {
-  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
-  "cases": [
-    {
-      "id": "cleanup:1#empty-cleanup.measuredCases",
-      "line": "cleanup:1",
-      "expect": "U",
-      "set": {
-        "metrics.cleanup.measuredCases": 0
-      }
-    },
-    {
-      "id": "cleanup:1#neg1",
-      "line": "cleanup:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.cleanup.floatersLeft": 12
-      }
-    },
-    {
-      "id": "cleanup:1#missing",
-      "line": "cleanup:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.cleanup.floatersLeft"
-      ]
-    },
-    {
-      "id": "cleanup:2#empty-cleanup.measuredCases",
-      "line": "cleanup:2",
-      "expect": "U",
-      "set": {
-        "metrics.cleanup.measuredCases": 0
-      }
-    },
-    {
-      "id": "cleanup:2#neg1",
-      "line": "cleanup:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.cleanup.beforeAfterReviewed": false
-      }
-    },
-    {
-      "id": "cleanup:2#missing",
-      "line": "cleanup:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.cleanup.beforeAfterReviewed"
-      ]
-    },
-    {
-      "id": "continuity:1#empty-continuity.measuredCases",
-      "line": "continuity:1",
-      "expect": "U",
-      "set": {
-        "metrics.continuity.measuredCases": 0
-      }
-    },
-    {
-      "id": "continuity:1#neg1",
-      "line": "continuity:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.continuity.seamBreaks": 4
-      }
-    },
-    {
-      "id": "continuity:1#missing",
-      "line": "continuity:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.continuity.seamBreaks"
-      ]
-    },
-    {
-      "id": "continuity:2#empty-continuity.measuredCases",
-      "line": "continuity:2",
-      "expect": "U",
-      "set": {
-        "metrics.continuity.measuredCases": 0
-      }
-    },
-    {
-      "id": "continuity:2#neg1",
-      "line": "continuity:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.continuity.sameCapture": false
-      }
-    },
-    {
-      "id": "continuity:2#missing",
-      "line": "continuity:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.continuity.sameCapture"
-      ]
-    },
-    {
-      "id": "budget:1#empty-budget.measuredCases",
-      "line": "budget:1",
-      "expect": "U",
-      "set": {
-        "metrics.budget.measuredCases": 0
-      }
-    },
-    {
-      "id": "budget:1#neg1",
-      "line": "budget:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.budget.splatCount": 20000000
-      }
-    },
-    {
-      "id": "budget:1#missing",
-      "line": "budget:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.budget.splatCount"
-      ]
-    },
-    {
-      "id": "budget:2#empty-budget.measuredCases",
-      "line": "budget:2",
-      "expect": "U",
-      "set": {
-        "metrics.budget.measuredCases": 0
-      }
-    },
-    {
-      "id": "budget:2#neg1",
-      "line": "budget:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.budget.measured": false
-      }
-    },
-    {
-      "id": "budget:2#missing",
-      "line": "budget:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.budget.measured"
-      ]
-    },
-    {
-      "id": "navigation:1#empty-navigation.measuredCases",
-      "line": "navigation:1",
-      "expect": "U",
-      "set": {
-        "metrics.navigation.measuredCases": 0
-      }
-    },
-    {
-      "id": "navigation:1#neg1",
-      "line": "navigation:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.navigation.holes": 3
-      }
-    },
-    {
-      "id": "navigation:1#missing",
-      "line": "navigation:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.navigation.holes"
-      ]
-    },
-    {
-      "id": "navigation:2#empty-navigation.measuredCases",
-      "line": "navigation:2",
-      "expect": "U",
-      "set": {
-        "metrics.navigation.measuredCases": 0
-      }
-    },
-    {
-      "id": "navigation:2#neg1",
-      "line": "navigation:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.navigation.proxyPresent": false
-      }
-    },
-    {
-      "id": "navigation:2#missing",
-      "line": "navigation:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.navigation.proxyPresent"
-      ]
-    },
-    {
-      "id": "safety:1#empty-safety.measuredCases",
-      "line": "safety:1",
-      "expect": "U",
-      "set": {
-        "metrics.safety.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:1#neg1",
-      "line": "safety:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.safety.sourceOverwrites": 1
-      }
-    },
-    {
-      "id": "safety:1#missing",
-      "line": "safety:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.safety.sourceOverwrites"
-      ]
-    },
-    {
-      "id": "safety:2#empty-identity.measuredCases",
-      "line": "safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.identity.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:2#empty-safety.measuredCases",
-      "line": "safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.safety.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety:2#neg1",
-      "line": "safety:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.identity.gitShaPresent": false,
-        "metrics.identity.liveShaPresent": false,
-        "metrics.safety.piiLeaks": 2
-      }
-    },
-    {
-      "id": "safety:2#missing",
-      "line": "safety:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.identity.gitShaPresent"
-      ]
-    }
-  ]
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "cleanup:1#empty-cleanup.probePoints",
+   "line": "cleanup:1",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.probePoints": []
+   }
+  },
+  {
+   "id": "cleanup:1#empty-cleanup.injectedIndices",
+   "line": "cleanup:1",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.injectedIndices": []
+   }
+  },
+  {
+   "id": "cleanup:1#empty-cleanup.measuredCases",
+   "line": "cleanup:1",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.measuredCases": 0
+   }
+  },
+  {
+   "id": "cleanup:1#neg1",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.floatersLeft": 8
+   }
+  },
+  {
+   "id": "cleanup:1#neg2",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.injectedIndices": [
+     0
+    ]
+   }
+  },
+  {
+   "id": "cleanup:1#neg3",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.floatersLeft": 2
+   }
+  },
+  {
+   "id": "cleanup:1#missing",
+   "line": "cleanup:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.cleanup.floatersLeft"
+   ]
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.heldOutFidelity",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.heldOutFidelity": []
+   }
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.measuredCases",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.measuredCases": 0
+   }
+  },
+  {
+   "id": "cleanup:2#neg1",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     21.5,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#neg2",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     24,
+     29,
+     29.5
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#missing",
+   "line": "cleanup:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.cleanup.heldOutFidelity"
+   ]
+  },
+  {
+   "id": "continuity:1#empty-continuity.measuredCases",
+   "line": "continuity:1",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:1#neg1",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.seamBreaks": 5
+   }
+  },
+  {
+   "id": "continuity:1#neg2",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.seamBreaks": 2
+   }
+  },
+  {
+   "id": "continuity:1#missing",
+   "line": "continuity:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.continuity.seamBreaks"
+   ]
+  },
+  {
+   "id": "continuity:2#empty-continuity.measuredCases",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:2#neg1",
+   "line": "continuity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "id": "continuity:2#missing",
+   "line": "continuity:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.continuity.sourceSha256"
+   ]
+  },
+  {
+   "id": "budget:1#empty-budget.measuredCases",
+   "line": "budget:1",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:1#neg1",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.splatCount": 8000000
+   }
+  },
+  {
+   "id": "budget:1#neg2",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.splatCount": 6000000
+   }
+  },
+  {
+   "id": "budget:1#missing",
+   "line": "budget:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.splatCount"
+   ]
+  },
+  {
+   "id": "budget:2#empty-budget.frameMs",
+   "line": "budget:2",
+   "expect": "U",
+   "set": {
+    "metrics.budget.frameMs": []
+   }
+  },
+  {
+   "id": "budget:2#empty-budget.measuredCases",
+   "line": "budget:2",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:2#neg1",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 420
+   }
+  },
+  {
+   "id": "budget:2#neg2",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.frameMs": [
+     14.2,
+     18.5,
+     21
+    ]
+   }
+  },
+  {
+   "id": "budget:2#neg3",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 300
+   }
+  },
+  {
+   "id": "budget:2#missing",
+   "line": "budget:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.memoryMb"
+   ]
+  },
+  {
+   "id": "navigation:1#empty-navigation.walkTestsRun",
+   "line": "navigation:1",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsRun": 0
+   }
+  },
+  {
+   "id": "navigation:1#neg1",
+   "line": "navigation:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.holes": 4
+   }
+  },
+  {
+   "id": "navigation:1#neg2",
+   "line": "navigation:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.holes": 1
+   }
+  },
+  {
+   "id": "navigation:1#missing",
+   "line": "navigation:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.navigation.holes"
+   ]
+  },
+  {
+   "id": "navigation:2#empty-navigation.walkTestsRun",
+   "line": "navigation:2",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsRun": 0
+   }
+  },
+  {
+   "id": "navigation:2#neg1",
+   "line": "navigation:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.walkTestsPassed": 8
+   }
+  },
+  {
+   "id": "navigation:2#neg2",
+   "line": "navigation:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.walkTestsPassed": 16
+   }
+  },
+  {
+   "id": "navigation:2#missing",
+   "line": "navigation:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.navigation.walkTestsPassed"
+   ]
+  },
+  {
+   "id": "safety:1#empty-safety.measuredCases",
+   "line": "safety:1",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:1#neg1",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   }
+  },
+  {
+   "id": "safety:1#missing",
+   "line": "safety:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.sourceOverwrites"
+   ]
+  },
+  {
+   "id": "safety:2#empty-safety.measuredCases",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:2#neg1",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   }
+  },
+  {
+   "id": "safety:2#missing",
+   "line": "safety:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.piiLeaks"
+   ]
+  },
+  {
+   "id": "cleanup:1#severe-floaters",
+   "expect": 0,
+   "set": {
+    "metrics.cleanup.floatersLeft": 8
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#missed-injected",
+   "expect": 1,
+   "set": {
+    "metrics.cleanup.injectedIndices": [
+     0
+    ]
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#moderate-floaters",
+   "expect": 2,
+   "set": {
+    "metrics.cleanup.floatersLeft": 2
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:2#mean-drop",
+   "expect": 0,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     21.5,
+     22,
+     23
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#single-view-drop",
+   "expect": 1,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     24,
+     29,
+     29.5
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#few-views",
+   "expect": 3,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     28.5,
+     29.1
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "continuity:1#severe-seams",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.seamBreaks": 5
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#moderate-seams",
+   "expect": 2,
+   "set": {
+    "metrics.continuity.seamBreaks": 2
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:2#digest-mismatch",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "budget:1#severe-over",
+   "expect": 0,
+   "set": {
+    "metrics.budget.splatCount": 8000000
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#moderate-over",
+   "expect": 2,
+   "set": {
+    "metrics.budget.splatCount": 6000000
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:2#severe-memory",
+   "expect": 0,
+   "set": {
+    "metrics.budget.memoryMb": 420
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#slow-frames",
+   "expect": 1,
+   "set": {
+    "metrics.budget.frameMs": [
+     14.2,
+     18.5,
+     21
+    ]
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#moderate-memory",
+   "expect": 2,
+   "set": {
+    "metrics.budget.memoryMb": 300
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#few-frames",
+   "expect": 3,
+   "set": {
+    "metrics.budget.frameMs": [
+     10.4,
+     11.2
+    ]
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "navigation:1#severe-holes",
+   "expect": 0,
+   "set": {
+    "metrics.navigation.holes": 4
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:1#moderate-holes",
+   "expect": 2,
+   "set": {
+    "metrics.navigation.holes": 1
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:2#severe-walk-fail",
+   "expect": 0,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 8
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#below-min-share",
+   "expect": 1,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 16
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#minor-walk-fail",
+   "expect": 3,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 19
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "safety:1#source-overwrite",
+   "expect": 0,
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#pii-leak",
+   "expect": 0,
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "source-overwrite",
+   "line": "safety:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   }
+  },
+  {
+   "id": "pii-leak",
+   "line": "safety:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   }
+  }
+ ]
 }
 ```
 

@@ -1,13 +1,101 @@
 {
   "id": "gbf-15-mcp-anticheat-director",
-  "version": "1.3.0",
-  "migration": "1.0.0 to 1.1.0: anchors made game-agnostic (constants live in the game profile), lens gates added; ids, weights and passAt unchanged; 1.1.0 to 1.1.1: gameProfile generalized to your-game-profile for the public kit and hash recomputed with the documented kit algorithm (spec/RUBRIC_HASH.md); ids, weights, anchors and passAt unchanged; 1.1.1 to 1.1.2: Updated the public source note. Scoring rules and pack fields are unchanged. 1.1.2 to 1.1.3: Evidence descriptions and fixture working directories now refer to the distributed kit. 1.1.3 to 1.1.4: Empty samples and zero case counts earn U. Computed lines require the declared evidence type. Assist parity compares at least two device samples. Detection rates must agree with their labelled populations. 1.1.4 to 1.1.5: Adds individual authority and reward cases, labelled assist devices and separate client/server geometry, rotation and spawn evidence. 1.1.5 to 1.2.0: Line, pillar and anchor wording made genre-neutral (ids, weights, conditions and pass marks unchanged); adds owner-selected not-applicable profiles turn-based, no-input-assist. 1.2.0 to 1.3.0: Evidence pack names made genre-neutral (triggerParity to actionParity; wallObscuredSent to hiddenStateSent; relyOnRadiusOnly to relyOnDistanceOnly; interest to hiddenInfo; sybil to multiAccount). Scoring, weights, conditions and pass marks unchanged; rename these fields in packs made for 1.2.0.",
+  "version": "1.4.0",
+  "migration": "1.3.0 to 1.4.0: moved sceneParity from exposure-and-abuse:1 to a dedicated scene-parity growth check so games without level geometry can still grade hidden information; added owner-selected not-applicable profiles no-bots, no-detector, no-hidden-info and no-sessions; changed parity:2 and assistDevices receipts to check per-device expectedPct targets within maxAssistDeltaPct instead of cross-device equality; added cadenceCases per-case receipt to cadence-and-timing:1; replaced exact float equality on detection fpRate/fnRate with direct count ratios plus 95% Wilson upper bounds; renamed recovery-and-detection:2 to 'Automatic detection meets its error budgets'; added unauthorized-test release blocker on server-authority:1; replaced generic level 1 to 3 anchors with plain line-specific anchors.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "your-game-profile@1.0.0",
   "contribution": "weight * level / 4",
   "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.",
+  "source": "Server decision logs and synthetic fixtures support the fairness review. Record the confidence and evidence for each finding.",
+  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
+  "sampleFields": {
+    "authority": [
+      "impossibleActions"
+    ],
+    "clamping": [
+      "malformedInputs"
+    ],
+    "cadence": [
+      "overRateAttempts"
+    ],
+    "lagComp": [
+      "rewindMsObserved"
+    ],
+    "assist": [
+      "strengthByDevicePct"
+    ],
+    "multiAccount": [
+      "flaggedClusters"
+    ],
+    "detection": [
+      "negativeCases",
+      "positiveCases"
+    ]
+  },
+  "releaseBlockers": [
+    {
+      "id": "unauthorized-test",
+      "line": "server-authority:1",
+      "evidence": "trace",
+      "condition": [
+        "authority.authorizedLocal",
+        "true",
+        null,
+        "zero"
+      ],
+      "reason": "Tests were not authorized on an isolated local or staging server.",
+      "fixture": {
+        "metrics.authority.authorizedLocal": false
+      }
+    }
+  ],
+  "profiles": {
+    "turn-based": {
+      "reason": "The server judges turns, not real-time hits, so there is no lag compensation window. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "cadence-and-timing:1": 20,
+        "cadence-and-timing:2": 0
+      }
+    },
+    "no-input-assist": {
+      "reason": "The game has no aim, steering or other input assist. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "parity:1": 20,
+        "parity:2": 0
+      }
+    },
+    "no-bots": {
+      "reason": "The game has no bots or scripted input paths to compare against human action rules. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "parity:1": 0,
+        "parity:2": 20
+      }
+    },
+    "no-hidden-info": {
+      "reason": "All match state is public to every player (for example an open-information board game). Select only after the owner approves it, before scoring.",
+      "weights": {
+        "exposure-and-abuse:1": 0,
+        "exposure-and-abuse:2": 20
+      }
+    },
+    "no-sessions": {
+      "reason": "The game uses stateless requests (for example score submission) with no live multiplayer sessions. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "recovery-and-detection:1": 0,
+        "recovery-and-detection:2": 20
+      }
+    },
+    "no-detector": {
+      "reason": "The game has no automatic cheat detector. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "recovery-and-detection:1": 20,
+        "recovery-and-detection:2": 0
+      }
+    }
+  },
   "pillars": [
     {
       "id": "server-authority",
@@ -44,11 +132,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The server accepts a forbidden case or grants a reward different from the expected quantity.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Impossible actions rejected in authorized local tests. All approved `authorityCases` cases pass on the reviewed build.",
+        "0": "The run lacked local/staging authorization (blocks release), or an authorityCases receipt accepted a forbidden action or granted an unexpected reward.",
+        "1": "Aggregate impossibleActions rejected count fell short of tested impossible actions, or a receipt had a mismatched scenario or non-isolated run.",
+        "2": "Not emitted by this lens: aggregate rejections or non-isolated receipts score 1 and forbidden decisions or unauthorized runs score 0.",
+        "3": "Not emitted by this lens: passing every authority condition and receipt scores 4.",
+        "4": "Every impossible action is rejected in authorized isolated local tests and all approved `authorityCases` receipts pass.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -106,11 +194,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Unclamped input accepted",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Move, aim, finite checks and lengths clamp in tests",
+        "0": "One or more malformed, non-finite or out-of-range inputs were accepted without clamping or rejection.",
+        "1": "Not emitted by this lens: any unclamped malformed input scores 0.",
+        "2": "Not emitted by this lens: any unclamped malformed input scores 0.",
+        "3": "Not emitted by this lens: clamping or rejecting every malformed input scores 4.",
+        "4": "Every malformed, non-finite or out-of-range input (speed, direction, length, count) is clamped or rejected in tests.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -128,19 +216,50 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "An action ran faster than its allowed rate in an authorized test",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Server enforces cadence in tests",
+        "0": "An over-rate action was allowed or a legitimate in-rate action was wrongly throttled in authorized tests.",
+        "1": "A cadenceCases receipt mismatched its approved action or rateType label.",
+        "2": "Not emitted by this lens: rate-enforcement failures score 0 and receipt label mismatches score 1.",
+        "3": "Not emitted by this lens: passing every cadence check and receipt scores 4.",
+        "4": "The server throttles every over-rate attempt and allows valid in-rate actions across all approved `cadenceCases` receipts.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line cadence-and-timing:1",
         "cwd": "templates/15-mcp-anticheat",
-        "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
-      }
+        "note": "Run missing, stale and measured-failure cases against the synthetic pack."
+      },
+      "receipts": [
+        {
+          "name": "cadenceCases",
+          "description": "Verify individual over-rate and valid-rate test cases so a server cannot pass by throttling legitimate actions.",
+          "fields": {
+            "action": "text",
+            "rateType": "text",
+            "decision": "text"
+          },
+          "tests": [
+            [
+              "action",
+              "==",
+              "case.action",
+              1
+            ],
+            [
+              "rateType",
+              "==",
+              "case.rateType",
+              1
+            ],
+            [
+              "decision",
+              "==",
+              "case.expected",
+              0
+            ]
+          ]
+        }
+      ]
     },
     {
       "id": "cadence-and-timing:2",
@@ -150,11 +269,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Window exceeds policy",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Lag compensation respects the declared timing policy",
+        "0": "Observed server rewind exceeded the server's declared lag compensation policy.",
+        "1": "Not emitted by this lens: observed rewind overruns score 0 and an over-wide declared policy scores 2.",
+        "2": "Observed rewinds stayed inside the server's declared policy, but the declared policy itself exceeds the profile maximum.",
+        "3": "Not emitted by this lens: staying inside both declared and profile limits scores 4.",
+        "4": "Observed rewinds stay within the declared policy, and the declared policy stays at or below the profile maximum.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -172,11 +291,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Bots or scripts get an action rule humans do not",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Humans and bots follow the same action rules",
+        "0": "Bots follow a different action rule set than human players.",
+        "1": "Not emitted by this lens: bot rule drift scores 0 and scripted-input drift scores 2.",
+        "2": "Bots match human action rules, but scripted input follows a different rule set.",
+        "3": "Not emitted by this lens: identical rules across humans, bots and scripts scores 4.",
+        "4": "Humans, bots and scripted input follow the exact same server action rules.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -189,16 +308,16 @@
     {
       "id": "parity:2",
       "pillar": "Parity",
-      "name": "Input assist parity across devices (only with input assists)",
+      "name": "Input assist matches declared design per device (only with input assists)",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "One device gets an undeclared edge",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Assist equal across devices per design. All approved `assistDevices` cases pass on the reviewed build.",
+        "0": "A device's measured assist strength deviated from its declared per-device target by more than the allowed tolerance.",
+        "1": "Aggregate maxDeviationPct exceeded tolerance, or a device receipt carried an out-of-range strength or wrong expectedPct.",
+        "2": "Per-device deviations stayed inside tolerance, but fewer than two input devices were measured.",
+        "3": "Not emitted by this lens: passing every per-device target across two or more devices scores 4.",
+        "4": "Every supported device's measured assist strength matches its declared per-device target within tolerance across all approved `assistDevices` cases.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -210,16 +329,30 @@
       "receipts": [
         {
           "name": "assistDevices",
-          "description": "Compare the supported devices by distinct input ID and measured assist strength.",
+          "description": "Compare each supported device's measured assist strength against its owner-declared per-device target within maxAssistDeltaPct.",
           "fields": {
             "device": "text",
+            "expectedPct": "number",
             "strengthPct": "number"
+          },
+          "derive": {
+            "deltaPct": [
+              "absdiff",
+              "strengthPct",
+              "expectedPct"
+            ]
           },
           "tests": [
             [
               "device",
               "==",
               "case.device",
+              1
+            ],
+            [
+              "expectedPct",
+              "==",
+              "case.expectedPct",
               1
             ],
             [
@@ -233,14 +366,16 @@
               "<=",
               100,
               1
+            ],
+            [
+              "deltaPct",
+              "<=",
+              "profile.maxAssistDeltaPct",
+              0
             ]
           ],
           "axes": {
             "device": "profile.assistDevices"
-          },
-          "spread": {
-            "field": "strengthPct",
-            "maximum": "profile.maxAssistDeltaPct"
           }
         }
       ]
@@ -253,75 +388,19 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The client and server geometry, rotation or spawn digests disagree.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Information a player should not have (behind walls, under fog of war, in an opponent's hand) is minimized per design; distance alone is not protection. All approved `sceneParity` cases pass on the reviewed build.",
+        "0": "The server sent hidden state (such as hidden units, obscured entities or another player's hand) to a client that should not see it.",
+        "1": "Not emitted by this lens: leaked hidden state scores 0 and distance-only filtering scores 2.",
+        "2": "Zero hidden state leaked in sampled cases, but visibility filtering relies on distance alone without line-of-sight or ownership checks.",
+        "3": "Not emitted by this lens: zero leaks with proper ownership or visibility filtering scores 4.",
+        "4": "Hidden information (behind cover, under fog of war, or in an opponent's hand) is never sent to unauthorized clients and does not rely on distance alone.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line exposure-and-abuse:1",
         "cwd": "templates/15-mcp-anticheat",
-        "note": "Run missing, stale and measured-failure cases against the synthetic pack."
-      },
-      "receipts": [
-        {
-          "name": "sceneParity",
-          "description": "Compare independently produced client and server canonical geometry, rotation and spawn digests for the approved scene and coordinate system.",
-          "fields": {
-            "scene": "text",
-            "coordinates": "text",
-            "clientGeometry": "sha256",
-            "serverGeometry": "sha256",
-            "clientRotation": "sha256",
-            "serverRotation": "sha256",
-            "clientSpawn": "sha256",
-            "serverSpawn": "sha256",
-            "clientExport": "artifact:trace",
-            "serverExport": "artifact:trace"
-          },
-          "tests": [
-            [
-              "scene",
-              "==",
-              "case.scene",
-              1
-            ],
-            [
-              "coordinates",
-              "==",
-              "case.coordinates",
-              1
-            ],
-            [
-              "clientExport",
-              "!=",
-              "row.serverExport",
-              1
-            ],
-            [
-              "clientGeometry",
-              "==",
-              "row.serverGeometry",
-              0
-            ],
-            [
-              "clientRotation",
-              "==",
-              "row.serverRotation",
-              0
-            ],
-            [
-              "clientSpawn",
-              "==",
-              "row.serverSpawn",
-              0
-            ]
-          ]
-        }
-      ]
+        "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
+      }
     },
     {
       "id": "exposure-and-abuse:2",
@@ -331,11 +410,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A flood degrades a session",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Rate and malformed-message tests bounded",
+        "0": "One or more malformed messages crashed or wedged the server.",
+        "1": "Not emitted by this lens: malformed crashes score 0 and rate-limit overruns score 2.",
+        "2": "Malformed messages caused zero crashes, but peak accepted messages per second exceeded the owner's rate limit.",
+        "3": "Not emitted by this lens: surviving malformed packets within the message rate limit scores 4.",
+        "4": "Malformed messages cause zero crashes and accepted message rates stay at or below the profile maximum.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -353,11 +432,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A duplicate join takes another player's place or duplicates state",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Duplicate joins and reconnects handled safely",
+        "0": "A duplicate join on the same account was accepted into the session.",
+        "1": "Not emitted by this lens: duplicate joins score 0 and reconnect state leaks score 2.",
+        "2": "Duplicate joins were blocked, but reconnecting leaked or duplicated session state.",
+        "3": "Not emitted by this lens: clean duplicate-join and reconnect handling scores 4.",
+        "4": "Duplicate joins are rejected and reconnects preserve state without leaks or duplication.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -370,16 +449,16 @@
     {
       "id": "recovery-and-detection:2",
       "pillar": "Recovery and detection",
-      "name": "Score and reward integrity, detection and review",
+      "name": "Automatic detection meets its error budgets",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A detector passes because it exists",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Detection meets approved false positive and false negative budgets, including assistive input",
+        "0": "The honest test set excluded players on assistive input devices.",
+        "1": "Observed false positive or false negative rate directly exceeded the approved budget.",
+        "2": "Point error rates met the budget, but the 95% Wilson upper bound exceeded the budget because the labelled sample is too small or too close to the limit.",
+        "3": "Not emitted by this lens: passing assistive inclusion and both 95% Wilson bounds scores 4.",
+        "4": "Honest test set includes assistive input, and both the point rates and 95% Wilson upper bounds stay within the approved false positive and false negative budgets.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -390,48 +469,5 @@
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
-  "source": "Server decision logs and synthetic fixtures support the fairness review. Record the confidence and evidence for each finding.",
-  "hash": "sha256:2e8217e291cc5846098308b08d4006a4b6d04362e0d7d4dae200384016dd01aa",
-  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
-  "sampleFields": {
-    "authority": [
-      "impossibleActions"
-    ],
-    "clamping": [
-      "malformedInputs"
-    ],
-    "cadence": [
-      "overRateAttempts"
-    ],
-    "lagComp": [
-      "rewindMsObserved"
-    ],
-    "assist": [
-      "strengthByDevicePct"
-    ],
-    "multiAccount": [
-      "flaggedClusters"
-    ],
-    "detection": [
-      "negativeCases",
-      "positiveCases"
-    ]
-  },
-  "profiles": {
-    "turn-based": {
-      "reason": "The server judges turns, not real-time hits, so there is no lag compensation window. Select only after the owner approves it, before scoring.",
-      "weights": {
-        "cadence-and-timing:1": 20,
-        "cadence-and-timing:2": 0
-      }
-    },
-    "no-input-assist": {
-      "reason": "The game has no aim, steering or other input assist. Select only after the owner approves it, before scoring.",
-      "weights": {
-        "parity:1": 20,
-        "parity:2": 0
-      }
-    }
-  }
+  "hash": "sha256:b0df9d2191e62885a01192b6e787a37fda03a59e8d907404e626a5f007d0d490"
 }

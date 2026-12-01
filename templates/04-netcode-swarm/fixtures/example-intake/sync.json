@@ -1,0 +1,6 @@
+{
+  "note": "Synthetic example soak trace. Not a measurement of any game.",
+  "desyncRate": 0.002,
+  "soakMinutes": 45,
+  "measuredCases": 1
+}

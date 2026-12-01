@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Breaking
+
+- Rubric `gbf-04-netcode-swarm` bumped to 0.2.0: renamed `prediction.errorMs` and `predictionBudgetMs` to `prediction.correctionDistance` (owner world unit) and `predictionErrorMax`, replaced `authorityOwnedMin` with `serverOwnedEvents` and `authority.serverOwnedSeen`, dropped the redundant `identity` metric group from `safety:2`, and expanded `prediction`, `authority`, and `swarm` metrics with correction rate, network profiles, interpolation buffer underruns, spoofed-claim rejection, server tick times, and peak bot connections.
+- Renamed `headless-bot-swarm-load-tester` to `bot-swarm-and-soak-report` and `netcode-desync-and-soak-proof` to `netcode-safety-check` so skill names match what each skill does.
+
+### Added
+
+- Not-applicable rubric profiles `lockstep`, `peer-to-peer`, and `no-bot-swarm`, so games without client prediction, authoritative servers, or bot swarms can grade cleanly without permanent U lines.
+- Release blockers for client-trusted valuable events (`authority:2`), personal-data leaks (`safety:1`), and live-server writes (`safety:2`), setting verdict to BLOCKED and grade to 0 on any confirmed violation.
+- Graded failure tiers and isolated negative and exact-level fixtures covering every condition in the lens.
+- Labelled synthetic intake folder at `fixtures/example-intake/` demonstrating real pack assembly with `engine/build-pack.mjs`.
+
+### Changed
+
+- Replaced generic level 1 to 3 anchor text in `RUBRIC.json` and `RUBRIC.md` with plain, line-specific anchors that match the levels the engine emits.
+- Added an explicit step in `authoritative-prediction-and-interpolation-audit` explaining how to use optional `fairness-findings` from Server Fairness (15).
+- Fixed circular handoff links and removed the inaccurate claim in HOW-TO-USE and the pipeline guide that Server Fairness (15) grades a 04 pack.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

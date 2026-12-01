@@ -1,6 +1,6 @@
 ---
 name: continuity-and-coverage-board
-description: "Use when checking character and location continuity, and whether every required story beat has a planned shot or still."
+description: "Use when checking character and location continuity, camera staging (screen direction, eyelines, shot variety), and whether every required story beat has a sourced shot or still."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -9,51 +9,59 @@ description: "Use when checking character and location continuity, and whether e
 > - Score only with the rubric embedded in `engine/lens.mjs`. This skill gathers evidence; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). Never invent a measurement; label every worked example synthetic.
 
-# Continuity and coverage board
+# Continuity, coverage and staging board
 
-Use this skill to write the shot board and to fill the continuity and coverage lines. This bot plans the shoot or stills sequence. Trailer Director (10) still covers trailer cuts.
+Use this skill to write the shot board and to fill `continuity.json`, `coverage.json`, and `staging.json`. See `fixtures/board.example.md` for a complete synthetic board example. This bot plans the shoot or stills sequence. Trailer Director (10) still covers trailer cuts.
 
 ## What you need
 
 - The owner's shot or stills list, or the beat list from onboarding if no shot list exists yet.
-- The continuity checklist from onboarding, and `continuityBreaksMax`, `requiredBeatsMin` and `missingBeatsMax` from the profile.
-- Optional: a `clip-list` from Trailer (10) or Clipmaker (30). Each clip can be the source for a planned shot. Optional: a `pitch-draft` from Producer (12). Every beat the pitch promises belongs on the required beat list. Raise any that are missing with the owner.
+- The continuity checklist from onboarding, plus `continuityBreaksMax`, `missingBeatsMax`, `axisBreaksMax`, and `singleSizeBeatsMax` from `profile.json`.
+- Optional: a `clip-list` from Trailer (10) or Clipmaker (30) whose clip ids can serve as shot sources, and a `pitch-draft` from Producer (12) whose promised beats belong on the required beat list. If absent, note `ASSUMPTION: no <artifact> available` and continue.
 
 ## Words used here
 
-- **Beat:** one thing the viewer must see or learn, such as "the player picks up the tool" or "the door opens".
-- **Coverage:** every required beat has at least one planned shot or still.
-- **Continuity break:** between two neighbouring shots in the same scene, something that should stay the same changes with no story reason. Check these six things:
+- **Beat:** one thing the viewer must see or learn, such as "the player lights the lantern" or "the gate unlocks".
+- **Coverage:** every required beat has at least one planned shot or still, and every row names its capture source, clip id or still file.
+- **Unmotivated continuity break:** between two neighbouring shots in the same scene, something that should stay consistent changes with no story reason. Check:
   1. Character: outfit, held item, damage or dirt, which hand is used.
-  2. Screen direction: a character who faced right now faces left because the camera crossed the line between the two subjects (the 180-degree rule).
-  3. Eyeline: two characters who talk to each other do not appear to look at each other.
-  4. Place and time: time of day, weather, lighting, or set dressing changes mid scene.
-  5. Game state on screen: health, score, inventory or HUD mode jumps between shots.
-  6. Build: shots come from different builds and the art or UI visibly differs.
+  2. Place and time: time of day, weather, lighting, or set dressing changes mid scene.
+  3. Game state on screen: health, score, inventory or HUD mode jumps between shots.
+  4. Build: shots come from different builds and the art or UI visibly differs.
+- **Screen-direction or eyeline break (`staging:1`):** a character who faced right suddenly faces left because the camera crossed the 180-degree axis without motivation, or two talking characters do not match eyelines.
 
 ## Steps
 
-1. Write the board as a table with one row per planned shot or still: shot id, beat, scene, shot size (wide, medium, close or insert), characters, location, time of day, screen direction, source (a capture, a clip id or a still file) and planned seconds. Use only shots the owner listed or agreed to. Never invent a beat or a source.
-2. Check coverage. For each required beat, find its rows. A beat with no row is a missing beat. Note beats that have only one shot size as a risk for the edit. That note is advice and is not scored.
-3. Mark the shot list complete only when every row has a source, or a named plan to capture one.
-4. Check continuity. Walk each scene in order and compare every neighbouring pair of shots against the six things above. Count each break once and write which pair and which thing.
-5. Write `continuity.json` for the intake folder: `{ "breaks": <breaks counted in step 4>, "charactersChecked": <true only if every character and location on the checklist was compared in step 4>, "measuredCases": <shot pairs you compared> }`.
-6. Write `coverage.json`: `{ "requiredBeats": <beats on the required list>, "missingBeats": <beats with no row>, "shotListComplete": <true or false from step 3>, "measuredCases": <beats you checked> }`.
-7. Write one local ticket draft per continuity break and per missing beat, naming the shots.
+1. Write the board as a table with one row per planned shot or still: `Shot ID`, `Beat`, `Scene`, `Shot size` (wide, medium, close, insert or card), `Characters`, `Location`, `Time of day`, `Screen direction`, `Source` (capture id, clip id or still file) and `Seconds`. Use only shots the owner listed or agreed to. Never invent a beat or a source.
+2. Check coverage:
+   - Count `missingBeats`: required story beats that have no planned row on the board.
+   - Count `rows`: total planned rows on the board (must be 1 or more).
+   - Count `rowsWithoutSource`: board rows that lack a named source or capture plan.
+   - Count `beatsWithSingleShotSize`: required story beats that only have one shot size planned (for example only Wide with no Medium/Close/Insert cut-in).
+3. Check continuity across neighbouring shot pairs in each scene:
+   - Count `breaks`: unmotivated character, location, time, game-state or build breaks.
+   - Count `charactersOnChecklist` (total items on the owner's continuity checklist) and `charactersCompared` (how many of those checklist items were actually verified across cuts).
+   - Count `axisAndEyelineBreaks`: unmotivated 180-degree screen-direction flips and eyeline mismatches.
+4. Write `continuity.json`: `{ "breaks": <count>, "charactersOnChecklist": <total checklist items>, "charactersCompared": <items compared>, "measuredCases": <shot pairs compared> }`.
+5. Write `coverage.json`: `{ "missingBeats": <count>, "rows": <total board rows>, "rowsWithoutSource": <count>, "measuredCases": <required beats checked> }`.
+6. Write `staging.json`: `{ "axisAndEyelineBreaks": <count>, "beatsWithSingleShotSize": <count>, "measuredCases": <shot pairs compared> }`.
+7. Write one local ticket draft per unmotivated continuity break, axis/eyeline break, missing beat or unsourced row, naming the shot ids.
 
 ## How the lens reads it
 
-- `continuity:1` passes when `breaks` is no more than `continuityBreaksMax` (0 unless the owner chose otherwise).
-- `continuity:2` passes when `charactersChecked` is true.
-- `coverage:1` passes when `missingBeats` is no more than `missingBeatsMax` and `requiredBeats` is at least `requiredBeatsMin`.
-- `coverage:2` passes when `shotListComplete` is true.
+- `continuity:1`: `continuity.breaks <= P.continuityBreaksMax` (exceeding by more than 2 drops to level 0).
+- `continuity:2`: `continuity.charactersCompared == continuity.charactersOnChecklist` (under half drops to level 0).
+- `coverage:1`: `coverage.missingBeats <= P.missingBeatsMax` (exceeding by more than 2 drops to level 0).
+- `coverage:2`: `coverage.rowsWithoutSource == 0` (more than 2 drops to level 0).
+- `staging:1`: `staging.axisAndEyelineBreaks <= P.axisBreaksMax` (exceeding by more than 2 drops to level 0).
+- `staging:2`: `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 gives level 4; within limit gives level 3; above limit gives level 2).
 
 ## What this hands on
 
-The board, the two group files, and the ticket drafts. `studio-export-plan-and-safety` turns the board into the work plan.
+The shot board, `continuity.json`, `coverage.json`, `staging.json`, and local ticket drafts. `studio-export-plan-and-safety` turns the board into the work plan.
 
 ## Stop conditions
 
 - No shot list and no beat list: stop. The lines read U. Do not write a board from a description of the game.
 - A scene has one shot only: there is no pair to compare. Do not count it in `measuredCases`.
-- The owner accepts a break on purpose (a jump cut, a time skip): record it as a break anyway, and add the reason to the work plan as an exception. The limit in the profile is theirs to raise.
+- The owner accepts a deliberate cut on purpose (a motivated jump cut or time skip): record it as an `exception` item in the work plan (with the reason in `summary`) and do NOT count it in `continuity.breaks` or `staging.axisAndEyelineBreaks`. Keep those counts strictly for unmotivated breaks.

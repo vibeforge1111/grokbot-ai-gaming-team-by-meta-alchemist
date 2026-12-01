@@ -1,0 +1,5 @@
+{
+  "note": "Synthetic reference storyboard capture list. Not a measurement of any game.",
+  "board": "fixtures/board.example.md",
+  "shots": ["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10"]
+}

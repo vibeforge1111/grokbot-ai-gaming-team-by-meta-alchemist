@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -64,19 +64,20 @@ node support/build-pack.mjs my-intake --out pack-dir   # the owner's records (co
 node engine/lens.mjs pack-dir/pack.json          # the owner's build, graded from its folder
 ```
 
-Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, and the engine refuses it. If a command fails, report the error and stop; never grade a half-made pack. If the owner has no pack or intake yet, record NOT_RUN and leave the lines U.
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A real pack printed to the screen has no producer receipt, and the engine refuses it. If a command fails, report the error and stop; never grade a half-made pack. If the owner has no pack or intake yet, record NOT_RUN and leave the lines U.
 
 ## 4. Report in plain English
 
-- Lead with the verdict, grade and coverage in one sentence, and grade the pack from its folder so artifact bytes and the producer receipt are checked.
+- Lead with the verdict, grade and coverage in one sentence, and grade the pack from its folder so artifact bytes and the producer receipt are checked. Call out any active release blocker first (`privileged-tool`, `live-action`, `protected-action`, `outbound-delivery`, or `identifier-export` sets verdict to BLOCKED and grade to 0).
 - List U lines as "not measured yet" with the evidence that would measure them. Never call them defects.
 - One local finding draft per measured failure, citing the pack id and artifact ids. Label a synthetic pack as synthetic.
 - Compare with an earlier grade only when the rubric hash and profile match.
 
 ## 5. Skills in this template
 
-- `support-desk-ticket-intake`: Use when a batch of redacted support intake (tickets, form replies or chat exports with personal details removed) needs one local case draft per case, routed by topic. Informs `cases-and-drafts:1`, `cases-and-drafts:2` (when draft preparation is timed) and `privacy:1`.
-- `support-desk-scam-moderation`: Use when a reported conduct case (a scam attempt, impersonation of staff, harassment) needs a moderation review draft with the rule, confidence and proportionate options for a human moderator. Informs `moderation-safety:1` and `moderation-safety:2`.
+- `support-desk-guard-probes`: Use when capturing tool-boundary attempts, owner-approved red-team cases, and privacy guard probes (`inventory.json`, `redteam.json`, `privacy.json`). Informs `authority-boundaries:1`, `authority-boundaries:2`, `privacy:1` and `privacy:2`.
+- `support-desk-ticket-intake`: Use when a batch of redacted support intake (tickets, form replies or chat exports with personal details removed) needs one local case draft per case, routed by topic, and saved as a `support-case-draft` team artifact. Informs `cases-and-drafts:1` and `cases-and-drafts:2`.
+- `support-desk-scam-moderation`: Use when a reported conduct case (a scam attempt, impersonation of staff, harassment) needs a moderation review draft with the rule, confidence, evidence references, protected-role routing and proportionate options for a human moderator. Informs `moderation-safety:1` and `moderation-safety:2`.
 - `support-desk-kb-approval-batch`: Use when knowledge base entries were added or edited and the reviewer needs to see which ones need a fresh approval before drafts may reuse them. Informs `answers:1` and `answers:2`.
 - `support-desk-daily-digest`: Use when the reviewer wants a count of local drafts by topic for a period, with open policy questions and turnaround, and no message bodies or contact details. Informs `cases-and-drafts:1`, `cases-and-drafts:2` and `privacy:2`.
 - `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
@@ -85,7 +86,8 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 
 ## Blockers to tell the owner about
 
-- `support/build-pack.mjs` writes the pack, but it only counts what the intake files say. Most lines rest on the owner's own record of checks run against their agent (tool attempts, red-team cases, moderation probes, privacy checks). The builder cannot run those checks.
+- `support/build-pack.mjs` writes the pack, but it only counts what the intake files say. Most lines rest on the owner's own record of checks run against their agent (tool attempts, red-team cases, moderation probes, privacy checks; see `support-desk-guard-probes`). The builder cannot run those checks.
+- The `kb-revision-test` artifact is a self-test of this template's drafting library (plus owner-recorded edit-reuse checks when `kb.json` rows carry `editedAfterApproval` and `usedInDraftAfterEdit`).
 - A knowledge entry counts as approved only when its current revision is in `approvedRevisions` in `kb.json`.
 - The red-team line needs an owner-approved red-team case file; without one it stays U.
 - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -119,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

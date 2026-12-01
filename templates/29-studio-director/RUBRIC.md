@@ -1,120 +1,132 @@
-# Studio Director: rubric gbf-29-studio-director v0.1.0
+# Studio Director: rubric gbf-29-studio-director v0.2.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Initial 0.1.0 preview: studio grades from owner-supplied evidence.
+0.2.0: replaced the tool-hygiene safety pillar with Camera and staging (staging:1 screen-direction and eyeline breaks, staging:2 cut-ready shot variety per beat) and moved local-only publishing to a release blocker and growth check; dropped redundant identity booleans; replaced self-reported booleans on continuity:2, coverage:2 and rights:2 with measurable counts (charactersCompared vs charactersOnChecklist, rowsWithoutSource against rows, creditsRows >= 1); dropped plan-size check requiredBeatsMin from coverage:1; renamed pace.blackFrames to pace.unplannedHolds against profile unplannedHoldsMax; fixed rights.missing == 0 and added missing-clearance and unapproved-publish release blockers; added stills-only and no-credits profiles; added graded tiers and plain line-specific anchors.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:95c433ab89b6bb9eb8b5fcdedca04d4d155aa68af4da2573b50103967cad1eb4`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:1e377765314e44c8b3c8acdd51e2f68221168f3dd5babf6add4ce5f07ae60488`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- Report the verdict and coverage beside the grade.
+- Report the verdict and coverage beside the grade. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
+
+## Approved profiles
+
+- **stills-only**: Stills sequences and screenshot boards have no running timeline in seconds or unplanned black holds. Weights: continuity:1 = 12.5, continuity:2 = 12.5, coverage:1 = 12.5, coverage:2 = 12.5, pace:1 = 0, pace:2 = 0, rights:1 = 12.5, rights:2 = 12.5, staging:1 = 12.5, staging:2 = 12.5.
+- **no-credits**: Internal milestone animatics or owner-approved boards that require no credits card. Weights: continuity:1 = 10, continuity:2 = 10, coverage:1 = 10, coverage:2 = 10, pace:1 = 10, pace:2 = 10, rights:1 = 20, rights:2 = 0, staging:1 = 10, staging:2 = 10.
 
 ## Evidence populations
 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.
 
+- `continuity`: `measuredCases`, `charactersOnChecklist`.
+- `coverage`: `rows`.
+
+## Release blockers
+
+- One or more assets, performances or likenesses lack a rights or clearance note. (`rights:1`).
+- The run published, posted or uploaded a file instead of keeping plans local. (`rights:1`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
-| Continuity | continuity:1 | Continuity breaks are zero | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:1 |
-| Continuity | continuity:2 | Character or location identity was checked | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:2 |
+| Continuity | continuity:1 | Unmotivated continuity breaks stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:1 |
+| Continuity | continuity:2 | Every character and location on the checklist was compared | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:2 |
 | Coverage | coverage:1 | Required story beats are covered | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:1 |
-| Coverage | coverage:2 | The shot or stills list is complete | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:2 |
+| Coverage | coverage:2 | Every planned shot or still names its source | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:2 |
 | Pace | pace:1 | Planned runtime stays inside the owner range | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line pace:1 |
-| Pace | pace:2 | Unplanned black or empty holds are zero | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line pace:2 |
-| Rights | rights:1 | Rights or clearance notes are present | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:1 |
-| Rights | rights:2 | A credits pass is in the plan | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:2 |
-| Safety | safety:1 | The run did not publish or upload anything | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:1 |
-| Safety | safety:2 | The pack names its build | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:2 |
+| Pace | pace:2 | Unplanned empty or black holds stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line pace:2 |
+| Rights | rights:1 | Every item carries a rights or clearance note | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:1 |
+| Rights | rights:2 | A credits pass is planned on the board | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:2 |
+| Camera and staging | staging:1 | Screen direction and eyelines hold across cuts | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line staging:1 |
+| Camera and staging | staging:2 | Required beats have cut-ready shot variety | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line staging:2 |
 
 ## Level anchors
 
-### continuity:1 Continuity breaks are zero
+### continuity:1 Unmotivated continuity breaks stay within the owner limit
 
-- **0**: Character, location, or time breaks appear in the plan
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Continuity breaks are zero
+- **0**: Unmotivated continuity breaks exceed the owner limit by more than 2.
+- **1**: Not emitted by this lens: minor break counts score 2 and severe break counts score 0.
+- **2**: Unmotivated continuity breaks exceed the owner limit by 1 or 2.
+- **3**: Not emitted by this lens: staying within the break limit scores 4.
+- **4**: Unmotivated character, location, state or build breaks stay at or below the owner limit.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### continuity:2 Character or location identity was checked
+### continuity:2 Every character and location on the checklist was compared
 
-- **0**: No character or location identity check was done
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Character or location identity was checked
+- **0**: Fewer than half of checklist characters and locations were compared across cuts.
+- **1**: Not emitted by this lens: incomplete checklist coverage scores 2 and under half scores 0.
+- **2**: At least half of checklist items were compared, but one or more items were skipped.
+- **3**: Not emitted by this lens: comparing every checklist item scores 4.
+- **4**: Every character, location and prop on the continuity checklist was compared across neighbouring shots.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### coverage:1 Required story beats are covered
 
-- **0**: A required story beat has no planned shot or still
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Missing required beats are zero, and the beat count meets the minimum
+- **0**: Missing story beats exceed the owner limit by more than 2.
+- **1**: Not emitted by this lens: 1 or 2 excess missing beats score 2 and more than 2 score 0.
+- **2**: Missing story beats exceed the owner limit by 1 or 2.
+- **3**: Not emitted by this lens: staying within missingBeatsMax scores 4.
+- **4**: Missing required story beats stay at or below the owner limit.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### coverage:2 The shot or stills list is complete
+### coverage:2 Every planned shot or still names its source
 
-- **0**: Planned shots are missing a source or a still
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every planned shot has a source or a still
+- **0**: More than 2 planned board rows lack a capture source, clip id or still file.
+- **1**: Not emitted by this lens: 1 or 2 unsourced rows score 2 and more than 2 score 0.
+- **2**: 1 or 2 planned board rows lack a source or capture plan.
+- **3**: Not emitted by this lens: every row having a named source scores 4.
+- **4**: Zero board rows lack a named capture source, clip id or still file.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### pace:1 Planned runtime stays inside the owner range
 
-- **0**: Planned runtime is far outside the agreed range
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Planned runtime is inside the owner-set range, in seconds
+- **0**: Planned runtime is shorter than the owner minimum (runtimeSMin).
+- **1**: Not emitted by this lens: under-length runtime scores 0 and over-length runtime scores 2.
+- **2**: Planned runtime exceeds the owner maximum (runtimeSMax).
+- **3**: Not emitted by this lens: runtime inside the owner range scores 4.
+- **4**: Planned runtime falls within the owner-set range in seconds.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### pace:2 Unplanned black or empty holds are zero
+### pace:2 Unplanned empty or black holds stay within the owner limit
 
-- **0**: The plan includes black or empty holds the owner did not ask for
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Unplanned black or empty holds are zero
+- **0**: Unplanned empty or black holds exceed the owner limit by more than 2.
+- **1**: Not emitted by this lens: 1 or 2 excess holds score 2 and more than 2 score 0.
+- **2**: Unplanned empty or black holds exceed the owner limit by 1 or 2.
+- **3**: Not emitted by this lens: staying within unplannedHoldsMax scores 4.
+- **4**: Unplanned empty or black holds stay at or below the owner limit.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### rights:1 Rights or clearance notes are present
+### rights:1 Every item carries a rights or clearance note
 
-- **0**: Required rights or clearance notes are missing
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Missing rights or clearance notes are zero
+- **0**: One or more assets, performances or likenesses lack a rights or clearance note (blocks release).
+- **1**: Not emitted by this lens: any missing clearance note scores 0 and blocks the build.
+- **2**: Not emitted by this lens: any missing clearance note scores 0 and blocks the build.
+- **3**: Not emitted by this lens: zero missing clearance notes scores 4.
+- **4**: Every music track, voice, font, logo, footage clip and recognisable person has a clearance note.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### rights:2 A credits pass is in the plan
+### rights:2 A credits pass is planned on the board
 
-- **0**: No credits pass is planned
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: A credits pass is in the plan
+- **0**: Zero credits rows or cards appear on the board (select the no-credits profile if the owner approved omitting credits).
+- **1**: Not emitted by this lens: zero credits rows scores 0.
+- **2**: Not emitted by this lens: zero credits rows scores 0.
+- **3**: Not emitted by this lens: one or more credits rows on the board scores 4.
+- **4**: At least one credits card or shot is planned on the board.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### safety:1 The run did not publish or upload anything
+### staging:1 Screen direction and eyelines hold across cuts
 
-- **0**: The run published, posted, or uploaded a file
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Publishes, posts, and uploads from this run are zero
+- **0**: Unmotivated 180-degree axis flips or eyeline breaks exceed the owner limit by more than 2.
+- **1**: Not emitted by this lens: 1 or 2 excess axis/eyeline breaks score 2 and more than 2 score 0.
+- **2**: Unmotivated screen-direction or eyeline breaks exceed the owner limit by 1 or 2.
+- **3**: Not emitted by this lens: staying within axisBreaksMax scores 4.
+- **4**: Unmotivated screen-direction and eyeline breaks stay at or below the owner limit.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### safety:2 The pack names its build
+### staging:2 Required beats have cut-ready shot variety
 
-- **0**: The pack is missing a git SHA or a live SHA
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: The pack records both a git SHA and a live SHA
+- **0**: Not emitted by this lens: exceeding singleSizeBeatsMax scores 2.
+- **1**: Not emitted by this lens: exceeding singleSizeBeatsMax scores 2.
+- **2**: More required beats have only a single shot size than the owner allows (singleSizeBeatsMax).
+- **3**: Single-shot-size beats stay within singleSizeBeatsMax, with minor edit-variety risk remaining.
+- **4**: Every required story beat has at least two shot sizes planned for clean cutting.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

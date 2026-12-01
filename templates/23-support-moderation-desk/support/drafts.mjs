@@ -9,6 +9,13 @@ const messages = Object.freeze({
   safety: "Prioritize human review and use the safety procedure configured for this community.",
 });
 
+const ROUTE_BY_TOPIC = Object.freeze({
+  support: "18",
+  purchase: "24",
+  moderation: "15",
+  safety: "18",
+});
+
 // Approved KB snippets must also be suitable for reuse in a public-facing draft. Refused: links (with or without
 // a scheme), invite links, email addresses, handles, phone numbers, long numeric ids, payout addresses and secret words.
 const SENSITIVE = [
@@ -46,4 +53,26 @@ export function digest(drafts) {
     if (item?.status === "LOCAL_DRAFT" && Object.hasOwn(messages, item.topic)) counts[item.topic] = (counts[item.topic] || 0) + 1;
   }
   return { status: "LOCAL_DRAFT", counts };
+}
+
+// Wrap local drafts into a team artifact matching spec/artifacts/support-case-draft.schema.json.
+export function toTeamArtifact(drafts, { producerVersion = "1.2.0", synthetic = false, build = null } = {}) {
+  const items = (Array.isArray(drafts) ? drafts : [])
+    .filter((item) => item && item.status === "LOCAL_DRAFT" && Object.hasOwn(messages, item.topic) && /^case-[a-z0-9]{1,12}$/.test(item.caseRef || ""))
+    .map((item) => ({
+      caseRef: item.caseRef,
+      topic: item.topic,
+      status: "draft",
+      routeTo: ROUTE_BY_TOPIC[item.topic],
+      ...(typeof item.subject === "string" && /^sub_[a-f0-9]{32}$/.test(item.subject) ? { subject: item.subject } : {}),
+    }));
+  return {
+    artifact: "support-case-draft",
+    version: "1.0.0",
+    producer: { id: "gbf-23-support-moderation-desk", version: producerVersion },
+    createdAt: new Date().toISOString(),
+    synthetic: synthetic === true,
+    ...(build && typeof build === "object" ? { build } : {}),
+    items,
+  };
 }
