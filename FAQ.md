@@ -102,8 +102,6 @@ Every template has a pipeline page. Support Desk (23) through App Store (28) are
 
 Those words appear in the preview install notes and in INSTALL.md. This repo does not describe a button for them.
 
-<!-- TODO: founder: confirm the Grok Bot labels for saving a skill, saving a memory fact, creating a routine, importing recipe.json, and "connectors". The public docs only repeat the chat phrases already in INSTALL.md. -->
-
 Until those labels are confirmed, use the chat phrases:
 
 > Save this as a skill.

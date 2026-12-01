@@ -17,7 +17,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** From the first outside playtest onward, every day.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `bug-desk-triage-lens-engine` first, then `bug-desk-triage-getting-started`. Then save the rest: `duplicate-report-grouping`, `minimal-repro-builder`, `severity-and-regression-bisect`, `issue-draft-and-fix-verification`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `bug-desk-triage-lens-engine` first, then `bug-desk-triage-getting-started`. Then save the rest: `duplicate-report-grouping`, `minimal-repro-builder`, `severity-and-regression-bisect`, `issue-draft-and-fix-verification`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 

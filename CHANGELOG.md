@@ -22,6 +22,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Changed
 
+- Public install and Start here blocks now lead with paste-into-any-chat steps. Founder-only TODO comments are gone from public docs. The pairing guide is written for any AI, not only Grok Bot.
 - Human-facing counts now say 23 shipping templates and 7 previews, with none missing. Pipeline pages for Support Desk (23) through App Store (28) no longer describe them as previews.
 - The template catalog now shows the short name, the full name, and when to use each bot, and it points newcomers at the starter team before the full table.
 - Human-facing docs now say **Share link coming soon** when no live `grokbot://` id exists. Setup always leads with the paste steps. Importing `recipe.json` is mentioned only as an optional alternative if you see that action.

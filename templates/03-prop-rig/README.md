@@ -19,7 +19,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** When you add or replace 3D props, characters or vehicles: furniture, plants, tools, creatures, buildings, held items and similar.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `prop-rig-lens-engine` first, then `prop-rig-getting-started`. Then save the rest: `procedural-prop-builder`, `asset-lod-and-compression-pipeline`, `turntable-collider-proof`, `entry-scene-optional-interactions`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `prop-rig-lens-engine` first, then `prop-rig-getting-started`. Then save the rest: `procedural-prop-builder`, `asset-lod-and-compression-pipeline`, `turntable-collider-proof`, `entry-scene-optional-interactions`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 

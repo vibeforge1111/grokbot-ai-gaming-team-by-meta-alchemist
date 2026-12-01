@@ -11,9 +11,7 @@ Measure mature return cohorts with uncertainty ranges and draft a privacy-preser
 
 **When to use it.** When you want a privacy-preserving read of who returns, by cohort.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `retention-cohorts-lens-engine`, then `retention-cohorts-domain-engine` first, then `retention-cohorts-getting-started`. Then save the rest: `retention-cohorts-weekly-report`, `retention-cohorts-release-compare`, `retention-cohorts-export-check`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). [HOW-TO-USE.md](HOW-TO-USE.md) also mentions importing `recipe.json` into a bot editor. If you do not see that action, use the paste steps. They are the path [INSTALL.md](../../INSTALL.md) documents.
-
-<!-- TODO: founder: confirm whether Grok Bot has an import action for recipe.json. Until that is confirmed, use the paste steps, which are the path INSTALL.md documents. -->
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `retention-cohorts-lens-engine`, then `retention-cohorts-domain-engine` first, then `retention-cohorts-getting-started`. Then save the rest: `retention-cohorts-weekly-report`, `retention-cohorts-release-compare`, `retention-cohorts-export-check`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). [HOW-TO-USE.md](HOW-TO-USE.md) also mentions importing `recipe.json` into a bot editor. If you do not see that action, use the paste steps. They are the path [INSTALL.md](../../INSTALL.md) documents.
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
