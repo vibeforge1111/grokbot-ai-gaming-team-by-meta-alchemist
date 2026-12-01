@@ -225,7 +225,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.clarity.unwatchable": 2
+    "metrics.clarity.targetAspect": "4:3"
    }
   },
   {
@@ -234,11 +234,20 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.clarity.safeAreaMisses": 1
+    "metrics.clarity.unwatchable": 2
    }
   },
   {
    "id": "clarity:1#neg3",
+   "line": "clarity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.clarity.safeAreaMisses": 1
+   }
+  },
+  {
+   "id": "clarity:1#neg4",
    "line": "clarity:1",
    "expect": "fail",
    "areas": [],
@@ -601,6 +610,14 @@
    "line": "timing:2"
   },
   {
+   "id": "clarity:1#empty-profile-targetAspect",
+   "expect": "U",
+   "set": {
+    "profile.targetAspect": ""
+   },
+   "line": "clarity:1"
+  },
+  {
    "id": "clarity:1#empty-safeAreaSpec",
    "expect": "U",
    "set": {
@@ -645,6 +662,14 @@
    "expect": "U",
    "set": {
     "metrics.clarity.captionMisses": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#wrong-aspect-zero",
+   "expect": 0,
+   "set": {
+    "metrics.clarity.targetAspect": "4:3"
    },
    "line": "clarity:1"
   },

@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.5.0 adds `profile.targetAspect` and requires `clarity.targetAspect == profile.targetAspect` on `clarity:1` (a mismatched aspect ratio scores level 0 instead of passing any non-empty string).
+
+### Changed
+
+- Updated `MEMORY.md`, `memory.json`, and `recipe.json` memory facts to list `hookWindowS`, `targetAspect`, `safeAreaSpec`, `safeAreaMissesMax`, and `truePeakDbtpMax`.
+- Clarified the exact scope of `engine/check-clips.mjs` metadata scanning (handles starting with `@`, emails, and `chat:` quotes; bare player names or gamertags still require the by-eye review step) across `clip-list-safety-and-identity`, `game-clipmaker-getting-started`, and `HOW-TO-USE.md`.
+- Noted writing `engine/check-clips.mjs` from `clip-list-safety-and-identity` for skills-only installs, added the `targetAspect` onboarding question and skip-answered-questions wording to `game-clipmaker-getting-started`, and bumped `fixtures/clip-list.example.json` producer version to `0.6.0`.
+
+### Fixed
+
+- Fixed `engine/check-clips.mjs --write` to preserve any higher `safety.playerNamesInMetadata` count recorded by eye (`Math.max`) instead of overwriting it with the regex hit count.
+- Fixed `engine/check-clips.mjs` verify mode to cross-check `detection.json` (`moments` and `clipsWithReason`) against the clip list.
+- Regenerated `fixtures/example-intake/captures/clip-review-01.txt` so clip-01 through clip-05 sources, timecodes, and triggers match `traces/moment-log.csv` and `fixtures/clip-list.example.json`.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

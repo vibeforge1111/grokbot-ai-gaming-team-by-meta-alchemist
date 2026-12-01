@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -14,17 +14,17 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Model where your game's resources come from and where they go (sources and sinks), how long progression takes, and whether rewards are counted fairly. Combat timing and payment checks are optional modules for games that have them.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `economy-director-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `economy-director-lens-engine` skill first (Node 18+, no dependencies), and write `engine/check-odds.mjs` from `resource-sources-and-sinks-model` if your game has random rewards.
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip a question when an earlier answer already settled it.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it.
 
 1. Which game are we reviewing?
 2. Which build should I grade? (Record `gitSha` and `liveSha` in the intake folder's `profile.json`; for a build with no live deployment yet, use the commit id for both and add a `note` saying it is a local build.)
 3. Who or what produces the evidence pack for that build: a CI job or a manual playtest capture?
 4. What do players earn and spend in your game? For example coins, wood, energy, lives, cards, crafting materials, keys or experience.
-5. Where is progress saved: on one save path (for example local only or server only), or on two or more save paths (for example local and cloud)? With one save path, we use the `single-save-path` profile: `progression:2` reads N/A and `progression:1` takes the pillar's 20 points.
+5. How many save paths does your game support (for example `1` for local-only or server-only, or `2` for local and cloud)? Write the count as `savePaths` in `profile.json`. With `savePaths: 1`, we use the `single-save-path` profile: `progression:2` reads N/A and `progression:1` takes the pillar's 20 points.
 6. Does the game give random rewards, such as drops, card packs, chests or random harvests? If not, we use the `no-random-rewards` profile: `loot-access:1` reads N/A and `loot-access:2` takes the pillar's 20 points.
 7. Does the game have combat? If not, we use the `no-combat` profile: I skip the combat timing module, its two lines read N/A, and their 20 points are shared over the other eight lines.
 8. Does the game sell anything for real money (items, currency, a pass, an ad-free upgrade)? If not, we use the `no-store` profile: the paid-path and payment lines read N/A, their partner lines take each pillar's 20 points, and payment release blockers do not apply.
@@ -156,7 +156,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

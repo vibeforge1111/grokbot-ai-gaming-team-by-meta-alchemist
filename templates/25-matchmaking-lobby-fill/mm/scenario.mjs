@@ -17,14 +17,14 @@ import { checkSchema, aggregate, padWindow, regionSummary, propose, report, team
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 import { grade } from "../engine/lens-kit.mjs";
 import { LENS } from "../engine/lens.mjs";
-export const PROFILE = { minHumansPerHour: 4, pingCapMs: 120, maxBotShare: 0.6, maxWaitS: 45, maxWaitP90S: 90, primaryInput: "input-a", comparisonInput: "input-b", maxInputWaitGapS: 15, inputQueueMinShare: 0.6, minRegionHours: 24, minRegions: 2, minLatencyPairs: 2, windowStartHour: 0, windowEndHour: 47, minProbeAttempts: 12, lobbySize: 12 };
+export const PROFILE = { minHumansPerHour: 4, maxShareHoursBelowFloor: 0.25, pingCapMs: 120, maxBotShare: 0.6, maxWaitS: 45, maxWaitP90S: 90, minWaitSamplesPerRegion: 20, primaryInput: "input-a", comparisonInput: "input-b", maxInputWaitGapS: 15, inputQueueMinShare: 0.6, minRegionHours: 24, minRegions: 2, minLatencyPairs: 2, windowStartHour: 0, windowEndHour: 47, minProbeAttempts: 12, lobbySize: 12 };
 export const RTT = { west: { east: 38, central: 118, south: 210, north: 185 }, east: { west: 38, central: 88, south: 230, north: 220 }, central: { west: 118, east: 88, south: 165, north: 290 }, south: { west: 210, east: 230, central: 165, north: 95 }, north: { west: 185, east: 220, central: 290, south: 95 } };
 export function build() {
   let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   const seat = (n) => "sub_" + n.toString(16).padStart(32, "0");
   const rate = { west: 12, east: 8, central: 5, south: 2, north: 1.5 };
   const phase = { west: 0, east: 3, central: 6, south: 10, north: 14 };
-  const primaryShare = { west: 0.3, east: 0.25, central: 0.65, south: 0.75, north: 0.5 };
+  const primaryShare = { west: 0.3, east: 0.65, central: 0.65, south: 0.75, north: 0.5 };
   const skillBase = { west: 1520, east: 1490, central: 1510, south: 1460, north: 1480 };
   const ev = []; let id = 1;
   const publicCounts = {};
@@ -70,6 +70,7 @@ export function sampleInput() {
   };
 }
 const nonblank = (v) => typeof v === "string" && v.trim().length > 0;
+const hasPiiText = (v) => typeof v === "string" && (/\S+@\S+\.\S+/.test(v) || /(^|\s)@[A-Za-z0-9_]{2,}/.test(v) || /\b\d{10,}\b/.test(v));
 export function run(input) {
   if (input !== undefined && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
   const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts, audit } = input ?? { ...build(), audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } };
@@ -78,6 +79,12 @@ export function run(input) {
     if (missing.length) throw new Error(`the input file is missing ${missing.join(", ")} (see HOW-TO-USE.md, Local input and review output)`);
     if (!nonblank(input.packId) || !nonblank(input.gitSha) || !nonblank(input.liveSha)) throw new Error("packId, gitSha and liveSha must be non-empty strings");
     if (!input.profile || typeof input.profile !== "object" || Array.isArray(input.profile)) throw new Error("profile must be a JSON object");
+    if (input.profile.maxShareHoursBelowFloor !== undefined && (!Number.isFinite(input.profile.maxShareHoursBelowFloor) || input.profile.maxShareHoursBelowFloor < 0 || input.profile.maxShareHoursBelowFloor > 1)) {
+      throw new Error("profile.maxShareHoursBelowFloor must be a number between 0 and 1");
+    }
+    if (hasPiiText(input.mode) || hasPiiText(input.changeDay) || hasPiiText(input.profile.mode)) {
+      throw new Error("mode and changeDay must not contain email, handle or long-number shapes");
+    }
     if (!input.rtt || typeof input.rtt !== "object" || Array.isArray(input.rtt)) throw new Error("rtt must be a JSON object mapping source to target regions");
     if (!Array.isArray(input.regions) || !Array.isArray(input.events)) throw new Error("regions and events must be lists");
   }
@@ -132,6 +139,7 @@ function main(args) {
   }
   const val = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
   const out = val("--out"), teamOut = val("--team-artifact"), gradeOut = val("--grade-artifact"), changeDay = val("--change-day"), mode = val("--mode");
+  if (hasPiiText(mode) || hasPiiText(changeDay)) throw new Error("--mode and --change-day must not contain email, handle or long-number shapes");
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (args.includes("--team-artifact") && !teamOut) throw new Error("--team-artifact needs a file path");
   if (args.includes("--grade-artifact") && !gradeOut) throw new Error("--grade-artifact needs a file path");

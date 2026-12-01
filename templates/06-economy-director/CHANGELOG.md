@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Rubric 1.7.0 adds `profile.savePaths` and requires `len(rewards.duplicateGrantsByPath) == profile.savePaths` on `reward-fairness:1` so every supported save path is verified instead of accepting a single entry for a multi-path game.
+- Added Bonferroni multiple-comparison control (family-wise alpha 0.05 across all tiers) to `engine/check-odds.mjs` so correctly configured multi-tier drop tables do not false-fail by chance.
+
+### Changed
+
+- Renamed boolean `freeVsPaid.assumptionsStated` to `freeVsPaid.assumptionsWritten` on `reward-fairness:2` so it no longer collides in name with the `progression.assumptionsStated` list of `{ name, value, source }` objects.
+- Removed the silent `0.25` default threshold from `engine/check-odds.mjs`; callers must supply `--max-rel-width <n>` or `--profile <profile.json>` (or keep a `profile.json` with `maxRewardRelativeWidth` next to the drop table).
+- Added the skip-answered-questions instruction, `savePaths` question, and `engine/check-odds.mjs` embed note to `economy-director-getting-started`, and removed internal tier wording from `README.md`.
+
+### Fixed
+
+- Added raw trace file and `"artifact"` instructions for `reachability`, `rewards`, and `balance` in `skills/resource-sources-and-sinks-model/SKILL.md` and for `timeToDefeat` in `skills/combat-timing-auditor/SKILL.md` so following either skill literally no longer leaves those trace lines unmeasured (U).
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

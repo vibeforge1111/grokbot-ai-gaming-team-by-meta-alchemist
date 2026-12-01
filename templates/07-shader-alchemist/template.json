@@ -5,7 +5,7 @@
   "slug": "07-shader-alchemist",
   "name": "TSL and WebGPU Shader Alchemist",
   "shortName": "Shader",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "preview",
   "summary": "Grade shader compile, backend parity, and GPU budgets for any engine, then write a local evidence pack and ticket drafts.",
   "stage": "Production, Polish",
@@ -30,8 +30,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-07-shader-alchemist",
-    "version": "0.4.0",
-    "hash": "sha256:6bc8a4bcd4193fbe488280cea6b44ee719bb9a23537d9da6ff44522f1d58d36c"
+    "version": "0.5.0",
+    "hash": "sha256:ced8a2632a63214b2d6e8d87fe4f397371896b8f024b9d2fc37cd24678b276f9"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

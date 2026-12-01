@@ -2,6 +2,14 @@
  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
  "cases": [
   {
+   "id": "compile:1#empty-compile.backendsCompiled",
+   "line": "compile:1",
+   "expect": "U",
+   "set": {
+    "metrics.compile.backendsCompiled": []
+   }
+  },
+  {
    "id": "compile:1#empty-compile.measuredCases",
    "line": "compile:1",
    "expect": "U",
@@ -16,6 +24,17 @@
    "areas": [],
    "set": {
     "metrics.compile.failures": 1
+   }
+  },
+  {
+   "id": "compile:1#neg2",
+   "line": "compile:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.compile.backendsCompiled": [
+     "webgpu"
+    ]
    }
   },
   {
@@ -643,6 +662,16 @@
    "line": "compile:1"
   },
   {
+   "id": "compile:1#missing-backend",
+   "expect": 1,
+   "set": {
+    "metrics.compile.backendsCompiled": [
+     "webgpu"
+    ]
+   },
+   "line": "compile:1"
+  },
+  {
    "id": "compile:2#hitchThreshold-nonpos",
    "expect": "U",
    "set": {
@@ -693,6 +722,16 @@
    "line": "parity:2"
   },
   {
+   "id": "parity:2#diff-count-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.parity.maxDiff": [
+     0.012
+    ]
+   },
+   "line": "parity:2"
+  },
+  {
    "id": "parity:2#neg-diff",
    "expect": "U",
    "set": {
@@ -732,6 +771,18 @@
    "expect": 2,
    "set": {
     "metrics.parity.acceptedViews": 2
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#all-views-accepted-real-diff",
+   "expect": 4,
+   "set": {
+    "metrics.parity.measuredCases": 1,
+    "metrics.parity.maxDiff": [
+     0.062
+    ],
+    "metrics.parity.acceptedViews": 1
    },
    "line": "parity:2"
   },

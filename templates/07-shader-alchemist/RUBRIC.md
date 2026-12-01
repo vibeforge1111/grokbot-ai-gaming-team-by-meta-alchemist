@@ -1,15 +1,15 @@
-# TSL and WebGPU Shader Alchemist: rubric gbf-07-shader-alchemist v0.4.0
+# TSL and WebGPU Shader Alchemist: rubric gbf-07-shader-alchemist v0.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.1.0 to 0.2.0: Added single-backend profile, compile-failure and secret-leak blockers, first-use PSO hitches, parity tolerance, variant caps, log matching and unbounded-loop checks. 0.2.0 to 0.3.0: Added tier-u range guards across all counts, timings, memory, diffs, parityMethod and hitchMsThreshold so impossible values or unset definitions read U; replaced backend count on parity:1 with requiredBackends name coverage; removed redundant parity.mismatches field so maxDiff covers unaccepted views cleanly and switched worked example parityMethod to flip-mean; lowered budget:1 under-sampled tier to level 2 (below pass) and expanded example GPU captures to 120 samples; added NaN/Inf propagation (safety.nanInfFrames) and reduced-precision artifact (safety.precisionArtifacts) checks on safety:2; replaced computed-gate anchor wording with plain lens wording. 0.3.0 to 0.4.0: Added wrong-build-log release blocker on safety:2 so logs from another build block the pack instead of earning credit on other lines; added safety.logReportedSha guard on safety:2; added len(requiredBackends) >= 2 guard on parity:1 so single-backend builds use the single-backend profile; added parity.acceptedViews checked against profile acceptedViewsMax on parity:2 (level 2 on exceed) so accepted views cannot silently waive all failures. Line ids, weights and passAt are unchanged.
+0.1.0 to 0.2.0: Added single-backend profile, compile-failure and secret-leak blockers, first-use PSO hitches, parity tolerance, variant caps, log matching and unbounded-loop checks. 0.2.0 to 0.3.0: Added range guards across all counts, timings, memory, diffs, parityMethod and hitchMsThreshold so impossible values or unset definitions read U; replaced backend count on parity:1 with requiredBackends name coverage; removed redundant parity.mismatches field so maxDiff covers unaccepted views cleanly and switched worked example parityMethod to flip-mean; lowered budget:1 under-sampled tier to level 2 (below pass) and expanded example GPU captures to 120 samples; added NaN/Inf propagation (safety.nanInfFrames) and reduced-precision artifact (safety.precisionArtifacts) checks on safety:2; replaced computed-gate anchor wording with plain lens wording. 0.3.0 to 0.4.0: Added wrong-build-log release blocker on safety:2 so logs from another build block the pack instead of earning credit on other lines; added safety.logReportedSha guard on safety:2; added len(requiredBackends) >= 2 guard on parity:1 so single-backend builds use the single-backend profile; added parity.acceptedViews checked against profile acceptedViewsMax on parity:2 (level 2 on exceed) so accepted views cannot silently waive all failures. 0.4.0 to 0.5.0: Added per-backend compile coverage (compile.backendsCompiled covering profile.requiredBackends) on compile:1 so every target backend translation must compile; redefined parity.maxDiff on parity:2 to hold the real measured diff for every compared view (len(parity.maxDiff) == parity.measuredCases) and checked countGt(parity.maxDiff, parityToleranceMax) <= parity.acceptedViews so fully-accepted runs never require a synthetic [0] placeholder; build-pack.mjs now runs engine/check-intake.mjs automatically to refuse secret leaks and wrong-build log claims before packing. Line ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:6bc8a4bcd4193fbe488280cea6b44ee719bb9a23537d9da6ff44522f1d58d36c` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:ced8a2632a63214b2d6e8d87fe4f397371896b8f024b9d2fc37cd24678b276f9` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- Report the verdict and coverage beside the grade. A compile failure, a leaked secret or logs from the wrong build sets verdict to BLOCKED and grade to 0.
+- Report the verdict and coverage beside the grade. When building a pack with engine/build-pack.mjs, engine/check-intake.mjs runs automatically and refuses intake files containing secrets or mismatched logReportedSha claims. In the lens, a compile failure, a leaked secret or safety.logMatchesLiveSha set to false sets verdict to BLOCKED and grade to 0.
 
 ## Approved profiles
 
@@ -44,10 +44,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### compile:1 Required shaders compile without failure
 
 - **0**: One or more required shaders failed to compile (blocks release with verdict BLOCKED and grade 0).
-- **1**: Not emitted by this lens; any compile failure scores 0 and blocks release.
-- **2**: Not emitted by this lens; any compile failure scores 0 and blocks release.
-- **3**: Not emitted by this lens; zero compile failures earn level 4.
-- **4**: Every required shader compiles cleanly (compile.failures is 0).
+- **1**: Zero compile failures were logged, but one or more required backends in profile requiredBackends were missing from compile.backendsCompiled.
+- **2**: Not emitted by this lens; compile failures score 0 and block release, and missing required backends score 1.
+- **3**: Not emitted by this lens; compiling every required backend cleanly with zero failures earns level 4.
+- **4**: Every required shader compiles cleanly (compile.failures is 0) across every required backend in profile requiredBackends.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### compile:2 Pre-warm and first-use PSO hitches stay inside budget
@@ -71,10 +71,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### parity:2 Backends match within tolerance, with no silent fallback
 
 - **0**: A backend silently dropped to a cheaper path without logging it (parity.silentFallbacks > 0).
-- **1**: No silent fallback occurred, but the worst unaccepted per-view diff exceeded profile parityToleranceMax under parityMethod.
-- **2**: Zero silent fallbacks and all unaccepted views met parityToleranceMax, but accepted view count exceeded profile acceptedViewsMax.
+- **1**: No silent fallback occurred, but more compared views exceeded profile parityToleranceMax under parityMethod than were explicitly accepted in parity.acceptedViews.
+- **2**: Zero silent fallbacks and every view over parityToleranceMax was accepted, but accepted view count exceeded profile acceptedViewsMax.
 - **3**: Not emitted by this lens; zero silent fallbacks, every unaccepted view within parityToleranceMax and acceptedViews within acceptedViewsMax earn level 4.
-- **4**: Every unaccepted compared view stays within profile parityToleranceMax under parityMethod, acceptedViews stays within acceptedViewsMax, and silentFallbacks is 0.
+- **4**: Every compared view's measured diff is recorded in parity.maxDiff (matching parity.measuredCases), every unaccepted view stays within profile parityToleranceMax under parityMethod, acceptedViews stays within acceptedViewsMax, and silentFallbacks is 0.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### budget:1 GPU time stays inside the owner budget

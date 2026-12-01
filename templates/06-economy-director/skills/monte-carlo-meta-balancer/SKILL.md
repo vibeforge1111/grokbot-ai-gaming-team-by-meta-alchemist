@@ -4,7 +4,7 @@ description: "Run many seeded simulations (Monte Carlo) of player choices to mea
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -35,7 +35,7 @@ Monte Carlo simulation means running the same scenario many times with different
 ## What it feeds in the pack
 
 - `progression:1`: for each approved case in `profile.cases.simulationRun`, one row in `receipts.simulationRun` with the player group, seed, horizon, repetitions (at least `profile.minSimulationRuns`), config, and the 95 percent confidence interval of the median (`lowDays`, `estimateDays` and `highDays`). `estimateDays` must equal `progression.stepDaysEstimate`, sit between `lowDays` and `highDays`, stay within `profile.maxProgressStepDays`, and `highDays` must not exceed `horizon`. Report the individual-player 10th to 90th percentile spread separately in the simulation log and narrative.
-- `reward-fairness:2` (only if your game sells something): simulate a player who never pays next to a paying player. Set `freeVsPaid.assumptionsStated` to true once the assumptions are written down, and record `freeVsPaid.freeItemsPerPeriod` and `freeVsPaid.paidItemsPerPeriod` (per fixed period your game uses, such as a week or an update). The free share must reach the profile's `minFreeShareOfPaid`. A game with no store leaves this group out; with the owner's approval it selects the `no-store` profile and the line reads N/A, not U.
+- `reward-fairness:2` (only if your game sells something): simulate a player who never pays next to a paying player. Set `freeVsPaid.assumptionsWritten` to true once the play and period assumptions are written down, and record `freeVsPaid.freeItemsPerPeriod` and `freeVsPaid.paidItemsPerPeriod` (per fixed period your game uses, such as a week or an update). The free share must reach the profile's `minFreeShareOfPaid`. A game with no store leaves this group out; with the owner's approval it selects the `no-store` profile and the line reads N/A, not U.
 - `meta-diversity` (growth check reported beside the grade): record `meta.normalizedEntropy` (0 to 1) and `meta.measuredCases`, checked against `profile.minChoiceEntropy`. Dominant strategies also belong in the proposed change list beside the grade.
 
 ## When to stop

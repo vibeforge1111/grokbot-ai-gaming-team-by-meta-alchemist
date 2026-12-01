@@ -4,7 +4,7 @@ description: "Start here for any game where players earn and spend something: li
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -42,10 +42,10 @@ Start here for any game that has something players earn and spend: coins, wood, 
 ## What to put in the pack
 
 - `progression` and `flow`: `progression.assumptionsStated` (at least `profile.minAssumptions` objects, each with `name`, `value` and `source` set to `measured` or `assumed`, for example `{"name": "daily-minutes", "value": "25 min/day", "source": "measured"}`; bare label strings fail at level 0), `progression.stepDaysEstimate` (median days to reach the next step of progression, within `profile.maxProgressStepDays`), and `flow.sinkToSourceRatio` (array of permanent outflow divided by generated inflow per cohort and period, inside `profile.sinkToSourceBand`). For each approved case in `profile.cases.simulationRun`, add a row to `receipts.simulationRun` with the player group, seed, horizon, repetitions (at least `profile.minSimulationRuns`), config and the 95 percent confidence interval of the median (`lowDays`, `estimateDays == progression.stepDaysEstimate`, `highDays <= horizon`). Keep the 10th to 90th percentile spread of individual player outcomes in the simulation log and narrative so stuck players remain visible. Feeds `progression:1`.
-- `reachability`: `requiredPaths` (goals every player must be able to reach) and `unreachable` (how many cannot be reached). Feeds `loot-access:2`. Works with or without random rewards.
-- `randomRewards` (only if your game has random rewards such as drops, card packs, chests or random crop yields; leave out under `no-random-rewards`): for a multi-tier drop or chest table, run `node engine/check-odds.mjs <drop-table.json> --max-rel-width <maxRewardRelativeWidth> --out <intake>/randomRewards.json` (embedded below) over every `{ tier, configuredRate, rare, drops }` tier so every tier is checked and the worst failing (or rarest) tier feeds the lens. Record `drops` (total rolls observed), `rare` (how many gave the tracked tier), `configuredRate` (the configured or disclosed drop rate, checked to lie inside the observed 95 percent Wilson interval) and `intervalsReported` (true when the report shows a 95 percent range around the rate). The relative 95 percent Wilson width (`wilsonWidth(rare, drops) / configuredRate`) must stay within `profile.maxRewardRelativeWidth`, so even a broken 0-drop table fails cleanly at level 1 instead of dividing by zero. Feeds `loot-access:1`.
-- `rewards`: `retriesSimulated` (at least `profile.minRetries` repeated claims of the same reward) and `duplicateGrantsByPath` (an array of extra-grant counts, one entry per supported save path: one entry for a single-save game, two or more when players sync across local, cloud or server saves). Feeds `reward-fairness:1`.
-- `balance`: `operations` (at least `profile.minBalanceOperations` earn or spend actions) and `mismatches` (times the number shown to the player differed from the saved or server value). Feeds `entitlement-consistency:2`.
+- `reachability` (evidence kind `trace`): save the reachability walkthrough or trace log under `traces/` (for example `traces/reachability.txt`) and set `"artifact": "reachability"` in `reachability.json` (without a cited file in `traces/`, `loot-access:2` reads U), plus `requiredPaths` (goals every player must be able to reach) and `unreachable` (how many cannot be reached). Feeds `loot-access:2`. Works with or without random rewards.
+- `randomRewards` (only if your game has random rewards such as drops, card packs, chests or random crop yields; leave out under `no-random-rewards`): for a multi-tier drop or chest table, run `node engine/check-odds.mjs <drop-table.json> --profile <intake>/profile.json --out <intake>/randomRewards.json` (or pass `--max-rel-width <maxRewardRelativeWidth>`; embedded below; never uses a silent default threshold). It applies Bonferroni multiple-comparison control (family-wise alpha 0.05 across all tiers) so a correctly configured multi-tier table does not fail by chance, and emits the worst failing (or rarest) tier. Record `drops` (total rolls observed), `rare` (how many gave the tracked tier), `configuredRate` (the configured or disclosed drop rate, checked to lie inside the observed 95 percent Wilson interval) and `intervalsReported` (true when the report shows a 95 percent range around the rate). The relative 95 percent Wilson width (`wilsonWidth(rare, drops) / configuredRate`) must stay within `profile.maxRewardRelativeWidth`, so even a broken 0-drop table fails cleanly at level 1 instead of dividing by zero. Feeds `loot-access:1`.
+- `rewards` (evidence kind `trace`): save the retry trace log under `traces/` (for example `traces/rewards-trace.txt`) and set `"artifact": "rewards-trace"` in `rewards.json` (without a cited file in `traces/`, `reward-fairness:1` reads U), plus `retriesSimulated` (at least `profile.minRetries` repeated claims of the same reward) and `duplicateGrantsByPath` (an array of extra-grant counts with exact length `profile.savePaths`, one entry per supported save path: `[0]` for a single-save game with `savePaths: 1`, or `[0, 0]` when players sync across local and cloud saves with `savePaths: 2`). Feeds `reward-fairness:1`.
+- `balance` (evidence kind `trace`): save the reconciliation trace log under `traces/` (for example `traces/balance-trace.txt`) and set `"artifact": "balance-trace"` in `balance.json` (without a cited file in `traces/`, `entitlement-consistency:2` reads U), plus `operations` (at least `profile.minBalanceOperations` earn or spend actions) and `mismatches` (times the number shown to the player differed from the saved or server value). Feeds `entitlement-consistency:2`.
 
 Thresholds come from the game profile. A group you cannot measure stays out of the pack and its line grades U.
 
@@ -70,9 +70,11 @@ If `engine/check-odds.mjs` is not on disk yet, write it byte for byte from the b
 #!/usr/bin/env node
 // Multi-tier random-reward odds checker for Game Economy Director. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Verifies every tier in a drop/chest/pack table against its 95% Wilson interval and relative width,
-// and emits the worst failing tier (or rarest tier) in the shape randomRewards.json expects.
-// Usage: node engine/check-odds.mjs <drop-table.json> [--max-rel-width <n>] [--out <randomRewards.json>]
+// Verifies every tier in a drop/chest/pack table with Bonferroni multiple-comparison control
+// (family-wise alpha 0.05 across all tiers) and relative 95% Wilson width against maxRewardRelativeWidth
+// (supplied via --max-rel-width or --profile <profile.json>; never a silent default), and emits the
+// worst failing tier (or rarest tier) in the shape randomRewards.json expects.
+// Usage: node engine/check-odds.mjs <drop-table.json> (--max-rel-width <n> | --profile <profile.json>) [--out <randomRewards.json>]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,10 +85,32 @@ function readJson(file) {
   catch (err) { throw new Error(`${file} is not readable JSON: ${err.message}`); }
 }
 
-export function checkOddsTable(table, maxRelWidth = 0.25) {
+// Acklam's inverse standard normal CDF for upper-tail probability p in (0, 0.5).
+export function zForTwoSidedAlpha(alpha) {
+  const p = alpha / 2;
+  if (!(p > 0 && p < 0.5)) throw new Error("alpha must be in (0, 1)");
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pLow = 0.02425;
+  if (p < pLow) {
+    const q = Math.sqrt(-2 * Math.log(p));
+    return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  }
+  const q = p - 0.5;
+  const r = q * q;
+  return -(((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+
+export function checkOddsTable(table, maxRelWidth, { familyWiseAlpha = 0.05 } = {}) {
   const tiers = Array.isArray(table?.tiers) ? table.tiers : (Array.isArray(table) ? table : null);
   if (!tiers || !tiers.length) throw new Error("drop table needs a nonempty tiers array of { tier, configuredRate, rare, drops }");
-  if (!Number.isFinite(maxRelWidth) || maxRelWidth <= 0) throw new Error("maxRelWidth must be a positive number");
+  if (!Number.isFinite(maxRelWidth) || maxRelWidth <= 0) {
+    throw new Error("maxRewardRelativeWidth is required and must be a positive number (pass --max-rel-width or --profile <profile.json>; never a silent default)");
+  }
+  const perTierAlpha = familyWiseAlpha / tiers.length;
+  const z = tiers.length === 1 ? 1.96 : zForTwoSidedAlpha(perTierAlpha);
   const results = [];
   for (const row of tiers) {
     const name = String(row?.tier || "").trim();
@@ -95,10 +119,11 @@ export function checkOddsTable(table, maxRelWidth = 0.25) {
     if (!Number.isFinite(configuredRate) || configuredRate <= 0 || configuredRate > 1) throw new Error(`${name}: configuredRate must be in (0, 1]`);
     if (!Number.isSafeInteger(drops) || drops <= 0) throw new Error(`${name}: drops must be a positive integer`);
     if (!Number.isSafeInteger(rare) || rare < 0 || rare > drops) throw new Error(`${name}: rare must be an integer in 0..drops`);
-    const [low, high] = wilson(rare, drops);
-    const width = high - low;
-    const relWidth = width / configuredRate;
-    const containsConfigured = configuredRate >= low && configuredRate <= high;
+    const [low95, high95] = wilson(rare, drops, 1.96);
+    const [lowAdj, highAdj] = wilson(rare, drops, z);
+    const width95 = high95 - low95;
+    const relWidth = width95 / configuredRate;
+    const containsConfigured = configuredRate >= lowAdj && configuredRate <= highAdj;
     const widthOk = relWidth <= maxRelWidth;
     const pass = containsConfigured && widthOk;
     results.push({
@@ -107,7 +132,8 @@ export function checkOddsTable(table, maxRelWidth = 0.25) {
       observedRate: Number((rare / drops).toFixed(6)),
       rare,
       drops,
-      wilson95: [Number(low.toFixed(6)), Number(high.toFixed(6))],
+      wilson95: [Number(low95.toFixed(6)), Number(high95.toFixed(6))],
+      wilsonAdjusted: [Number(lowAdj.toFixed(6)), Number(highAdj.toFixed(6))],
       relativeWidth: Number(relWidth.toFixed(4)),
       containsConfigured,
       widthOk,
@@ -126,6 +152,11 @@ export function checkOddsTable(table, maxRelWidth = 0.25) {
   return {
     status: failing.length ? "FAIL" : "PASS",
     tiersChecked: results.length,
+    multipleComparison: tiers.length > 1 ? "bonferroni" : "none",
+    familyWiseAlpha,
+    perTierAlpha: Number(perTierAlpha.toFixed(6)),
+    zScore: Number(z.toFixed(4)),
+    maxRewardRelativeWidth: maxRelWidth,
     failingTiers: failing.map((r) => r.tier),
     selectedForPack: {
       tier: worst.tier,
@@ -142,13 +173,25 @@ const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path
 if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const val = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
-  const file = args.find((a, i) => !a.startsWith("-") && !["--max-rel-width", "--out"].includes(args[i - 1]));
+  const file = args.find((a, i) => !a.startsWith("-") && !["--max-rel-width", "--profile", "--out"].includes(args[i - 1]));
   if (!file) {
-    console.error("usage: node engine/check-odds.mjs <drop-table.json> [--max-rel-width <n>] [--out <randomRewards.json>]");
+    console.error("usage: node engine/check-odds.mjs <drop-table.json> (--max-rel-width <n> | --profile <profile.json>) [--out <randomRewards.json>]");
     process.exit(2);
   }
   try {
-    const maxRel = val("--max-rel-width") ? Number(val("--max-rel-width")) : 0.25;
+    let maxRel = val("--max-rel-width") !== null ? Number(val("--max-rel-width")) : undefined;
+    if (maxRel === undefined) {
+      const profileArg = val("--profile");
+      const siblingProfile = path.join(path.dirname(path.resolve(file)), "profile.json");
+      const profileFile = profileArg || (fs.existsSync(siblingProfile) ? siblingProfile : null);
+      if (profileFile) {
+        const prof = readJson(profileFile);
+        maxRel = prof?.maxRewardRelativeWidth;
+      }
+    }
+    if (maxRel === undefined) {
+      throw new Error("missing maxRewardRelativeWidth: pass --max-rel-width <n> or --profile <profile.json> (no silent default)");
+    }
     const res = checkOddsTable(readJson(file), maxRel);
     const out = val("--out");
     if (out) {

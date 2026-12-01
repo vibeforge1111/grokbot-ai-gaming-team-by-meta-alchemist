@@ -20,6 +20,7 @@
     -12
   ],
   "hookWindowS": 2.5,
+  "targetAspect": "9:16",
   "safeAreaSpec": "9:16 vertical, top 15% and bottom 20% clear",
   "safeAreaMissesMax": 0,
   "truePeakDbtpMax": -1

@@ -79,8 +79,8 @@ export function checkIntake(intakeDir) {
   const parityPath = path.join(intakeDir, "parity.json");
   if (fs.existsSync(parityPath)) {
     const parity = readJson(parityPath);
-    if (Array.isArray(parity.maxDiff) && parity.maxDiff.length === 0) {
-      issues.push("parity.json has an empty maxDiff list, which grades U. Record [0] when every compared view was explicitly accepted within acceptedViewsMax.");
+    if (Array.isArray(parity.maxDiff) && Number.isSafeInteger(parity.measuredCases) && parity.maxDiff.length !== parity.measuredCases) {
+      issues.push(`parity.json maxDiff length (${parity.maxDiff.length}) must equal measuredCases (${parity.measuredCases}): record the real measured diff for every compared view.`);
     }
   }
   return { status: issues.length ? "FAIL" : "PASS", filesScanned: files.length, secretHits, shaCheck, issues };

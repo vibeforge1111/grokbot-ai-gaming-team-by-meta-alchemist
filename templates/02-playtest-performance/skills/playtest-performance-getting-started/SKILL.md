@@ -15,7 +15,7 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Skip any question the owner already answered in their first message; confirm it briefly instead. Write each answer into the intake folder's `profile.json` (your game profile, separate from the template root's `bot-profile.json` avatar file) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or change; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
+Ask one question, wait for the answer, then ask the next. Skip any question the first prompt already answered, and say which answers you took from it. Write each answer into the intake folder's `profile.json` (your game profile, separate from the template root's `bot-profile.json` avatar file) under the key named in the question. Suggested starting values below are only suggestions the owner must confirm or change; never fill in a threshold the owner did not confirm. A missing key leaves its line unmeasured (U).
 
 1. Which game are we reviewing?
 2. What genre is it?
@@ -36,14 +36,14 @@ Ask one question, wait for the answer, then ask the next. Skip any question the 
 17. What share of sessions must be crash-free (suggested starting value: 0.99, meaning 99 in 100)? Write it as `crashFreeMin`.
 18. How much may memory grow from one repeated session to the next, in megabytes per session, measured after cleanup (suggested starting value: 1 MB per session)? Write it as `heapSlopeMax`. If you cannot measure memory, leave it out and `stability:2` reads U.
 19. If memory is in scope, how many repeated sessions are needed for full marks (suggested starting value: 5)? Write it as `minHeapSessions`.
-20. What is the 95th percentile present-interval budget on the primary device, in milliseconds (suggested starting value: 16.67 ms for a 60 Hz target; measure time between consecutive presented frames such as PresentMon `MsBetweenPresents` / `MsBetweenDisplayChange` or browser `requestAnimationFrame` intervals)? Write it as `frameP95BudgetMs`. Do not assume a frame rate.
+20. What is the 95th percentile present-interval budget on the primary device, in milliseconds (suggested starting value: 17.7 ms for a vsynced 60 Hz target, giving ~1 ms jitter headroom above 16.67 ms; measure time between consecutive presented frames such as PresentMon `MsBetweenPresents` / `MsBetweenDisplayChange` or browser `requestAnimationFrame` intervals)? Write it as `frameP95BudgetMs`. Do not assume a frame rate.
 21. What is the 99th percentile tail frame-time limit on the primary device, in milliseconds (suggested starting value: 25 ms)? Write it as `frameP99BudgetMs`.
-22. What single-frame time counts as a hitch, in milliseconds (suggested starting value: 33.34 ms, twice a 16.67 ms budget)? Write it as `hitchThresholdMs`.
+22. What single-frame time counts as a hitch, in milliseconds (suggested starting value: 33.34 ms, twice a 16.67 ms refresh interval)? Write it as `hitchThresholdMs`.
 23. How many hitches per minute above `hitchThresholdMs` are allowed (suggested starting value: 2 per minute)? Write it as `hitchesPerMinMax`.
 24. What is the 95th percentile consecutive frame-to-frame delta limit, in milliseconds (suggested starting value: 3.0 ms)? Write it as `pacingDeltaP95MaxMs`.
 25. How many frame samples are needed in one capture for full marks (suggested starting value: 1800 frames, about 30 seconds at 60 Hz, so p99 is a real tail estimate rather than the single slowest frame)? Write it as `minFrameSamples`.
 26. If more than one device profile is in scope (not `single-device`), which additional device profiles (beyond the primary device) must be measured? Write the names as `extraProfiles` (suggested starting list: `["desktop", "mid-phone"]`).
-27. For each additional device profile in `extraProfiles`, what is its p95 frame-time budget in milliseconds? Write the map as `extraFrameBudgetsMs` (suggested starting map: `{"desktop": 16.67, "mid-phone": 20.0}`). Do not repeat `primary` here; `performance:1` already grades it from raw frames.
+27. For each additional device profile in `extraProfiles`, what is its p95 frame-time budget in milliseconds? Write the map as `extraFrameBudgetsMs` (suggested starting map: `{"desktop": 17.7, "mid-phone": 20.0}`). Do not repeat `primary` here; `performance:1` already grades it from raw frames.
 28. How many known seeds or starting setups must be run (suggested starting value: 3)? Write it as `knownSeedsMin`. For a game with no random generation, count each fixed starting setup you ran.
 29. How many held-out seeds or setups (ones nobody tuned against) must be run (suggested starting value: 1)? Write it as `heldOutSeedsMin`.
 30. Should a thin sample read U instead of earning points?
@@ -71,12 +71,12 @@ Every group file also carries `measuredCases`: how many real sessions or runs it
 
 ## 3. Build the pack and run the first grade
 
-If the engine files are not on disk yet, write them from the `playtest-performance-lens-engine` skill first.
+If the engine files are not on disk yet, write them from the `playtest-performance-lens-engine` skill first, and write `engine/prepare-intake.mjs` and `engine/check-intake.mjs` from the `frame-time-and-pacing-capture` skill.
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                           # synthetic worked example
-node engine/prepare-intake.mjs <intake-folder>                         # check present deltas and traceReportedSha vs liveSha
-node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # your files, with a producer receipt
+node engine/prepare-intake.mjs <intake-folder> --write                 # derive present deltas, extra-device p95Ms, and check traceReportedSha vs liveSha
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # runs engine/check-intake.mjs automatically and builds with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                           # your build
 ```
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

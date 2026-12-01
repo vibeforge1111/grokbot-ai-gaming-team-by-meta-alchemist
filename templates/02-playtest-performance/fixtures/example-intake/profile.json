@@ -17,7 +17,7 @@
   "crashFreeMin": 0.99,
   "heapSlopeMax": 1,
   "minHeapSessions": 5,
-  "frameP95BudgetMs": 16.67,
+  "frameP95BudgetMs": 17.7,
   "frameP99BudgetMs": 25,
   "hitchThresholdMs": 33.34,
   "hitchesPerMinMax": 2,
@@ -28,7 +28,7 @@
     "mid-phone"
   ],
   "extraFrameBudgetsMs": {
-    "desktop": 16.67,
+    "desktop": 17.7,
     "mid-phone": 20
   },
   "knownSeedsMin": 3,

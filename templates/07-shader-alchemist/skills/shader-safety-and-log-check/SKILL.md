@@ -20,8 +20,8 @@ Use this skill to fill `safety.json` (feeding `safety:1` and `safety:2`).
 
 ## Safety (`safety.json`, static)
 
-1. Scan shader sources and every intake evidence file for API keys, tokens, credentials or private hostnames. Run `node engine/check-intake.mjs <intake-folder>` (embedded below if not on disk) before building the pack so any secret in `traces/`, `captures/`, `static/` or `config/` is caught automatically. Record the integer count as `secretLeaks`. Must be 0; any non-zero count is a release blocker (verdict BLOCKED, grade 0).
-2. Read the build commit printed by the compile logs and GPU traces and record it verbatim as `logReportedSha`. Compare it with `profile.liveSha` and record `logMatchesLiveSha` as `true` only when they match (`check-intake.mjs` rejects `logMatchesLiveSha: true` when `logReportedSha` disagrees). A mismatch (`logMatchesLiveSha: false`) is a release blocker (`wrong-build-log`, verdict BLOCKED, grade 0).
+1. Scan shader sources and every intake evidence file for API keys, tokens, credentials or private hostnames. `engine/build-pack.mjs` runs `engine/check-intake.mjs` (embedded below if not on disk) automatically before building and refuses any intake containing secrets in `traces/`, `captures/`, `static/` or `config/`. Record the integer count as `secretLeaks`. Must be 0; any non-zero count is a release blocker (verdict BLOCKED, grade 0).
+2. Read the build commit printed by the compile logs and GPU traces and record it verbatim as `logReportedSha`. Compare it with `profile.liveSha` and record `logMatchesLiveSha` as `true` only when they match (`build-pack.mjs` runs `check-intake.mjs` automatically and refuses `logMatchesLiveSha: true` when `logReportedSha` disagrees). A mismatch (`logMatchesLiveSha: false`) is a release blocker (`wrong-build-log`, verdict BLOCKED, grade 0).
 3. Run static shader lint or review loops in custom shader nodes for dynamic or unbounded iteration that could hang the GPU driver (Timeout Detection and Recovery, TDR reset). Record the integer count of unbounded-loop hazards as `unboundedLoops`. Must be 0 (level 1 on fail).
 4. Inspect shader math and captured frames for `NaN`/`Inf` propagation hazards (unguarded division by zero, `sqrt` or `pow` on negative inputs, `normalize` of zero-length vectors, or black-box/bloom-explosion pixels in HDR passes). Record the integer count of frames or shaders showing NaN/Inf propagation as `nanInfFrames`. Must be 0 (level 1 on fail).
 5. Check reduced-precision (`half` / `mediump`) targets (such as mobile GPUs) for banding, UV drift, specular overflow or precision collapse in shader math. Record the integer count of confirmed reduced-precision artifacts as `precisionArtifacts`. Must be 0 (level 2 on fail).
@@ -132,8 +132,8 @@ export function checkIntake(intakeDir) {
   const parityPath = path.join(intakeDir, "parity.json");
   if (fs.existsSync(parityPath)) {
     const parity = readJson(parityPath);
-    if (Array.isArray(parity.maxDiff) && parity.maxDiff.length === 0) {
-      issues.push("parity.json has an empty maxDiff list, which grades U. Record [0] when every compared view was explicitly accepted within acceptedViewsMax.");
+    if (Array.isArray(parity.maxDiff) && Number.isSafeInteger(parity.measuredCases) && parity.maxDiff.length !== parity.measuredCases) {
+      issues.push(`parity.json maxDiff length (${parity.maxDiff.length}) must equal measuredCases (${parity.measuredCases}): record the real measured diff for every compared view.`);
     }
   }
   return { status: issues.length ? "FAIL" : "PASS", filesScanned: files.length, secretHits, shaCheck, issues };

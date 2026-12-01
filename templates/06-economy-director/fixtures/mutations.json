@@ -406,7 +406,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.freeVsPaid.assumptionsStated": false
+    "metrics.freeVsPaid.assumptionsWritten": false
    }
   },
   {
@@ -1029,6 +1029,24 @@
    "line": "progression:2"
   },
   {
+   "id": "reward-fairness:1#savePaths-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.savePaths": 0
+   },
+   "line": "reward-fairness:1"
+  },
+  {
+   "id": "reward-fairness:1#missing-save-path-entry",
+   "expect": "U",
+   "set": {
+    "metrics.rewards.duplicateGrantsByPath": [
+     0
+    ]
+   },
+   "line": "reward-fairness:1"
+  },
+  {
    "id": "reward-fairness:1#neg-dup",
    "expect": "U",
    "set": {
@@ -1043,6 +1061,7 @@
    "id": "reward-fairness:1#single-path-passes",
    "expect": 4,
    "set": {
+    "profile.savePaths": 1,
     "metrics.rewards.duplicateGrantsByPath": [
      0
     ]

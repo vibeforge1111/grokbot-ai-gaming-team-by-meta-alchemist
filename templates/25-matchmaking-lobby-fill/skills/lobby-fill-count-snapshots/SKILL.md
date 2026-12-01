@@ -4,7 +4,7 @@ description: "Use when only saved aggregate count snapshots exist (players per s
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -14,7 +14,7 @@ description: "Use when only saved aggregate count snapshots exist (players per s
 
 Turn saved count snapshots into a pack that measures only what counts can show. Seat, wait, bot and latency lines stay U until a seat export exists.
 
-Rubric lines this informs: `safety-and-privacy:1` only (when snapshots are nonempty). Every other line stays U, the privacy line included, because counts carry no seat rows to check. An empty snapshot list (`[]`) omits `metrics.authority` too, so every line reads U (0/100 at 0 percent coverage).
+Rubric lines this informs: `safety-and-privacy:1` only (when snapshots are nonempty and `--audit` is supplied). Every other line stays U, the privacy line included, because counts carry no seat rows to check. Without `--audit`, or with an empty snapshot list (`[]`), `metrics.authority` is omitted too, so every line reads U (0/100 at 0 percent coverage).
 
 ## Steps
 

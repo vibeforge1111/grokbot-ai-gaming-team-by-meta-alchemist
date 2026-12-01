@@ -1,14 +1,14 @@
 {
   "id": "gbf-02-playtest-performance",
-  "version": "0.4.0",
-  "migration": "0.1.0 to 0.2.0: Added frame pacing checks, extraFrameBudgetsMs, profile-driven minimums, trace-to-liveSha verification and concrete anchors. 0.2.0 to 0.3.0: Added tier-u range guards on shares, frame times, pacing deltas, capture minutes, heap values and counts so impossible values read U; normalized hitches on performance:1 to hitches per minute (hitchesPerMinMax with captureMinutes) and added consecutive frame-to-frame pacing delta (frameDeltaMs against pacingDeltaP95MaxMs); replaced self-reported profilesMeasured and primary duplication on performance:2 with coversTasks over extraProfiles and deviceProfiles; updated coverage:2 to record traceReportedSha alongside owner confirmation and capture conditions; raised example minFrameSamples to 1800 (30 s at 60 Hz). 0.3.0 to 0.4.0: Redefined performance:1 primaryFrameMs as per-frame present intervals, derived capture length directly from sum(primaryFrameMs) / 60000 (removing self-reported captureMinutes), and added a tier-u guard requiring len(frameDeltaMs) == len(primaryFrameMs) - 1; added crash-free-below-budget (stability:1) and wrong-build-trace (coverage:2) release blockers; added profile.openingJourney and profile.coreJourney nonEmpty guards on journeys:1 and journeys:2; replaced computed-gate anchor wording with plain lens wording. Line ids, weights and passAt are unchanged.",
+  "version": "0.5.0",
+  "migration": "0.1.0 to 0.2.0: Added frame pacing checks, extraFrameBudgetsMs, profile-driven minimums, trace-to-liveSha verification and concrete anchors. 0.2.0 to 0.3.0: Added range guards on shares, frame times, pacing deltas, capture minutes, heap values and counts so impossible values read U; normalized hitches on performance:1 to hitches per minute (hitchesPerMinMax with captureMinutes) and added consecutive frame-to-frame pacing delta (frameDeltaMs against pacingDeltaP95MaxMs); replaced self-reported profilesMeasured and primary duplication on performance:2 with coversTasks over extraProfiles and deviceProfiles; updated coverage:2 to record traceReportedSha alongside owner confirmation and capture conditions; raised example minFrameSamples to 1800 (30 s at 60 Hz). 0.3.0 to 0.4.0: Redefined performance:1 primaryFrameMs as per-frame present intervals, derived capture length directly from sum(primaryFrameMs) / 60000 (removing self-reported captureMinutes), and added a range guard requiring len(frameDeltaMs) == len(primaryFrameMs) - 1; added crash-free-below-budget (stability:1) and wrong-build-trace (coverage:2) release blockers; added profile.openingJourney and profile.coreJourney nonEmpty guards on journeys:1 and journeys:2; replaced computed-gate anchor wording with plain lens wording. 0.4.0 to 0.5.0: Required raw present-interval arrays (frameMs) on every performance.deviceProfiles row on performance:2 (so hand-typed p95Ms values without raw intervals read U) and added automatic engine/check-intake.mjs verification in build-pack.mjs to enforce traceReportedSha against liveSha, exact consecutive frameDeltaMs values, and derived extra-device p95Ms values before packing. Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "your-game-profile@1.0.0",
   "contribution": "weight * level / 4",
   "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
-  "verdict": "Report the verdict and coverage beside the grade. A crash-free share below crashFreeMin or traces from the wrong build sets verdict to BLOCKED and grade to 0.",
+  "verdict": "Report the verdict and coverage beside the grade. When building a pack with engine/build-pack.mjs, engine/check-intake.mjs refuses mismatched traceReportedSha claims, tampered pacing deltas, and extra-device rows lacking raw frameMs. In the lens, a crash-free share below crashFreeMin or identity.traceMatchesLiveSha set to false sets verdict to BLOCKED and grade to 0.",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.",
   "source": null,
   "receiptPolicy": null,
@@ -240,8 +240,8 @@
         "0": "At least one additional device profile in extraProfiles has no measured frame-p95 row in deviceProfiles.",
         "1": "Every additional device profile in extraProfiles has a measured row, but at least one exceeded its p95 budget in extraFrameBudgetsMs.",
         "2": "Not emitted by this lens; an over-budget device scores 1 and a missing device row scores 0.",
-        "3": "Not emitted by this lens; measuring every additional profile inside its extraFrameBudgetsMs cap earns level 4.",
-        "4": "Every additional device profile in extraProfiles has a measured row in deviceProfiles and stayed inside its own p95 budget in extraFrameBudgetsMs.",
+        "3": "Not emitted by this lens; measuring every additional profile from raw present intervals inside its extraFrameBudgetsMs cap earns level 4.",
+        "4": "Every additional device profile in extraProfiles has a measured row in deviceProfiles backed by raw present intervals (frameMs) and stayed inside its own p95 budget in extraFrameBudgetsMs.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -290,5 +290,5 @@
       }
     }
   ],
-  "hash": "sha256:54e61e5b3cd26c3c8133e736b3fc41688c6ca212dc992ae96904f8972e8d0c38"
+  "hash": "sha256:360e12f50f7427d4f32ff7af0e3ddc8b524ad3231054fbf47ddd323c97d40dff"
 }

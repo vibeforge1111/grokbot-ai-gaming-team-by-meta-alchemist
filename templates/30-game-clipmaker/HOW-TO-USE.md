@@ -69,9 +69,9 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill, one question at a time: the build ids, the number of moments, the opening hook window (`hookWindowS`), the clip length range, the overlap limit, `safeAreaSpec` and `safeAreaMissesMax`, the hide list, and audio limits (`loudnessLufsBand` and `truePeakDbtpMax`, or `"rubricProfile": "silent-clips"` for muted exports). Write them into the intake folder's `profile.json` (separate from the template root's `bot-profile.json`).
+1. Agree the profile with the getting-started skill, one question at a time: the build ids, the number of moments, the opening hook window (`hookWindowS`), the clip length range, the overlap limit, `targetAspect`, `safeAreaSpec` and `safeAreaMissesMax`, the hide list, and audio limits (`loudnessLufsBand` and `truePeakDbtpMax`, or `"rubricProfile": "silent-clips"` for muted exports). Write them into the intake folder's `profile.json` (separate from the template root's `bot-profile.json`).
 2. Run `node engine/build-pack.mjs --groups`. It lists the files and evidence kinds an intake folder needs: `profile.json`, evidence files (`traces/` for `detection` and `timing`, `captures/` for `clarity`, `static/` for `rights` and `safety`), and one JSON file per metric group. See `fixtures/example-intake/` in a repo clone for a complete labelled synthetic intake folder.
-3. Fill those files with the three evidence skills, from recordings or a moment log you already have. Run `node engine/check-clips.mjs <clip-list.json> --intake <intake> --write` to validate the clip list and derive durations, lead-ins, tails, overlaps, missing rights/builds and metadata PII checks directly instead of typing them by hand. Each group file carries a positive `measuredCases`.
+3. Fill those files with the three evidence skills, from recordings or a moment log you already have. Run `node engine/check-clips.mjs <clip-list.json> --intake <intake> --write` to validate the clip list, derive durations, lead-ins, tails, overlaps and missing rights/builds, and scan metadata for handles starting with `@`, emails and `chat:` quotes (bare player names or gamertags still need the by-eye review step, and `--write` preserves any higher count you recorded by eye). Each group file carries a positive `measuredCases`.
 4. Run `node engine/build-pack.mjs <intake> --out <dir>`. It copies your files in as the evidence and writes `pack.json` with a producer receipt.
 5. Run `node engine/lens.mjs <dir>/pack.json`. Lead with verdict, grade and coverage.
 
@@ -121,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

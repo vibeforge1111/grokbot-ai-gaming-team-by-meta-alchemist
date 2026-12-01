@@ -15,32 +15,49 @@ Use this skill to fill `compile.json` and `variants.json` from owner-supplied co
 
 ## You need
 
-- `prewarmMsMax`, `hitchMsThreshold`, `firstUseHitchesMax`, `requiredVariantsMin`, `variantsMax` and `variantBuildMinutesMax` in the intake folder's `profile.json`. Stop and ask the owner if one is missing.
-- The compile log, variant manifest, and pre-warm plus first-use hitch timings from the build being graded.
+- `requiredBackends`, `prewarmMsMax`, `hitchMsThreshold`, `firstUseHitchesMax`, `requiredVariantsMin`, `variantsMax` and `variantBuildMinutesMax` in the intake folder's `profile.json`. Stop and ask the owner if one is missing.
+- The compile log covering every required backend translation (for example both WGSL for `webgpu` and GLSL for `webgl2`), variant manifest, and pre-warm plus first-use hitch timings from the build being graded.
 
 ## Compile (`compile.json`, a trace)
 
-1. Record `failures`: integer count of required shaders or materials that failed to compile. Must be 0; any failure is a release blocker (verdict BLOCKED, grade 0).
-2. Record `prewarmMs`: how long the pre-warm took, in milliseconds, on the device the owner named (checked against `prewarmMsMax`).
-3. Record `firstUseHitches`: integer count of frames that exceeded `profile.hitchMsThreshold` (in milliseconds) on first use of each required shader during a scripted warm-up/gameplay pass (checked against `firstUseHitchesMax`; failing scores level 0).
-4. Record `measuredCases`: integer count of shaders or materials the log covers (1 or more).
+1. Save the raw compile log under `traces/` (for example `traces/compile-log.txt`) and set `"artifact": "compile-log"` in `compile.json`. Without a cited file under `traces/`, `compile:1` and `compile:2` read U and the compile-failure blocker stays unmeasured.
+2. Record `backendsCompiled`: list of backend names whose shader translations compiled in the log (spelled as in `profile.requiredBackends`, for example `["webgpu", "webgl2"]`). Missing any required backend drops `compile:1` to level 1.
+3. Record `failures`: integer count of required shaders or materials that failed to compile on any required backend. Must be 0; any failure is a release blocker (verdict BLOCKED, grade 0).
+4. Record `prewarmMs`: how long the pre-warm took, in milliseconds, on the device the owner named (checked against `prewarmMsMax`).
+5. Record `firstUseHitches`: integer count of frames that exceeded `profile.hitchMsThreshold` (in milliseconds) on first use of each required shader during a scripted warm-up/gameplay pass (checked against `firstUseHitchesMax`; failing scores level 0).
+6. Record `measuredCases`: integer count of shaders or materials the log covers (1 or more).
 
 ```json
-{ "failures": 0, "prewarmMs": 800, "firstUseHitches": 0, "measuredCases": 4 }
+{
+  "artifact": "compile-log",
+  "backendsCompiled": ["webgpu", "webgl2"],
+  "failures": 0,
+  "prewarmMs": 800,
+  "firstUseHitches": 0,
+  "measuredCases": 4
+}
 ```
 
 The values above are a synthetic example.
 
 ## Variants (`variants.json`, static)
 
-1. Record `built`: how many required variants were actually built (checked against `requiredVariantsMin`).
-2. Record `total`: total compiled shader variants across all permutations (checked against `variantsMax` to catch permutation explosion).
-3. Record `buildMinutes`: shader compilation build time in minutes (checked against `variantBuildMinutesMax`).
-4. Record `debugShipped`: how many debug variants are in the shipping bundle. Must be 0.
-5. Record `measuredCases`: how many variants you checked.
+1. Save the variant manifest under `static/` (for example `static/variants-manifest.txt`) and set `"artifact": "variants-manifest"` in `variants.json`.
+2. Record `built`: how many required variants were actually built (checked against `requiredVariantsMin`).
+3. Record `total`: total compiled shader variants across all permutations (checked against `variantsMax` to catch permutation explosion).
+4. Record `buildMinutes`: shader compilation build time in minutes (checked against `variantBuildMinutesMax`).
+5. Record `debugShipped`: how many debug variants are in the shipping bundle. Must be 0.
+6. Record `measuredCases`: how many variants you checked.
 
 ```json
-{ "built": 4, "total": 64, "buildMinutes": 1.5, "debugShipped": 0, "measuredCases": 4 }
+{
+  "artifact": "variants-manifest",
+  "built": 4,
+  "total": 64,
+  "buildMinutes": 1.5,
+  "debugShipped": 0,
+  "measuredCases": 4
+}
 ```
 
 ## Output

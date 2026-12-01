@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.5.0 requires raw present-interval arrays (`frameMs`) on every `performance.deviceProfiles` row on `performance:2` so extra devices are computed from raw captures rather than hand-typed `p95Ms` numbers.
+- Added `engine/check-intake.mjs` (embedded in `frame-time-and-pacing-capture`) so `engine/build-pack.mjs` automatically checks `traceReportedSha` against `profile.liveSha`, verifies every `frameDeltaMs` entry against `|primaryFrameMs[i] - primaryFrameMs[i - 1]|` and raw trace CSV values, and verifies every extra device's `p95Ms` against its raw `frameMs` intervals before packing.
+- Added synthetic extra-device raw CSV traces (`traces/desktop-frames.csv` and `traces/mid-phone-frames.csv`) to `fixtures/example-intake/` and `fixtures/example-failing-intake/`.
+
+### Changed
+
+- Updated suggested 60 Hz present-interval budget from `16.67` ms to `17.7` ms (refresh interval plus ~1 ms vsync/compositor jitter headroom) across `README.md`, `HOW-TO-USE.md`, `playtest-performance-getting-started`, and synthetic fixtures so smooth vsynced 60 Hz captures do not fail on normal scatter.
+- Aligned `HOW-TO-USE.md` first-run description with `playtest-performance-getting-started` (onboarding questions first, then synthetic check and real pack), noted writing `engine/prepare-intake.mjs` and `engine/check-intake.mjs` from `frame-time-and-pacing-capture` for skills-only installs, added the skip-answered-questions instruction, and removed internal tier wording from `frame-time-and-pacing-capture`.
+
+### Fixed
+
+- Added raw evidence file steps and `"artifact"` fields to every group section and example in `skills/journey-and-scenario-capture/SKILL.md` so following the skill literally no longer leaves five capture/trace lines unmeasured (U).
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

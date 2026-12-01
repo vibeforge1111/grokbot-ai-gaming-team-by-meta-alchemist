@@ -14,6 +14,7 @@
   "minAssumptions": 2,
   "minSimulationRuns": 30,
   "minRetries": 10,
+  "savePaths": 1,
   "minBalanceOperations": 20,
   "sinkToSourceBand": [
     0.6,

@@ -36,7 +36,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`playtest-performance-lens-engine`](skills/playtest-performance-lens-engine/SKILL.md) skill, then the [`playtest-performance-getting-started`](skills/playtest-performance-getting-started/SKILL.md) skill, then `journey-and-scenario-capture` and `frame-time-and-pacing-capture`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
-4. Say: "Run the playtest-performance-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
+4. Say: "Run the playtest-performance-getting-started skill." It agrees your game profile one question at a time, then checks the install against the synthetic example and grades your first real pack.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
 
@@ -78,13 +78,13 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
    | `core.json` | `artifact` (id of a file in `traces/`), `viewportsCompleted` (list of names), `completedShare` (0 to 1) | `journeys:2` |
    | `scenarios.json` | `artifact` (id of a file in `traces/`), `artifactsByLine` (`scenarios:2` static review id), `planned`, `missingTrace`, `failedUnrecorded`, `unexplainedFails` (non-negative counts) | `scenarios:1`, `scenarios:2` |
    | `stability.json` | `artifact` (id of a file in `traces/`), `crashFreeShare` (0 to 1; below `crashFreeMin` blocks release), `unexplainedErrors` (count), `heapPostCleanupMb` (list of non-negative megabytes) | `stability:1`, `stability:2` |
-   | `performance.json` | `artifact` (id of a file in `traces/`), `primaryFrameMs` (per-frame present intervals in ms), `frameDeltaMs` (consecutive absolute present deltas, length `len(primaryFrameMs) - 1`), `deviceProfiles` (rows with `caseId`, `device`, `task: "frame-p95"`, `p95Ms` for each additional device in `extraProfiles`) | `performance:1`, `performance:2` |
+   | `performance.json` | `artifact` (id of a file in `traces/`), `primaryFrameMs` (per-frame present intervals in ms), `frameDeltaMs` (consecutive absolute present deltas, derived from `primaryFrameMs`), `deviceProfiles` (rows with `caseId`, `device`, `task: "frame-p95"`, raw `frameMs` intervals or `trace` CSV name, and derived `p95Ms` for each additional device in `extraProfiles`) | `performance:1`, `performance:2` |
    | `coverage.json` | `artifact` (id of a file in `static/`), `viewportsRun` (list of names), `knownSeedsRun`, `heldOutSeedsRun` (non-negative counts) | `coverage:1` |
-   | `identity.json` | `artifact` (id of a file in `static/`), `traceReportedSha` (build string reported inside the trace), `traceMatchesLiveSha` (false blocks release), `captureConditionsRecorded` (true or false) | `coverage:2` |
+   | `identity.json` | `artifact` (id of a file in `static/`), `traceReportedSha` (build string reported inside the trace), `traceMatchesLiveSha` (false blocks release; `build-pack.mjs` runs `engine/check-intake.mjs` automatically and refuses a true flag when `traceReportedSha` differs from `liveSha`), `captureConditionsRecorded` (true or false) | `coverage:2` |
 
    Each group file also carries `measuredCases`, the number of real sessions, attempts or scenarios behind its numbers (1 or more; for `performance.json` and `identity.json`, count capture sessions so `bands.minCases` applies consistently across groups). Leave out a file you have no evidence for. Its lines read U. A group file alone is treated as static evidence, so capture and trace groups must name real files from `captures/` or `traces/` in `"artifact"` or their lines read U.
-4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intakes: `fixtures/example-intake` for a passing run, or `fixtures/example-failing-intake` to see a failing `performance:1` line and drafted ticket). It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
-5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage. A crash-free share below `crashFreeMin` or traces from the wrong build sets verdict to BLOCKED and grade to 0.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intakes: `fixtures/example-intake` for a passing run, or `fixtures/example-failing-intake` to see a failing `performance:1` line and drafted ticket). It automatically runs `engine/check-intake.mjs` (refusing mismatched `traceReportedSha`, tampered `frameDeltaMs`, or extra devices lacking raw `frameMs`), copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage. A crash-free share below `crashFreeMin` or `identity.traceMatchesLiveSha` set to false sets verdict to BLOCKED and grade to 0.
 
 If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack. A later shipping version still needs worked examples from at least two real games and a live capture grade.
 
@@ -92,7 +92,7 @@ If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with
 
 - What the opening journey and the core journey are, in this game.
 - Which viewports are required.
-- The frame-time budget on the primary device. 16.67 ms is a common 60 Hz starting point. Do not assume a 90 fps target.
+- The frame-time budget on the primary device. On a vsynced 60 Hz display, `MsBetweenPresents` scatters around 16.67 ms, so add about 1 ms headroom (17.7 ms is a suggested starting value for 60 Hz; use 16.67 ms only for pre-present production time). Do not assume a 90 fps target.
 - Whether a second device profile is in scope. If it is not, approve the `single-device` rubric profile and set `"rubricProfile": "single-device"` in `profile.json` before scoring.
 - Whether to set `profile.bands.minCases` (the optional `bands` sample-size block in `profile.json`). A group with fewer observed cases than that number reads U. Never raise a count to get past it.
 - Who reviews the local drafts. The bot never files them.
@@ -136,7 +136,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

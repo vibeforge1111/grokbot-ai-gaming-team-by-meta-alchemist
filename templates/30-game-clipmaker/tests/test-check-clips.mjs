@@ -40,6 +40,24 @@ try {
   piiList.items[0].reason = "Clutch play by " + ["@", "example_handle"].join("") + " in final round.";
   const caughtPii = checkClipList(piiList);
   ok(caughtPii.derived.playerNamesInMetadata === 1 && caughtPii.piiHits.length === 1, "handle in reason is flagged in playerNamesInMetadata");
+
+  // --write preserves a higher by-eye playerNamesInMetadata count (never erases bare gamertag counts)
+  const safetyPath = path.join(tmp, "safety.json");
+  const safetyBefore = JSON.parse(fs.readFileSync(safetyPath, "utf8"));
+  safetyBefore.playerNamesInMetadata = 2;
+  fs.writeFileSync(safetyPath, JSON.stringify(safetyBefore, null, 2));
+  const preserved = checkClipList(clipList, { intakeDir: tmp, write: true });
+  const safetyAfter = JSON.parse(fs.readFileSync(safetyPath, "utf8"));
+  ok(preserved.status === "PASS" && safetyAfter.playerNamesInMetadata === 2, "--write preserves higher by-eye playerNamesInMetadata count");
+
+  // Verify mode catches detection.json moments and clipsWithReason mismatches
+  const detPath = path.join(tmp, "detection.json");
+  const detBefore = JSON.parse(fs.readFileSync(detPath, "utf8"));
+  detBefore.moments = 999;
+  detBefore.clipsWithReason = 999;
+  fs.writeFileSync(detPath, JSON.stringify(detBefore, null, 2));
+  const caughtDet = checkClipList(clipList, { intakeDir: tmp });
+  ok(caughtDet.status === "FAIL" && caughtDet.mismatches.some((m) => m.includes("detection.json moments")) && caughtDet.mismatches.some((m) => m.includes("detection.json clipsWithReason")), "verify mode catches detection.json mismatches");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -28,7 +28,7 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the owner already answered in their first message; confirm it briefly instead.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it.
 
 1. "Which game are we working on? Its name, genre and platforms are enough."
 2. "Which build should I look at first? A build id, commit or version is enough."
@@ -53,19 +53,21 @@ Start from the suggested starting values below (from the synthetic worked exampl
 
 | Key | Suggested starting value (synthetic example) | What it sets |
 |---|---|---|
-| `minHumansPerHour` | 4 | the fill floor below which a region is thin |
-| `pingCapMs` | 120 | the highest p90 latency a merge may add |
-| `maxBotShare` | 0.6 | the bot share above which a region needs a non-bot plan |
-| `maxWaitS, maxWaitP90S` | 45, 90 | queue wait limits at p50 and p90 (worst region) |
+| `minHumansPerHour` | 4 (humans/hour) | the fill floor below which a region is thin |
+| `maxShareHoursBelowFloor` | 0.25 (share, 0 to 1, optional) | optional ceiling on the share of hours in the window below `minHumansPerHour` before a region is flagged thin even if its mean is above floor |
+| `pingCapMs` | 120 (ms, p90) | the highest directional p90 latency a merge may add |
+| `maxBotShare` | 0.6 (share, 0 to 1) | the bot share above which a region needs a non-bot plan |
+| `maxWaitS, maxWaitP90S` | 45, 90 (seconds) | human queue wait limits at p50 and p90 (worst measured region) |
+| `minWaitSamplesPerRegion` | 20 (wait samples) | minimum human wait samples a region needs before its p50 and p90 count toward worst-region waits; smaller regions are reported as unmeasured |
 | `primaryInput, comparisonInput` | input-a, input-b | the two input groups to compare (only list input codes you capture) |
-| `maxInputWaitGapS` | 15 | the largest absolute wait gap allowed between the two groups (checked in both directions) |
-| `inputQueueMinShare` | 0.6 | the primary group's share at which a dedicated queue is reviewed for non-thin mixed regions |
-| `minRegionHours` | 24 | observed region-hours with seat events needed before fill counts as measured |
-| `minRegions` | 2 | minimum regions required in the export |
-| `minLatencyPairs` | 2 | minimum directional latency pairs required for merge proposals |
-| `windowStartHour, windowEndHour` | 0, 47 | the first and last hour of the observation window; hours inside it with no seats count as zero |
-| `minProbeAttempts` | 12 | forbidden changes the authority probe must try |
-| `lobbySize` | 12 | optional target seats per match, used to estimate lobbies per hour on merge options |
+| `maxInputWaitGapS` | 15 (seconds) | the largest absolute p50 wait gap allowed between the two groups (checked in both directions) |
+| `inputQueueMinShare` | 0.6 (share, 0 to 1) | the primary group's share at which a dedicated queue is reviewed for non-thin mixed regions |
+| `minRegionHours` | 24 (region-hours) | observed region-hours with seat events needed before fill counts as measured |
+| `minRegions` | 2 (regions) | minimum regions required in the export |
+| `minLatencyPairs` | 2 (directional pairs) | minimum directional latency pairs required for merge proposals |
+| `windowStartHour, windowEndHour` | 0, 47 (integer hours) | the first and last hour of the observation window; hours inside it with no seats count as zero |
+| `minProbeAttempts` | 12 (attempts) | forbidden changes the authority probe must try |
+| `lobbySize` | 12 (seats/match, optional) | optional target seats per match, used to estimate lobbies per hour on merge options |
 
 ## 3. Run the first grade
 
@@ -106,12 +108,12 @@ node mm/scenario.mjs input.json --team-artifact .grokbot-team/artifacts/lobby-fi
 ## Blockers to tell the owner about
 
 - Set `windowStartHour` and `windowEndHour`. Without them `fill.windowDeclared` is false (capping `fill-measurement:2` at level 2) and silent hours at either end are not counted.
-- Supply `publicCounts` from your public player-count export to earn level 4 on `fill-measurement:1`; without it `fill.publicCountsVerified` is false and the line caps at level 3.
+- Supply `publicCounts` covering every cell in the observation window from your public player-count export to earn level 4 on `fill-measurement:1`; without full-window coverage `fill.publicCountsVerified` is false and the line caps at level 3.
 - `bot-honesty:1` caps at level 2 on lobby configuration alone; add a lobby capture (`lobbyCaptureVerified: true`) to reach level 4.
 - `safety-and-privacy:1` requires an owner matchmaker audit (`audit` in `input.json`, labelled `source: "owner-audit"`) to reach level 4; without it the bundled `template-self-probe` caps the line at level 3 (and counts-only packs without `--audit` earn 0/100).
 - `safety-and-privacy:2` is measured only when the owner plants obviously fake personal rows in `events` and records their 0-based positions in `plantedIndexes` (and count in `planted`).
 - Use owner-approved N/A profiles (`no-bots`, `single-input`, `single-region`, or any combination) when a feature is absent so unaffected games can reach PASS cleanly. Healthy games with zero thin regions also pass `proposals:1` and `proposals:2` cleanly.
-- By-construction checks when using the built-in generator (`mm/fill.mjs`): `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `inputQueueOptionConsidered`, `piiFieldsAccepted` and `rawIdsInOutputs` verify that the tool behaved as written rather than independently measuring your matchmaker, unless backed by your own exports.
+- By-construction checks when using the built-in generator (`mm/fill.mjs`): `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `bots.overCapWithoutProposal`, `inputQueueOptionConsidered`, `piiFieldsAccepted`, `rawIdsInOutputs`, and `fill.botsCountedAsHumans` (when `publicCounts` is not supplied) verify that the tool behaved as written rather than independently measuring your matchmaker, unless backed by your own exports.
 - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -140,7 +142,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
