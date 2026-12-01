@@ -51,4 +51,14 @@ Negative fixture: in a test copy, let a decorative object overlap the main butto
 
 No rubric line scores the entry scene on its own. When the owner lists the entry scene as one of the representative scenes in the game profile, its frame-time trace can count toward the full-scene budget line in Prop & Rig Director (`scene-budget:1`), and its focal-point captures can support the prop hierarchy judgement in Environment Design Director (`scene-composition:2`). Otherwise keep the results as a local review note: they do not change the grade, and nothing is filed or shared without the human.
 
+## 4. When to stop
+
+- The game has a plain menu with no decorative entry scene: skip this skill immediately.
+- The entry scene or build is unavailable on the smallest supported display: record NOT_RUN and do not estimate frame time or tap interference.
+- A decorative reaction steals focus, delays the main action, or ignores reduced motion or the off-by-default switch: stop, remove or disable the reaction on the working branch, and hand a local ticket draft to the owner.
+
+## What you hand back
+
+Hand back the feature-switched reaction change on the working branch (off by default), the paired before/after and reduced-motion captures, the timing and accidental-activation comparison table, any `scene-budget:1` frame trace when the entry scene is in the profile, and a local review note or ticket draft for human review.
+
 Gather evidence for `node engine/lens.mjs <pack.json>` only for the lines named above. If the scene or build is not available, record NOT_RUN.
