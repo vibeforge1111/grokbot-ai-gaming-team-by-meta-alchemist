@@ -1,7 +1,23 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-assist",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "calibrationRuns": [
+    {
+      "device": "pad",
+      "expectedPct": 30,
+      "measuredStrengthPct": 30,
+      "deltaPct": 0,
+      "trials": 50
+    },
+    {
+      "device": "mouse",
+      "expectedPct": 0,
+      "measuredStrengthPct": 0,
+      "deltaPct": 0,
+      "trials": 50
+    }
+  ]
 }

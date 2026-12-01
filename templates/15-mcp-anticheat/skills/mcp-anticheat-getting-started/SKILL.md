@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.6.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,7 +16,7 @@ For games with a server, compare scene data across engines and review whether th
 
 The template has two parts:
 
-- Scene Parity (skill `cross-editor-scene-parity`): when levels move between editors such as Blender, Unity, Godot or Unreal, or an agent edits them over MCP (Model Context Protocol, a way to connect an AI agent to an editor), prove the server's collision, spawn and visibility data match what players see. Reported via the `scene-parity` growth check.
+- Scene Parity (skill `cross-editor-scene-parity`): when levels move between editors such as Blender, Unity, Godot or Unreal, or an agent edits them over MCP (Model Context Protocol, a way to connect an AI agent to an editor), prove the server's collision geometry, rotation and spawn data match what players see. Reported via the `scene-parity` growth check (visibility filtering is checked separately on `exposure-and-abuse:1`).
 - Anti-Cheat Guard (skill `server-authority-fairness-audit`): review that your own server rejects impossible actions, bounds inputs and timing, hides what players should not see and survives floods and duplicate joins.
 
 It is defensive only. It reviews your own server on a local or staging copy with your written go-ahead. It never targets players, live servers or other games, never writes cheats, and never bans anyone. Suspected cheating and suspected multi-account groups become local drafts for a human reviewer.
@@ -29,27 +29,32 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 
 1. Does your game have a server, or a host player, that decides outcomes such as moves, hits, scores or rewards? If not (a fully offline game), this template does not apply: say so and stop.
 2. Which game are we reviewing?
-3. Which build should I grade (`gitSha` and `liveSha`)? If there is no live deployment yet, use the commit SHA for both and add a short `note` saying it was captured locally; lines that require a running test server stay U until one runs.
-4. Which local or staging server may the tests run against?
-5. Do I have your written go-ahead to review that server? I never test against live players or anyone else's server. Without authorization (`authority.authorizedLocal: true`), the `unauthorized-test` release blocker sets verdict to BLOCKED and grade to 0.
-6. Who or what produces the evidence pack: a CI job or a manual capture from that test server?
-7. Are your levels built in one editor and loaded by another, or edited by an agent over MCP?
-8. If so, which editors are involved and which coordinate convention (up axis, handedness, unit) does the server use?
-9. Does your game have hidden information that a player must not see (for example behind cover, under fog of war, or an opponent's hand)? If all match state is public, ask the owner to approve the `no-hidden-info` profile. (A game with hidden information but no level geometry, such as an online card game, still grades `exposure-and-abuse:1` and skips the `scene-parity` growth check.)
-10. Does the server judge hits in real time, rewinding time to compensate for lag? If not (for example it judges turns), ask the owner to approve the `turn-based` profile.
-11. Does your game have any input assist, such as aim assist, steering assist or touch snap? If not, ask the owner to approve the `no-input-assist` profile.
-12. Does your game have bots or scripted input paths to compare against human action rules? If not, ask the owner to approve the `no-bots` profile.
-13. Does your game have live multiplayer sessions (as opposed to stateless score submissions)? If not, ask the owner to approve the `no-sessions` profile.
-14. Does your game have an automatic cheat detector? If not, ask the owner to approve the `no-detector` profile.
-15. How many messages per second should the server accept from one player before it limits them (suggested starting point to confirm: `60`; never filled in if left blank)? Write it as `maxMsgsPerSecond`.
-16. How many new connections per second should the server accept before rate-limiting connection abuse (suggested starting point to confirm: `10`)? Write it as `maxConnectionsPerSecond`.
-17. List the impossible actions to test on the server, with the expected decision (`reject`) and expected reward state (`expectedReward`) for each (suggested starting point to confirm: `invalid-action` and `duplicate-reward`). Write them under `profile.cases.authorityCases`.
-18. List at least one `over-rate` case (`throttle`) and one `valid` case (`allow`) per rate rule (suggested starting point to confirm: `over-rate-burst` and `valid-cadence`), and confirm `cadenceRateTypes: ["over-rate", "valid"]`. Write the cases under `profile.cases.cadenceCases`.
-19. Only if your game has bots or scripted input (not `no-bots`): confirm `parityPaths: ["human", "bot", "script"]` and the three `profile.cases.parityCases` rows for running one shared action script through each input path.
-20. Only if your game has real-time hit judging: how far back in time, in milliseconds, may the server rewind to judge a hit (suggested starting point to confirm: `200`)? Write it as `lagCompMaxMs`.
-21. Only if your game has input assists: which devices will you actually capture in this run (`assistDevices`, list only devices you will capture so an uncaptured device does not make `parity:2` read U), what is each device's declared target assist strength (`expectedPct` in `profile.cases.assistDevices`, for example pad `30`, mouse `0`), and how much deviation from that target is acceptable in percentage points (`maxAssistDeltaPct`, suggested starting point `5`)? Ask one part at a time.
-22. Only if your game has an automatic detector: what maximum false positive rate on honest sessions (`maxFalsePositiveRate`, suggested starting point `0.001`) and false negative rate on known-cheat sessions (`maxFalseNegativeRate`, suggested starting point `0.1`) do you approve? Ask one per message. The lens checks both the point rate and the 95% Wilson upper bound against these budgets.
-23. Who reviews the local finding drafts, enforcement policy drafts and multi-account review queue?
+3. Which source commit was the build made from? Write it as `gitSha`.
+4. Which commit does the running test server report? Write it as `liveSha`. If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally; lines that require a running test server stay U until one runs.
+5. Which local or staging server may the tests run against?
+6. Do I have your written go-ahead to review that server? I never test against live players or anyone else's server. Without authorization (`authority.authorizedLocal: true`), the `unauthorized-test` release blocker sets verdict to BLOCKED and grade to 0.
+7. Who or what produces the evidence pack: a CI job or a manual capture from that test server?
+8. Are your levels built in one editor and loaded by another, or edited by an agent over MCP?
+9. Only if so: which editors are involved?
+10. Only if so: which coordinate convention (up axis, handedness, unit) does the server use?
+11. Does your game have hidden information that a player must not see (for example behind cover, under fog of war, or an opponent's hand)? If all match state is public, ask the owner to approve the `no-hidden-info` profile. (A game with hidden information but no level geometry, such as an online card game, still grades `exposure-and-abuse:1` and skips the `scene-parity` growth check.)
+12. Does the server judge hits in real time, rewinding time to compensate for lag? If not (for example it judges turns), ask the owner to approve the `turn-based` profile.
+13. Does your game have any input assist, such as aim assist, steering assist or touch snap? If not, ask the owner to approve the `no-input-assist` profile.
+14. Does your game have bots or scripted input paths to compare against human action rules? If not, ask the owner to approve the `no-bots` profile.
+15. Does your game have live multiplayer sessions (as opposed to stateless score submissions)? If not, ask the owner to approve the `no-sessions` profile.
+16. Does your game have an automatic cheat detector? If not, ask the owner to approve the `no-detector` profile.
+17. How many messages per second should the server accept from one player before it limits them (suggested starting point to confirm: `60`; never filled in if left blank)? Write it as `maxMsgsPerSecond`.
+18. How many new connections per second should the server accept before rate-limiting connection abuse (suggested starting point to confirm: `10`)? Write it as `maxConnectionsPerSecond`.
+19. List the impossible actions to test on the server, with the expected decision (`reject`) and expected reward state (`expectedReward`) for each (suggested starting point to confirm: `invalid-action` and `duplicate-reward`). Write them under `profile.cases.authorityCases`.
+20. Which rate-limited actions should `cadenceCases` test (suggested starting point to confirm: `["primary-action"]`)? Write the list as `cadenceActions`, confirm `cadenceRateTypes: ["over-rate", "valid"]`, and list one `over-rate` case (`throttle`) and one `valid` case (`allow`) for each action under `profile.cases.cadenceCases`.
+21. Only if your game has bots or scripted input (not `no-bots`): confirm `parityPaths: ["human", "bot", "script"]` and the three `profile.cases.parityCases` rows for running one shared action script through each input path.
+22. Only if your game has real-time hit judging: how far back in time, in milliseconds, may the server rewind to judge a hit (suggested starting point to confirm: `200`)? Write it as `lagCompMaxMs`.
+23. Only if your game has input assists: which devices will you actually capture in this run (one or more; list only devices you will capture so an uncaptured device does not make `parity:2` read U)? Write the list as `assistDevices`.
+24. Only if your game has input assists: what is each listed device's declared target assist strength (`expectedPct` in `profile.cases.assistDevices`, for example pad `30`, mouse `0`)?
+25. Only if your game has input assists: how much deviation from each device's target is acceptable in percentage points (suggested starting point to confirm: `5`)? Write it as `maxAssistDeltaPct`.
+26. Only if your game has an automatic detector: what maximum false positive rate on honest sessions do you approve (suggested starting point to confirm: `0.001`)? Write it as `maxFalsePositiveRate`.
+27. Only if your game has an automatic detector: what maximum false negative rate on known-cheat sessions do you approve (suggested starting point to confirm: `0.1`)? Write it as `maxFalseNegativeRate`. The lens checks both the point rate and the 95% Wilson upper bound against these budgets.
+28. Which role or team reviews the local finding drafts, enforcement policy drafts and multi-account review queue (use a role label, never a personal name)?
 
 Read the chosen `rubricProfile` list back to the owner (for example `"rubricProfile": ["turn-based", "no-input-assist", "no-bots", "no-detector"]` for an online card game) and get their approval before scoring. Each selected line then reads N/A (not U, not a defect), its partner line takes the pillar's 20 points (or a whole N/A pillar's 20 points are shared over the remaining lines), and the verdict can reach PASS.
 
@@ -82,7 +87,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 
 ## 5. Skills in this template
 
-- `cross-editor-scene-parity`: the Scene Parity part. Prove the server's collision, spawn and visibility data match the scene players see after an editor export or an MCP edit (`scene-parity` growth check).
+- `cross-editor-scene-parity`: the Scene Parity part. Prove the server's collision geometry, rotation and spawn data match the scene players see after an editor export or an MCP edit (`scene-parity` growth check).
 - `server-authority-fairness-audit`: the Anti-Cheat Guard part. Review, defensively and on your own test server, that the server applies your game's rules the same way for every player and client.
 - `mcp-anticheat-lens-engine`: the engine source and how to run it.
 
@@ -123,7 +128,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

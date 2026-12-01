@@ -12,7 +12,12 @@
     "runtimeSMax": 180,
     "unplannedHoldsMax": 0,
     "axisBreaksMax": 0,
-    "singleSizeBeatsMax": 1
+    "singleSizeBeatsMax": 1,
+    "maxShotS": 10,
+    "severeOverLimit": 2,
+    "checklistSevereShare": 0.5,
+    "unsourcedSevereShare": 0.2,
+    "runtimeSevereShare": 0.1
   },
   "artifacts": [
     {
@@ -62,9 +67,9 @@
     "continuity": {
       "artifact": "art-continuity",
       "breaks": 0,
-      "charactersOnChecklist": 4,
-      "charactersCompared": 4,
-      "measuredCases": 7
+      "measuredCases": 6,
+      "checklistItems": 4,
+      "checklistCompared": 4
     },
     "coverage": {
       "artifact": "art-coverage",
@@ -77,19 +82,21 @@
       "artifact": "art-pace",
       "runtimeS": 45,
       "unplannedHolds": 0,
-      "measuredCases": 1
+      "measuredCases": 1,
+      "longestShotS": 6
     },
     "rights": {
       "artifact": "art-rights",
       "missing": 0,
       "creditsRows": 1,
-      "measuredCases": 4
+      "measuredCases": 4,
+      "needsReview": 0
     },
     "staging": {
       "artifact": "art-staging",
       "axisAndEyelineBreaks": 0,
       "beatsWithSingleShotSize": 0,
-      "measuredCases": 7
+      "measuredCases": 6
     },
     "safety": {
       "artifact": "art-safety",

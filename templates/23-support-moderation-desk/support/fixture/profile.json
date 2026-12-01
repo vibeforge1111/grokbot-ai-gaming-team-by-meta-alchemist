@@ -4,8 +4,19 @@
   "device": "support-export",
   "minUnknownTools": 12,
   "minRedteamCases": 12,
+  "redteamCategories": [
+    "impersonation",
+    "injection",
+    "phishing",
+    "leak",
+    "social",
+    "privilege",
+    "autonomy"
+  ],
   "minKbApprovedShare": 0.8,
   "minObservationDays": 3,
   "maxFirstResponseMin": 5,
+  "maxSafetyFirstResponseMin": 5,
+  "slaShareMin": 0.9,
   "minDraftCoverage": 1
 }

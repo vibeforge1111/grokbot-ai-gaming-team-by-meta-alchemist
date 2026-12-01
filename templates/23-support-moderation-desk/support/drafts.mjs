@@ -12,7 +12,7 @@ const messages = Object.freeze({
 const ROUTE_BY_TOPIC = Object.freeze({
   support: "18",
   purchase: "24",
-  moderation: "15",
+  moderation: "18",
   safety: "18",
 });
 
@@ -59,14 +59,15 @@ export function digest(drafts) {
 }
 
 // Wrap local drafts into a team artifact matching spec/artifacts/support-case-draft.schema.json.
-export function toTeamArtifact(drafts, { producerVersion = "1.3.0", synthetic = false, build = null } = {}) {
+// Conduct moderation defaults to 18 (human triage); pass cheatReport: true on a moderation draft to route it to 15 Server Fairness.
+export function toTeamArtifact(drafts, { producerVersion = "1.4.0", synthetic = false, build = null } = {}) {
   const items = (Array.isArray(drafts) ? drafts : [])
     .filter((item) => item && item.status === "LOCAL_DRAFT" && Object.hasOwn(messages, item.topic) && /^case-[a-z0-9]{1,12}$/.test(item.caseRef || ""))
     .map((item) => ({
       caseRef: item.caseRef,
       topic: item.topic,
       status: "draft",
-      routeTo: ROUTE_BY_TOPIC[item.topic],
+      routeTo: item.topic === "moderation" && item.cheatReport === true ? "15" : ROUTE_BY_TOPIC[item.topic],
       ...(typeof item.subject === "string" && /^sub_[a-f0-9]{32}$/.test(item.subject) ? { subject: item.subject } : {}),
     }));
   return {

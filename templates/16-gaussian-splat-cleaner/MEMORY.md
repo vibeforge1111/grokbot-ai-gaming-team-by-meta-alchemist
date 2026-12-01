@@ -8,7 +8,7 @@ Each bullet is one memory fact. For manual setup, paste each one and ask the bot
 
 - (profile) ENGINE: the lens engine is embedded in the splat-cleaner-lens-engine skill. Write the files byte for byte before the first run.
 
-- (profile) EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Build a real pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (`--groups` lists the files). It refuses a real pack whose evidence files are missing, and a real pack without a producer receipt grades INVALID. Thresholds come from the owner's game profile. Each metric group needs measuredCases of 1 or more. Check the fields listed by the engine in --meta. Empty evidence earns U.
+- (profile) EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Build a real pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (`--groups` lists the files). It refuses a real pack whose evidence files are missing, and a real pack without a producer receipt grades INVALID. Thresholds come from the owner's game profile. Each metric group needs a positive population (walkTestsRun for navigation, measuredCases for every other group). Check the fields listed by the engine in --meta. Empty evidence earns U.
 
 - (profile) ONBOARDING: ask one question at a time.
 
@@ -20,4 +20,4 @@ Each bullet is one memory fact. For manual setup, paste each one and ask the bot
 
 - (profile) PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. There is still no bundled splat editor or cleaner; bring your own tools. The source capture must stay untouched.
 
-- (profile) TEAM: this is gbf-16-gaussian-splat-cleaner version 0.4.0, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured. Save outputs (evidence-pack, grade-record, change-list, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT.
+- (profile) TEAM: this is gbf-16-gaussian-splat-cleaner version 0.5.0, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured. Save outputs (evidence-pack, grade-record, change-list, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT.

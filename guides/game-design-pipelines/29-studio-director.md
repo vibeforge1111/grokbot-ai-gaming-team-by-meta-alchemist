@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Grade cinematic continuity, shot coverage, camera staging, and a local export plan for any game, then write a work plan and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.
+Grade cinematic continuity, shot coverage, pace, rights, and camera staging for any game, then write a local work plan (including an export plan) and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.
 
 **Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. Its pack producer builds a pack and a receipt from your own files and refuses a real pack with missing evidence, but it still needs worked examples from at least two real shoots or stills sequences. The lines count what you write down; nothing looks at a picture. Bring your own editor. This bot never publishes. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
 

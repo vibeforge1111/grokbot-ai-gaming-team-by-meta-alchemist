@@ -1,7 +1,31 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-cadence",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "overRateAttempts": 30,
+  "enforced": 30,
+  "rateRule": {
+    "action": "primary-action",
+    "minIntervalMs": 100
+  },
+  "samples": [
+    {
+      "caseId": "over-rate-burst",
+      "action": "primary-action",
+      "rateType": "over-rate",
+      "intervalMs": 12,
+      "attempts": 30,
+      "decision": "throttle"
+    },
+    {
+      "caseId": "valid-cadence",
+      "action": "primary-action",
+      "rateType": "valid",
+      "intervalMs": 125,
+      "attempts": 10,
+      "decision": "allow"
+    }
+  ]
 }

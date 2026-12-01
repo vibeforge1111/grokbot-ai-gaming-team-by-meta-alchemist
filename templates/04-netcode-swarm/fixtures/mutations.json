@@ -585,7 +585,7 @@
    "id": "prediction:1#bad-min-samples",
    "expect": "U",
    "set": {
-    "profile.minSamples": 0
+    "profile.minCorrectionSamples": 0
    },
    "line": "prediction:1"
   },
@@ -720,6 +720,14 @@
    "line": "prediction:2"
   },
   {
+   "id": "prediction:2#neg-underruns-max",
+   "expect": "U",
+   "set": {
+    "profile.bufferUnderrunsMax": -1
+   },
+   "line": "prediction:2"
+  },
+  {
    "id": "prediction:2#overshoot",
    "expect": 0,
    "set": {
@@ -732,6 +740,14 @@
    "expect": 2,
    "set": {
     "metrics.prediction.bufferUnderruns": 2
+   },
+   "line": "prediction:2"
+  },
+  {
+   "id": "prediction:2#within-underrun-budget",
+   "expect": 4,
+   "set": {
+    "metrics.prediction.bufferUnderruns": 1
    },
    "line": "prediction:2"
   },
@@ -1006,7 +1022,7 @@
    "id": "swarm:1#bad-min-samples",
    "expect": "U",
    "set": {
-    "profile.minSamples": 0
+    "profile.minTickSamples": 0
    },
    "line": "swarm:1"
   },

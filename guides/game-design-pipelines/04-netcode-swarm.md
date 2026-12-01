@@ -15,7 +15,7 @@ Template folder: [templates/04-netcode-swarm](../../templates/04-netcode-swarm/)
 
 ## Inputs and outputs
 
-- **Inputs:** Your game profile (including any not-applicable `rubricProfile` such as `lockstep`, `peer-to-peer`, or `no-bot-swarm`), session traces with predicted versus confirmed state, a desync log, and a bot-swarm load or soak report from tools you already have.
+- **Inputs:** Your game profile (including any not-applicable `rubricProfile` such as `lockstep`, `rollback`, `peer-to-peer`, or `no-bot-swarm`), session traces with predicted versus confirmed state, a desync log, and a bot-swarm load or soak report from tools you already have.
 - **Outputs:** A local evidence pack, a 100-point grade, and local ticket drafts. Nothing is filed until you file it.
 
 ## Handoffs

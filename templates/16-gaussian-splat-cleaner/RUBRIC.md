@@ -1,13 +1,11 @@
-# Gaussian Splat Cleaner: rubric gbf-16-gaussian-splat-cleaner v0.3.0
+# Gaussian Splat Cleaner: rubric gbf-16-gaussian-splat-cleaner v0.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.3.0: replaced toy probePoints outlier check and unused floaterK/floaterMult keys with owner-cleaner planted-floater recall (injectedRemoved / injectedTotal >= injectedRecallMin), added fidelityMetric binding (psnr or ssim) against held-out ground-truth photos on cleanup:2, moved severity margins and minimum sample sizes into the game profile (floatersSevereMax, seamBreaksSevereMax, holesSevereMax, budgetSevereMultiplier, minSamples), changed numeric release blockers to <= 0, and added tier-u range guards across all count, share and budget fields so impossible values read U.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+0.4.0: added preCleanupFidelity, fidelityDropMax and fidelityMax on cleanup:2 to catch over-cleaning relative to the uncleaned splat and reject out-of-range SSIM or PSNR values, split minSamples into minHeldOutViews (cleanup:2) and minFrameSamples (budget:2), replaced hard-coded 0.5 severe floor on navigation:2 with walkPassSevereMin, replaced plain-string sourceSha256 on continuity:2 with 64-hex-validated sourceDigests, and classified budget:1 and budget:2 as trace evidence so viewer frame captures satisfy the producer receipt under no-proxy.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:cabb9567911156d7e4037942c8f382360531fcfe75538d1e58843c39c2720fe1`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:07e61664c5550df7cf4c0b906ab0894bb7cdf075099b162b4fba1ed8a37ba31e`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -29,11 +27,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
 | Cleanup | cleanup:1 | Remaining floaters stay within limit and cleaner removes planted floaters | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:1 |
-| Cleanup | cleanup:2 | Held-out view fidelity stays above the owner minimum (no over-cleaning) | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:2 |
+| Cleanup | cleanup:2 | Held-out view fidelity stays above minimum without over-cleaning drop | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:2 |
 | Continuity | continuity:1 | Seam or surface breaks stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:1 |
-| Continuity | continuity:2 | The cleaned file records the source capture's SHA-256 digest | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:2 |
-| Budget | budget:1 | Splat count stays inside the owner budget | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line budget:1 |
-| Budget | budget:2 | Memory footprint and viewer frame time stay inside target budgets | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line budget:2 |
+| Continuity | continuity:2 | The cleaned file records valid 64-hex SHA-256 source capture digests | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:2 |
+| Budget | budget:1 | Splat count stays inside the owner budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line budget:1 |
+| Budget | budget:2 | Memory footprint and viewer frame time stay inside target budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line budget:2 |
 | Navigation | navigation:1 | Walkable holes in the proxy stay within the owner limit | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line navigation:1 |
 | Navigation | navigation:2 | Proxy walk tests meet the owner pass share | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line navigation:2 |
 | Safety | safety:1 | The source capture was not overwritten | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line safety:1 |
@@ -50,13 +48,13 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Remaining floaters stay at or below floatersLeftMax and planted-floater recall meets or exceeds injectedRecallMin.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### cleanup:2 Held-out view fidelity stays above the owner minimum (no over-cleaning)
+### cleanup:2 Held-out view fidelity stays above minimum without over-cleaning drop
 
-- **0**: Mean fidelity against held-out ground-truth photos fell below fidelityMin (widespread over-cleaning).
+- **0**: Mean fidelity against held-out ground-truth photos fell below fidelityMin (widespread over-cleaning or poor fidelity).
 - **1**: Mean fidelity passed, but at least one held-out camera view fell below fidelityMin.
-- **2**: Not emitted by this lens: single-view drops score 1 and mean drops score 0.
-- **3**: All measured views met fidelityMin, but fewer than minSamples held-out views were measured.
-- **4**: Mean and worst held-out view fidelity (matching profile fidelityMetric) stay at or above fidelityMin across at least minSamples camera views.
+- **2**: Every held-out view met fidelityMin, but mean fidelity dropped more than fidelityDropMax relative to the uncleaned pre-cleanup splat on the same held-out views.
+- **3**: Fidelity minimums and drop budget pass, but fewer than minHeldOutViews held-out views were measured.
+- **4**: Mean and worst held-out view fidelity meet fidelityMin, mean drop against preCleanupFidelity stays within fidelityDropMax, and at least minHeldOutViews views were measured.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### continuity:1 Seam or surface breaks stay within the owner limit
@@ -68,14 +66,14 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Seam or surface breaks stay at or below seamBreaksMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### continuity:2 The cleaned file records the source capture's SHA-256 digest
+### continuity:2 The cleaned file records valid 64-hex SHA-256 source capture digests
 
-- **0**: The cleaned file's recorded source SHA-256 does not match the source capture digest in the profile.
-- **1**: Not emitted by this lens: a mismatched source digest scores 0.
-- **2**: Not emitted by this lens: a mismatched source digest scores 0.
-- **3**: Not emitted by this lens: matching the source capture SHA-256 scores 4.
-- **4**: The cleaned file's recorded source SHA-256 matches the source capture digest in the profile.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **0**: The cleaned file's recorded 64-hex SHA-256 sourceDigests do not match the source capture digests in the profile.
+- **1**: Not emitted by this lens: mismatched source digests score 0.
+- **2**: Not emitted by this lens: mismatched source digests score 0.
+- **3**: Not emitted by this lens: matching valid 64-hex source digests scores 4.
+- **4**: Every recorded source capture digest is a valid 64-hex SHA-256 and matches profile sourceDigests.
+- **U**: UNMEASURED: required evidence missing, stale, non-SHA-256 or wrong build. Earns 0 points, never filed as a defect.
 
 ### budget:1 Splat count stays inside the owner budget
 
@@ -91,8 +89,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **0**: Memory footprint exceeds budgetSevereMultiplier times memoryMbMax.
 - **1**: p95 viewer frame production time on the target device exceeds frameBudgetMs.
 - **2**: Frame time passed, but memory footprint exceeds memoryMbMax (within budgetSevereMultiplier times budget).
-- **3**: Memory footprint and p95 frame time pass, but fewer than minSamples frame-time samples were recorded.
-- **4**: Memory footprint and p95 viewer frame time stay within budget across at least minSamples samples.
+- **3**: Memory footprint and p95 frame time pass, but fewer than minFrameSamples frame-time samples were recorded.
+- **4**: Memory footprint and p95 viewer frame time stay within budget across at least minFrameSamples samples.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### navigation:1 Walkable holes in the proxy stay within the owner limit
@@ -106,10 +104,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### navigation:2 Proxy walk tests meet the owner pass share
 
-- **0**: Fewer than half of proxy walk tests passed.
-- **1**: Walk-test pass share is at least 50%, but below the owner-set minimum.
-- **2**: Not emitted by this lens: pass shares below minimum score 1 and below 50% score 0.
-- **3**: Walk-test pass share meets the owner minimum, with minor failed cases remaining.
+- **0**: Proxy walk-test pass share fell below the owner-set severe floor (walkPassSevereMin).
+- **1**: Walk-test pass share met walkPassSevereMin, but fell below walkPassShareMin.
+- **2**: Not emitted by this lens: pass shares below walkPassShareMin score 1 and below walkPassSevereMin score 0.
+- **3**: Walk-test pass share meets walkPassShareMin, with minor failed cases remaining.
 - **4**: Every proxy walk test passed (100% pass share).
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 

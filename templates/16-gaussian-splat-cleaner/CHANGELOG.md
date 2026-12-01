@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-16-gaussian-splat-cleaner` bumped to 0.4.0: added `preCleanupFidelity`, `fidelityDropMax` and `fidelityMax` on `cleanup:2` to detect over-cleaning relative to the uncleaned splat and reject out-of-range SSIM or PSNR values; split `minSamples` into `minHeldOutViews` (`cleanup:2`) and `minFrameSamples` (`budget:2`); replaced the hard-coded 0.5 severe floor on `navigation:2` with `walkPassSevereMin`; replaced plain-string `sourceSha256` on `continuity:2` with 64-hex-validated `sourceDigests`; and classified `budget:1` and `budget:2` as `trace` evidence so viewer frame traces satisfy the producer receipt under `no-proxy`.
+
+### Added
+
+- Fixed-camera-path synthetic viewer trace (`traces/viewer-budget-trace.csv`) with 300 frame samples in `fixtures/example-intake/` and `fixtures/good-pack.json`, plus 8 synthetic held-out view fidelity samples before and after cleanup.
+
+### Changed
+
+- Updated `floater-and-seam-cleanup-review` so residual `floatersLeft` is counted by an independent inspection pass rather than the cleaner that pruned the splat.
+- Split stacked onboarding questions in `splat-cleaner-getting-started`, fixed `ticket-draft` `confidence` to `"confirmed"`, wired `draftsDir` to local draft output, and restricted `sourceCapture`, `reviewer`, and `draftsDir` to role labels and repo-relative paths.
+- Removed Economy (06) from the splat change-list handoff line in `HOW-TO-USE.md` and the pipeline guide, reworded the rubric version note in plain words, fixed `README.md` handoff link wording, and updated `MEMORY.md`, `PROMPTS.md`, and `routines.json`.
+
 ### Fixed
 
 - The example intake names a labelled synthetic capture or trace file for each group whose lines need one. A group file holds written-down numbers, so the kit now treats it as static evidence only.

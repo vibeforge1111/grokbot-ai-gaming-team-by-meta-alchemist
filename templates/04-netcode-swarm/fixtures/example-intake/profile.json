@@ -27,5 +27,7 @@
   "connectionsMin": 32,
   "botScenariosMin": 3,
   "severeMultiplier": 2,
-  "minSamples": 10
+  "bufferUnderrunsMax": 1,
+  "minCorrectionSamples": 100,
+  "minTickSamples": 1000
 }

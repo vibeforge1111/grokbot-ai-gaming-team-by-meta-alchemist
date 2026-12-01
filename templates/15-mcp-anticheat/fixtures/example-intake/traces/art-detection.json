@@ -1,7 +1,30 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-detection",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "assistiveInputIncluded": true,
+  "cohorts": [
+    {
+      "label": "honest-standard",
+      "sessions": 3600,
+      "flagged": 0
+    },
+    {
+      "label": "honest-assistive-input",
+      "sessions": 400,
+      "flagged": 0
+    },
+    {
+      "label": "known-cheat-staging",
+      "sessions": 100,
+      "flagged": 96,
+      "missed": 4
+    }
+  ],
+  "negativeCases": 4000,
+  "falsePositives": 0,
+  "positiveCases": 100,
+  "falseNegatives": 4
 }

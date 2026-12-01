@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- `action` axis (`profile.cadenceActions`) on `cadenceCases` alongside `rateType` so games can cover multiple rate-limited actions without failing the case matrix check.
+- Explicit non-negative and upper-bound range checks on `detection.falsePositives` and `detection.falseNegatives` (including fractional negative inputs such as `-0.1`).
+- Synthetic decision rows, flood buckets, detector cohort counts and exported collider/spawn records inside `fixtures/example-intake/traces/*.json` so newcomers can see what real evidence files look like.
+
+### Changed
+
+- Rubric `gbf-15-mcp-anticheat-director` bumped to 1.6.0: aligned `parityCases` `decisionDigest` cap to level 2 so consistent scripted-input drift scores 2 while bot drift still scores 0; replaced the hard-coded two-device minimum on `parity:2` with `len(P.assistDevices)` so single-device games with input assist can pass; updated `exposure-and-abuse:2` level 3 anchor to name connection rate limits; and rewrote the version note in plain words.
+- Updated `MEMORY.md` and `recipe.json` memory/routines to reference rubric `v1.6.0` and the producer workflow (`build-pack.mjs` before `lens.mjs`).
+- Split stacked onboarding questions in `mcp-anticheat-getting-started` into single questions, added `parityCases` to `server-authority-fairness-audit` Inputs, and removed the inaccurate "visibility" claim from Scene Parity descriptions (visibility filtering is graded on `exposure-and-abuse:1`).
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

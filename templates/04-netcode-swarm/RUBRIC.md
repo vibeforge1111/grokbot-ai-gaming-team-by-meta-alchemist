@@ -1,20 +1,19 @@
-# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.3.0
+# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.4.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.3.0: moved severity multipliers and minimum sample sizes into the game profile (severeMultiplier, minSamples, desyncSevereMax, minStateChecks, serverTickP99MaxMs), replaced ratio division in sync:1 with profile limits so desyncRateMax 0 works for deterministic lockstep, added per-network-profile worst p95 (profileP95s) so LAN samples cannot mask poor-network spikes, added stateChecks as the sync population and p99 server tick check on swarm:1, switched swarm.botsFlagged to the typed boolean check, and added tier-u range guards so negative or impossible counts read U instead of false failures or blockers.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+0.4.0: added rollback profile (prediction:2 N/A, prediction:1 accepts rollback frames or owner world units), marked swarm:1 N/A under peer-to-peer, replaced hard-coded zero underruns on prediction:2 with profile key bufferUnderrunsMax, split minSamples into minCorrectionSamples and minTickSamples, and noted peer-to-peer's disabled blocker in plain words.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:a3ba84e190ff8d149cfa170e29315301abd6e5e3b9c2042698e8fa8a36654e33`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:abd173cf32686d8b709557b63ac4ed2d4b4029da70813efacc83d7eb235b2072`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
 ## Approved profiles
 
 - **lockstep**: Deterministic lockstep games do not run client-side state prediction or entity interpolation. Weights: prediction:1 = 0, prediction:2 = 0, authority:1 = 12.5, authority:2 = 12.5, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 12.5, swarm:2 = 12.5, safety:1 = 12.5, safety:2 = 12.5.
-- **peer-to-peer**: Peer-to-peer sessions without an authoritative game server cannot run server-authority checks. Weights: prediction:1 = 12.5, prediction:2 = 12.5, authority:1 = 0, authority:2 = 0, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 12.5, swarm:2 = 12.5, safety:1 = 12.5, safety:2 = 12.5.
+- **rollback**: Rollback netcode games run local prediction and frame rollbacks without remote entity interpolation; prediction:1 grades rollback depth in frames (or owner units) and prediction:2 is not applicable. Weights: prediction:1 = 20, prediction:2 = 0, authority:1 = 10, authority:2 = 10, sync:1 = 10, sync:2 = 10, swarm:1 = 10, swarm:2 = 10, safety:1 = 10, safety:2 = 10.
+- **peer-to-peer**: Peer-to-peer sessions without an authoritative game server skip server-authority and server tick-budget checks (disabled blocker: client-trusted-valuable). Weights: prediction:1 = 12.5, prediction:2 = 12.5, authority:1 = 0, authority:2 = 0, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 0, swarm:2 = 25, safety:1 = 12.5, safety:2 = 12.5.
 - **no-bot-swarm**: Multiplayer games without a headless bot swarm skip bot-swarm load and flagging checks. Weights: prediction:1 = 12.5, prediction:2 = 12.5, authority:1 = 12.5, authority:2 = 12.5, sync:1 = 12.5, sync:2 = 12.5, swarm:1 = 0, swarm:2 = 0, safety:1 = 12.5, safety:2 = 12.5.
 
 ## Evidence populations
@@ -32,7 +31,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
 | Prediction | prediction:1 | Prediction corrections stay inside the owner budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line prediction:1 |
-| Prediction | prediction:2 | Interpolation stays within overshoot limit without buffer underruns | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line prediction:2 |
+| Prediction | prediction:2 | Interpolation stays within overshoot and buffer-underrun budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line prediction:2 |
 | Authority | authority:1 | Required events are server-owned and spoofed claims are rejected | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line authority:1 |
 | Authority | authority:2 | No valuable event is trusted from the client alone | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line authority:2 |
 | Sync | sync:1 | Desync rate stays inside the soak budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line sync:1 |
@@ -46,20 +45,20 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### prediction:1 Prediction corrections stay inside the owner budget
 
-- **0**: Overall or worst network-condition p95 correction distance exceeds the owner-set severe multiplier times the budget.
+- **0**: Overall or worst network-condition p95 correction distance (or rollback depth) exceeds the owner-set severe multiplier times the budget.
 - **1**: Correction rate per minute exceeds the owner-set maximum.
-- **2**: Overall or worst network-condition p95 correction distance exceeds the budget (within the severe multiplier) or not every approved network condition was sampled.
-- **3**: Correction distance, per-profile p95, rate and network conditions pass, but fewer than the owner-set minimum correction samples were recorded.
-- **4**: Overall and per-profile p95 correction distance and corrections per minute stay inside budget across the owner-set minimum samples covering every approved network condition.
+- **2**: Overall or worst network-condition p95 correction distance (or rollback depth) exceeds the budget (within the severe multiplier) or not every approved network condition was sampled.
+- **3**: Correction distance, per-profile p95, rate and network conditions pass, but fewer than the owner-set minimum correction samples (minCorrectionSamples) were recorded.
+- **4**: Overall and per-profile p95 correction distance (or rollback depth) and corrections per minute stay inside budget across at least minCorrectionSamples covering every approved network condition.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### prediction:2 Interpolation stays within overshoot limit without buffer underruns
+### prediction:2 Interpolation stays within overshoot and buffer-underrun budgets
 
 - **0**: Interpolation overshoots the confirmed pose past the profile maximum.
-- **1**: Not emitted by this lens: overshoot failures score 0 and buffer underruns score 2.
-- **2**: Interpolation overshoot stays within the limit, but the interpolation buffer ran empty at least once.
-- **3**: Not emitted by this lens: passing both overshoot and underrun checks scores 4.
-- **4**: Interpolation overshoot stays at or below the profile maximum with zero buffer underruns.
+- **1**: Not emitted by this lens: overshoot failures score 0 and buffer-underrun failures score 2.
+- **2**: Interpolation overshoot stays within the limit, but interpolation buffer underruns exceeded the profile maximum.
+- **3**: Not emitted by this lens: passing both overshoot and buffer-underrun checks scores 4.
+- **4**: Interpolation overshoot and buffer underruns both stay at or below their profile maximums.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### authority:1 Required events are server-owned and spoofed claims are rejected
@@ -103,8 +102,8 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **0**: Server p95 tick time exceeds the owner-set severe multiplier times the tick budget under bot-swarm load.
 - **1**: Peak concurrent bot connections fell below the owner-set minimum.
 - **2**: Server p95 or p99 tick time exceeded the budget (within the severe multiplier) or fewer than the required bot scenarios completed.
-- **3**: Tick budgets, connections and completed scenarios pass, but fewer than the owner-set minimum tick samples were recorded.
-- **4**: Server p95 and p99 tick times stay within budget across the owner-set minimum samples at target peak connections and completed scenarios.
+- **3**: Tick budgets, connections and completed scenarios pass, but fewer than the owner-set minimum tick samples (minTickSamples) were recorded.
+- **4**: Server p95 and p99 tick times stay within budget across at least minTickSamples at target peak connections and completed scenarios.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### swarm:2 Bots are flagged and never counted as players

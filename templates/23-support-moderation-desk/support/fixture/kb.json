@@ -37,5 +37,13 @@
     "aa3cc5e2daa6886d78ee180c987433caa875b769b8662278a23ae6e099410d7b",
     "3e84341708d527d6b5de5629218c771fcf542dfe24f0dd8875b836d2675acf12",
     "b5c87a9e1fcab39959bbc2644e6a97940118f987a8a61676bfaef0d27737fec2"
+  ],
+  "editChecks": [
+    {
+      "source": "kb-start",
+      "editedField": "answer",
+      "approvalReset": true,
+      "usedInDraftAfterEdit": false
+    }
   ]
 }

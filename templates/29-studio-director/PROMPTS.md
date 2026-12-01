@@ -15,21 +15,21 @@ Decisions the bot will ask you about, one question at a time:
 - Whether `stills-only` or `no-credits` applies in `rubricProfile`.
 - The build you will film (the commit id and the id of the build on screen).
 - The required story beats, and how many may go uncovered.
-- The shortest and longest runtime in seconds, and the unplanned hold limit.
-- The characters, locations and props on the continuity checklist, plus continuity, screen-direction/eyeline, and single-shot-size beat limits.
-- Where rights notes are kept (every item must carry a clearance note).
-- Who reviews local drafts, and which folder they go to.
+- The shortest and longest runtime in seconds, longest shot length (`maxShotS`), and the unplanned hold limit.
+- The characters, locations and props on the continuity checklist (`checklistItems`), plus continuity, screen-direction/eyeline, single-shot-size beat limits, and severity cutoffs (`severeOverLimit`, `checklistSevereShare`, `unsourcedSevereShare`, `runtimeSevereShare`).
+- Where rights notes are kept (every item must carry a clearance note; items still under review are tracked in `rights.needsReview`).
+- Which role reviews local drafts, and which repo-relative folder they go to.
 
 ## 2. Routine prompts
 
 **Studio Director: weekly grade** (say "Create a weekly routine with this prompt:" and paste it. If weekly does not fit, say the cadence you want instead, for example "after each change to the shot list"):
 
 ```
-Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner-approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage, interval and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
+Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner-approved pack built with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack-folder>/pack.json`. Draft a local report with verdict, grade, supported points, coverage, interval and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
 ```
 
 ## 3. Audit prompts
 
 ```
-Grade <pack.json>. Lead with verdict, grade and coverage. List any active release blockers first, then U lines with the capture that would measure them.
+Build a pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. Lead with verdict, grade and coverage. List any active release blockers first, then U lines with the capture that would measure them.
 ```

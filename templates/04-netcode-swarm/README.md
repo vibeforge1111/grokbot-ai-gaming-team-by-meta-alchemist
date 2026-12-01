@@ -40,4 +40,4 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Team handoffs
 
-This template works on its own. When other templates from the kit run in the same game project, they exchange files under `.grokbot-team/artifacts/<artifact>/`. See the generated Team inputs section in [HOW-TO-USE.md](HOW-TO-USE.md#works-with-other-templates).
+This template works on its own. When other templates from the kit run in the same game project, they exchange files under `.grokbot-team/artifacts/<artifact>/`. See [Works with other templates](HOW-TO-USE.md#works-with-other-templates).

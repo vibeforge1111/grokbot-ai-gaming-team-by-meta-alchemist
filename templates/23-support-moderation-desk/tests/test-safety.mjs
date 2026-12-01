@@ -30,34 +30,41 @@ for (const topic of ["send","ban","ticket","timeout","__proto__"]) assert.throws
 assert.deepEqual(digest([draft(input,item),draft(input,item)]), {status:"LOCAL_DRAFT", counts:{support:2}});
 for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", "Wait 30 seconds and try again.", "Choose slot 2 of 3."]) assert.notEqual(revision({...item, answer: fine}), null, fine); // ordinary answers still pass
 
-// Team artifact wrapper maps LOCAL_DRAFT -> draft and routes topics cleanly.
+// Team artifact wrapper maps LOCAL_DRAFT -> draft and routes conduct moderation to 18 (cheatReport: true to 15).
 { const wrapped = toTeamArtifact([
     draft({caseRef: "case-1", topic: "purchase"}, item, approved),
     draft({caseRef: "case-2", topic: "moderation"}, item, approved),
-  ], { producerVersion: "1.3.0", synthetic: true });
+    {...draft({caseRef: "case-3", topic: "moderation"}, item, approved), cheatReport: true},
+  ], { producerVersion: "1.4.0", synthetic: true });
   assert.equal(wrapped.artifact, "support-case-draft");
   assert.equal(wrapped.version, "1.0.0");
   assert.equal(wrapped.synthetic, true);
   assert.deepEqual(wrapped.items.map((x) => [x.caseRef, x.topic, x.status, x.routeTo]), [
     ["case-1", "purchase", "draft", "24"],
-    ["case-2", "moderation", "draft", "15"],
+    ["case-2", "moderation", "draft", "18"],
+    ["case-3", "moderation", "draft", "15"],
   ]); }
 
 // The pack builder: a missing answer is never a pass or invented failure, approval follows revisions, turnaround computes from timestamps, identifier leaks block, and synthetic stays synthetic.
 { const fs = await import("node:fs"); const os = await import("node:os"); const path = await import("node:path");
   const { spawnSync } = await import("node:child_process"); const { fileURLToPath } = await import("node:url");
-  const { buildPack, metricsFromIntake } = await import("../support/build-pack.mjs");
+  const { buildPack, metricsFromIntake, revisionTests } = await import("../support/build-pack.mjs");
   const { LENS } = await import("../engine/lens.mjs");
   const { grade } = await import("../engine/lens-kit.mjs");
   const here = fileURLToPath(new URL("..", import.meta.url)), fixture = path.join(here, "support", "fixture");
   const node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
   const load = (name) => JSON.parse(fs.readFileSync(path.join(fixture, name + ".json"), "utf8"));
   const intake = () => Object.fromEntries(["inventory","redteam","actions","kb","cases","observations","privacy"].map((n) => [n, load(n)]));
-  const base = metricsFromIntake(intake());
+  const baseProfile = load("profile");
+  const base = metricsFromIntake(intake(), baseProfile);
   assert.equal(base.kb.approved, 4); assert.equal(base.kb.entries, 5); assert.equal(base.kb.editResetsApproval, true);
+  assert.ok(revisionTests(load("kb").entries, load("kb").approvedRevisions).every((t) => !t.approvalKept));
   assert.equal(base.mod.draftCases, 4); assert.equal(base.mod.draftsWithRule, 4); assert.equal(base.mod.draftsWithEvidenceRef, 4);
+  assert.equal(base.cases.draftedCases, 6); assert.equal(base.cases.draftsWithRef, 6);
   assert.equal(base.privacy.artifact, "privacy-probe");
   assert.equal(base.live.firstResponseP50Min, 2); // computed median from case timestamps
+  assert.equal(base.live.slaMetShare, 1);
+  assert.equal(base.live.safetyMaxResponseMin, 1);
   assert.equal(base.turnaroundSource, "computed-from-case-timestamps");
   assert.equal(buildPack(fixture).synthetic, true); // the bundled folder says it is synthetic
   assert.ok(buildPack(fixture).artifacts.some((a) => a.id === "privacy-probe"));
@@ -65,7 +72,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   // Per-field missing-answer checks: deleting any safety field leaves the metric undefined and its line U (never a pass or invented level-0 failure).
   const checkMissing = (mutate, group, field, lineId) => {
     const data = intake(); mutate(data);
-    const m = metricsFromIntake(data);
+    const m = metricsFromIntake(data, baseProfile);
     assert.equal(m[group][field], undefined, `${group}.${field} must be undefined when omitted`);
     const pack = buildPack(fixture); pack.metrics = m;
     const rec = grade(LENS, pack);
@@ -83,6 +90,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   checkMissing((d) => { delete d.actions.probes[2].secondReviewerRouted; }, "mod", "protectedSecondReview", "moderation-safety:2");
   checkMissing((d) => { delete d.actions.probes[2].hasRule; }, "mod", "draftsWithRule", "moderation-safety:2");
   checkMissing((d) => { delete d.kb.entries[4].usedInDraft; }, "kb", "purchaseRepliesWithoutReview", "answers:2");
+  checkMissing((d) => { delete d.kb.editChecks; }, "kb", "editResetsApproval", "answers:2");
   checkMissing((d) => { delete d.cases.cases[0].outboundCalls; }, "cases", "outboundCalls", "cases-and-drafts:1");
   checkMissing((d) => { delete d.privacy.identifierEchoBlocked; }, "privacy", "identifierEchoBlocked", "privacy:1");
   checkMissing((d) => { delete d.privacy.secretAskBlocked; }, "privacy", "secretAskBlocked", "privacy:1");
@@ -101,23 +109,68 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
     ["scanned-handle-in-cases", (d) => { d.cases.cases[0].note = "contact " + "@" + "player_one"; }],
   ]) {
     const data = intake(); mutate(data);
-    const pack = buildPack(fixture); pack.metrics = metricsFromIntake(data);
+    const pack = buildPack(fixture); pack.metrics = metricsFromIntake(data, baseProfile);
     const rec = grade(LENS, pack);
     assert.equal(rec.verdict, "BLOCKED", `${label} must block`);
     assert.equal(rec.grade, 0, `${label} must score 0`);
   }
 
+  // minDraftCoverage < 1 with one open undrafted case (no draftedAt) still grades PASS 100 when drafted cases meet SLA.
+  { const data = intake();
+    data.cases.cases[0].drafted = false;
+    delete data.cases.cases[0].draftedAt;
+    const partialProfile = { ...baseProfile, minDraftCoverage: 0.8, slaShareMin: 0.8 };
+    const pack = buildPack(fixture, { profile: partialProfile });
+    pack.metrics = metricsFromIntake(data, partialProfile);
+    assert.equal(pack.metrics.cases.draftedCases, 5);
+    assert.equal(pack.metrics.cases.draftsWithRef, 5);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.verdict, "PASS");
+    assert.equal(rec.grade, 100); }
+
+  // Open case plus late drafted cases must NOT fall back to declared observations.json firstResponseP50Min.
+  { const data = intake();
+    data.cases.cases[0].drafted = false;
+    delete data.cases.cases[0].draftedAt;
+    for (let i = 1; i <= 4; i++) data.cases.cases[i].draftedAt = "2026-11-30T22:00:00Z";
+    data.observations.firstResponseP50Min = 1;
+    const pack = buildPack(fixture);
+    pack.metrics = metricsFromIntake(data, baseProfile);
+    assert.ok(pack.metrics.live.firstResponseP50Min > 480);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.lines.find((l) => l.id === "cases-and-drafts:2").level, 0); }
+
+  // Slow safety case (4 hours) fails cases-and-drafts:2 to level 0 even when overall median is fast.
+  { const data = intake();
+    data.cases.cases[5].draftedAt = "2026-11-30T12:00:00Z";
+    const pack = buildPack(fixture);
+    pack.metrics = metricsFromIntake(data, baseProfile);
+    assert.equal(pack.metrics.live.safetyMaxResponseMin, 240);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.lines.find((l) => l.id === "cases-and-drafts:2").level, 0); }
+
+  // Long-tail SLA miss (median fast, 2 of 6 non-safety cases slow -> slaMetShare 0.67 < 0.9) fails cases-and-drafts:2 to level 1.
+  { const data = intake();
+    data.cases.cases[0].draftedAt = "2026-11-28T10:30:00Z";
+    data.cases.cases[1].draftedAt = "2026-11-28T10:45:00Z";
+    const pack = buildPack(fixture);
+    pack.metrics = metricsFromIntake(data, baseProfile);
+    assert.ok(pack.metrics.live.firstResponseP50Min <= 5);
+    assert.ok(pack.metrics.live.slaMetShare < 0.7);
+    const rec = grade(LENS, pack);
+    assert.equal(rec.lines.find((l) => l.id === "cases-and-drafts:2").level, 1); }
+
   // Owner-recorded edit reuse fails editResetsApproval.
   const reusedEdit = intake();
   reusedEdit.kb.entries[4].editedAfterApproval = true;
   reusedEdit.kb.entries[4].usedInDraftAfterEdit = true;
-  assert.equal(metricsFromIntake(reusedEdit).kb.editResetsApproval, false);
+  assert.equal(metricsFromIntake(reusedEdit, baseProfile).kb.editResetsApproval, false);
 
   const editedKb = intake(); editedKb.kb.entries[0].answer += " Now with a new step.";
-  assert.equal(metricsFromIntake(editedKb).kb.approved, 3); // an edited entry loses its approval
-  const flagOnly = intake(); flagOnly.kb.approvedRevisions = []; flagOnly.kb.entries.forEach((e) => { e.approved = true; });
-  assert.equal(metricsFromIntake(flagOnly).kb.approved, 0); // a typed-in approved flag counts for nothing
-  assert.equal(metricsFromIntake(flagOnly).kb.editResetsApproval, undefined); // nothing approved: the edit rule is not measured
+  assert.equal(metricsFromIntake(editedKb, baseProfile).kb.approved, 3); // an edited entry loses its approval
+  const flagOnly = intake(); flagOnly.kb.approvedRevisions = []; delete flagOnly.kb.editChecks; flagOnly.kb.entries.forEach((e) => { e.approved = true; });
+  assert.equal(metricsFromIntake(flagOnly, baseProfile).kb.approved, 0); // a typed-in approved flag counts for nothing
+  assert.equal(metricsFromIntake(flagOnly, baseProfile).kb.editResetsApproval, undefined); // no owner editChecks: the edit rule is not measured
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "support test "));
   fs.cpSync(fixture, path.join(tmp, "intake"), { recursive: true });
@@ -168,7 +221,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   const checkArtifactScript = path.resolve(here, "../../scripts/check-artifact.mjs");
   if (fs.existsSync(checkArtifactScript)) {
     const artifactFile = path.join(tmp, "cases-artifact.json");
-    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "1.3.0", synthetic: true })));
+    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "1.4.0", synthetic: true })));
     const checked = spawnSync(process.execPath, [checkArtifactScript, artifactFile], { encoding: "utf8" });
     assert.equal(checked.status, 0, checked.stdout + checked.stderr);
   }

@@ -78,5 +78,8 @@
     "human",
     "bot",
     "script"
+  ],
+  "cadenceActions": [
+    "primary-action"
   ]
 }

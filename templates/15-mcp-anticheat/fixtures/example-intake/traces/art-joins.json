@@ -1,7 +1,22 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-joins",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "measuredCases": 10,
+  "duplicateJoinAccepted": 0,
+  "reconnectStateLeaks": 0,
+  "samples": [
+    {
+      "caseId": "dup-join-01",
+      "secondSessionDecision": "rejected-active-session"
+    },
+    {
+      "caseId": "reconnect-01",
+      "inventoryBefore": 5,
+      "inventoryAfter": 5,
+      "stateLeaked": false
+    }
+  ]
 }

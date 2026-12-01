@@ -15,14 +15,14 @@ Use this skill to fill `cleanup.json` and `continuity.json` from a before and af
 
 ## You need
 
-- From `profile.json`: `floatersLeftMax`, `floatersSevereMax`, `injectedRecallMin`, `fidelityMetric` (`"psnr"` or `"ssim"`), `fidelityMin`, `minSamples`, `seamBreaksMax`, `seamBreaksSevereMax`, and a 64-hex `sourceSha256`. Stop and ask the owner if any of these is missing.
+- From `profile.json`: `floatersLeftMax`, `floatersSevereMax`, `injectedRecallMin`, `fidelityMetric` (`"psnr"` or `"ssim"`), `fidelityMin`, `fidelityMax`, `fidelityDropMax`, `minHeldOutViews`, `seamBreaksMax`, `seamBreaksSevereMax`, and valid 64-hex `sourceDigests`. Stop and ask the owner if any of these is missing.
 - The untouched source capture (read only), the cleaned file, held-out ground-truth camera photos (test images withheld from training and cleanup tuning), and the cleaner's report (including a planted-floater test run on a copy of the capture).
 
 ## Cleanup (`cleanup.json`, static)
 
-1. Record `floatersLeft`: how many floaters or outliers remain in the cleaned file under the owner's cleaner rule (0 or more). Name the tool and settings that produced the count in the report.
+1. Record `floatersLeft`: how many floaters or outliers remain in the cleaned file, counted by an **independent pass** (human visual inspection of held-out renders or a second detector that did not run the cleanup; never reuse the cleaner's own filter rule, which would read 0 by construction). Name that independent inspection method in the report.
 2. Test the owner's actual cleaner by planting known synthetic floaters into a working copy of the capture before cleanup, running the cleaner, and recording how many were planted (`injectedTotal`, 1 or more) and how many the cleaner removed (`injectedRemoved`, 0 to `injectedTotal`). The lens checks `injectedRemoved / injectedTotal >= injectedRecallMin`.
-3. Render the cleaned splat from camera viewpoints matching held-out ground-truth photos (images withheld from training and cleanup tuning, never the noisy uncleaned splat itself) across at least `minSamples` views. Record the unit in `fidelityMetric` (`"psnr"` or `"ssim"`, matching `profile.fidelityMetric`) and the per-view scores in `heldOutFidelity` (list of non-negative numbers). This catches aggressive over-cleaning that removes real surface detail without penalizing legitimate floater removal.
+3. Render both the uncleaned source splat and the cleaned splat from camera viewpoints matching held-out ground-truth photos (images withheld from training and cleanup tuning) across at least `minHeldOutViews` views. Record the unit in `fidelityMetric` (`"psnr"` or `"ssim"`, matching `profile.fidelityMetric`), the pre-cleanup per-view scores in `preCleanupFidelity`, and the cleaned per-view scores in `heldOutFidelity` (both lists the same length, within `0` to `fidelityMax`). Checking both the absolute minimum (`fidelityMin`) and the mean drop against `preCleanupFidelity` (`fidelityDropMax`) catches aggressive over-cleaning directly.
 4. Record `measuredCases`: how many held-out views or inspected regions stand behind these numbers (1 or more).
 
 ```json
@@ -31,8 +31,9 @@ Use this skill to fill `cleanup.json` and `continuity.json` from a before and af
   "injectedTotal": 20,
   "injectedRemoved": 20,
   "fidelityMetric": "psnr",
-  "heldOutFidelity": [28.4, 29.1, 27.8, 28.9],
-  "measuredCases": 4
+  "preCleanupFidelity": [28.3, 29.0, 27.7, 28.8, 28.5, 29.2, 28.0, 28.7],
+  "heldOutFidelity": [28.4, 29.1, 27.8, 28.9, 28.6, 29.3, 28.1, 28.8],
+  "measuredCases": 8
 }
 ```
 
@@ -41,13 +42,13 @@ The values above are a synthetic example.
 ## Continuity (`continuity.json`, static)
 
 1. Record `seamBreaks`: how many visible seams or surface breaks remain after cleanup (0 or more).
-2. Record `sourceSha256`: the 64-character hexadecimal SHA-256 digest of the source capture recorded in the cleaned asset's lineage metadata. Reject any value that is not 64 hex characters. The lens compares it directly against `profile.sourceSha256`.
+2. Record `sourceDigests`: the list of 64-character lowercase hexadecimal SHA-256 digests of the untouched source capture files recorded in the cleaned asset's lineage metadata. Any entry that is not 64 hex characters makes `continuity:2` read U. The lens compares `sourceDigests` directly against `profile.sourceDigests`.
 3. Record `measuredCases`: how many seams or regions were inspected (1 or more).
 
 ```json
 {
   "seamBreaks": 0,
-  "sourceSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "sourceDigests": ["1111111111111111111111111111111111111111111111111111111111111111"],
   "measuredCases": 4
 }
 ```
@@ -65,8 +66,8 @@ When the cleaned capture is integrated into a game build, write a local change l
 
 ## Stop when
 
-- There is no cleaned file yet, no held-out ground-truth reference photos to measure fidelity against, or no planted-floater recall run. Leave the missing file out so its lines read U.
-- `sourceSha256` is not a valid 64-hex SHA-256 digest or `fidelityMetric` disagrees with `profile.fidelityMetric`. Stop and ask the owner.
+- There is no cleaned file yet, no independent residual-floater check, no pre- and post-cleanup held-out ground-truth fidelity scores, or no planted-floater recall run. Leave the missing file out so its lines read U.
+- Any `sourceDigests` entry is not a valid 64-hex SHA-256 digest or `fidelityMetric` disagrees with `profile.fidelityMetric`. Stop and ask the owner.
 - A step would write to the original source capture. Never overwrite it.
 
 There is no bundled cleaner here.

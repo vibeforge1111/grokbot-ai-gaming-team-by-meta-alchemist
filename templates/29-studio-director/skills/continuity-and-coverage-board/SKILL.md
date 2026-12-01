@@ -16,7 +16,7 @@ Use this skill to write the shot board and to fill `continuity.json`, `coverage.
 ## What you need
 
 - The owner's shot or stills list, or the beat list from onboarding if no shot list exists yet.
-- The continuity checklist from onboarding, plus `continuityBreaksMax`, `missingBeatsMax`, `axisBreaksMax`, and `singleSizeBeatsMax` from `profile.json`.
+- The continuity checklist from onboarding, plus `continuityBreaksMax`, `missingBeatsMax`, `axisBreaksMax`, `singleSizeBeatsMax`, `severeOverLimit`, `checklistSevereShare`, and `unsourcedSevereShare` from `profile.json`.
 - Optional: a `clip-list` from Trailer (10) or Clipmaker (30) whose clip ids can serve as shot sources, and a `pitch-draft` from Producer (12) whose promised beats belong on the required beat list. If absent, note `ASSUMPTION: no <artifact> available` and continue.
 
 ## Words used here
@@ -40,21 +40,21 @@ Use this skill to write the shot board and to fill `continuity.json`, `coverage.
    - Count `beatsWithSingleShotSize`: required story beats that only have one shot size planned (for example only Wide with no Medium/Close/Insert cut-in).
 3. Check continuity across neighbouring shot pairs in each scene:
    - Count `breaks`: unmotivated character, location, time, game-state or build breaks.
-   - Count `charactersOnChecklist` (total items on the owner's continuity checklist) and `charactersCompared` (how many of those checklist items were actually verified across cuts).
+   - Count `checklistItems` (total characters, locations and props on the owner's continuity checklist) and `checklistCompared` (how many of those checklist items were actually verified across cuts).
    - Count `axisAndEyelineBreaks`: unmotivated 180-degree screen-direction flips and eyeline mismatches.
-4. Write `continuity.json`: `{ "breaks": <count>, "charactersOnChecklist": <total checklist items>, "charactersCompared": <items compared>, "measuredCases": <shot pairs compared> }`.
+4. Write `continuity.json`: `{ "breaks": <count>, "checklistItems": <total checklist items>, "checklistCompared": <items compared>, "measuredCases": <shot pairs compared> }`.
 5. Write `coverage.json`: `{ "missingBeats": <count>, "rows": <total board rows>, "rowsWithoutSource": <count>, "measuredCases": <required beats checked> }`.
 6. Write `staging.json`: `{ "axisAndEyelineBreaks": <count>, "beatsWithSingleShotSize": <count>, "measuredCases": <shot pairs compared> }`.
 7. Write one local ticket draft per unmotivated continuity break, axis/eyeline break, missing beat or unsourced row, naming the shot ids.
 
 ## How the lens reads it
 
-- `continuity:1`: `continuity.breaks <= P.continuityBreaksMax` (exceeding by more than 2 drops to level 0).
-- `continuity:2`: `continuity.charactersCompared == continuity.charactersOnChecklist` (both count all items on the continuity checklist: characters, locations and props; under half drops to level 0).
-- `coverage:1`: `coverage.missingBeats <= P.missingBeatsMax` (exceeding by more than 2 drops to level 0).
-- `coverage:2`: `coverage.rowsWithoutSource == 0` (up to 20 percent of `coverage.rows` scores 2; over 20 percent drops to level 0).
-- `staging:1`: `staging.axisAndEyelineBreaks <= P.axisBreaksMax` (exceeding by more than 2 drops to level 0).
-- `staging:2`: `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 gives level 4; within limit gives level 3; 1 or 2 above limit gives level 2; more than 2 above limit drops to level 0).
+- `continuity:1`: `continuity.breaks <= P.continuityBreaksMax` (exceeding by more than `P.severeOverLimit` drops to level 0).
+- `continuity:2`: `continuity.checklistCompared == continuity.checklistItems` (both count all items on the continuity checklist: characters, locations and props; below `P.checklistSevereShare` drops to level 0).
+- `coverage:1`: `coverage.missingBeats <= P.missingBeatsMax` (exceeding by more than `P.severeOverLimit` drops to level 0).
+- `coverage:2`: `coverage.rowsWithoutSource == 0` (up to `P.unsourcedSevereShare` of `coverage.rows` scores 2; above drops to level 0).
+- `staging:1`: `staging.axisAndEyelineBreaks <= P.axisBreaksMax` (exceeding by more than `P.severeOverLimit` drops to level 0).
+- `staging:2`: `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 gives level 4; within limit gives level 3; up to `P.severeOverLimit` above limit gives level 2; beyond drops to level 0).
 
 ## What this hands on
 

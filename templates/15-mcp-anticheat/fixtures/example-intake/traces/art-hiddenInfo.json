@@ -1,7 +1,23 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-hiddenInfo",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "measuredCases": 40,
+  "hiddenStateSent": 0,
+  "relyOnDistanceOnly": false,
+  "filterMode": "server-line-of-sight-and-ownership",
+  "samples": [
+    {
+      "caseId": "behind-wall-01",
+      "occluded": true,
+      "packetContainedEntity": false
+    },
+    {
+      "caseId": "opponent-hand-02",
+      "ownedByViewer": false,
+      "packetContainedCards": false
+    }
+  ]
 }

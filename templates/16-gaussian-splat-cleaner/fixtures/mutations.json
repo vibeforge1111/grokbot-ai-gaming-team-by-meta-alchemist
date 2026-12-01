@@ -54,6 +54,14 @@
    }
   },
   {
+   "id": "cleanup:2#empty-cleanup.preCleanupFidelity",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": []
+   }
+  },
+  {
    "id": "cleanup:2#empty-cleanup.measuredCases",
    "line": "cleanup:2",
    "expect": "U",
@@ -70,7 +78,12 @@
     "metrics.cleanup.heldOutFidelity": [
      21.5,
      22,
-     23
+     23,
+     22.5,
+     22,
+     23,
+     22.5,
+     22.8
     ]
    }
   },
@@ -83,7 +96,30 @@
     "metrics.cleanup.heldOutFidelity": [
      24,
      29,
-     29.5
+     29.5,
+     29,
+     29.1,
+     29.2,
+     28.9,
+     29
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#neg3",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     30.5,
+     30.8,
+     30.2,
+     30.6,
+     30.4,
+     30.9,
+     30.1,
+     30.7
     ]
    }
   },
@@ -132,6 +168,14 @@
    ]
   },
   {
+   "id": "continuity:2#empty-continuity.sourceDigests",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.sourceDigests": []
+   }
+  },
+  {
    "id": "continuity:2#empty-continuity.measuredCases",
    "line": "continuity:2",
    "expect": "U",
@@ -145,7 +189,9 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    "metrics.continuity.sourceDigests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
    }
   },
   {
@@ -154,7 +200,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.continuity.sourceSha256"
+    "metrics.continuity.sourceDigests"
    ]
   },
   {
@@ -484,6 +530,39 @@
     "metrics.cleanup.heldOutFidelity": [
      -1,
      28,
+     29,
+     28,
+     28,
+     29,
+     28,
+     28
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#neg-pre-fidelity",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     -1,
+     28,
+     29,
+     28,
+     28,
+     29,
+     28,
+     28
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#pre-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     28.3,
      29
     ]
    },
@@ -498,10 +577,109 @@
    "line": "cleanup:2"
   },
   {
-   "id": "cleanup:2#bad-min-samples",
+   "id": "cleanup:2#max-below-min",
    "expect": "U",
    "set": {
-    "profile.minSamples": 0
+    "profile.fidelityMin": 26,
+    "profile.fidelityMax": 20,
+    "metrics.cleanup.heldOutFidelity": [
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19
+    ],
+    "metrics.cleanup.preCleanupFidelity": [
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#ssim-over-max",
+   "expect": "U",
+   "set": {
+    "profile.fidelityMetric": "ssim",
+    "metrics.cleanup.fidelityMetric": "ssim",
+    "profile.fidelityMin": 0.85,
+    "profile.fidelityMax": 1,
+    "metrics.cleanup.preCleanupFidelity": [
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     28.4,
+     29.1,
+     27.8,
+     28.9,
+     28.6,
+     29.3,
+     28.1,
+     28.8
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#pre-over-max",
+   "expect": "U",
+   "set": {
+    "profile.fidelityMetric": "ssim",
+    "metrics.cleanup.fidelityMetric": "ssim",
+    "profile.fidelityMin": 0.85,
+    "profile.fidelityMax": 1,
+    "metrics.cleanup.preCleanupFidelity": [
+     28.3,
+     29,
+     27.7,
+     28.8,
+     28.5,
+     29.2,
+     28,
+     28.7
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#neg-drop-max",
+   "expect": "U",
+   "set": {
+    "profile.fidelityDropMax": -0.1
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#bad-min-views",
+   "expect": "U",
+   "set": {
+    "profile.minHeldOutViews": 0
    },
    "line": "cleanup:2"
   },
@@ -512,7 +690,12 @@
     "metrics.cleanup.heldOutFidelity": [
      21.5,
      22,
-     23
+     23,
+     22.5,
+     22,
+     23,
+     22.5,
+     22.8
     ]
    },
    "line": "cleanup:2"
@@ -524,7 +707,29 @@
     "metrics.cleanup.heldOutFidelity": [
      24,
      29,
-     29.5
+     29.5,
+     29,
+     29.1,
+     29.2,
+     28.9,
+     29
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#fidelity-drop",
+   "expect": 2,
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     30.5,
+     30.8,
+     30.2,
+     30.6,
+     30.4,
+     30.9,
+     30.1,
+     30.7
     ]
    },
    "line": "cleanup:2"
@@ -533,9 +738,17 @@
    "id": "cleanup:2#few-views",
    "expect": 3,
    "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     28.3,
+     29,
+     27.7,
+     28.8
+    ],
     "metrics.cleanup.heldOutFidelity": [
-     28.5,
-     29.1
+     28.4,
+     29.1,
+     27.8,
+     28.9
     ]
    },
    "line": "cleanup:2"
@@ -582,10 +795,45 @@
    "line": "continuity:1"
   },
   {
+   "id": "continuity:2#bad-metric-sha",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.sourceDigests": [
+     "not-a-sha"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#bad-profile-sha",
+   "expect": "U",
+   "set": {
+    "profile.sourceDigests": [
+     "not-a-sha"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#both-bad-sha",
+   "expect": "U",
+   "set": {
+    "profile.sourceDigests": [
+     "x"
+    ],
+    "metrics.continuity.sourceDigests": [
+     "x"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
    "id": "continuity:2#digest-mismatch",
    "expect": 0,
    "set": {
-    "metrics.continuity.sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    "metrics.continuity.sourceDigests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
    },
    "line": "continuity:2"
   },
@@ -677,7 +925,7 @@
    "id": "budget:2#bad-min-samples",
    "expect": "U",
    "set": {
-    "profile.minSamples": 0
+    "profile.minFrameSamples": 0
    },
    "line": "budget:2"
   },
@@ -781,7 +1029,8 @@
    "id": "navigation:2#zero-share-min",
    "expect": "U",
    "set": {
-    "profile.walkPassShareMin": 0
+    "profile.walkPassShareMin": 0,
+    "profile.walkPassSevereMin": 0
    },
    "line": "navigation:2"
   },
@@ -790,6 +1039,23 @@
    "expect": "U",
    "set": {
     "profile.walkPassShareMin": 1.2
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#neg-severe-min",
+   "expect": "U",
+   "set": {
+    "profile.walkPassSevereMin": -0.1
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#severe-gt-min",
+   "expect": "U",
+   "set": {
+    "profile.walkPassShareMin": 0.5,
+    "profile.walkPassSevereMin": 0.7
    },
    "line": "navigation:2"
   },
@@ -814,6 +1080,16 @@
    "expect": 3,
    "set": {
     "metrics.navigation.walkTestsPassed": 19
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#custom-low-min-pass",
+   "expect": 3,
+   "set": {
+    "profile.walkPassShareMin": 0.4,
+    "profile.walkPassSevereMin": 0.2,
+    "metrics.navigation.walkTestsPassed": 9
    },
    "line": "navigation:2"
   },

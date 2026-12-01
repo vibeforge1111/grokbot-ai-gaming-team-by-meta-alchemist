@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-04-netcode-swarm` bumped to 0.4.0: replaced hard-coded zero buffer-underrun tolerance on `prediction:2` with profile key `bufferUnderrunsMax`, split `minSamples` into `minCorrectionSamples` (`prediction:1`) and `minTickSamples` (`swarm:1`), and marked `swarm:1` not applicable under the `peer-to-peer` profile.
+
+### Added
+
+- Approved `rollback` rubric profile (`prediction:2` not applicable; `prediction:1` takes 20 points and accepts rollback depth in frames or owner world units).
+- Expanded synthetic raw traces (`traces/session-01.csv` with 100 correction rows and `traces/soak-01.log` with 1,000 server tick samples and a 50-minute periodic checksum interval matching 1,000 state checks).
+
+### Changed
+
+- Reworded the rubric version note in plain words (no internal range-guard jargon) and noted `peer-to-peer`'s disabled `client-trusted-valuable` blocker in `RUBRIC.md`.
+- Updated `netcode-swarm-getting-started` to offer `rollback` alongside `lockstep`, ask separate questions for `bufferUnderrunsMax`, `minCorrectionSamples` (suggested 100) and `minTickSamples` (suggested 1,000 ticks), and restrict `reviewer` and `draftsDir` to role labels and repo-relative paths.
+- Updated `README.md`, `MEMORY.md`, `PROMPTS.md`, `routines.json`, `HOW-TO-USE.md` and the pipeline guide to match the producer workflow, `sync.stateChecks`, and the new profile keys.
+
 ## [0.4.0] - 2026-12-02
 
 ### Breaking

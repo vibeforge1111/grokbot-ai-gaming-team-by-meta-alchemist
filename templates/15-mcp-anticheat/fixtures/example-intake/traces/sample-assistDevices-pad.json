@@ -1,7 +1,12 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "sample-assistDevices-pad",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "caseId": "pad",
+  "device": "pad",
+  "expectedPct": 30,
+  "strengthPct": 30,
+  "trials": 50
 }

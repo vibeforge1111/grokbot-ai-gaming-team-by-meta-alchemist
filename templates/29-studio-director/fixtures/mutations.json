@@ -10,11 +10,11 @@
    }
   },
   {
-   "id": "continuity:1#empty-continuity.charactersOnChecklist",
+   "id": "continuity:1#empty-continuity.checklistItems",
    "line": "continuity:1",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersOnChecklist": 0
+    "metrics.continuity.checklistItems": 0
    }
   },
   {
@@ -53,11 +53,11 @@
    }
   },
   {
-   "id": "continuity:2#empty-continuity.charactersOnChecklist",
+   "id": "continuity:2#empty-continuity.checklistItems",
    "line": "continuity:2",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersOnChecklist": 0
+    "metrics.continuity.checklistItems": 0
    }
   },
   {
@@ -66,7 +66,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.charactersCompared": 1
+    "metrics.continuity.checklistCompared": 1
    }
   },
   {
@@ -75,7 +75,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.charactersCompared": 3
+    "metrics.continuity.checklistCompared": 3
    }
   },
   {
@@ -84,7 +84,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.continuity.charactersCompared"
+    "metrics.continuity.checklistCompared"
    ]
   },
   {
@@ -234,6 +234,15 @@
    "areas": [],
    "set": {
     "metrics.pace.unplannedHolds": 1
+   }
+  },
+  {
+   "id": "pace:2#neg3",
+   "line": "pace:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.longestShotS": 45
    }
   },
   {
@@ -412,6 +421,14 @@
    "line": "continuity:1"
   },
   {
+   "id": "continuity:1#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
+   },
+   "line": "continuity:1"
+  },
+  {
    "id": "continuity:1#severe-breaks",
    "expect": 0,
    "set": {
@@ -428,10 +445,20 @@
    "line": "continuity:1"
   },
   {
+   "id": "continuity:1#large-board-band",
+   "expect": 2,
+   "set": {
+    "profile.continuityBreaksMax": 1,
+    "profile.severeOverLimit": 5,
+    "metrics.continuity.breaks": 4
+   },
+   "line": "continuity:1"
+  },
+  {
    "id": "continuity:2#neg-compared",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersCompared": -1
+    "metrics.continuity.checklistCompared": -1
    },
    "line": "continuity:2"
   },
@@ -439,15 +466,31 @@
    "id": "continuity:2#compared-gt-checklist",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersCompared": 5
+    "metrics.continuity.checklistCompared": 5
    },
    "line": "continuity:2"
   },
   {
-   "id": "continuity:2#under-half",
+   "id": "continuity:2#neg-severe-share",
+   "expect": "U",
+   "set": {
+    "profile.checklistSevereShare": -0.1
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#severe-share-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.checklistSevereShare": 1.2
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#under-severe-share",
    "expect": 0,
    "set": {
-    "metrics.continuity.charactersCompared": 1
+    "metrics.continuity.checklistCompared": 1
    },
    "line": "continuity:2"
   },
@@ -455,7 +498,7 @@
    "id": "continuity:2#partial",
    "expect": 2,
    "set": {
-    "metrics.continuity.charactersCompared": 3
+    "metrics.continuity.checklistCompared": 3
    },
    "line": "continuity:2"
   },
@@ -472,6 +515,14 @@
    "expect": "U",
    "set": {
     "profile.missingBeatsMax": -1
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
    },
    "line": "coverage:1"
   },
@@ -504,6 +555,22 @@
    "expect": "U",
    "set": {
     "metrics.coverage.rowsWithoutSource": 12
+   },
+   "line": "coverage:2"
+  },
+  {
+   "id": "coverage:2#neg-severe-share",
+   "expect": "U",
+   "set": {
+    "profile.unsourcedSevereShare": -0.1
+   },
+   "line": "coverage:2"
+  },
+  {
+   "id": "coverage:2#severe-share-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.unsourcedSevereShare": 1.2
    },
    "line": "coverage:2"
   },
@@ -545,6 +612,22 @@
    "set": {
     "profile.runtimeSMin": 200,
     "profile.runtimeSMax": 100
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#neg-severe-share",
+   "expect": "U",
+   "set": {
+    "profile.runtimeSevereShare": -0.1
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#severe-share-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.runtimeSevereShare": 1.2
    },
    "line": "pace:1"
   },
@@ -597,6 +680,30 @@
    "line": "pace:2"
   },
   {
+   "id": "pace:2#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "pace:2#zero-longest-shot",
+   "expect": "U",
+   "set": {
+    "metrics.pace.longestShotS": 0
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "pace:2#zero-max-shot",
+   "expect": "U",
+   "set": {
+    "profile.maxShotS": 0
+   },
+   "line": "pace:2"
+  },
+  {
    "id": "pace:2#many-holds",
    "expect": 0,
    "set": {
@@ -613,6 +720,14 @@
    "line": "pace:2"
   },
   {
+   "id": "pace:2#long-single-shot",
+   "expect": 2,
+   "set": {
+    "metrics.pace.longestShotS": 45
+   },
+   "line": "pace:2"
+  },
+  {
    "id": "rights:1#neg-missing",
    "expect": "U",
    "set": {
@@ -621,10 +736,26 @@
    "line": "rights:1"
   },
   {
+   "id": "rights:1#neg-needs-review",
+   "expect": "U",
+   "set": {
+    "metrics.rights.needsReview": -1
+   },
+   "line": "rights:1"
+  },
+  {
    "id": "rights:1#missing-note",
    "expect": 0,
    "set": {
     "metrics.rights.missing": 1
+   },
+   "line": "rights:1"
+  },
+  {
+   "id": "rights:1#pending-review",
+   "expect": 3,
+   "set": {
+    "metrics.rights.needsReview": 1
    },
    "line": "rights:1"
   },
@@ -661,6 +792,14 @@
    "line": "staging:1"
   },
   {
+   "id": "staging:1#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
+   },
+   "line": "staging:1"
+  },
+  {
    "id": "staging:1#severe-axis",
    "expect": 0,
    "set": {
@@ -689,6 +828,14 @@
    "expect": "U",
    "set": {
     "profile.singleSizeBeatsMax": -1
+   },
+   "line": "staging:2"
+  },
+  {
+   "id": "staging:2#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
    },
    "line": "staging:2"
   },

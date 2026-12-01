@@ -10,5 +10,10 @@
   "unplannedHoldsMax": 0,
   "axisBreaksMax": 0,
   "singleSizeBeatsMax": 1,
-  "synthetic": true
+  "synthetic": true,
+  "maxShotS": 10,
+  "severeOverLimit": 2,
+  "checklistSevereShare": 0.5,
+  "unsourcedSevereShare": 0.2,
+  "runtimeSevereShare": 0.1
 }

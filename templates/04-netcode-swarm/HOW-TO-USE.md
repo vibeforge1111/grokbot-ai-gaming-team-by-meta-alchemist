@@ -67,14 +67,14 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: any not-applicable `rubricProfile` (`lockstep`, `peer-to-peer`, `no-bot-swarm`), prediction correction distance and rate budgets, network conditions, overshoot limit, server-owned event list, desync rate, soak length, server tick budget, peak bot connections and bot scenarios.
+1. Agree the profile with the getting-started skill: any not-applicable `rubricProfile` (`lockstep`, `rollback`, `peer-to-peer`, `no-bot-swarm`), prediction correction distance (or rollback depth) and rate budgets, network conditions, overshoot and buffer-underrun limits, server-owned event list, desync rate, soak length, server tick budget, peak bot connections and bot scenarios.
 2. Collect session traces, a desync or soak log, and a swarm load report with the evidence skills, or with the owner's own tools. You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder) to see the exact file shapes.
 3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds (`predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax`, `serverOwnedEvents`, `desyncRateMax`, `desyncSevereMax`, `minStateChecks`, `soakMinutesMin`, `serverTickBudgetMs`, `serverTickP99MaxMs`, `connectionsMin`, `botScenariosMin`, `severeMultiplier`, `minSamples`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
-   | `prediction.json` | `artifact`, `correctionDistance` (list, world units), `profileP95s` (list, per-profile p95), `correctionsPerMinute`, `profilesTested` (list), `maxOvershoot`, `bufferUnderruns`, `measuredCases` | `prediction:1`, `prediction:2` |
+   | `profile.json` | Your thresholds (`predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax`, `bufferUnderrunsMax`, `serverOwnedEvents`, `desyncRateMax`, `desyncSevereMax`, `minStateChecks`, `soakMinutesMin`, `serverTickBudgetMs`, `serverTickP99MaxMs`, `connectionsMin`, `botScenariosMin`, `severeMultiplier`, `minCorrectionSamples`, `minTickSamples`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
+   | `prediction.json` | `artifact`, `correctionDistance` (list, world units or rollback frames), `profileP95s` (list, per-profile p95), `correctionsPerMinute`, `profilesTested` (list), `maxOvershoot`, `bufferUnderruns`, `measuredCases` | `prediction:1`, `prediction:2` |
    | `authority.json` | `artifact`, `serverOwnedSeen` (list), `spoofedClaimsTested`, `spoofedClaimsRejected`, `clientTrustedValuables`, `measuredCases` | `authority:1`, `authority:2` |
    | `sync.json` | `artifact`, `desyncRate` (share of state checks that disagreed), `stateChecks` (positive integer population), `soakMinutes` | `sync:1`, `sync:2` |
    | `swarm.json` | `artifact`, `serverTickMs` (list, milliseconds under load), `peakConnections`, `scenariosCompleted`, `botsCountedAsPlayers`, `botsFlagged` (boolean), `measuredCases` | `swarm:1`, `swarm:2` |
@@ -96,8 +96,8 @@ Three safety failures set verdict to **BLOCKED** and grade to **0** regardless o
 
 ## Decisions only you make
 
-- Which `rubricProfile` applies (`lockstep`, `peer-to-peer`, `no-bot-swarm`, or a combination).
-- The prediction correction distance budget (world unit), correction rate limit, network conditions to sample, and interpolation overshoot limit.
+- Which `rubricProfile` applies (`lockstep`, `rollback`, `peer-to-peer`, `no-bot-swarm`, or a combination).
+- The prediction correction distance (or rollback depth) budget, correction rate limit, network conditions to sample, interpolation overshoot limit, and buffer-underrun limit.
 - Which event types the server must own (`serverOwnedEvents`).
 - Soak length and acceptable desync rate.
 - Server tick budget under bot-swarm load, minimum peak bot connections, and how many scripted bot scenarios must complete. Bots are always flagged and never counted as players.
@@ -142,7 +142,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
