@@ -1,11 +1,11 @@
-// lens-kit v1.3.6: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.7: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.6";
+export const KIT_VERSION = "1.3.7";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -195,7 +195,7 @@ const OPS = {
 const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
 
 // Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
+export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = [], { caseFloor = true } = {}) {
   const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
   let level = 4, missing = spec.conds.length ? null : "no measured conditions";
   if (spec.rowBinding) {
@@ -227,7 +227,7 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       continue;
     }
     // Tier "u" is a range guard (a count below zero, a share above one): a value outside it is not a measurement.
-    if (tier === "u") { if (!OPS[op](a, b)) missing ||= `${lhs} = ${JSON.stringify(a)} is outside its possible range (${op} ${rhs})`; continue; }
+    if (tier === "u") { if (!OPS[op](a, b)) missing ||= `${lhs} = ${JSON.stringify(a)} ${["==", "!="].includes(op) ? `does not match ${rhs} (${JSON.stringify(b)}), so this evidence does not belong to this check` : `is outside its possible range (${op} ${rhs})`}`; continue; }
     if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
   }
   const ids = artifactIds(pack), ev = [];
@@ -239,7 +239,8 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       const value = group?.[field];
       const count = Array.isArray(value) && observed(value) ? value.length : value;
       if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
+      // The case floor guards a line's score. A release blocker skips it: one witnessed safety failure is enough.
+      const minCases = caseFloor ? profile?.bands?.minCases : undefined;
       if (Number.isSafeInteger(minCases) && minCases >= 1) {
         const observedCount = Array.isArray(value)
           ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
@@ -535,9 +536,13 @@ export function grade(LENS, pack, profileOverride, directory) {
   // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
   for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
     // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
+    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields, { caseFloor: false });
     if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
+    else if (result.findings.length) {
+      blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
+      // The blocked line may itself read U (too few cases); the failure still gets a ticket.
+      if (!tickets.some((t) => t.lineId === rule.line && t.finding === result.findings[0])) tickets.push({ key: key(R.id, rule.line, result.findings[0]), lineId: rule.line, level: 0, finding: result.findings[0], evidenceIds: result.evidenceIds, state: "candidate", note: `release blocker ${rule.id}` });
+    }
   }
   for (const line of RL) for (const rule of line.receipts || []) {
     if (!rule.blockOn || line.weight === 0) continue;

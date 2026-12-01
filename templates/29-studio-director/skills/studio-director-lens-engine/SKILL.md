@@ -31,14 +31,14 @@ Lead with verdict, grade and coverage. This skill never invents a measurement.
 ### engine/lens-kit.mjs
 
 ```
-// lens-kit v1.3.6: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.7: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.6";
+export const KIT_VERSION = "1.3.7";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -228,7 +228,7 @@ const OPS = {
 const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
 
 // Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
+export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = [], { caseFloor = true } = {}) {
   const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
   let level = 4, missing = spec.conds.length ? null : "no measured conditions";
   if (spec.rowBinding) {
@@ -260,7 +260,7 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       continue;
     }
     // Tier "u" is a range guard (a count below zero, a share above one): a value outside it is not a measurement.
-    if (tier === "u") { if (!OPS[op](a, b)) missing ||= `${lhs} = ${JSON.stringify(a)} is outside its possible range (${op} ${rhs})`; continue; }
+    if (tier === "u") { if (!OPS[op](a, b)) missing ||= `${lhs} = ${JSON.stringify(a)} ${["==", "!="].includes(op) ? `does not match ${rhs} (${JSON.stringify(b)}), so this evidence does not belong to this check` : `is outside its possible range (${op} ${rhs})`}`; continue; }
     if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
   }
   const ids = artifactIds(pack), ev = [];
@@ -272,7 +272,8 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
       const value = group?.[field];
       const count = Array.isArray(value) && observed(value) ? value.length : value;
       if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
+      // The case floor guards a line's score. A release blocker skips it: one witnessed safety failure is enough.
+      const minCases = caseFloor ? profile?.bands?.minCases : undefined;
       if (Number.isSafeInteger(minCases) && minCases >= 1) {
         const observedCount = Array.isArray(value)
           ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
@@ -568,9 +569,13 @@ export function grade(LENS, pack, profileOverride, directory) {
   // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
   for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
     // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
+    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields, { caseFloor: false });
     if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
+    else if (result.findings.length) {
+      blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
+      // The blocked line may itself read U (too few cases); the failure still gets a ticket.
+      if (!tickets.some((t) => t.lineId === rule.line && t.finding === result.findings[0])) tickets.push({ key: key(R.id, rule.line, result.findings[0]), lineId: rule.line, level: 0, finding: result.findings[0], evidenceIds: result.evidenceIds, state: "candidate", note: `release blocker ${rule.id}` });
+    }
   }
   for (const line of RL) for (const rule of line.receipts || []) {
     if (!rule.blockOn || line.weight === 0) continue;
@@ -1128,6 +1133,31 @@ import { writeEvidencePack } from "./write-pack.mjs";
 
 const FOLDER = { capture: "captures", trace: "traces", static: "static", config: "config" };
 
+// A template may ship its own intake checks next to this file (engine/check-intake.mjs exporting checkIntake(dir),
+// returning { status, issues }). The producer runs them before it builds, and refuses an intake they FAIL.
+const intakeHookFile = new URL("./check-intake.mjs", import.meta.url);
+const intakeHook = fs.existsSync(intakeHookFile) ? (await import(intakeHookFile.href)).checkIntake : null;
+
+// Secrets never belong in evidence. These shapes are certain enough to refuse an intake on sight.
+const SECRET_SHAPES = [
+  ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  ["GitHub token", /\b(ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}/],
+  ["API key", /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}/],
+  ["AWS key", /\bAKIA[0-9A-Z]{16}\b/],
+  ["Google key", /\bAIza[0-9A-Za-z_-]{30,}/],
+  ["Slack token", /\bxox[abprs]-[A-Za-z0-9-]{10,}/],
+  ["assigned secret", /\b(api[_-]?key|secret|token|passw(or)?d)\b["']?\s*[:=]\s*["'][A-Za-z0-9_\-./+]{16,}["']/i],
+];
+function scanSecrets(dir) {
+  const hits = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.isFile() && fs.statSync(f).size < 5e6) {
+    const buf = fs.readFileSync(f); if (buf.includes(0)) continue;
+    buf.toString("utf8").split(/\r?\n/).forEach((line, i) => { for (const [name, re] of SECRET_SHAPES) if (re.test(line)) hits.push(`${path.relative(dir, f)}:${i + 1} (${name})`); });
+  } } };
+  walk(dir);
+  return hits;
+}
+
 // group -> [{ line, kind }] in rubric order, read from the lens conditions.
 export function groupPlan(lens = LENS) {
   const plan = new Map();
@@ -1188,6 +1218,12 @@ export function buildPack(intake, options = {}) {
       if (ready?.metrics && Array.isArray(ready?.artifacts)) return stamp(ready, dir, options);
     }
   }
+  const secrets = scanSecrets(dir);
+  if (secrets.length) throw new Error(`the intake holds what looks like a secret, so nothing was built: ${secrets.slice(0, 5).join(", ")}. Remove it from the evidence files and build again.`);
+  if (intakeHook) {
+    const checked = intakeHook(dir);
+    if (checked?.status === "FAIL") throw new Error(`this template's intake checks failed: ${(checked.issues || []).join(" ")}`);
+  }
   const profileFile = path.join(dir, "profile.json");
   if (!fs.existsSync(profileFile)) throw new Error(`no profile.json in ${dir}. Supply profile.json and one <group>.json per metric group, or a pack.json to stamp. Run with --groups to list the files.`);
   // A worked example says so in profile.json ("synthetic": true); its pack stays labelled synthetic.
@@ -1227,7 +1263,8 @@ export function buildPack(intake, options = {}) {
       // reads U until the group names a real file from captures/ or traces/ in "artifact" (or "artifactsByLine").
       artifact = `art-${group}`;
       if (has(artifact)) throw new Error(`${group}.json would become artifact ${artifact}, which an evidence file already uses. Name it in "artifact" instead.`);
-      artifacts.push({ id: artifact, kind: "static", path: `static/${group}.json`, body: fs.readFileSync(main) });
+      // Group files go to their own folder in the pack, so they never overwrite an evidence file of the same name.
+      artifacts.push({ id: artifact, kind: "static", path: `groups/${group}.json`, body: fs.readFileSync(main) });
       const needs = kinds.filter((k) => k !== "static");
       if (needs.length) notes.push(`${group}.json names no evidence file, so its ${needs.join(" and ")} lines read U. Add the ${needs.join(" or ")} file under ${needs.map((k) => FOLDER[k] + "/").join(" or ")} and name it in "artifact".`);
     }
@@ -1236,7 +1273,7 @@ export function buildPack(intake, options = {}) {
       const extra = path.join(dir, `${group}.${kind}.json`);
       if (!fs.existsSync(extra)) continue;
       const extraId = `art-${group}-${kind}`;
-      artifacts.push({ id: extraId, kind, path: `${FOLDER[kind] || "artifacts"}/${group}.${kind}.json`, body: fs.readFileSync(extra) });
+      artifacts.push({ id: extraId, kind, path: `groups/${group}.${kind}.json`, body: fs.readFileSync(extra) });
       metrics[group].artifactsByLine = { ...(metrics[group].artifactsByLine || {}), ...Object.fromEntries(uses.filter((u) => u.kind === kind).map((u) => [u.line, extraId])) };
     }
   }
@@ -1298,7 +1335,7 @@ function main(args) {
     const thresholds = profileKeys.filter((k) => !scope.includes(k) && !settings.includes(k));
     console.log(JSON.stringify({
       templateId: LENS.rubric.id,
-      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds, ...(scope.length ? { scope } : {}), ...(settings.length ? { settings } : {}), note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
+      profile: { file: "profile.json", required: ["gitSha", "liveSha", ...(LENS.rubric.receiptPolicy === "build-scope-line-v1" ? ["scope", ...(LENS.rubric.receiptFields || [])] : [])], thresholds, ...(scope.length ? { scope } : {}), ...(settings.length ? { settings } : {}), note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
       groups: rows,
       ...(receipts.length ? { caseReceipts: { file: "case-receipts.json", rules: receipts, note: "one row per approved case, matching the case list in profile.json (profile.cases.<name>, each case with an id); each row cites an evidence file id in \"artifact\"" } } : {}),
       ...(receipts.some((r) => r.population) ? { populations: { file: "populations.json", note: "the reviewed intake export for each receipt rule that lists one above" } } : {}),
@@ -1320,7 +1357,7 @@ function main(args) {
   if (!out) { console.log(JSON.stringify({ ...pack, artifacts: pack.artifacts.map(({ body, ...rest }) => rest) }, null, 2)); return; }
   if (!pack.gitSha || !pack.liveSha) throw new Error("the pack needs gitSha and liveSha. Put them in profile.json or pass --git-sha and --live-sha.");
   const gameplay = pack.artifacts.find((a) => a.kind === "trace" || a.kind === "capture");
-  if (!gameplay) throw new Error("a receipt needs at least one capture or trace artifact. Add the file for a group that reads a capture or a trace.");
+  if (!gameplay) throw new Error("the producer receipt needs at least one capture or trace file. Put one under captures/ or traces/ in the intake folder (a reference recording, a session log or a tool export from this build), even if no line of this template reads one.");
   const written = writeEvidencePack(out, pack, {
     producer: LENS.rubric.id,
     profileId: pack.profile?.profileId || pack.packId,

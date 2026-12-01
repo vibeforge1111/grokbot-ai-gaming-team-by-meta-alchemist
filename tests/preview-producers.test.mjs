@@ -184,7 +184,7 @@ describe("shared preview producer", () => {
       const out = fs.mkdtempSync(path.join(os.tmpdir(), `aigt-intake-${slug}-`));
       const intake = path.join(out, "intake");
       fs.mkdirSync(path.join(intake, "captures"), { recursive: true });
-      fs.writeFileSync(path.join(intake, "profile.json"), JSON.stringify({ ...good.profile, gitSha: "0123abc", liveSha: "0123abc" }));
+      fs.writeFileSync(path.join(intake, "profile.json"), JSON.stringify({ ...good.profile, gitSha: good.gitSha, liveSha: good.liveSha }));
       // Each group names a real evidence file of the kind its lines need (a group file alone is static evidence).
       const FOLDERS = { capture: "captures", trace: "traces", static: "static", config: "config" };
       for (const [group, value] of Object.entries(good.metrics)) {
@@ -392,5 +392,40 @@ describe("lens-kit 1.3.4 range guards and receipt rows", () => {
     assert.equal(line.level, "U");
     fs.rmSync(out, { recursive: true, force: true });
     assert.ok(lens.length > 0);
+  });
+});
+
+describe("producer safety checks", () => {
+  it("refuses an intake that holds a secret", () => {
+    const dir = path.join(root, "templates", "04-netcode-swarm");
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-secret-"));
+    fs.cpSync(path.join(dir, "fixtures", "example-intake"), path.join(out, "intake"), { recursive: true });
+    // Built at run time so the repo's own scrub does not flag this fake key.
+    fs.writeFileSync(path.join(out, "intake", "traces", "leak.log"), "server boot\nAWS " + "AKIA" + "ABCDEFGHIJKLMNOP loaded\n");
+    const produced = run([path.join(dir, "engine", "build-pack.mjs"), path.join(out, "intake"), "--out", path.join(out, "pack")]);
+    assert.equal(produced.status, 1);
+    assert.match(produced.stderr, /looks like a secret/);
+    assert.match(produced.stderr, /leak\.log:2/);
+    fs.rmSync(out, { recursive: true, force: true });
+  });
+
+  it("a group file never overwrites an evidence file of the same name", () => {
+    const dir = path.join(root, "templates", "09-hud-designer");
+    const good = JSON.parse(fs.readFileSync(path.join(dir, "fixtures", "good-pack.json"), "utf8"));
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-collide-"));
+    const intake = path.join(out, "intake");
+    fs.mkdirSync(path.join(intake, "static"), { recursive: true });
+    fs.mkdirSync(path.join(intake, "captures"), { recursive: true });
+    fs.writeFileSync(path.join(intake, "profile.json"), JSON.stringify({ ...good.profile, gitSha: good.gitSha, liveSha: good.liveSha }));
+    const group = Object.keys(good.metrics)[0];
+    const { artifact, artifactsByLine, ...rest } = good.metrics[group];
+    fs.writeFileSync(path.join(intake, `${group}.json`), JSON.stringify(rest));
+    fs.writeFileSync(path.join(intake, "static", `${group}.json`), JSON.stringify({ evidence: "a different file with the same name" }));
+    fs.writeFileSync(path.join(intake, "captures", "session.json"), "{}");
+    const produced = run([path.join(dir, "engine", "build-pack.mjs"), intake, "--out", path.join(out, "pack")]);
+    assert.equal(produced.status, 0, produced.stderr);
+    const rec = grade(path.join(dir, "engine", "lens.mjs"), path.join(out, "pack", "pack.json"));
+    assert.notEqual(rec.verdict, "INVALID", rec.reason);
+    fs.rmSync(out, { recursive: true, force: true });
   });
 });
