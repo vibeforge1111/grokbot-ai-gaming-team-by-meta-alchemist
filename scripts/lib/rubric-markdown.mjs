@@ -8,7 +8,7 @@ export function rubricMarkdown(name, r) {
     // Version notes may use two kit terms; say what they mean once, in plain words.
     ...(/tier[- ]?`?u`?|range guard/i.test(r.migration || "") ? ["Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.", ""] : []),
     `- Scale: ${r.scale} points. Contribution: ${r.contribution}.`,
-    `- Game profile: ${r.gameProfile}. Hash: \`${r.hash}\`.`,
+    `- Rubric hash: \`${r.hash}\` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.`,
     ...[r.levels, r.verdict].filter(Boolean).map(text => `- ${text}`),
   ];
   if (r.source) md.push(`- Evidence: ${r.source}`);

@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.5.0 replaces hard-coded red-team categories on authority-boundaries:2 with profile key redteamCategories, compares cases.draftsWithRef against cases.draftedCases on cases-and-drafts:1 so minDraftCoverage below 1 works cleanly, adds slaShareMin (share of sampled cases drafted within maxFirstResponseMin) and maxSafetyFirstResponseMin (slowest safety-case turnaround) to cases-and-drafts:2, and requires owner-supplied KB edit-reset evidence in kb.json for answers:2 instead of self-testing the bundled drafting helper.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:360cf4a011b5113bf53d8bde7b97b17e23405a89f0ce0f8a6ee67c252330280e`.
+- Rubric hash: `sha256:360cf4a011b5113bf53d8bde7b97b17e23405a89f0ce0f8a6ee67c252330280e` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 

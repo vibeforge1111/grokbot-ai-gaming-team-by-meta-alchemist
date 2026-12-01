@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.6.0 to 1.7.0: removed duplicate spectator-links growth check and pointed stream-delay and spectator-feed release blockers to spectator-comprehension:1; added spectatorLinks.failedToOpen (with <= 0 release blocker) so negative openedIntendedView counts read U instead of falsely blocking; added plain blockReason to partnerFeeds receipts; refined player-safety:1 to count unintended outcome effects outside owner-approved audience-participation actions.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc`.
+- Rubric hash: `sha256:32e2adfb1c4030566fa8665041d471ca5ec10b4caed6db62882b12046fbc18cc` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.

@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.3.0 to 2.0.0: replaces self-test-only checks on privacy-in:1, correctness:1, correctness:2 and confidence:1 with export-data quality checks: privacy-in:1 requires real supplied rows (sampleFields.privacy = ["rowsSupplied"]), zero refused personal/raw-id rows (privacy.refusedPersonalOrRawId == 0) and refused share within profile.maxRefusedShare; correctness:1 renames math.oracleMismatches to math.recountMismatches and adds calendar-day completeness (math.missingDayGaps <= profile.maxMissingDayGaps); correctness:2 adds mature D7 cohort floor (math.matureD7Cohorts >= profile.minMatureD7Cohorts) and left-censored first-cohort check (math.leftCensoredCohorts == 0); confidence:1 adds pooled Wilson interval precision (conf.maxPooledWilsonWidth <= profile.maxWilsonWidth); retention:1 and retention:2 mark rates UNMEASURED when refusedShare exceeds profile.maxRefusedShare; renames reporting:1 to Read-only reporting boundary and prefixes release blocker ids into blocker reasons.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42`.
+- Rubric hash: `sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured privacy release blocker blocks release with grade 0.
 

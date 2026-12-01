@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 0.4.0: moved all severity cutoffs into the game profile (severeOverLimit, checklistSevereShare, unsourcedSevereShare, runtimeSevereShare), renamed charactersOnChecklist and charactersCompared to checklistItems and checklistCompared, added longestShotS <= maxShotS shot-rhythm check on pace:2, and separated non-blocking rights.needsReview items (level 3 on rights:1) from missing clearance notes (rights.missing, which blocks release).
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:67d90215c5134243a77961c011c08523da88aa4e1e3a5b2a9371f77cb2f10fae`.
+- Rubric hash: `sha256:67d90215c5134243a77961c011c08523da88aa4e1e3a5b2a9371f77cb2f10fae` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 

@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.5.0 to 2.0.0: removes unused profile.inputLatencyP95MsByDevice (per-device budgets live only in cases.deviceLatency[].maxP95Ms); defines hitFeedback.cueLatencyMs as milliseconds from action-takes-effect to first confirmation cue; replaces degrees-only targeting with unit-declared targeting.errorP95 against profile.targetingErrorP95Max and profile.targetingErrorUnit (deg, px, dp, pt, tiles or pct) and renames assistedDevices/assistDevices/assistHitRates to targetingDevices/devices/hitRates so zero-assist aiming games can score without misapplying no-aiming; replaces camera.hazardsOffscreen with camera.unwarnedOffscreenHazards (off-screen hits without a prior on-screen or audio warning); moves offline presentation-FX simulation hash parity (style.offlineWithFx == style.offlineNoFx) into parity:2 so offline-only games still score offline FX parity while parity:1 covers online/predicted simulation paths.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:1e3e75f08b3a21fccc741b61ccc05b579ebe066901c4fca02856df6948ca135a`.
+- Rubric hash: `sha256:1e3e75f08b3a21fccc741b61ccc05b579ebe066901c4fca02856df6948ca135a` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Input traces, matched feedback captures and simulation replays from the build under review.

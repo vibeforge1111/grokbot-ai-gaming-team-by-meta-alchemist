@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.6.0: aligned hookPreviews visible cap with firstScreen.hookVisibleByViewport at level 2 (eliminating the overlapping anchor between levels 1 and 2); added level-2 intermediate bands on share-metadata:1, icons-and-install:1, icons-and-install:2, media:1 and media:2 so partial misses score level 2 instead of level 0; replaced placeholder gameProfile with owner-configured (pack.profile). Existing 1.5.0 packs grade with the same fields.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured (pack.profile). Hash: `sha256:7633dd3dc560748a41d372ebd48f0d52c1fba6a3ab0132012946e3afe3795205`.
+- Rubric hash: `sha256:7633dd3dc560748a41d372ebd48f0d52c1fba6a3ab0132012946e3afe3795205` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.
 - Evidence: Use media from the reviewed build, decoded delivery files, destination previews and rights records.

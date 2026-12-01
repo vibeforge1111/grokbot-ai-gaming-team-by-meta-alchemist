@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 0.4.0: added preCleanupFidelity, fidelityDropMax and fidelityMax on cleanup:2 to catch over-cleaning relative to the uncleaned splat and reject out-of-range SSIM or PSNR values, split minSamples into minHeldOutViews (cleanup:2) and minFrameSamples (budget:2), replaced hard-coded 0.5 severe floor on navigation:2 with walkPassSevereMin, replaced plain-string sourceSha256 on continuity:2 with 64-hex-validated sourceDigests, and classified budget:1 and budget:2 as trace evidence so viewer frame captures satisfy the producer receipt under no-proxy.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:07e61664c5550df7cf4c0b906ab0894bb7cdf075099b162b4fba1ed8a37ba31e`.
+- Rubric hash: `sha256:07e61664c5550df7cf4c0b906ab0894bb7cdf075099b162b4fba1ed8a37ba31e` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 

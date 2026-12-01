@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.4.0 to 1.5.0: required eligibility.exclusionsConfigured (from profile.excludedKeys) on eligibility:1 so unconfigured exclusions read U; moved unmaskedInOutputs into its own masking group (population outputsScanned, evidence static) so wallet-safety:2 and unmasked-address-leaked stay measurable without planted canaries; capped wallet-safety:2 and reconciliation-and-reporting:2 at level 3 unless owner-produced outputs (masking.source == owner-outputs) or owner-produced digest (ops.source == owner-digest) are scanned.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4`.
+- Rubric hash: `sha256:2d5f8e19f13e751ef47663d9b94903c5346616effadc8b76025b7a064717d7d4` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.
 

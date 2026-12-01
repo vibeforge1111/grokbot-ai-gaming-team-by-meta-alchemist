@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.5.0 to 2.0.0: renames rubric id from gbf-03-procedural-rig-crafter to gbf-03-prop-rig to match the folder and display name (Prop and Rig Director); promotes rig integrity checks (rig.maxInfluences <= profile.maxSkinInfluences, rig.unmappedBones == 0, rig.rootOrientationOk, rig.jointCount <= profile.maxJoints) into scored line animation-and-weapon-clearance:1 (which stays N/A under static-props); promotes per-asset triangle and texture memory budgets (max(assetBudget.triangles) <= profile.maxTriangles, max(assetBudget.textureBytes) <= profile.maxTextureBytes) into scored line scene-budget:1 so oversized assets or broken rigs cannot pass 100.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:f8983a0bda341040d8917d524d5e1b546d28f662ff83bba5af0262fc91aa04c0`.
+- Rubric hash: `sha256:f8983a0bda341040d8917d524d5e1b546d28f662ff83bba5af0262fc91aa04c0` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Gameplay-camera captures, collider overlays, art references and render measurements for the target build.

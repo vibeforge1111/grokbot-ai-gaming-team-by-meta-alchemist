@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 0.4.0: added pairwise layout similarity check (seed.pairSimilarities <= profile.maxLayoutSimilarity) on seed:2 to catch near-duplicate worlds, and replaced the hard-coded biomeGaps == 0 check on layout:1 with owner threshold profile.biomeGapsMax. Grades from 0.3.0 and 0.4.0 are not comparable.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02`.
+- Rubric hash: `sha256:d6cb1fa24fc78068fdbcae02b25545bacf53422f52cda60922aa2b519ff2ba02` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. A measured release blocker sets the grade to 0 and verdict to BLOCKED.
 

@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { rubricMarkdown } from "./lib/rubric-markdown.mjs";
 
 const dir = path.resolve(process.argv[2] || "");
 if (!process.argv[2] || !fs.existsSync(path.join(dir, "recipe.json")) || !fs.existsSync(path.join(dir, "engine", "ENGINE.json"))) {
@@ -28,6 +29,8 @@ const MARKER = "\n## Bundled files\n";
 // Keep recipe.json and MEMORY.md in step with it, so a version bump never leaves a stale fact behind.
 if (fs.existsSync(path.join(dir, "memory.json"))) recipe.memory = JSON.parse(read("memory.json"));
 const man = JSON.parse(read("template.json"));
+// RUBRIC.md is generated from RUBRIC.json here too, so a change to the shared wording reaches every template.
+fs.writeFileSync(path.join(dir, "RUBRIC.md"), rubricMarkdown(man.name, JSON.parse(read("RUBRIC.json"))));
 fs.writeFileSync(path.join(dir, "MEMORY.md"), [`# ${man.name}: memory facts`, "", "Created by @meta_alchemist (https://x.com/meta_alchemist).", "", "Each bullet is one memory fact. For manual setup, paste each one and ask the bot to remember it.", "", ...recipe.memory.map((m) => `- (${m.kind}) ${m.content}\n`)].join("\n"));
 
 for (const skill of recipe.skills) {

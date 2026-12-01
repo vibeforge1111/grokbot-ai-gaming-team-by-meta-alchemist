@@ -131,6 +131,34 @@ test("a measured release blocker survives missing sibling evidence", async () =>
   }
 });
 
+test("an impossible value on a release blocker's field leaves the blocker unmeasured, never fired", async () => {
+  const d = dirs.find(d => path.basename(d).startsWith("20"));
+  const { LENS } = await import(path.join(d, "engine/lens.mjs"));
+  const { grade, setPath } = await import(path.join(d, "engine/lens-kit.mjs"));
+  const good = JSON.parse(fs.readFileSync(path.join(d, "fixtures/good-pack.json")));
+  // 9 failures out of 5 tested feeds is not a measurement: the line reads U, and so does its blocker.
+  const impossible = JSON.parse(JSON.stringify(good));
+  setPath(impossible.metrics, "spectatorLinks.failedToOpen", 9);
+  const r = grade(LENS, impossible);
+  assert.equal(r.lines.find(l => l.id === "spectator-comprehension:1").level, "U");
+  assert.ok(!r.blocking.some(b => b.id === "spectator-feed"));
+  assert.ok(r.unmeasuredBlockers.includes("spectator-feed"));
+  assert.equal(r.verdict, "CONDITIONAL");
+  // One real failure still blocks.
+  const real = JSON.parse(JSON.stringify(good));
+  setPath(real.metrics, "spectatorLinks.failedToOpen", 1);
+  assert.ok(grade(LENS, real).blocking.some(b => b.id === "spectator-feed"));
+});
+
+test("a review flag that is not true or false reads U, not a failure", async () => {
+  const d = dirs.find(d => path.basename(d).startsWith("20"));
+  const { LENS } = await import(path.join(d, "engine/lens.mjs"));
+  const { grade } = await import(path.join(d, "engine/lens-kit.mjs"));
+  const pack = JSON.parse(fs.readFileSync(path.join(d, "fixtures/good-pack.json")));
+  pack.metrics.creatorLog.choices[0].reviewed = "yes";
+  assert.equal(grade(LENS, pack).lines.find(l => l.id === "player-safety:2").level, "U");
+});
+
 test("CLI metadata names the required inputs and unreadable pack files return INVALID", () => {
   for (const d of dirs) {
     const result = spawnSync(process.execPath, ["engine/lens.mjs", "--meta"], { cwd: d, encoding: "utf8" });

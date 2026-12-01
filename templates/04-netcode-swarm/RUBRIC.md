@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 0.4.0: added rollback profile (prediction:2 N/A, prediction:1 accepts rollback frames or owner world units), marked swarm:1 N/A under peer-to-peer, replaced hard-coded zero underruns on prediction:2 with profile key bufferUnderrunsMax, split minSamples into minCorrectionSamples and minTickSamples, and noted peer-to-peer's disabled blocker in plain words.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:abd173cf32686d8b709557b63ac4ed2d4b4029da70813efacc83d7eb235b2072`.
+- Rubric hash: `sha256:abd173cf32686d8b709557b63ac4ed2d4b4029da70813efacc83d7eb235b2072` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 

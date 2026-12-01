@@ -7,7 +7,7 @@ Version 2.0.0 scores memory, viewpoint, dialogue, canon and review evidence acro
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:a6ee0448ace92c228f7ecb1d4f9172647b2869564c8d6123b58536f76dd39797`.
+- Rubric hash: `sha256:a6ee0448ace92c228f7ecb1d4f9172647b2869564c8d6123b58536f76dd39797` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Score fact and replay-parity lines (memory:1, viewpoint:2, canon:1, review:1) against profile.bands (floor, pass, target) and dialogue/held-out lines (dialogue:1, dialogue:2, review:2) against profile.dialogueBands (floor, pass, target), once each banded line has at least profile.bands.minCases observed cases. Leak and boundary lines (memory:2, viewpoint:1, canon:2) require at least profile.bands.leakMinCases observed cases and are all or nothing (level 0 on any violation, level 4 when all pass).
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: A versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks.

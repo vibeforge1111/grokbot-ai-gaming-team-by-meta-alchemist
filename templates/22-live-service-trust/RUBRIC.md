@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.4.0 to 1.5.0: moved probe minimums to profile keys (minAuthzProbes, minCrossAccountProbes, minReplayProbes) and added crossAccountReadsAttempted; replaced tx.lostPaid on transactions-and-entitlements:2 with restore.lostOnRestore and switched entitlement-restore blocker to restore.lostOnRestore <= 0 so negative restore counts read U instead of falsely blocking; added incident-drill timing checks (ops.detectMinutes <= maxDetectMinutes, ops.restoreMinutes <= maxRestoreMinutes) on operations:2; added plain blockReason to transactionOutcomes and storageOutcomes receipts.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:480439e3f11b2ca0c6e3beed5f1e7ff9ad8815774ca28299d414aa27f3c28099`.
+- Rubric hash: `sha256:480439e3f11b2ca0c6e3beed5f1e7ff9ad8815774ca28299d414aa27f3c28099` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Transaction and recovery fixtures, service records and the project's rights and privacy documentation.

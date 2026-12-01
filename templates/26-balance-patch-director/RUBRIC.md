@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.3.0 to 1.4.0: replaced defs.sourceShaSet with defs.referenceShaMatches on data-fidelity:1 (compares referenceGitSha against gitSha, reading U when absent); capped tool-generated runs at level 3 on data-fidelity:2 (map.source == owner-picks earns 4) and proposals:1, proposals:2 and patch-notes:2 (proposals.source == owner-picks earns 4); checked evidence:2 offTargetListed against review requests and owner picks.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: owner-configured. Hash: `sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3`.
+- Rubric hash: `sha256:3f791bb3857d646137c559a57b54fc8de524068d0ce35e6e4c620626eba63db3` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.
 

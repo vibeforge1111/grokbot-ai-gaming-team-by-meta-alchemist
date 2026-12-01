@@ -38,14 +38,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### engine/lens-kit.mjs
 
 ```
-// lens-kit v1.3.7: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.8: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.7";
+export const KIT_VERSION = "1.3.8";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -161,6 +161,8 @@ export const FNS = {
   creatorLogComplete: rows => {
     if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
     if (rows.some(row => row.sourceOpened !== true)) return undefined;
+    // A review flag that is not true or false is malformed, so the log is not a measurement (never a failure).
+    if (rows.some(row => typeof row.reviewed !== "boolean")) return undefined;
     return rows.every(row => row.reviewed === true);
   },
   taggedLinks: (links, tag) => links.filter(link => {
@@ -575,8 +577,15 @@ export function grade(LENS, pack, profileOverride, directory) {
   const blocking = [], unmeasuredBlockers = [];
   // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
   for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields, { caseFloor: false });
+    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss, but the line's
+    // range guards on the same fields still apply: an impossible value is not a measurement, so it cannot fire a
+    // blocker either. It leaves the blocker unmeasured, which still keeps the verdict from PASS.
+    const fieldsIn = (expr) => new Set([...String(expr ?? "").matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)].filter((m) => !m[1]).map((m) => m[2]));
+    const blockerFields = new Set([...fieldsIn(rule.condition[0]), ...fieldsIn(rule.condition[2])]);
+    // Only guards that check the evidence against itself (9 failures out of 5 tests). A guard against a profile value
+    // (a case floor, an expected device) is not an impossibility, so it never hides a witnessed failure.
+    const guards = (LENS.lines[rule.line]?.conds || []).filter((c) => c[3] === "u" && !/(^|[^A-Za-z0-9_.])P\./.test(`${c[0]} ${c[2]}`) && [...fieldsIn(c[0]), ...fieldsIn(c[2])].some((f) => blockerFields.has(f)));
+    const result = evalComputed({ conds: [...guards, rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields, { caseFloor: false });
     if (result.level === "U") unmeasuredBlockers.push(rule.id);
     else if (result.findings.length) {
       blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });

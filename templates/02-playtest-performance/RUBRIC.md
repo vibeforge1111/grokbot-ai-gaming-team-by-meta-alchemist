@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:54e61e5b3cd26c3c8133e736b3fc41688c6ca212dc992ae96904f8972e8d0c38`.
+- Rubric hash: `sha256:54e61e5b3cd26c3c8133e736b3fc41688c6ca212dc992ae96904f8972e8d0c38` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. A crash-free share below crashFreeMin or traces from the wrong build sets verdict to BLOCKED and grade to 0.
 

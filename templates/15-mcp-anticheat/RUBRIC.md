@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 1.5.0 to 1.6.0: added action axis (profile.cadenceActions) to cadenceCases so games can test multiple rate rules, aligned parityCases decisionDigest failure cap with scripted-input drift (level 2) while bot drift still scores 0, replaced hard-coded two-device minimum on parity:2 with len(P.assistDevices) so single-device games with input assist can pass, added non-negative and upper-bound checks on detection.falsePositives and detection.falseNegatives, and added connection rate limits to the exposure-and-abuse:2 level 3 anchor.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:fe888f5c7645a1d40abaa51207992f517e334d508241a2759ba85fbe8a4f70b1`.
+- Rubric hash: `sha256:fe888f5c7645a1d40abaa51207992f517e334d508241a2759ba85fbe8a4f70b1` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 - Evidence: Server decision logs and synthetic fixtures support the fairness review. Record the confidence and evidence for each finding.

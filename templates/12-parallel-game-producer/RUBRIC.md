@@ -5,7 +5,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 2.2.0: narrowed the overlapping-lock release blocker so a lock clash blocks release only when a clashing run failed, timed out or lacks a current passing receipt (via unverifiedClash); verified overlapping waves still score workstreams:2 below pass without zeroing the grade. Tightened release-decision:2 risk rows to require a known role, a measurable trigger source, and a decision point naming an existing task or the milestone. Rebuild packs with engine/plan.mjs to include unverifiedClash.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Game profile: Owner-approved pack.profile defines the game facts, scope and budgets. Hash: `sha256:d4c4e0e95540bc746083a77c12b7a5404a7c4fa6ad7db0d6fb29688d99b3f6dc`.
+- Rubric hash: `sha256:d4c4e0e95540bc746083a77c12b7a5404a7c4fa6ad7db0d6fb29688d99b3f6dc` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Score the share of observed cases meeting each condition against the profile floor, pass share and target.
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: An owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck.

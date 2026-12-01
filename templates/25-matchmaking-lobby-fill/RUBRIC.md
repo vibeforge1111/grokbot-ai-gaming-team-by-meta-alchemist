@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8`.
+- Rubric hash: `sha256:d4be653d7fb89be2f8f5708a9685d33e130c3df78735d0b7a6828bb4342d2da8` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any measured safety release blocker (live change, forbidden write, bots counted as players, personal data accepted) sets verdict to BLOCKED and grade to 0.
 

@@ -44,6 +44,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Fixed
 
+- lens-kit 1.3.8: an impossible value on a release blocker's field (9 failures out of 5 tests) no longer fires the blocker while its line reads U. The blocker is unmeasured instead, which still keeps the verdict from PASS. A review flag that is not true or false reads U instead of a failure. RUBRIC.md now labels the rubric hash as the rubric hash, with no placeholder profile name.
 - Memory facts in eight shipping templates named metric groups that the engine no longer reads, so a bot that followed them built packs whose lines read unmeasured.
 - Text that did not apply was removed from installed skills and facts: a frame-time line in templates with no frame-time check, a test-harness sentence, a stale preview sentence in six shipping templates, and an internal block in fourteen manifests.
 - Three producers could put personal data or an unearned pass into a pack. Retention (27) copied refused rows into its pack, Ledger (24) wrote full payout addresses into an artifact, and Support Desk (23) passed when safety answers were missing. All three are fixed, with tests.
