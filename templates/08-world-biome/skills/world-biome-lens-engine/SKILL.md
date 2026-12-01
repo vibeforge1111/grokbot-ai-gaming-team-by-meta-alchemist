@@ -1212,10 +1212,30 @@ export function buildPack(intake, options = {}) {
 
 function main(args) {
   if (args.includes("--groups")) {
+    // Everything an intake folder needs, read from this template's own lens: each file, the fields its lines read,
+    // the population field every group must carry, the profile keys, receipts, judged lines and artifact fields.
+    const specs = [...Object.values(LENS.lines), ...Object.values(LENS.checks || {})];
+    const text = (spec) => JSON.stringify([spec.conds || [], spec.miss || ""]);
+    const fieldsOf = (group) => [...new Set(specs.flatMap((spec) => [...text(spec).matchAll(new RegExp(`(?<![A-Za-z0-9_.])${group}\\.([A-Za-z0-9_.]+)`, "g"))].map((m) => m[1])))].sort();
     const rows = [...groupPlan()].flatMap(([group, uses]) => [...new Set(uses.map((u) => u.kind))].map((kind, i) => ({
       file: i ? `${group}.${kind}.json` : `${group}.json`, kind, lines: uses.filter((u) => u.kind === kind).map((u) => u.line),
+      ...(i ? { note: `second evidence file for the lines above; its numbers stay in ${group}.json` } : {
+        fields: fieldsOf(group),
+        population: (LENS.rubric.sampleFields?.[group] || ["measuredCases"]).map((f) => `${f}: ${f === "measuredCases" ? "the number of real observations behind these numbers (1 or more); without it every line reading this group is U" : "the list of observed rows; an empty list is U"}`),
+      }),
     })));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, profile: "profile.json", groups: rows }, null, 2));
+    const profileKeys = [...new Set(specs.flatMap((spec) => [...text(spec).matchAll(/P\.([A-Za-z0-9_.]+)/g)].map((m) => m[1])))].sort();
+    const receipts = (LENS.rubric.lines || []).flatMap((l) => (l.receipts || []).map((r) => ({ name: r.name, line: l.id, fields: r.fields ? Object.keys(r.fields) : undefined })));
+    const judged = Object.entries(LENS.lines).filter(([, v]) => v.kind === "judged").map(([id]) => id);
+    console.log(JSON.stringify({
+      templateId: LENS.rubric.id,
+      profile: { file: "profile.json", required: ["gitSha", "liveSha"], thresholds: profileKeys, note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
+      groups: rows,
+      ...(receipts.length ? { caseReceipts: { file: "case-receipts.json", rules: receipts, note: "one row per approved case; each row cites an evidence file id in \"artifact\"" } } : {}),
+      ...(judged.length ? { judgements: { file: "judgements.json", lines: judged, shape: "{ level, judge, evidenceIds, note }" } } : {}),
+      ...(LENS.rubric.receiptPolicy === "build-scope-line-v1" ? { artifactFields: { file: "artifacts.json", fields: ["id", "lineId", "gitSha", "liveSha", "scope", "source", "context"], contextKeys: LENS.rubric.receiptFields || [] } } : {}),
+      evidenceFolders: ["captures/", "traces/", "static/", "config/"],
+    }, null, 2));
     return;
   }
   const takes = new Set(["--out", "--pack-id", "--git-sha", "--live-sha"]);
