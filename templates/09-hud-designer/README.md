@@ -6,7 +6,7 @@ Check whether players can read the information they need and operate the control
 
 The short name of this template is HUD Designer (09). It reviews any game's HUD and menus: score, timer, inventory, dialogue, map, health and anything else players must read. "Combat telemetry" (hit direction, damage recaps) is one optional part for games with combat, and "UI skin" means the visual theme of the interface. It works with any UI stack: engine UI (Unity, Unreal, Godot or a custom engine), canvas or WebGL, or a browser DOM UI.
 
-Rubric: `gbf-09-hud-ui-designer` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-09-hud-ui-designer` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -107,31 +107,32 @@ Two ids come from combat games and still fit other genres: the line id `readable
 
 Five lines have an approved profile in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-touch", "single-language"]` in `pack.profile`:
 
-| Profile | Use when the game has | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
+| Profile | Use when the game has | Lines that read N/A | Weight transfer | Groups you can leave out |
 |---|---|---|---|---|
-| `no-touch` | No supported device that uses touch | `operability:2` | `operability:1` | `touch` |
-| `touch-only` | Touch on every supported device, with no keyboard or gamepad navigation | `operability:1` | `operability:2` | `focus` |
-| `fixed-orientation` | One orientation and aspect ratio only | `responsive-behaviour:2` | `responsive-behaviour:1` | `orientation` |
-| `single-language` | One language at release, so text expansion is not tested | `measured-ui-cost:2` | `measured-ui-cost:1` | `expansion` |
-| `no-text` | No player-facing text at all, so there is no string inventory to check | `information-priority:2` | `information-priority:1` | `strings` |
+| `no-touch` | No supported device that uses touch | `operability:2` | `operability:1` takes 20 | `touch` |
+| `touch-only` | Touch on every supported device, with no keyboard or gamepad navigation | `operability:1` | `operability:2` takes 20 | `focus` |
+| `fixed-orientation` | One orientation and aspect ratio only | `responsive-behaviour:2` | `responsive-behaviour:1` takes 20 | `orientation` |
+| `single-language` | One language at release, so text expansion is not tested | `measured-ui-cost:2` | `measured-ui-cost:1` (UI frame cost) takes the UI cost and text expansion pillar's 20 points | `expansion` |
+| `no-text` | No player-facing text at all | `information-priority:2`, `responsive-behaviour:1`, `measured-ui-cost:2` | `information-priority:1`, `responsive-behaviour:2` and `measured-ui-cost:1` each take 20 | `strings`, `text`, `expansion` |
 
-Pick at most one of `no-touch` and `touch-only`. An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. A console game shipped in one language, for example, selects `["no-touch", "single-language"]`. Name the profiles next to the grade.
+For a playable game, pick at most one of `no-touch` and `touch-only`. Note that the shared engine accepts combining both (it marks the whole Operability pillar N/A and redistributes its 20 points across the remaining pillars), so confirm with the owner before scoring that both were not selected by mistake. An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. A console game shipped in one language, for example, selects `["no-touch", "single-language"]`. Name the profiles next to the grade.
 
 ### Set up the pack
 
-- Sample foreground and background hex pairs from real pack screenshots for the contrast line; a synthetic colour matrix is refused.
+- Sample foreground and background hex pairs from real pack screenshots for the contrast line. The engine gives level 0 when `contrast.source` is not `"pack-screenshots"`, and because it cannot verify where hex values came from, the reviewer confirms every pair was sampled from real screenshots. Put text pairs in `contrast.pairs` (checked against `profile.minContrast`, for example 4.5); per-element minimums for text, graphics and focus indicators (for example 3.0 for graphics and focus) live in `receipts.elementContrast`.
 - Supply the two UI palettes under review (for example your default palette and an alternate or high-contrast theme) as hex arrays for the colour-blind check. The engine simulates protan, deutan and tritan colour vision deficiency over each palette using Machado 2009 matrices and computes the minimum pairwise CIE76 deltaE (a larger number means more separation; because CIE76 can overstate separation in saturated blues and greens, visually confirm borderline pairs too).
 - Record `profile.sizeUnit` (`dp`, `pt`, or `px` at a named `profile.referenceHeightPx`) so text and touch target sizes use one density-independent unit. The engine compares `minTextPx` and `minTouchTargetPx` as plain numbers in that declared unit.
 - `text.minPxLargeViewport` is the smallest text on your wide layout and `text.minPxSmallViewport` the smallest on your small-screen layout. If you do not ship on phones, use your smallest supported screen and name it in the profile notes.
+- Record `uiCost.uiMs` as UI **frame production time** (profiler CPU/GPU work, not the display interval capped at 60 fps) on your **weakest supported device only**. Never mix fast and slow devices in one `uiCost.uiMs` array; build one pack per device when budgets differ.
 - For `operability:1`, list only non-touch navigation inputs in `profile.navInputs` (for example `["keyboard", "pad"]`) and only the viewports that support them in `profile.navViewports` (for example `["desktop-1280"]`), so mixed desktop and touch games do not have to test impossible combinations.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: `profile.json`, one file per metric group, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. For a build with no live deployment, use the commit for both `gitSha` and `liveSha` with a note. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
 
-- The size unit and reference height (`sizeUnit`, `referenceHeightPx`), the smallest text size, the smallest touch target (if you support touch) and how many milliseconds per frame the UI may use on each device.
+- The size unit and reference height (`sizeUnit`, `referenceHeightPx`), the smallest text size (`minTextPx`), the smallest touch target if you support touch (`minTouchTargetPx`), and how many milliseconds of UI frame production time per frame the UI may use on your weakest supported device (`uiBudgetMs`, or one pack per device when budgets differ).
 - Which navigation inputs and viewports apply to `operability:1` (`navInputs`, `navViewports`).
-- The contrast each element must reach, and which two palettes to check for colour blindness.
+- The contrast each element must reach (`minContrast` and `cases.elementContrast`), which two palettes to check for colour blindness (`minCvdDeltaE`), max HUD screen cover (`maxHudCoverPct`), and the timed glance-test pass rate (`minGlancePassRate`).
 - Which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`, `no-text`), approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Blockers

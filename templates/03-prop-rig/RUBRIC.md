@@ -1,11 +1,11 @@
-# Prop & Rig Director: rubric gbf-03-procedural-rig-crafter v1.4.0
+# Prop & Rig Director: rubric gbf-03-procedural-rig-crafter v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 1.4.0: static-props now also marks collider-agreement:2 N/A; adds hand-authored profile for non-procedural props (visual-consistency:2 N/A); colliderViews receipts bind colliderType and per-case minIoU from profile.minColliderIoUByType; adds rig-quality and asset-budgets growth checks; replaces generic level 1 to 3 anchors with per-line anchors matching engine tiers.
+1.4.0 to 1.5.0: animation-and-weapon-clearance:1 caps below profile.minimumPoses at level 1 (fail) instead of level 3 (pass); animation-and-weapon-clearance:2 caps metric-vs-receipt slope mismatches at level 1 instead of level 3 while missing slope receipts stay U; sets worked-example minColliderIoU floor to 0.65 (matching min of minColliderIoUByType); names WCAG luminance ratio for minSilhouetteContrast; rewrites unreachable level 0 and level 3 anchors clearly; adds tier-u range guards across all numeric lines.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:3234bcc3a965c390cf53a100b5b24aed7d0cac20bb869259f737528bd0ebd313`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:7402128c84b4112d76f14a46437c2285708bd4e61e2bfa6e728c265b560308f1`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Gameplay-camera captures, collider overlays, art references and render measurements for the target build.
@@ -50,9 +50,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: One or more required assets cannot be identified at the gameplay camera (silhouette.unreadableMembers > 0).
 - **1**: All members were identifiable, but one or more viewports in profile.viewports were not captured (silhouette.viewports).
-- **2**: Viewports and readability pass, but silhouette contrast falls below profile.minSilhouetteContrast or on-screen height falls below profile.minSilhouettePx.
+- **2**: Viewports and readability pass, but WCAG luminance silhouette contrast falls below profile.minSilhouetteContrast or on-screen height falls below profile.minSilhouettePx.
 - **3**: Not emitted by this automated line; passing readability, viewport coverage, contrast and height checks gives level 4.
-- **4**: Players can distinguish every required asset across all profile viewports at or above profile.minSilhouetteContrast and profile.minSilhouettePx.
+- **4**: Players can distinguish every required asset across all profile viewports at or above profile.minSilhouetteContrast (WCAG luminance ratio) and profile.minSilhouettePx.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### silhouette:2 Held or attached prop silhouette at extreme poses
@@ -66,10 +66,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### animation-and-weapon-clearance:1 Clip capture of extreme poses
 
-- **0**: Severe attachment clipping (this automated line emits level 1 for receipt identity mismatches and level 2 when penetration exceeds profile.maxPenetrationCm).
-- **1**: A poseSweep receipt row fails clip or pose identity against profile.cases.poseSweep.
-- **2**: Measured penetration (max(clearance.penetrationCm) or a poseSweep receipt depthCm) exceeds profile.maxPenetrationCm.
-- **3**: All checked poses pass profile.maxPenetrationCm, but clearance.posesChecked is below profile.minimumPoses (pass).
+- **0**: Not emitted by this automated line; fewer than profile.minimumPoses or poseSweep receipt mismatches give level 1, and penetration above profile.maxPenetrationCm gives level 2.
+- **1**: Fewer than profile.minimumPoses poses were checked (clearance.posesChecked < profile.minimumPoses), or a poseSweep receipt row fails clip or pose identity against profile.cases.poseSweep.
+- **2**: Enough poses were checked, but measured penetration (max(clearance.penetrationCm) or a poseSweep receipt depthCm) exceeds profile.maxPenetrationCm.
+- **3**: Not emitted by this automated line; meeting profile.minimumPoses and profile.maxPenetrationCm across all poseSweep receipts gives level 4.
 - **4**: Attached geometry stays within profile.maxPenetrationCm across at least profile.minimumPoses extreme poses, and every poseSweep receipt passes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -85,10 +85,10 @@ The row count must match `metrics.clearance.posesChecked`.
 
 ### animation-and-weapon-clearance:2 Grounding on slopes
 
-- **0**: Severe floating or sinking on slopes (this automated line emits level 1 for slopeContacts identity mismatches and level 2 when foot or base gap exceeds profile.maxFootGapCm).
-- **1**: A slopeContacts receipt row does not match its approved slopeDeg in profile.cases.slopeContacts.
+- **0**: Not emitted by this automated line; a slope missing from receipts gives U, a metrics-vs-receipts or slopeContacts identity mismatch gives level 1, and a foot or base gap above profile.maxFootGapCm gives level 2.
+- **1**: A slopeContacts receipt row does not match its approved slopeDeg in profile.cases.slopeContacts, or grounding.slopeDegTested disagrees with profile.requiredSlopesDeg.
 - **2**: Foot or base gap (max(grounding.footGapCm) or a slopeContacts gapCm) exceeds profile.maxFootGapCm.
-- **3**: All tested slopes stay within profile.maxFootGapCm, but grounding.slopeDegTested omits a slope listed in profile.requiredSlopesDeg (pass).
+- **3**: Not emitted by this automated line; a slope omitted from receipts gives U, a metrics-vs-receipts mismatch gives level 1, and excess foot gap gives level 2.
 - **4**: Grounding stays within profile.maxFootGapCm on every slope in profile.requiredSlopesDeg, and every slopeContacts receipt passes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -103,9 +103,9 @@ Cover every combination of slopeDeg from profile.requiredSlopesDeg.
 
 ### collider-agreement:1 Visible shape vs collision shape overlay
 
-- **0**: Collision shape visibly disagrees with the rendered body (this automated line emits level 1 for colliderViews identity or invalid area mismatches and level 2 when IoU falls below the approved threshold).
+- **0**: Not emitted by this automated line; colliderViews identity or invalid area mismatches give level 1, and IoU below profile.minColliderIoU or case.minIoU gives level 2.
 - **1**: A colliderViews receipt row fails asset, view, colliderType, tool or valid area (intersection <= union) checks.
-- **2**: Overlay IoU falls below profile.minColliderIoU or the per-collider-type case.minIoU on at least one turntable view.
+- **2**: Overlay IoU falls below profile.minColliderIoU (the global floor, set <= min of minColliderIoUByType) or the per-collider-type case.minIoU on at least one turntable view.
 - **3**: Not emitted by this automated line; passing every turntable view at or above its collider-type IoU minimum gives level 4.
 - **4**: Rendered and collision shapes meet their approved per-collider-type IoU tolerances across every turntable view in colliderViews.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

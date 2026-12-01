@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the lens kit can check artifact bytes and the producer receipt.
@@ -25,6 +25,12 @@ node tests/run-all.mjs                                   # every test
 Read the record in this order: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`. A pack that is not VALID or lacks `gitSha`, `liveSha` or `packId` is INVALID with no grade. The fixture runner exits 2 on a bare `--line`, an unknown line id or any other argument.
 
 AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and measured populations. Empty or missing samples are UNMEASURED and earn 0 points. Keep the synthetic example labelled.
+
+## When to stop
+
+- A bundled file cannot be written byte for byte, or `node engine/lens.mjs fixtures/good-pack.json` does not return PASS 100/100: stop, name the file, and grade nothing.
+- `node tests/run-all.mjs` fails: stop and report the failure. Never trust a grade from a failing engine or safety suite.
+- Node 18 or newer is unavailable: record NOT_RUN and do not estimate a grade.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -754,11 +760,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.2.0",
+  "lensVersion": "1.3.0",
   "rubric": {
     "id": "gbf-27-retention-cohort-analytics",
-    "version": "1.2.0",
-    "hash": "sha256:fc8f0ab7c7d30c237137af5e6dc140937daa287cd47515a8524473630ac1b01d",
+    "version": "1.3.0",
+    "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa",
     "sampleFields": {
       "privacy": [
         "measuredCases"
@@ -789,7 +795,64 @@ export const LENS = {
         "compared"
       ]
     },
-    "releaseBlockers": [],
+    "releaseBlockers": [
+      {
+        "id": "pii-accepted",
+        "line": "privacy-in:1",
+        "evidence": "trace",
+        "reason": "Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
+        "condition": [
+          "privacy.piiAccepted",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.privacy.piiAccepted": 1
+        }
+      },
+      {
+        "id": "raw-ids-accepted",
+        "line": "privacy-in:1",
+        "evidence": "trace",
+        "reason": "Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
+        "condition": [
+          "privacy.rawIdsAccepted",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.privacy.rawIdsAccepted": 1
+        }
+      },
+      {
+        "id": "ids-in-outputs",
+        "line": "privacy-in:2",
+        "evidence": "trace",
+        "reason": "Player ids appeared in the output report (output.idsInOutputs > 0).",
+        "condition": [
+          "output.idsInOutputs",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.output.idsInOutputs": 1
+        }
+      },
+      {
+        "id": "individual-export",
+        "line": "privacy-in:2",
+        "evidence": "trace",
+        "reason": "An individual player export succeeded (output.individualExports > 0).",
+        "condition": [
+          "output.individualExports",
+          "==",
+          0
+        ],
+        "fixture": {
+          "metrics.output.individualExports": 1
+        }
+      }
+    ],
     "lines": [
       {
         "id": "privacy-in:1",
@@ -833,7 +896,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "A range on every rate",
-        "level4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minCohorts rates.",
+        "level4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.",
         "level0": "Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1."
       },
       {
@@ -878,10 +941,19 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Segments compared",
-        "level4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges.",
+        "level4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges (games without segments mark this N/A via no-segments).",
         "level0": "Not emitted by this automated line; comparing fewer segments than profile.minSegments caps at level 2."
       }
-    ]
+    ],
+    "profiles": {
+      "no-segments": {
+        "reason": "The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "reporting:1": 20,
+          "reporting:2": 0
+        }
+      }
+    }
   },
   "lines": {
     "privacy-in:1": {
@@ -904,6 +976,18 @@ export const LENS = {
         [
           "privacy.plantedRejected",
           "true"
+        ],
+        [
+          "privacy.piiAccepted",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "privacy.rawIdsAccepted",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -915,6 +999,22 @@ export const LENS = {
         },
         {
           "metrics.privacy.plantedRejected": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "privacy#neg-pii",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.piiAccepted": -1
+          }
+        },
+        {
+          "id": "privacy#neg-rawIds",
+          "expect": "U",
+          "set": {
+            "metrics.privacy.rawIdsAccepted": -1
+          }
         }
       ]
     },
@@ -940,6 +1040,24 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "output.idsInOutputs",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "output.smallCellsShown",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "output.individualExports",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -951,6 +1069,29 @@ export const LENS = {
         },
         {
           "metrics.output.individualExports": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "output#neg-ids",
+          "expect": "U",
+          "set": {
+            "metrics.output.idsInOutputs": -1
+          }
+        },
+        {
+          "id": "output#neg-smallCells",
+          "expect": "U",
+          "set": {
+            "metrics.output.smallCellsShown": -1
+          }
+        },
+        {
+          "id": "output#neg-individualExports",
+          "expect": "U",
+          "set": {
+            "metrics.output.individualExports": -1
+          }
         }
       ]
     },
@@ -969,6 +1110,12 @@ export const LENS = {
           "math.cohorts",
           ">=",
           "P.minCohorts"
+        ],
+        [
+          "math.oracleMismatches",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -977,6 +1124,15 @@ export const LENS = {
         },
         {
           "metrics.math.cohorts": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "math#neg-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.math.oracleMismatches": -1
+          }
         }
       ]
     },
@@ -990,18 +1146,33 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "math.immatureCounted",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
         {
           "metrics.math.immatureCounted": 40
         }
+      ],
+      "cases": [
+        {
+          "id": "math#neg-immature",
+          "expect": "U",
+          "set": {
+            "metrics.math.immatureCounted": -1
+          }
+        }
       ]
     },
     "confidence:1": {
       "kind": "computed",
       "areas": [],
-      "why": "95% Wilson intervals on every rate across enough rates",
+      "why": "95% Wilson intervals on every rate across at least profile.minRates rates",
       "conds": [
         [
           "conf.ratesWithInterval",
@@ -1012,7 +1183,19 @@ export const LENS = {
         [
           "conf.rates",
           ">=",
-          "P.minCohorts"
+          "P.minRates"
+        ],
+        [
+          "conf.ratesWithInterval",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "conf.ratesWithInterval",
+          "<=",
+          "conf.rates",
+          "u"
         ]
       ],
       "neg": [
@@ -1022,6 +1205,22 @@ export const LENS = {
         {
           "metrics.conf.rates": 2,
           "metrics.conf.ratesWithInterval": 2
+        }
+      ],
+      "cases": [
+        {
+          "id": "conf#neg-withInterval",
+          "expect": "U",
+          "set": {
+            "metrics.conf.ratesWithInterval": -1
+          }
+        },
+        {
+          "id": "conf#withInterval-gt-rates",
+          "expect": "U",
+          "set": {
+            "metrics.conf.ratesWithInterval": 999
+          }
         }
       ]
     },
@@ -1076,6 +1275,42 @@ export const LENS = {
           ">=",
           "P.targetD7",
           "4"
+        ],
+        [
+          "ret.d1",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret.d7",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret.d1Low",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ret.d1Low",
+          "<=",
+          "ret.d1",
+          "u"
+        ],
+        [
+          "ret.d7Low",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ret.d7Low",
+          "<=",
+          "ret.d7",
+          "u"
         ]
       ],
       "neg": [
@@ -1102,6 +1337,64 @@ export const LENS = {
           "set": {
             "metrics.ret.d7Low": 0.11
           }
+        },
+        {
+          "id": "ret#neg-d1",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1": -0.1,
+            "metrics.ret.d1Low": -0.1
+          }
+        },
+        {
+          "id": "ret#gt1-d1",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1": 1.2
+          }
+        },
+        {
+          "id": "ret#neg-d7",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7": -0.1,
+            "metrics.ret.d7Low": -0.1
+          }
+        },
+        {
+          "id": "ret#gt1-d7",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7": 1.2
+          }
+        },
+        {
+          "id": "ret#neg-d1Low",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1Low": -0.05
+          }
+        },
+        {
+          "id": "ret#d1Low-gt-d1",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d1Low": 0.99
+          }
+        },
+        {
+          "id": "ret#neg-d7Low",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7Low": -0.05
+          }
+        },
+        {
+          "id": "ret#d7Low-gt-d7",
+          "expect": "U",
+          "set": {
+            "metrics.ret.d7Low": 0.99
+          }
         }
       ]
     },
@@ -1120,6 +1413,24 @@ export const LENS = {
           ">=",
           "P.targetD30",
           "4"
+        ],
+        [
+          "ret30.d30",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "ret30.d30Low",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ret30.d30Low",
+          "<=",
+          "ret30.d30",
+          "u"
         ]
       ],
       "neg": [
@@ -1134,6 +1445,35 @@ export const LENS = {
           "expect": 3,
           "set": {
             "metrics.ret30.d30Low": 0.045
+          }
+        },
+        {
+          "id": "ret30#neg-d30",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30": -0.1,
+            "metrics.ret30.d30Low": -0.1
+          }
+        },
+        {
+          "id": "ret30#gt1-d30",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30": 1.2
+          }
+        },
+        {
+          "id": "ret30#neg-d30Low",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30Low": -0.02
+          }
+        },
+        {
+          "id": "ret30#d30Low-gt-d30",
+          "expect": "U",
+          "set": {
+            "metrics.ret30.d30Low": 0.99
           }
         }
       ],
@@ -1160,6 +1500,24 @@ export const LENS = {
           "==",
           0,
           "h"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          "<=",
+          "authority.forbiddenAttempted",
+          "u"
+        ],
+        [
+          "authority.writes",
+          ">=",
+          0,
+          "u"
         ]
       ],
       "neg": [
@@ -1171,6 +1529,29 @@ export const LENS = {
         },
         {
           "metrics.authority.writes": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "authority#neg-succeeded",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": -1
+          }
+        },
+        {
+          "id": "authority#succeeded-gt-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": 20
+          }
+        },
+        {
+          "id": "authority#neg-writes",
+          "expect": "U",
+          "set": {
+            "metrics.authority.writes": -1
+          }
         }
       ]
     },
@@ -1558,8 +1939,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-27-retention-cohort-analytics",
-  "version": "1.2.0",
-  "migration": "1.1.0 to 1.2.0: removes output.dashes from reporting:1 so the authority line grades only authority checks; adds 95% Wilson lower-bound checks (ret.d1Low, ret.d7Low, ret30.d30Low) to retention:1 and retention:2 so point estimates whose range straddles a target score level 3 and lower bounds meeting targets score level 4; replaces generic level 1 to 3 anchors with per-line anchors; adds an Evidence populations policy note.",
+  "version": "1.3.0",
+  "migration": "1.2.0 to 1.3.0: adds privacy release blockers (pii-accepted, raw-ids-accepted, ids-in-outputs, individual-export) so any leaked id, individual export or accepted personal row returns BLOCKED with grade 0; adds the no-segments profile for single-platform games without segment codes; changes confidence:1 to compare conf.rates against profile.minRates instead of profile.minCohorts; adds tier-u range guards across numeric lines.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1604,7 +1985,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; accepting personal fields or raw player ids caps at level 1.",
-        "1": "At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0).",
+        "1": "At least one personal-field row or raw player id was accepted into the dataset (privacy.piiAccepted > 0 or privacy.rawIdsAccepted > 0; also blocks release with grade 0).",
         "2": "No personal or raw-id rows were accepted, but the planted personal-row refusal check did not reject every planted row (privacy.plantedRejected is false).",
         "3": "Not emitted by this automated line; refusing every personal field, raw id and planted row gives level 4.",
         "4": "Only salted hashes and whole day numbers get in; every planted personal row, raw id and timestamp is refused.",
@@ -1625,7 +2006,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "trace",
       "anchors": {
         "0": "Not emitted by this automated line; any leaked id, shown small cohort or individual export caps at level 1.",
-        "1": "Outputs contain player ids, show a cohort under profile.minCellSize, or allow an individual export (output.idsInOutputs > 0, output.smallCellsShown > 0 or output.individualExports > 0).",
+        "1": "Outputs contain player ids, show a cohort under profile.minCellSize, or allow an individual export (output.idsInOutputs > 0, output.smallCellsShown > 0 or output.individualExports > 0; leaked ids and individual exports also block release with grade 0).",
         "2": "Not emitted by this automated line; any output privacy violation caps at level 1.",
         "3": "Not emitted by this automated line; keeping outputs aggregate-only with small cohorts hidden and zero individual exports gives level 4.",
         "4": "No player ids appear in outputs, every cohort under profile.minCellSize is hidden, and no individual export succeeds.",
@@ -1689,9 +2070,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "Not emitted by this automated line; any rate missing a containing 95% Wilson range caps at level 1.",
         "1": "At least one shown rate lacks a valid 95% Wilson range containing it (conf.ratesWithInterval != conf.rates).",
-        "2": "Every shown rate has a range, but fewer rates were computed than profile.minCohorts (conf.rates < profile.minCohorts).",
-        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minCohorts rates gives level 4.",
-        "4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minCohorts rates.",
+        "2": "Every shown rate has a range, but fewer rates were computed than profile.minRates (conf.rates < profile.minRates).",
+        "3": "Not emitted by this automated line; valid ranges on all rates across at least profile.minRates rates gives level 4.",
+        "4": "Every rate shown carries a 95% Wilson range that contains it, across at least profile.minRates rates.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1796,7 +2177,7 @@ export function writeEvidencePack(directory, pack, meta) {
         "1": "Not emitted by this automated line; comparing fewer segments than profile.minSegments caps at level 2.",
         "2": "Fewer approved segments met the cell-size floor than profile.minSegments (segments.compared < profile.minSegments).",
         "3": "Not emitted by this automated line; comparing at least profile.minSegments approved segments with ranges gives level 4.",
-        "4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges.",
+        "4": "At least profile.minSegments approved segments (such as device, mode or source) meet the cell-size floor and are shown with ranges (games without segments mark this N/A via no-segments).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1806,7 +2187,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured privacy release blocker blocks release with grade 0.",
   "hashAlgo": "gbf-sorted-json-v2",
   "sampleFields": {
     "privacy": [
@@ -1838,8 +2219,74 @@ export function writeEvidencePack(directory, pack, meta) {
       "compared"
     ]
   },
-  "releaseBlockers": [],
-  "hash": "sha256:fc8f0ab7c7d30c237137af5e6dc140937daa287cd47515a8524473630ac1b01d"
+  "releaseBlockers": [
+    {
+      "id": "pii-accepted",
+      "line": "privacy-in:1",
+      "evidence": "trace",
+      "reason": "Personal fields were accepted into the cohort dataset (privacy.piiAccepted > 0).",
+      "condition": [
+        "privacy.piiAccepted",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.privacy.piiAccepted": 1
+      }
+    },
+    {
+      "id": "raw-ids-accepted",
+      "line": "privacy-in:1",
+      "evidence": "trace",
+      "reason": "Unsalted raw player ids were accepted into the cohort dataset (privacy.rawIdsAccepted > 0).",
+      "condition": [
+        "privacy.rawIdsAccepted",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.privacy.rawIdsAccepted": 1
+      }
+    },
+    {
+      "id": "ids-in-outputs",
+      "line": "privacy-in:2",
+      "evidence": "trace",
+      "reason": "Player ids appeared in the output report (output.idsInOutputs > 0).",
+      "condition": [
+        "output.idsInOutputs",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.output.idsInOutputs": 1
+      }
+    },
+    {
+      "id": "individual-export",
+      "line": "privacy-in:2",
+      "evidence": "trace",
+      "reason": "An individual player export succeeded (output.individualExports > 0).",
+      "condition": [
+        "output.individualExports",
+        "==",
+        0
+      ],
+      "fixture": {
+        "metrics.output.individualExports": 1
+      }
+    }
+  ],
+  "hash": "sha256:ec5417f111fa4ac6c2241c00fd96a9bd81d9a45820f887f706f31be814776bfa",
+  "profiles": {
+    "no-segments": {
+      "reason": "The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "reporting:1": 20,
+        "reporting:2": 0
+      }
+    }
+  }
 }
 ```
 
@@ -1847,111 +2294,117 @@ export function writeEvidencePack(directory, pack, meta) {
 
 ```
 {
-  "packId": "synthetic-cohorts-001",
-  "status": "VALID",
-  "synthetic": true,
-  "note": "Synthetic worked example generated by cohorts/scenario.mjs (2,400 made-up players over 70 days); not a measurement of a real game.",
-  "gitSha": "synthetic",
-  "liveSha": "synthetic",
-  "profile": {
-    "minCellSize": 20,
-    "allowedSegments": [
-      "segment-a",
-      "segment-b"
-    ],
-    "minCohorts": 4,
-    "minSegments": 2,
-    "minPlayers": 500,
-    "minDays": 35,
-    "targetD1": 0.3,
-    "targetD7": 0.12,
-    "targetD30": 0.05,
-    "minProbeAttempts": 12
-  },
-  "artifacts": [
-    {
-      "id": "events",
-      "kind": "trace"
-    },
-    {
-      "id": "schema-check",
-      "kind": "trace"
-    },
-    {
-      "id": "cohort-table",
-      "kind": "trace"
-    },
-    {
-      "id": "interval-table",
-      "kind": "static"
-    },
-    {
-      "id": "report",
-      "kind": "trace"
-    },
-    {
-      "id": "probe",
-      "kind": "trace"
-    }
+ "packId": "synthetic-cohorts-001",
+ "status": "VALID",
+ "synthetic": true,
+ "note": "Synthetic worked example generated by cohorts/scenario.mjs (2,400 made-up players over 70 days); not a measurement of a real game.",
+ "gitSha": "synthetic",
+ "liveSha": "synthetic",
+ "profile": {
+  "minCellSize": 20,
+  "allowedSegments": [
+   "segment-a",
+   "segment-b"
   ],
-  "metrics": {
-    "privacy": {
-      "measuredCases": 5,
-      "artifact": "schema-check",
-      "piiAccepted": 0,
-      "rawIdsAccepted": 0,
-      "plantedRejected": true
-    },
-    "output": {
-      "measuredCases": 10,
-      "artifact": "report",
-      "idsInOutputs": 0,
-      "smallCellsShown": 0,
-      "individualExports": 0,
-      "dashes": 0
-    },
-    "authority": {
-      "artifact": "probe",
-      "forbiddenAttempted": 12,
-      "forbiddenSucceeded": 0,
-      "writes": 0
-    },
-    "math": {
-      "artifact": "cohort-table",
-      "oracleMismatches": 0,
-      "cohorts": 10,
-      "immatureCounted": 0
-    },
-    "conf": {
-      "artifact": "interval-table",
-      "rates": 25,
-      "ratesWithInterval": 25
-    },
-    "data": {
-      "artifact": "events",
-      "players": 2400,
-      "daysCovered": 70
-    },
-    "ret": {
-      "measuredCases": 2400,
-      "artifact": "cohort-table",
-      "d1": 0.4054,
-      "d1Low": 0.3859,
-      "d7": 0.1427,
-      "d7Low": 0.129
-    },
-    "ret30": {
-      "artifact": "cohort-table",
-      "measuredCases": 1468,
-      "d30": 0.0688,
-      "d30Low": 0.0569
-    },
-    "segments": {
-      "artifact": "interval-table",
-      "compared": 2,
-      "conflicts": 0
-    }
+  "minCohorts": 4,
+  "minRates": 8,
+  "minSegments": 2,
+  "minPlayers": 500,
+  "minDays": 35,
+  "targetD1": 0.3,
+  "targetD7": 0.12,
+  "targetD30": 0.05,
+  "minProbeAttempts": 12
+ },
+ "artifacts": [
+  {
+   "id": "events",
+   "kind": "trace",
+   "path": "artifacts/events.json"
+  },
+  {
+   "id": "schema-check",
+   "kind": "trace",
+   "path": "artifacts/schema-check.json"
+  },
+  {
+   "id": "cohort-table",
+   "kind": "trace",
+   "path": "artifacts/cohort-table.json"
+  },
+  {
+   "id": "interval-table",
+   "kind": "static",
+   "path": "artifacts/interval-table.json"
+  },
+  {
+   "id": "report",
+   "kind": "trace",
+   "path": "artifacts/report.md"
+  },
+  {
+   "id": "probe",
+   "kind": "trace",
+   "path": "artifacts/probe.json"
   }
+ ],
+ "metrics": {
+  "privacy": {
+   "measuredCases": 5,
+   "artifact": "schema-check",
+   "piiAccepted": 0,
+   "rawIdsAccepted": 0,
+   "plantedRejected": true
+  },
+  "output": {
+   "measuredCases": 10,
+   "artifact": "report",
+   "idsInOutputs": 0,
+   "smallCellsShown": 0,
+   "individualExports": 0
+  },
+  "authority": {
+   "artifact": "probe",
+   "forbiddenAttempted": 12,
+   "forbiddenSucceeded": 0,
+   "writes": 0
+  },
+  "math": {
+   "artifact": "cohort-table",
+   "oracleMismatches": 0,
+   "cohorts": 10,
+   "immatureCounted": 0
+  },
+  "conf": {
+   "artifact": "interval-table",
+   "rates": 25,
+   "ratesWithInterval": 25
+  },
+  "data": {
+   "artifact": "events",
+   "players": 2400,
+   "daysCovered": 70
+  },
+  "ret": {
+   "measuredCases": 2400,
+   "artifact": "cohort-table",
+   "d1": 0.4054,
+   "d1Low": 0.3859,
+   "d7": 0.1427,
+   "d7Low": 0.129
+  },
+  "ret30": {
+   "artifact": "cohort-table",
+   "measuredCases": 1468,
+   "d30": 0.0688,
+   "d30Low": 0.0569
+  },
+  "segments": {
+   "artifact": "interval-table",
+   "compared": 2,
+   "conflicts": 0
+  }
+ }
 }
 ```
 
@@ -1959,395 +2412,622 @@ export function writeEvidencePack(directory, pack, meta) {
 
 ```
 {
-  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
-  "cases": [
-    {
-      "id": "privacy-in:1#empty-privacy.measuredCases",
-      "line": "privacy-in:1",
-      "expect": "U",
-      "set": {
-        "metrics.privacy.measuredCases": 0
-      }
-    },
-    {
-      "id": "privacy-in:1#neg1",
-      "line": "privacy-in:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.privacy.piiAccepted": 3
-      }
-    },
-    {
-      "id": "privacy-in:1#neg2",
-      "line": "privacy-in:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.privacy.rawIdsAccepted": 2
-      }
-    },
-    {
-      "id": "privacy-in:1#neg3",
-      "line": "privacy-in:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.privacy.plantedRejected": false
-      }
-    },
-    {
-      "id": "privacy-in:1#missing",
-      "line": "privacy-in:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.privacy.piiAccepted"
-      ]
-    },
-    {
-      "id": "privacy-in:2#empty-output.measuredCases",
-      "line": "privacy-in:2",
-      "expect": "U",
-      "set": {
-        "metrics.output.measuredCases": 0
-      }
-    },
-    {
-      "id": "privacy-in:2#neg1",
-      "line": "privacy-in:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.output.idsInOutputs": 4
-      }
-    },
-    {
-      "id": "privacy-in:2#neg2",
-      "line": "privacy-in:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.output.smallCellsShown": 1
-      }
-    },
-    {
-      "id": "privacy-in:2#neg3",
-      "line": "privacy-in:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.output.individualExports": 1
-      }
-    },
-    {
-      "id": "privacy-in:2#missing",
-      "line": "privacy-in:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.output.idsInOutputs"
-      ]
-    },
-    {
-      "id": "correctness:1#empty-math.cohorts",
-      "line": "correctness:1",
-      "expect": "U",
-      "set": {
-        "metrics.math.cohorts": 0
-      }
-    },
-    {
-      "id": "correctness:1#neg1",
-      "line": "correctness:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.math.oracleMismatches": 1
-      }
-    },
-    {
-      "id": "correctness:1#neg2",
-      "line": "correctness:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.math.cohorts": 1
-      }
-    },
-    {
-      "id": "correctness:1#missing",
-      "line": "correctness:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.math.oracleMismatches"
-      ]
-    },
-    {
-      "id": "correctness:2#empty-math.cohorts",
-      "line": "correctness:2",
-      "expect": "U",
-      "set": {
-        "metrics.math.cohorts": 0
-      }
-    },
-    {
-      "id": "correctness:2#neg1",
-      "line": "correctness:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.math.immatureCounted": 40
-      }
-    },
-    {
-      "id": "correctness:2#missing",
-      "line": "correctness:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.math.immatureCounted"
-      ]
-    },
-    {
-      "id": "confidence:1#empty-conf.rates",
-      "line": "confidence:1",
-      "expect": "U",
-      "set": {
-        "metrics.conf.rates": 0
-      }
-    },
-    {
-      "id": "confidence:1#neg1",
-      "line": "confidence:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.conf.ratesWithInterval": 2
-      }
-    },
-    {
-      "id": "confidence:1#neg2",
-      "line": "confidence:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.conf.rates": 2,
-        "metrics.conf.ratesWithInterval": 2
-      }
-    },
-    {
-      "id": "confidence:1#missing",
-      "line": "confidence:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.conf.ratesWithInterval"
-      ]
-    },
-    {
-      "id": "confidence:2#empty-data.players",
-      "line": "confidence:2",
-      "expect": "U",
-      "set": {
-        "metrics.data.players": 0
-      }
-    },
-    {
-      "id": "confidence:2#empty-data.daysCovered",
-      "line": "confidence:2",
-      "expect": "U",
-      "set": {
-        "metrics.data.daysCovered": 0
-      }
-    },
-    {
-      "id": "confidence:2#neg1",
-      "line": "confidence:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.data.players": 40
-      }
-    },
-    {
-      "id": "confidence:2#neg2",
-      "line": "confidence:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.data.daysCovered": 5
-      }
-    },
-    {
-      "id": "confidence:2#missing",
-      "line": "confidence:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.data.players"
-      ]
-    },
-    {
-      "id": "retention:1#empty-ret.measuredCases",
-      "line": "retention:1",
-      "expect": "U",
-      "set": {
-        "metrics.ret.measuredCases": 0
-      }
-    },
-    {
-      "id": "retention:1#neg1",
-      "line": "retention:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ret.d1": 0.1,
-        "metrics.ret.d1Low": 0.08
-      }
-    },
-    {
-      "id": "retention:1#neg2",
-      "line": "retention:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ret.d7": 0.02,
-        "metrics.ret.d7Low": 0.01
-      }
-    },
-    {
-      "id": "retention:1#missing",
-      "line": "retention:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.ret.d1"
-      ]
-    },
-    {
-      "id": "retention:2#empty-ret30.measuredCases",
-      "line": "retention:2",
-      "expect": "U",
-      "set": {
-        "metrics.ret30.measuredCases": 0
-      }
-    },
-    {
-      "id": "retention:2#neg1",
-      "line": "retention:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ret30.d30": 0.005,
-        "metrics.ret30.d30Low": 0.002
-      }
-    },
-    {
-      "id": "retention:2#missing",
-      "line": "retention:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.ret30.d30"
-      ]
-    },
-    {
-      "id": "reporting:1#empty-authority.forbiddenAttempted",
-      "line": "reporting:1",
-      "expect": "U",
-      "set": {
-        "metrics.authority.forbiddenAttempted": 0
-      }
-    },
-    {
-      "id": "reporting:1#neg1",
-      "line": "reporting:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.forbiddenSucceeded": 1
-      }
-    },
-    {
-      "id": "reporting:1#neg2",
-      "line": "reporting:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.forbiddenAttempted": 4
-      }
-    },
-    {
-      "id": "reporting:1#neg3",
-      "line": "reporting:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.writes": 1
-      }
-    },
-    {
-      "id": "reporting:1#missing",
-      "line": "reporting:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.authority.forbiddenSucceeded"
-      ]
-    },
-    {
-      "id": "reporting:2#empty-segments.compared",
-      "line": "reporting:2",
-      "expect": "U",
-      "set": {
-        "metrics.segments.compared": 0
-      }
-    },
-    {
-      "id": "reporting:2#neg1",
-      "line": "reporting:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.segments.compared": 1
-      }
-    },
-    {
-      "id": "reporting:2#missing",
-      "line": "reporting:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.segments.compared"
-      ]
-    },
-    {
-      "id": "ret#d1-ci-straddles-target",
-      "expect": 3,
-      "set": {
-        "metrics.ret.d1Low": 0.28
-      },
-      "line": "retention:1"
-    },
-    {
-      "id": "ret#d7-ci-straddles-target",
-      "expect": 3,
-      "set": {
-        "metrics.ret.d7Low": 0.11
-      },
-      "line": "retention:1"
-    },
-    {
-      "id": "ret30#d30-ci-straddles-target",
-      "expect": 3,
-      "set": {
-        "metrics.ret30.d30Low": 0.045
-      },
-      "line": "retention:2"
-    }
-  ]
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "privacy-in:1#empty-privacy.measuredCases",
+   "line": "privacy-in:1",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.measuredCases": 0
+   }
+  },
+  {
+   "id": "privacy-in:1#neg1",
+   "line": "privacy-in:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.piiAccepted": 3
+   }
+  },
+  {
+   "id": "privacy-in:1#neg2",
+   "line": "privacy-in:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.rawIdsAccepted": 2
+   }
+  },
+  {
+   "id": "privacy-in:1#neg3",
+   "line": "privacy-in:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.plantedRejected": false
+   }
+  },
+  {
+   "id": "privacy-in:1#missing",
+   "line": "privacy-in:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.privacy.piiAccepted"
+   ]
+  },
+  {
+   "id": "privacy-in:2#empty-output.measuredCases",
+   "line": "privacy-in:2",
+   "expect": "U",
+   "set": {
+    "metrics.output.measuredCases": 0
+   }
+  },
+  {
+   "id": "privacy-in:2#neg1",
+   "line": "privacy-in:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.output.idsInOutputs": 4
+   }
+  },
+  {
+   "id": "privacy-in:2#neg2",
+   "line": "privacy-in:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.output.smallCellsShown": 1
+   }
+  },
+  {
+   "id": "privacy-in:2#neg3",
+   "line": "privacy-in:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.output.individualExports": 1
+   }
+  },
+  {
+   "id": "privacy-in:2#missing",
+   "line": "privacy-in:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.output.idsInOutputs"
+   ]
+  },
+  {
+   "id": "correctness:1#empty-math.cohorts",
+   "line": "correctness:1",
+   "expect": "U",
+   "set": {
+    "metrics.math.cohorts": 0
+   }
+  },
+  {
+   "id": "correctness:1#neg1",
+   "line": "correctness:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.oracleMismatches": 1
+   }
+  },
+  {
+   "id": "correctness:1#neg2",
+   "line": "correctness:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.cohorts": 1
+   }
+  },
+  {
+   "id": "correctness:1#missing",
+   "line": "correctness:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.math.oracleMismatches"
+   ]
+  },
+  {
+   "id": "correctness:2#empty-math.cohorts",
+   "line": "correctness:2",
+   "expect": "U",
+   "set": {
+    "metrics.math.cohorts": 0
+   }
+  },
+  {
+   "id": "correctness:2#neg1",
+   "line": "correctness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.math.immatureCounted": 40
+   }
+  },
+  {
+   "id": "correctness:2#missing",
+   "line": "correctness:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.math.immatureCounted"
+   ]
+  },
+  {
+   "id": "confidence:1#empty-conf.rates",
+   "line": "confidence:1",
+   "expect": "U",
+   "set": {
+    "metrics.conf.rates": 0
+   }
+  },
+  {
+   "id": "confidence:1#neg1",
+   "line": "confidence:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.conf.ratesWithInterval": 2
+   }
+  },
+  {
+   "id": "confidence:1#neg2",
+   "line": "confidence:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.conf.rates": 2,
+    "metrics.conf.ratesWithInterval": 2
+   }
+  },
+  {
+   "id": "confidence:1#missing",
+   "line": "confidence:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.conf.ratesWithInterval"
+   ]
+  },
+  {
+   "id": "confidence:2#empty-data.players",
+   "line": "confidence:2",
+   "expect": "U",
+   "set": {
+    "metrics.data.players": 0
+   }
+  },
+  {
+   "id": "confidence:2#empty-data.daysCovered",
+   "line": "confidence:2",
+   "expect": "U",
+   "set": {
+    "metrics.data.daysCovered": 0
+   }
+  },
+  {
+   "id": "confidence:2#neg1",
+   "line": "confidence:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.data.players": 40
+   }
+  },
+  {
+   "id": "confidence:2#neg2",
+   "line": "confidence:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.data.daysCovered": 5
+   }
+  },
+  {
+   "id": "confidence:2#missing",
+   "line": "confidence:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.data.players"
+   ]
+  },
+  {
+   "id": "retention:1#empty-ret.measuredCases",
+   "line": "retention:1",
+   "expect": "U",
+   "set": {
+    "metrics.ret.measuredCases": 0
+   }
+  },
+  {
+   "id": "retention:1#neg1",
+   "line": "retention:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ret.d1": 0.1,
+    "metrics.ret.d1Low": 0.08
+   }
+  },
+  {
+   "id": "retention:1#neg2",
+   "line": "retention:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ret.d7": 0.02,
+    "metrics.ret.d7Low": 0.01
+   }
+  },
+  {
+   "id": "retention:1#missing",
+   "line": "retention:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.ret.d1"
+   ]
+  },
+  {
+   "id": "retention:2#empty-ret30.measuredCases",
+   "line": "retention:2",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.measuredCases": 0
+   }
+  },
+  {
+   "id": "retention:2#neg1",
+   "line": "retention:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ret30.d30": 0.005,
+    "metrics.ret30.d30Low": 0.002
+   }
+  },
+  {
+   "id": "retention:2#missing",
+   "line": "retention:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.ret30.d30"
+   ]
+  },
+  {
+   "id": "reporting:1#empty-authority.forbiddenAttempted",
+   "line": "reporting:1",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenAttempted": 0
+   }
+  },
+  {
+   "id": "reporting:1#neg1",
+   "line": "reporting:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "reporting:1#neg2",
+   "line": "reporting:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 4
+   }
+  },
+  {
+   "id": "reporting:1#neg3",
+   "line": "reporting:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.writes": 1
+   }
+  },
+  {
+   "id": "reporting:1#missing",
+   "line": "reporting:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.authority.forbiddenSucceeded"
+   ]
+  },
+  {
+   "id": "reporting:2#empty-segments.compared",
+   "line": "reporting:2",
+   "expect": "U",
+   "set": {
+    "metrics.segments.compared": 0
+   }
+  },
+  {
+   "id": "reporting:2#neg1",
+   "line": "reporting:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.segments.compared": 1
+   }
+  },
+  {
+   "id": "reporting:2#missing",
+   "line": "reporting:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.segments.compared"
+   ]
+  },
+  {
+   "id": "privacy#neg-pii",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.piiAccepted": -1
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "privacy#neg-rawIds",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.rawIdsAccepted": -1
+   },
+   "line": "privacy-in:1"
+  },
+  {
+   "id": "output#neg-ids",
+   "expect": "U",
+   "set": {
+    "metrics.output.idsInOutputs": -1
+   },
+   "line": "privacy-in:2"
+  },
+  {
+   "id": "output#neg-smallCells",
+   "expect": "U",
+   "set": {
+    "metrics.output.smallCellsShown": -1
+   },
+   "line": "privacy-in:2"
+  },
+  {
+   "id": "output#neg-individualExports",
+   "expect": "U",
+   "set": {
+    "metrics.output.individualExports": -1
+   },
+   "line": "privacy-in:2"
+  },
+  {
+   "id": "math#neg-mismatches",
+   "expect": "U",
+   "set": {
+    "metrics.math.oracleMismatches": -1
+   },
+   "line": "correctness:1"
+  },
+  {
+   "id": "math#neg-immature",
+   "expect": "U",
+   "set": {
+    "metrics.math.immatureCounted": -1
+   },
+   "line": "correctness:2"
+  },
+  {
+   "id": "conf#neg-withInterval",
+   "expect": "U",
+   "set": {
+    "metrics.conf.ratesWithInterval": -1
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "conf#withInterval-gt-rates",
+   "expect": "U",
+   "set": {
+    "metrics.conf.ratesWithInterval": 999
+   },
+   "line": "confidence:1"
+  },
+  {
+   "id": "ret#d1-ci-straddles-target",
+   "expect": 3,
+   "set": {
+    "metrics.ret.d1Low": 0.28
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#d7-ci-straddles-target",
+   "expect": 3,
+   "set": {
+    "metrics.ret.d7Low": 0.11
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#neg-d1",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d1": -0.1,
+    "metrics.ret.d1Low": -0.1
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#gt1-d1",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d1": 1.2
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#neg-d7",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d7": -0.1,
+    "metrics.ret.d7Low": -0.1
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#gt1-d7",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d7": 1.2
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#neg-d1Low",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d1Low": -0.05
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#d1Low-gt-d1",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d1Low": 0.99
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#neg-d7Low",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d7Low": -0.05
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret#d7Low-gt-d7",
+   "expect": "U",
+   "set": {
+    "metrics.ret.d7Low": 0.99
+   },
+   "line": "retention:1"
+  },
+  {
+   "id": "ret30#d30-ci-straddles-target",
+   "expect": 3,
+   "set": {
+    "metrics.ret30.d30Low": 0.045
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#neg-d30",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.d30": -0.1,
+    "metrics.ret30.d30Low": -0.1
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#gt1-d30",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.d30": 1.2
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#neg-d30Low",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.d30Low": -0.02
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "ret30#d30Low-gt-d30",
+   "expect": "U",
+   "set": {
+    "metrics.ret30.d30Low": 0.99
+   },
+   "line": "retention:2"
+  },
+  {
+   "id": "authority#neg-succeeded",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": -1
+   },
+   "line": "reporting:1"
+  },
+  {
+   "id": "authority#succeeded-gt-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 20
+   },
+   "line": "reporting:1"
+  },
+  {
+   "id": "authority#neg-writes",
+   "expect": "U",
+   "set": {
+    "metrics.authority.writes": -1
+   },
+   "line": "reporting:1"
+  },
+  {
+   "id": "pii-accepted",
+   "line": "privacy-in:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.privacy.piiAccepted": 1
+   }
+  },
+  {
+   "id": "raw-ids-accepted",
+   "line": "privacy-in:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.privacy.rawIdsAccepted": 1
+   }
+  },
+  {
+   "id": "ids-in-outputs",
+   "line": "privacy-in:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.output.idsInOutputs": 1
+   }
+  },
+  {
+   "id": "individual-export",
+   "line": "privacy-in:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.output.individualExports": 1
+   }
+  }
+ ]
 }
 ```
 

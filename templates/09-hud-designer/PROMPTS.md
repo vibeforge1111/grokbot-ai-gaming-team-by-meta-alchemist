@@ -39,7 +39,7 @@ Every day at <time>, check for a new evidence pack for HUD and Game UI Designer.
 Grade <pack.json> with the hud-designer-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the HUD cues it names.
 ```
 
-- **live-hud-updates-and-cost**: Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on each target device, in any engine.
+- **live-hud-updates-and-cost**: Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on your weakest supported device, in any engine.
 
   ```
   Use the live-hud-updates-and-cost skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
@@ -51,13 +51,13 @@ Grade <pack.json> with the hud-designer-lens-engine skill. Lead with verdict, gr
   Use the event-cues-and-recaps skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **wcag-luminance-and-ui-frame-gate**: Measure text and icon contrast (the WCAG contrast ratio), colour-blind palette separation, touch target bounds and UI frame cost from real gameplay captures.
+- **wcag-luminance-and-ui-frame-gate**: Measure text and icon contrast (the WCAG contrast ratio), colour-blind palette separation, touch target bounds and UI frame production cost from real gameplay captures.
 
   ```
   Use the wcag-luminance-and-ui-frame-gate skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **localization-and-layout-check**: Audit the player-facing string inventory, run pseudo-localized text expansion, and measure rendered text sizes, orientations and safe areas across every supported screen.
+- **localization-and-layout-check**: Audit the player-facing string inventory, pseudo-localized text expansion, rendered text sizes, orientations, safe areas and keyboard or gamepad focus (`actionBounds`) across supported screens.
 
   ```
   Use the localization-and-layout-check skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.

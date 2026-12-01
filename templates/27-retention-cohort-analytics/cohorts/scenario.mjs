@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Synthetic 70 days of anonymous sessions (2,400 players, two neutral segments) with planted personal rows.
-// Usage: node cohorts/scenario.mjs [input.json] [--report] [--out <dir>]
-// --report prints the report draft. --out writes a pack with artifact files and a producer receipt, which is the
-// pack the lens grades. With no file it runs the synthetic example. With a file it reads your own input
+// Usage: node cohorts/scenario.mjs [input.json] [--report] [--cohort-report <file>] [--out <dir>]
+// --report prints the report draft. --cohort-report writes the cohort-report team artifact JSON.
+// --out writes a pack with artifact files and a producer receipt, which is the pack the lens grades.
+// With no file it runs the synthetic example. With a file it reads your own input
 // (events, today, profile, packId, gitSha, liveSha, and audit when you have one; see fixtures/sample-input.json).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkSchema, cohorts, pooled, bySegment, oracle, report, packMetrics, probeAuthority } from "./cohorts.mjs";
+import { checkSchema, cohorts, pooled, bySegment, oracle, report, cohortReportArtifact, packMetrics, probeAuthority } from "./cohorts.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
-export const PROFILE = { minCellSize: 20, allowedSegments: ["segment-a","segment-b"], minCohorts: 4, minSegments: 2, minPlayers: 500, minDays: 35, targetD1: 0.3, targetD7: 0.12, targetD30: 0.05, minProbeAttempts: 12 };
+export const PROFILE = { minCellSize: 20, allowedSegments: ["segment-a","segment-b"], minCohorts: 4, minRates: 8, minSegments: 2, minPlayers: 500, minDays: 35, targetD1: 0.3, targetD7: 0.12, targetD30: 0.05, minProbeAttempts: 12 };
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0"); // synthetic salted subject ids
 let seed = 11; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // Personal rows the schema check must refuse: a handle, a raw id, a payout address, a timestamp, a country.
@@ -41,15 +42,15 @@ export function run(input) {
   const plantedCheck = checkSchema(PLANTED);
   const cs = cohorts(rows, today), pool = pooled(cs), segs = bySegment(rows, today), orc = oracle(rows, today), rep = report(cs, pool, segs, profile, { authoritySource: input ? (input.audit ? "owner-audit" : "none") : "bundled-self-check" });
   // The probe runs against the bundled engine. An owner audit of the wider pipeline replaces it when the input carries one.
-  // A real export with no audit gets no authority result: that line reads U. It is never filled in with a pass.
+  // A real export with no audit gets neither authority nor individualExports: reporting:1 and privacy-in:2 stay U.
   const engineProbe = probeAuthority(ENGINE_SOURCE());
   const probe = input ? input.audit || null : engineProbe;
-  const metrics = packMetrics({ events, rows, rejected, planted: PLANTED.length, plantedRejected: plantedCheck.rejected.length, cs, pool, segs, orc, rep, P: profile, probe, individualExports: (probe || engineProbe).individualExports ?? engineProbe.individualExports, today });
+  const metrics = packMetrics({ events, rows, rejected, planted: PLANTED.length, plantedRejected: plantedCheck.rejected.length, cs, pool, segs, orc, rep, P: profile, probe, individualExports: probe ? probe.individualExports : undefined, today });
   return { rows, rejected, plantedCheck, cs, pool, segs, orc, rep, probe, metrics };
 }
 function main(argv) {
   if (argv.includes("--live")) throw new Error("--live is gone. A pack is real only when it is built from your own input file. The built-in example is always synthetic.");
-  const takes = new Set(["--out"]);
+  const takes = new Set(["--out", "--cohort-report"]);
   const f = argv.find((a, i) => !a.startsWith("--") && !takes.has(argv[i - 1]));
   let input;
   if (f) {
@@ -66,6 +67,14 @@ function main(argv) {
       { id: "report", kind: "trace", path: "artifacts/report.md", body: r.rep },
       ...(r.probe ? [{ id: "probe", kind: "trace", path: "artifacts/probe.json", body: r.probe }] : []),
     ], metrics: r.metrics };
+  const cohortOut = argv.includes("--cohort-report") ? argv[argv.indexOf("--cohort-report") + 1] : undefined;
+  if (argv.includes("--cohort-report") && !cohortOut) throw new Error("--cohort-report needs a file path");
+  if (cohortOut) {
+    const artifact = cohortReportArtifact(r.cs, r.segs, pack.profile, { synthetic: pack.synthetic, gitSha: pack.gitSha, liveSha: pack.liveSha });
+    fs.mkdirSync(path.dirname(path.resolve(cohortOut)), { recursive: true });
+    fs.writeFileSync(cohortOut, JSON.stringify(artifact, null, 2) + "\n");
+    if (!argv.includes("--report") && !argv.includes("--out")) { console.log(JSON.stringify({ written: cohortOut, items: artifact.items.length }, null, 2)); return; }
+  }
   const out = argv.includes("--out") ? argv[argv.indexOf("--out") + 1] : undefined;
   if (argv.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (argv.includes("--report")) { console.log(r.rep); return; }

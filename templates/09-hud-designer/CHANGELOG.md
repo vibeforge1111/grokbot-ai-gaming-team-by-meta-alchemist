@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Tier-u range guards across metric lines and growth checks so impossible values (negative counts, reachable actions above total HUD actions, zero text or touch sizes, negative frame times, out-of-range percentages or rates) grade U with a reason instead of a misleading pass or failure, each backed by a negative fixture expecting U.
+- Explicit keyboard and gamepad focus and `actionBounds` capture steps in `localization-and-layout-check`, and a getting-started question for `minGlancePassRate`.
+- Suggested starting values (labelled as suggestions the owner confirms, never defaults) and explicit capture definitions for frame production time, text outlines, dimmed overlays, text-size viewports and builds without a live deployment.
+
+### Changed
+
+- Rubric `gbf-09-hud-ui-designer` updated from 1.3.0 to 1.4.0: `no-text` now marks `information-priority:2`, `responsive-behaviour:1` and `measured-ui-cost:2` N/A so wordless games can reach PASS; renamed the `measured-ui-cost` pillar to "UI cost and text expansion" and explained the weight transfer; rewrote unreachable level 0 anchors clearly with "Not emitted" wording.
+- Split stacked getting-started questions into one question per turn and aligned UI budget guidance across all skills and docs to the single-scalar `uiBudgetMs` on the weakest supported device (never pooling fast and slow devices in `uiCost.uiMs`).
+- Clarified that `contrast.source` is self-declared and checked by the reviewer, that `contrast.pairs` holds text pairs checked against `profile.minContrast` while per-element minimums live in `receipts.elementContrast`, and that combining `no-touch` and `touch-only` marks the whole Operability pillar N/A in the shared engine.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

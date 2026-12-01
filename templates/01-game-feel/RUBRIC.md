@@ -1,11 +1,11 @@
-# Game Vibes Director: rubric gbf-01-game-feel v1.4.0
+# Game Vibes Director: rubric gbf-01-game-feel v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 1.4.0: turns parity:2 into a build capture check of contracted style effects; generalizes control-intent:2 assist parity from touch and pad to any profile.assistedDevices; enforces profile.minLatencySamples on deviceLatency receipts; clarifies that simulation-time hitstop stays on in both pairedTiming runs while presentation effects toggle; adds no-held-input, no-ready-cue and no-motion-fx profiles; replaces generic level 1 to 3 anchors with per-line anchors.
+1.4.0 to 1.5.0: response:1 checks per-device latency budgets (case.maxP95Ms) and profile.latencyRunIds length instead of one scalar budget and a hard-coded 3-run floor; readable-feedback:1 checks device counts on visualByDevice and audioByDevice; control-intent:1 caps missing device coverage consistently at level 1; control-intent:2 compares per-device assist outcome parity (targeting.assistHitRates) instead of equal raw strength; adds tier-u range guards for negative counts and out-of-range ratios.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:48c587b218fa42927c977ad5242bab76c9cee3a095e16f84c10145bff9f51da4`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:9b90c898c8c83479de673fe860fc0b3e0bbf3b7dfa19bc3af1081d47dec5d516`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Input traces, matched feedback captures and simulation replays from the build under review.
@@ -28,7 +28,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - `hitFeedback`: `visualByDevice`.
 - `readyCue`: `emitCounts`.
 - `tasks`: `devices`.
-- `targeting`: `errorDegP95`, `assistStrengths`.
+- `targeting`: `errorDegP95`, `assistHitRates`.
 - `camera`: `viewports`.
 - `reducedMotion`: `promised`.
 - `style`: `contractEffects`.
@@ -50,14 +50,14 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### response:1 Input-to-action latency sample
 
-- **0**: No latency sample exists for a required device, or an action produces no response (missing coverage scores U; missing devices or runs score level 1).
-- **1**: A supported input device in profile.inputDevices was omitted, fewer than 3 repeat runs were recorded, or a deviceLatency receipt fails device, run, seed or profile.minLatencySamples.
-- **2**: All supported devices and runs have enough samples, but at least one deviceLatency run has p95 latency above profile.inputLatencyP95Ms.
+- **0**: Not emitted by this automated line; missing coverage scores U, missing devices or runs or too few samples give level 1, and exceeding a device budget gives level 2.
+- **1**: A supported input device in profile.inputDevices was omitted, fewer runs than profile.latencyRunIds were recorded, or a deviceLatency receipt fails device, run, seed or profile.minLatencySamples.
+- **2**: All supported devices and runs have enough samples, but at least one deviceLatency run has p95 latency above its device budget (case.maxP95Ms).
 - **3**: Not emitted by this automated line; passing coverage, sample size and p95 latency checks gives level 4.
-- **4**: Input response p95 meets profile.inputLatencyP95Ms across every supported device, at least 3 runs each, with at least profile.minLatencySamples per run.
+- **4**: Input response p95 meets each device budget (case.maxP95Ms) across every supported device and every run in profile.latencyRunIds, with at least profile.minLatencySamples per run.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Record independent runs for every supported input, each with at least profile.minLatencySamples observations. Compare the observed p95 against the signed-off latency budget.
+Record independent runs for every input listed in profile.inputDevices (list only devices you can capture), each with at least profile.minLatencySamples observations. Compare each run p95 against that device budget (case.maxP95Ms).
 
 Match each case in `profile.cases.deviceLatency` with one row in `receipts.deviceLatency` by id. Each row needs liveSha and a capture artifact ID. Required fields are device (text), run (text), seed (text), samples (positive), latencyMs (samples).
 
@@ -70,7 +70,7 @@ Compute `sampleCount` using `length(latencyMs)`.
 - `device == case.device` caps the line at 1 on failure.
 - `run == case.run` caps the line at 1 on failure.
 - `seed == case.seed` caps the line at 1 on failure.
-- `p95Ms <= profile.inputLatencyP95Ms` caps the line at 2 on failure.
+- `p95Ms <= case.maxP95Ms` caps the line at 2 on failure.
 - `samples == row.sampleCount` caps the line at 1 on failure.
 - `sampleCount >= profile.minLatencySamples` caps the line at 1 on failure.
 
@@ -86,7 +86,7 @@ Compute `sampleCount` using `length(latencyMs)`.
 ### readable-feedback:1 Action feedback capture
 
 - **0**: The visual action confirmation cue is missing on a supported device (countFalse(hitFeedback.visualByDevice) > 0).
-- **1**: Visual cues are present, but the audio confirmation cue is missing on a supported device (countFalse(hitFeedback.audioByDevice) > 0).
+- **1**: Visual cues are present, but an audio confirmation cue is missing or visualByDevice/audioByDevice omits a device in profile.inputDevices.
 - **2**: Visual and audio cues are present on every device, but cue latency exceeds profile.feedbackCueMaxMs.
 - **3**: Not emitted by this automated line; passing visual, audio and latency checks gives level 4.
 - **4**: Visual and audio cues for the chosen action appear on every supported device within profile.feedbackCueMaxMs.
@@ -111,9 +111,9 @@ The row count must match `metrics.readyCue.emitCounts`.
 
 ### control-intent:1 Input task completion
 
-- **0**: A supported device in profile.inputDevices was not tested for task completion (tasks.devices).
-- **1**: An inputTasks receipt failed completion or identity, or switching controls mid-task failed (tasks.deviceSwitchOk is false).
-- **2**: Not emitted by this automated line; missing devices give level 0 and failed tasks or device switches give level 1.
+- **0**: Not emitted by this automated line; missing devices, failed tasks or failed mid-task device switches give level 1.
+- **1**: A supported device in profile.inputDevices was omitted from tasks.devices, an inputTasks receipt failed completion or identity, or switching controls mid-task failed (tasks.deviceSwitchOk is false).
+- **2**: Not emitted by this automated line; missing devices, failed tasks or failed device switches give level 1.
 - **3**: Not emitted by this automated line; completing all inputTasks across every supported device plus mid-task switching gives level 4.
 - **4**: The full profile task matrix completes across every supported input device, including after a mid-task device switch, and all inputTasks cases pass.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -131,10 +131,10 @@ Cover every combination of device from profile.inputDevices, task from profile.j
 ### control-intent:2 Input intent and assist parity
 
 - **0**: Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Deg (max(targeting.errorDegP95)).
-- **1**: Targeting accuracy passes, but one or more assisted devices in profile.assistedDevices were omitted from targeting.assistDevices.
-- **2**: Targeting accuracy and device coverage pass, but assist rules are undocumented or assist strength spread across targeting.assistStrengths exceeds profile.assistParityTolerance.
+- **1**: Targeting accuracy passes, but one or more assisted devices in profile.assistedDevices were omitted from targeting.assistDevices or targeting.assistHitRates.
+- **2**: Targeting accuracy and device coverage pass, but assist rules are undocumented or outcome hit-rate spread across targeting.assistHitRates exceeds profile.assistParityTolerance.
 - **3**: Not emitted by this automated line; passing accuracy, documentation and assist parity gives level 4.
-- **4**: Aimed, selected or steered input stays within profile.targetingErrorP95Deg on every device, assist rules are documented, and assist strength stays within profile.assistParityTolerance across all profile.assistedDevices.
+- **4**: Aimed, selected or steered input stays within profile.targetingErrorP95Deg on every device, assist rules are documented, and measured outcome hit rates in targeting.assistHitRates stay within profile.assistParityTolerance across all profile.assistedDevices.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### camera-comfort:1 Camera framing of hazards

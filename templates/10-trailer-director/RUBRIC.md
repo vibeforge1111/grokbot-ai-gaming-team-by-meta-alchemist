@@ -1,11 +1,11 @@
-# Stream-to-Devlog & Trailer Cut Director: rubric gbf-10-trailer-cut-director v1.4.0
+# Stream-to-Devlog & Trailer Cut Director: rubric gbf-10-trailer-cut-director v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 1.4.0: adds wide-only, no-captions-needed and no-music profiles; adds release blockers for unlicensed music and unredacted sensitive data; upgrades readable-story:1 to check opening hook timing and end-card items alongside editDecisions; supports labelled older-build comparison shots for devlogs in authentic-gameplay:1 and editDecisions; replaces technical-export:2 with safe-area and platform-overlay checks (moving interrupted-export recovery to the export-recovery growth check); replaces generic level 1 to 3 anchors with per-line anchors.
+1.4.0 to 1.5.0: decodedCuts receipts now check per-cut lengthS, integratedLufs (via lufsDelta against case.targetLufs and case.lufsTolerance) and truePeakDb against each delivery platform limits; authentic-gameplay:2 checks claims.claimsChecked == claims.claimsMade instead of a fixed floor; no-music profile sets explicit unchanged weight on technical-export:1 so RUBRIC.md prints cleanly; adds tier-u range guards for negative counts and out-of-range measurements.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:0e4d60954b0f8d8e2858cb8c749bfd44542fd27b52eb31c060169b047d94626e`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:cc481c81a02c2122af77deb4e85601ce47da3bbf2f1aff5615c5ab045e876598`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.
 - Evidence: Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.
@@ -14,14 +14,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 - **wide-only**: The trailer or devlog ships in wide format only, with no cropped cut. Select only after the owner approves it, before scoring. Weights: composition:1 = 0, composition:2 = 20.
 - **no-captions-needed**: The cut has no speech, narration or essential non-visual audio cues to caption. Select only after the owner approves it, before scoring. Weights: accessible-delivery:1 = 0, accessible-delivery:2 = 20.
-- **no-music**: The cut contains no music tracks, so the unlicensed-music release blocker does not apply. Select only after the owner approves it, before scoring. Weights: .
+- **no-music**: The cut contains no music tracks, so the unlicensed-music release blocker does not apply (all line weights stay unchanged). Select only after the owner approves it, before scoring. Weights: technical-export:1 = 10.
 
 ## Evidence populations
 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.
 
 - `shots`: `total`.
-- `claims`: `claimsChecked`.
+- `claims`: `claimsMade`.
 - `edl`: `decisionsRecorded`.
 - `cropFraming`: `shots`.
 - `redaction`: `framesScanned`, `totalFrames`.
@@ -62,10 +62,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### authentic-gameplay:2 No unavailable features implied
 
 - **0**: A shot, caption or title implies gameplay or a feature absent from the build (claims.unavailableImplied > 0).
-- **1**: Not emitted by this automated line; implying an unavailable feature gives level 0 and checking fewer than profile.minClaimsChecked claims gives level 2.
-- **2**: No unavailable feature was flagged, but claims.claimsChecked is below profile.minClaimsChecked.
-- **3**: Not emitted by this automated line; auditing at least profile.minClaimsChecked claims with zero unavailable features implied gives level 4.
-- **4**: Every claim in the cut is checked against the build and none implies unavailable gameplay.
+- **1**: Not emitted by this automated line; implying an unavailable feature gives level 0 and leaving any claim in claims.claimsMade unchecked gives level 2.
+- **2**: No unavailable feature was flagged, but not every claim in the cut was checked (claims.claimsChecked != claims.claimsMade).
+- **3**: Not emitted by this automated line; auditing every claim in claims.claimsMade with zero unavailable features implied gives level 4.
+- **4**: Every claim made in the cut (claims.claimsChecked == claims.claimsMade) is audited against the build and none implies unavailable gameplay.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### readable-story:1 Opening hook, end card and edit decisions
@@ -130,22 +130,28 @@ Cover every combination of cut from profile.deliveryCuts, channel from profile.r
 ### technical-export:1 Approved delivery cuts exported and decoded
 
 - **0**: No real rendered export exists (exports.rendered is false).
-- **1**: An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps or codec checks.
-- **2**: Exports decode cleanly, but length exceeds profile.maxLengthS or audio-video sync drift exceeds profile.maxAvSyncMs.
+- **1**: An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps, codec, targetLufs identity or per-cut truePeakDb checks.
+- **2**: Exports decode cleanly, but length exceeds profile.maxLengthS or a cut case.maxLengthS, per-cut loudness exceeds case.lufsTolerance, or audio-video sync drift exceeds profile.maxAvSyncMs.
 - **3**: Not emitted by this automated line; passing render, decode, length, sync and all decodedCuts cases gives level 4.
-- **4**: Every approved delivery cut renders and decodes independently at its target width, height, fps and codec within profile.maxLengthS and profile.maxAvSyncMs.
+- **4**: Every approved delivery cut renders and decodes independently at its target width, height, fps, codec, per-cut maxLengthS, per-cut loudness and true-peak limits, within profile.maxAvSyncMs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Compare independent decoder output against each required delivery format, including dimensions, frame rate and encoding.
+Compare independent decoder output against each required delivery format, including dimensions, frame rate, encoding, per-cut length, integrated loudness and true peak.
 
-Match each case in `profile.cases.decodedCuts` with one row in `receipts.decodedCuts` by id. Each row needs liveSha and a capture artifact ID. Required fields are width (positive), height (positive), fps (number), codec (text), decoder (text), rights (artifact:static).
+Match each case in `profile.cases.decodedCuts` with one row in `receipts.decodedCuts` by id. Each row needs liveSha and a capture artifact ID. Required fields are width (positive), height (positive), fps (number), codec (text), lengthS (number), integratedLufs (number), targetLufs (number), truePeakDb (number), decoder (text), rights (artifact:static).
 
 Cover every combination of id from profile.deliveryCuts.
+
+Compute `lufsDelta` using `absdiff(integratedLufs, targetLufs)`.
 
 - `width == case.width` caps the line at 1 on failure.
 - `height == case.height` caps the line at 1 on failure.
 - `fps == case.fps` caps the line at 1 on failure.
 - `codec == case.codec` caps the line at 1 on failure.
+- `lengthS <= case.maxLengthS` caps the line at 2 on failure.
+- `targetLufs == case.targetLufs` caps the line at 1 on failure.
+- `lufsDelta <= case.lufsTolerance` caps the line at 2 on failure.
+- `truePeakDb <= case.maxTruePeakDb` caps the line at 1 on failure.
 
 ### technical-export:2 Safe areas and platform overlay clearance
 

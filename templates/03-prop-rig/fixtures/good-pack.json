@@ -10,7 +10,7 @@
   "minSilhouettePx": 24,
   "maxPenetrationCm": 0.5,
   "maxFootGapCm": 1.5,
-  "minColliderIoU": 0.85,
+  "minColliderIoU": 0.65,
   "minColliderIoUByType": {
    "box": 0.72,
    "capsule": 0.65,

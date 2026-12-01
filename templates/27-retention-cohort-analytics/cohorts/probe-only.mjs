@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Evidence pack for a game with no anonymous session export yet: the privacy and authority checks run on the bundled
-// engine itself, and every retention line stays UNMEASURED until real events arrive.
+// Evidence pack for a game with no anonymous session export yet: only the refusal of planted personal rows
+// (privacy-in:1) is measured; authority and retention lines stay UNMEASURED until an owner audit and real events arrive.
 // Usage: node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <sha> --out <dir> [--date <label>]
 // --out writes the pack with its artifact files and a producer receipt. Grade <dir>/pack.json.
-// profile.json holds your own approved values (minCellSize and minProbeAttempts at least), never the synthetic example's.
+// profile.json holds your own approved values (minCellSize at least), never the synthetic example's.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,15 +16,17 @@ const USAGE = "usage: node cohorts/probe-only.mjs --profile profile.json --git-s
 export function probeOnlyPack({ profile, gitSha, liveSha, label = "today" }) {
   if (!profile || !Number.isSafeInteger(profile.minCellSize) || profile.minCellSize < 1) throw new Error("profile.json needs a positive minCellSize");
   if (!gitSha || !liveSha) throw new Error("pass --git-sha and --live-sha so the pack names the build it measured");
-  const { rejected } = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile, { authoritySource: "bundled-self-check" });
+  const { rejected } = checkSchema(PLANTED), cs = cohorts([], 0), pool = pooled(cs), rep = report(cs, pool, {}, profile, { authoritySource: "none" });
   const probe = probeAuthority(fs.readFileSync(new URL("./cohorts.mjs", import.meta.url), "utf8"));
-  const metrics = packMetrics({ events: PLANTED, rows: [], rejected, planted: PLANTED.length, plantedRejected: rejected.length, cs, pool, segs: {}, rep, P: profile, probe, individualExports: probe.individualExports, today: 0, orc: oracle([], 0) });
+  // Do not feed the bundled static self-check into metrics.authority or individualExports on a real pack:
+  // reporting:1 and privacy-in:2 stay U until an owner audits the real export pipeline.
+  const metrics = packMetrics({ events: PLANTED, rows: [], rejected, planted: PLANTED.length, plantedRejected: rejected.length, cs, pool, segs: {}, rep, P: profile, probe: null, individualExports: undefined, today: 0, orc: oracle([], 0) });
   return { packId: "real-no-export-" + label, status: "VALID", synthetic: false, gitSha, liveSha, profile,
     artifacts: [
       { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rejected, plantedRows: PLANTED.length } },
       { id: "report", kind: "trace", path: "artifacts/report.md", body: rep },
       { id: "probe", kind: "trace", path: "artifacts/probe.json", body: probe },
-    ], note: "No anonymous session export exists yet; retention lines are UNMEASURED.", metrics };
+    ], note: "No anonymous session export exists yet; only privacy-in:1 (planted personal-row refusal) is measured, and every other line stays UNMEASURED.", metrics };
 }
 
 function main(a) {

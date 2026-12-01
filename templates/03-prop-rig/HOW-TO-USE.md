@@ -58,7 +58,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-03-procedural-rig-crafter` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). The line id `animation-and-weapon-clearance` says weapon, but it covers any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
+`gbf-03-procedural-rig-crafter` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). The line id `animation-and-weapon-clearance` says weapon, but it covers any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -75,7 +75,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Decisions only you make
 
-- Per-collider-type IoU targets (`minColliderIoUByType` and floor `minColliderIoU`), and how deep an attached part may pass into the body (`maxPenetrationCm`).
+- Per-collider-type IoU targets (`minColliderIoUByType` and global floor `minColliderIoU <= min(minColliderIoUByType)`), and how deep an attached part may pass into the body (`maxPenetrationCm`).
 - Rig and asset class limits (`maxJoints`, `maxSkinInfluences`, `maxTriangles`, `maxTextureBytes`).
 - Which art reference is current.
 - Whether `static-props` (no held, attached, extreme-pose or floor-probed props) and/or `hand-authored` (no procedural seed generator) apply, approved before scoring and set in `rubricProfile`.
@@ -112,7 +112,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

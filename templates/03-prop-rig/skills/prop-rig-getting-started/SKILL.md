@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,28 +20,44 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Give no setup steps until question 2 is answered.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Give no setup steps until question 4 is answered. Each threshold question below includes a plain suggested starting value for you to confirm or replace; a suggested value is never a default, and any threshold left unset makes its line grade U until you set it.
 
-1. Which game are we reviewing, and which kinds of props does it need (for example furniture, vehicles, plants, tools, creatures, buildings or held items)? After the answer, ask for the build to review (a build ID, commit or version), then ask where the evidence will come from (a CI job, an editor script or manual captures).
-2. Which engine and asset pipeline do you use today? For example Unity, Unreal, Godot, Blender exporting FBX or glTF, or Three.js with glTF. Use only the matching pipeline from now on. If there is no pipeline yet, ask the owner to pick one; do not install tools or change project settings on your own.
-3. Are the props static (never held, attached, animated through extreme poses or running a per-frame floor probe), and are they hand-authored without a procedural seed? If static, we use `static-props` (`silhouette:2`, `animation-and-weapon-clearance:1` and `collider-agreement:2` read N/A). If hand-authored, we use `hand-authored` (`visual-consistency:2` reads N/A). Both can be combined as `["static-props", "hand-authored"]`.
-4. Do props or characters stand on slopes or uneven ground? If all walkable ground is flat, the profile can list only `0` in `requiredSlopesDeg`.
-5. Which collider proxy types do you use (`box`, `capsule`, `convex-hull`, `mesh`), what overlap target (`minColliderIoUByType` and overall floor `minColliderIoU`) fits each proxy type, and how deep may an attached part pass into the body (`maxPenetrationCm`)?
-6. Which art reference is current (a file name or version for `currentArtRefVersion`), so palette, scale and version checks compare against the right one?
-7. What are your rig and asset class limits (`maxJoints`, `maxSkinInfluences`, `maxTriangles`, `maxTextureBytes`) and the remaining profile thresholds in the table below? Start from `fixtures/good-pack.json` and confirm or replace each value one at a time; never keep a sample number without the owner saying so.
-8. Who reviews the local finding drafts?
+1. Which game are we reviewing, and which kinds of 3D props or rigs are in scope (for example furniture, vehicles, plants, tools, creatures, buildings or held items)?
+2. Which build should I grade? Give a commit (`gitSha`) and a running build id (`liveSha`); if there is no live deployment yet, use the commit for both and add a note saying so (gameplay-camera captures and profiler traces still need a running local build).
+3. Where will the evidence come from: a CI job, an editor script or manual captures?
+4. Which engine and asset pipeline do you use today (for example Unity, Unreal, Godot, Blender exporting FBX or glTF, or Three.js with glTF)? Use only the matching pipeline from now on. If there is no pipeline yet, ask the owner to pick one; do not install tools or change project settings on your own.
+5. Are the props static (never held, attached, animated through extreme poses or running a per-frame floor probe)? If yes, approve `static-props` so `silhouette:2`, `animation-and-weapon-clearance:1` and `collider-agreement:2` read N/A.
+6. Are the props and rigs hand-authored without a procedural seed generator? If yes, approve `hand-authored` so `visual-consistency:2` reads N/A (can be combined with `static-props`).
+7. Which screens or viewports should gameplay-camera silhouettes cover, for example `desktop` and `phone`? (`viewports`)
+8. What minimum WCAG relative-luminance contrast ratio (1:1 to 21:1) must a prop's silhouette keep against its adjacent background? Suggested starting value to confirm: `3.0`. (`minSilhouetteContrast`)
+9. What is the smallest on-screen bounding-box height in rendered pixels at the gameplay camera at which a prop must still be recognisable? Suggested starting value to confirm: `24` px. (`minSilhouettePx`)
+10. If `static-props` is not active, which extreme poses must held or attached props remain readable through (for example `turn-left`, `turn-right`, `reach-up`, `reach-down`)? (`requiredExtremes`)
+11. If `static-props` is not active, how deep (in centimetres) may an attached part pass into the body before failing? Suggested starting value to confirm: `0.5` cm. (`maxPenetrationCm`)
+12. If `static-props` is not active, how many poses must `poseSweep` check at minimum? Suggested starting value to confirm: `12` poses. (`minimumPoses`)
+13. Which slope angles in degrees must grounding test (use `[0]` if all walkable ground is flat)? Suggested starting value to confirm: `[0, 15, 30]`. (`requiredSlopesDeg`)
+14. What is the largest allowed foot or base gap to the ground in centimetres? Suggested starting value to confirm: `1.5` cm. (`maxFootGapCm`)
+15. Which collider proxy types do you use (`box`, `capsule`, `convex-hull`, `mesh`), and what overlap target (IoU, 0 to 1) fits each type? Suggested starting values to confirm: `box: 0.72`, `capsule: 0.65`, `convex-hull: 0.85`, `mesh: 0.92`, with the global floor `minColliderIoU` set to the lowest proxy target (for example `0.65`) so simple proxies are never overridden. (`minColliderIoUByType`, `minColliderIoU`)
+16. If `static-props` is not active, what p95 per-frame budget in milliseconds may the floor probe use on the weakest device? Suggested starting value to confirm: `0.25` ms. (`floorProbeBudgetMs`)
+17. What full-scene p95 frame production time budget (CPU/GPU work, not a 60 fps display interval) in milliseconds applies on the weakest target device? Suggested starting value to confirm: `11.1` ms for 60 fps headroom. (`frameP95BudgetMs`)
+18. What is the maximum scene draw-call budget? Suggested starting value to confirm: `250`. (`maxDrawCalls`)
+19. How many LOD swaps per second at most are allowed along a gameplay camera route? Suggested starting value to confirm: `2`. (`maxLodSwapsPerSecond`)
+20. Which art reference version is current (a file name or version tag)? (`currentArtRefVersion`)
+21. What is the largest Lab colour distance (CIE76 deltaE) allowed against the art reference palette? Suggested starting value to confirm: `6`. (`maxPaletteDeltaE`)
+22. For the `rig-quality` growth check (when assets are rigged), what are your maximum active joints and maximum skin influences per vertex? Suggested starting values to confirm: `64` joints and `4` influences. (`maxJoints`, `maxSkinInfluences`)
+23. For the `asset-budgets` growth check and `asset-budget-report`, what are your triangle and texture-memory limits per asset class? Suggested starting values to confirm: `8000` triangles and `4194304` bytes (4 MiB). (`maxTriangles`, `maxTextureBytes`)
+24. Who reviews the local finding drafts?
 
 | Profile key | What it means |
 |---|---|
-| `minSilhouetteContrast` | Lowest contrast allowed between a prop's outline and the background behind it at the gameplay camera. |
-| `minSilhouettePx` | Smallest on-screen height, in pixels, at which a prop must still be recognisable. |
+| `minSilhouetteContrast` | Lowest WCAG relative-luminance contrast ratio `(L_lighter + 0.05) / (L_darker + 0.05)` (1:1 to 21:1) allowed between a prop's silhouette pixels and immediately adjacent background pixels at the gameplay camera. |
+| `minSilhouettePx` | Smallest on-screen bounding-box height, in rendered pixels at each viewport in `profile.viewports`, at which a prop must still be recognisable. |
 | `viewports` | The screens you check, for example `desktop` and `phone`. |
 | `requiredExtremes` | The extreme poses where a held prop must stay recognisable, for example reach up, crouch or turn. |
-| `maxPenetrationCm`, `minimumPoses` | Deepest allowed overlap between an attached part and the body, and how many poses must be checked. |
+| `maxPenetrationCm`, `minimumPoses` | Deepest allowed overlap between an attached part and the body, and how many poses must be checked (falling below `minimumPoses` caps `animation-and-weapon-clearance:1` at level 1). |
 | `maxFootGapCm`, `requiredSlopesDeg` | Largest allowed gap between a foot or base and the ground, and which slope angles to test. |
-| `minColliderIoU`, `minColliderIoUByType` | Minimum overlap (intersection over union, 0 to 1) between the collision proxy and the visible shape, set per proxy type (lower for simple boxes or capsules, higher for convex hulls or meshes). |
+| `minColliderIoU`, `minColliderIoUByType` | Minimum overlap (intersection over union, 0 to 1) between the collision proxy and the visible shape, set per proxy type (lower for simple boxes or capsules, higher for convex hulls or meshes); set `minColliderIoU <= min(minColliderIoUByType)` so the global floor never overrides a passing proxy type. |
 | `floorProbeBudgetMs` | Time allowed per frame for the ground check (the ray or shape cast that finds the floor under a moving character or rig). |
-| `frameP95BudgetMs`, `maxDrawCalls` | Frame time that 95 percent of frames must beat, and the draw-call limit, on the target device. |
+| `frameP95BudgetMs`, `maxDrawCalls` | Frame production time (CPU/GPU work, not display interval) that 95 percent of frames must beat, and the draw-call limit, on the weakest target device. |
 | `maxLodSwapsPerSecond` | How often a model may switch between levels of detail (LOD, simpler versions shown far away). |
 | `maxPaletteDeltaE` | Largest colour difference allowed against the art reference. DeltaE is a standard colour distance; about 2 is barely visible. |
 | `maxJoints`, `maxSkinInfluences` | Rig limits checked by the `rig-quality` growth check (maximum joint count and max bone influences per vertex). |
@@ -121,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

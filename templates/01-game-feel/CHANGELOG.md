@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Per-device latency budgets (`case.maxP95Ms` and `profile.inputLatencyP95MsByDevice`) on `deviceLatency` receipts so mouse, touch and gamepad each keep realistic budgets.
+- Device coverage checks on `readable-feedback:1` (`len(hitFeedback.visualByDevice) == len(P.inputDevices)` and `len(hitFeedback.audioByDevice) == len(P.inputDevices)`) with failing negative fixtures.
+- Tier-u range guards across metric lines so negative counts, negative latencies and out-of-range ratios grade U with a reason, each backed by a negative fixture expecting U.
+- Suggested starting values (labelled as suggestions the owner confirms, never defaults) in `game-vibes-getting-started`, plus guidance on listing only capturable devices in `inputDevices` and setting `liveSha` without a live deployment.
+
+### Changed
+
+- Rubric `gbf-01-game-feel` updated from 1.4.0 to 1.5.0: `response:1` checks `latency.runs >= len(P.latencyRunIds)` instead of a hard-coded 3-run floor; `control-intent:1` caps missing device coverage at level 1 consistently with `response:1`; `control-intent:2` compares per-device outcome hit-rate parity (`targeting.assistHitRates`) instead of requiring equal raw assist strength, keeping raw strength values as documentation; `response:1` and `control-intent:1` unreachable level 0 anchors use clear "Not emitted" wording.
+- Split all stacked questions in `game-vibes-getting-started` into single questions asked one at a time.
+- Aligned `README.md` "Owner calls" with `HOW-TO-USE.md` "Decisions only you make".
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

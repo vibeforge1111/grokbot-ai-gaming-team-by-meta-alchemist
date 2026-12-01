@@ -740,10 +740,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// Game Vibes Director lens 1.2.0 for rubric gbf-01-game-feel v1.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Game Vibes Director lens 1.3.0 for rubric gbf-01-game-feel v1.5.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.2.0","rubric":{"id":"gbf-01-game-feel","version":"1.4.0","hash":"sha256:48c587b218fa42927c977ad5242bab76c9cee3a095e16f84c10145bff9f51da4","sampleFields":{"latency":["runs"],"heldInput":["bufferedPressHonored"],"hitFeedback":["visualByDevice"],"readyCue":["emitCounts"],"tasks":["devices"],"targeting":["errorDegP95","assistStrengths"],"camera":["viewports"],"reducedMotion":["promised"],"style":["contractEffects"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"deviceLatency","description":"Record independent runs for every supported input, each with at least profile.minLatencySamples observations. Compare the observed p95 against the signed-off latency budget.","fields":{"device":"text","run":"text","seed":"text","samples":"positive","latencyMs":"samples"},"tests":[["device","==","case.device",1],["run","==","case.run",1],["seed","==","case.seed",1],["p95Ms","<=","profile.inputLatencyP95Ms",2],["samples","==","row.sampleCount",1],["sampleCount",">=","profile.minLatencySamples",1]],"axes":{"device":"profile.inputDevices","run":"profile.latencyRunIds"},"derive":{"p95Ms":["p95","latencyMs"],"sampleCount":["length","latencyMs"]}}],"id":"response:1","weight":10,"passAt":3,"evidence":"capture","name":"Input-to-action latency sample","level4":"Input response p95 meets profile.inputLatencyP95Ms across every supported device, at least 3 runs each, with at least profile.minLatencySamples per run.","level0":"No latency sample exists for a required device, or an action produces no response (missing coverage scores U; missing devices or runs score level 1)."},{"id":"response:2","weight":10,"passAt":3,"evidence":"capture","name":"Buffered and held input behaviour","level4":"Every buffered press is honoured and held input matches across modes within profile.heldInputMaxDeltaPct.","level0":"A buffered press is dropped (countFalse(heldInput.bufferedPressHonored) > 0)."},{"id":"readable-feedback:1","weight":10,"passAt":3,"evidence":"capture","name":"Action feedback capture","level4":"Visual and audio cues for the chosen action appear on every supported device within profile.feedbackCueMaxMs.","level0":"The visual action confirmation cue is missing on a supported device (countFalse(hitFeedback.visualByDevice) > 0)."},{"receipts":[{"name":"readyEmissions","description":"Identify the emitting caller and count once per traced ready event.","fields":{"caller":"text","sourceLine":"positive","emits":"count"},"tests":[["emits","==",1,0]],"population":"metrics.readyCue.emitCounts"}],"id":"readable-feedback:2","weight":10,"passAt":3,"evidence":"trace","name":"Ready-again cues","level4":"Every ready-again event (cooldown done, turn start, crop ready) emits its configured cue exactly once, traced to file and line in readyEmissions.","level0":"A ready-again event emits zero cues or a readyEmissions receipt records emits != 1."},{"receipts":[{"name":"inputTasks","description":"Capture the same profile task on each supported input.","fields":{"device":"text","task":"text","completed":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["completed","==",true,1]],"axes":{"device":"profile.inputDevices","task":"profile.journeyTasks"}}],"id":"control-intent:1","weight":10,"passAt":3,"evidence":"capture","name":"Input task completion","level4":"The full profile task matrix completes across every supported input device, including after a mid-task device switch, and all inputTasks cases pass.","level0":"A supported device in profile.inputDevices was not tested for task completion (tasks.devices)."},{"id":"control-intent:2","weight":10,"passAt":3,"evidence":"capture","name":"Input intent and assist parity","level4":"Aimed, selected or steered input stays within profile.targetingErrorP95Deg on every device, assist rules are documented, and assist strength stays within profile.assistParityTolerance across all profile.assistedDevices.","level0":"Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Deg (max(targeting.errorDegP95))."},{"id":"camera-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Camera framing of hazards","level4":"Zero hazards are hidden off screen and edge hazards stay visible at or above profile.edgeHazardVisibleMin across every viewport in the game profile.","level0":"A gameplay hazard that can hurt or fail the player is hidden off screen (camera.hazardsOffscreen > 0)."},{"id":"camera-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected","level4":"Every promised reduced-motion reduction (shake, flash, zoom) is applied in a paired capture and camera shake stays within profile.reducedMotionShakeMaxPx.","level0":"One or more promised reduced-motion effects in reducedMotion.promised were not applied (missing(reducedMotion.applied, reducedMotion.promised) > 0)."},{"receipts":[{"name":"pairedTiming","description":"Compare equal-length traces from the same build, seed, device, simulation path and input replay with presentation feedback effects on and off. Effects on the design contract that intentionally alter simulation time (such as gameplay hitstop) stay on in both traces of a pair.","fields":{"device":"text","onSeed":"text","offSeed":"text","onRun":"text","offRun":"text","onTicks":"positive","offTicks":"positive","offArtifact":"artifact:trace","onHash":"sha256","offHash":"sha256"},"tests":[["device","==","case.device",1],["onSeed","==","case.seed",1],["offSeed","==","row.onSeed",1],["onRun","==","row.offRun",1],["onTicks","==","row.offTicks",1],["onHash","==","row.offHash",0]]}],"id":"parity:1","weight":10,"passAt":3,"evidence":"trace","name":"Presentation feedback preserves simulation timing","level4":"Presentation feedback effects never change simulation timing in offline or predicted paths on comparable same-seed traces (contracted simulation-time effects such as gameplay hitstop stay on in both traces of a pair).","level0":"Presentation-only feedback effects alter the offline or predicted simulation digest, or a pairedTiming receipt shows onHash != offHash."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"capture","name":"Contracted style effects verified in captures","level4":"The owner's written design contract is present, every contracted style effect (such as hitstop, screen shake or coyote time) is observed in build captures, and zero out-of-contract style effects appear.","level0":"No written owner design contract exists for intended style effects (style.designContractPresent is false)."}],"profiles":{"no-aiming":{"reason":"The game has no aimed, selected or steered input to compare with intent. Select only after the owner approves it, before scoring.","weights":{"control-intent:1":20,"control-intent:2":0}},"no-hazards":{"reason":"Nothing in the game can hurt the player or make them fail from off screen. Select only after the owner approves it, before scoring.","weights":{"camera-comfort:1":0,"camera-comfort:2":20}},"offline-only":{"reason":"The game has no online or predicted simulation path to compare. Select only after the owner approves it, before scoring.","weights":{"parity:1":0,"parity:2":20}},"no-held-input":{"reason":"The game has no buffered or held input actions. Select only after the owner approves it, before scoring.","weights":{"response:1":20,"response:2":0}},"no-ready-cue":{"reason":"Nothing in the game enters a cooldown or becomes ready again. Select only after the owner approves it, before scoring.","weights":{"readable-feedback:1":20,"readable-feedback:2":0}},"no-motion-fx":{"reason":"The game has no screen shake, flash or camera zoom motion effects to reduce. Select only after the owner approves it, before scoring.","weights":{"camera-comfort:1":20,"camera-comfort:2":0}}}},"lines":{"response:1":{"kind":"computed","areas":["input-devices"],"why":"p95 input-to-response latency per supported device across repeated runs against the profile budget","conds":[["latency.devices","covers","P.inputDevices","h"],["latency.runs",">=",3,"h"]],"neg":[{"metrics.latency.devices":["mouse"]},{"metrics.latency.runs":2}],"cases":[{"id":"deviceLatency#slow","expect":2,"set":{"receipts.deviceLatency.0.latencyMs":[120,125,130,132,135,138,140,142,145,148,150,152,155,158,160,165,170,175,180,200]}},{"id":"deviceLatency#too-few-samples","expect":1,"set":{"receipts.deviceLatency.0.samples":5,"receipts.deviceLatency.0.latencyMs":[60,65,70,72,75]}}]},"response:2":{"kind":"computed","areas":["input-devices"],"why":"buffered presses honoured and held-input cadence consistent across devices and game modes","conds":[["countFalse(heldInput.bufferedPressHonored)","==",0,"zero"],["max(heldInput.heldRateDeltaPct)","<=","P.heldInputMaxDeltaPct","d"],["heldInput.onlineMatchesOffline","true",null,"h"]],"neg":[{"metrics.heldInput.bufferedPressHonored":[true,false,true,true]},{"metrics.heldInput.heldRateDeltaPct":[0.8,6.5,2.1]},{"metrics.heldInput.onlineMatchesOffline":false}]},"readable-feedback:1":{"kind":"computed","why":"action visual and audio feedback cues present on every supported device within the cue latency budget","conds":[["countFalse(hitFeedback.visualByDevice)","==",0,"zero"],["countFalse(hitFeedback.audioByDevice)","==",0,"h"],["max(hitFeedback.cueLatencyMs)","<=","P.feedbackCueMaxMs","d"]],"neg":[{"metrics.hitFeedback.visualByDevice":[true,false,true]},{"metrics.hitFeedback.audioByDevice":[true,false,true]},{"metrics.hitFeedback.cueLatencyMs":[16,18,75]}]},"readable-feedback:2":{"kind":"computed","why":"ready-again cue fires exactly once per traced ready event","conds":[["countLt(readyCue.emitCounts,1)","==",0,"zero","cue never fired"],["countGt(readyCue.emitCounts,1)","==",0,"d","cue fired more than once"]],"neg":[{"metrics.readyCue.emitCounts":[1,2,1,1,1,1]},{"metrics.readyCue.emitCounts":[1,0,1,1,1,1]}],"cases":[{"id":"readyEmissions#double","expect":0,"set":{"receipts.readyEmissions.0.emits":2}}]},"control-intent:1":{"kind":"computed","areas":["input-devices"],"why":"every supported input device completes the profile task matrix, including mid-task device switching","conds":[["tasks.devices","covers","P.inputDevices","zero"],["tasks.deviceSwitchOk","true",null,"h"]],"neg":[{"metrics.tasks.devices":["mouse"]},{"metrics.tasks.deviceSwitchOk":false}],"cases":[{"id":"inputTasks#missed-task","expect":1,"set":{"receipts.inputTasks.0.completed":false}}]},"control-intent:2":{"kind":"computed","areas":["input-devices"],"why":"targeting p95 error within budget and documented assist strength within parity tolerance across assisted devices","conds":[["max(targeting.errorDegP95)","<=","P.targetingErrorP95Deg","zero"],["targeting.assistDocumented","true",null,"d"],["targeting.assistDevices","covers","P.assistedDevices","h"],["diff(max(targeting.assistStrengths),min(targeting.assistStrengths))","<=","P.assistParityTolerance","d"]],"neg":[{"metrics.targeting.errorDegP95":[0.9,2.8,1.6]},{"metrics.targeting.assistDocumented":false},{"metrics.targeting.assistDevices":["touch"]},{"metrics.targeting.assistStrengths":[0.2,0.45]}]},"camera-comfort:1":{"kind":"computed","areas":["camera"],"why":"no gameplay hazard hidden off screen; edge hazards stay visible across all profile viewports","conds":[["camera.viewports","covers","P.viewports","h"],["camera.hazardsOffscreen","==",0,"zero"],["camera.edgeHazardVisibleRatio",">=","P.edgeHazardVisibleMin","d"]],"neg":[{"metrics.camera.viewports":["desktop"]},{"metrics.camera.hazardsOffscreen":2},{"metrics.camera.edgeHazardVisibleRatio":0.8}]},"camera-comfort:2":{"kind":"computed","areas":["camera"],"why":"every promised reduced-motion reduction applied, with camera shake within the reduced-motion cap","conds":[["missing(reducedMotion.applied,reducedMotion.promised)","==",0,"zero"],["reducedMotion.shakePxWhenReduced","<=","P.reducedMotionShakeMaxPx","d"]],"neg":[{"metrics.reducedMotion.applied":["flash","zoom"]},{"metrics.reducedMotion.shakePxWhenReduced":4}]},"parity:1":{"kind":"computed","why":"same-seed simulation hashes stay identical with presentation feedback effects on and off","conds":[["simTiming.offlineWithFx","==","simTiming.offlineNoFx","zero"],["simTiming.predictedWithFx","==","simTiming.predictedNoFx","zero"]],"neg":[{"metrics.simTiming.offlineWithFx":"sha:ff"},{"metrics.simTiming.predictedWithFx":"sha:ff"}],"cases":[{"id":"pairedTiming#unequal-run","expect":1,"set":{"receipts.pairedTiming.0.offTicks":59}},{"id":"pairedTiming#other-seed","expect":1,"set":{"receipts.pairedTiming.0.offSeed":"another"}}]},"parity:2":{"kind":"computed","why":"every style effect on the owner's written design contract appears as specified in build captures, with no uncontracted style effects","conds":[["style.designContractPresent","true",null,"zero"],["style.observedEffects","covers","style.contractEffects","h"],["style.outOfContractEffects","==",0,"d"]],"neg":[{"metrics.style.designContractPresent":false},{"metrics.style.observedEffects":["hitstop-3f","impact-flash"]},{"metrics.style.outOfContractEffects":1}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-01-game-feel","version":"1.5.0","hash":"sha256:9b90c898c8c83479de673fe860fc0b3e0bbf3b7dfa19bc3af1081d47dec5d516","sampleFields":{"latency":["runs"],"heldInput":["bufferedPressHonored"],"hitFeedback":["visualByDevice"],"readyCue":["emitCounts"],"tasks":["devices"],"targeting":["errorDegP95","assistHitRates"],"camera":["viewports"],"reducedMotion":["promised"],"style":["contractEffects"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"deviceLatency","description":"Record independent runs for every input listed in profile.inputDevices (list only devices you can capture), each with at least profile.minLatencySamples observations. Compare each run p95 against that device budget (case.maxP95Ms).","fields":{"device":"text","run":"text","seed":"text","samples":"positive","latencyMs":"samples"},"tests":[["device","==","case.device",1],["run","==","case.run",1],["seed","==","case.seed",1],["p95Ms","<=","case.maxP95Ms",2],["samples","==","row.sampleCount",1],["sampleCount",">=","profile.minLatencySamples",1]],"axes":{"device":"profile.inputDevices","run":"profile.latencyRunIds"},"derive":{"p95Ms":["p95","latencyMs"],"sampleCount":["length","latencyMs"]}}],"id":"response:1","weight":10,"passAt":3,"evidence":"capture","name":"Input-to-action latency sample","level4":"Input response p95 meets each device budget (case.maxP95Ms) across every supported device and every run in profile.latencyRunIds, with at least profile.minLatencySamples per run.","level0":"Not emitted by this automated line; missing coverage scores U, missing devices or runs or too few samples give level 1, and exceeding a device budget gives level 2."},{"id":"response:2","weight":10,"passAt":3,"evidence":"capture","name":"Buffered and held input behaviour","level4":"Every buffered press is honoured and held input matches across modes within profile.heldInputMaxDeltaPct.","level0":"A buffered press is dropped (countFalse(heldInput.bufferedPressHonored) > 0)."},{"id":"readable-feedback:1","weight":10,"passAt":3,"evidence":"capture","name":"Action feedback capture","level4":"Visual and audio cues for the chosen action appear on every supported device within profile.feedbackCueMaxMs.","level0":"The visual action confirmation cue is missing on a supported device (countFalse(hitFeedback.visualByDevice) > 0)."},{"receipts":[{"name":"readyEmissions","description":"Identify the emitting caller and count once per traced ready event.","fields":{"caller":"text","sourceLine":"positive","emits":"count"},"tests":[["emits","==",1,0]],"population":"metrics.readyCue.emitCounts"}],"id":"readable-feedback:2","weight":10,"passAt":3,"evidence":"trace","name":"Ready-again cues","level4":"Every ready-again event (cooldown done, turn start, crop ready) emits its configured cue exactly once, traced to file and line in readyEmissions.","level0":"A ready-again event emits zero cues or a readyEmissions receipt records emits != 1."},{"receipts":[{"name":"inputTasks","description":"Capture the same profile task on each supported input.","fields":{"device":"text","task":"text","completed":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["completed","==",true,1]],"axes":{"device":"profile.inputDevices","task":"profile.journeyTasks"}}],"id":"control-intent:1","weight":10,"passAt":3,"evidence":"capture","name":"Input task completion","level4":"The full profile task matrix completes across every supported input device, including after a mid-task device switch, and all inputTasks cases pass.","level0":"Not emitted by this automated line; missing devices, failed tasks or failed mid-task device switches give level 1."},{"id":"control-intent:2","weight":10,"passAt":3,"evidence":"capture","name":"Input intent and assist parity","level4":"Aimed, selected or steered input stays within profile.targetingErrorP95Deg on every device, assist rules are documented, and measured outcome hit rates in targeting.assistHitRates stay within profile.assistParityTolerance across all profile.assistedDevices.","level0":"Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Deg (max(targeting.errorDegP95))."},{"id":"camera-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Camera framing of hazards","level4":"Zero hazards are hidden off screen and edge hazards stay visible at or above profile.edgeHazardVisibleMin across every viewport in the game profile.","level0":"A gameplay hazard that can hurt or fail the player is hidden off screen (camera.hazardsOffscreen > 0)."},{"id":"camera-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected","level4":"Every promised reduced-motion reduction (shake, flash, zoom) is applied in a paired capture and camera shake stays within profile.reducedMotionShakeMaxPx.","level0":"One or more promised reduced-motion effects in reducedMotion.promised were not applied (missing(reducedMotion.applied, reducedMotion.promised) > 0)."},{"receipts":[{"name":"pairedTiming","description":"Compare equal-length traces from the same build, seed, device, simulation path and input replay with presentation feedback effects on and off. Effects on the design contract that intentionally alter simulation time (such as gameplay hitstop) stay on in both traces of a pair.","fields":{"device":"text","onSeed":"text","offSeed":"text","onRun":"text","offRun":"text","onTicks":"positive","offTicks":"positive","offArtifact":"artifact:trace","onHash":"sha256","offHash":"sha256"},"tests":[["device","==","case.device",1],["onSeed","==","case.seed",1],["offSeed","==","row.onSeed",1],["onRun","==","row.offRun",1],["onTicks","==","row.offTicks",1],["onHash","==","row.offHash",0]]}],"id":"parity:1","weight":10,"passAt":3,"evidence":"trace","name":"Presentation feedback preserves simulation timing","level4":"Presentation feedback effects never change simulation timing in offline or predicted paths on comparable same-seed traces (contracted simulation-time effects such as gameplay hitstop stay on in both traces of a pair).","level0":"Presentation-only feedback effects alter the offline or predicted simulation digest, or a pairedTiming receipt shows onHash != offHash."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"capture","name":"Contracted style effects verified in captures","level4":"The owner's written design contract is present, every contracted style effect (such as hitstop, screen shake or coyote time) is observed in build captures, and zero out-of-contract style effects appear.","level0":"No written owner design contract exists for intended style effects (style.designContractPresent is false)."}],"profiles":{"no-aiming":{"reason":"The game has no aimed, selected or steered input to compare with intent. Select only after the owner approves it, before scoring.","weights":{"control-intent:1":20,"control-intent:2":0}},"no-hazards":{"reason":"Nothing in the game can hurt the player or make them fail from off screen. Select only after the owner approves it, before scoring.","weights":{"camera-comfort:1":0,"camera-comfort:2":20}},"offline-only":{"reason":"The game has no online or predicted simulation path to compare. Select only after the owner approves it, before scoring.","weights":{"parity:1":0,"parity:2":20}},"no-held-input":{"reason":"The game has no buffered or held input actions. Select only after the owner approves it, before scoring.","weights":{"response:1":20,"response:2":0}},"no-ready-cue":{"reason":"Nothing in the game enters a cooldown or becomes ready again. Select only after the owner approves it, before scoring.","weights":{"readable-feedback:1":20,"readable-feedback:2":0}},"no-motion-fx":{"reason":"The game has no screen shake, flash or camera zoom motion effects to reduce. Select only after the owner approves it, before scoring.","weights":{"camera-comfort:1":20,"camera-comfort:2":0}}}},"lines":{"response:1":{"kind":"computed","areas":["input-devices"],"why":"p95 input-to-response latency per supported device across profile.latencyRunIds against each device budget","conds":[["latency.devices","covers","P.inputDevices","h"],["latency.runs",">=","len(P.latencyRunIds)","h"]],"neg":[{"metrics.latency.devices":["mouse"]},{"metrics.latency.runs":2}],"cases":[{"id":"deviceLatency#slow","expect":2,"set":{"receipts.deviceLatency.0.latencyMs":[120,125,130,132,135,138,140,142,145,148,150,152,155,158,160,165,170,175,180,200]}},{"id":"deviceLatency#too-few-samples","expect":1,"set":{"receipts.deviceLatency.0.samples":5,"receipts.deviceLatency.0.latencyMs":[60,65,70,72,75]}}]},"response:2":{"kind":"computed","areas":["input-devices"],"why":"buffered presses honoured and held-input cadence consistent across devices and game modes","conds":[["countFalse(heldInput.bufferedPressHonored)","==",0,"zero"],["max(heldInput.heldRateDeltaPct)","<=","P.heldInputMaxDeltaPct","d"],["heldInput.onlineMatchesOffline","true",null,"h"],["min(heldInput.heldRateDeltaPct)",">=",0,"u"]],"neg":[{"metrics.heldInput.bufferedPressHonored":[true,false,true,true]},{"metrics.heldInput.heldRateDeltaPct":[0.8,6.5,2.1]},{"metrics.heldInput.onlineMatchesOffline":false}],"cases":[{"id":"response:2#neg-drift","expect":"U","set":{"metrics.heldInput.heldRateDeltaPct":[-1,1.4,2.1]}}]},"readable-feedback:1":{"kind":"computed","why":"action visual and audio feedback cues present on every supported device within the cue latency budget","conds":[["countFalse(hitFeedback.visualByDevice)","==",0,"zero"],["countFalse(hitFeedback.audioByDevice)","==",0,"h"],["len(hitFeedback.visualByDevice)","==","len(P.inputDevices)","h"],["len(hitFeedback.audioByDevice)","==","len(P.inputDevices)","h"],["max(hitFeedback.cueLatencyMs)","<=","P.feedbackCueMaxMs","d"],["min(hitFeedback.cueLatencyMs)",">=",0,"u"]],"neg":[{"metrics.hitFeedback.visualByDevice":[true,false,true]},{"metrics.hitFeedback.audioByDevice":[true,false,true]},{"metrics.hitFeedback.visualByDevice":[true,true]},{"metrics.hitFeedback.audioByDevice":[true,true]},{"metrics.hitFeedback.cueLatencyMs":[16,18,75]}],"cases":[{"id":"readable-feedback:1#neg-cueLatency","expect":"U","set":{"metrics.hitFeedback.cueLatencyMs":[-5,18,33]}}]},"readable-feedback:2":{"kind":"computed","why":"ready-again cue fires exactly once per traced ready event","conds":[["countLt(readyCue.emitCounts,1)","==",0,"zero","cue never fired"],["countGt(readyCue.emitCounts,1)","==",0,"d","cue fired more than once"],["min(readyCue.emitCounts)",">=",0,"u"]],"neg":[{"metrics.readyCue.emitCounts":[1,2,1,1,1,1]},{"metrics.readyCue.emitCounts":[1,0,1,1,1,1]}],"cases":[{"id":"readyEmissions#double","expect":0,"set":{"receipts.readyEmissions.0.emits":2}},{"id":"readable-feedback:2#neg-emitCount","expect":"U","set":{"metrics.readyCue.emitCounts":[-1,1,1,1,1,1]}}]},"control-intent:1":{"kind":"computed","areas":["input-devices"],"why":"every supported input device completes the profile task matrix, including mid-task device switching","conds":[["tasks.devices","covers","P.inputDevices","h"],["tasks.deviceSwitchOk","true",null,"h"]],"neg":[{"metrics.tasks.devices":["mouse"]},{"metrics.tasks.deviceSwitchOk":false}],"cases":[{"id":"inputTasks#missed-task","expect":1,"set":{"receipts.inputTasks.0.completed":false}}]},"control-intent:2":{"kind":"computed","areas":["input-devices"],"why":"targeting p95 error within budget and documented assist achieving outcome hit-rate parity across assisted devices","conds":[["max(targeting.errorDegP95)","<=","P.targetingErrorP95Deg","zero"],["targeting.assistDocumented","true",null,"d"],["targeting.assistDevices","covers","P.assistedDevices","h"],["len(targeting.assistHitRates)","==","len(P.assistedDevices)","h"],["diff(max(targeting.assistHitRates),min(targeting.assistHitRates))","<=","P.assistParityTolerance","d"],["min(targeting.errorDegP95)",">=",0,"u"],["min(targeting.assistHitRates)",">=",0,"u"],["max(targeting.assistHitRates)","<=",1,"u"]],"neg":[{"metrics.targeting.errorDegP95":[0.9,2.8,1.6]},{"metrics.targeting.assistDocumented":false},{"metrics.targeting.assistDevices":["touch"]},{"metrics.targeting.assistHitRates":[0.84]},{"metrics.targeting.assistHitRates":[0.92,0.72]}],"cases":[{"id":"control-intent:2#neg-errorDeg","expect":"U","set":{"metrics.targeting.errorDegP95":[-0.5,1.4,1.6]}},{"id":"control-intent:2#neg-hitRate","expect":"U","set":{"metrics.targeting.assistHitRates":[-0.1,0.81]}},{"id":"control-intent:2#gt1-hitRate","expect":"U","set":{"metrics.targeting.assistHitRates":[1.2,0.81]}}]},"camera-comfort:1":{"kind":"computed","areas":["camera"],"why":"no gameplay hazard hidden off screen; edge hazards stay visible across all profile viewports","conds":[["camera.viewports","covers","P.viewports","h"],["camera.hazardsOffscreen","==",0,"zero"],["camera.edgeHazardVisibleRatio",">=","P.edgeHazardVisibleMin","d"],["camera.hazardsOffscreen",">=",0,"u"],["camera.edgeHazardVisibleRatio",">=",0,"u"],["camera.edgeHazardVisibleRatio","<=",1,"u"]],"neg":[{"metrics.camera.viewports":["desktop"]},{"metrics.camera.hazardsOffscreen":2},{"metrics.camera.edgeHazardVisibleRatio":0.8}],"cases":[{"id":"camera-comfort:1#neg-offscreen","expect":"U","set":{"metrics.camera.hazardsOffscreen":-1}},{"id":"camera-comfort:1#neg-ratio","expect":"U","set":{"metrics.camera.edgeHazardVisibleRatio":-0.1}},{"id":"camera-comfort:1#gt1-ratio","expect":"U","set":{"metrics.camera.edgeHazardVisibleRatio":1.1}}]},"camera-comfort:2":{"kind":"computed","areas":["camera"],"why":"every promised reduced-motion reduction applied, with camera shake within the reduced-motion cap","conds":[["missing(reducedMotion.applied,reducedMotion.promised)","==",0,"zero"],["reducedMotion.shakePxWhenReduced","<=","P.reducedMotionShakeMaxPx","d"],["reducedMotion.shakePxWhenReduced",">=",0,"u"]],"neg":[{"metrics.reducedMotion.applied":["flash","zoom"]},{"metrics.reducedMotion.shakePxWhenReduced":4}],"cases":[{"id":"camera-comfort:2#neg-shake","expect":"U","set":{"metrics.reducedMotion.shakePxWhenReduced":-1}}]},"parity:1":{"kind":"computed","why":"same-seed simulation hashes stay identical with presentation feedback effects on and off","conds":[["simTiming.offlineWithFx","==","simTiming.offlineNoFx","zero"],["simTiming.predictedWithFx","==","simTiming.predictedNoFx","zero"]],"neg":[{"metrics.simTiming.offlineWithFx":"sha:ff"},{"metrics.simTiming.predictedWithFx":"sha:ff"}],"cases":[{"id":"pairedTiming#unequal-run","expect":1,"set":{"receipts.pairedTiming.0.offTicks":59}},{"id":"pairedTiming#other-seed","expect":1,"set":{"receipts.pairedTiming.0.offSeed":"another"}}]},"parity:2":{"kind":"computed","why":"every style effect on the owner's written design contract appears as specified in build captures, with no uncontracted style effects","conds":[["style.designContractPresent","true",null,"zero"],["style.observedEffects","covers","style.contractEffects","h"],["style.outOfContractEffects","==",0,"d"],["style.outOfContractEffects",">=",0,"u"]],"neg":[{"metrics.style.designContractPresent":false},{"metrics.style.observedEffects":["hitstop-3f","impact-flash"]},{"metrics.style.outOfContractEffects":1}],"cases":[{"id":"parity:2#neg-outOfContract","expect":"U","set":{"metrics.style.outOfContractEffects":-1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1317,7 +1317,6 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "desktop",
    "phone"
   ],
-  "inputLatencyP95Ms": 100,
   "minLatencySamples": 20,
   "heldInputMaxDeltaPct": 5,
   "feedbackCueMaxMs": 50,
@@ -1331,55 +1330,64 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "id": "mouse-0",
      "device": "mouse",
      "run": "run-0",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 85
     },
     {
      "id": "mouse-1",
      "device": "mouse",
      "run": "run-1",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 85
     },
     {
      "id": "mouse-2",
      "device": "mouse",
      "run": "run-2",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 85
     },
     {
      "id": "touch-0",
      "device": "touch",
      "run": "run-0",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 115
     },
     {
      "id": "touch-1",
      "device": "touch",
      "run": "run-1",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 115
     },
     {
      "id": "touch-2",
      "device": "touch",
      "run": "run-2",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 115
     },
     {
      "id": "pad-0",
      "device": "pad",
      "run": "run-0",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 100
     },
     {
      "id": "pad-1",
      "device": "pad",
      "run": "run-1",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 100
     },
     {
      "id": "pad-2",
      "device": "pad",
      "run": "run-2",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 100
     }
    ],
    "inputTasks": [
@@ -1439,7 +1447,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   ],
   "journeyTasks": [
    "place"
-  ]
+  ],
+  "inputLatencyP95MsByDevice": {
+   "mouse": 85,
+   "touch": 115,
+   "pad": 100
+  }
  },
  "artifacts": [
   {
@@ -1698,10 +1711,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "touch",
     "pad"
    ],
-   "assistStrengths": [
-    0.2,
-    0.2
-   ]
+   "assistHitRates": [
+    0.84,
+    0.81
+   ],
+   "assistStrengthNotes": {
+    "touch": 0.35,
+    "pad": 0.2
+   }
   },
   "camera": {
    "artifact": "art-camera",
@@ -1761,7 +1778,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     62, 64, 65, 66, 66, 67, 68, 68, 69, 70, 70, 71, 71, 72, 72, 73, 74, 75, 76, 78
+     62,
+     64,
+     65,
+     66,
+     66,
+     67,
+     68,
+     68,
+     69,
+     70,
+     70,
+     71,
+     71,
+     72,
+     72,
+     73,
+     74,
+     75,
+     76,
+     78
     ]
    },
    {
@@ -1773,7 +1809,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     60, 61, 63, 64, 65, 66, 67, 68, 69, 70, 70, 71, 72, 73, 73, 74, 75, 76, 77, 79
+     60,
+     61,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     70,
+     71,
+     72,
+     73,
+     73,
+     74,
+     75,
+     76,
+     77,
+     79
     ]
    },
    {
@@ -1785,7 +1840,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     61, 63, 64, 65, 66, 66, 67, 68, 68, 69, 69, 70, 71, 72, 72, 73, 74, 75, 76, 77
+     61,
+     63,
+     64,
+     65,
+     66,
+     66,
+     67,
+     68,
+     68,
+     69,
+     69,
+     70,
+     71,
+     72,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
     ]
    },
    {
@@ -1797,7 +1871,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     74, 76, 77, 78, 79, 80, 81, 82, 83, 84, 84, 85, 86, 87, 88, 88, 89, 90, 91, 93
+     74,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     84,
+     85,
+     86,
+     87,
+     88,
+     88,
+     89,
+     90,
+     91,
+     93
     ]
    },
    {
@@ -1809,7 +1902,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     73, 75, 77, 78, 79, 80, 80, 81, 82, 82, 83, 84, 85, 85, 86, 87, 88, 89, 90, 92
+     73,
+     75,
+     77,
+     78,
+     79,
+     80,
+     80,
+     81,
+     82,
+     82,
+     83,
+     84,
+     85,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     92
     ]
    },
    {
@@ -1821,7 +1933,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     71, 74, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 86, 87, 88, 89, 90, 92, 94
+     71,
+     74,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     86,
+     87,
+     88,
+     89,
+     90,
+     92,
+     94
     ]
    },
    {
@@ -1833,7 +1964,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     64, 66, 68, 69, 70, 70, 71, 72, 73, 73, 74, 75, 76, 76, 77, 78, 79, 80, 81, 83
+     64,
+     66,
+     68,
+     69,
+     70,
+     70,
+     71,
+     72,
+     73,
+     73,
+     74,
+     75,
+     76,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     83
     ]
    },
    {
@@ -1845,7 +1995,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     65, 67, 68, 69, 70, 71, 72, 73, 74, 74, 75, 76, 77, 77, 78, 79, 80, 81, 82, 84
+     65,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     74,
+     75,
+     76,
+     77,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     84
     ]
    },
    {
@@ -1857,7 +2026,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "seed": "sample",
     "samples": 20,
     "latencyMs": [
-     62, 64, 66, 68, 69, 70, 71, 72, 73, 74, 74, 75, 76, 77, 78, 78, 79, 80, 81, 82
+     62,
+     64,
+     66,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     74,
+     75,
+     76,
+     77,
+     78,
+     78,
+     79,
+     80,
+     81,
+     82
     ]
    }
   ],

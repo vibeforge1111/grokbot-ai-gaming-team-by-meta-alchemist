@@ -4,7 +4,7 @@ description: "Build a prop or rig from art references in your engine (for exampl
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -62,7 +62,7 @@ For any rigged character, creature, vehicle or articulated prop:
 
 ## 4. Capture gameplay silhouette and seeded repeatability
 
-- Capture the prop at gameplay camera distance across every viewport in `profile.viewports`; record `silhouette.viewports`, `silhouette.minContrast`, `silhouette.minHeightPx` and `silhouette.unreadableMembers` (`silhouette:1`).
+- Capture lossless screenshots of the prop at gameplay camera distance across every viewport in `profile.viewports`. Compute `silhouette.minContrast` as the WCAG relative-luminance contrast ratio `(L_lighter + 0.05) / (L_darker + 0.05)` between the prop's silhouette pixels and immediately adjacent background pixels, measure `silhouette.minHeightPx` as the prop's vertical bounding-box height in rendered pixels at each viewport's output resolution, and count unreadable members in `silhouette.unreadableMembers` (`silhouette:1`).
 - For procedural props (when `hand-authored` is not active), run two independent exports with the same seed and record both geometry digests in `variation.sameSeedHashes` and `receipts.seedRuns` (`visual-consistency:2`).
 
 ## 5. Negative fixture

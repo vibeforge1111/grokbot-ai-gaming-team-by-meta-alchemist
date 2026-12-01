@@ -4,7 +4,7 @@ description: "Use when picking moments for a trailer, devlog or short from recor
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-cut-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-cut-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -37,11 +37,11 @@ Pick the moments that show what your game is about, from footage of the build yo
 7. Check build authenticity and devlog comparisons:
    - For a store trailer, every shot must come from the graded build (`shots.labelledComparisonShots = 0`, `shots.unlabelledOlderBuildShots = 0`), with `expectedBuild = liveSha` and `requireBuildLabel = false` on every `editDecisions` row.
    - For a before-and-after devlog, any older-build comparison shot must be pre-approved in `profile.cases.editDecisions` with its older `expectedBuild` and `requireBuildLabel: true`, and must display a clear on-screen "earlier build" label (`buildLabelVisible: true`). Count those in `shots.labelledComparisonShots`; any unlabelled older-build shot counts in `shots.unlabelledOlderBuildShots` and fails `authentic-gameplay:1`.
-   - Audit every visual and text claim (`claims.claimsChecked >= profile.minClaimsChecked`, `claims.unavailableImplied == 0`).
+   - Audit every visual and text claim made in the cut: record total claims made (`claims.claimsMade`), claims verified against the build (`claims.claimsChecked == claims.claimsMade`) and any unavailable feature implied (`claims.unavailableImplied == 0`).
 
 ## What this fills in the pack
 - `shots`: `total`, `fromGradedBuild`, `labelledComparisonShots`, `unlabelledOlderBuildShots` and `namedInPack`.
-- `claims`: `claimsChecked` and `unavailableImplied`.
+- `claims`: `claimsMade`, `claimsChecked` and `unavailableImplied`.
 - `edl` (the edit decision list): `sourceClipsRecorded`, `decisionsRecorded`, `firstGameplayS` and `endCardHas`, plus one `receipts.editDecisions` row per approved shot (`shot`, `sourceBuild`, `buildLabelVisible`, `sourceClip`, `inFrame`, `outFrame`, `decision`).
 - `readable-story:2` stays U until a named reviewer watches the wide cut and records a judgement.
 

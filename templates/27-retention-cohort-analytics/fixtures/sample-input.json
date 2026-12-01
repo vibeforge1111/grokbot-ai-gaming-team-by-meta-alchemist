@@ -12,6 +12,7 @@
    "segment-b"
   ],
   "minCohorts": 4,
+  "minRates": 8,
   "minSegments": 2,
   "minPlayers": 200,
   "minDays": 35,

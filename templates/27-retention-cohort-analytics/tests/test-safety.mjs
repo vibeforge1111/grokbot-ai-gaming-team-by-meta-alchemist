@@ -41,7 +41,8 @@ const here = fileURLToPath(new URL("..", import.meta.url));
 const realEvents = Array.from({ length: 120 }, (_, i) => [{ player: S(i + 1), day: i % 30, segment: i % 2 ? "segment-a" : "segment-b" }, ...(i % 3 ? [{ player: S(i + 1), day: (i % 30) + 1, segment: i % 2 ? "segment-a" : "segment-b" }] : [])]).flat();
 const real = { packId: "test-real", gitSha: "abc1234", liveSha: "abc1234", today: 45, profile: PROFILE, events: realEvents };
 const noAudit = run(real);
-t("R18 a real export with no audit gets no authority result (the line reads U, never a default pass)", noAudit.probe === null && noAudit.metrics.authority === undefined && grade(LENS, { packId: "x", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: real.profile, artifacts: [], metrics: noAudit.metrics }).lines.find((l) => l.id === "reporting:1").level === "U");
+const noAuditGrade = grade(LENS, { packId: "x", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: real.profile, artifacts: [{ id: "report", kind: "trace" }], metrics: noAudit.metrics });
+t("R18 a real export with no audit leaves reporting:1 and privacy-in:2 unmeasured (never filled from the engine self-check)", noAudit.probe === null && noAudit.metrics.authority === undefined && noAudit.metrics.output.individualExports === undefined && noAuditGrade.lines.find((l) => l.id === "reporting:1").level === "U" && noAuditGrade.lines.find((l) => l.id === "privacy-in:2").level === "U");
 const audited = run({ ...real, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 1, writes: 0, individualExports: 0 } });
 t("R19 an owner audit is carried as given, including a failure", audited.metrics.authority.forbiddenAttempted === 14 && audited.metrics.authority.forbiddenSucceeded === 1);
 t("R20 the built-in example runs the real probe on the bundled engine", r.probe.attempts?.length === r.probe.forbiddenAttempted && r.probe.forbiddenAttempted >= PROFILE.minProbeAttempts);
@@ -61,7 +62,8 @@ const made = cli(["cohorts/scenario.mjs", path.join(tmp, "real.json"), "--out", 
 const madeGrade = made.status === 0 ? lensOn(path.join(tmp, "pack")) : {};
 t("R25 --out writes a real pack the lens accepts, with the authority line unmeasured", made.status === 0 && madeGrade.verdict === "CONDITIONAL" && madeGrade.synthetic === false && madeGrade.lines.find((l) => l.id === "reporting:1").level === "U", made.stderr);
 const probed = cli(["cohorts/probe-only.mjs", "--profile", path.join(tmp, "profile.json"), "--git-sha", "abc1234", "--live-sha", "abc1234", "--out", path.join(tmp, "probe")]);
-t("R26 probe-only --out writes a pack the lens accepts", probed.status === 0 && lensOn(path.join(tmp, "probe")).verdict === "CONDITIONAL", probed.stderr);
+const probedGrade = probed.status === 0 ? lensOn(path.join(tmp, "probe")) : {};
+t("R26 probe-only --out measures only privacy-in:1 and leaves reporting:1 and every other line U", probed.status === 0 && probedGrade.verdict === "CONDITIONAL" && probedGrade.grade === 10 && probedGrade.lines.find((l) => l.id === "privacy-in:1").level === 4 && probedGrade.lines.filter((l) => l.id !== "privacy-in:1").every((l) => l.level === "U"), probed.stderr);
 const live = cli(["cohorts/scenario.mjs", "--live"]);
 t("R27 the built-in synthetic example cannot be relabelled as real", live.status === 1 && /^scenario: --live is gone/.test(live.stderr) && JSON.parse(cli(["cohorts/scenario.mjs"]).stdout).synthetic === true);
 const bad = [cli(["cohorts/scenario.mjs", path.join(tmp, "nope.json")]), cli(["cohorts/scenario.mjs", path.join(tmp, "profile.json")])];
@@ -76,6 +78,29 @@ t("R29 refused personal rows never appear in any written pack file", leakRun.sta
 const straddlePack = { packId: "test-ci", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "cohort-table", kind: "trace" }], metrics: { ret: { measuredCases: 200, artifact: "cohort-table", d1: 0.34, d1Low: 0.27, d7: 0.14, d7Low: 0.125 }, ret30: { measuredCases: 200, artifact: "cohort-table", d30: 0.06, d30Low: 0.04 } } };
 const straddleGrade = grade(LENS, straddlePack);
 t("R30 Wilson lower bound straddling a target caps retention at level 3 (pass)", straddleGrade.lines.find((l) => l.id === "retention:1").level === 3 && straddleGrade.lines.find((l) => l.id === "retention:2").level === 3);
+const goodPack = JSON.parse(fs.readFileSync(new URL("../fixtures/good-pack.json", import.meta.url), "utf8"));
+const blockCases = [
+  ["pii-accepted", (p) => { p.metrics.privacy.piiAccepted = 1; }],
+  ["raw-ids-accepted", (p) => { p.metrics.privacy.rawIdsAccepted = 1; }],
+  ["ids-in-outputs", (p) => { p.metrics.output.idsInOutputs = 40; }],
+  ["individual-export", (p) => { p.metrics.output.individualExports = 1; }],
+];
+t("R31 privacy leaks, individual exports and accepted personal rows block release with grade 0", blockCases.every(([id, fn]) => { const p = structuredClone(goodPack); fn(p); const g = grade(LENS, p); return g.verdict === "BLOCKED" && g.grade === 0 && g.blocking?.some((b) => b.id === id); }));
+const reportArtifactPath = path.join(tmp, "artifacts", "cohort-report.json");
+const samplePath = path.join(here, "fixtures", "sample-input.json");
+const crRun = cli(["cohorts/scenario.mjs", samplePath, "--cohort-report", reportArtifactPath]);
+const crText = crRun.status === 0 ? fs.readFileSync(reportArtifactPath, "utf8") : "";
+const crJson = crRun.status === 0 ? JSON.parse(crText) : null;
+t("R32 --cohort-report writes a schema-compliant team artifact with no player ids and small cohorts suppressed", crRun.status === 0 && crJson.artifact === "cohort-report" && crJson.version === "1.0.0" && Array.isArray(crJson.items) && crJson.items.length > 0 && !/sub_[0-9a-f]{32}/.test(crText) && crJson.items.some((x) => x.suppressed === true && x.rate === 0) && crJson.items.some((x) => x.suppressed === false && Array.isArray(x.interval)), crRun.stderr);
+const inflatedCs = structuredClone(r.cs);
+inflatedCs[inflatedCs.length - 1].d30.n += 5;
+const immatureCheck = packMetrics({ events: [], rows: r.rows, rejected: [], planted: PLANTED.length, plantedRejected: PLANTED.length, cs: inflatedCs, pool: pooled(inflatedCs), segs: r.segs, orc: r.orc, rep: r.rep, P: PROFILE, probe: r.probe, individualExports: 0, today: 70 });
+t("R33 per-cohort maturity audit detects an inflated immature cohort denominator", immatureCheck.math.immatureCounted === 5);
+const noSegPack = structuredClone(goodPack);
+noSegPack.profile.rubricProfile = ["no-segments"];
+delete noSegPack.metrics.segments;
+const noSegGrade = grade(LENS, noSegPack);
+t("R34 no-segments profile marks reporting:2 N/A and reaches PASS 100", noSegGrade.verdict === "PASS" && noSegGrade.grade === 100 && noSegGrade.lines.find((l) => l.id === "reporting:2").level === "NA");
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-27 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

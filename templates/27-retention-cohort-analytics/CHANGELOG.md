@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- `cohortReportArtifact()` in `cohorts/cohorts.mjs` and `--cohort-report <file>` CLI option in `cohorts/scenario.mjs` to emit a schema-checked `cohort-report` 1.0.0 artifact for `.grokbot-team/artifacts/cohort-report/` with zero player ids and small cells suppressed.
+- Privacy release blockers (`pii-accepted`, `raw-ids-accepted`, `ids-in-outputs`, `individual-export`) in `RUBRIC.json` and `engine/lens.mjs` so any personal-data acceptance, id leak, or individual export produces verdict `BLOCKED` even when other pillars pass.
+- `no-segments` rubric profile (`reporting:1: 20, reporting:2: 0`) so single-segment games can mark `reporting:2` N/A without failing the grade.
+- `profile.minRates` (`8` in the synthetic profile and `fixtures/sample-input.json`) so `confidence:1` tests matured rate count against a rate-count threshold instead of `minCohorts`.
+- Tier-`u` range guards on every numeric observation in `engine/lens.mjs` (rejecting negative counts, out-of-range rates, and inverted Wilson bounds with `U`) plus matching negative fixtures and safety tests `R31` to `R34`.
+
+### Changed
+
+- Rubric bumped to `1.3.0`: added privacy release blockers, `no-segments` profile, `profile.minRates` on `confidence:1`, and tier-`u` range guards.
+- `cohorts/scenario.mjs` no longer falls back to the static self-check `engineProbe.individualExports` when a real export omits `input.audit`, and `cohorts/probe-only.mjs` no longer supplies `output.individualExports` or `authority`; without an owner audit both `reporting:1` and `privacy-in:2` now read `U`, and `probe-only.mjs` measures only `privacy-in:1`.
+- Per-cohort immature-denominator audit in `cohorts/cohorts.mjs` checks each cohort's `d{N}.n` independently against that cohort's eligible players instead of a global sum, and removed the unused `output.dashes` metric field.
+- Split stacked questions in `retention-cohorts-getting-started/SKILL.md` into single questions with suggested starting values, added `## When to stop` to `retention-cohorts-lens-engine/SKILL.md`, updated `retention-cohorts-weekly-report/SKILL.md` to create `drafts/` before redirecting and write `--cohort-report`, and updated `README.md`, `HOW-TO-USE.md`, and `PROMPTS.md`.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

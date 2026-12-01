@@ -711,6 +711,22 @@
    }
   },
   {
+   "id": "information-priority:1#neg-essentialMissing",
+   "expect": "U",
+   "set": {
+    "metrics.priority.essentialMissing": -1
+   },
+   "line": "information-priority:1"
+  },
+  {
+   "id": "information-priority:2#neg-hardcodedStrings",
+   "expect": "U",
+   "set": {
+    "metrics.strings.hardcodedStrings": -1
+   },
+   "line": "information-priority:2"
+  },
+  {
    "id": "elementContrast#low-contrast",
    "expect": 2,
    "set": {
@@ -733,6 +749,94 @@
     "receipts.actionBounds.0.right": 1400
    },
    "line": "operability:1"
+  },
+  {
+   "id": "operability:1#neg-reachable",
+   "expect": "U",
+   "set": {
+    "metrics.focus.navReachableActions": -1
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "operability:1#reachable-gt-total",
+   "expect": "U",
+   "set": {
+    "metrics.focus.navReachableActions": 3
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "operability:2#zero-target",
+   "expect": "U",
+   "set": {
+    "metrics.touch.targetPx": [
+     48,
+     0,
+     44
+    ]
+   },
+   "line": "operability:2"
+  },
+  {
+   "id": "responsive-behaviour:1#zero-large-text",
+   "expect": "U",
+   "set": {
+    "metrics.text.minPxLargeViewport": 0
+   },
+   "line": "responsive-behaviour:1"
+  },
+  {
+   "id": "responsive-behaviour:1#zero-small-text",
+   "expect": "U",
+   "set": {
+    "metrics.text.minPxSmallViewport": 0
+   },
+   "line": "responsive-behaviour:1"
+  },
+  {
+   "id": "responsive-behaviour:2#neg-clipped",
+   "expect": "U",
+   "set": {
+    "metrics.orientation.clippedEssential": -1
+   },
+   "line": "responsive-behaviour:2"
+  },
+  {
+   "id": "responsive-behaviour:2#neg-obscured",
+   "expect": "U",
+   "set": {
+    "metrics.orientation.obscuredEssential": -1
+   },
+   "line": "responsive-behaviour:2"
+  },
+  {
+   "id": "measured-ui-cost:1#neg-uiMs",
+   "expect": "U",
+   "set": {
+    "metrics.uiCost.uiMs": [
+     -0.5,
+     0.8,
+     1.1
+    ]
+   },
+   "line": "measured-ui-cost:1"
+  },
+  {
+   "id": "measured-ui-cost:2#zero-factor",
+   "expect": "U",
+   "set": {
+    "metrics.expansion.factorTested": 0
+   },
+   "line": "measured-ui-cost:2"
+  },
+  {
+   "id": "measured-ui-cost:2#neg-overflow",
+   "expect": "U",
+   "set": {
+    "metrics.expansion.overflowingLayouts": -1
+   },
+   "line": "measured-ui-cost:2"
   }
  ]
 }

@@ -1,12 +1,12 @@
 ---
 name: live-hud-updates-and-cost
-description: "Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on each target device, in any engine."
+description: "Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on your weakest supported device, in any engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
-> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
+> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
@@ -41,7 +41,7 @@ Reuse frequent pop-ups (score numbers, "+1" pickups, damage numbers) from a pool
 
 ## 3. Measure it
 
-- Record UI frame time during the busiest moment on each target device, and once more with the HUD hidden for comparison. Put the HUD's share in `uiCost.uiMs`. This feeds `measured-ui-cost:1`.
+- Record UI **frame production time** (CPU/GPU profiler work, not the display interval capped at 60 fps) during the busiest moment on the **weakest supported device only**, and once more with the HUD hidden for comparison. Put the HUD's share in `uiCost.uiMs`. Never pool fast-device and slow-device samples in the same `uiCost.uiMs` array (fast frames dilute the weakest device's p95; build one pack per device when budgets differ). This feeds `measured-ui-cost:1`.
 - Record how much of the screen the HUD covers at that moment in `hudChrome.screenCoverPctMaxDuringPlay`. The name comes from a combat game; use the busiest moment of your game. This feeds the `hud-chrome-coverage` growth check, which is reported beside the grade and not scored.
 - Note the peak number of active elements and whether focus stayed in place while values changed.
 - Prove the check can fail: in a test copy, fill the pop-up pool past its limit and confirm the must-read elements stay readable.

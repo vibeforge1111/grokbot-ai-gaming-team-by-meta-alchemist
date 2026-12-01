@@ -4,7 +4,7 @@ description: "If your game has a title, menu or hub scene with decorative object
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-procedural-rig-crafter v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -50,5 +50,15 @@ Negative fixture: in a test copy, let a decorative object overlap the main butto
 ## 3. Which rubric lines this feeds
 
 No rubric line scores the entry scene on its own. When the owner lists the entry scene as one of the representative scenes in the game profile, its frame-time trace can count toward the full-scene budget line in Prop & Rig Director (`scene-budget:1`), and its focal-point captures can support the prop hierarchy judgement in Environment Design Director (`scene-composition:2`). Otherwise keep the results as a local review note: they do not change the grade, and nothing is filed or shared without the human.
+
+## 4. When to stop
+
+- The game has a plain menu with no decorative entry scene: skip this skill immediately.
+- The entry scene or build is unavailable on the smallest supported display: record NOT_RUN and do not estimate frame time or tap interference.
+- A decorative reaction steals focus, delays the main action, or ignores reduced motion or the off-by-default switch: stop, remove or disable the reaction on the working branch, and hand a local ticket draft to the owner.
+
+## What you hand back
+
+Hand back the feature-switched reaction change on the working branch (off by default), the paired before/after and reduced-motion captures, the timing and accidental-activation comparison table, any `scene-budget:1` frame trace when the entry scene is in the profile, and a local review note or ticket draft for human review.
 
 Gather evidence for `node engine/lens.mjs <pack.json>` only for the lines named above. If the scene or build is not available, record NOT_RUN.

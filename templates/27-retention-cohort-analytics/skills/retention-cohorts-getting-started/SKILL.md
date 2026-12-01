@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -28,16 +28,24 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 ## 1. Onboard one question at a time
 
-Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
+Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Each threshold question below includes a plain suggested starting value that you must confirm or replace; a suggested value is never a default, and any threshold left unset makes its line grade U until you set it.
 
-1. "Which game are we working on? Its name, genre and platforms are enough." Then ask: "Which build should I look at first? A build id, commit or version is enough." Then ask: "Who or what will produce the evidence: a de-identified session export (salted player keys and whole day numbers)?"
-2. "What counts as a session and when does a reporting day end?"
-3. "What is the smallest cohort you allow in a report?" (`minCellSize`)
-4. "Which segment codes may the report split by?" (`allowedSegments`)
-5. "Which D1, D7 and D30 targets have you approved?" (`targetD1`, `targetD7`, `targetD30`)
-6. "Which build and acquisition window belong in each comparison?"
-7. "Has anyone audited the export pipeline for calls that list, look up or contact players? If yes, I need the counts for the `audit` block. If no, the authority line stays unmeasured."
-8. "Who reviews my local drafts before anything is sent, posted, filed or changed?" Then ask: "Where should I save them?"
+1. "Which game are we working on (name, genre and platforms)?"
+2. "Which build should I look at first? Give a commit (`gitSha`) and running build id (`liveSha`); if there is no live deployment yet, use the commit for both and add a note saying so."
+3. "Who or what will produce the de-identified session export (salted `sub_` player keys and whole day numbers)?"
+4. "What counts as one session in your game?"
+5. "When does a reporting day end (for example UTC midnight)?"
+6. "What is the smallest cohort you allow in a report before hiding it? Suggested starting value to confirm: `20` players." (`minCellSize`)
+7. "Does the game split retention across segments (such as platform, mode or source)? If not, approve the `no-segments` profile so `reporting:2` reads N/A and `reporting:1` takes 20 points."
+8. "If `no-segments` is not active, which segment codes may the report split by, and how many segments at minimum must be large enough to compare? Suggested starting value to confirm: `2` segments." (`allowedSegments`, `minSegments`)
+9. "What is your approved mature D1 retention target (0 to 1)? Suggested starting value to confirm: `0.30`." (`targetD1`)
+10. "What is your approved mature D7 retention target (0 to 1)? Suggested starting value to confirm: `0.12`." (`targetD7`)
+11. "What is your approved mature D30 retention target (0 to 1)? Suggested starting value to confirm: `0.05`." (`targetD30`)
+12. "What minimum sample floors count as enough data: cohorts, cohort-day rates, distinct players and days covered? Suggested starting values to confirm: `4` cohorts, `8` rates, `500` players, `35` days (walk one at a time if the owner wants to adjust them)." (`minCohorts`, `minRates`, `minPlayers`, `minDays`)
+13. "Which build and acquisition window belong in each comparison?"
+14. "Has anyone audited the export pipeline for calls that list, look up, export or contact players? If yes, I need the counts for the `audit` block (`minProbeAttempts`, suggested starting value `12`). If no, `reporting:1` and `privacy-in:2` stay unmeasured."
+15. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+16. "Where should I save local drafts?"
 
 ## 2. Walk the profile
 
@@ -47,10 +55,14 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 |---|---|---|
 | `minCellSize` | 20 | the smallest cohort shown |
 | `allowedSegments` | segment-a, segment-b | the segment codes the report may split by |
-| `minCohorts, minPlayers, minDays` | 4, 500, 35 | how much data counts as enough |
+| `minCohorts, minRates, minPlayers, minDays` | 4, 8, 500, 35 | how much data counts as enough (`minRates` is the minimum count of cohort-day rates with Wilson intervals) |
 | `targetD1, targetD7, targetD30` | 0.3, 0.12, 0.05 | the owner's retention targets |
-| `minSegments` | 2 | how many segments must be large enough to compare |
+| `minSegments` | 2 | how many segments must be large enough to compare (leave out with `rubricProfile: ["no-segments"]`) |
 | `minProbeAttempts` | 12 | forbidden calls the authority audit must try |
+
+### Lines that may not apply
+
+- `no-segments`: when the game has no segment codes to compare, approve `rubricProfile: ["no-segments"]` before scoring so `reporting:2` reads N/A and `reporting:1` takes 20 points.
 
 ## 3. Run the first grade
 
@@ -59,12 +71,13 @@ node tests/run-all.mjs                           # contract, fixtures, empty sam
 node engine/lens.mjs fixtures/good-pack.json     # worked example, synthetic, not a measurement
 node cohorts/scenario.mjs fixtures/sample-input.json --report   # a small synthetic input file, to see the shape (folder installs only)
 node cohorts/scenario.mjs input.json --out pack-dir    # the owner's export: pack, artifact files and receipt
+node cohorts/scenario.mjs input.json --cohort-report .grokbot-team/artifacts/cohort-report/<UTC date>-weekly.json
 node engine/lens.mjs pack-dir/pack.json          # the owner's build
 ```
 
-The input file holds `packId`, `gitSha`, `liveSha`, `today`, `profile` and `events`. Add `audit` (`forbiddenAttempted`, `forbiddenSucceeded`, `writes`, `individualExports`) only from a real audit of the export pipeline. Without it `reporting:1` reads U. Always pass `--out`: a real pack printed to the screen has no producer receipt and the lens refuses it.
+The input file holds `packId`, `gitSha`, `liveSha`, `today`, `profile` and `events`. Add `audit` (`forbiddenAttempted`, `forbiddenSucceeded`, `writes`, `individualExports`) only from a real audit of the export pipeline. Without it `reporting:1` and `privacy-in:2` read U (and `individual-export` stays listed under `unmeasuredBlockers`). Always pass `--out`: a real pack printed to the screen has no producer receipt and the lens refuses it.
 
-Before an export exists, `node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <sha> --out pack-dir` writes a pack that measures only the refusal of planted personal rows. Every other line stays U.
+Before an export exists, `node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <sha> --out pack-dir` writes a pack that measures only the refusal of planted personal rows (`privacy-in:1`). Every other line stays U.
 
 If a command fails, report the error and stop; never grade a half-made pack. If the owner has no session export yet, record NOT_RUN and leave the lines U.
 
@@ -86,7 +99,8 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 
 ## Blockers to tell the owner about
 
-- The authority line (`reporting:1`) needs the owner's own audit of the export pipeline. The bundled probe is only a static self-check of this template's engine (it fails only if someone adds a function with a listed forbidden name or a network or file-write call), and it is used only for the synthetic example and for `probe-only`.
+- The authority line (`reporting:1`) and the `individualExports` check on `privacy-in:2` need the owner's own audit of the export pipeline. The bundled probe is only a static self-check of this template's engine (it fails only if someone adds a function with a listed forbidden name or a network or file-write call), and it is used only for the synthetic example.
+- Privacy release blockers: accepted personal fields (`pii-accepted`), accepted raw ids (`raw-ids-accepted`), player ids in outputs (`ids-in-outputs`) or an individual export (`individual-export`) return verdict BLOCKED and grade 0.
 - No bundled tool compares two builds. The release comparison is done by hand and labelled manual.
 - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
@@ -118,7 +132,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -4,7 +4,7 @@ description: "Use when timing a cut to its music or voice and checking every fin
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-cut-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-cut-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -25,7 +25,7 @@ Fit the edit to its rhythm, confirm the opening hook and end card read at tempo,
 5. Replace or mask sensitive material in the source sequence and export again. Recheck the final encoded file after any edit. Any confirmed unredacted sensitive item triggers the `unredacted-sensitive` release blocker (verdict BLOCKED, grade 0).
 6. Planted-label test: put a visibly fictional label (for example "TEST NAME 01") in a test overlay. Confirm the review catches it and that the clean export removes it from every frame of the shot. This proves the review works. Keep its record with the export.
 7. Captions: match every speech cue to the decoded caption track by id and time. If the cut has no speech, caption the key sounds and on-screen text the viewer needs. If the cut has no speech and no essential audio cues to caption, ask the owner to approve the `no-captions-needed` rubric profile so `accessible-delivery:1` reads N/A.
-8. Sound: measure integrated loudness and true peak on the decoded file (an EBU R128 pass in FFmpeg or your editor), never on the project timeline.
+8. Sound: measure integrated loudness and true peak on each decoded export file (an EBU R128 pass in FFmpeg or your editor), never on the project timeline. Record per-cut `integratedLufs`, `targetLufs` and `truePeakDb` in `receipts.decodedCuts` alongside the worst-case summary in `sound` (`accessible-delivery:2`).
 9. Music licensing: confirm every music track has written rights clearance (`licensing.licensedTracks == licensing.tracks`). Unlicensed music triggers the `unlicensed-music` release blocker (verdict BLOCKED, grade 0) unless the owner approved `no-music` for a music-free cut.
 10. List every delivery file, video and audio stream, caption track and metadata field. Record total frames (`lengthS * fps` per cut, summed across cuts) and frames inspected per cut.
 

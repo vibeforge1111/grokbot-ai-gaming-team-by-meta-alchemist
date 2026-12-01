@@ -14,8 +14,8 @@ Run the game-vibes-getting-started skill. Ask me one question at a time. My game
 
 Questions the bot will ask you to settle early:
 
-- How fast must each action answer on each device, how many latency samples per run count for p95 (`minLatencySamples`), and how soon must its first cue appear?
-- If players aim: which devices receive assist (`assistedDevices`), what aim error is acceptable, and how equal must assist strength stay across those controls?
+- Which input devices you can capture (`inputDevices`), the p95 response budget for each device (`case.maxP95Ms`), how many repeat runs (`latencyRunIds`) and samples per run (`minLatencySamples`) count for p95, and how soon the first cue must appear?
+- If players aim: which devices receive assist (`assistedDevices`), what aim error is acceptable, and how close measured hit outcomes (`assistHitRates`) must stay across those controls?
 - Which features does the game omit so we can apply an approved profile (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`)?
 - Which style effects are in the game on purpose (hitstop, screen shake, platformer moves such as coyote time), and which ones intentionally pause simulation time so they stay on in both runs of a `parity:1` replay pair?
 
