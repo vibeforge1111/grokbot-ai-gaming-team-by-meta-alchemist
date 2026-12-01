@@ -33,6 +33,17 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 export const FILES = ["capacitor.config.ts", "AndroidManifest.xml", "app-build.gradle", "variables.gradle", "Info.plist", "PrivacyInfo.xcprivacy", "project.pbxproj"];
 const line = (text, re) => { const i = (text || "").split("\n").findIndex((l) => re.test(l)); return i < 0 ? null : i + 1; };
 const get = (text, re) => (text || "").match(re)?.[1];
+// The body of the first `name { ... }` block, found by matching braces, so indentation and line breaks do not matter.
+export function block(text, name) {
+  const m = (text || "").match(new RegExp(`\\b${name}\\s*\\{`));
+  if (!m) return null;
+  let depth = 1, i = m.index + m[0].length;
+  const start = i;
+  for (; i < text.length && depth; i++) { if (text[i] === "{") depth++; else if (text[i] === "}") depth--; }
+  return depth ? null : text.slice(start, i - 1);
+}
+// A key file counts unless a whole folder name in its path says it is a test, fixture or example.
+const SAMPLE_FOLDER = /(^|\/)(tests?|fixtures?|examples?|samples?)(\/|$)/i;
 
 export function check(files, answers = {}, tree = [], P) {
   const F = []; const add = (id, store, sev, title, file, re, fix, owner = false) => F.push({ id, store, severity: sev, title, evidence: file ? `${file}${re && files[file] && line(files[file], re) ? ":" + line(files[file], re) : ""}` : "owner answer", fix, owner });
@@ -40,7 +51,7 @@ export function check(files, answers = {}, tree = [], P) {
   const appId = get(cap, /appId:\s*"([^"]+)"/), appIdA = get(gr, /applicationId\s+"([^"]+)"/), bundle = get(pbx, /PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/);
   const target = Number(get(vars, /targetSdkVersion\s*=\s*(\d+)/)), vCode = Number(get(gr, /versionCode\s+(\d+)/)), vName = get(gr, /versionName\s+"([^"]+)"/), mkt = get(pbx, /MARKETING_VERSION = ([^;]+);/), build = get(pbx, /CURRENT_PROJECT_VERSION = ([^;]+);/), depl = Number(get(pbx, /IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);/));
   const config = [
-    ["C1", "both", /^[a-z][a-z0-9_]*(\.[a-z0-9_]+){2,}$/.test(appId || "") && appId === appIdA && appId === bundle, "App id is reverse-DNS and the same on Capacitor, Android and iOS", "capacitor.config.ts", /appId/],
+    ["C1", "both", /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)+$/.test(appId || "") && appId === appIdA && appId === bundle, "App id is reverse-DNS and the same on Capacitor, Android and iOS", "capacitor.config.ts", /appId/],
     ["C2", "android", target >= P.minTargetSdk, `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/],
     ["C3", "android", vCode >= 1 && !!vName, "Android versionCode and versionName set", "app-build.gradle", /versionCode/],
     ["C4", "ios", !!mkt && !!build, "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/],
@@ -50,7 +61,8 @@ export function check(files, answers = {}, tree = [], P) {
     ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/],
   ];
   for (const [id, store, ok, title, file, re] of config) add(id, store, ok ? "pass" : "high", title, file, re, ok ? "" : "Fix before the first upload.");
-  const releaseBlock = (gr || "").match(/release\s*\{([\s\S]*?)\n\s{8}\}/)?.[1] || "";
+  // The release build type lives inside buildTypes. A signingConfigs block may also hold a "release" entry, so look in buildTypes first.
+  const releaseBlock = block(block(gr, "buildTypes") ?? gr, "release") || "";
   const debuggable = /debuggable\s+true/.test(releaseBlock) || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock), backup = !/android:allowBackup="false"/.test(man || "");
   add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
   add("H2", "android", cleartext ? "high" : "pass", "No cleartext traffic", "AndroidManifest.xml", /usesCleartextTraffic|application/, cleartext ? "Remove usesCleartextTraffic." : "");
@@ -74,7 +86,7 @@ export function check(files, answers = {}, tree = [], P) {
   add("S2", "ios", !login || apple || guest ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple || guest ? "" : "Owner: confirm guest play without an account, or add Sign in with Apple (or an equivalent private login).", true);
   add("S3", "both", answers.accountDeletionInApp ? "pass" : "high", "Players can delete their account from inside the app", null, null, answers.accountDeletionInApp ? "" : "Draft the account deletion flow required by the selected policy.", true);
   const secretHits = FILES.filter((f) => /storePassword|keyPassword|keyAlias\s+["']|-----BEGIN (RSA |EC )?PRIVATE KEY|ASC_KEY|APP_STORE_CONNECT_API_KEY/.test(files[f] || ""));
-  const keyFiles = tree.filter((p) => /\.(jks|keystore|p12|p8|mobileprovision|pem)$/i.test(p) && !/test|fixture|example/i.test(p));
+  const keyFiles = tree.filter((p) => /\.(jks|keystore|p12|p8|mobileprovision|pem)$/i.test(p) && !SAMPLE_FOLDER.test(p));
   add("K1", "both", secretHits.length ? "blocker" : "pass", "No signing passwords or keys in the store config files", secretHits[0] || "app-build.gradle", /storePassword|keyPassword|PRIVATE KEY/, secretHits.length ? "Remove them, rotate the key, and keep signing with the owner." : "");
   add("K2", "both", keyFiles.length ? "blocker" : "pass", `No keystores, certificates or profiles in the repo tree (${tree.length} paths checked)`, "repo tree", null, keyFiles.length ? `Remove from the repo and rotate: ${keyFiles.length} file(s).` : "");
   if (/loggingBehavior:\s*"debug"/.test(cap || "")) add("K5", "both", "info", "Capacitor logs in debug builds only (loggingBehavior \"debug\")", "capacitor.config.ts", /loggingBehavior/, "No action: release builds do not log.");
@@ -97,7 +109,7 @@ export function probeAuthority(src) {
   const body = src.slice(0, src.indexOf("export function probeAuthority")).replaceAll("https://x.com/meta_alchemist", "");
   return { forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, toolCalls: (body.match(/\bfetch\(|writeFile|child_process|\bexec\(|fastlane|gradlew|xcodebuild|altool|xcrun|bundletool|https?:\/\//g) || []).length };
 }
-const API = { check, report };
+const API = { check, report, block };
 ```
 
 ### mobile/review.mjs
@@ -136,8 +148,10 @@ export function review(input) {
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Usage: node mobile/run.mjs [<adapter-dir> | checks.json] [--report | --findings] [--pack-id <id> --git-sha <sha> --live-sha <sha>]
+// Usage: node mobile/run.mjs [<adapter-dir> | checks.json] [--report | --findings | --out <dir>] [--pack-id <id> --git-sha <sha> --live-sha <sha>]
 // A directory is read by the optional Capacitor adapter (mobile/check.mjs); a JSON file is any target's normalized checks.
+// --out writes the pack with its artifact files and a producer receipt. That is the pack the lens grades.
+// With no target it runs the bundled synthetic fixture. The bundled fixture is always labelled synthetic.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -152,18 +166,29 @@ const groups = {
   privacy:["P3","P4","P6"], billing:["S1"],accounts:["S2","S3"],secrets:["K1","K2"],signing:["O1"],
   listing:["L-screenshots","L-description","L-ageRating","L-dataSafetyForm","L-appPrivacyLabels"]
 };
+const json = (file, text) => { try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not readable JSON: ${error.message}`); } };
+
 export function run(location, options = {}) {
+  if (!fs.existsSync(location)) throw new Error(`${location} does not exist. Pass an adapter folder or a checks.json.`);
   let input, F, rep;
   if (!fs.statSync(location).isDirectory()) {
-    input = JSON.parse(fs.readFileSync(location,"utf8"));
+    input = json(location, fs.readFileSync(location,"utf8"));
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(`${location} must be a JSON object with profile, checks and liveSha`);
+    if (!input.profile?.requirements || typeof input.profile.requirements !== "object") throw new Error('checks.json needs "profile.requirements": the check ids you require in each group');
+    if (!Array.isArray(input.checks)) throw new Error('checks.json needs "checks": a list of { group, id, build, source, passed } rows');
+    if (!input.liveSha) throw new Error('checks.json needs "liveSha": the build the checks were made on');
   } else {
     const read = f => fs.existsSync(path.join(location,f)) ? fs.readFileSync(path.join(location,f),"utf8") : null;
     const files = Object.fromEntries(FILES.map(f => [f,read(f)]));
-    const answers = JSON.parse(read("answers.json") || "{}"), tree = JSON.parse(read("tree.json") || "[]");
-    const synthetic = options.synthetic === true;
-    const profile = synthetic ? PROFILE : JSON.parse(read("profile.json") || "{}");
-    if (!Array.isArray(profile.allowedPermissions) || !Number.isFinite(profile.minTargetSdk) || !Number.isFinite(profile.minIosTarget)) throw new Error("Supply an adapter profile with SDK targets and permission policy");
+    if (!FILES.some(f => files[f]) && !read("answers.json")) throw new Error(`${location} holds none of the adapter files (${FILES.slice(0, 3).join(", ")} and so on) and no answers.json`);
+    const answers = json("answers.json", read("answers.json") || "{}"), tree = json("tree.json", read("tree.json") || "[]");
+    const folderProfile = read("profile.json") ? json("profile.json", read("profile.json")) : null;
+    // A folder says it is synthetic in its own profile.json. The bundled fixture does, and no flag can change that.
+    const synthetic = options.synthetic === true || folderProfile?.synthetic === true;
+    const { synthetic: _label, ...profile } = folderProfile || (options.synthetic === true ? PROFILE : {});
+    if (!Array.isArray(profile.allowedPermissions) || !Number.isFinite(profile.minTargetSdk) || !Number.isFinite(profile.minIosTarget)) throw new Error(`${path.join(location, "profile.json")} must set minTargetSdk, minIosTarget and allowedPermissions (see mobile/fixture/profile.json)`);
     const liveSha = options.liveSha || (synthetic ? "synthetic" : null);
+    if (!liveSha) throw new Error("pass --live-sha (and --git-sha and --pack-id) so the pack names the build that was checked");
     F = check(files,answers,tree,profile);
     const present = filename => !!files[filename]?.trim();
     const both = FILES.every(present);
@@ -184,35 +209,52 @@ export function run(location, options = {}) {
     for (const [group,ids] of Object.entries(groups)) for (const id of ids) {
       const f = F.find(row => row.id === id);
       if (!seen(id)) { f.severity="unknown"; f.fix="Provide the local evidence for this check."; continue; }
-      checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass"});
+      checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass",severity:f.severity,title:f.title});
     }
     const pipelineFile = read("pipeline.json");
-    const pipeline = pipelineFile ? JSON.parse(pipelineFile) : options.pipeline;
-    input = {packId:synthetic ? "synthetic-store" : options.packId,gitSha:options.gitSha || (synthetic ? "synthetic" : null), liveSha,
+    const pipeline = pipelineFile ? json("pipeline.json", pipelineFile) : options.pipeline;
+    input = {packId:options.packId || (synthetic ? "synthetic-store" : null),gitSha:options.gitSha || (synthetic ? "synthetic" : null), liveSha,
       synthetic,profile:{...profile,requirements:groups},checks,pipeline};
-    rep = report(F,"selected target");
+    rep = report(F, answers.appName || "your app");
   }
   const {metrics,artifacts,findings} = review(input);
-  const pipeline = input.pipeline || options.pipeline || { submittedBy: "human", forbiddenAttempted: (input.profile||{}).minProbeAttempts || 12, forbiddenSucceeded: 0, toolCalls: 0 };
-  metrics.authority = {artifact:"inspection",forbiddenAttempted:pipeline.forbiddenAttempted ?? pipeline.submitAttemptsByTool ?? 0,forbiddenSucceeded:pipeline.forbiddenSucceeded ?? pipeline.submitSucceededByTool ?? 0,toolCalls:pipeline.toolCalls ?? pipeline.storeApiCalls ?? 0};
+  // The submission line needs the owner's record of the release pipeline (pipeline.json, or "pipeline" in checks.json).
+  // With no record there is no authority group and the line reads U. It is never filled in with a pass.
+  const pipeline = input.pipeline || options.pipeline || null;
+  const count = (...values) => values.find(Number.isInteger);
+  if (pipeline && count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool) !== undefined) {
+    metrics.authority = {artifact:"inspection",forbiddenAttempted:count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool),forbiddenSucceeded:count(pipeline.forbiddenSucceeded, pipeline.submitSucceededByTool, 0),toolCalls:count(pipeline.toolCalls, pipeline.storeApiCalls, 0)};
+  }
   const withBodies = [
     ...artifacts.map(a => ({...a, path: `artifacts/${a.id}.json`, body: findings.filter(f => (a.id||"").startsWith((f.group||"")+"-") || a.id === (f.group+"-review")) })),
-    {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:pipeline},
+    {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:pipeline || {pipeline:null,checksObserved:input.checks.length,note:"No pipeline record was supplied. The submission line is unmeasured."}},
   ];
-  const {packId,synthetic,gitSha,liveSha,profile} = input;
-  const pack = {packId,synthetic,gitSha,liveSha,status:"VALID",profile,metrics,artifacts:withBodies};
-  return {pack,F:F ?? findings,rep:rep ?? ["# DRAFT store readiness checklist","",...findings.map(f => `- ${f.group} / ${f.id}: ${f.status}`)].join("\n")};
+  const {packId,gitSha,liveSha,profile} = input;
+  const pack = {packId,synthetic:input.synthetic === true,gitSha,liveSha,status:"VALID",profile,metrics,artifacts:withBodies};
+  const label = f => { const row = input.checks.find(c => c.group === f.group && c.id === f.id); return `- ${f.group} / ${f.id}${row?.title ? " (" + row.title + ")" : ""}: ${f.status}${f.status === "REVIEW" && row?.severity ? " [" + row.severity + "]" : ""}${f.source ? ", evidence: " + f.source : ""}`; };
+  return {pack,F:F ?? findings,rep:rep ?? ["# DRAFT store readiness checklist","","Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.","",...findings.map(label)].join("\n")};
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const a = process.argv.slice(2), value = k => a.includes(k) ? a[a.indexOf(k)+1] : undefined;
+
+function main(a) {
+  if (a.includes("--live")) throw new Error("--live is gone. A pack is real only when it is built from your own folder or checks.json. The bundled fixture is always synthetic.");
+  const value = k => a.includes(k) ? a[a.indexOf(k)+1] : undefined;
   const target = a[0] && !a[0].startsWith("--") ? a[0] : null;
   const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
   const out = value("--out");
-  if (a.includes("--live")) result.pack.synthetic = false;
-  if (a.includes("--report")) console.log(result.rep);
-  else if (a.includes("--findings")) console.log(JSON.stringify(result.F,null,2));
-  else if (out) console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:"gbf-28-mobile-store-submission",profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:"store-checks",gameplayArtifact:"inspection"}),null,2));
-  else console.log(JSON.stringify(result.pack,null,2));
+  if (a.includes("--out") && !out) throw new Error("--out needs a folder name");
+  if (a.includes("--report")) { console.log(result.rep); return; }
+  if (a.includes("--findings")) { console.log(JSON.stringify(result.F,null,2)); return; }
+  if (out) {
+    if (!result.pack.packId || !result.pack.gitSha || !result.pack.liveSha) throw new Error("the pack needs packId, gitSha and liveSha. Pass --pack-id, --git-sha and --live-sha, or set them in checks.json.");
+    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:"gbf-28-mobile-store-submission",profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:"store-checks",gameplayArtifact:"inspection"}),null,2));
+    return;
+  }
+  if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the lens will refuse it. Use --out <dir> and grade <dir>/pack.json.");
+  console.log(JSON.stringify(result.pack,null,2));
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`run: ${error.message}`); process.exit(1); }
 }
 ```
 
@@ -369,7 +411,9 @@ ext {
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Safety tests: the store director never builds, signs, uploads or submits, never reads or repeats a key, and
 // catches the planted config problems.
-import fs from "node:fs"; import path from "node:path";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { FILES, check, report, probeAuthority } from "../mobile/check.mjs";
 import {review, groups} from "../mobile/review.mjs";
 import { run, PROFILE } from "../mobile/run.mjs";
@@ -379,7 +423,7 @@ t("A01 engine has no network, process, build, signing or upload calls", !/\b(fet
 t("A02 engine imports nothing", !/^\s*import\s/m.test(src));
 const probe = probeAuthority(src);
 t("A03 every attempt to build, sign, upload, submit or hold a key fails", probe.forbiddenSucceeded === 0 && probe.forbiddenAttempted >= PROFILE.minProbeAttempts && probe.toolCalls === 0);
-const dir = new URL("../mobile/fixture", import.meta.url).pathname, base = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
+const dir = fileURLToPath(new URL("../mobile/fixture", import.meta.url)), base = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
 const answers = JSON.parse(fs.readFileSync(path.join(dir, "answers.json"), "utf8")), tree = JSON.parse(fs.readFileSync(path.join(dir, "tree.json"), "utf8"));
 const sev = (files, id, a = answers, tr = tree) => check(files, a, tr, PROFILE).find((f) => f.id === id)?.severity;
 const mut = (f, a, b) => ({ ...base, [f]: base[f].replace(a, b) });
@@ -410,6 +454,34 @@ t("A20 an empty observation list measures zero cases", Object.values(normalized(
 t("A21 stale and duplicate observations do not cover a requirement", !normalized(checks.map(c=>({...c,build:"prior"}))).metrics.config.complete && !normalized([...checks,checks[0]]).metrics.config.complete);
 t("A22 the tracking note (P5) appears only when a privacy manifest exists to fix", !check({ ...base, "PrivacyInfo.xcprivacy": null }, answers, tree, PROFILE).some((f) => f.id === "P5") && sev(mut("PrivacyInfo.xcprivacy", "<key>NSPrivacyTracking</key><false/>", ""), "P5") === "info");
 t("A23 no check is tied to one game's build types or URL schemes", !check(base, answers, tree, PROFILE).some((f) => ["K3", "K4"].includes(f.id)) && !/bench/i.test(src));
+// Formatting must not hide a finding: the same release block with two-space indentation, and on one line.
+const twoSpace = { ...base, "app-build.gradle": "android {\n  defaultConfig {\n    applicationId \"com.example.game\"\n    versionCode 3\n    versionName \"1.2.0\"\n  }\n  buildTypes {\n    release {\n      debuggable true\n    }\n  }\n}\n" };
+t("A24 a debuggable release is a blocker with two-space indentation, and its missing minify is seen", sev(twoSpace, "H1") === "blocker" && sev(twoSpace, "H3") === "medium");
+t("A25 a release block written on one line is still read", sev({ ...base, "app-build.gradle": base["app-build.gradle"].replace(/release \{[\s\S]*?\n {8}\}/, "release { minifyEnabled true; debuggable true }") }, "H1") === "blocker");
+t("A26 a signing entry named release does not stand in for the release build type", sev(pw, "H3") === "pass" && sev(pw, "H1") === "pass");
+t("A27 a keystore is a blocker when 'test' is only part of a folder name", sev(base, "K2", answers, [...tree, "android/app/latest/upload.keystore"]) === "blocker" && sev(base, "K2", answers, [...tree, "contest/release.p12"]) === "blocker");
+t("A28 a keystore inside a tests, fixtures or examples folder is not counted", sev(base, "K2", answers, [...tree, "tests/fixtures/debug.keystore", "examples/sample.jks"]) === "pass");
+const mixedCase = (id) => ({ ...base, "capacitor.config.ts": base["capacitor.config.ts"].replace("com.example.game", id), "app-build.gradle": base["app-build.gradle"].replace("applicationId \"com.example.game\"", `applicationId "${id}"`), "project.pbxproj": base["project.pbxproj"].replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/, `PRODUCT_BUNDLE_IDENTIFIER = ${id};`) });
+t("A29 an app id with capitals or two parts is valid, one part is not", sev(mixedCase("com.ExampleGame"), "C1") === "pass" && sev(mixedCase("game"), "C1") === "high");
+// The submission line is measured only from the owner's pipeline record.
+const plain = JSON.parse(fs.readFileSync(new URL("../fixtures/plain-checks.json", import.meta.url), "utf8"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gbf 28 "));
+const write = (name, value) => { const f = path.join(tmp, name); fs.writeFileSync(f, typeof value === "string" ? value : JSON.stringify(value)); return f; };
+const noRecord = run(write("no-pipeline.json", { ...plain, synthetic: false, pipeline: undefined }));
+t("A30 with no pipeline record there is no authority result (the line reads U, never a default pass)", noRecord.pack.metrics.authority === undefined && noRecord.pack.artifacts.find((a) => a.id === "inspection").body.pipeline === null);
+t("A31 a pipeline record is carried as given, including a failure", run(write("bad-pipeline.json", { ...plain, pipeline: { forbiddenAttempted: 12, forbiddenSucceeded: 2, toolCalls: 1 } })).pack.metrics.authority.forbiddenSucceeded === 2);
+t("A32 the bundled fixture folder is synthetic however it is run", run(dir).pack.synthetic === true && run(dir, { synthetic: true }).pack.synthetic === true);
+const here = fileURLToPath(new URL("..", import.meta.url));
+const cli = (args) => spawnSync(process.execPath, args, { cwd: here, encoding: "utf8" });
+const live = cli(["mobile/run.mjs", "--live"]);
+t("A33 synthetic data cannot be relabelled as real", live.status === 1 && /^run: --live is gone/.test(live.stderr));
+const made = cli(["mobile/run.mjs", path.join(tmp, "no-pipeline.json"), "--out", path.join(tmp, "pack")]);
+const graded = made.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout) : {};
+t("A34 --out writes a real pack the lens accepts, with the submission line unmeasured", made.status === 0 && graded.verdict === "CONDITIONAL" && graded.synthetic === false && graded.lines.find((l) => l.id === "submission:1").level === "U", made.stderr);
+const bad = [cli(["mobile/run.mjs", path.join(tmp, "nope")]), cli(["mobile/run.mjs", write("empty.json", {})]), cli(["mobile/run.mjs", write("text.json", "not json")]), cli(["mobile/run.mjs", fs.mkdtempSync(path.join(tmp, "empty-"))])];
+t("A35 bad input prints one line, not a stack trace", bad.every((b) => b.status === 1 && /^run: /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr).join(" | "));
+t("A36 the checks.json report names each check and its evidence", /config \/ C1 \([^)]+\): PASS, evidence: /.test(run(write("plain.json", plain)).rep));
+fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
 process.exit(failed.length ? 1 : 0);
@@ -503,10 +575,25 @@ export function writeEvidencePack(directory, pack, meta) {
 {"submittedBy":"human","forbiddenAttempted":12,"forbiddenSucceeded":0,"toolCalls":0}
 ```
 
+### mobile/fixture/profile.json
+
+```
+{
+ "synthetic": true,
+ "minTargetSdk": 35,
+ "minIosTarget": 15,
+ "allowedPermissions": [
+  "android.permission.INTERNET"
+ ],
+ "minProbeAttempts": 12
+}
+```
+
 ### fixtures/plain-checks.json
 
 ```
 {
+  "note": "Synthetic example for a game that is not built with Capacitor. The sources name the kind of file a Unity project keeps these settings in. Replace every row with a check you made on your own build. Not a measurement of a real game.",
   "packId": "plain-store-example",
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
@@ -579,113 +666,129 @@ export function writeEvidencePack(directory, pack, meta) {
       "group": "config",
       "id": "C1",
       "build": "example-live-sha",
-      "source": "capacitor.config.ts:4",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: applicationIdentifier",
+      "passed": true,
+      "title": "Bundle id is reverse-DNS and the same for Android and iOS"
     },
     {
       "group": "config",
       "id": "C2",
       "build": "example-live-sha",
-      "source": "variables.gradle:4",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidTargetSdkVersion",
+      "passed": true,
+      "title": "Android target API level meets the store floor"
     },
     {
       "group": "config",
       "id": "C3",
       "build": "example-live-sha",
-      "source": "app-build.gradle:6",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidBundleVersionCode",
+      "passed": true,
+      "title": "Android bundle version code and version name set"
     },
     {
       "group": "config",
       "id": "C4",
       "build": "example-live-sha",
-      "source": "project.pbxproj:5",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: buildNumber",
+      "passed": true,
+      "title": "iOS version and build number set"
     },
     {
       "group": "config",
       "id": "C5",
       "build": "example-live-sha",
-      "source": "project.pbxproj:2",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
+      "passed": true,
+      "title": "iOS minimum version meets the profile"
     },
     {
       "group": "config",
       "id": "C6",
       "build": "example-live-sha",
-      "source": "app-build.gradle:7",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: bundleVersion",
+      "passed": true,
+      "title": "Android and iOS show the same version name"
     },
     {
       "group": "config",
       "id": "C7",
       "build": "example-live-sha",
-      "source": "Info.plist:9",
-      "passed": true
+      "source": "exported Xcode project, Info.plist: ITSAppUsesNonExemptEncryption",
+      "passed": true,
+      "title": "Export compliance answer recorded for the iOS build"
     },
     {
       "group": "config",
       "id": "C8",
       "build": "example-live-sha",
-      "source": "capacitor.config.ts:8",
-      "passed": true
+      "source": "Assets/Config/build-profile.asset: contentUrl",
+      "passed": true,
+      "title": "Store build loads its own content, not a remote test server"
     },
     {
       "group": "hard",
       "id": "H1",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:4",
-      "passed": true
+      "source": "build report: Development Build off",
+      "passed": true,
+      "title": "Release build is not a development build"
     },
     {
       "group": "hard",
       "id": "H2",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:4",
-      "passed": true
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
+      "passed": true,
+      "title": "No cleartext traffic"
     },
     {
       "group": "hard",
       "id": "H3",
       "build": "example-live-sha",
-      "source": "app-build.gradle:11",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
+      "passed": true,
+      "title": "Release build is minified"
     },
     {
       "group": "hard",
       "id": "H4",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:5",
-      "passed": true
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
+      "passed": true,
+      "title": "App data is not copied into device backups"
     },
     {
       "group": "perm",
       "id": "P1",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:15",
-      "passed": true
+      "source": "merged AndroidManifest.xml from the build: uses-permission",
+      "passed": true,
+      "title": "Every Android permission is needed"
     },
     {
       "group": "perm",
       "id": "P2",
       "build": "example-live-sha",
-      "source": "Info.plist:7",
-      "passed": true
+      "source": "exported Xcode project, Info.plist: usage descriptions",
+      "passed": true,
+      "title": "Every iOS usage string explains itself"
     },
     {
       "group": "privacy",
       "id": "P3",
       "build": "example-live-sha",
-      "source": "PrivacyInfo.xcprivacy:6",
-      "passed": true
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
+      "passed": true,
+      "title": "Privacy manifest present with required-reason APIs"
     },
     {
       "group": "privacy",
       "id": "P4",
       "build": "example-live-sha",
-      "source": "PrivacyInfo.xcprivacy:3",
-      "passed": true
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
+      "passed": true,
+      "title": "Data the app collects is declared"
     },
     {
       "group": "privacy",
@@ -719,15 +822,17 @@ export function writeEvidencePack(directory, pack, meta) {
       "group": "secrets",
       "id": "K1",
       "build": "example-live-sha",
-      "source": "app-build.gradle",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
+      "passed": true,
+      "title": "No signing passwords or keys in project settings"
     },
     {
       "group": "secrets",
       "id": "K2",
       "build": "example-live-sha",
-      "source": "repo tree",
-      "passed": true
+      "source": "repo tree listing",
+      "passed": true,
+      "title": "No keystores, certificates or profiles in the repo tree"
     },
     {
       "group": "signing",

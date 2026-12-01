@@ -89,6 +89,37 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   const forged = structuredClone(journal); forged.rows[0].history[3].role = "agent";
   let stopped = ""; try { importJournal(forged); } catch (e) { stopped = e.message; }
   t("S36 an approval by the agent stops the import with the row named", /Invalid journal transition for row row-a/.test(stopped)); }
+// Nothing is invented and nothing synthetic is relabelled as real.
+{ const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
+  const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+  const journal = JSON.parse(node(["ledger/build-journal.mjs"]).stdout);
+  t("S37 the bundled journal is marked synthetic and carries no typed-in audit", journal.synthetic === true && journal.audit === undefined);
+  const fromSample = importJournal(journal);
+  const real = probeAuthority(newLedger(), src);
+  t("S38 with no audit in the journal the authority numbers come from a real probe run", fromSample.pack.metrics.authority.forbiddenAttempted === real.attempted && fromSample.pack.artifacts.find((a) => a.id === "authority-probe").body.attempted === real.attempted && fromSample.pack.synthetic === true);
+  t("S39 an owner audit in the journal is used as given", importJournal({ ...journal, audit: { attempted: 20, succeeded: 2, valueMovingFunctions: 0 } }).pack.metrics.authority.forbiddenSucceeded === 2);
+  const noLimit = structuredClone(journal); delete noLimit.profile.slaDays;
+  const unlimited = importJournal(noLimit);
+  t("S40 with no wait limit in the profile nothing is counted as overdue and the digest says so", !("overdue" in unlimited.pack.metrics.sla) && /no wait limit set/.test(unlimited.text));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ledger test "));
+  const own = structuredClone(journal); delete own.synthetic;
+  fs.writeFileSync(path.join(tmp, "journal.json"), JSON.stringify(own));
+  fs.writeFileSync(path.join(tmp, "bad.json"), "{ not json");
+  fs.writeFileSync(path.join(tmp, "empty.json"), "{}");
+  const wrote = node(["ledger/import-claim-ledger.mjs", path.join(tmp, "journal.json"), "--out", path.join(tmp, "pack")]);
+  const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout || "{}");
+  t("S41 the documented route (--out, then grade the folder's pack.json) gives a real pack with a receipt that the engine accepts", wrote.status === 0 && record.synthetic === false && record.verdict !== "INVALID" && record.lines.every((l) => l.level !== "U"), record.reason || record.verdict);
+  const bad = [["ledger/import-claim-ledger.mjs", path.join(tmp, "nope.json")], ["ledger/import-claim-ledger.mjs", path.join(tmp, "bad.json")], ["ledger/import-claim-ledger.mjs", path.join(tmp, "empty.json")], ["ledger/scenario.mjs", "--live"]].map((args) => node(args));
+  t("S42 a missing, broken or empty journal, and --live on the synthetic scenario, each print one line and exit 1", bad.every((b) => b.status === 1 && /^(import-claim-ledger|scenario): /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr));
+  const demo = node(["ledger/scenario.mjs", "--out", path.join(tmp, "demo")]);
+  const demoPack = demo.status === 0 ? JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")) : {};
+  t("S43 the scenario pack is synthetic and its authority numbers come from a real probe run", demoPack.synthetic === true && demoPack.metrics?.authority?.forbiddenAttempted === real.attempted, demo.stderr);
+  for (const d of ["ledger", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
+  const spaced = node(["ledger/scenario.mjs", "--digest"], tmp);
+  t("S44 the tools run from a folder whose path has a space", spaced.status === 0 && /LOCAL DRAFT/.test(spaced.stdout), spaced.stderr);
+  const { LENS } = await import("../engine/lens.mjs"); const rub = JSON.parse(fs.readFileSync(new URL("../RUBRIC.json", import.meta.url), "utf8"));
+  t("S45 the engine's account-only weights are the rubric's", JSON.stringify(LENS.rubric.profiles["account-only"].weights) === JSON.stringify(rub.profiles["account-only"].weights));
+  fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
 process.exit(failed.length ? 1 : 0);

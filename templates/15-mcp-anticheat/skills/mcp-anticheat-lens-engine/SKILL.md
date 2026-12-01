@@ -1037,7 +1037,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "art-interest",
+   "id": "art-hiddenInfo",
    "kind": "trace",
    "path": "traces/hiddenInfo.json",
    "sha256": null
@@ -1061,7 +1061,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "art-multi-account",
+   "id": "art-multiAccount",
    "kind": "trace",
    "path": "traces/multi-account.json",
    "sha256": null
@@ -1082,6 +1082,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "id": "sample-sceneParity-scene",
    "kind": "trace",
    "path": "receipts/sceneParity/scene.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-sceneParity-client-export",
+   "kind": "trace",
+   "path": "receipts/sceneParity/client-export.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-sceneParity-server-export",
+   "kind": "trace",
+   "path": "receipts/sceneParity/server-export.json",
    "sha256": null
   },
   {
@@ -1139,7 +1151,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    ]
   },
   "hiddenInfo": {
-   "artifact": "art-interest",
+   "artifact": "art-hiddenInfo",
    "hiddenStateSent": 0,
    "relyOnDistanceOnly": false,
    "measuredCases": 1
@@ -1167,7 +1179,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "falseNegatives": 7
   },
   "multiAccount": {
-   "artifact": "art-multi-account",
+   "artifact": "art-multiAccount",
    "flaggedClusters": 3,
    "reviewedByHuman": 3,
    "autoBans": 0,
@@ -1210,8 +1222,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "serverRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
     "clientSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
     "serverSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
-    "clientExport": "art-interest",
-    "serverExport": "art-authority"
+    "clientExport": "sample-sceneParity-client-export",
+    "serverExport": "sample-sceneParity-server-export"
    }
   ],
   "assistDevices": [

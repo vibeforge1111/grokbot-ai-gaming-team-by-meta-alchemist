@@ -5,7 +5,7 @@
   "slug": "20-streamer-hype",
   "name": "Streamer Scout, Patch Notes & Update Hype Director",
   "shortName": "Patch Notes",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "status": "shipping",
   "summary": "Match creators to your intended audience and turn verified build changes into patch notes and updates for players.",
   "stage": "Ship, Live",
@@ -38,7 +38,7 @@
   },
   "handoffs": {
     "takesFrom": "Economy Director, Trailer Director.",
-    "handsTo": "The owner (every post and DM stays a draft)."
+    "handsTo": "The owner (every post and DM stays a draft). Support Desk reads the patch notes draft."
   },
   "teamSpec": "1.0.0",
   "compat": {

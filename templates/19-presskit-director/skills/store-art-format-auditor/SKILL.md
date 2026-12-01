@@ -46,6 +46,10 @@ Move the logo of one format outside the safe zone and confirm the format check f
 - Synthetic example, PC store: 7 required formats checked against the spec version noted on the page, 6 pass; the smallest tile crops the logo's last letter. Report: formatsChecked 7, formatsPassing 6, top fix: a tighter logo lockup for the small tile, then recapture.
 - Synthetic example, mobile puzzle game in two app stores: 5 icon sizes and 2 screenshot sets per store all pass, but the title on the feature graphic measures 3.1 against a profile minimum of 4.5. Report: media:2 passes, icons-and-install:2 below pass, top fix: a darker panel behind the title.
 
+The worked example in `fixtures/good-pack.json` uses four made-up cases shaped like images stores ask for (an itch.io cover image and three Steam capsules). Their sizes are samples. Read each store's current spec before you set your own cases.
+
+Stop: if you cannot find a destination's current spec, or cannot record which version you read, do not check against sizes from memory. Leave `media:2` unmeasured for that destination and ask the owner for the spec link.
+
 Tell the owner which lines this moved and which stay unmeasured.
 
 Gather evidence for: `node engine/lens.mjs <pack.json>` (see `store-presskit-lens-engine`).

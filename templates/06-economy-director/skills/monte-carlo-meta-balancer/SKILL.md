@@ -35,8 +35,19 @@ Monte Carlo simulation means running the same scenario many times with different
 ## What it feeds in the pack
 
 - `progression:1`: for each approved case in `profile.cases.simulationRun`, one row in `receipts.simulationRun` with the player group, seed, horizon, repetitions, config, and `lowDays`, `estimateDays` and `highDays`. The estimate must sit between low and high and within the profile's `maxProgressStepDays`.
-- `reward-fairness:2` (only if your game sells something): simulate a player who never pays next to a paying player. Set `freeVsPaid.assumptionsStated` to true once the assumptions are written down, and record `freeVsPaid.freeItemsPerPeriod` and `freeVsPaid.paidItemsPerPeriod` (a season here is any fixed period your game uses, such as a week or an update). The free share must reach the profile's `minFreeShareOfPaid`. A game with no store leaves this group out; with the owner's approval it selects the `no-store` profile and the line reads N/A, not U.
+- `reward-fairness:2` (only if your game sells something): simulate a player who never pays next to a paying player. Set `freeVsPaid.assumptionsStated` to true once the assumptions are written down, and record `freeVsPaid.freeItemsPerPeriod` and `freeVsPaid.paidItemsPerPeriod` (per fixed period your game uses, such as a week or an update). The free share must reach the profile's `minFreeShareOfPaid`. A game with no store leaves this group out; with the owner's approval it selects the `no-store` profile and the line reads N/A, not U.
 
 Choice diversity and dominant strategies are not scored lines. Put them in the proposed change list beside the grade.
+
+## When to stop
+
+- No versioned rules or config for the build: stop and ask the owner for them. Do not simulate from memory of the game.
+- No measured player behaviour: you may run on stated assumptions, but label every result as assumed and leave `receipts.simulationRun` out, so `progression:1` reads U.
+- The owner has not approved a case in `profile.cases.simulationRun`: record NOT_RUN for it. Do not invent a case id.
+- Stop after the local draft change list. The owner decides what changes and when.
+
+## What you hand back
+
+A local draft: the runs per choice, the ranges, the pack rows named above and the proposed change list. Nothing is applied to the game.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

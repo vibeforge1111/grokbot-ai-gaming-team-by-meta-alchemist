@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grokbot-template-kit/artifacts/grade-record.schema.json",
   "title": "Grade record (team artifact)",
-  "description": "The engine output for one pack, saved as written by node engine/lens.mjs <pack.json>. Created by @meta_alchemist (https://x.com/meta_alchemist).",
+  "description": "The engine output for one pack. Each entry in items is one record as node engine/lens.mjs <pack.json> prints it, inside the envelope every team artifact shares (artifact, version, producer, createdAt, synthetic). The raw engine output on its own is not this artifact. Created by @meta_alchemist (https://x.com/meta_alchemist).",
   "x-version": "1.0.0",
   "type": "object",
   "required": [

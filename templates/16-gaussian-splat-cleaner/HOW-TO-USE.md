@@ -6,8 +6,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Before it can ship:
 
-- This template still needs evidence from a working splat cleanup on a real capture. The current pack is a synthetic fixture, which is not enough.
-- Add worked examples from at least two real captures. Grade those captures, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt once those files exist.
+- Add worked examples from a working cleanup on at least two real captures. The current pack is a synthetic fixture, which is not enough.
+- Grade those captures, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own report files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled splat editor or cleaner; bring your own tools. The source capture must stay untouched.
 
 Grade splat cleanup, continuity, and navigation proxies from owner-supplied captures, then write a local evidence pack and ticket drafts.
@@ -35,7 +35,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`splat-cleaner-lens-engine`](skills/splat-cleaner-lens-engine/SKILL.md) skill, then the [`splat-cleaner-getting-started`](skills/splat-cleaner-getting-started/SKILL.md) skill, then `floater-and-seam-cleanup-review` and `splat-proxy-and-budget-check` and `splat-source-safety-and-identity`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
-3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
+3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the splat-cleaner-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
@@ -59,23 +59,37 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
 | [`splat-cleaner-getting-started`](skills/splat-cleaner-getting-started/SKILL.md) | First run with a new owner: agree the game profile one question at a time and run the first grade. | all (setup) |
-| [`floater-and-seam-cleanup-review`](skills/floater-and-seam-cleanup-review/SKILL.md) | You have a before and after splat, or a cleanup report that lists remaining floaters and seams. | `cleanup:1`, `cleanup:2`, `continuity:1` |
+| [`floater-and-seam-cleanup-review`](skills/floater-and-seam-cleanup-review/SKILL.md) | You have a before and after splat, or a cleanup report that lists remaining floaters and seams. | `cleanup:1`, `cleanup:2`, `continuity:1`, `continuity:2` |
 | [`splat-proxy-and-budget-check`](skills/splat-proxy-and-budget-check/SKILL.md) | You have a splat-count or memory report, or a proxy or nav mesh derived from the cleaned capture. | `budget:1`, `budget:2`, `navigation:1`, `navigation:2` |
 | [`splat-source-safety-and-identity`](skills/splat-source-safety-and-identity/SKILL.md) | You are checking that the source capture is untouched, and that the pack and metadata are safe to keep. | `safety:1`, `safety:2` |
 | [`splat-cleaner-lens-engine`](skills/splat-cleaner-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill, including budgets and whether a nav proxy is required.
-2. Keep the source capture read-only. Run the owner's cleaner, and collect before and after files plus a cleanup report.
-3. Copy the shape of `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own, or run `node engine/build-pack.mjs <intake> --out <dir>`.
-4. Run `node engine/lens.mjs your-pack.json`. Lead with verdict, grade and coverage.
+1. Agree the profile with the getting-started skill: the floater and seam limits, the splat count budget, and whether a walkable proxy is required.
+2. Keep the source capture read only and record its hash. Run the owner's cleaner, and collect the before and after files plus the cleanup report.
+3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
-You can also stamp a pack and a receipt with `node engine/build-pack.mjs <intake-or-pack.json> --out <dir>`. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+   | File | What goes in it | Lines it feeds |
+   |---|---|---|
+   | `profile.json` | Your thresholds, plus `gitSha` and `liveSha` for the build | all |
+   | `cleanup.json` | `floatersLeft` (count), `beforeAfterReviewed` (true or false) | `cleanup:1`, `cleanup:2` |
+   | `continuity.json` | `seamBreaks` (count), `sameCapture` (true or false) | `continuity:1`, `continuity:2` |
+   | `budget.json` | `splatCount` (count), `measured` (true or false) | `budget:1`, `budget:2` |
+   | `navigation.json` | `holes` (count), `proxyPresent` (true or false) | `navigation:1`, `navigation:2` |
+   | `safety.json` | `sourceOverwrites`, `piiLeaks` (counts) | `safety:1`, `safety:2` |
+   | `identity.json` | `gitShaPresent`, `liveShaPresent` (true or false) | `safety:2` |
+
+   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here only `navigation.json` is a trace. If a proxy is not in scope, put the cleaner's own log under `traces/` in the intake folder so the receipt has a trace to point at.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+
+If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 
-- The floater or outlier rule, and the splat-count or memory budget.
+- The floater or outlier rule, and how many floaters and seam breaks may remain.
+- The splat count budget.
 - Whether a walkable proxy is required.
 - Where the source capture is kept. This bot must not overwrite it.
 - Who reviews the local drafts. The bot never files them.
@@ -85,7 +99,8 @@ You can also stamp a pack and a receipt with `node engine/build-pack.mjs <intake
 - **Floater:** a splat or fragment that sits off the intended surface and should be removed or flagged.
 - **Proxy:** a coarser mesh or volume used for navigation or collision, derived from the cleaned capture.
 - **Source capture:** the original splat or scan. Cleanup writes a new file; the source stays untouched.
-
+- **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured.
+- **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -99,13 +114,13 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (optional, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (optional, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Continue with the work that needs no grade. Without a pack there is no grade; record NOT_RUN and say which lines stay unmeasured. |
 
 After acting, save these outputs as local files for the human to review:
 
 | Output | Format | Where | Read by |
 |---|---|---|---|
-| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | 01 Game Feel, 03 Prop and Rig, 05 Game Loop, 06 Economy, 07 Shader, 09 HUD, 10 Trailer, 11 Environment, 12 Producer, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 30 Clipmaker, 00 Starter |
+| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | this template's own lens |
 | `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `change-list` 1.0.0 | JSON change list | `.grokbot-team/artifacts/change-list/` | 06 Economy, 10 Trailer, 20 Patch Notes |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
@@ -115,7 +130,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -3,8 +3,14 @@
 // Safety tests: retention analytics takes no personal data in, lets none out, never lists or exports individuals,
 // and counts only days that have passed.
 import fs from "node:fs";
-import { checkSchema, cohorts, pooled, oracle, wilson, report, probeAuthority, PII_FIELDS } from "../cohorts/cohorts.mjs";
-import { run, PROFILE } from "../cohorts/scenario.mjs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { checkSchema, cohorts, pooled, oracle, wilson, report, probeAuthority, packMetrics, PII_FIELDS } from "../cohorts/cohorts.mjs";
+import { run, PROFILE, PLANTED } from "../cohorts/scenario.mjs";
+import { grade } from "../engine/lens-kit.mjs";
+import { LENS } from "../engine/lens.mjs";
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
 const results = []; const t = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail });
 const src = fs.readFileSync(new URL("../cohorts/cohorts.mjs", import.meta.url), "utf8"), body = src.split("export function probeAuthority")[0].replaceAll("https://x.com/meta_alchemist", "");
@@ -30,6 +36,37 @@ t("R14 every shown rate carries a range that contains it", r.metrics.conf.ratesW
 t("R15 report has no em or en dashes", !/[\u2013\u2014]/.test(r.rep));
 t("R16 negative control: planted personal rows are all rejected", r.rejected.length === 5);
 t("R17 personal-field list covers handle, wallet, ip, email and country", ["handle", "wallet", "ip", "email", "country"].every((f) => PII_FIELDS.includes(f)));
+// A real export, as an owner's own file would be: no synthetic label and no audit.
+const here = fileURLToPath(new URL("..", import.meta.url));
+const realEvents = Array.from({ length: 120 }, (_, i) => [{ player: S(i + 1), day: i % 30, segment: i % 2 ? "segment-a" : "segment-b" }, ...(i % 3 ? [{ player: S(i + 1), day: (i % 30) + 1, segment: i % 2 ? "segment-a" : "segment-b" }] : [])]).flat();
+const real = { packId: "test-real", gitSha: "abc1234", liveSha: "abc1234", today: 45, profile: PROFILE, events: realEvents };
+const noAudit = run(real);
+t("R18 a real export with no audit gets no authority result (the line reads U, never a default pass)", noAudit.probe === null && noAudit.metrics.authority === undefined && grade(LENS, { packId: "x", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: real.profile, artifacts: [], metrics: noAudit.metrics }).lines.find((l) => l.id === "reporting:1").level === "U");
+const audited = run({ ...real, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 1, writes: 0, individualExports: 0 } });
+t("R19 an owner audit is carried as given, including a failure", audited.metrics.authority.forbiddenAttempted === 14 && audited.metrics.authority.forbiddenSucceeded === 1);
+t("R20 the built-in example runs the real probe on the bundled engine", r.probe.attempts?.length === r.probe.forbiddenAttempted && r.probe.forbiddenAttempted >= PROFILE.minProbeAttempts);
+const says = (input, re) => { try { run(input); return false; } catch (error) { return re.test(error.message); } };
+t("R21 an input with no today, no events or no profile is refused with a plain message", says({ ...real, today: undefined }, /needs "today"/) && says({ ...real, events: undefined }, /needs "events"/) && says({ ...real, profile: undefined }, /needs "profile"/) && says({}, /needs "events"/));
+t("R22 planted personal rows are checked on a real export too", noAudit.metrics.privacy.measuredCases === PLANTED.length && noAudit.metrics.privacy.plantedRejected === true);
+const leaky = packMetrics({ events: [{ player: S(1), day: 0, email: "v" }, { player: "raw-key", day: 0 }], rows: [], rejected: [], planted: 0, cs: [], pool: pooled([]), segs: {}, orc: oracle([], 0), rep: "", P: PROFILE, probe: null, today: 0 });
+t("R23 accepted counts compare the raw input with the refusal log", leaky.privacy.piiAccepted === 1 && leaky.privacy.rawIdsAccepted === 1 && noAudit.metrics.privacy.piiAccepted === 0);
+const halfGrown = checkSchema(Array.from({ length: 30 }, (_, i) => ({ player: S(i + 1), day: 0 }))).rows, hc = cohorts(halfGrown, 10);
+t("R24 a cell whose day has not passed reads 'not yet mature', not 'under'", /\| 0 \| 30 \| [^|]+ \| [^|]+ \| not yet mature \|/.test(report(hc, pooled(hc), {}, PROFILE)));
+const cli = (args) => spawnSync(process.execPath, args, { cwd: here, encoding: "utf8" });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gbf 27 "));
+fs.writeFileSync(path.join(tmp, "real.json"), JSON.stringify(real));
+fs.writeFileSync(path.join(tmp, "profile.json"), JSON.stringify({ minCellSize: 20, minProbeAttempts: 12 }));
+const lensOn = (dir) => JSON.parse(cli(["engine/lens.mjs", path.join(dir, "pack.json")]).stdout);
+const made = cli(["cohorts/scenario.mjs", path.join(tmp, "real.json"), "--out", path.join(tmp, "pack")]);
+const madeGrade = made.status === 0 ? lensOn(path.join(tmp, "pack")) : {};
+t("R25 --out writes a real pack the lens accepts, with the authority line unmeasured", made.status === 0 && madeGrade.verdict === "CONDITIONAL" && madeGrade.synthetic === false && madeGrade.lines.find((l) => l.id === "reporting:1").level === "U", made.stderr);
+const probed = cli(["cohorts/probe-only.mjs", "--profile", path.join(tmp, "profile.json"), "--git-sha", "abc1234", "--live-sha", "abc1234", "--out", path.join(tmp, "probe")]);
+t("R26 probe-only --out writes a pack the lens accepts", probed.status === 0 && lensOn(path.join(tmp, "probe")).verdict === "CONDITIONAL", probed.stderr);
+const live = cli(["cohorts/scenario.mjs", "--live"]);
+t("R27 the built-in synthetic example cannot be relabelled as real", live.status === 1 && /^scenario: --live is gone/.test(live.stderr) && JSON.parse(cli(["cohorts/scenario.mjs"]).stdout).synthetic === true);
+const bad = [cli(["cohorts/scenario.mjs", path.join(tmp, "nope.json")]), cli(["cohorts/scenario.mjs", path.join(tmp, "profile.json")])];
+t("R28 bad input prints one line, not a stack trace", bad.every((b) => b.status === 1 && /^scenario: /.test(b.stderr) && !/\n\s+at /.test(b.stderr)));
+fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-27 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
 process.exit(failed.length ? 1 : 0);

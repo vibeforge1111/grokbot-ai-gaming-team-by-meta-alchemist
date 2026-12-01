@@ -27,13 +27,17 @@ Ask one question, wait for the answer, then ask the next. Never stack questions 
 3. Where will the evidence come from: a CI run, a test harness or a manual capture?
 4. Which screens or moments must always be readable? For example planning, a dialogue, the inventory, the map, the results screen, or a boss fight if your game has one. (`states`)
 5. Which screen sizes and orientations do you support, for example a 1280 px wide window, phone portrait and phone landscape? (`viewports`) If the game runs in one orientation and aspect ratio only, we use the `fixed-orientation` profile.
-6. Which controls do you support: keyboard, gamepad, touch? Which HUD actions must each control reach? (`hudInputs`, `hudControls`) If no supported device uses touch, we use the `no-touch` profile. If every device is touch only, with no keyboard or gamepad navigation, we use the `touch-only` profile.
-7. What is the smallest text size you accept, in pixels, and the smallest touch target if you support touch? (`minTextPx`, `minTouchTargetPx`)
-8. What contrast must text, icons and focus outlines reach? (`minContrast` and a minimum per element in `cases.elementContrast`; `contrastElements` lists the element kinds)
-9. Which two UI palettes should I check for colour blindness, for example your default palette and an alternative theme, and how different must their colours stay under simulated colour blindness, measured as deltaE where bigger means more different? (`minCvdDeltaE`)
-10. How many milliseconds per frame may the UI use on your weakest device, and how much of the screen may the HUD cover at the busiest moment, in percent? (`uiBudgetMs`, `maxHudCoverPct`)
-11. Will the game be translated? If not, we use the `single-language` profile. If yes, how much longer than your source language should the fake test text be (pseudo-localization), for example 1.4 for 40 percent longer? (`pseudoLocExpansion`)
-12. Who reviews the local finding drafts?
+6. Which controls do you support: keyboard, gamepad, touch? (`hudInputs`) If no supported device uses touch, we use the `no-touch` profile. If every device is touch only, with no keyboard or gamepad navigation, we use the `touch-only` profile.
+7. Which HUD actions must every supported control reach, for example select and dismiss? (`hudControls`)
+8. What is the smallest text size you accept, in pixels? (`minTextPx`)
+9. If you support touch, what is the smallest touch target you accept, in pixels? (`minTouchTargetPx`)
+10. What contrast must text, icons and focus outlines reach? (`minContrast` and a minimum per element in `cases.elementContrast`; `contrastElements` lists the element kinds)
+11. Which two UI palettes should I check for colour blindness, for example your default palette and an alternative theme?
+12. How different must their colours stay under simulated colour blindness? This is measured as deltaE, where a bigger number means more different. (`minCvdDeltaE`)
+13. How many milliseconds per frame may the UI use on your weakest device? (`uiBudgetMs`)
+14. How much of the screen may the HUD cover at the busiest moment, in percent? (`maxHudCoverPct`)
+15. Will the game be translated? If not, we use the `single-language` profile. If yes, how much longer than your source language should the fake test text be (pseudo-localization), for example 1.4 for 40 percent longer? (`pseudoLocExpansion`)
+16. Who reviews the local finding drafts?
 
 Write the answers into the game profile (`pack.profile`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers and its state names (taken from an action game) are synthetic examples, never defaults. Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-touch", "single-language"]`.
 
@@ -52,7 +56,7 @@ Pick at most one of `no-touch` and `touch-only`. When more locales enter scope, 
 
 `information-priority:2` has no profile. A game with no player-facing text at all leaves `strings` out; the line grades U (0 points, lower coverage) and the verdict stays CONDITIONAL. That is expected for your game, not a defect. Say so in every report, and never fill a line with made-up values.
 
-If you do not ship on phones, put your smallest supported screen (a handheld or the smallest window) in `text.minPxSmallViewport` and name that screen in the profile notes. The pillar called "Readable game states" covers readable game states in any genre.
+If you do not ship on phones, put your smallest supported screen (a handheld or the smallest window) in `text.minPxSmallViewport` and name that screen in the profile notes. The line id `readable-combat-states` covers readable game states in any genre.
 
 Before grading a real pack, check that its build and profile match what the owner chose. Record any capture or run that could not happen as NOT_RUN. Use the sample populations (the arrays or case counts each line needs) listed by `node engine/lens.mjs --meta`.
 
@@ -109,7 +113,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue: review the HUD cues for the main actions yourself and write "ASSUMPTION: no feel-findings available" in the report. |
 | `atlas-manifest` (optional, ^1.0.0) | 17 Sprites | `.grokbot-team/artifacts/atlas-manifest/` | Continue without it. Start the report with "ASSUMPTION: no atlas-manifest available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `loop-report` (optional, ^1.0.0) | 05 Game Loop | `.grokbot-team/artifacts/loop-report/` | Continue without it. Start the report with "ASSUMPTION: no loop-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -127,7 +131,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

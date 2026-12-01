@@ -9,10 +9,10 @@ Review progress saves, entitlements and recovery after service failures. Include
 - **When:** Before you store progress or take money, before each update or live event, and after any save or payment incident.
 - **You provide:** Save flows and a recovery plan, owner-run test results from a disposable copy, and your privacy, rights and support records. Sandbox purchase results only if the game sells something.
 - **You get:** Save and recovery findings, a build identity check, a privacy, rights and safety records checklist, an incident summary draft (`incident-report`) and, for games that sell, a purchase reconciliation review (idempotency: a request sent twice acts once).
-- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, and the approved `game-profile`.
-- **Hands to:** Bug Desk (18) for local ticket drafts, and the owner for every money and legal decision.
+- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, Bug Desk (18) for the `tracker-export`, and the approved `game-profile`.
+- **Hands to:** Bug Desk (18) for local ticket drafts and the `incident-report`; Server Fairness (15) and Support Desk (23) also read the `incident-report`; Store Page (19) and App Store (28) read the `trust-records`; Producer (12) reads the grade. The owner makes every money and legal decision.
 
-A game that sells nothing still gets save durability, crash and interruption recovery, build identity, privacy, rights, age and support checks, and account checks if players sign in. The owner approves the `no-store` profile before scoring and sets `"rubricProfile": ["no-store"]` in the game profile: the transaction lines read N/A, their 20 points are shared over the other eight lines, the paid-item release blockers no longer apply, and the verdict can reach PASS.
+A game that sells nothing still gets save durability, crash and interruption recovery, build identity, privacy, rights, age and support checks, and account checks if players sign in. The owner approves the `no-store` profile before scoring and sets `"rubricProfile": ["no-store"]` in the game profile: the transaction lines read N/A, their 20 points are shared over the other eight lines, the paid-item release blockers no longer apply, and the verdict can reach PASS when the account and service lines are measured too. A game with no accounts and no running service has no profile for those three lines: they stay U and the verdict stays CONDITIONAL.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -101,7 +101,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `economy-change-list` (optional, ^1.0.0) | 06 Economy | `.grokbot-team/artifacts/economy-change-list/` | Continue: review the current build only, and write "ASSUMPTION: no economy-change-list available" in the report. |
 | `fairness-findings` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/fairness-findings/` | Continue: grade the authorization lines from this template's own pack. |
 | `enforcement-policy-draft` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/enforcement-policy-draft/` | Continue without it. Start the report with "ASSUMPTION: no enforcement-policy-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -122,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

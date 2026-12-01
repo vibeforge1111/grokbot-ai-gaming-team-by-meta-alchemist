@@ -8,7 +8,7 @@ Each bullet is one memory fact. For manual setup, paste each one and ask the bot
 
 - (profile) ENGINE: the lens engine is embedded in the splat-cleaner-lens-engine skill. Write the files byte for byte before the first run.
 
-- (profile) EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Thresholds come from the owner's game profile, including minCases. Check the sample populations listed by the engine in --meta. Empty evidence earns U.
+- (profile) EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Build a real pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (`--groups` lists the files). It refuses a real pack whose evidence files are missing, and a real pack without a producer receipt grades INVALID. Thresholds come from the owner's game profile. Each metric group needs measuredCases of 1 or more. Check the fields listed by the engine in --meta. Empty evidence earns U.
 
 - (profile) ONBOARDING: ask one question at a time.
 

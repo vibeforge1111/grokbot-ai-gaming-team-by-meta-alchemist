@@ -77,7 +77,7 @@ Grade <pack.json> with `node engine/lens.mjs <pack.json>` (gbf-23-support-modera
 - **support-desk-kb-approval-batch**: knowledge entries were added or edited and need a fresh approval.
 
   ```
-  Use the support-desk-kb-approval-batch skill on <kb.json> with the approved revision list <approved.json>. List entries whose revision changed or that are refused as sensitive, and draft the approval request for the reviewer.
+  Use the support-desk-kb-approval-batch skill on the intake folder <intake-dir> (its kb.json holds the entries and the approved revision list). List entries whose revision changed or that are refused as sensitive, and draft the approval request for the reviewer.
   ```
 
 - **support-desk-daily-digest**: the reviewer wants counts by topic for a period.

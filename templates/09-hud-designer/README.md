@@ -100,7 +100,7 @@ List the screens and moments players must read (`states` in the profile) and the
 | 2D platformer | Level, pause, game over | Lives, collectibles, checkpoint |
 | 3D arena game, if your game has combat | A crowded fight, defeat, results | Health, ammo or cooldowns, threat direction |
 
-Field and pillar names that come from combat games still fit other genres: "Readable game states" means readable game states, and `hudChrome.screenCoverPctMaxDuringPlay` means HUD coverage at the busiest moment.
+Two ids come from combat games and still fit other genres: the line id `readable-combat-states` covers readable game states in any genre, and `hudChrome.screenCoverPctMaxDuringPlay` means HUD coverage at the busiest moment of play.
 
 ### Lines that may not apply
 
@@ -144,9 +144,13 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first; lines with no threshold grade U |
 | `evidence-pack` | consumes | required | Your CI run, test harness or manual capture | No grade; the engine refuses the pack (INVALID) |
 | `feel-findings` | consumes | optional | Game Feel (01) | Grade without it; review the HUD cues for your main actions yourself |
-| `hud-capture-set` | produces | optional | Access, Input and Localization (21); Game Feel (01) when a fix changes action feedback | They capture their own screens |
-| `grade-record` | produces | required | Bug Desk (18), the owner | Nothing to compare next week; run the engine again |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only |
+| `atlas-manifest` | consumes | optional | Sprites (17) | Continue without it and say so in the report |
+| `loop-report` | consumes | optional | Game Loop (05) | Continue without it and say so in the report |
+| `hud-capture-set` | produces | optional | Game Feel (01), Access (21) and the other bots that read screens | They capture their own screens |
+| `grade-record` | produces | required | Producer (12), the owner | Nothing to compare next week; run the engine again |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only |
+
+The full list of readers, with where each file lives, is in [HOW-TO-USE.md](HOW-TO-USE.md#works-with-other-templates).
 
 ## Files
 

@@ -52,7 +52,7 @@ The other 18 shipping bots. Add one when your game needs it.
 - [Audio](templates/13-audio-director/) (13) reviews sound effects, music changes and mix levels.
 - [NPC and Lore](templates/14-living-npc-lore/) (14) sets what a character may remember and reveal, and checks it against transcripts.
 - [Server Fairness](templates/15-mcp-anticheat/) (15) checks that the server enforces the rules, before ranked play or events.
-- [Sprites](templates/17-sprite-hitbox-packer/) (17) packs 2D art into atlases and checks silhouettes, hitboxes and memory use.
+- [Sprites](templates/17-sprite-hitbox-packer/) (17) checks sprite atlases you packed for silhouettes, hitboxes, palettes and download size.
 - [Store Page](templates/19-presskit-director/) (19) prepares store copy, screenshots and a press kit that show what players really do.
 - [Patch Notes](templates/20-streamer-hype/) (20) turns verified build changes into patch notes, and matches creators to your audience.
 - [Access](templates/21-access-input-localization/) (21) checks the game across inputs, languages and accessibility settings.

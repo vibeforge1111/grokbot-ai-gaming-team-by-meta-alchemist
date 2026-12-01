@@ -4,7 +4,7 @@
   "slug": "27-retention-cohort-analytics",
   "name": "Retention and Cohort Analytics",
   "shortName": "Retention",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "shipping",
   "summary": "Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review.",
   "stage": "Product analytics",

@@ -40,7 +40,7 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Quick start
 
-Run these in this folder (Node 18 or later):
+The planner, `engine/plan.mjs`, is the tool you will use most. It reads one project file and prints the plan, the pitch draft or the evidence pack. It changes nothing on disk. Run these in this folder (Node 18 or later):
 
 ```sh
 node engine/plan.mjs fixtures/project.json --plan     # waves, ledger rollup and go or hold decision (JSON)
@@ -59,7 +59,7 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Project file (`project.json`):** one local snapshot of the milestone: tasks, run receipts, tickets, gates, risks, approved facts, slides and the deck review. The planner (`engine/plan.mjs`) reads it and writes nothing but standard output.
 - **Wave:** a group of tasks that can run at the same time. A task joins a wave only when everything it needs has finished and it shares no locked resource with another task in that wave.
 - **Role:** an anonymous label for who does the work (`design`, `art`, `capture`, `producer`). Never a person's name.
-- **Lock:** an exclusive resource key, such as a level file, a rules sheet or a build machine, that only one task may change at a time. A role is also a lock: one role cannot do two tasks in the same wave.
+- **Lock:** an exclusive resource key, such as a level file, a rules sheet or a build machine, that only one task may change at a time. A role is not a lock. Two tasks for the same role may share a wave when their hours together fit that role's capacity (`profile.hoursByRole`). When they do not fit, the planner gives the second task a later wave.
 - **Run receipt:** the record that a task actually ran: its wave, its source, both build ids, whether it passed and, optionally, when it expires (`expiresAtTick`, compared with the snapshot's `reviewTick`; a tick is any counter the team agrees on, such as a day or sprint number).
 - **Ledger:** the ticket rows from your tracker export. Totals are always derived from the rows, never copied from a brief.
 - **Gate:** a check that must pass before the go or hold decision, for example another template's grade record or a playable build check.
@@ -132,17 +132,17 @@ Synthetic management simulation: one shift is playable. A capture task comes fir
 
 ## Team handoffs
 
-Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
+Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere. For an input, "required" means the template stops and asks when it is missing, and "optional" means it carries on and says what it could not check. An `evidence-pack` is also required; the planner builds it from the project file. The full generated table is in [HOW-TO-USE.md](HOW-TO-USE.md#works-with-other-templates).
 
-| Artifact | Direction | Required | Other end | If it is missing |
+| Artifact | Direction | Needed | Other end | If it is missing |
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first |
-| `tracker-export` | consumes | required | The owner's tracker | `ledger:1` and `ledger:2` stay U; ask for a read-only export |
+| `tracker-export` | consumes | optional | The owner's tracker | The planner counts only the tickets in the project file, and the reconciliation lines `ledger:1` and `ledger:2` stay U; ask for a read-only export |
 | `ticket-draft` | consumes | optional | Bug Desk (18); P0 drafts also from Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22) | Use the tracker export alone; ask the owner about known P0s |
 | `grade-record` | consumes | optional | Any other template, used as a required gate | That gate stays unmeasured and the decision holds |
-| `work-plan` | produces | required | The owner; Streamer and Patch Notes (20) | The owner plans from the tracker alone; patch notes are written without the release plan |
-| `pitch-draft` | produces | optional | The owner; after human review, Trailer Director (10) and Store Page and Presskit Director (19) | They draft their copy from their own approved facts |
-| `grade-record` | produces | required | The owner | Nothing to compare at the next milestone; run the planner and engine again |
+| `work-plan` | produces | every run | The owner; Streamer and Patch Notes (20) | The owner plans from the tracker alone; patch notes are written without the release plan |
+| `pitch-draft` | produces | when asked for | The owner; after human review, Trailer Director (10) and Store Page and Presskit Director (19) | They draft their copy from their own approved facts |
+| `grade-record` | produces | every run | The owner; kept for the next milestone | Nothing to compare at the next milestone; run the planner and engine again |
 
 The wave plan, ledger rollup and go or hold recommendation are saved as a local `work-plan`, and the slides as a local `pitch-draft`. Both are drafts for the owner. Only claims the owner approved after review should reach Trailer Director (10) or Store Page and Presskit Director (19).
 

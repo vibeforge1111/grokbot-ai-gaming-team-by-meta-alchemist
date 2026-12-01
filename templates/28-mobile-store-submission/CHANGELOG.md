@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- With no pipeline record there is no authority result, so `submission:1` reads U. It used to default to a pass.
+- The release block in a gradle file is read by matching braces. A debuggable release with two-space or one-line formatting was passing.
+- Key files are excluded only when a whole folder is named tests, fixtures, examples or samples. A keystore under a folder named latest was passing.
+- `--live` is removed, and the bundled fixture folder is always synthetic.
+- `--out` is the documented pack route, and bad input gets a one-line message.
+- The plain checks example is a real non-Capacitor example.
+- Stale preview claims are gone.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

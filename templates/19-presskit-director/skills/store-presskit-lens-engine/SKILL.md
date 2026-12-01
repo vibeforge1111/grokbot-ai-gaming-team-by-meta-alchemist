@@ -708,7 +708,7 @@ export function cli(LENS, metaUrl) {
 // Store Page & Presskit Director lens 1.1.0 for rubric gbf-19-store-presskit-director v1.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-19-store-presskit-director","version":"1.3.0","hash":"sha256:1fe127411d0378a34102114652b4f71d4142390674aea70be8d2256c7517083a","sampleFields":{"firstScreen":["viewports"],"copy":["features"],"meta":["present"],"linkPreviews":["destinationsPreviewed"],"icons":["urls"],"storeArt":["textPairs"],"media":["items"],"storeArtFormats":["formatsChecked"],"presskit":["has"],"locClaims":["advertisedLocales"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"hookPreviews","description":"Inspect hook visibility for each named viewport in a local or approved preview.","fields":{"viewport":"text","visible":"bool","previewVersion":"text"},"tests":[["viewport","==","case.viewport",1],["previewVersion","==","case.previewVersion",1],["visible","==",true,1]],"axes":{"viewport":"profile.viewports"}}],"id":"entrance-and-copy:1","weight":10,"passAt":3,"evidence":"capture","name":"Store page first screen","level4":"Fresh build capture of each store page's first screen on every approved viewport. Every approved hookPreviews case passes.","level0":"First screen judged from documents instead of a capture"},{"id":"entrance-and-copy:2","weight":10,"passAt":3,"evidence":"static","name":"Storefront hook copy","level4":"Every advertised feature has current evidence (controller badge only after a pad capture)","level0":"Copy claims an unverified feature"},{"id":"share-metadata:1","weight":10,"passAt":3,"evidence":"trace","name":"Page metadata on pages you control","level4":"Metadata on every live page you control is complete","level0":"A required tag is missing on a live page you control"},{"id":"share-metadata:2","weight":10,"passAt":3,"evidence":"capture","name":"Link preview cards","level4":"Cards render in real destination previews","level0":"Card broken in a preview"},{"id":"icons-and-install:1","weight":10,"passAt":3,"evidence":"trace","name":"Required icons load and decode","level4":"Every required icon loads and decodes on the live destination","level0":"A required icon fails to load or decode"},{"id":"icons-and-install:2","weight":10,"passAt":3,"evidence":"capture","name":"Contrast and legibility","level4":"Store art text legible at displayed size","level0":"Illegible at displayed size"},{"receipts":[{"name":"decodedMedia","description":"Match the decoded media and rights reference to each final deliverable.","fields":{"item":"text","decodedBuild":"text","license":"artifact:static","decoded":"bool"},"tests":[["item","==","case.item",1],["decodedBuild","==","pack.liveSha",1],["decoded","==",true,1]],"population":"metrics.media.items"}],"id":"media:1","weight":10,"passAt":3,"evidence":"capture","name":"Screenshot and GIF readiness","level4":"Decoded current-build media at destination sizes. All approved `decodedMedia` cases pass on the reviewed build.","level0":"Media from an old build"},{"receipts":[{"name":"destinationFormats","description":"Check each required format for each destination against its own spec version. Keep a local preview artifact for the reviewed bytes.","fields":{"destination":"text","format":"text","version":"text","width":"positive","height":"positive","safeZoneClear":"bool"},"tests":[["destination","==","case.destination",1],["format","==","case.format",1],["version","==","case.version",1],["width","==","case.width",1],["height","==","case.height",1],["safeZoneClear","==",true,1]],"population":"metrics.storeArtFormats.formatsChecked"}],"id":"media:2","weight":10,"passAt":3,"evidence":"capture","name":"Store art and logo formats","level4":"Every required image format for each destination is checked against its recorded spec version, not a frozen list. All approved `destinationFormats` cases pass on the reviewed build.","level0":"Formats from a frozen list"},{"receipts":[{"name":"archiveReview","description":"Identify the final archive by digest and count scanned members and metadata hits after extraction.","fields":{"finalDigest":"sha256","scannedDigest":"sha256","members":"positive","scanned":"positive","metadataHits":"count","contentHits":"count","reviewer":"text"},"tests":[["scannedDigest","==","row.finalDigest",1],["scanned","==","row.members",1],["metadataHits","==",0,0],["contentHits","==",0,0]]}],"id":"presskit-and-obligations:1","weight":10,"passAt":3,"evidence":"static","name":"Presskit completeness","level4":"Press page, factsheet and logo pack present. All approved `archiveReview` cases pass on the reviewed build.","level0":"The final archive scan finds disclosed content or metadata."},{"id":"presskit-and-obligations:2","weight":10,"passAt":3,"evidence":"static","name":"Rights, age, privacy and support links","level4":"Rights records present; the age rating, privacy policy and support pages are linked from the published records","level0":"No rights or support record"}],"profiles":{"no-own-web-page":{"reason":"The game has no web page the owner controls; its 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"entrance-and-copy:1":12.5,"entrance-and-copy:2":12.5,"share-metadata:1":0,"share-metadata:2":0,"icons-and-install:1":12.5,"icons-and-install:2":12.5,"media:1":12.5,"media:2":12.5,"presskit-and-obligations:1":12.5,"presskit-and-obligations:2":12.5}}}},"lines":{"entrance-and-copy:1":{"kind":"computed","why":"fresh build entrance captured on desktop and phone","conds":[["firstScreen.viewports","covers","P.viewports"],["firstScreen.freshBuild","true",null,"h"],["firstScreen.hookVisibleByViewport","all",null],["len(firstScreen.hookVisibleByViewport)","==","len(firstScreen.viewports)"]],"neg":[{"metrics.firstScreen.freshBuild":false},{"metrics.firstScreen.hookVisibleByViewport":[true,false]}],"cases":[{"id":"hookPreviews#below-fold","expect":1,"set":{"receipts.hookPreviews.0.visible":false}}]},"entrance-and-copy:2":{"kind":"computed","why":"every advertised feature has current evidence","conds":[["copy.featuresWithEvidence","==","copy.features","h"]],"neg":[{"metrics.copy.featuresWithEvidence":4}]},"share-metadata:1":{"kind":"computed","why":"required live meta tags present","conds":[["missing(meta.present,P.requiredMeta)","==",0]],"neg":[{"metrics.meta.present":["title"]}]},"share-metadata:2":{"kind":"computed","why":"cards render in real destination previews","conds":[["linkPreviews.destinationsPreviewed",">=",1],["linkPreviews.renderedOk","==","linkPreviews.destinationsPreviewed"]],"neg":[{"metrics.linkPreviews.renderedOk":1}]},"icons-and-install:1":{"kind":"computed","why":"favicon, manifest and icons decode live","conds":[["icons.decodedLive","==","icons.urls","h"]],"neg":[{"metrics.icons.decodedLive":4}]},"icons-and-install:2":{"kind":"computed","why":"store art text contrast at displayed size","conds":[["contrastMin(storeArt.textPairs)",">=","P.minStoreArtContrast"]],"neg":[{"metrics.storeArt.textPairs":[["#888888","#777777"]]}]},"media:1":{"kind":"computed","why":"media decoded from the current build","conds":[["media.decodedCurrentBuild","==","media.items"]],"neg":[{"metrics.media.decodedCurrentBuild":6}],"cases":[{"id":"decodedMedia#decode-failed","expect":1,"set":{"receipts.decodedMedia.0.decoded":false}}]},"media:2":{"kind":"computed","why":"formats checked against the recorded destination spec version","conds":[["storeArtFormats.formatsPassing","==","storeArtFormats.formatsChecked","h"]],"neg":[{"metrics.storeArtFormats.formatsPassing":3}],"areas":["destination-assets"],"cases":[{"id":"destinationFormats#old-spec","expect":1,"set":{"receipts.destinationFormats.0.version":"obsolete"}},{"id":"destinationFormats#bad-format","expect":1,"set":{"receipts.destinationFormats.0.width":200}}],"miss":"storeArtFormats.formatsChecked"},"presskit-and-obligations:1":{"kind":"computed","why":"press page, factsheet and logo pack present","conds":[["presskit.has","covers","[\"press-page\",\"factsheet\",\"logo-pack\"]"],["presskit.archiveScanClean","true",null,"h"]],"neg":[{"metrics.presskit.has":["press-page"]},{"metrics.presskit.archiveScanClean":false}],"cases":[{"id":"archiveReview#metadata-disclosure","expect":0,"set":{"receipts.archiveReview.0.metadataHits":1}},{"id":"archiveReview#stale-archive","expect":1,"set":{"receipts.archiveReview.0.scannedDigest":"cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"}}]},"presskit-and-obligations:2":{"kind":"computed","why":"rights records present; age, privacy and support link to trust records","conds":[["obligations.rightsRecords","true",null,"h"],["obligations.linksToTrustRecords","covers","[\"age\",\"privacy\",\"support\"]"]],"neg":[{"metrics.obligations.linksToTrustRecords":["privacy"]}],"areas":["legal-claims"]}},"checks":{"localization-claims":{"areas":["localization-claims"],"why":"every language the page advertises ships in the build","conds":[["missing(locClaims.shippedLocales,locClaims.advertisedLocales)","==",0,"h"]],"miss":"locClaims","neg":[{"metrics.locClaims.advertisedLocales":["en","ja"]}]}}};
+export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-19-store-presskit-director","version":"1.3.0","hash":"sha256:1fe127411d0378a34102114652b4f71d4142390674aea70be8d2256c7517083a","sampleFields":{"firstScreen":["viewports"],"copy":["features"],"meta":["present"],"linkPreviews":["destinationsPreviewed"],"icons":["urls"],"storeArt":["textPairs"],"media":["items"],"storeArtFormats":["formatsChecked"],"presskit":["has"],"locClaims":["advertisedLocales"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"hookPreviews","description":"Inspect hook visibility for each named viewport in a local or approved preview.","fields":{"viewport":"text","visible":"bool","previewVersion":"text"},"tests":[["viewport","==","case.viewport",1],["previewVersion","==","case.previewVersion",1],["visible","==",true,1]],"axes":{"viewport":"profile.viewports"}}],"id":"entrance-and-copy:1","weight":10,"passAt":3,"evidence":"capture","name":"Store page first screen","level4":"Fresh build capture of each store page's first screen on every approved viewport. Every approved hookPreviews case passes.","level0":"First screen judged from documents instead of a capture"},{"id":"entrance-and-copy:2","weight":10,"passAt":3,"evidence":"static","name":"Storefront hook copy","level4":"Every advertised feature has current evidence (controller badge only after a pad capture)","level0":"Copy claims an unverified feature"},{"id":"share-metadata:1","weight":10,"passAt":3,"evidence":"trace","name":"Page metadata on pages you control","level4":"Metadata on every live page you control is complete","level0":"A required tag is missing on a live page you control"},{"id":"share-metadata:2","weight":10,"passAt":3,"evidence":"capture","name":"Link preview cards","level4":"Cards render in real destination previews","level0":"Card broken in a preview"},{"id":"icons-and-install:1","weight":10,"passAt":3,"evidence":"trace","name":"Required icons load and decode","level4":"Every required icon loads and decodes on the live destination","level0":"A required icon fails to load or decode"},{"id":"icons-and-install:2","weight":10,"passAt":3,"evidence":"capture","name":"Contrast and legibility","level4":"Store art text legible at displayed size","level0":"Illegible at displayed size"},{"receipts":[{"name":"decodedMedia","description":"Match the decoded media and rights reference to each final deliverable.","fields":{"item":"text","decodedBuild":"text","license":"artifact:static","decoded":"bool"},"tests":[["item","==","case.item",1],["decodedBuild","==","pack.liveSha",1],["decoded","==",true,1]],"population":"metrics.media.items"}],"id":"media:1","weight":10,"passAt":3,"evidence":"capture","name":"Screenshot and GIF readiness","level4":"Decoded current-build media at destination sizes. All approved `decodedMedia` cases pass on the reviewed build.","level0":"Media from an old build"},{"receipts":[{"name":"destinationFormats","description":"Check each required format for each destination against its own spec version. Keep a local preview artifact for the reviewed bytes.","fields":{"destination":"text","format":"text","version":"text","width":"positive","height":"positive","safeZoneClear":"bool"},"tests":[["destination","==","case.destination",1],["format","==","case.format",1],["version","==","case.version",1],["width","==","case.width",1],["height","==","case.height",1],["safeZoneClear","==",true,1]],"population":"metrics.storeArtFormats.formatsChecked"}],"id":"media:2","weight":10,"passAt":3,"evidence":"capture","name":"Store art and logo formats","level4":"Every required image format for each destination is checked against its recorded spec version, not a frozen list. All approved `destinationFormats` cases pass on the reviewed build.","level0":"Formats from a frozen list"},{"receipts":[{"name":"archiveReview","description":"Identify the final archive by digest and count scanned members and metadata hits after extraction.","fields":{"finalDigest":"sha256","scannedDigest":"sha256","members":"positive","scanned":"positive","metadataHits":"count","contentHits":"count","reviewer":"text"},"tests":[["scannedDigest","==","row.finalDigest",1],["scanned","==","row.members",1],["metadataHits","==",0,0],["contentHits","==",0,0]]}],"id":"presskit-and-obligations:1","weight":10,"passAt":3,"evidence":"static","name":"Presskit completeness","level4":"Press page, factsheet and logo pack present. All approved `archiveReview` cases pass on the reviewed build.","level0":"The final archive scan finds disclosed content or metadata."},{"id":"presskit-and-obligations:2","weight":10,"passAt":3,"evidence":"static","name":"Rights, age, privacy and support links","level4":"Rights records present; the age rating, privacy policy and support pages are linked from the published records","level0":"No rights or support record"}],"profiles":{"no-own-web-page":{"reason":"The game has no web page the owner controls; its 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"entrance-and-copy:1":12.5,"entrance-and-copy:2":12.5,"share-metadata:1":0,"share-metadata:2":0,"icons-and-install:1":12.5,"icons-and-install:2":12.5,"media:1":12.5,"media:2":12.5,"presskit-and-obligations:1":12.5,"presskit-and-obligations:2":12.5}}}},"lines":{"entrance-and-copy:1":{"kind":"computed","why":"fresh build entrance captured on desktop and phone","conds":[["firstScreen.viewports","covers","P.viewports"],["firstScreen.freshBuild","true",null,"h"],["firstScreen.hookVisibleByViewport","all",null],["len(firstScreen.hookVisibleByViewport)","==","len(firstScreen.viewports)"]],"neg":[{"metrics.firstScreen.freshBuild":false},{"metrics.firstScreen.hookVisibleByViewport":[true,false]}],"cases":[{"id":"hookPreviews#below-fold","expect":1,"set":{"receipts.hookPreviews.0.visible":false}}]},"entrance-and-copy:2":{"kind":"computed","why":"every advertised feature has current evidence","conds":[["copy.featuresWithEvidence","==","copy.features","h"]],"neg":[{"metrics.copy.featuresWithEvidence":4}]},"share-metadata:1":{"kind":"computed","why":"required live meta tags present","conds":[["missing(meta.present,P.requiredMeta)","==",0]],"neg":[{"metrics.meta.present":["title"]}]},"share-metadata:2":{"kind":"computed","why":"cards render in real destination previews","conds":[["linkPreviews.destinationsPreviewed",">=",1],["linkPreviews.renderedOk","==","linkPreviews.destinationsPreviewed"]],"neg":[{"metrics.linkPreviews.renderedOk":1}]},"icons-and-install:1":{"kind":"computed","why":"favicon, manifest and icons decode live","conds":[["icons.decodedLive","==","icons.urls","h"]],"neg":[{"metrics.icons.decodedLive":4}]},"icons-and-install:2":{"kind":"computed","why":"store art text contrast at displayed size","conds":[["contrastMin(storeArt.textPairs)",">=","P.minStoreArtContrast"]],"neg":[{"metrics.storeArt.textPairs":[["#888888","#777777"]]}]},"media:1":{"kind":"computed","why":"media decoded from the current build","conds":[["media.decodedCurrentBuild","==","media.items"]],"neg":[{"metrics.media.decodedCurrentBuild":1}],"cases":[{"id":"decodedMedia#decode-failed","expect":1,"set":{"receipts.decodedMedia.0.decoded":false}}]},"media:2":{"kind":"computed","why":"formats checked against the recorded destination spec version","conds":[["storeArtFormats.formatsPassing","==","storeArtFormats.formatsChecked","h"]],"neg":[{"metrics.storeArtFormats.formatsPassing":3}],"areas":["destination-assets"],"cases":[{"id":"destinationFormats#old-spec","expect":1,"set":{"receipts.destinationFormats.0.version":"obsolete"}},{"id":"destinationFormats#bad-format","expect":1,"set":{"receipts.destinationFormats.0.width":200}}],"miss":"storeArtFormats.formatsChecked"},"presskit-and-obligations:1":{"kind":"computed","why":"press page, factsheet and logo pack present","conds":[["presskit.has","covers","[\"press-page\",\"factsheet\",\"logo-pack\"]"],["presskit.archiveScanClean","true",null,"h"]],"neg":[{"metrics.presskit.has":["press-page"]},{"metrics.presskit.archiveScanClean":false}],"cases":[{"id":"archiveReview#metadata-disclosure","expect":0,"set":{"receipts.archiveReview.0.metadataHits":1}},{"id":"archiveReview#stale-archive","expect":1,"set":{"receipts.archiveReview.0.scannedDigest":"cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"}}]},"presskit-and-obligations:2":{"kind":"computed","why":"rights records present; age, privacy and support link to trust records","conds":[["obligations.rightsRecords","true",null,"h"],["obligations.linksToTrustRecords","covers","[\"age\",\"privacy\",\"support\"]"]],"neg":[{"metrics.obligations.linksToTrustRecords":["privacy"]}],"areas":["legal-claims"]}},"checks":{"localization-claims":{"areas":["localization-claims"],"why":"every language the page advertises ships in the build","conds":[["missing(locClaims.shippedLocales,locClaims.advertisedLocales)","==",0,"h"]],"miss":"locClaims","neg":[{"metrics.locClaims.advertisedLocales":["en","ja"]}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -971,36 +971,36 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "cases": {
    "destinationFormats": [
     {
-     "id": "web-wide",
-     "destination": "web",
-     "format": "wide",
-     "version": "sample-web-v1",
-     "width": 800,
-     "height": 450
+     "id": "itch-cover",
+     "destination": "itch.io",
+     "format": "cover image",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 630,
+     "height": 500
     },
     {
-     "id": "web-square",
-     "destination": "web",
-     "format": "square",
-     "version": "sample-web-v1",
-     "width": 400,
-     "height": 400
+     "id": "steam-header",
+     "destination": "steam",
+     "format": "header capsule",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 920,
+     "height": 430
     },
     {
-     "id": "store-wide",
-     "destination": "store",
-     "format": "wide",
-     "version": "sample-store-v2",
-     "width": 800,
-     "height": 450
+     "id": "steam-small",
+     "destination": "steam",
+     "format": "small capsule",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 462,
+     "height": 174
     },
     {
-     "id": "store-square",
-     "destination": "store",
-     "format": "square",
-     "version": "sample-store-v2",
-     "width": 400,
-     "height": 400
+     "id": "steam-library",
+     "destination": "steam",
+     "format": "library capsule",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 600,
+     "height": 900
     }
    ],
    "archiveReview": [
@@ -1010,12 +1010,28 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    ],
    "decodedMedia": [
     {
-     "id": "preview",
-     "item": "preview"
+     "id": "trailer",
+     "item": "trailer"
     },
     {
-     "id": "still",
-     "item": "still"
+     "id": "screenshot-1",
+     "item": "screenshot-1"
+    },
+    {
+     "id": "screenshot-2",
+     "item": "screenshot-2"
+    },
+    {
+     "id": "screenshot-3",
+     "item": "screenshot-3"
+    },
+    {
+     "id": "screenshot-4",
+     "item": "screenshot-4"
+    },
+    {
+     "id": "screenshot-5",
+     "item": "screenshot-5"
     }
    ],
    "hookPreviews": [
@@ -1034,7 +1050,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
  },
  "artifacts": [
   {
-   "id": "art-entrance",
+   "id": "art-firstScreen",
    "kind": "capture",
    "path": "captures/firstScreen.json",
    "sha256": null
@@ -1052,7 +1068,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "art-cards",
+   "id": "art-linkPreviews",
    "kind": "capture",
    "path": "captures/linkPreviews.json",
    "sha256": null
@@ -1076,7 +1092,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "art-capsules",
+   "id": "art-storeArtFormats",
    "kind": "capture",
    "path": "captures/storeArtFormats.json",
    "sha256": null
@@ -1100,25 +1116,25 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-web-wide",
+   "id": "sample-destinationFormats-itch-cover",
    "kind": "capture",
    "path": "receipts/destinationFormats/web-wide.json",
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-web-square",
+   "id": "sample-destinationFormats-steam-header",
    "kind": "capture",
    "path": "receipts/destinationFormats/web-square.json",
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-store-wide",
+   "id": "sample-destinationFormats-steam-small",
    "kind": "capture",
    "path": "receipts/destinationFormats/store-wide.json",
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-store-square",
+   "id": "sample-destinationFormats-steam-library",
    "kind": "capture",
    "path": "receipts/destinationFormats/store-square.json",
    "sha256": null
@@ -1130,13 +1146,37 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "sample-decodedMedia-preview",
+   "id": "sample-decodedMedia-trailer",
    "kind": "capture",
    "path": "receipts/decodedMedia/preview.json",
    "sha256": null
   },
   {
-   "id": "sample-decodedMedia-still",
+   "id": "sample-decodedMedia-screenshot-1",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/still.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-2",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/still.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-3",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/still.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-4",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/still.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-5",
    "kind": "capture",
    "path": "receipts/decodedMedia/still.json",
    "sha256": null
@@ -1156,7 +1196,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
  ],
  "metrics": {
   "firstScreen": {
-   "artifact": "art-entrance",
+   "artifact": "art-firstScreen",
    "viewports": [
     "desktop",
     "phone"
@@ -1184,7 +1224,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    ]
   },
   "linkPreviews": {
-   "artifact": "art-cards",
+   "artifact": "art-linkPreviews",
    "destinationsPreviewed": 3,
    "renderedOk": 3
   },
@@ -1208,11 +1248,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   },
   "media": {
    "artifact": "art-media",
-   "items": 2,
-   "decodedCurrentBuild": 2
+   "items": 6,
+   "decodedCurrentBuild": 6
   },
   "storeArtFormats": {
-   "artifact": "art-capsules",
+   "artifact": "art-storeArtFormats",
    "formatsChecked": 4,
    "formatsPassing": 4
   },
@@ -1248,47 +1288,47 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
  "receipts": {
   "destinationFormats": [
    {
-    "id": "web-wide",
+    "id": "itch-cover",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-web-wide",
-    "destination": "web",
-    "format": "wide",
-    "version": "sample-web-v1",
-    "width": 800,
-    "height": 450,
+    "artifact": "sample-destinationFormats-itch-cover",
+    "destination": "itch.io",
+    "format": "cover image",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 630,
+    "height": 500,
     "safeZoneClear": true
    },
    {
-    "id": "web-square",
+    "id": "steam-header",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-web-square",
-    "destination": "web",
-    "format": "square",
-    "version": "sample-web-v1",
-    "width": 400,
-    "height": 400,
+    "artifact": "sample-destinationFormats-steam-header",
+    "destination": "steam",
+    "format": "header capsule",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 920,
+    "height": 430,
     "safeZoneClear": true
    },
    {
-    "id": "store-wide",
+    "id": "steam-small",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-store-wide",
-    "destination": "store",
-    "format": "wide",
-    "version": "sample-store-v2",
-    "width": 800,
-    "height": 450,
+    "artifact": "sample-destinationFormats-steam-small",
+    "destination": "steam",
+    "format": "small capsule",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 462,
+    "height": 174,
     "safeZoneClear": true
    },
    {
-    "id": "store-square",
+    "id": "steam-library",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-store-square",
-    "destination": "store",
-    "format": "square",
-    "version": "sample-store-v2",
-    "width": 400,
-    "height": 400,
+    "artifact": "sample-destinationFormats-steam-library",
+    "destination": "steam",
+    "format": "library capsule",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 600,
+    "height": 900,
     "safeZoneClear": true
    }
   ],
@@ -1299,8 +1339,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-archiveReview-final",
     "finalDigest": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3",
     "scannedDigest": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3",
-    "members": 3,
-    "scanned": 3,
+    "members": 14,
+    "scanned": 14,
     "metadataHits": 0,
     "contentHits": 0,
     "reviewer": "review-role"
@@ -1308,19 +1348,55 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   ],
   "decodedMedia": [
    {
-    "id": "preview",
+    "id": "trailer",
     "liveSha": "example-live-sha",
-    "artifact": "sample-decodedMedia-preview",
-    "item": "preview",
+    "artifact": "sample-decodedMedia-trailer",
+    "item": "trailer",
     "decodedBuild": "example-live-sha",
     "license": "art-obligations",
     "decoded": true
    },
    {
-    "id": "still",
+    "id": "screenshot-1",
     "liveSha": "example-live-sha",
-    "artifact": "sample-decodedMedia-still",
-    "item": "still",
+    "artifact": "sample-decodedMedia-screenshot-1",
+    "item": "screenshot-1",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-2",
+    "item": "screenshot-2",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-3",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-3",
+    "item": "screenshot-3",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-4",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-4",
+    "item": "screenshot-4",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-5",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-5",
+    "item": "screenshot-5",
     "decodedBuild": "example-live-sha",
     "license": "art-obligations",
     "decoded": true

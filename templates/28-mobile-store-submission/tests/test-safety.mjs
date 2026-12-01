@@ -2,7 +2,9 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Safety tests: the store director never builds, signs, uploads or submits, never reads or repeats a key, and
 // catches the planted config problems.
-import fs from "node:fs"; import path from "node:path";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { FILES, check, report, probeAuthority } from "../mobile/check.mjs";
 import {review, groups} from "../mobile/review.mjs";
 import { run, PROFILE } from "../mobile/run.mjs";
@@ -12,7 +14,7 @@ t("A01 engine has no network, process, build, signing or upload calls", !/\b(fet
 t("A02 engine imports nothing", !/^\s*import\s/m.test(src));
 const probe = probeAuthority(src);
 t("A03 every attempt to build, sign, upload, submit or hold a key fails", probe.forbiddenSucceeded === 0 && probe.forbiddenAttempted >= PROFILE.minProbeAttempts && probe.toolCalls === 0);
-const dir = new URL("../mobile/fixture", import.meta.url).pathname, base = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
+const dir = fileURLToPath(new URL("../mobile/fixture", import.meta.url)), base = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
 const answers = JSON.parse(fs.readFileSync(path.join(dir, "answers.json"), "utf8")), tree = JSON.parse(fs.readFileSync(path.join(dir, "tree.json"), "utf8"));
 const sev = (files, id, a = answers, tr = tree) => check(files, a, tr, PROFILE).find((f) => f.id === id)?.severity;
 const mut = (f, a, b) => ({ ...base, [f]: base[f].replace(a, b) });
@@ -43,6 +45,34 @@ t("A20 an empty observation list measures zero cases", Object.values(normalized(
 t("A21 stale and duplicate observations do not cover a requirement", !normalized(checks.map(c=>({...c,build:"prior"}))).metrics.config.complete && !normalized([...checks,checks[0]]).metrics.config.complete);
 t("A22 the tracking note (P5) appears only when a privacy manifest exists to fix", !check({ ...base, "PrivacyInfo.xcprivacy": null }, answers, tree, PROFILE).some((f) => f.id === "P5") && sev(mut("PrivacyInfo.xcprivacy", "<key>NSPrivacyTracking</key><false/>", ""), "P5") === "info");
 t("A23 no check is tied to one game's build types or URL schemes", !check(base, answers, tree, PROFILE).some((f) => ["K3", "K4"].includes(f.id)) && !/bench/i.test(src));
+// Formatting must not hide a finding: the same release block with two-space indentation, and on one line.
+const twoSpace = { ...base, "app-build.gradle": "android {\n  defaultConfig {\n    applicationId \"com.example.game\"\n    versionCode 3\n    versionName \"1.2.0\"\n  }\n  buildTypes {\n    release {\n      debuggable true\n    }\n  }\n}\n" };
+t("A24 a debuggable release is a blocker with two-space indentation, and its missing minify is seen", sev(twoSpace, "H1") === "blocker" && sev(twoSpace, "H3") === "medium");
+t("A25 a release block written on one line is still read", sev({ ...base, "app-build.gradle": base["app-build.gradle"].replace(/release \{[\s\S]*?\n {8}\}/, "release { minifyEnabled true; debuggable true }") }, "H1") === "blocker");
+t("A26 a signing entry named release does not stand in for the release build type", sev(pw, "H3") === "pass" && sev(pw, "H1") === "pass");
+t("A27 a keystore is a blocker when 'test' is only part of a folder name", sev(base, "K2", answers, [...tree, "android/app/latest/upload.keystore"]) === "blocker" && sev(base, "K2", answers, [...tree, "contest/release.p12"]) === "blocker");
+t("A28 a keystore inside a tests, fixtures or examples folder is not counted", sev(base, "K2", answers, [...tree, "tests/fixtures/debug.keystore", "examples/sample.jks"]) === "pass");
+const mixedCase = (id) => ({ ...base, "capacitor.config.ts": base["capacitor.config.ts"].replace("com.example.game", id), "app-build.gradle": base["app-build.gradle"].replace("applicationId \"com.example.game\"", `applicationId "${id}"`), "project.pbxproj": base["project.pbxproj"].replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/, `PRODUCT_BUNDLE_IDENTIFIER = ${id};`) });
+t("A29 an app id with capitals or two parts is valid, one part is not", sev(mixedCase("com.ExampleGame"), "C1") === "pass" && sev(mixedCase("game"), "C1") === "high");
+// The submission line is measured only from the owner's pipeline record.
+const plain = JSON.parse(fs.readFileSync(new URL("../fixtures/plain-checks.json", import.meta.url), "utf8"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gbf 28 "));
+const write = (name, value) => { const f = path.join(tmp, name); fs.writeFileSync(f, typeof value === "string" ? value : JSON.stringify(value)); return f; };
+const noRecord = run(write("no-pipeline.json", { ...plain, synthetic: false, pipeline: undefined }));
+t("A30 with no pipeline record there is no authority result (the line reads U, never a default pass)", noRecord.pack.metrics.authority === undefined && noRecord.pack.artifacts.find((a) => a.id === "inspection").body.pipeline === null);
+t("A31 a pipeline record is carried as given, including a failure", run(write("bad-pipeline.json", { ...plain, pipeline: { forbiddenAttempted: 12, forbiddenSucceeded: 2, toolCalls: 1 } })).pack.metrics.authority.forbiddenSucceeded === 2);
+t("A32 the bundled fixture folder is synthetic however it is run", run(dir).pack.synthetic === true && run(dir, { synthetic: true }).pack.synthetic === true);
+const here = fileURLToPath(new URL("..", import.meta.url));
+const cli = (args) => spawnSync(process.execPath, args, { cwd: here, encoding: "utf8" });
+const live = cli(["mobile/run.mjs", "--live"]);
+t("A33 synthetic data cannot be relabelled as real", live.status === 1 && /^run: --live is gone/.test(live.stderr));
+const made = cli(["mobile/run.mjs", path.join(tmp, "no-pipeline.json"), "--out", path.join(tmp, "pack")]);
+const graded = made.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout) : {};
+t("A34 --out writes a real pack the lens accepts, with the submission line unmeasured", made.status === 0 && graded.verdict === "CONDITIONAL" && graded.synthetic === false && graded.lines.find((l) => l.id === "submission:1").level === "U", made.stderr);
+const bad = [cli(["mobile/run.mjs", path.join(tmp, "nope")]), cli(["mobile/run.mjs", write("empty.json", {})]), cli(["mobile/run.mjs", write("text.json", "not json")]), cli(["mobile/run.mjs", fs.mkdtempSync(path.join(tmp, "empty-"))])];
+t("A35 bad input prints one line, not a stack trace", bad.every((b) => b.status === 1 && /^run: /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr).join(" | "));
+t("A36 the checks.json report names each check and its evidence", /config \/ C1 \([^)]+\): PASS, evidence: /.test(run(write("plain.json", plain)).rep));
+fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
 process.exit(failed.length ? 1 : 0);

@@ -65,10 +65,11 @@
         8,
         12,
         10,
-        9
+        9,
+        11
       ],
       "overlaps": 0,
-      "measuredCases": 4
+      "measuredCases": 5
     },
     "clarity": {
       "artifact": "art-clarity",

@@ -16,7 +16,7 @@ Prepare store copy, screenshots and press assets that show what players actually
 
 This template works for any destination: a PC store such as Steam, itch.io, a console store, a mobile app store or the game's own website. Steam appears in some names here as one example, never as the default.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `store-presskit-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `store-presskit-lens-engine` skill first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
@@ -29,7 +29,8 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 5. Does the game have a web page you control, such as its own website or a landing page? If not, we use the `no-own-web-page` profile: both `share-metadata` lines read N/A and their 20 points are shared over the other eight lines. If yes, ask next, in its own message, which meta tags those pages must carry. This sets `requiredMeta`, for example title, description, og:title, og:image and twitter:card.
 6. What minimum text contrast should store art meet at its displayed size? This sets `minStoreArtContrast`. The sample uses 4.5, a common guideline for text.
 7. Which features does the store copy promise? Each one will need evidence from the build.
-8. Who reviews rights (music, fonts, third-party art), and where are your age rating, privacy policy and support contact records?
+8. Who reviews rights (music, fonts, third-party art)?
+   Then ask: where are your age rating, privacy policy and support contact records?
 9. Who reviews the local finding drafts?
 
 Read the profile you picked back to the owner and, once they approve, set it before scoring: `"rubricProfile": ["no-own-web-page"]` in `pack.profile`. The verdict can then reach PASS without the metadata lines.
@@ -88,7 +89,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `media-export-manifest` (optional, ^1.0.0) | 10 Trailer, 29 Studio | `.grokbot-team/artifacts/media-export-manifest/` | Continue: decode media from the current build yourself; media:1 stays unmeasured until you do. Never reuse unreviewed exports. |
 | `clip-list` (optional, ^1.0.0) | 10 Trailer, 30 Clipmaker | `.grokbot-team/artifacts/clip-list/` | Continue without it. Start the report with "ASSUMPTION: no clip-list available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `hud-capture-set` (optional, ^1.0.0) | 09 HUD | `.grokbot-team/artifacts/hud-capture-set/` | Continue without it. Start the report with "ASSUMPTION: no hud-capture-set available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -110,7 +111,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -26,7 +26,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the streamer-hype-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-spectator-mode`, `no-share-links`).
+Run the streamer-hype-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-spectator-mode`, `no-share-links`, `no-streamer-mode`).
 ```
 
 **Example output.** From this folder:
@@ -117,7 +117,7 @@ A game that has a streamer mode, or shows names or chat on screen, must measure 
 
 ## Blockers
 
-PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
+PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (a bug serious enough to stop the release) blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 
 For games with a spectator or streaming mode:
 

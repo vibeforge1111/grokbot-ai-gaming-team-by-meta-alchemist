@@ -35,8 +35,10 @@ Why the inventory still counts with one language: it finds every piece of player
 ## 3. Locale tests (default profile only)
 
 - Pseudo-locale: a fake language that makes text longer and swaps in accented characters, so truncation and missing glyphs show up before real translations exist. Capture it on every viewport in `profile.localeViewports`.
-- Supported locales: each language in `profile.reviewLocales` on each viewport. Fonts cover the script, numbers and dates follow the locale, and no essential text is cut off.
+- Supported locales: each language in `profile.reviewLocales` on each viewport. The worked example lists `source`, `pseudo` and one real language (`de`, German) as a synthetic sample. Fonts cover the script, numbers and dates follow the locale, and no essential text is cut off.
 - Record `locale.pseudoLocalePass`, `locale.supportedLocalesPass`, `locale.truncations` and `locale.measuredCases`, plus one `receipts.localeCaptures` row per locale and viewport with `locale`, `viewport`, `font`, `truncations` and `missingGlyphs`.
+
+Stop: if the string inventory cannot be produced from the build (no extraction step, or text baked into images), do not hand-count. Leave `strings` out so the line reads U, and draft a ticket for the missing extraction step.
 
 Record skipped capture or execution as NOT_RUN.
 

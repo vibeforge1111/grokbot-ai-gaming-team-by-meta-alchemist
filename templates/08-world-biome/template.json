@@ -5,7 +5,7 @@
   "slug": "08-world-biome",
   "name": "Procedural World and Biome Architect",
   "shortName": "World and Biome",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "preview",
   "summary": "Grade seeded world generation, traversal, and encounter placement for any engine, then write a local evidence pack and ticket drafts.",
   "stage": "Production",

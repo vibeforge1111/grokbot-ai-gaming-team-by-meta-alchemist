@@ -26,7 +26,7 @@ Take lossless captures (PNG, not a compressed video frame) of each essential tex
 
 ## 2. Compute the ratio
 
-For sRGB samples, convert each channel to linear light, then compute relative luminance with the channel weights 0.2126, 0.7152 and 0.0722. The contrast ratio is (lighter + 0.05) / (darker + 0.05). The engine does this for you from the hex pairs in `contrast.pairs` and in the `elementContrast` receipt rows (one row per element and state in the profile). This feeds `readable-combat-states:1`; the pillar name comes from a combat game and means "readable game states" in yours.
+For sRGB samples, convert each channel to linear light, then compute relative luminance with the channel weights 0.2126, 0.7152 and 0.0722. The contrast ratio is (lighter + 0.05) / (darker + 0.05). The engine does this for you from the hex pairs in `contrast.pairs` and in the `elementContrast` receipt rows (one row per element and state in the profile). This feeds `readable-combat-states:1`; the line id says combat, but the line covers readable game states in any genre.
 
 Compare the lowest sampled ratio with the profile minimum for that element. Also inspect states that rely on colour alone, and hand them to the colour check (`readable-combat-states:2`).
 
@@ -37,5 +37,13 @@ Record UI frame time during a busy moment on each target device, then a matched 
 ## 4. Prove the check can fail
 
 In a test copy, set one foreground colour close to its background and confirm that the contrast check catches it, even when the theme's declared colours look fine.
+
+## 5. When to stop
+
+- The colours come from a theme file or a design mock-up and not from screenshots of the build: stop. The engine refuses a declared colour table, so capture real screens first.
+- No frame trace exists for the weakest supported device: record NOT_RUN and leave `measured-ui-cost:1` unmeasured. A trace from a faster machine is not a substitute.
+- The profile has no minimum contrast or no UI budget: ask the owner. A missing threshold leaves the line unmeasured, never a default.
+
+Hand back the sampled pairs with their screenshot ids, the lowest ratio for each element and state, the UI cost samples, and one local ticket draft per pair or budget that failed.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

@@ -7,12 +7,12 @@ description: "Use on first run with a new owner: onboard them one question at a 
 > - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
-> - Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+> - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Prize, Refund and Entitlement Ledger: Getting Started
 
-Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest. This is a preview: the ledger and its journal importer are bundled, but the importer does not yet carry the claim and payout address checks, so four lines stay U on a real journal.
+Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest. The ledger and its journal importer are bundled. The importer runs the claim checks on rows that carry a `claim` and the address checks on rows that carry a `wallet`.
 
 If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `prize-ledger-lens-engine` skill, and the domain files from the `prize-ledger-domain-engine` skill (Node 18+, no dependencies).
 
@@ -30,11 +30,18 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
 
-1. "Which game are we working on? Its name, genre and platforms are enough." Then ask: "Which build should I look at first? A build id, commit or version is enough." Then ask: "Who or what will produce the evidence: an owner-prepared claim journal (rows, history and an entitlement snapshot)?"
-2. "Which prizes, entitlements and refund programs are in scope, and who approves exceptions?" Approvals in the journal use the `owner` role.
-3. "What source proves fulfillment for each program (an entitlement read, a grant log, a refund receipt), and what is the wait limit?"
-4. "Does this program grant account entitlements only, or does it pay to an address that needs a private address review? If it pays, what address format and mask lengths apply?" For entitlements only, set `profile.rubricProfile` to `account-only`.
-5. "Who reviews my local drafts before anything is sent, posted, filed or changed, and where should I save them?"
+1. "Which game are we working on? Its name, genre and platforms are enough."
+2. "Which build should I look at first? A build id, commit or version is enough."
+3. "Who will prepare the claim journal (rows, history and an entitlement snapshot)?"
+4. "Which prizes, entitlements and refund programs are in scope?"
+5. "Who approves exceptions?" Approvals in the journal use the `owner` role.
+6. "What proves fulfillment for each program: an entitlement read, a grant log or a refund receipt?"
+7. "How many days may an approved grant wait before it counts as overdue?" Store it as `slaDays`. Without it nothing is counted as overdue.
+8. "Does this program grant account entitlements only, or does it also pay to an address?" For entitlements only, set `profile.rubricProfile` to `account-only`.
+9. Only if it pays to an address: "What format do the addresses have?" Store it as `addressPattern`.
+10. Only if it pays to an address: "How many characters may I show at the start and at the end of a masked address?" Store them as `maskHead` and `maskTail`.
+11. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+12. "Where should I save those drafts?"
 
 ## 2. Walk the profile
 
@@ -56,11 +63,11 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 ```sh
 node tests/run-all.mjs                           # contract, fixtures, empty sample and safety tests
 node engine/lens.mjs fixtures/good-pack.json     # worked example, synthetic, not a measurement
-node ledger/import-claim-ledger.mjs journal.json > pack.json
-node engine/lens.mjs pack.json                   # the owner's build
+node ledger/import-claim-ledger.mjs journal.json --out pack-dir
+node engine/lens.mjs pack-dir/pack.json          # the owner's build, graded from its folder
 ```
 
-If a command fails, report the error and stop; never grade a half-made pack. If the owner has no journal yet, record NOT_RUN and leave the lines U.
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, and the engine refuses it. To see the journal shape, run `node ledger/build-journal.mjs > sample-journal.json`; the sample is synthetic. If a command fails, report the error and stop; never grade a half-made pack. If the owner has no journal yet, record NOT_RUN and leave the lines U.
 
 ## 4. Report in plain English
 
@@ -80,9 +87,11 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 
 ## Blockers to tell the owner about
 
-- The importer drops the eligibility and payout address groups, so four lines stay U on a real journal.
-- The authority line probes this template's own code, not the game.
-- Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+- The eligibility lines are measured only for rows that carry a `claim`, and the address lines only for rows that carry a `wallet`. A journal without them leaves those lines U.
+- The authority line uses the journal's own `audit` when it has one. Otherwise it probes this template's own ledger code, not the game.
+- The ledger tracks states, not sums. It records no amounts, currencies or partial refunds.
+- Without `slaDays` in the profile nothing is counted as overdue, and the digest says no wait limit is set.
+- Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -95,7 +104,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `enforcement-policy-draft` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/enforcement-policy-draft/` | Continue without it. Start the report with "ASSUMPTION: no enforcement-policy-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 
@@ -112,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

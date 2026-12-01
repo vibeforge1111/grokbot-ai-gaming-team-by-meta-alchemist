@@ -23,7 +23,7 @@ Decisions the bot will ask you about early, one question at a time:
 **Store checklist** (run it when you ask, for example before each store upload):
 
 ```
-Run `node mobile/run.mjs <checks.json or adapter folder> --report` for the target build and save the output as a local checklist draft. Distinguish a measured failure from missing evidence, keep the source reference for each check, and list the owner questions. Then run it without `--report` for the pack. If the evidence is missing, record NOT_RUN.
+Run `node mobile/run.mjs <checks.json or adapter folder> --report` for the target build and save the output as a local checklist draft. Distinguish a measured failure from missing evidence, keep the source reference for each check, and list the owner questions. Then run it with `--out <dir>` in place of `--report` for the pack, and grade `<dir>/pack.json`. If the evidence is missing, record NOT_RUN.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

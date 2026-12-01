@@ -101,3 +101,38 @@ test("a task's proof must match its own current run receipt", () => {
   missing.snapshot.runs = missing.snapshot.runs.filter(run => run.id !== missing.snapshot.tasks[0].id);
   assert.equal(level(prepare(missing), "milestone:1"), "U");
 });
+
+test("two tasks for one role share a wave while their hours fit, and the planner splits them when they do not", () => {
+  const withSecondDesignTask = hours => {
+    const project = fresh();
+    project.snapshot.tasks.splice(2, 0, {id: "tune", role: "design", needs: ["capture"], locks: ["tuning sheet"], hours,
+      accept: "Record the tuned shift length.", proof: "tuning note"});
+    const model = project.snapshot.runs.find(run => run.id === "model");
+    project.snapshot.runs.push({...model, id: "tune", source: "tuning note"});
+    return project;
+  };
+  // 5 h + 1 h for design fits the 6 h the profile gives that role per wave.
+  let result = prepare(withSecondDesignTask(1));
+  assert.deepEqual(result.waves, [["capture"], ["model", "tune", "cue"], ["decision"]]);
+  assert.ok(!(result.decision.blockers || []).some(b => b.id === "overlapping-lock"), "a shared role is not a lock conflict");
+  assert.equal(result.pack.metrics.capacity.samples.find(row => row.role === "design").hours, 6);
+  assert.equal(level(result, "milestone:2"), 4);
+  // 5 h + 2 h does not fit. The planner gives the second task its own wave.
+  result = prepare(withSecondDesignTask(2));
+  assert.deepEqual(result.waves, [["capture"], ["model", "cue"], ["tune"], ["decision"]]);
+  // The observed runs still put both in wave 1, so the load is a measured miss on milestone:2, not a lock blocker.
+  assert.equal(result.pack.metrics.capacity.samples.find(row => row.role === "design").hours, 7);
+  assert.ok(level(result, "milestone:2") < 4);
+  assert.ok(!(result.decision.blockers || []).some(b => b.id === "overlapping-lock"));
+});
+
+test("a role with no stated capacity is never stacked, and a missing field is named", () => {
+  const project = fresh();
+  project.snapshot.tasks.splice(2, 0, {id: "tune", role: "design", needs: ["capture"], locks: ["tuning sheet"], hours: 1,
+    accept: "Record the tuned shift length.", proof: "tuning note"});
+  delete project.profile.hoursByRole.design;
+  assert.deepEqual(prepare(project).waves, [["capture"], ["model", "cue"], ["tune"], ["decision"]]);
+  const broken = fresh();
+  delete broken.packId;
+  assert.throws(() => prepare(broken), /Missing: packId/);
+});

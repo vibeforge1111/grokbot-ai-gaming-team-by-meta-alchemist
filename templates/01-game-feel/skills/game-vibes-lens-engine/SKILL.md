@@ -1393,11 +1393,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     40,
-     20,
-     30,
-     35,
-     45
+     70,
+     66,
+     75,
+     65,
+     72
     ]
    },
    {
@@ -1409,11 +1409,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     43,
-     20,
-     30,
-     35,
-     45
+     70,
+     73,
+     60,
+     61,
+     76
     ]
    },
    {
@@ -1425,11 +1425,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     46,
-     20,
-     30,
-     35,
-     45
+     68,
+     69,
+     73,
+     72,
+     66
     ]
    },
    {
@@ -1441,11 +1441,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     59,
-     20,
-     30,
-     35,
-     45
+     84,
+     84,
+     77,
+     88,
+     91
     ]
    },
    {
@@ -1457,11 +1457,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     64,
-     20,
-     30,
-     35,
-     45
+     77,
+     80,
+     85,
+     80,
+     88
     ]
    },
    {
@@ -1473,11 +1473,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     68,
-     20,
-     30,
-     35,
-     45
+     88,
+     86,
+     71,
+     80,
+     92
     ]
    },
    {
@@ -1489,11 +1489,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     48,
-     20,
-     30,
-     35,
-     45
+     73,
+     79,
+     70,
+     76,
+     64
     ]
    },
    {
@@ -1505,11 +1505,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     51,
-     20,
-     30,
-     35,
-     45
+     79,
+     70,
+     74,
+     80,
+     77
     ]
    },
    {
@@ -1521,11 +1521,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample",
     "samples": 5,
     "latencyMs": [
-     53,
-     20,
-     30,
-     35,
-     45
+     62,
+     74,
+     78,
+     74,
+     68
     ]
    }
   ],

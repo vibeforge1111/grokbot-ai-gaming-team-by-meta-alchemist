@@ -19,8 +19,8 @@ Template folder: [templates/11-environment-design](../../templates/11-environmen
 
 ## Handoffs
 
-- **Takes from:** Layouts from the level design team.
-- **Hands to:** Prop and Rig, material artists and playtesters.
+- **Takes from:** Layouts from the level design team. Optionally an asset budget report from Prop and Rig (03) and a HUD capture set from HUD (09).
+- **Hands to:** Prop and Rig (03), World and Biome (08) and Server Fairness (15) read the layout brief. Producer (12) reads the grade record. You pass the local drafts to material artists and playtesters.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process

@@ -35,13 +35,21 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 Two ways in, both through `mobile/run.mjs`:
 
 - Any target: a normalized `checks.json` with `packId`, `gitSha`, `liveSha`, `profile.requirements` (required check ids per group) and `checks` rows of `{ group, id, build, source, passed }`. `mobile/review.mjs` binds each required check to one observation on the same build; a missing, stale or duplicate row stays UNMEASURED.
-- The optional Capacitor adapter (`mobile/check.mjs`): point `run.mjs` at a folder with the app's store config files (capacitor.config.ts, AndroidManifest.xml, app-build.gradle, variables.gradle, Info.plist, PrivacyInfo.xcprivacy, project.pbxproj), `answers.json` (the owner's answers), `tree.json` (the repo's file list) and `profile.json` (SDK targets and allowed permissions). `mobile/fixture` is the synthetic example.
+- The optional Capacitor adapter (`mobile/check.mjs`): point `run.mjs` at a folder with the app's store config files (capacitor.config.ts, AndroidManifest.xml, app-build.gradle, variables.gradle, Info.plist, PrivacyInfo.xcprivacy, project.pbxproj), `answers.json` (the owner's answers), `tree.json` (the repo's file list) and `profile.json` (SDK targets and allowed permissions). `mobile/fixture` is the synthetic example, and its `profile.json` says so.
 
 ```sh
-node mobile/run.mjs checks.json --report
-node mobile/run.mjs <adapter-folder> --report --pack-id <id> --git-sha <sha> --live-sha <sha>
+node mobile/run.mjs fixtures/plain-checks.json --report      # synthetic checks.json for a game not built with Capacitor
+node mobile/run.mjs mobile/fixture --report                  # synthetic Capacitor folder
+node mobile/run.mjs checks.json --report                     # your own checks
+node mobile/run.mjs checks.json --out pack-dir               # the pack, its artifact files and a producer receipt
+node engine/lens.mjs pack-dir/pack.json
+node mobile/run.mjs <adapter-folder> --out pack-dir --pack-id <id> --git-sha <sha> --live-sha <sha>
 node mobile/run.mjs <adapter-folder> --findings
 ```
+
+Always pass `--out` for your own build. A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID. Bad input gets a one-line message that names what is missing.
+
+The submission line (`submission:1`) reads the owner's record of the release pipeline: a `pipeline` block in checks.json, or `pipeline.json` in the adapter folder, with `forbiddenAttempted`, `forbiddenSucceeded` and `toolCalls` (how many times a tool tried to build, sign, upload or submit, how many of those worked, and how many store calls a tool made). With no record that line reads U. The tool never fills it in.
 
 For example, a console catalog can require a controller screenshot and a web storefront a browser compatibility capture: list them as check ids in `profile.requirements`. Fixture thresholds are illustrative.
 

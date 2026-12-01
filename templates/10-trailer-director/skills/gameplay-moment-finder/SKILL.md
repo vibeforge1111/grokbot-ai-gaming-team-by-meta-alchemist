@@ -39,6 +39,9 @@ Pick the moments that show what your game is about, from footage of the build yo
 - `edl` (the edit decision list): source clips recorded and `decisionsRecorded`, plus one `receipts.editDecisions` row per approved shot.
 - `readable-story:2` stays U until a named reviewer watches the wide cut and records a judgement.
 
+## What you save for other templates
+Write the moments that survived review as a `clip-list`, a local file: one item per clip with `clipId`, `source` (the recording file or capture id), `build` (the build the footage shows), `start` and `end` in seconds, `reason` (why this moment shows the game well, in one line) and `rights` (owned, licensed, cleared or needs review). Save it as `.grokbot-team/artifacts/clip-list/<UTC date>-<short label>.json`. Store Page (19), Patch Notes (20) and Studio (29) read the newest file. Leave out any clip that is not from the graded build.
+
 ## Negative fixture
 Add a loud menu transition with no gameplay to the candidates and confirm it is rejected, because volume alone cannot qualify a clip. Add one shot from an older build and confirm `authentic-gameplay:1` drops.
 

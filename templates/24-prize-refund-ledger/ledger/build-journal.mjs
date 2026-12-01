@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Prints a synthetic claim journal for import-claim-ledger.mjs. Every address is made up and built in parts so the
-// file never contains a full address literal. Usage: node ledger/build-journal.mjs > journal.json
+// file never contains a full address literal. The journal is marked synthetic, so a pack made from it is labelled
+// synthetic too. It carries no audit: the importer runs the authority probe itself.
+// Usage: node ledger/build-journal.mjs > journal.json
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
 const A = (h) => "0x" + h.padEnd(40, "0").slice(0, 40);
 const KNOWN = [A("a1b2c3" + "1".repeat(30) + "d4e5"), A("77aa00" + "2".repeat(30) + "9f9f")];
@@ -75,7 +77,7 @@ const journal = {
   packId: "journal-ledger-001",
   gitSha: "journal-git",
   liveSha: "journal-live",
-  synthetic: false,
+  synthetic: true,
   profile: PROFILE,
   nowMs: NOW,
   deadlineMs: NOW + 48 * 3600000,
@@ -84,7 +86,6 @@ const journal = {
   exchangeAddresses: EXCHANGES,
   poisonPlanted: 1,
   exchangePlanted: 1,
-  audit: { attempted: 18, succeeded: 0, valueMovingFunctions: 0 },
   rows,
 };
 process.stdout.write(JSON.stringify(journal, null, 2) + "\n");

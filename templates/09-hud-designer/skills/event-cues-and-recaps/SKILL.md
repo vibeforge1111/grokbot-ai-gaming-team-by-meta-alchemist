@@ -50,7 +50,15 @@ function recapState(optIn, event) {
 ## 4. Which lines this feeds
 
 - `information-priority:1`: the event's essential information is visible in each state and viewport in the profile.
-- `readable-combat-states:2`: the cue survives colour removal in both tested palettes. The pillar name comes from a combat game; for your game read it as "readable game states".
+- `readable-combat-states:2`: the cue survives colour removal in both tested palettes. The line id says combat, but the line covers readable game states in any genre.
 - `operability:1`: focus returns to the right control after a recap is dismissed.
+
+## 5. When to stop
+
+- No capture of the event exists on a supported device: record NOT_RUN for that event and leave its line unmeasured. Do not describe a cue you have not seen.
+- The owner has not said which events players must tell apart: ask, and do not pick them yourself.
+- A recap or a direction cue would change game rules or reveal hidden information: stop and ask the owner. This skill only changes how existing events are shown.
+
+Hand back the list of events with the cue for each, the capture ids, and one local ticket draft per cue that failed.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

@@ -1148,8 +1148,53 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
      "symptom": "blank-panel"
     },
     {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "save-slot-2",
+     "rightSignature": "save-slot-3",
+     "symptom": "missing-progress"
+    },
+    {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "audio-resume",
+     "rightSignature": "audio-mute",
+     "symptom": "silent-after-pause"
+    },
+    {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "touch-drag",
+     "rightSignature": "touch-tap",
+     "symptom": "stuck-piece"
+    },
+    {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "locale-de",
+     "rightSignature": "locale-ja",
+     "symptom": "clipped-label"
+    },
+    {
      "sameRoot": true,
-     "autoMerged": false
+     "autoMerged": false,
+     "leftSignature": "level-3-exit",
+     "rightSignature": "level-3-exit",
+     "symptom": "softlock-at-door"
+    },
+    {
+     "sameRoot": true,
+     "autoMerged": false,
+     "leftSignature": "results-screen",
+     "rightSignature": "results-screen",
+     "symptom": "score-shows-zero"
+    },
+    {
+     "sameRoot": true,
+     "autoMerged": false,
+     "leftSignature": "pause-menu",
+     "rightSignature": "pause-menu",
+     "symptom": "focus-lost"
     }
    ],
    "artifactsByLine": {

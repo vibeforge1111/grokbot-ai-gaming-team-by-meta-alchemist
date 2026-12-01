@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 What this file is for: hand it to a coding agent that will write a local adapter, a small script that turns your own exports into input for this template. It states the target and the rules only; the input format is in HOW-TO-USE.md (Local input and review output) and the field list comes from `node engine/lens.mjs --meta`.
 
-- Target: a journal for `node ledger/import-claim-ledger.mjs journal.json`. The importer validates keys and transitions and stops on the first invalid one.
+- Target: a journal for `node ledger/import-claim-ledger.mjs journal.json --out <dir>` (`node ledger/build-journal.mjs` prints a synthetic sample of the shape). The importer validates keys and transitions and stops on the first invalid one.
 - Make subject keys with the kit's hashSubject (an HMAC with the GROKBOT_TEAM_SALT salt), never raw account ids.
 - Address checks stay in an owner-controlled adapter: pass only masked results and flags, never full addresses, and set `addressPattern`, `maskHead` and `maskTail` in the profile.
 - Record build identity (packId, gitSha, liveSha), source references and observed populations. Print only redacted evidence or review drafts.

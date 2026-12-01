@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Review placement, sightlines and visual cues so players can identify landmarks and navigate the spaces in your game.
 
-It works for any view: a 2D side-scroller, a top-down or isometric map, a 3D third-person or first-person world, a race track or a puzzle board. The bot asks how your game is seen and which tool builds the scenes before it suggests any check.
+It works for any view: a 2D side-scroller, a top-down or isometric map, a 3D third-person or first-person world, a race track or a puzzle board. The bot asks how your game is seen and which tool builds the scenes before it suggests any check. A game with no free movement, such as a fixed puzzle board, usually leaves two route lines unmeasured, so its verdict stays CONDITIONAL even when everything measured passes.
 
 Rubric: `gbf-11-environment-design` v1.2.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
@@ -92,7 +92,7 @@ Choose routes, landmarks and critical moments from your own scenes. Examples (pi
 - `traversal-affordance:1` asks whether players can tell usable or walkable objects (including cover, when the game has it) from decoration.
 - Use the same sightline probe (a scripted visibility test from the camera to each target along a route) for level geometry and environment art. Cite the versioned `receipts.sightlines` trace for the route and camera. Supply it from your own level tools or CI.
 - Name a judge for every judged line and cite capture ids that exist in the pack.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### Lines that may not apply

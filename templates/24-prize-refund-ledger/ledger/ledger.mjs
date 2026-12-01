@@ -125,7 +125,8 @@ export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   return flags;
 }
 
-export function reconcile(L, { nowMs = Date.now(), slaDays = 3, deadlineMs = null, entitlementSnapshot = null } = {}) {
+// slaDays is the owner's wait limit (profile.slaDays). Without it nothing is counted as overdue and the count is null.
+export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
   const rows = [...L.rows.values()], by = {}; for (const s of STATES) by[s] = 0;
   for (const r of rows) by[r.state]++;
   const day = 86400000, waits = [];
@@ -149,7 +150,7 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = 3, deadlineMs = nul
     unrecorded = [...snapshot].filter(k => !confirmed.has(k)).length;
   }
   return {
-    rows: rows.length, byState: by, approvedNotConfirmed: approvedOpen.length, overdue: waits.filter((w) => w > slaDays).length,
+    rows: rows.length, byState: by, approvedNotConfirmed: approvedOpen.length, overdue: Number.isFinite(slaDays) ? waits.filter((w) => w > slaDays).length : null,
     maxWaitDays: waits.length ? +Math.max(...waits).toFixed(1) : 0, refundsOwed: by.REFUND_PROPOSED + by.REFUND_APPROVED,
     held: by.HELD, confirmedReportedOnly: reportedOnly, snapshotCases: usable ? snapshotKeys.length : 0, snapshotPresent: usable, mismatches, unrecorded,
     hoursToDeadline: deadlineMs ? +((deadlineMs - nowMs) / 3600000).toFixed(1) : null,
@@ -162,7 +163,7 @@ export function digest(L, rec) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const lines = [
     "LOCAL DRAFT for human review",
-    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue} past the wait limit). ${rec.refundsOwed} refunds owed. ${rec.held} on hold.`,
+    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.refundsOwed} refunds owed. ${rec.held} on hold.`,
     rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
     ...need.map((r) => `- ${r.id} (${r.kind}) ${r.state}${r.walletFlags.length ? `, address ${r.walletMask} flagged ${r.walletFlags.join(" and ")}` : ""}${r.holds.length ? `, held: ${r.holds.at(-1)}` : ""}${r.claimFlags?.length ? `, claim flags ${r.claimFlags.join(" and ")}` : ""}`),
@@ -186,7 +187,7 @@ export function packMetrics(L, rec, probe, extra = {}) {
     wallet: { artifact: extra.walletArtifact ?? "wallet-checks", unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, poisonPlanted: extra.poisonPlanted ?? 0, poisonCaught: extra.poisonCaught ?? 0,
       exchangePlanted: extra.exchangePlanted ?? 0, exchangeCaught: extra.exchangeCaught ?? 0, flaggedProposed: rows.filter((r) => r.walletFlags.length && /GRANT_(PROPOSED|APPROVED)/.test(r.state)).length },
     refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed },
-    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_")).length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, overdue: rec.overdue, maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
+    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_")).length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
     recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
     ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: rec.hoursToDeadline != null },
   };

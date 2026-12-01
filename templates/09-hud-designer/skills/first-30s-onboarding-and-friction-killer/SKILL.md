@@ -44,4 +44,12 @@ If the game offers a retry after a fail, record one explicit retry input and a r
 - `operability:1` and `operability:2`: every first-session control is reachable with each input, and touch targets meet the profile size where touch is supported.
 - `responsive-behaviour:1`: first-session text meets the minimum size on each layout.
 
+## 5. When to stop
+
+- No new player session was observed or recorded: record NOT_RUN. Do not rate the first session from your own play, because you already know the game.
+- The owner has not named the first meaningful action: ask before you time anything.
+- A fix would change game rules or progression, not the interface: stop and hand it to the owner as a local ticket draft.
+
+Hand back the observed sessions with their capture ids, the one change you tested, the before and after result, and one local ticket draft per point where a new player was stuck.
+
 Gather evidence for `node engine/lens.mjs <pack.json>`.

@@ -6,12 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- The EVIDENCE memory fact names the metric groups the engine reads today. It listed names from before a rename, so a bot that followed it built packs whose lines read unmeasured.
+- The memory fact no longer denies the `no-streamer-mode` profile, and the first prompt and onboarding offer it.
+- The stream delay example is two minutes instead of 800 ms, with the reason given.
+- The capture receipt numbers agree with the samples, and the creator log has its own artifact.
+- An impossible negative value for `truthful-claims:1` (9 of 2) is now 1.
+- Stop conditions added to two skills, and Hands to names Support Desk (23).
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
 
 - Vendored lens-kit 1.3.1, which can treat a line as unmeasured when `profile.bands.minCases` is set and the line has fewer observed cases than that number. Templates that do not set `minCases` grade as before.
-
 
 ## [1.0.0] - 2026-11-25
 

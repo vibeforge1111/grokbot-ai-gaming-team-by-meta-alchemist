@@ -26,19 +26,24 @@ If `engine/lens.mjs` is not on disk, write the files from the `parallel-game-pro
 
 Start with the game, the milestone and the decision the owner needs. Ask one question, wait for the answer, then ask the next. Never stack questions in one message. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set. Write each answer into a draft project file, using `fixtures/project.json` as the shape. Its values are synthetic examples, never defaults.
 
-1. "Which game are we working on? Tell me its name or a code name, its genre, engine and platforms."
-2. "Which milestone are we planning, who decides on it, and what decision do you need from them? For example: milestone 'world 1 vertical slice', audience 'publisher review', ask 'approve world 2'." (`milestone`, `audience`, `ask`)
-3. "Which build should every receipt match? Give me the source revision and the build testers or players run." (`gitSha`, `liveSha`)
-4. "Which roles work on this milestone, and how many hours can each give per wave? A solo developer might list `code` and `art` with their own weekly hours." (`hoursByRole`)
-5. "Which task gathers the evidence everything else waits for, and which task is the final go or hold decision?" (`firstTask`, `decisionTask`)
-6. "Which resources may only one task change at a time? For example a level file, the rules sheet or the build machine." (task `locks`)
-7. "Which checks must pass before go or hold? For example the Game Feel (01) grade record, no open P0 tickets, or a playable build check." (`requiredGates`)
-8. "Which severities does your tracker use? The list must include P0." (`severities`)
-9. "Can you give me a read-only export of open and recently closed tickets, with who fixed and who verified each one as role labels, not names?"
-10. "Which facts are approved for the pitch, with their sources? Which future work should appear only as a proposal, and what is cut if the ask is declined?" (`facts`)
-11. "Which slide topics must the deck cover? The example uses promise, proof, scope, dependencies, risk and ask." (`requiredTopics`)
-12. "What share of cases should count as the floor, the pass and the target? For example 0.5, 0.75 and 1." (`bands`)
-13. "Where should I save local drafts (plans, decks, ticket drafts), and who reviews them before anything is sent or filed?"
+1. "Which game are we working on? A name or a code name is enough."
+2. "What genre is it, and which engine and platforms?" (`genre`)
+3. "Which milestone are we planning? For example 'world 1 vertical slice'." (`milestone`)
+4. "Who decides on it? Give a role or a group, not a person's name. For example 'publisher review'." (`audience`)
+5. "What decision do you need from them? For example 'approve world 2'." (`ask`)
+6. "Which build should every receipt match? Give me the source revision and the build testers or players run." (`gitSha`, `liveSha`)
+7. "Which roles work on this milestone, and how many hours can each give per wave? A solo developer can list one role with their own weekly hours." (`hoursByRole`)
+8. "Which task gathers the evidence everything else waits for, and which task is the final go or hold decision?" (`firstTask`, `decisionTask`)
+9. "Which resources may only one task change at a time? For example a level file, the rules sheet or the build machine." (task `locks`)
+10. "Which checks must pass before go or hold? For example the Game Feel (01) grade record, no open P0 tickets, or a playable build check." (`requiredGates`)
+11. "Which severities does your tracker use? The list must include P0." (`severities`)
+12. "Can you give me a read-only export of open and recently closed tickets, with who fixed and who verified each one as role labels, not names?"
+13. "Which facts are approved for the pitch, with their sources?" (`facts`)
+14. "Which future work should appear only as a proposal?"
+15. "What is cut if the ask is declined?"
+16. "Which slide topics must the deck cover? The example uses promise, proof, scope, dependencies, risk and ask." (`requiredTopics`)
+17. "What share of cases should count as the floor, the pass and the target? For example 0.5, 0.75 and 1." (`bands`)
+18. "Where should I save local drafts (plans, decks, ticket drafts), and who reviews them before anything is sent or filed?"
 
 Then choose a scope name for this approved profile revision (for example `world1-slice-review-a`). Confirm the bands again before any change of scope.
 
@@ -99,7 +104,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue: count only the tickets in the owner's project file, and write "ASSUMPTION: no tracker-export available" in the report; reconciliation lines stay unmeasured. |
 | `grade-record` (optional, ^1.0.0) | 01 Game Feel, 02 Playtest, 03 Prop and Rig, 04 Netcode, 05 Game Loop, 06 Economy, 07 Shader, 08 World and Biome, 09 HUD, 10 Trailer, 11 Environment, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 29 Studio, 30 Clipmaker, 00 Starter | `.grokbot-team/artifacts/grade-record/` | Continue: a gate with no grade record from the other template stays unmeasured; never mark it passed. |
 | `ticket-draft` (optional, ^1.0.0) | 01 Game Feel, 02 Playtest, 03 Prop and Rig, 04 Netcode, 05 Game Loop, 06 Economy, 07 Shader, 08 World and Biome, 09 HUD, 10 Trailer, 11 Environment, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 29 Studio, 30 Clipmaker, 00 Starter | `.grokbot-team/artifacts/ticket-draft/` | Continue without it. Start the report with "ASSUMPTION: no ticket-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -119,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

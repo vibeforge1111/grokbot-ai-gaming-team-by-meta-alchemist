@@ -44,12 +44,12 @@
     {
      "id": "arrival",
      "cue": "arrival",
-     "caption": "arrival"
+     "caption": "[Guide] The gate is open."
     },
     {
      "id": "selection",
      "cue": "selection",
-     "caption": "selection"
+     "caption": "[Guide] Choose a path."
     }
    ],
    "mixedPeak": [
@@ -296,7 +296,7 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-captionEvents-arrival",
     "cue": "arrival",
-    "caption": "arrival",
+    "caption": "[Guide] The gate is open.",
     "offsetMs": 24
    },
    {
@@ -304,7 +304,7 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-captionEvents-selection",
     "cue": "selection",
-    "caption": "selection",
+    "caption": "[Guide] Choose a path.",
     "offsetMs": 24
    }
   ],

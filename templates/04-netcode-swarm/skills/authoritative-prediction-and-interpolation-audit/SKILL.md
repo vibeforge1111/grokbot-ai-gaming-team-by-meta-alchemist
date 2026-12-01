@@ -11,21 +11,41 @@ description: "Use when auditing client prediction, interpolation, and which even
 
 # Prediction and authority audit
 
-Use this skill to fill the prediction and authority lines from owner-supplied traces. It works with any engine or netcode model. Do not assume a specific middleware.
+Use this skill to fill `prediction.json` and `authority.json` from owner-supplied traces. It works with any engine or netcode model. Do not assume a specific middleware.
 
-## Prediction
+## You need
 
-1. Confirm the owner-set prediction error budget, in milliseconds.
-2. From a real joined session, record the gap between predicted state and confirmed state for the same tick, as `prediction.errorMs`. Keep the raw samples with the pack. The lens computes p95 and compares it to the budget.
-3. Record interpolation overshoot as `prediction.maxOvershoot`, where 0 means no overshoot past the confirmed pose.
+- `predictionBudgetMs`, `interpolationOvershootMax` and `authorityOwnedMin` in the profile. Stop and ask the owner if one is missing.
+- A trace from a real joined session on the build being graded, with predicted and confirmed state for the same ticks.
+- The owner's list of event types the server must decide.
 
-## Authority
+## Prediction (`prediction.json`, a trace)
 
-1. Ask which events must be server-owned (scored hits, inventory, match outcome, or the owner's list).
-2. Record how many of those events were actually decided by the server (`authority.serverOwned`) and how many required types were missing (`authority.missingOwned`). Record `authority.clientTrustedValuables` for valuable events accepted from a client without a server check. That count must be 0.
+1. For each sampled tick, record the gap between the predicted state and the confirmed state, in milliseconds, as one entry in `errorMs` (a list of numbers). Keep the raw samples. The lens computes the 95th percentile and compares it with `predictionBudgetMs`. Three or more samples are needed for full marks on `prediction:1`.
+2. Record the largest interpolation overshoot past the confirmed pose as `maxOvershoot` (one number, in the same unit as `interpolationOvershootMax`; 0 means none).
+3. Record `measuredCases`: how many sessions or connections the samples came from.
 
-## Honesty
+```json
+{ "errorMs": [20, 24, 30, 28, 22], "maxOvershoot": 0, "measuredCases": 5 }
+```
 
-- This preview has no bundled netcode sampler. Use the owner's tools or a log they already export.
-- Never invent a timestamp. Missing traces earn U, which is honest.
-- Keep findings as local ticket drafts.
+The values above are a synthetic example.
+
+## Authority (`authority.json`, a trace)
+
+1. For each event type on the owner's list, check in the trace who decided it.
+2. Record `serverOwned`: how many of the listed event types the server decided.
+3. Record `missingOwned`: how many listed event types were not decided by the server, or did not appear in the trace at all. It must be 0.
+4. Record `clientTrustedValuables`: how many valuable events were accepted from a client claim with no server check. It must be 0.
+5. Record `measuredCases`: how many event types you checked.
+
+## Output
+
+Two files for the intake folder, plus one local ticket draft per measured finding.
+
+## Stop when
+
+- There is no trace from the build being graded. Leave the file out so the lines read U, and tell the owner which capture would measure them.
+- A value would have to be guessed. Never invent a timestamp or a count.
+
+This preview has no bundled netcode sampler. Use the owner's tools or a log they already export.

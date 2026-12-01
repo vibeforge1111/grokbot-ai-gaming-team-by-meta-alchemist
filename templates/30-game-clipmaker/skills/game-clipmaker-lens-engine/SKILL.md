@@ -1550,10 +1550,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         8,
         12,
         10,
-        9
+        9,
+        11
       ],
       "overlaps": 0,
-      "measuredCases": 4
+      "measuredCases": 5
     },
     "clarity": {
       "artifact": "art-clarity",

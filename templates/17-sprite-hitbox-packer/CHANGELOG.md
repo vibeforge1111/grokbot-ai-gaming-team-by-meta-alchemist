@@ -6,12 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- The EVIDENCE memory fact names the metric groups the engine reads today. It listed names from before a rename, so a bot that followed it built packs whose lines read unmeasured.
+- The summary says what is measured: download size, not memory use, and that you pack atlases with your own tools.
+- Hands to names the real readers of the atlas manifest: Game Feel, HUD and Store Page.
+- Getting-started drops a stacked question that repeated earlier keys.
+- Worked example: the atlas matrix covers two mip levels, and the tier colours come from the palette.
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
 
 - Vendored lens-kit 1.3.1, which can treat a line as unmeasured when `profile.bands.minCases` is set and the line has fewer observed cases than that number. Templates that do not set `minCases` grade as before.
-
 
 ## [1.0.0] - 2026-11-25
 

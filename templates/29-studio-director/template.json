@@ -5,7 +5,7 @@
   "slug": "29-studio-director",
   "name": "Studio Director",
   "shortName": "Studio",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "status": "preview",
   "summary": "Grade cinematic continuity, shot coverage, and a local export plan for any game, then write a work plan and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.",
   "stage": "Ship, Production",
@@ -55,7 +55,7 @@
     {
       "artifact": "media-export-manifest",
       "version": "1.0.0",
-      "format": "JSON manifest plus the exported video and still files",
+      "format": "JSON manifest of files a person exported (this bot exports nothing)",
       "schema": "spec/artifacts/media-export-manifest.schema.json"
     },
     {

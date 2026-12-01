@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- `engine/lens.mjs` weighted the `account-only` profile differently from RUBRIC.json. It now matches the rubric (12.5 on each of the eight remaining lines), and the contract test compares profiles and release blockers.
+- The importer and the scenario run the real authority probe when the journal has no audit. A typed-in passing result is gone.
+- `build-journal.mjs` marks its journal synthetic, and `scenario.mjs` refuses `--live`.
+- With no `slaDays` in the profile nothing is counted as overdue, and the digest says so.
+- Every instruction that redirected a pack to a file is replaced with `--out`, because a redirected pack has no receipt and grades INVALID.
+- Stale preview claims are gone.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

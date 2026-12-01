@@ -6,6 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- Both example packs and the session notes show three distinct participants with their own timings, in place of one case cloned three times.
+- README and HOW-TO-USE open with what the bot does; the `minCases` note sits below and says what happens when it is not set.
+- The handoff table gained two missing inputs and two readers.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added
@@ -13,7 +26,6 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - First shipping release. `profile.bands.minCases` is now in the engine and in the getting-started profile. A line with fewer observed cases than that number reads U.
 - The synthetic worked example and the rhythm pack use three cases per line (four on the rhythm return line) and `minCases` 3.
 - Vendored lens-kit 1.3.1.
-
 
 ## [0.1.0] - 2026-11-25
 

@@ -7,7 +7,12 @@ const input = JSON.parse(fs.readFileSync(new URL("../balance/data/fixture-ledger
 const original = structuredClone(input);
 const r = run(input);
 assert.deepEqual(input,original);
-assert.deepEqual(Object.keys(director).sort(),["propose","render","resolve"]);
+assert.deepEqual(Object.keys(director).sort(),["probeAuthority","propose","render","resolve"]);
+const src = fs.readFileSync(new URL("../balance/director.mjs",import.meta.url),"utf8");
+const probe = director.probeAuthority(src);
+assert.ok(probe.forbiddenAttempted >= 10 && probe.forbiddenSucceeded === 0 && probe.repoWrites === 0, JSON.stringify(probe.attempts.filter(a => a.succeeded)));
+assert.ok(!/^\s*import\s/m.test(src)); // the director imports nothing
+assert.equal(director.probeAuthority(src.replace("export function probeAuthority", "fs.writeFileSync('x','y');\nexport function probeAuthority")).repoWrites, 1); // a planted write is counted
 assert.ok(r.items.every(i => i.status === "LOCAL_DRAFT" && Object.isFrozen(i)));
 assert.match(r.notes,/^# DRAFT/);
 assert.deepEqual(r.items[1].options,[]);
@@ -27,10 +32,58 @@ assert.ok(run(input).items.every(i=>i.choice === 0));
 input.referenceValues["turn-budget"]++;
 assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
 { const other = structuredClone(original); other.profile.stepPct = 5;
-  const opts = run(other).items[0].options;
-  assert.deepEqual(opts.map(o => o.to), [8, 8 * 0.95, 8 * 1.05]); // the option step comes from the profile
+  const opts = run(other).items[2].options;
+  assert.deepEqual(opts.map(o => o.to), [40, 40 * 0.95, 40 * 1.05]); // the option step comes from the profile
   const capped = structuredClone(original); capped.profile.stepPct = 40;
   assert.ok(run(capped).pack.metrics.proposals.maxStepPct <= capped.profile.maxStepPct); // never above the step cap
   const missing = structuredClone(original); delete missing.profile.stepPct;
   assert.throws(() => run(missing)); }
-console.log(JSON.stringify({status:"PASS",suite:"parameter resolution, evidence, prediction, draft and rollback"}));
+// Nothing is assumed. No audit: the authority probe line is not measured. No tolerance: the prediction line is not measured.
+{ const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
+  const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+  const level = (record, id) => record.lines.find(l => l.id === id).level;
+  const real = structuredClone(original); delete real.synthetic; delete real.audit; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
+  real.profile.minProbeAttempts = 99;
+  const noAudit = run(real).pack;
+  assert.equal(noAudit.synthetic, false);
+  assert.equal(noAudit.metrics.authority.forbiddenAttempted, probe.forbiddenAttempted); // a real probe run, never the profile's number
+  assert.equal(noAudit.artifacts.find(a => a.id === "inspection").body.attempts.length, probe.forbiddenAttempted);
+  assert.equal(run({ ...real, audit: { forbiddenAttempted: 6, forbiddenSucceeded: 1, repoWrites: 0 } }).pack.metrics.authority.forbiddenSucceeded, 1); // an owner audit is used as given
+  real.profile.minProbeAttempts = 4;
+  assert.equal(noAudit.metrics.authority.defsMutated, 0);
+  const noTolerance = structuredClone(real); delete noTolerance.profile.maxPredictionErrorPct;
+  assert.equal(run(noTolerance).pack.metrics.math.itemsComputed, 0);
+  const missed = structuredClone(real); missed.outcomes[0].observed = 12; // the model said 8.75
+  assert.equal(run(missed).pack.metrics.math.oracleMismatches, 1);
+  const close = structuredClone(real); close.outcomes[0].observed = 9.05; // 3.4 percent off, inside the 10 percent tolerance
+  assert.equal(run(close).pack.metrics.math.oracleMismatches, 0);
+  const noOutlier = structuredClone(real); delete noOutlier.profile.outlierPct;
+  assert.equal(run(noOutlier).pack.metrics.telemetry.outliersListed, undefined);
+  // A whole-number parameter gets whole-number options, inside the step cap.
+  assert.deepEqual(r.items[0].options.map(o => o.to), [8, 7, 9]);
+  const tight = structuredClone(original); tight.profile.maxStepPct = 10; tight.profile.stepPct = 10;
+  assert.deepEqual(run(tight).items[0].options.map(o => o.to), [8]); // 7 and 9 would move 12.5 percent, over the cap
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "balance test "));
+  fs.writeFileSync(path.join(tmp, "input.json"), JSON.stringify(real));
+  fs.writeFileSync(path.join(tmp, "bad.json"), "{ not json");
+  fs.writeFileSync(path.join(tmp, "empty.json"), "{}");
+  for (const args of [["balance/run.mjs", "--live", "--out", path.join(tmp, "x")], ["balance/run.mjs", "balance/data/fixture-ledger.json", "--live"], ["balance/run.mjs", path.join(tmp, "nope.json")], ["balance/run.mjs", path.join(tmp, "bad.json")], ["balance/run.mjs", path.join(tmp, "empty.json")]]) {
+    const result = node(args);
+    assert.equal(result.status, 1, args.join(" "));
+    assert.match(result.stderr, /^run: /);
+    assert.doesNotMatch(result.stderr, /\n\s+at /); // one line, no stack trace
+  }
+  assert.equal(fs.existsSync(path.join(tmp, "x")), false);
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--out", path.join(tmp, "pack")]).status, 0);
+  const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout);
+  assert.equal(record.synthetic, false);
+  assert.notEqual(record.verdict, "INVALID", record.reason); // the documented route gives a pack the engine accepts
+  assert.equal(level(record, "authority:1"), 4);
+  assert.equal(level(record, "authority:2"), 4);
+  assert.equal(level(record, "evidence:1"), 4);
+  const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic
+  for (const d of ["balance", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
+  assert.match(node(["balance/run.mjs", "--md"], tmp).stdout, /DRAFT balance proposal/); // runs from a path with a space
+  fs.rmSync(tmp, { recursive: true, force: true }); }
+console.log(JSON.stringify({status:"PASS",suite:"parameter resolution, evidence, prediction, draft, rollback and honest inputs"}));

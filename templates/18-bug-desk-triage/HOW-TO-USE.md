@@ -9,7 +9,7 @@ Turn playtest observations into reproducible local issue drafts, group duplicate
 - **You provide:** Player reports, crash logs, reproduction evidence from playtests or CI, your tracker export.
 - **You get:** Local ticket drafts with severity and confidence, minimal repros, candidate duplicate groups and closure checks. Nothing is filed until you file it.
 - **Takes from:** Manual or CI playtests, accessibility reviews and service logs where applicable.
-- **Hands to:** The owner, who reviews local drafts, sets priority and updates the tracker.
+- **Hands to:** The owner, who reviews local drafts, sets priority and updates the tracker. Producer (12) reads the ticket drafts and the grade record. Economy (06), Trailer (10) and Patch Notes (20) read the list of fixes verified on the fixed build (`change-list`).
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -66,7 +66,7 @@ node engine/lens.mjs your-pack.json               # your build
 | `reproducibility:1` | High-priority reports replay | 10 | trace | Every high-priority ticket has a replay that fails on the affected build. |
 | `reproducibility:2` | Flaky status kept | 10 | trace | A bug that only happens sometimes stays "flaky" until it passes your repeated-run count. |
 | `evidence-completeness:1` | Captures show real play | 10 | trace | Findings about play have a capture of real play (a level, race, puzzle board or chapter), not only menus or loading. |
-| `evidence-completeness:2` | Build lag recorded and applied | 10 | config | You recorded whether the build players run is older than the source, and capped scores read from its logs when it is. |
+| `evidence-completeness:2` | Build lag recorded and applied | 10 | config | You recorded whether the build players run is older than the source. When it is, a bug seen only in its logs stays unconfirmed until it reproduces on the current build. |
 | `correct-dedup:1` | Dedup key and owner confirmation | 10 | trace | Different bugs with similar messages stay separate; one root cause reported from several templates is merged by a person. |
 | `correct-dedup:2` | Similarity cutoff is a candidate generator | 10 | static | Similarity scores only suggest duplicates; nothing is merged automatically. |
 | `severity:1` | Severity vs confidence | 10 | static | Severity and confidence are separate fields, and P0 is used only for the scopes in your profile. |
@@ -95,7 +95,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue: intake and closure receipts are NOT_RUN and their lines stay unmeasured; write "ASSUMPTION: no tracker-export available" in the report and ask the owner for a read-only export. |
 | `ticket-draft` (optional, ^1.0.0) | 01 Game Feel, 02 Playtest, 03 Prop and Rig, 04 Netcode, 05 Game Loop, 06 Economy, 07 Shader, 08 World and Biome, 09 HUD, 10 Trailer, 11 Environment, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 29 Studio, 30 Clipmaker, 00 Starter | `.grokbot-team/artifacts/ticket-draft/` | Continue: group only crash and player reports, and say cross-template grouping was not measured. |
 | `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it. Start the report with "ASSUMPTION: no incident-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -114,7 +114,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

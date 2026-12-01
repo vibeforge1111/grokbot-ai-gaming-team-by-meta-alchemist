@@ -121,7 +121,7 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 
 - Measure loudness with an EBU R128 meter (the broadcast loudness standard) on a fresh in-game recording; write integrated LUFS (overall loudness) and true peak.
 - Log peak active voices on the least capable supported audio device.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Use `fixtures/good-pack.json` for the shape only, and replace every value with numbers from your own build. A real pack (`synthetic` false) also needs its artifact files on disk, their SHA-256 digests and a producer receipt, or the engine refuses it as INVALID. If you have the whole kit, `writeEvidencePack` in `shared/lens-kit/write-pack.mjs` at the kit root writes all three. This template does not bundle a producer of its own.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
@@ -144,9 +144,10 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first; lines with no threshold grade U |
 | `evidence-pack` | consumes | required | Your CI run, test harness or manual capture | No grade; the engine refuses the pack (INVALID) |
 | `feel-findings` | consumes | optional | Game Feel (01) | Grade without it; list the essential sounds with the owner instead |
+| `dialogue-draft` | consumes | optional | NPC and Lore (14) | Grade without it; ask the owner which spoken lines exist |
 | `audio-mix-report` | produces | optional | Game Feel (01), Trailer Director (10), Access, Input and Localization (21) | They measure loudness and caption timing themselves or leave it unmeasured |
-| `grade-record` | produces | required | Bug Desk (18), the owner | Nothing to compare next week; run the engine again |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only |
+| `grade-record` | produces | required | Producer (12), the owner | Nothing to compare next week; run the engine again |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only |
 
 ## Files
 

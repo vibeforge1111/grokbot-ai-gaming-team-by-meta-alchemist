@@ -34,11 +34,14 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Start from the profile in `fixtures/good-pack.json` and replace each sample value with the owner's answer.
 
-1. "Which game are we working on? Tell me its name, genre and platforms." Then ask: "Which build should I check first?" Then ask: "Where will the evidence come from: a CI run or a manual capture?"
+1. "Which game are we working on? Tell me its name, genre and platforms."
+   Then ask: "Which build should I check first?"
+   Then ask: "Where will the evidence come from: a CI run or a manual capture?"
 2. "Which input devices does your game support? For example touch, gamepad, keyboard and mouse, or a switch device." Store the answer as `devices`.
 3. "Does your game support only one input method, so there is nothing to remap or switch?" If so, we use the `single-input` profile once the owner approves it: `input:2` (remapping, prompts and device switching) reads N/A and `input:1` is worth 20 points. Leave `remap` and `receipts.navigationRecovery` out of the pack.
 4. "Which tasks must every player be able to finish with each of those inputs? Think of the path from starting the game to playing and back: the title screen, settings, the pause menu, one core play task and saving or seeing results." Store the answer as `journeyTasks`. The worked example's `title-screen`, `core-play`, `results` and `play-again` come from one synthetic online game; use your own task names.
-5. "What is the smallest text size you will accept, in pixels on your smallest supported screen, and the lowest text contrast? Many teams use a 4.5 to 1 contrast ratio as a starting point; that is an example, not a default." Store the answers as `minTextPx` and `minContrast`.
+5. "What is the smallest text size you will accept, in pixels on your smallest supported screen?" Store the answer as `minTextPx`.
+   Then ask: "What is the lowest text contrast you will accept? Many teams use a 4.5 to 1 contrast ratio as a starting point; that is an example, not a default." Store the answer as `minContrast`.
 6. "How different must two colours that carry meaning stay for players with colour-vision differences? This is a colour difference score called delta E; the worked example uses 12 as a sample." Store the answer as `minCvdDeltaE`.
 7. "Which flash safety limit do you follow? Many broadcast and platform guidelines use three flashes in any one second; take the number from the guideline you follow." Store the answer as `maxFlashesPerSecond`. Tell the owner that flashing above this limit blocks release under every profile.
 8. "How late may a caption appear after its sound, in milliseconds?" Store the answer as `maxCaptionOffsetMs`. If no sound carries information the player needs, note that instead.
@@ -67,7 +70,7 @@ Metric groups this engine reads, and the skill that fills each one:
 | `strings` | static | `string-inventory-and-pseudo-locale` |
 | `locale` | capture (default profile only) | `string-inventory-and-pseudo-locale` |
 
-If part of a line does not exist in your game, never record it as passed. A game with one input method uses the `single-input` profile, so `input:2` reads N/A. For anything no profile covers (for example no keyboard or gamepad menus on a touch-only phone game, for `captions-and-assistive-info:2`), leave that group out so the line stays U, and write the reason next to the profile approval.
+If part of a line does not exist in your game, never record it as passed. A game with one input method uses the `single-input` profile, so `input:2` reads N/A. A touch-only game still measures its menus, with touch (`captions-and-assistive-info:2` checks the inputs you support, not a fixed list). For anything no profile covers, leave that group out so the line stays U, and write the reason next to the profile approval.
 
 ## 3. Run the first grade
 
@@ -115,7 +118,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `hud-capture-set` (optional, ^1.0.0) | 09 HUD | `.grokbot-team/artifacts/hud-capture-set/` | Continue: capture text and contrast states yourself, or leave readability:1 and readability:2 unmeasured, and write "ASSUMPTION: no hud-capture-set available". |
 | `audio-mix-report` (optional, ^1.0.0) | 13 Audio | `.grokbot-team/artifacts/audio-mix-report/` | Continue: build the cue list from the game's event log, or leave captions-and-assistive-info:1 unmeasured. |
 | `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue without it. Start the report with "ASSUMPTION: no tracker-export available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -134,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

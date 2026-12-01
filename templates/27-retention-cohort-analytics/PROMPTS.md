@@ -23,7 +23,7 @@ Decisions the bot will ask you about early, one question at a time:
 **Weekly cohort report** (create it as a routine if you want a weekly report; otherwise run it when you ask):
 
 ```
-Run `node cohorts/scenario.mjs <input.json> --report` on the owner's de-identified session export and save the output as a local report draft. Rates count only days that have fully passed, pooled rates are checked against an independent recount, and small cells stay hidden. Then run `node cohorts/scenario.mjs <input.json>` for the pack. If the export is missing, record NOT_RUN.
+Run `node cohorts/scenario.mjs <input.json> --report` on the owner's de-identified session export and save the output as a local report draft. Rates count only days that have fully passed, pooled rates are checked against an independent recount, and small cells stay hidden. Then run `node cohorts/scenario.mjs <input.json> --out <dir>` for the pack and grade `<dir>/pack.json`. If the export is missing, record NOT_RUN.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -35,7 +35,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 **Release comparison** (run it when you ask, after a release has had time for its cohorts to mature):
 
 ```
-Run `node cohorts/scenario.mjs <input.json> --report` once per build on comparable acquisition windows. No bundled tool compares two builds yet, so place the two tables side by side by hand and label it a manual comparison. Describe missing windows and changes in population before drawing a conclusion; overlapping ranges are not a difference.
+Run `node cohorts/scenario.mjs <input.json> --report` once per build on comparable acquisition windows. No bundled tool compares two builds yet, so place the two tables side by side by hand and label it a manual comparison. Describe missing windows and changes in population before drawing a conclusion. Work out a 95% range for the difference between the two rates and call it a change only when that range excludes zero.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

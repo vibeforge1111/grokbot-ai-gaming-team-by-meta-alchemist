@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- `scenario.mjs` never fills in a passing authority probe. It uses the owner's audit or runs the real probe.
+- The privacy group exists only when personal rows were planted. `import-counts.mjs` no longer hard-codes a privacy pass.
+- The bundled sample is always synthetic, and `--live` without an input file is refused.
+- Docs use the `--out` route, and stale claims about the code are removed.
+- `windowStartHour` and `windowEndHour` are in onboarding and the example profile.
+- The getting-started skill names the checks that still hold by construction.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

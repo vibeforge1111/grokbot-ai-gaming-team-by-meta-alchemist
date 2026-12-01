@@ -43,7 +43,15 @@ Payments stay with the owner. The owner runs every test purchase in an isolated 
 
 A measured lost or duplicated paid item is a release blocker, even when another case was skipped.
 
-Gather evidence for `node engine/lens.mjs <pack.json>`.
+## Output
+
+The `tx` and `restore` groups and the `receipts.transactionOutcomes` rows for the pack, a local reconciliation note per case (starting state, expected end state, grants counted), and a local ticket draft for each mismatch. Grade with `node engine/lens.mjs <pack.json>`.
+
+## Stop
+
+- The owner has not run the cases in an isolated sandbox: stop, record NOT_RUN, and ask for the sandbox results. Never run a purchase, a refund or a grant yourself.
+- The evidence holds real account, payment or player identifiers: stop and ask for a redacted copy before reading further.
+- The game sells nothing: do not run this skill. The owner approves the `no-store` profile instead.
 
 Record skipped capture or execution as NOT_RUN.
 

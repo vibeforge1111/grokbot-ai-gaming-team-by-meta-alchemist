@@ -31,8 +31,16 @@ A paired capture is two recordings of the same scenario on the same device with 
 
 Count luminance flashes per second in the brightest and busiest captured sequences: level complete screens, explosions, lightning, menu transitions. Record the capture id, frame rate, tested interval, counted flashes and the peak count in any one-second window as `flash.maxFlashesPerSecond`, with a positive `flash.measuredCases`.
 
+A flash is not any change of brightness. Count with the definition in the guideline the owner follows, and write that definition in the capture artifact. Most guidelines, WCAG 2.3.1 among them, set three things besides the rate:
+
+- **Size:** flashes count when the flashing area is large, about a quarter of the central part of the view at normal viewing distance. A small blinking icon does not count. A full-screen hit flash does.
+- **Luminance change:** a flash is a pair of opposing changes in brightness that is large enough and ends dark enough to matter. Check the numbers in the guideline version you follow.
+- **Saturated red:** flashes to or from saturated red count on their own rule, even when the brightness change is small.
+
+The engine grades the rate only. Record the area, the luminance change and whether red was involved as notes in the artifact, so a reviewer can check the count.
+
 - The limit is `profile.maxFlashesPerSecond`, taken from the safety guideline the owner follows. Many broadcast and platform guidelines use three flashes in any one second; that number is an example, never a default.
-- Flashing above the limit is a release blocker under every profile, including single-language: the verdict becomes BLOCKED and the grade 0. Draft a local P1 ticket citing the capture for human review.
+- Flashing above the limit is a release blocker under every profile, including single-language: the verdict becomes BLOCKED and the grade 0. Draft a local P0 ticket (release blocker) citing the capture for human review.
 - Missing flash evidence keeps the verdict below PASS. A game with few effects still captures its brightest scenes and records the measured count.
 
 ## 3. Hold and toggle alternatives
@@ -41,7 +49,7 @@ Every action that needs a button or touch held down also needs a toggle or anoth
 
 Record requested hold or toggle exceptions and the owner's reason separately. Under the current rubric a measured missing alternative still fails that criterion. Only a newly approved, versioned scoring rule can change this result.
 
-Level 4 needs all of the above on the supported devices, repeated across the pack's runs.
+Level 4 needs the flash count within the limit and a hold or toggle alternative for every held action, on the supported devices.
 
 ## Negative fixture
 
@@ -52,5 +60,7 @@ Set `flash.maxFlashesPerSecond` above `profile.maxFlashesPerSecond`. The verdict
 - Testing reduced motion on one device and assuming the rest.
 - Counting flashes in a calm scene instead of the busiest one.
 - Treating an owner's exception as a pass.
+
+Stop: if you cannot capture the brightest sequences at the game's real frame rate, do not estimate a flash count. Leave `flash` out so the line reads U, and say that missing flash evidence keeps the verdict below PASS.
 
 Record skipped capture or execution as NOT_RUN.

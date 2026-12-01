@@ -5,7 +5,7 @@
   "slug": "18-bug-desk-triage",
   "name": "Playtest Bug Desk & Repro Triage Director",
   "shortName": "Bug Desk",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "status": "shipping",
   "summary": "Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.",
   "stage": "Playtest, Live",
@@ -39,7 +39,7 @@
   },
   "handoffs": {
     "takesFrom": "Manual or CI playtests, accessibility reviews and service logs where applicable.",
-    "handsTo": "The owner, who reviews local drafts, sets priority and updates the tracker."
+    "handsTo": "The owner, who reviews local drafts, sets priority and updates the tracker. Producer (12) reads the ticket drafts and the grade record. Economy (06), Trailer (10) and Patch Notes (20) read the list of fixes verified on the fixed build."
   },
   "teamSpec": "1.0.0",
   "compat": {

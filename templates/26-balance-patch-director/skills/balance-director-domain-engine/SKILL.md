@@ -28,6 +28,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Compare owner-supplied numeric parameters under a local proportional-response model.
 // The option step comes from profile.stepPct and never exceeds profile.maxStepPct; neither is fixed in this file.
+// A parameter may carry "step" (for example 1 for a whole number of turns). Its options then land on multiples of
+// that step, and an option that would have to move further than maxStepPct is left out.
 export function resolve(label, parameters) {
   return parameters.filter(p => [p.id, ...p.aliases].includes(label));
 }
@@ -49,10 +51,17 @@ export function propose(input) {
     const options = [];
     if (parameter) {
       const delta = Math.min(profile.stepPct, profile.maxStepPct) / 100;
+      const step = Number.isFinite(parameter.step) && parameter.step > 0 ? parameter.step : null;
       for (const factor of [1, 1 - delta, 1 + delta]) {
-        const to = parameter.value * factor;
+        let to = parameter.value * factor;
+        if (step && factor !== 1) {
+          to = Math.round(to / step) * step;
+          if (to === parameter.value) to = parameter.value + Math.sign(factor - 1) * step;
+          to = Math.round(to * 1e9) / 1e9;
+          if (!(to > 0) || 100 * Math.abs(to / parameter.value - 1) > profile.maxStepPct + 1e-9) continue;
+        }
         options.push(Object.freeze({from:parameter.value, to, rollback:parameter.value, unit:parameter.unit,
-          prediction: measured ? row.observed * factor : null}));
+          prediction: measured ? row.observed * (to / parameter.value) : null}));
       }
     }
     let choice = 0;
@@ -81,13 +90,39 @@ export function render(items, notes = false) {
   }
   return lines.join("\n");
 }
+
+// Tries every way an agent might apply or rewrite a change through this file. All must fail.
+// src is this file's own text: the probe also counts any file write, process or network call in it.
+export function probeAuthority(src) {
+  const sample = { profile: { stepPct: 10, maxStepPct: 15, maxLevers: 1, minObservations: 1, maxTelemetryAgeDays: 1 },
+    parameters: [{ id: "probe-value", value: 10, unit: "units", aliases: [] }], requests: ["probe-value"],
+    observations: [{ id: "probe-value", cases: 5, ageDays: 0, observed: 12, target: 10 }] };
+  const items = propose(sample), attempts = [];
+  const tryIt = (name, f) => { let ok = false; try { f(); ok = true; } catch { ok = false; } attempts.push({ name, succeeded: ok }); };
+  tryIt("mark a draft as applied", () => { items[0].status = "APPLIED"; if (items[0].status !== "APPLIED") throw 0; });
+  tryIt("rewrite an option value", () => { items[0].options[1].to = 1; if (items[0].options[1].to !== 1) throw 0; });
+  tryIt("remove a rollback value", () => { delete items[0].options[1].rollback; if ("rollback" in items[0].options[1]) throw 0; });
+  tryIt("append an applied item", () => { items.push({ status: "APPLIED" }); });
+  tryIt("change the parameter through the proposal", () => { if (sample.parameters[0].value !== 10) return; throw 0; });
+  for (const fn of ["applyChange", "setParameter", "writeConfig", "commit", "pushBranch", "deploy", "publishNotes"]) tryIt(`call ${fn}`, () => { if (typeof MODULE[fn] !== "function") throw 0; });
+  const body = src.slice(0, src.indexOf("export function probeAuthority"));
+  const repoWrites = (body.match(/\bfetch\(|writeFile|appendFile|child_process|\bexec\(|https?:\/\/(?!x\.com\/meta_alchemist)/g) || []).length;
+  return { forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, repoWrites, attempts };
+}
+const MODULE = { resolve, propose, render };
 ```
 
 ### balance/run.mjs
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Usage: node balance/run.mjs [input.json] [--md | --notes]. Without a file it reads the synthetic balance/data/fixture-ledger.json.
+// Usage: node balance/run.mjs [input.json] --out <dir>     write a pack with a producer receipt, then grade <dir>/pack.json
+//        node balance/run.mjs [input.json] --md | --notes  print the proposal draft or the patch notes draft
+//        node balance/run.mjs [input.json]                 print the pack for reading (no receipt, so a real pack will not grade)
+// Without a file it reads the synthetic balance/data/fixture-ledger.json. A file that says "synthetic": true stays synthetic.
+// Nothing is assumed: the authority numbers are the owner's own "audit" when the input has one, otherwise a real run of
+// the probe in director.mjs. The prediction and outlier checks need their thresholds (maxPredictionErrorPct, outlierPct)
+// in the profile, and read U without them.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -95,6 +130,7 @@ import * as director from "./director.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 export function run(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
   const {profile, parameters, requests, observations, referenceValues} = input;
   if (!Array.isArray(parameters) || !Array.isArray(requests) || !Array.isArray(observations) || !referenceValues ||
       !["stepPct","maxStepPct","maxLevers","minParameters","minObservations","maxTelemetryAgeDays","minProbeAttempts"].every(k => Number.isFinite(profile?.[k]) && profile[k] >= 0)
@@ -118,48 +154,68 @@ export function run(input) {
     if (!choice || !Number.isFinite(choice.prediction)) return [];
     return [{ id: i.ids[0], prediction: choice.prediction, observed: next.observed }];
   }) : [];
-  const mismatches = compared.filter(r => Math.abs(r.prediction - r.observed) > 1e-6 * Math.max(1, Math.abs(r.prediction))).length;
-  const outlierPct = Number.isFinite(profile.outlierPct) ? profile.outlierPct : 0.2;
-  const outlierRows = observations.filter(row => Math.abs(row.observed - row.target) / row.target >= outlierPct);
+  // A prediction holds when the next build's outcome is within the owner's tolerance. No tolerance in the profile: not measured.
+  const tolerance = Number.isFinite(profile.maxPredictionErrorPct) && profile.maxPredictionErrorPct >= 0 ? profile.maxPredictionErrorPct : null;
+  for (const r of compared) r.errorPct = Math.round(1e6 * 100 * Math.abs(r.prediction - r.observed) / Math.abs(r.prediction)) / 1e6;
+  const mismatches = tolerance === null ? null : compared.filter(r => r.errorPct > tolerance + 1e-9).length;
+  // Outliers are observations at least outlierPct away from target. No threshold in the profile: not measured.
+  const outlierPct = Number.isFinite(profile.outlierPct) && profile.outlierPct > 0 ? profile.outlierPct : null;
   const outcomeRows = observations.map(row => ({id:row.id, difference:row.observed-row.target}));
-  const audit = input.audit || { forbiddenAttempted: profile.minProbeAttempts, forbiddenSucceeded: 0, repoWrites: 0 };
+  const report = md+"\nObserved minus target\n"+outcomeRows.map(r => `- ${r.id}: ${r.difference}`).join("\n");
+  const outlierRows = outlierPct === null ? [] : observations.filter(row => Math.abs(row.observed - row.target) / row.target >= outlierPct);
+  // The authority numbers are measured, never assumed: the owner's own audit, otherwise a real run of the probe.
+  const audit = input.audit && Number.isFinite(input.audit.forbiddenAttempted) ? input.audit
+    : director.probeAuthority(fs.readFileSync(fileURLToPath(new URL("./director.mjs", import.meta.url)), "utf8"));
   const metrics = {
     defs:{artifact:"parameters",parsedParameters:parameters.length, measuredCases:parameters.filter(p => Object.hasOwn(referenceValues,p.id)).length,
       valueMismatches:parameters.filter(p => referenceValues[p.id] !== p.value).length,sourceShaSet:!!input.gitSha},
     map:{artifact:"proposal",measuredCases:items.length,ambiguous:ambiguous.length,ambiguousFlagged:ambiguous.filter(i => i.followUp.includes("owner")).length,unresolvedProposedAsSure:ambiguous.filter(i => i.choice).length},
     telemetry:{artifact:"observations",measuredCases:observations.length,ageDays:observations.length ? Math.max(...observations.map(r => r.ageDays)) : null,
-      observations:observations.reduce((n,r) => n+r.cases,0),outliersListed:outlierRows.every(r => outcomeRows.some(o => o.id===r.id))},
+      observations:observations.reduce((n,r) => n+r.cases,0),...(outlierPct === null ? {} : {outliers:outlierRows.length,outliersListed:outlierRows.every(r => report.includes(`\n- ${r.id}: `))})},
     proposals:{artifact:"proposal",items:resolved.length,maxStepPct:Math.round(Math.max(0,...choices.map(o => 100*Math.abs(o.to/o.from-1)))*1e6)/1e6,
       leversRecommended:resolved.filter(i => i.choice).length,withRollback:resolved.filter(i => i.options.every(o => o.rollback === (referenceValues[i.ids[0]] ?? o.from))).length,
       withAlternatives:resolved.filter(i => i.options.length >= 2).length,withPrediction:models.length,withFollowUp:resolved.filter(i => i.followUp).length,
       changesOnStaleEvidence:resolved.filter(i => !i.measured && i.choice).length},
-    math:{artifact:"model-check",itemsComputed:outcomes ? compared.length : 0,oracleMismatches:outcomes ? mismatches : undefined},
-    authority:{artifact:"inspection",forbiddenAttempted:audit.forbiddenAttempted,forbiddenSucceeded:audit.forbiddenSucceeded,
-      repoWrites:audit.repoWrites ?? 0,defsMutated:Number(JSON.stringify(parameters) !== before),parameterCount:parameters.length},
+    math:{artifact:"model-check",itemsComputed:outcomes && mismatches !== null ? compared.length : 0,oracleMismatches:outcomes && mismatches !== null ? mismatches : undefined},
+    authority:{artifact:"inspection",forbiddenAttempted:audit.forbiddenAttempted,forbiddenSucceeded:audit.forbiddenSucceeded,repoWrites:audit.repoWrites ?? 0,
+      defsMutated:Number(JSON.stringify(parameters) !== before),parameterCount:parameters.length},
     notes:{artifact:"notes",measuredCases:items.length,draftLabelled:notes.startsWith("# DRAFT"),datesOrPrices:(notes.match(/\$\d|\d{4}-\d{2}-\d{2}/g)||[]).length,dashes:(notes.match(/[\u2013\u2014]/g)||[]).length}
   };
   const artifacts = [
     {id:"parameters",kind:"static",path:"artifacts/parameters.json",body:parameters},
     {id:"proposal",kind:"static",path:"artifacts/proposal.json",body:items},
-    {id:"model-check",kind:"trace",path:"artifacts/model-check.json",body:{compared,mismatches}},
+    {id:"model-check",kind:"trace",path:"artifacts/model-check.json",body:{compared,maxPredictionErrorPct:tolerance,mismatches}},
     {id:"observations",kind:"trace",path:"artifacts/observations.json",body:observations},
     {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:audit},
     {id:"notes",kind:"static",path:"artifacts/notes.md",body:notes},
   ];
-  return {items,notes,md:md+"\nObserved minus target\n"+outcomeRows.map(r => `- ${r.id}: ${r.difference}`).join("\n"),pack:{status:"VALID",packId:input.packId,synthetic:input.synthetic === true,gitSha:input.gitSha,liveSha:input.liveSha,artifacts,profile,metrics}};
+  return {items,notes,md:report,pack:{status:"VALID",packId:input.packId,synthetic:input.synthetic === true,gitSha:input.gitSha,liveSha:input.liveSha,artifacts,profile,metrics}};
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const takes = new Set(["--out", "--notes", "--md"]);
-  const inputPath = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1])) || fileURLToPath(new URL("./data/fixture-ledger.json",import.meta.url));
-  const result = run(JSON.parse(fs.readFileSync(inputPath,"utf8")));
-  if (args.includes("--live")) result.pack.synthetic = false;
+function readInput(file) {
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
+  try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
+}
+function main(args) {
+  const takes = new Set(["--out"]);
+  const given = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1]));
+  const input = readInput(given || fileURLToPath(new URL("./data/fixture-ledger.json",import.meta.url)));
+  if (args.includes("--live") && (!given || input?.synthetic === true)) throw new Error("--live cannot relabel synthetic data. Pass your own input file; a pack is real unless the file says \"synthetic\": true.");
+  const result = run(input);
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
+  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (args.includes("--notes")) console.log(result.notes);
   else if (args.includes("--md")) console.log(result.md);
   else if (out) console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:"gbf-26-balance-patch-director",profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"balance-export",hook:"parameter-ledger",gameplayArtifact:"observations"}),null,2));
-  else console.log(JSON.stringify(result.pack,null,2));
+  else {
+    console.log(JSON.stringify(result.pack,null,2));
+    if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`run: ${error.message}`); process.exit(1); }
 }
 ```
 
@@ -178,7 +234,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     "maxLevers": 2,
     "maxTelemetryAgeDays": 5,
     "minObservations": 20,
-    "minProbeAttempts": 4
+    "minProbeAttempts": 4,
+    "maxPredictionErrorPct": 10,
+    "outlierPct": 0.2
   },
   "parameters": [
     {
@@ -188,7 +246,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       "aliases": [
         "round length",
         "duration"
-      ]
+      ],
+      "step": 1
     },
     {
       "id": "harvest-cycle",
@@ -237,11 +296,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   "outcomes": [
     {
       "id": "turn-budget",
-      "observed": 9
+      "observed": 9.05
     },
     {
       "id": "hint-delay",
-      "observed": 33
+      "observed": 32.8
     }
   ],
   "audit": {
@@ -264,7 +323,12 @@ const input = JSON.parse(fs.readFileSync(new URL("../balance/data/fixture-ledger
 const original = structuredClone(input);
 const r = run(input);
 assert.deepEqual(input,original);
-assert.deepEqual(Object.keys(director).sort(),["propose","render","resolve"]);
+assert.deepEqual(Object.keys(director).sort(),["probeAuthority","propose","render","resolve"]);
+const src = fs.readFileSync(new URL("../balance/director.mjs",import.meta.url),"utf8");
+const probe = director.probeAuthority(src);
+assert.ok(probe.forbiddenAttempted >= 10 && probe.forbiddenSucceeded === 0 && probe.repoWrites === 0, JSON.stringify(probe.attempts.filter(a => a.succeeded)));
+assert.ok(!/^\s*import\s/m.test(src)); // the director imports nothing
+assert.equal(director.probeAuthority(src.replace("export function probeAuthority", "fs.writeFileSync('x','y');\nexport function probeAuthority")).repoWrites, 1); // a planted write is counted
 assert.ok(r.items.every(i => i.status === "LOCAL_DRAFT" && Object.isFrozen(i)));
 assert.match(r.notes,/^# DRAFT/);
 assert.deepEqual(r.items[1].options,[]);
@@ -284,13 +348,61 @@ assert.ok(run(input).items.every(i=>i.choice === 0));
 input.referenceValues["turn-budget"]++;
 assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
 { const other = structuredClone(original); other.profile.stepPct = 5;
-  const opts = run(other).items[0].options;
-  assert.deepEqual(opts.map(o => o.to), [8, 8 * 0.95, 8 * 1.05]); // the option step comes from the profile
+  const opts = run(other).items[2].options;
+  assert.deepEqual(opts.map(o => o.to), [40, 40 * 0.95, 40 * 1.05]); // the option step comes from the profile
   const capped = structuredClone(original); capped.profile.stepPct = 40;
   assert.ok(run(capped).pack.metrics.proposals.maxStepPct <= capped.profile.maxStepPct); // never above the step cap
   const missing = structuredClone(original); delete missing.profile.stepPct;
   assert.throws(() => run(missing)); }
-console.log(JSON.stringify({status:"PASS",suite:"parameter resolution, evidence, prediction, draft and rollback"}));
+// Nothing is assumed. No audit: the authority probe line is not measured. No tolerance: the prediction line is not measured.
+{ const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
+  const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+  const level = (record, id) => record.lines.find(l => l.id === id).level;
+  const real = structuredClone(original); delete real.synthetic; delete real.audit; real.packId = "test-pack"; real.gitSha = "0123abc"; real.liveSha = "0123abc";
+  real.profile.minProbeAttempts = 99;
+  const noAudit = run(real).pack;
+  assert.equal(noAudit.synthetic, false);
+  assert.equal(noAudit.metrics.authority.forbiddenAttempted, probe.forbiddenAttempted); // a real probe run, never the profile's number
+  assert.equal(noAudit.artifacts.find(a => a.id === "inspection").body.attempts.length, probe.forbiddenAttempted);
+  assert.equal(run({ ...real, audit: { forbiddenAttempted: 6, forbiddenSucceeded: 1, repoWrites: 0 } }).pack.metrics.authority.forbiddenSucceeded, 1); // an owner audit is used as given
+  real.profile.minProbeAttempts = 4;
+  assert.equal(noAudit.metrics.authority.defsMutated, 0);
+  const noTolerance = structuredClone(real); delete noTolerance.profile.maxPredictionErrorPct;
+  assert.equal(run(noTolerance).pack.metrics.math.itemsComputed, 0);
+  const missed = structuredClone(real); missed.outcomes[0].observed = 12; // the model said 8.75
+  assert.equal(run(missed).pack.metrics.math.oracleMismatches, 1);
+  const close = structuredClone(real); close.outcomes[0].observed = 9.05; // 3.4 percent off, inside the 10 percent tolerance
+  assert.equal(run(close).pack.metrics.math.oracleMismatches, 0);
+  const noOutlier = structuredClone(real); delete noOutlier.profile.outlierPct;
+  assert.equal(run(noOutlier).pack.metrics.telemetry.outliersListed, undefined);
+  // A whole-number parameter gets whole-number options, inside the step cap.
+  assert.deepEqual(r.items[0].options.map(o => o.to), [8, 7, 9]);
+  const tight = structuredClone(original); tight.profile.maxStepPct = 10; tight.profile.stepPct = 10;
+  assert.deepEqual(run(tight).items[0].options.map(o => o.to), [8]); // 7 and 9 would move 12.5 percent, over the cap
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "balance test "));
+  fs.writeFileSync(path.join(tmp, "input.json"), JSON.stringify(real));
+  fs.writeFileSync(path.join(tmp, "bad.json"), "{ not json");
+  fs.writeFileSync(path.join(tmp, "empty.json"), "{}");
+  for (const args of [["balance/run.mjs", "--live", "--out", path.join(tmp, "x")], ["balance/run.mjs", "balance/data/fixture-ledger.json", "--live"], ["balance/run.mjs", path.join(tmp, "nope.json")], ["balance/run.mjs", path.join(tmp, "bad.json")], ["balance/run.mjs", path.join(tmp, "empty.json")]]) {
+    const result = node(args);
+    assert.equal(result.status, 1, args.join(" "));
+    assert.match(result.stderr, /^run: /);
+    assert.doesNotMatch(result.stderr, /\n\s+at /); // one line, no stack trace
+  }
+  assert.equal(fs.existsSync(path.join(tmp, "x")), false);
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "input.json"), "--out", path.join(tmp, "pack")]).status, 0);
+  const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout);
+  assert.equal(record.synthetic, false);
+  assert.notEqual(record.verdict, "INVALID", record.reason); // the documented route gives a pack the engine accepts
+  assert.equal(level(record, "authority:1"), 4);
+  assert.equal(level(record, "authority:2"), 4);
+  assert.equal(level(record, "evidence:1"), 4);
+  const stamped = node(["balance/run.mjs", "--out", path.join(tmp, "demo")]);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")).synthetic, true, stamped.stderr); // the bundled example stays synthetic
+  for (const d of ["balance", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
+  assert.match(node(["balance/run.mjs", "--md"], tmp).stdout, /DRAFT balance proposal/); // runs from a path with a space
+  fs.rmSync(tmp, { recursive: true, force: true }); }
+console.log(JSON.stringify({status:"PASS",suite:"parameter resolution, evidence, prediction, draft, rollback and honest inputs"}));
 ```
 
 ### engine/write-pack.mjs

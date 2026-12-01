@@ -34,12 +34,14 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 5. Do I have your written go-ahead to review that server? I never test against live players or anyone else's server.
 6. Who or what produces the evidence pack: a CI job or a manual capture from that test server?
 7. Are your levels built in one editor and loaded by another, or edited by an agent over MCP?
-8. If so, which editors are involved, and which coordinate convention (up axis, handedness, unit) does the server use?
-9. Does the server judge hits in real time, rewinding time to compensate for lag? If not (for example it judges turns), we use the `turn-based` profile.
-10. Does your game have any input assist, such as aim assist, steering assist or touch snap? If not, we use the `no-input-assist` profile.
-11. Does your game have bots or scripted input? If not, `parity:1` has no profile: it stays unmeasured and I mark it "does not apply".
-12. Does your game have an automatic cheat detector? If not, `recovery-and-detection:2` has no profile: it stays unmeasured and I mark it "does not apply".
-13. Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["turn-based", "no-input-assist"]` in `pack.profile`. Each selected line then reads N/A (not U, not a defect), its partner line takes the pillar's 20 points, and the verdict can reach PASS.
+8. If so, which editors are involved?
+9. Which coordinate convention (up axis, handedness, unit) does the server use?
+10. Does your game have level geometry that can hide things from a player, such as walls or fog of war? If not (a card game, a board game), `exposure-and-abuse:1` has no scene receipt to check: it stays unmeasured and I mark it "does not apply: no level geometry", with the hidden-information counts kept in the report.
+11. Does the server judge hits in real time, rewinding time to compensate for lag? If not (for example it judges turns), we use the `turn-based` profile.
+12. Does your game have any input assist, such as aim assist, steering assist or touch snap? If not, we use the `no-input-assist` profile.
+13. Does your game have bots or scripted input? If not, `parity:1` has no profile: it stays unmeasured and I mark it "does not apply".
+14. Does your game have an automatic cheat detector? If not, `recovery-and-detection:2` has no profile: it stays unmeasured and I mark it "does not apply".
+15. Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["turn-based", "no-input-assist"]` in `pack.profile`. Each selected line then reads N/A (not U, not a defect), its partner line takes the pillar's 20 points, and the verdict can reach PASS.
 14. Then ask the targets one per message, only for what the game has, starting from the synthetic values in `fixtures/good-pack.json`:
     - How many messages per second should the server accept from one player before it limits them? (`maxMsgsPerSecond`)
     - Lag compensation: How far back in time, in milliseconds, may the server rewind to judge a hit? (`lagCompMaxMs`)
@@ -102,7 +104,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `layout-brief` (optional, ^1.0.0) | 08 World and Biome, 11 Environment | `.grokbot-team/artifacts/layout-brief/` | Continue: the owner lists the scenes in profile.cases.sceneParity, and the report says "ASSUMPTION: no layout-brief available". |
 | `tracker-export` (optional, ^1.0.0) | the owner | `.grokbot-team/artifacts/tracker-export/` | Continue without it. Start the report with "ASSUMPTION: no tracker-export available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it. Start the report with "ASSUMPTION: no incident-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -122,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real seeded worlds. The current pack is a synthetic fixture, which is not enough.
-- Grade exports and traversal reports from a real project, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied exports once those files exist.
+- Grade exports and traversal reports from a real project, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own export files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled world generator or navmesh tool; bring your own tools.
 
 Grade seeded world generation, traversal, and encounter placement for any engine, then write a local evidence pack and ticket drafts.
@@ -17,7 +17,7 @@ Grade seeded world generation, traversal, and encounter placement for any engine
 - **You provide:** Your game profile, two or more seeded exports, a nav or traversal report, and an encounter-density report from tools you already have.
 - **You get:** A local evidence pack, a 100-point grade, a layout brief, and local ticket drafts. Nothing is filed until you file it.
 - **Takes from:** The owner's game profile, plus an optional layout brief from Environment Design (11) when that bot has already run.
-- **Hands to:** Environment Design (11) if you share a layout brief; other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Hands to:** Prop and Rig (03) and Server Fairness (15), which read the layout brief; other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See Team handoffs in [README.md](README.md#team-handoffs).
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -35,7 +35,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`world-biome-lens-engine`](skills/world-biome-lens-engine/SKILL.md) skill, then the [`world-biome-getting-started`](skills/world-biome-getting-started/SKILL.md) skill, then `seeded-world-repeatability-check` and `traversal-and-cover-audit` and `encounter-placement-and-world-safety`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
-3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
+3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the world-biome-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
@@ -66,18 +66,33 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill, including seeds, traversal checks, and encounter density.
-2. Export at least two seeds, plus a traversal report and an encounter report, with the evidence skills or the owner's tools.
-3. Copy the shape of `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own, or run `node engine/build-pack.mjs <intake> --out <dir>`.
-4. Run `node engine/lens.mjs your-pack.json`. Lead with verdict, grade and coverage.
+1. Agree the profile with the getting-started skill: the seed counts, the required biomes, the cover and trap limits, the streaming budget, and the encounter density range.
+2. Export the known seeds and a held-out seed, plus a traversal report and an encounter report, with the evidence skills or the owner's tools.
+3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
-You can also stamp a pack and a receipt with `node engine/build-pack.mjs <intake-or-pack.json> --out <dir>`. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+   | File | What goes in it | Lines it feeds |
+   |---|---|---|
+   | `profile.json` | Your thresholds, plus `gitSha` and `liveSha` for the build | all |
+   | `seed.json` | `knownRun`, `heldOutRun`, `mismatches` (counts) | `seed:1`, `seed:2` |
+   | `layout.json` | `biomeGaps`, `coverGaps` (counts) | `layout:1`, `layout:2` |
+   | `traversal.json` | `unwalkableTraps` (count), `streamMs` (list, milliseconds per chunk load) | `traversal:1`, `traversal:2` |
+   | `encounters.json` | `density` (in your unit), `unfairSpawns` (count) | `encounters:1`, `encounters:2` |
+   | `safety.json` | `piiLeaks` (count) | `safety:1` |
+   | `identity.json` | `gitShaPresent`, `liveShaPresent` (true or false) | `safety:2` |
+
+   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `traversal.json` and `encounters.json` are traces.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+
+If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 
-- Which seeds are known, and which seed is held out.
-- What a walkable route means in this game.
-- The acceptable encounter density range.
+- How many seeds are known, and how many are held out.
+- Which biomes or regions every world must contain.
+- What a walkable route means in this game, and how many traps and cover gaps are allowed.
+- The chunk streaming budget.
+- The acceptable encounter density range, and its unit.
 - Who reviews the local drafts. The bot never files them.
 
 ## Words used here
@@ -85,7 +100,8 @@ You can also stamp a pack and a receipt with `node engine/build-pack.mjs <intake
 - **Seed:** the value that must reproduce the same world when generation runs again on the same build.
 - **Held-out seed:** a seed kept back from tuning, then run to check that the world still holds.
 - **Encounter density:** how many encounters appear per agreed unit of space or time, compared with the owner's range.
-
+- **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured.
+- **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -105,7 +121,7 @@ After acting, save these outputs as local files for the human to review:
 
 | Output | Format | Where | Read by |
 |---|---|---|---|
-| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | 01 Game Feel, 03 Prop and Rig, 05 Game Loop, 06 Economy, 07 Shader, 09 HUD, 10 Trailer, 11 Environment, 12 Producer, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 30 Clipmaker, 00 Starter |
+| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | this template's own lens |
 | `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `layout-brief` 1.0.0 | JSON layout brief | `.grokbot-team/artifacts/layout-brief/` | 03 Prop and Rig, 15 Server Fairness |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
@@ -115,7 +131,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

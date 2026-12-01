@@ -43,6 +43,8 @@ Synthetic example: 41 commits in the range; 9 player-facing changes confirmed in
 
 The notes stay a local draft; only the human posts them.
 
+Stop: if there is no last-release tag or verified change list to diff from, do not write notes from memory. Ask the owner for the range. If a line cannot be tied to a commit, or its fix has not been verified on the live build, leave it out and list it as unverified.
+
 Tell the owner which lines this moved and which stay unmeasured.
 
 Gather evidence for: `node engine/lens.mjs <pack.json>` (see `streamer-hype-lens-engine`).

@@ -35,16 +35,25 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 Three files in `mm/`:
 
 - `fill.mjs` is the engine. It refuses any seat row that is not anonymous (seat keys are the kit's salted subject ids, sub_ plus 32 hex), counts humans and bots per region and hour, finds thin regions, and proposes merges inside the ping cap, labelled bot fill or a peak window. Every proposal is frozen with status PROPOSED and needs the owner.
-- `scenario.mjs` prints a pack from your input file, or the report with `--report`. Without a file it runs the synthetic worked example.
-- `import-counts.mjs` turns saved aggregate count snapshots (players per server or per queue) into a pack. Counts alone cannot measure bot share, waits or missing hours, so those lines stay U.
+- `scenario.mjs` writes a pack from your input file with `--out <dir>`, or prints the proposal draft with `--report`. Without a file it runs the synthetic worked example, which always stays labelled synthetic.
+- `import-counts.mjs` turns saved aggregate count snapshots (players per server or per queue) into a pack. Counts alone cannot measure fill, bot share, waits or privacy handling, so those lines stay U.
 
 ```sh
-node mm/scenario.mjs input.json --report
-node mm/scenario.mjs input.json > pack.json
-node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha>
+node mm/scenario.mjs input.json --report                 # the proposal draft
+node mm/scenario.mjs input.json --out pack-dir           # the pack, its artifact files and a producer receipt
+node engine/lens.mjs pack-dir/pack.json                  # grade it from its folder
+node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> --out counts-dir
 ```
 
-Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured. Summaries cover observed hours only (see the blockers above).
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A broken or missing input file prints one line that says what is wrong.
+
+The input format is in [HOW-TO-USE.md](HOW-TO-USE.md#local-input-and-review-output). Three optional parts decide what gets measured:
+
+- `audit`: your own record of the authority check on your pipeline (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`). Without it, the tool runs its own probe against `mm/fill.mjs` and records that result. It never fills in a pass.
+- `planted`: how many personal rows you planted in `events` on purpose. The privacy line is measured only when you plant some. With none, it reads U.
+- `config`: the lobby settings for the bot label and the public player count. Without it, `bot-honesty:1` reads U.
+
+Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured. Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the observation window. Hours inside the window with no seats count as zero, so a silent region cannot read as full.
 
 ## Evidence and grading
 

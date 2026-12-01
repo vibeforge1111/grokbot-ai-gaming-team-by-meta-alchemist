@@ -95,7 +95,7 @@ Use this template when your project has 3D assets. The engine only reads numbers
 
 - Export collider IoU (intersection over union, how well the collision shape overlaps the visible shape), penetration depth and foot gap from your editor script or test scene into the pack metrics. The floor probe in `collider-agreement:2` is the ray or shape cast that finds the ground under a character or prop each frame.
 - Record the current art reference version and palette deltaE (colour distance) per asset group.
-- Some line names say "weapon" or "equipped", and the metric group is called `attachedPropSilhouette`. They cover any held or attached prop: a tool, a lantern, a fishing rod, a backpack, a saddle or a weapon.
+- The line id `animation-and-weapon-clearance` says weapon, and one metric group is called `attachedPropSilhouette`. Both cover any held or attached prop: a tool, a lantern, a fishing rod, a backpack, a saddle or a weapon.
 - A game on flat ground can set `requiredSlopesDeg` to `[0]`.
 - Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
 - Never edit thresholds inside the engine; put them in `pack.profile`.

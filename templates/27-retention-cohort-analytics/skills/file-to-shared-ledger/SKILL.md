@@ -5,7 +5,20 @@ description: "Use when an observed defect needs a local ticket draft or a propos
 
 # Draft a tracker change
 
-Read a human-supplied local tracker export if available. Match the root cause and evidence references to existing issues. Save a local draft containing the proposed title, observed behavior, build, evidence and acceptance test. For an existing issue, include the suggested amendment and reference. Leave unmeasured lines in the evidence request list.
+Use this for a measured failure in a grade record: a line below its pass level, with the artifact that shows it.
+
+## Steps
+
+1. Input: the grade record, the pack folder it came from, and a tracker export if the owner supplies one. Do not open a live tracker.
+2. Take one failure at a time. Note the line id, the measured value, the profile threshold and the artifact id.
+3. Look for an existing issue with the same root cause. If one exists, draft an amendment that adds the new evidence and names that issue.
+4. Otherwise draft a new ticket: title, observed behaviour, build (`packId`, `gitSha`, `liveSha`), evidence (artifact ids, never rows about a player), and the acceptance test (the line id and the value it must reach).
+5. Put U lines in a separate "evidence to gather" list. An unmeasured line is not a defect.
+6. Stop: if the failure rests on a synthetic pack, or the pack is INVALID, write no ticket and say why.
+
+## Output
+
+One local draft file per ticket or amendment, saved where the owner asked. Nothing is filed.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

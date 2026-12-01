@@ -28,8 +28,8 @@ Template folder: [templates/04-netcode-swarm](../../templates/04-netcode-swarm/)
 
 1. **Set up once:** run `netcode-swarm-getting-started` and answer its questions one at a time. Write the answers into your game profile.
 2. **Collect evidence** with the evidence skills, or with the owner's own tools.
-3. **Assemble a pack:** copy `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own measurements, or run `node engine/build-pack.mjs <intake> --out <dir>`.
-4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` from the template folder shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>`.
+3. **Assemble a pack:** put `profile.json` and one file per metric group in an intake folder (`node engine/build-pack.mjs --groups` lists them), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes `pack.json` with a producer receipt and refuses a real pack whose evidence files are missing. A real pack with no receipt grades INVALID.
+4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` from the template folder shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack-folder>/pack.json`.
 5. **File locally:** keep the pack, the grade, and ticket drafts in your exchange folder. You decide what is sent or filed.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

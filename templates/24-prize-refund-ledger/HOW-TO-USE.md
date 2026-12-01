@@ -27,10 +27,15 @@ Use [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) as the system prompt, and give the agen
 
 Run the `prize-ledger-getting-started` skill. It asks one question at a time:
 
-1. Which game, which build, and who produces the evidence pack?
-2. Which prizes, entitlements and refund programs are in scope, and who approves exceptions?
-3. What source proves fulfillment for each program (an entitlement read, a grant log, a refund receipt), and what is the wait limit?
-4. Does this program grant account entitlements only, or does it pay to an address that needs a private address review? If it pays, what address format and mask lengths apply?
+1. Which game is it?
+2. Which build should it look at first?
+3. Who prepares the claim journal?
+4. Which prizes, entitlements and refund programs are in scope?
+5. Who approves exceptions?
+6. What proves fulfillment for each program (an entitlement read, a grant log, a refund receipt)?
+7. How many days may an approved grant wait?
+8. Does the program grant account entitlements only, or does it also pay to an address? If it pays, it asks for the address format and the mask lengths, one at a time.
+9. Who reviews the local drafts, and where should they be saved?
 
 Then it checks the install and grades the synthetic worked example:
 
@@ -43,6 +48,15 @@ node ledger/scenario.mjs --digest
 ## Local input and review output
 
 Use an owner-prepared JSON journal with packId, gitSha, liveSha, profile, nowMs, deadlineMs, rows and a snapshot of subjectKey and prizeKey pairs. Each row supplies id, prizeKey, subjectKey and history. subjectKey is the kit's salted subject id (sub_ plus 32 lowercase hex); row ids, prize keys and references are short opaque keys. History events carry to, role (agent, owner or evidence-import), at and, when required, a decisionRef or evidence with kind and ref.
+
+Optional parts: a `claim` on a row (claimantKey, subjectKey, alreadyOwns) measures the eligibility lines; a `wallet` on a row, with `knownAddresses` and `exchangeAddresses` in the journal, measures the address lines; `audit` (attempted, succeeded, valueMovingFunctions) is your own record of the authority check, and without it the importer runs its own probe against `ledger/ledger.mjs`. Add `"synthetic": true` when the journal is made-up data. `node ledger/build-journal.mjs > sample-journal.json` prints a synthetic journal with every part.
+
+```sh
+node ledger/import-claim-ledger.mjs journal.json --out pack-dir
+node engine/lens.mjs pack-dir/pack.json
+```
+
+Write the pack with `--out` and grade the `pack.json` in that folder. A pack printed to the screen has no producer receipt, so the engine refuses it.
 
 You get an evidence pack and a local digest of held, proposed, reported and evidence-backed rows that names what needs the owner's decision. Nothing is granted, paid, refunded or sent.
 
@@ -61,7 +75,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `enforcement-policy-draft` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/enforcement-policy-draft/` | Continue without it. Start the report with "ASSUMPTION: no enforcement-policy-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 
@@ -78,7 +92,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

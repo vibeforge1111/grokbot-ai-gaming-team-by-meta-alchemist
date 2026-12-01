@@ -30,10 +30,15 @@ Fit the edit to its rhythm, then check every final file for anything that must n
 
 Record timecodes or file locations for hits without copying the sensitive text. A missing scan, incomplete coverage or a confirmed hit keeps the file out of the handoff draft. Leave the human a local draft only when every final export passes review.
 
+Unlicensed sound is the one item on this list the grade does not catch. The `licensed-music` check is reported beside the grade and is not scored, so a cut with an unlicensed track can still grade PASS. Hold that file back yourself: name the track in the report, keep the file out of the handoff draft, and ask the owner to clear or replace it.
+
 ## What this fills in the pack
 - `redaction`: frames scanned, total frames and names visible unredacted, plus one `receipts.finalReview` row per cut and channel.
 - `captions`: matched and total cues, plus one `receipts.captionAlignment` row per cue.
 - `sound`: checked on the decoded file, integrated LUFS and true peak.
+
+## What you save for other templates
+When every final export has passed review, write a `media-export-manifest` as a local file: one item per exported file with `path` (relative), `format` (container and aspect, for example mp4 16:9), `durationS`, `sha256` (the hex digest of the file) and `redactionReviewed`. Set `redactionReviewed` to true only after a human has reviewed that file for private information. Save it as `.grokbot-team/artifacts/media-export-manifest/<UTC date>-<short label>.json`. Store Page (19) and Patch Notes (20) read the newest file. If an export has not passed review, leave it out of the manifest.
 
 ## Negative fixture
 Leave the planted label in one frame of one cut and confirm composition:2 fails. Raise the master by 6 dB and confirm the sound check fails.

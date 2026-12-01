@@ -2,11 +2,11 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3.
-
 Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop. The playtest lead and the designer get a local loop map, a pacing diagnosis and an experiment card.
 
 A *core loop* is the short cycle a player repeats: act, see what changed, choose again. It fits any genre: placing a tile in a puzzle game, a jump and a checkpoint in a 2D platformer, a turn in a strategy game, a lap in a racing game, a day in a farming sim, a choice in a narrative adventure.
+
+**Set a minimum number of cases before you trust a grade.** A line with fewer observed cases than `profile.bands.minCases` reads U (unmeasured), even if those cases would have passed. The getting-started skill asks you to set this number, and the synthetic examples use 3. When `minCases` is not set, one observed case can earn level 4.
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
@@ -129,7 +129,7 @@ If your game has no part of the loop a line needs (for example no setback, so no
 
 Two synthetic games, each with its own build ids, scope and timings. Neither sets your budgets.
 
-- [fixtures/good-pack.json](fixtures/good-pack.json): a spatial puzzle. Placing a tile connects a path; the next decision is another placement. Grade 100.
+- [fixtures/good-pack.json](fixtures/good-pack.json): a spatial puzzle, with three participants. Placing a tile connects a path; the next decision is another placement. Grade 100.
 - [fixtures/rhythm-pack.json](fixtures/rhythm-pack.json): a rhythm game. A tap answers a phrase. Three of four replay offers were accepted, so `replay:2` is level 3 and the grade is 97.5.
 - [fixtures/session-notes.md](fixtures/session-notes.md): the synthetic observer notes both packs cite.
 
@@ -141,15 +141,17 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first; lines with no budget grade U |
 | `evidence-pack` | consumes | required | Your playtest lead, CI run or manual capture | No grade; the engine refuses the pack (INVALID) |
-| `loop-report` | produces | optional | Game Feel (01), Economy Director (06), HUD Designer (09) | They work from their own captures; the loop map stays in the report |
+| `feel-findings` | consumes | optional | Game Feel (01) | Continue without it and say so in the report |
+| `cohort-report` | consumes | optional | Retention (27) | Continue without it and say so in the report |
+| `loop-report` | produces | optional | Game Feel (01), Playtest (02), Economy (06), HUD (09) | They work from their own captures; the loop map stays in the report |
 | `grade-record` | produces | required | Producer (12) as a milestone gate, the owner | The Producer leaves that gate unmeasured |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only. A forced continuation is a P0 candidate. |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only. A forced continuation is a P0 candidate (a release-stopping bug). |
 
 The loop map, pacing diagnosis and experiment card are local drafts for the designer and the playtest lead, saved together as a `loop-report`. Game Feel (01) and HUD Designer (09) read it for cue changes, and Economy Director (06) for reward or replay changes. A sound cue change for Audio Director (13) goes in a local ticket draft.
 
 ## Known limits
 
-- One observed case can earn level 4 (see the status note at the top).
+- When `profile.bands.minCases` is not set, one observed case can earn level 4. Set it so that a thin sample reads U. The synthetic examples use 3.
 - `agency:2` and `replay:1` rows carry only a yes or no flag. Keep the coded answer and the stop point in the cited source so a reviewer can check the coding.
 - Needs your own playtest observations; both worked examples are synthetic.
 

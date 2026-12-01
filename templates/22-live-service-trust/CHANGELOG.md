@@ -6,12 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- README, HOW-TO-USE and getting-started say an offline game stays CONDITIONAL, because no profile covers the three online lines. The old text said the verdict can reach PASS.
+- README defines evidence pack, `packId`, `gitSha` and `liveSha` in plain words.
+- The three domain skills have output and stop sections.
+- Handoff lines name Ledger (24) and the templates that read the incident report and trust records.
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
 
 - Vendored lens-kit 1.3.1, which can treat a line as unmeasured when `profile.bands.minCases` is set and the line has fewer observed cases than that number. Templates that do not set `minCases` grade as before.
-
 
 ## [1.0.0] - 2026-11-25
 

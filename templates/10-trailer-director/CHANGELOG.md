@@ -6,12 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- Skill, README and HOW-TO-USE say the same thing about music rights: `licensed-music` is not scored, a cut can still PASS, and the owner holds the file back.
+- `gameplay-moment-finder` writes the `clip-list`, and `beat-sync-and-secret-redaction-gate` writes the `media-export-manifest`.
+- README and HOW-TO-USE state there are no not-applicable profiles, so a wide-only delivery stays CONDITIONAL.
+- Worked example: a real codec name, and shot counts that agree.
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
 
 - Vendored lens-kit 1.3.1, which can treat a line as unmeasured when `profile.bands.minCases` is set and the line has fewer observed cases than that number. Templates that do not set `minCases` grade as before.
-
 
 ## [1.0.0] - 2026-11-25
 

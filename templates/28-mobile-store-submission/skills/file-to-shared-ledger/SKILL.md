@@ -5,7 +5,20 @@ description: "Use when an observed defect needs a local ticket draft or a propos
 
 # Draft a tracker change
 
-Read a human-supplied local tracker export if available. Match the root cause and evidence references to existing issues. Save a local draft containing the proposed title, observed behavior, build, evidence and acceptance test. For an existing issue, include the suggested amendment and reference. Leave unmeasured lines in the evidence request list.
+Use this for a failed store check: a row that reads REVIEW in the checklist, with its evidence reference.
+
+## Steps
+
+1. Input: the checklist or `--findings` output, the pack folder it came from, and a tracker export if the owner supplies one. Do not open a live tracker.
+2. Take one failed check at a time. Note its id, group, severity, evidence reference and suggested fix.
+3. Look for an existing issue with the same root cause. If one exists, draft an amendment that adds the new evidence and names that issue.
+4. Otherwise draft a new ticket: title, observed behaviour, build (`packId`, `gitSha`, `liveSha`), evidence (file and line only, never a key, password or keystore content), and the acceptance test (the check id reads PASS on the next build).
+5. Put UNMEASURED checks in a separate "evidence to gather" list. A check with no observation is not a defect.
+6. Stop: if the finding involves a signing key or password, write no ticket text that repeats it. Report the file only and ask the owner to remove and rotate it.
+
+## Output
+
+One local draft file per ticket or amendment, saved where the owner asked. Nothing is filed.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

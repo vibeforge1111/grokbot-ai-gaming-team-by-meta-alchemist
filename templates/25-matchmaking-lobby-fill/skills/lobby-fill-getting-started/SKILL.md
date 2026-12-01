@@ -7,12 +7,12 @@ description: "Use on first run with a new owner: onboard them one question at a 
 > - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
-> - Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+> - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Matchmaking and Region Lobby Fill: Getting Started
 
-Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner. This is a preview: the engine is bundled and reads your own de-identified seat export, but it averages over observed hours only and its queue-option flag is still a constant.
+Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner. The engine is bundled and reads your own de-identified seat export. Hours inside the observation window with no seats count as zero.
 
 If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `lobby-fill-lens-engine` skill, and the domain files from the `lobby-fill-domain-engine` skill (Node 18+, no dependencies).
 
@@ -30,11 +30,19 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
 
-1. "Which game are we working on? Its name, genre and platforms are enough." Then ask: "Which build should I look at first? A build id, commit or version is enough." Then ask: "Who or what will produce the evidence: a de-identified seat export from your matchmaker, or saved count snapshots?"
-2. "Which queues, region codes and observation window should be compared?"
-3. "Which two input groups should be compared (your own device or input codes), and what latency and wait budgets apply?" Store them as `primaryInput` and `comparisonInput`.
-4. "Which local exports distinguish humans, bots and measured directional latency?"
-5. "Who reviews my local drafts before anything is sent, posted, filed or changed, and where should I save them?"
+1. "Which game are we working on? Its name, genre and platforms are enough."
+2. "Which build should I look at first? A build id, commit or version is enough."
+3. "What will produce the evidence: a de-identified seat export from your matchmaker, or saved count snapshots?"
+4. "Which queues should I look at?"
+5. "Which region codes does your matchmaker use?"
+6. "What is the observation window? Give me the first and the last hour, counted from the start of the export." Store them as `windowStartHour` and `windowEndHour`.
+7. "Which two input groups should be compared? Use your own device or input codes." Store them as `primaryInput` and `comparisonInput`.
+8. "Which local export tells humans from bots?"
+9. "Do you have measured latency between regions, in each direction? If so, where is it?"
+10. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+11. "Where should I save those drafts?"
+
+The latency and wait budgets are thresholds. Ask for them one at a time in the next step.
 
 ## 2. Walk the profile
 
@@ -50,6 +58,7 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 | `maxInputWaitGapS` | 15 | the largest wait gap allowed between the two groups |
 | `inputQueueMinShare` | 0.6 | the primary group's share at which a dedicated queue is reviewed |
 | `minRegionHours` | 24 | region-hours needed before fill counts as measured |
+| `windowStartHour, windowEndHour` | 0, 47 | the first and last hour of the observation window; hours inside it with no seats count as zero |
 | `minProbeAttempts` | 12 | forbidden changes the authority probe must try |
 
 ## 3. Run the first grade
@@ -57,11 +66,11 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 ```sh
 node tests/run-all.mjs                           # contract, fixtures, empty sample and safety tests
 node engine/lens.mjs fixtures/good-pack.json     # worked example, synthetic, not a measurement
-node mm/scenario.mjs input.json > pack.json   # or mm/import-counts.mjs for count snapshots
-node engine/lens.mjs pack.json                   # the owner's build
+node mm/scenario.mjs input.json --out pack-dir   # or mm/import-counts.mjs ... --out pack-dir for count snapshots
+node engine/lens.mjs pack-dir/pack.json          # the owner's build, graded from its folder
 ```
 
-If a command fails, report the error and stop; never grade a half-made pack. If the owner has no seat export yet, record NOT_RUN and leave the lines U.
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, and the engine refuses it. If a command fails, report the error and stop; never grade a half-made pack. If the owner has no seat export yet, record NOT_RUN and leave the lines U.
 
 ## 4. Report in plain English
 
@@ -73,7 +82,7 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 ## 5. Skills in this template
 
 - `lobby-fill-weekly-proposals`: Use when a de-identified seat export needs fill per region and hour, queue waits, bot share and thin-region alternatives measured and drafted for the queue owner. Informs `fill-measurement:1`, `fill-measurement:2`, `proposals:1`, `proposals:2`, `bot-honesty:2`, `wait-and-devices:1` and `wait-and-devices:2`.
-- `lobby-fill-count-snapshots`: Use when only saved aggregate count snapshots exist (players per server or per queue, no seat rows) and the owner wants them recorded without claiming more than they show. Informs `safety-and-privacy:1` and `safety-and-privacy:2` (both probe this template's own code); every other line stays U.
+- `lobby-fill-count-snapshots`: Use when only saved aggregate count snapshots exist (players per server or per queue, no seat rows) and the owner wants them recorded without claiming more than they show. Informs `safety-and-privacy:1` only (the owner's audit, or a real run of the authority probe against `mm/fill.mjs`); every other line stays U.
 - `lobby-fill-bot-honesty-check`: Use when the lobby shows bots alongside players and you need to confirm that bots carry a visible label and never count in the public player count. Informs `bot-honesty:1` and `bot-honesty:2`.
 - `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `lobby-fill-lens-engine`: the engine source and how to run it.
@@ -81,9 +90,12 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 
 ## Blockers to tell the owner about
 
-- Averages cover observed hours only; a silent region can read as full until missing hours count as zero.
-- The dedicated-queue flag is a constant, and the bot label line reads a configuration claim.
-- Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+- Set `windowStartHour` and `windowEndHour`. Without them the window is taken from the first and last hour seen, so silent hours at either end are not counted.
+- The bot label line reads a configuration claim, not a capture. Add a lobby capture when you can.
+- The authority line is measured by the owner's own audit when the input carries one. Otherwise the tool probes its own engine file, which shows the tool cannot change anything, not that your pipeline cannot.
+- The privacy line is measured only when the owner plants personal rows in the export and gives their count as `planted`.
+- Three counts hold by the way the engine is built (`botsCountedAsHumans`, `piiFieldsAccepted`, and at least two options for a thin region). Read a pass on them as "the engine behaved", not as a measurement of the game.
+- Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -96,7 +108,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -111,7 +123,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

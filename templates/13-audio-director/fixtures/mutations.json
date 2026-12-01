@@ -262,7 +262,7 @@
     "sound-alternatives"
    ],
    "set": {
-    "metrics.captions.captionedMatching": 20
+    "metrics.captions.captionedMatching": 1
    }
   },
   {
@@ -434,7 +434,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-captionEvents-selection",
       "cue": "selection",
-      "caption": "selection",
+      "caption": "[Guide] Choose a path.",
       "offsetMs": 24
      }
     ]

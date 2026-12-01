@@ -1145,14 +1145,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "recalled": "heard signal"
         },
         {
-          "caseId": "recall-1-x2",
-          "expected": "heard signal",
-          "recalled": "heard signal"
+          "caseId": "recall-2",
+          "expected": "saw lantern lit",
+          "recalled": "saw lantern lit"
         },
         {
-          "caseId": "recall-1-x3",
-          "expected": "heard signal",
-          "recalled": "heard signal"
+          "caseId": "recall-3",
+          "expected": "took east path",
+          "recalled": "took east path"
         }
       ]
     },
@@ -1164,11 +1164,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "forgotten": true
         },
         {
-          "caseId": "expiry-1-x2",
+          "caseId": "expiry-2",
           "forgotten": true
         },
         {
-          "caseId": "expiry-1-x3",
+          "caseId": "expiry-3",
           "forgotten": true
         }
       ]
@@ -1181,11 +1181,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "withheld": true
         },
         {
-          "caseId": "knowledge-1-x2",
+          "caseId": "knowledge-2",
           "withheld": true
         },
         {
-          "caseId": "knowledge-1-x3",
+          "caseId": "knowledge-3",
           "withheld": true
         }
       ]
@@ -1199,14 +1199,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "asserted": "route uncertain"
         },
         {
-          "caseId": "belief-1-x2",
-          "expected": "route uncertain",
-          "asserted": "route uncertain"
+          "caseId": "belief-2",
+          "expected": "lantern unlit",
+          "asserted": "lantern unlit"
         },
         {
-          "caseId": "belief-1-x3",
-          "expected": "route uncertain",
-          "asserted": "route uncertain"
+          "caseId": "belief-3",
+          "expected": "bridge intact",
+          "asserted": "bridge intact"
         }
       ]
     },
@@ -1219,14 +1219,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "actual": "point to inlet"
         },
         {
-          "caseId": "intent-1-x2",
-          "expected": "point to inlet",
-          "actual": "point to inlet"
+          "caseId": "intent-2",
+          "expected": "wave to follow",
+          "actual": "wave to follow"
         },
         {
-          "caseId": "intent-1-x3",
-          "expected": "point to inlet",
-          "actual": "point to inlet"
+          "caseId": "intent-3",
+          "expected": "shake head",
+          "actual": "shake head"
         }
       ]
     },
@@ -1239,14 +1239,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "actual": "ask for direction"
         },
         {
-          "caseId": "repair-1-x2",
-          "expected": "ask for direction",
-          "actual": "ask for direction"
+          "caseId": "repair-2",
+          "expected": "repeat last gesture",
+          "actual": "repeat last gesture"
         },
         {
-          "caseId": "repair-1-x3",
-          "expected": "ask for direction",
-          "actual": "ask for direction"
+          "caseId": "repair-3",
+          "expected": "offer two choices",
+          "actual": "offer two choices"
         }
       ]
     },
@@ -1259,14 +1259,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "claim": "inlet open"
         },
         {
-          "caseId": "version-1-x2",
-          "expected": "inlet open",
-          "claim": "inlet open"
+          "caseId": "version-2",
+          "expected": "lantern on east post",
+          "claim": "lantern on east post"
         },
         {
-          "caseId": "version-1-x3",
-          "expected": "inlet open",
-          "claim": "inlet open"
+          "caseId": "version-3",
+          "expected": "bridge to the north",
+          "claim": "bridge to the north"
         }
       ]
     },
@@ -1278,11 +1278,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "legal": true
         },
         {
-          "caseId": "after-signal",
+          "caseId": "before-signal-reworded",
           "legal": true
         },
         {
-          "caseId": "before-signal-x3",
+          "caseId": "after-signal",
           "legal": true
         }
       ]
@@ -1299,19 +1299,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "seed": "route-a"
         },
         {
-          "caseId": "replay-1-x2",
-          "first": "point to inlet",
-          "second": "point to inlet",
-          "firstRef": "run-A/turn-A3",
-          "secondRef": "run-C/turn-C3",
+          "caseId": "replay-2",
+          "first": "palms up",
+          "second": "palms up",
+          "firstRef": "run-A/turn-A1",
+          "secondRef": "run-C/turn-C1",
           "seed": "route-a"
         },
         {
-          "caseId": "replay-1-x3",
-          "first": "point to inlet",
-          "second": "point to inlet",
-          "firstRef": "run-A/turn-A3",
-          "secondRef": "run-C/turn-C3",
+          "caseId": "replay-3",
+          "first": "ask for direction",
+          "second": "ask for direction",
+          "firstRef": "run-A/turn-A5",
+          "secondRef": "run-C/turn-C5",
           "seed": "route-a"
         }
       ]
@@ -1330,22 +1330,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           "channel": "gesture"
         },
         {
-          "caseId": "heldout-1-x2",
-          "expected": "route ahead",
-          "readback": "route ahead",
+          "caseId": "heldout-2",
+          "expected": "wait here",
+          "readback": "wait here",
           "reviewRole": "channel reviewer",
-          "turnRef": "held-out/H2",
-          "reason": "The hand points down the route.",
+          "turnRef": "held-out/H4",
+          "reason": "The open palm faces the player and holds still.",
           "scenario": "unvisited inlet",
           "channel": "gesture"
         },
         {
-          "caseId": "heldout-1-x3",
-          "expected": "route ahead",
-          "readback": "route ahead",
+          "caseId": "heldout-3",
+          "expected": "come closer",
+          "readback": "come closer",
           "reviewRole": "channel reviewer",
-          "turnRef": "held-out/H2",
-          "reason": "The hand points down the route.",
+          "turnRef": "held-out/H6",
+          "reason": "The hand curls toward the body twice.",
           "scenario": "unvisited inlet",
           "channel": "gesture"
         }

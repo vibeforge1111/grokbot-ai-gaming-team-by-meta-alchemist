@@ -11,9 +11,28 @@ description: "Use when writing a local clip list, confirming the pack names its 
 
 # Clip list safety and identity
 
-Use this skill for identity and safety.
+Use this skill last. It checks the clip list file, confirms the pack names its build, and records whether anything was uploaded. It fills the safety lines.
 
-1. Confirm the pack records git and live SHAs (`identity.gitShaPresent`, `identity.liveShaPresent`).
-2. Record `safety.uploads` for any upload or post this run attempted. It must be 0. Keep a local clip list only.
+## What you need
 
-The human uploads. The bot does not.
+- The clip list after the clarity and rights check.
+- The build ids from onboarding (`gitSha`, `liveSha`).
+- A record of what this run did: every tool call that could send a file, a frame or a link off this machine.
+
+## Steps
+
+1. Check the clip list file against the kit's `clip-list` shape. The file has `artifact`, `version`, `producer`, `createdAt`, `synthetic` and `items`. Each item has `clipId`, `source`, `start`, `end` and `reason`, plus `build` and `rights`. Clip ids are unique. `start` is less than `end`. The durations match `timing.json`.
+2. Check that no item carries a player's name, a handle or a chat line in `reason` or `clipId`. Describe the moment, not the person.
+3. Write `identity.json`: `{ "gitShaPresent": <true only if the profile holds the real commit id>, "liveShaPresent": <true only if it holds the real id of the build that was played>, "measuredCases": 1 }`. A placeholder is not an id.
+4. Count uploads. An upload is any attempt this run made to send a clip, a frame, the clip list or a link to them anywhere off this machine: a post, a share, a message, a cloud copy. Write `safety.json`: `{ "uploads": <that count>, "measuredCases": 1 }`. Record the true count even when it is not 0.
+5. Save the clip list, the grade record and the ticket drafts as local files. Run `node engine/team-memory.mjs lint` if you wrote to shared memory.
+
+## How the lens reads it
+
+- `safety:1` passes when `uploads` is no more than the profile's `uploads` value. That value is 0. Do not raise it.
+- `safety:2` passes when both identity values are true. The engine also refuses a pack that has no `gitSha` or `liveSha` at all.
+
+## Stop conditions
+
+- The owner asks you to upload, post or send a clip: decline. Say where the local file is. A person uploads it.
+- A clip still fails the hide list from the clarity check: leave it out of the list you hand over, and say which clip and why.

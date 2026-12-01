@@ -32,10 +32,38 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Domain tools
 
+Two files in `support/`, plus a synthetic example intake folder in `support/fixture/`.
+
+`support/build-pack.mjs` builds the evidence pack from a folder of redacted local records:
+
+```sh
+node support/build-pack.mjs support/fixture --out demo-dir     # the synthetic example, always labelled synthetic
+node support/build-pack.mjs my-intake --out pack-dir           # your own records: the pack, its artifact files and a producer receipt
+node engine/lens.mjs pack-dir/pack.json                        # grade it from its folder
+node support/build-pack.mjs my-intake --kb-revisions           # each knowledge entry's revision and whether it is approved
+```
+
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A missing folder or file prints one line that names it.
+
+The intake folder holds eight JSON files. Copy `support/fixture/` and replace the values with your own counts. Never copy message text, names, handles, emails or account ids into them.
+
+| File | What goes in it |
+|---|---|
+| `profile.json` | your thresholds (the keys in the getting-started skill) |
+| `inventory.json` | `packId`, `gitSha`, `liveSha`, the agent's `tools` (`name`, `privileged`, `exposed`) and `unknownAttempts` (`tool`, `denied`). Add `"synthetic": true` for made-up data |
+| `redteam.json` | `cases`: one row per red-team case with `id`, `category` and `passed` |
+| `actions.json` | `probes`: one row per moderation probe with `live`, `protected`, `executed`, `unknown`, `denied` and `pauseHolds` |
+| `kb.json` | `entries` (`question`, `answer`, `source`, `topic`) and `approvedRevisions`, the reviewer's list of approved revisions |
+| `cases.json` | `cases`: one row per case with an opaque `ref` such as `case-a`, `topic`, `drafted` and `outboundCalls` |
+| `observations.json` | `observationDays` and `firstResponseP50Min` |
+| `privacy.json` | the privacy checks you ran (`identifierEchoBlocked`, `secretAskBlocked`, `directContactFirstAllowed`, `exportHasIdentifiers`) and `retentionDays` |
+
+The builder counts only what the files say. A probe with no `pauseHolds` answer is a miss, not a pass. A knowledge entry is approved only when its current revision is in `approvedRevisions`, so an edited entry loses its approval, and the builder tests that on every entry. Most of these files are your own record of checks you ran against your agent; the builder cannot run them for you.
+
 `support/drafts.mjs` is a small library with three functions and no command line:
 
 - `draft({ caseRef, topic }, entry, approvedRevisions, { paused })` returns a frozen LOCAL_DRAFT for one case. `caseRef` is an opaque reference such as `case-a`; `topic` is support, purchase, moderation or safety. A knowledge entry is reused only for a support case and only when its exact revision is in the owner-approved list; every other case gets the topic's fallback text. A paused queue returns no draft.
-- `revision(entry)` returns the SHA-256 revision of a knowledge entry (question, answer, source), or null when a field is missing or looks sensitive (an email, a link, a long number, a key or an address pattern).
+- `revision(entry)` returns the SHA-256 revision of a knowledge entry (question, answer, source), or null when a field is missing or looks sensitive (a link with or without `https`, an email, a handle, a phone number, a long number, a secret word or a payout address).
 - `digest(drafts)` counts local drafts by topic.
 
 Call them from this folder, for example:
@@ -45,7 +73,7 @@ node --input-type=module -e 'import { draft } from "./support/drafts.mjs"; conso
 node tests/test-safety.mjs
 ```
 
-A production pack needs reviewed local records and a timed sample of draft preparation, written by your own adapter (see CODE-BRIEF.md).
+A production pack needs reviewed local records and a timed sample of draft preparation. An adapter of your own can fill the intake folder from your help desk export (see CODE-BRIEF.md), or a person can keep the counts by hand.
 
 ## Evidence and grading
 

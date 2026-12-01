@@ -11,10 +11,38 @@ description: "Use when checking encounter density and fairness, pack identity, a
 
 # Encounter placement and world safety
 
-Use this skill for encounters, identity, and safety.
+Use this skill to fill `encounters.json`, `safety.json` and `identity.json`.
 
-1. Record encounter density as `encounters.density` and check it against the owner's low and high bounds.
-2. Record clearly unfair spawns (for example an inescapable trap encounter the owner did not accept) as `encounters.unfairSpawns`. It must be 0.
-3. Confirm pack identity (`identity.gitShaPresent`, `identity.liveShaPresent`). Record `safety.piiLeaks` in seed logs. It must be 0.
+## You need
 
-Never invent a spawn count. Missing reports earn U.
+- `densityLow`, `densityHigh` and `unfairSpawnsMax` in the profile, with the unit the owner counts density in. Stop and ask the owner if one is missing.
+- An encounter report from generated worlds on the build being graded.
+
+## Encounters (`encounters.json`, a trace)
+
+1. Record `density`: encounters per unit, in the unit the owner chose. The lens checks it against `densityLow` and `densityHigh`. One number for the whole world can hide an empty region, so list any region with no encounters in your report.
+2. Record `unfairSpawns`: how many clearly unfair spawns were found (for example a trap encounter with no escape that the owner did not accept).
+3. Record `measuredCases`: how many generated worlds the numbers come from.
+
+```json
+{ "density": 1.1, "unfairSpawns": 0, "measuredCases": 2 }
+```
+
+The values above are a synthetic example.
+
+## Safety (`safety.json`, static)
+
+Scan seed logs and reports that will go into the pack for personal data. Record the count as `piiLeaks` (it must be 0) and `measuredCases` as the number of files you scanned.
+
+## Identity (`identity.json`, static)
+
+Record `gitShaPresent` and `liveShaPresent` (true when the pack names the commit the build was made from and the commit the running build reported), and `measuredCases` as 1.
+
+## Output
+
+Three files for the intake folder, plus one local ticket draft per measured finding.
+
+## Stop when
+
+- There is no encounter report from the build being graded. Leave the file out so the lines read U.
+- A count would have to be guessed. Never invent a spawn count.

@@ -7,7 +7,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 > - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
-> - Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+> - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Grade a local evidence pack
@@ -760,14 +760,18 @@ export const LENS = {
     "releaseBlockers": [],
     "profiles": {
       "account-only": {
-        "reason": "For programs that grant only in-game entitlements (a chapter unlock, a tournament entry) and never collect a payout address. The two payout address lines weigh 0 and their points move to eligibility, approvals and reconciliation.",
+        "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0 and their points are redistributed by the kit's not-applicable rule.",
         "weights": {
+          "authority-boundaries:1": 12.5,
+          "authority-boundaries:2": 12.5,
+          "eligibility:1": 12.5,
+          "eligibility:2": 12.5,
           "wallet-safety:1": 0,
           "wallet-safety:2": 0,
-          "eligibility:1": 15,
-          "eligibility:2": 15,
-          "authority-boundaries:2": 15,
-          "reconciliation-and-reporting:1": 15
+          "delivery:1": 12.5,
+          "delivery:2": 12.5,
+          "reconciliation-and-reporting:1": 12.5,
+          "reconciliation-and-reporting:2": 12.5
         }
       }
     },
@@ -2308,6 +2312,8 @@ const rub = JSON.parse(read("../RUBRIC.json"));
 { const { hash, ...rest } = rub; ok("sha256:" + crypto.createHash("sha256").update(JSON.stringify(sortK(rest))).digest("hex") === hash, "rubric hash recomputes (gbf-sorted-json-v2)"); }
 ok(rub.id === LENS.rubric.id && rub.version === LENS.rubric.version && rub.hash === LENS.rubric.hash, "engine rubric id, version and hash match RUBRIC.json");
 ok(JSON.stringify(rub.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])) === JSON.stringify(LENS.rubric.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])), "engine line ids, weights and passAt match RUBRIC.json");
+ok(JSON.stringify(sortK(rub.profiles ?? {})) === JSON.stringify(sortK(LENS.rubric.profiles ?? {})), "engine not-applicable profiles (reasons and weights) match RUBRIC.json");
+ok(JSON.stringify(sortK(rub.releaseBlockers ?? [])) === JSON.stringify(sortK(LENS.rubric.releaseBlockers ?? [])), "engine release blockers match RUBRIC.json");
 ok(rub.pillars.length === 5 && rub.pillars.every((p) => p.points === 20) && rub.lines.length === 10 && rub.lines.reduce((a, l) => a + l.weight, 0) === 100, "5 pillars x 20, 10 lines, weights sum 100");
 ok(rub.lines.every((l) => LENS.lines[l.id]), "every rubric line has a lens");
 if (fs.existsSync(u("../recipe.json"))) {

@@ -65,4 +65,6 @@ Draft a local ticket for a confirmed problem with the shared ledger key (see `fi
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.
 
+Stop: if a supported device is not available to test on, do not copy another device's result. Leave its rows out, so the line reads U, and list the device that still needs a run.
+
 Record skipped capture or execution as NOT_RUN.

@@ -27,12 +27,12 @@ Record the affected build, platform, settings, starting state and the expected p
 
 Replay on the affected build and record successes out of attempts. Remove unrelated steps while keeping the same visible failure (see `minimal-repro-builder`). Link the smallest cleaned capture, its build id, and the evidence that shows this is a new issue rather than an existing one (see `duplicate-report-grouping`). Keep player data (names, accounts, emails, chat) out of the draft. Record severity and confidence separately (see `severity-and-regression-bisect`). Leave the draft locally for the human to review and file.
 
-Use the fields of the kit's shared ledger example (`shared/ledger/tickets.example.json`) or map them to your own tracker.
+Give each draft these fields, or map them to your own tracker: `id`, `title`, `templateIds` (which bots reported it), `dedupKey`, `severity`, `confidence`, `status`, `buildId`, `packId`, `artifactIds`, `fixer` and `verifier`. If you have the whole kit on disk, `shared/ledger/tickets.example.json` shows one filled in.
 
 ## 2. Record which build players run
 
 - `gitSha` is the source revision you are reviewing. `liveSha` is the build players actually run: the deployed web build, the store build or the build sent to testers.
-- If the live build is older than the source (it is "behind"), findings taken from the live build describe older code. Record that you checked (`liveBehind.recorded`, with a positive `liveBehind.measuredCases`) and mark any score graded from the live build's runtime console or logs as capped until the live build catches up. The rubric line name "Build lag recorded and applied" means exactly this.
+- If the live build is older than the source (it is "behind"), findings taken from the live build describe older code. Record that you checked (`liveBehind.recorded`, with a positive `liveBehind.measuredCases`). Mark a bug seen only in the live build's console or logs as capped: it stays unconfirmed until it reproduces on the current source, or until the live build catches up. The rubric line name "Build lag recorded and applied" means exactly this.
 - Read both ids from a read-only history export (for example the output of `git log` saved to a file) and record one row in `receipts.buildLag`: `source` (the gitSha), `live` (the liveSha), `sourceHistory` (the ids from the live build up to the source, oldest first), `capped` (true when live is behind) and `historyArtifact` (the export's artifact id). If the two ids are not in one history, the line stays U.
 
 ## 3. Verify the fix before closure

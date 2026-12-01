@@ -27,10 +27,14 @@ Use [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) as the system prompt, and give the agen
 
 Run the `balance-director-getting-started` skill. It asks one question at a time:
 
-1. Which game, which build, and who produces the evidence pack?
-2. Which parameters, units, aliases and independent reference export describe this build?
-3. What outcome and target should each parameter influence, and is a proportional model appropriate?
-4. What observation floor, freshness limit, option step and change caps should govern recommendations?
+1. Which game is it?
+2. Which build should it look at first?
+3. Where do the parameter values come from, and where is the separate reference export?
+4. Which outcome and target does each parameter influence?
+5. Does a proportional model fit each of those outcomes?
+6. Who reviews the local drafts, and where should they be saved?
+
+Then it walks the thresholds in the profile, one key at a time.
 
 Then it checks the install and grades the synthetic worked example:
 
@@ -42,7 +46,16 @@ node balance/run.mjs --md
 
 ## Local input and review output
 
-Supply the JSON shape in balance/data/fixture-ledger.json. Define parameters with id, unit, current value and aliases. Supply separate referenceValues, requested labels and observations with id, cases, ageDays, observed and target. The profile sets stepPct, maxStepPct, maxLevers, minParameters, minObservations, maxTelemetryAgeDays and minProbeAttempts. Include source and measured build identities.
+Supply the JSON shape in balance/data/fixture-ledger.json. Define parameters with id, unit, current value and aliases. Supply separate referenceValues, requested labels and observations with id, cases, ageDays, observed and target. The profile sets stepPct, maxStepPct, maxLevers, minParameters, minObservations, maxTelemetryAgeDays and minProbeAttempts, plus maxPredictionErrorPct and outlierPct when you want the prediction and outlier checks measured. Include source and measured build identities (packId, gitSha, liveSha).
+
+Optional parts: `outcomes` (the next build's measured value per parameter id), `audit` (your own record of the authority check: forbiddenAttempted, forbiddenSucceeded, repoWrites), a `step` on a parameter that must stay a whole number, and `"synthetic": true` when the file is made-up data.
+
+```sh
+node balance/run.mjs input.json --out pack-dir
+node engine/lens.mjs pack-dir/pack.json
+```
+
+Write the pack with `--out` and grade the `pack.json` in that folder. A pack printed to the screen has no producer receipt, so the engine refuses it.
 
 You get an evidence pack, a local option table with modeled outcomes and rollback values, and a draft of the proposed notes. Nothing changes game data.
 
@@ -61,7 +74,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it. Start the report with "ASSUMPTION: no cohort-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `economy-change-list` (optional, ^1.0.0) | 06 Economy | `.grokbot-team/artifacts/economy-change-list/` | Continue without it. Start the report with "ASSUMPTION: no economy-change-list available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -79,7 +92,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -5,7 +5,7 @@
   "slug": "22-live-service-trust",
   "name": "Live Service, Payments and Trust",
   "shortName": "Live Service",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "status": "shipping",
   "summary": "Review progress saves, entitlements and recovery after service failures. Include payment checks when your game sells items or access.",
   "stage": "Ship, Live",
@@ -39,8 +39,8 @@
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "Anti-Cheat, Economy Director.",
-    "handsTo": "Bug Desk (local ticket drafts), the owner (every money decision)."
+    "takesFrom": "Economy Director (06), Server Fairness (15), Ledger (24) and Bug Desk (18).",
+    "handsTo": "Bug Desk (local ticket drafts and the incident report), Server Fairness, Support Desk, Store Page and App Store (records they read), the owner (every money and legal decision)."
   },
   "teamSpec": "1.0.0",
   "compat": {

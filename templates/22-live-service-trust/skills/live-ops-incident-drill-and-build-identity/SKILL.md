@@ -34,6 +34,14 @@ Feeds `operations:2`, with one row per approved case in `receipts.rollback`. A g
 
 Keep the drill log and acceptance criteria beside the grade so an independent reviewer can verify the outcome.
 
-Gather evidence for `node engine/lens.mjs <pack.json>`.
+## Output
+
+The `live` group with its `receipts.runningBuild` rows, the `ops` group with its `receipts.rollback` rows when the game has a running service, a local drill summary, and a local `incident-report` draft. Grade with `node engine/lens.mjs <pack.json>`.
+
+## Stop
+
+- The published or running build cannot be identified: stop and ask the owner. The grade is only valid for a named build.
+- The drill was not rehearsed in an isolated test deployment: record NOT_RUN for `operations:2`. Never trigger a rollback, a page or an incident message yourself.
+- The game has no running service: leave the `ops` group out and report `operations:2` as "does not apply".
 
 Record skipped capture or execution as NOT_RUN.

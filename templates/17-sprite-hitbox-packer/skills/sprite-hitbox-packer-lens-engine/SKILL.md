@@ -1059,6 +1059,90 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
      "sizePx": 64,
      "filter": "nearest",
      "mip": 0
+    },
+    {
+     "id": "desktop-16-linear-mip1",
+     "device": "desktop",
+     "sizePx": 16,
+     "filter": "linear",
+     "mip": 1
+    },
+    {
+     "id": "desktop-16-nearest-mip1",
+     "device": "desktop",
+     "sizePx": 16,
+     "filter": "nearest",
+     "mip": 1
+    },
+    {
+     "id": "desktop-32-linear-mip1",
+     "device": "desktop",
+     "sizePx": 32,
+     "filter": "linear",
+     "mip": 1
+    },
+    {
+     "id": "desktop-32-nearest-mip1",
+     "device": "desktop",
+     "sizePx": 32,
+     "filter": "nearest",
+     "mip": 1
+    },
+    {
+     "id": "desktop-64-linear-mip1",
+     "device": "desktop",
+     "sizePx": 64,
+     "filter": "linear",
+     "mip": 1
+    },
+    {
+     "id": "desktop-64-nearest-mip1",
+     "device": "desktop",
+     "sizePx": 64,
+     "filter": "nearest",
+     "mip": 1
+    },
+    {
+     "id": "phone-16-linear-mip1",
+     "device": "phone",
+     "sizePx": 16,
+     "filter": "linear",
+     "mip": 1
+    },
+    {
+     "id": "phone-16-nearest-mip1",
+     "device": "phone",
+     "sizePx": 16,
+     "filter": "nearest",
+     "mip": 1
+    },
+    {
+     "id": "phone-32-linear-mip1",
+     "device": "phone",
+     "sizePx": 32,
+     "filter": "linear",
+     "mip": 1
+    },
+    {
+     "id": "phone-32-nearest-mip1",
+     "device": "phone",
+     "sizePx": 32,
+     "filter": "nearest",
+     "mip": 1
+    },
+    {
+     "id": "phone-64-linear-mip1",
+     "device": "phone",
+     "sizePx": 64,
+     "filter": "linear",
+     "mip": 1
+    },
+    {
+     "id": "phone-64-nearest-mip1",
+     "device": "phone",
+     "sizePx": 64,
+     "filter": "nearest",
+     "mip": 1
     }
    ],
    "frameColliders": [
@@ -1106,7 +1190,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "linear"
   ],
   "atlasMips": [
-   0
+   0,
+   1
   ]
  },
  "artifacts": [
@@ -1249,6 +1334,78 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
+   "id": "sample-atlasMatrix-desktop-16-linear-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/desktop-16-linear-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-desktop-16-nearest-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/desktop-16-nearest-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-desktop-32-linear-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/desktop-32-linear-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-desktop-32-nearest-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/desktop-32-nearest-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-desktop-64-linear-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/desktop-64-linear-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-desktop-64-nearest-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/desktop-64-nearest-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-phone-16-linear-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/phone-16-linear-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-phone-16-nearest-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/phone-16-nearest-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-phone-32-linear-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/phone-32-linear-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-phone-32-nearest-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/phone-32-nearest-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-phone-64-linear-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/phone-64-linear-mip1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-atlasMatrix-phone-64-nearest-mip1",
+   "kind": "capture",
+   "path": "receipts/atlasMatrix/phone-64-nearest-mip1.json",
+   "sha256": null
+  },
+  {
    "id": "sample-frameColliders-rise",
    "kind": "trace",
    "path": "receipts/frameColliders/rise.json",
@@ -1279,8 +1436,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   },
   "atlas": {
    "artifact": "art-atlas",
-   "combosRequired": 12,
-   "combosChecked": 12,
+   "combosRequired": 24,
+   "combosChecked": 24,
    "bleedFailures": 0
   },
   "install": {
@@ -1314,12 +1471,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
      "#a0a0a0"
     ],
     [
-     "#1565c0",
-     "#1667c2"
+     "#2e5081",
+     "#305283"
     ],
     [
-     "#6a1b9a",
-     "#6b1c9c"
+     "#f8d17e",
+     "#f9d280"
     ]
    ]
   },
@@ -1475,6 +1632,126 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "sizePx": 64,
     "filter": "nearest",
     "mip": 0,
+    "bleedPixels": 0
+   },
+   {
+    "id": "desktop-16-linear-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-desktop-16-linear-mip1",
+    "device": "desktop",
+    "sizePx": 16,
+    "filter": "linear",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "desktop-16-nearest-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-desktop-16-nearest-mip1",
+    "device": "desktop",
+    "sizePx": 16,
+    "filter": "nearest",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "desktop-32-linear-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-desktop-32-linear-mip1",
+    "device": "desktop",
+    "sizePx": 32,
+    "filter": "linear",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "desktop-32-nearest-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-desktop-32-nearest-mip1",
+    "device": "desktop",
+    "sizePx": 32,
+    "filter": "nearest",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "desktop-64-linear-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-desktop-64-linear-mip1",
+    "device": "desktop",
+    "sizePx": 64,
+    "filter": "linear",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "desktop-64-nearest-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-desktop-64-nearest-mip1",
+    "device": "desktop",
+    "sizePx": 64,
+    "filter": "nearest",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "phone-16-linear-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-phone-16-linear-mip1",
+    "device": "phone",
+    "sizePx": 16,
+    "filter": "linear",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "phone-16-nearest-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-phone-16-nearest-mip1",
+    "device": "phone",
+    "sizePx": 16,
+    "filter": "nearest",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "phone-32-linear-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-phone-32-linear-mip1",
+    "device": "phone",
+    "sizePx": 32,
+    "filter": "linear",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "phone-32-nearest-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-phone-32-nearest-mip1",
+    "device": "phone",
+    "sizePx": 32,
+    "filter": "nearest",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "phone-64-linear-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-phone-64-linear-mip1",
+    "device": "phone",
+    "sizePx": 64,
+    "filter": "linear",
+    "mip": 1,
+    "bleedPixels": 0
+   },
+   {
+    "id": "phone-64-nearest-mip1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-atlasMatrix-phone-64-nearest-mip1",
+    "device": "phone",
+    "sizePx": 64,
+    "filter": "nearest",
+    "mip": 1,
     "bleedPixels": 0
    }
   ],

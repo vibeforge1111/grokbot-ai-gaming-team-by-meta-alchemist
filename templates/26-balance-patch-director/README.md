@@ -34,16 +34,26 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 Two files in `balance/`:
 
-- `director.mjs` resolves each requested label to one parameter, holds when the label is ambiguous or the observations are stale or too small, and builds three options (hold, decrease, increase) one `profile.stepPct` step apart, never more than `profile.maxStepPct`. The model scales the observed value by the parameter change, so choose measures for which that holds. Every option rolls back to today's value.
-- `run.mjs` checks the input, runs the director and prints a pack, the proposal with `--md`, or a notes draft with `--notes`.
+- `director.mjs` resolves each requested label to one parameter, holds when the label is ambiguous or the observations are stale or too small, and builds three options (hold, decrease, increase) one `profile.stepPct` step apart, never more than `profile.maxStepPct`. A parameter with `"step": 1` gets whole-number options. The model scales the observed value by the parameter change, so choose measures for which that holds. Every option rolls back to today's value.
+- `run.mjs` checks the input, runs the director and writes a pack with `--out <dir>`, or prints the proposal with `--md` or a notes draft with `--notes`.
 
 ```sh
-node balance/run.mjs input.json --md
-node balance/run.mjs input.json --notes
-node balance/run.mjs input.json > pack.json
+node balance/run.mjs input.json --md                 # the proposal draft
+node balance/run.mjs input.json --notes              # the patch notes draft
+node balance/run.mjs input.json --out pack-dir       # the pack, its artifact files and a producer receipt
+node engine/lens.mjs pack-dir/pack.json              # grade it from its folder
 ```
 
-The synthetic example in `balance/data/fixture-ledger.json` spans puzzle turns, a farming interval and hint timing.
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A broken or missing input file prints one line that says what is wrong.
+
+What the tool measures, and what it does not:
+
+- **Predictions.** Put the next build's measured values in `outcomes`. The tool compares each with the outcome the model predicted and counts a miss when the difference is larger than `profile.maxPredictionErrorPct`. Without `outcomes` or without that threshold, `evidence:1` reads U.
+- **Outliers.** An observation at least `profile.outlierPct` away from its target (0.2 means 20 percent) is an outlier and must appear in the proposal. Without that threshold, `evidence:2` reads U.
+- **Authority.** `audit` is your own record of the authority check on your pipeline (`forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`). Without it, the tool runs its own probe against `balance/director.mjs` and records that result. It never fills in a pass.
+- **Held by the way the tool is built.** An ambiguous name is always sent back to the owner, and every outlier is always listed. A pass on those two means the tool behaved, not that the game was measured.
+
+The synthetic example in `balance/data/fixture-ledger.json` spans puzzle turns, a farming interval and hint timing. It is marked synthetic and stays synthetic.
 
 ## Evidence and grading
 

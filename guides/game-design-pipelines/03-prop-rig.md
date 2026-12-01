@@ -14,14 +14,14 @@ Template folder: [templates/03-prop-rig](../../templates/03-prop-rig/). Install 
 
 ## Inputs and outputs
 
-- **Inputs:** Reference images or source assets, plus geometry, frame-time and texture budgets in your game profile.
+- **Inputs:** Reference images or source assets, plus the frame-time, draw-call and LOD budgets in your game profile.
 - **Outputs:** Reusable prop setups (prefabs, scenes or groups, depending on your engine), optimized assets, turntable captures and collider overlays.
 
 ## Handoffs
 
 - **Takes from:** Art references, Environment Design requests.
 - **Hands to:** Material artists, Environment Design and the team measuring asset performance.
-- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
+- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
 
 ## Recommended process
 

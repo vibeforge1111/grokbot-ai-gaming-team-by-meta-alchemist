@@ -37,14 +37,18 @@ export const LENS = {
     "releaseBlockers": [],
     "profiles": {
       "account-only": {
-        "reason": "For programs that grant only in-game entitlements (a chapter unlock, a tournament entry) and never collect a payout address. The two payout address lines weigh 0 and their points move to eligibility, approvals and reconciliation.",
+        "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0 and their points are redistributed by the kit's not-applicable rule.",
         "weights": {
+          "authority-boundaries:1": 12.5,
+          "authority-boundaries:2": 12.5,
+          "eligibility:1": 12.5,
+          "eligibility:2": 12.5,
           "wallet-safety:1": 0,
           "wallet-safety:2": 0,
-          "eligibility:1": 15,
-          "eligibility:2": 15,
-          "authority-boundaries:2": 15,
-          "reconciliation-and-reporting:1": 15
+          "delivery:1": 12.5,
+          "delivery:2": 12.5,
+          "reconciliation-and-reporting:1": 12.5,
+          "reconciliation-and-reporting:2": 12.5
         }
       }
     },

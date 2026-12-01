@@ -39,12 +39,12 @@ Template folder: [templates/15-mcp-anticheat](../../templates/15-mcp-anticheat/)
 
 ## Rubric pillars
 
-The line names come from the frozen rubric and use shooter words; the plain meaning applies to any server game.
+The plain meaning of each line applies to any server game.
 
 - **Server authority** (20): Server authority (the server, not the device, decides each action and reward); Input validation and clamping (every input is bounded).
-- **Cadence and timing** (20): Action rate and cooldown enforcement (any limit on how often an action can happen, such as one move per turn); Lag compensation window integrity (only for real-time hit judging) (only for real-time hit judging).
+- **Cadence and timing** (20): Action rate and cooldown enforcement (any limit on how often an action can happen, such as one move per turn); Lag compensation window integrity (only for real-time hit judging).
 - **Parity** (20): Same action rules for humans, bots and scripted input; Input assist parity across devices (only for games with input assists).
-- **Exposure and abuse** (20): Information leaks (the server does not send what a player should not know, and its scene matches the client's); Flooding, malformed packets, connection abuse.
+- **Exposure and abuse** (20): Hidden information stays hidden (the server does not send what a player should not know, and its scene matches the client's); Flooding, malformed packets, connection abuse.
 - **Recovery and detection** (20): Reconnect and duplicate-join handling; Score and reward integrity, detection and review (any automatic detector meets its error budgets, including players on assistive input devices).
 
 See [README.md](README.md) for end to end pipelines that combine templates.

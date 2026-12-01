@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real multiplayer games. The current pack is a synthetic fixture, which is not enough.
-- Grade a live session trace or soak log from a build, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied traces once those files exist.
+- Grade a live session trace or soak log from a build, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own trace files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled headless bot runner or netcode sampler; bring your own capture tools.
 
 Grade prediction, authority, desync, and bot-swarm load for any multiplayer game, then write a local evidence pack and ticket drafts. Start with [HOW-TO-USE.md](HOW-TO-USE.md).

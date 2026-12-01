@@ -11,14 +11,17 @@ description: "Use when you need to grade a Shader Alchemist pack: write the engi
 
 # Shader Alchemist lens engine
 
-Write the files in `engine/` byte for byte from this skill (after the bundled files section in the recipe), then grade a pack:
+Each file under "Bundled files" below has its path in the heading. Write every one to that path, byte for byte (Node 18 or newer, no dependencies). Then run:
 
 ```
-node engine/lens.mjs fixtures/good-pack.json
-node engine/lens.mjs your-pack.json
+node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example
+node engine/lens.mjs --meta                                      # weights, metric fields and thresholds per line
+node engine/build-pack.mjs --groups                              # the intake files a real pack is built from
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build a real pack with a producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                     # grade it
 ```
 
-Lead with verdict, grade and coverage. This skill never invents a measurement.
+Lead with verdict, grade and coverage. Record a capture you could not run as NOT_RUN. This skill never invents a measurement.
 
 ## Bundled files
 
@@ -1491,10 +1494,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "synthetic": true,
   "note": "Synthetic worked example. Not a measurement of any game.",
   "profile": {
-    "compileFailsMax": 0,
     "prewarmMsMax": 2000,
     "backendsMin": 2,
-    "parityMismatchesMax": 0,
     "gpuP95MsMax": 2,
     "memoryMbMax": 256,
     "requiredVariantsMin": 1

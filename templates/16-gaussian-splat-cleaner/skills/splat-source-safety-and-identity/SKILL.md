@@ -11,10 +11,27 @@ description: "Use when confirming the source capture was not overwritten, the pa
 
 # Source safety and identity
 
-Use this skill for safety and identity.
+Use this skill to fill `safety.json` and `identity.json`.
 
-1. Record `safety.sourceOverwrites`. It must be 0. Cleanup must write a new file.
-2. Scan capture metadata for personal data. Record `safety.piiLeaks`. It must be 0.
-3. Confirm pack identity (`identity.gitShaPresent`, `identity.liveShaPresent`).
+## Safety (`safety.json`, static)
 
-Never invent a path. If you cannot prove the source is untouched, leave the group out and let the line read U.
+1. Compare the hash of the source capture now with the hash recorded before cleanup. Record `sourceOverwrites`: how many source files changed. It must be 0. Cleanup writes a new file.
+2. Scan capture metadata for personal data (for example a device owner name or a location). Record the count as `piiLeaks`. It must be 0.
+3. Record `measuredCases`: how many files you checked.
+
+```json
+{ "sourceOverwrites": 0, "piiLeaks": 0, "measuredCases": 1 }
+```
+
+## Identity (`identity.json`, static)
+
+Record `gitShaPresent` and `liveShaPresent` (true when the pack names the commit the cleaned capture is stored under and the commit of the build that loads it), and `measuredCases` as 1.
+
+## Output
+
+Two files for the intake folder, plus a local ticket draft for any overwrite or leak.
+
+## Stop when
+
+- No hash of the source was recorded before cleanup, so you cannot prove it is untouched. Leave the group out so the line reads U.
+- A path would have to be guessed. Never invent one.

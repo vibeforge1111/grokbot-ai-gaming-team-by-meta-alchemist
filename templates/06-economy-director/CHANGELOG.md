@@ -6,12 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- The EVIDENCE memory fact names the metric groups the engine reads today. It listed names from before a rename, so a bot that followed it built packs whose lines read unmeasured.
+- README pack table names the real function (`multiAttackerMaxErr`), and a glossary of terms the page no longer uses is replaced by the three minimums fixed in the engine.
+- README and the sources-and-sinks skill say which lines read U with no random rewards or with one save path.
+- Both domain skills gained a stop condition and a list of what they hand back.
+- Hands to now includes Balance Patch (26).
+- Worked example: the step estimate sits inside its own range, and the progression simulation has its own config artifact.
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
 
 - Vendored lens-kit 1.3.1, which can treat a line as unmeasured when `profile.bands.minCases` is set and the line has fewer observed cases than that number. Templates that do not set `minCases` grade as before.
-
 
 ## [1.0.0] - 2026-11-25
 

@@ -7,7 +7,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real gameplay recordings. The current pack is a synthetic fixture, which is not enough.
-- Grade a real recording and timecode log, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied files once those files exist.
+- Grade a real recording and timecode log, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own files (`--groups` lists them). It refuses a real pack whose evidence files are missing. No real pack has been graded with it yet.
+- The lines count what you list: how many moments, how long, how many misses. Nothing checks that the list holds the best moments of the match. That needs moments a person labelled first, and it is not built.
 - There is still no bundled encoder or highlight detector; bring your own tools. This bot never uploads. Trailer Director (10) still covers trailer-shaped cuts.
 
 Grade peak-moment detection and a local clip list from gameplay recordings, then write ticket drafts. Trailer Director still covers trailer-shaped cuts; this bot finds in-match moments. Start with [HOW-TO-USE.md](HOW-TO-USE.md).
@@ -37,6 +38,42 @@ node engine/lens.mjs fixtures/good-pack.json
 
 The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
+
+## Privacy rule
+
+Other players' names, chat and voice are hidden before any clip leaves your machine. That covers name plates, kill feeds, scoreboards, text chat and voice chat. You can add to the hide list. Nothing removes these. The bot never uploads, posts or shares a clip. A person does.
+
+## Quick start
+
+Run these from this folder (`templates/30-game-clipmaker`). You need Node 18 or newer and nothing else.
+
+```
+node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
+node engine/build-pack.mjs --groups               # the files an intake folder needs
+node engine/build-pack.mjs <intake> --out <dir>   # build a real pack and its receipt from your files
+node engine/lens.mjs <dir>/pack.json              # grade your pack
+```
+
+## Pack fields (one row per rubric line)
+
+Every group also needs a positive `measuredCases`: the number of moments or clips you reviewed. `P.` means a value from your game profile.
+
+| Line | Name | Reads | Passes when |
+|---|---|---|---|
+| `detection:1` | Peak moments meet the owner minimum | `detection.moments` | `detection.moments >= P.momentsMin` |
+| `detection:2` | The clip list is ranked | `detection.ranked` | `detection.ranked` is true |
+| `timing:1` | Clip durations stay inside the owner range | `timing.durationS` (seconds, one per clip) | every duration is between `P.durationSMin` and `P.durationSMax`; level 4 needs three or more durations |
+| `timing:2` | Overlapping clips are zero | `timing.overlaps` | `timing.overlaps <= P.overlapMax` |
+| `clarity:1` | Listed clips are watchable without missing context | `clarity.unwatchable` | `clarity.unwatchable == 0` (fixed in the lens) |
+| `clarity:2` | Required redaction was applied | `clarity.redactionMisses` | `clarity.redactionMisses <= P.redactionMissesMax` |
+| `rights:1` | Rights notes are present | `rights.missing` | `rights.missing <= P.rightsMissingMax` |
+| `rights:2` | Each clip names the source build | `rights.sourceBuildPresent` | `rights.sourceBuildPresent` is true |
+| `safety:1` | The run did not upload or post anything | `safety.uploads` | `safety.uploads <= P.uploads`. Keep `P.uploads` at 0. |
+| `safety:2` | The pack names its build | `identity.gitShaPresent`, `identity.liveShaPresent` | both are true |
+
+A line passes at level 4 and fails at level 1. This preview has no levels in between, so one miss scores the same as ten. A sample clip list is in `fixtures/clip-list.example.json` (synthetic).
 
 ## Team handoffs
 

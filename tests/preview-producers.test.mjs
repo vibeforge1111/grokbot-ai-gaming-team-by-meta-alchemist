@@ -1,5 +1,5 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Each preview producer writes artifact bytes and a receipt, then the lens grades the pack from that folder.
+// Each pack producer writes artifact bytes and a receipt, then the lens grades the pack from that folder.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -82,6 +82,7 @@ const cases = [
     args: ["templates/23-support-moderation-desk/support/build-pack.mjs", "templates/23-support-moderation-desk/support/fixture"],
     lens: "templates/23-support-moderation-desk/engine/lens.mjs",
     expectPass: true,
+    allowSynthetic: true,
   },
   {
     id: "24-prize-refund-ledger",
@@ -89,30 +90,35 @@ const cases = [
     journalFrom: ["templates/24-prize-refund-ledger/ledger/build-journal.mjs"],
     lens: "templates/24-prize-refund-ledger/engine/lens.mjs",
     expectPass: true,
+    allowSynthetic: true,
   },
   {
     id: "25-matchmaking-lobby-fill",
-    args: ["templates/25-matchmaking-lobby-fill/mm/scenario.mjs", "--live"],
+    args: ["templates/25-matchmaking-lobby-fill/mm/scenario.mjs"],
     lens: "templates/25-matchmaking-lobby-fill/engine/lens.mjs",
     expectPass: true,
+    allowSynthetic: true,
   },
   {
     id: "26-balance-patch-director",
-    args: ["templates/26-balance-patch-director/balance/run.mjs", "templates/26-balance-patch-director/balance/data/fixture-ledger.json", "--live"],
+    args: ["templates/26-balance-patch-director/balance/run.mjs", "templates/26-balance-patch-director/balance/data/fixture-ledger.json"],
     lens: "templates/26-balance-patch-director/engine/lens.mjs",
     expectPass: true,
+    allowSynthetic: true,
   },
   {
     id: "27-retention-cohort-analytics",
-    args: ["templates/27-retention-cohort-analytics/cohorts/scenario.mjs", "--live"],
+    args: ["templates/27-retention-cohort-analytics/cohorts/scenario.mjs"],
     lens: "templates/27-retention-cohort-analytics/engine/lens.mjs",
     expectPass: true,
+    allowSynthetic: true,
   },
   {
     id: "28-mobile-store-submission",
-    args: ["templates/28-mobile-store-submission/mobile/run.mjs", "templates/28-mobile-store-submission/fixtures/plain-checks.json", "--live"],
+    args: ["templates/28-mobile-store-submission/mobile/run.mjs", "templates/28-mobile-store-submission/fixtures/plain-checks.json"],
     lens: "templates/28-mobile-store-submission/engine/lens.mjs",
     expectPass: true,
+    allowSynthetic: true,
   },
 ];
 
@@ -134,10 +140,9 @@ describe("preview pack producers", () => {
       const packPath = path.join(out, "pack.json");
       assert.equal(fs.existsSync(packPath), true, "pack.json was not written");
       const pack = JSON.parse(fs.readFileSync(packPath, "utf8"));
-      if (!c.allowSynthetic) {
-        assert.notEqual(pack.synthetic, true, "live producer path must not mark the pack synthetic");
-        assert.equal(pack.producerReceipt?.schema, "game-evidence-v1");
-      }
+      // Every bundled sample is synthetic, and a producer must never relabel it as a real pack.
+      assert.equal(pack.synthetic, true, "a pack built from a bundled sample stays labelled synthetic");
+      assert.equal(pack.producerReceipt?.schema, "game-evidence-v1");
       const rec = grade(path.join(root, c.lens), packPath);
       assert.notEqual(rec.verdict, "INVALID", rec.reason || JSON.stringify(rec));
       if (c.expectPass) {

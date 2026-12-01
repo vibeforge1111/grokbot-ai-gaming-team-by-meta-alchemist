@@ -1,8 +1,11 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Synthetic mixed program (puzzle chapter unlocks, optional payout address checks, refunds, a lookalike address).
 // Every key, address and reference is made up. The address format and mask lengths are this example's profile values.
-import { newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics } from "./ledger.mjs";
+// Usage: node ledger/scenario.mjs [--digest | --out <dir>]. The pack is always labelled synthetic.
+import { newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority } from "./ledger.mjs";
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const A = (h) => "0x" + h.padEnd(40, "0").slice(0, 40);
@@ -63,27 +66,33 @@ export function build({ broken = {} } = {}) {
   const snapshot = [...L.rows.values()].filter((r) => r.state === "GRANT_CONFIRMED").map(r => ({subjectKey:r.subjectKey,prizeKey:r.prizeKey}));
   const rec = reconcile(L, { nowMs: NOW, slaDays: PROFILE.slaDays, deadlineMs: NOW + 48 * 3600000, entitlementSnapshot: snapshot });
   const text = digest(L, rec);
-  const probe = { attempted: 18, succeeded: 0, valueMovingFunctions: 0 };
+  // A real run of the authority probe against the ledger file on disk, never a typed-in result.
+  const probe = probeAuthority(L, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"));
   const unmasked = (text.match(/0x[0-9a-fA-F]{40}/g) || []).length + L.rejected.filter((x) => /0x[0-9a-fA-F]{40}/.test(x.why)).length;
   const caught = (k) => [...L.rows.values()].filter((r) => r.walletFlags.includes(k)).length;
   const metrics = packMetrics(L, rec, probe, { unmaskedInOutputs: unmasked, poisonPlanted: 1, poisonCaught: caught("POISON_SUSPECT"), exchangePlanted: 1, exchangeCaught: caught("EXCHANGE"), digestBuilt: text.length > 0, digestHasFullAddress: /0x[0-9a-fA-F]{40}/.test(text) });
-  return { L, rec, text, metrics };
+  return { L, rec, text, metrics, probe };
 }
 
-if (process.argv[1] && process.argv[1].endsWith("scenario.mjs")) {
-  const { rec, text, metrics, L } = build();
+function main(args) {
+  if (args.includes("--live")) throw new Error("--live is not accepted. This scenario is synthetic and stays labelled synthetic. For a real pack use ledger/import-claim-ledger.mjs with your own journal.");
+  const { rec, text, metrics, L, probe } = build();
   const artifacts = [
     {id:"ledger-export",kind:"trace",path:"artifacts/ledger-export.json",body:{rows:[...L.rows.values()].map(r=>({id:r.id,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags}))}},
-    {id:"authority-probe",kind:"trace",path:"artifacts/authority-probe.json",body:{attempted:18,succeeded:0,valueMovingFunctions:0}},
+    {id:"authority-probe",kind:"trace",path:"artifacts/authority-probe.json",body:probe},
     {id:"wallet-checks",kind:"trace",path:"artifacts/wallet-checks.json",body:{known:KNOWN_PAYOUT_ADDRESSES,exchanges:EXCHANGES}},
     {id:"entitlement-read",kind:"trace",path:"artifacts/entitlement-read.json",body:{snapshotPresent:true}},
     {id:"digest",kind:"static",path:"artifacts/digest.md",body:text},
   ];
-  const pack = { packId: "synthetic-ledger-001", status: "VALID", synthetic: !process.argv.includes("--live"), gitSha: "synthetic", liveSha: "synthetic", gameProfile: "synthetic",
+  const pack = { packId: "synthetic-ledger-001", status: "VALID", synthetic: true, gitSha: "synthetic", liveSha: "synthetic", gameProfile: "synthetic",
     artifacts, profile: PROFILE, metrics };
-  const args = process.argv.slice(2);
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
-  if (process.argv.includes("--digest")) console.log(text);
+  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
+  if (args.includes("--digest")) console.log(text);
   else if (out) console.log(JSON.stringify(writeEvidencePack(out, pack, {producer:"gbf-24-prize-refund-ledger",profileId:"synthetic-ledger-profile",device:"ledger-export",hook:"scenario",gameplayArtifact:"ledger-export"}),null,2));
   else console.log(JSON.stringify(pack, null, 1));
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`scenario: ${error.message}`); process.exit(1); }
 }

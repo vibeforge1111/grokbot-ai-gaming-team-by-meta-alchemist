@@ -6,10 +6,8 @@
   "synthetic": true,
   "note": "Synthetic worked example. Not a measurement of any game.",
   "profile": {
-    "compileFailsMax": 0,
     "prewarmMsMax": 2000,
     "backendsMin": 2,
-    "parityMismatchesMax": 0,
     "gpuP95MsMax": 2,
     "memoryMbMax": 256,
     "requiredVariantsMin": 1

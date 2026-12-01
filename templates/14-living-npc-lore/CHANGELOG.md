@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- Every line in the worked example has three distinct cases, each with its own locator in the scene book, in place of one case cloned three times.
+- README and HOW-TO-USE open with what the bot does; the `minCases` note sits below.
+- The note that one observed case can earn level 4 now says it applies only when `minCases` is not set.
+- HOW-TO-USE points at the kit's pack writer, so nobody hashes a real pack by hand.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added
@@ -13,7 +27,6 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 - First shipping release. `profile.bands.minCases` is now in the engine and in the getting-started profile. A line with fewer observed cases than that number reads U.
 - The synthetic worked example uses three cases per line and `minCases` 3. For generated dialogue, the getting-started skill asks for at least that many runs of each probe.
 - Vendored lens-kit 1.3.1.
-
 
 ## [0.1.0] - 2026-11-25
 

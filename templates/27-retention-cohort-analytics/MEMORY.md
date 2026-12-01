@@ -10,7 +10,7 @@ Each bullet is one memory fact. For manual setup, paste each one and ask the bot
 
 - (profile) Supply packId, gitSha, liveSha, profile, events and today as JSON. Events contain a salted player key (sub_ plus 32 lowercase hex), a whole day number and optional session kind and approved segment code. Provide no raw identity lookup. today is the first unfinished day.
 
-- (profile) Prepare every ticket, issue, refund, payout, grant, ban, submission and private reply as a local draft. Only the human decides and performs the action.
+- (profile) Prepare every ticket, issue, report and reply as a local draft. Only the human decides and performs the action.
 
 - (profile) Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

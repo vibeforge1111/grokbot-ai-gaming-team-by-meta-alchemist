@@ -26,6 +26,4 @@ A mistake in an earlier grade or capture (not in the game) goes in the audit cor
 
 If you also use Bug Desk (template 18), give it these drafts. It groups the same bug when several templates report it.
 
-Gather evidence for `node engine/lens.mjs <pack.json>`.
-
 Record skipped capture or execution as NOT_RUN.

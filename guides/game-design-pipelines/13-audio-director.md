@@ -20,7 +20,7 @@ Template folder: [templates/13-audio-director](../../templates/13-audio-director
 
 ## Handoffs
 
-- **Takes from:** Your evidence pack, and optionally the local `feel-findings` file from Game Feel (01) listing actions whose sound was late, missing or unclear.
+- **Takes from:** Your evidence pack, and optionally the local `feel-findings` file from Game Feel (01) listing actions whose sound was late, missing or unclear, and a `dialogue-draft` from NPC and Lore (14) listing the spoken lines.
 - **Hands to:** Game Feel (01) for impact sounds and Trailer Director (10) for the mix, through a local `audio-mix-report`; caption timing also helps Access, Input and Localization (21).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.

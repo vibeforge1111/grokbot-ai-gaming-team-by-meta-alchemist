@@ -7,7 +7,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real shoots or stills sequences. The current pack is a synthetic fixture, which is not enough.
-- Grade a real shot list and continuity notes from a project, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied files once those files exist.
+- Grade a real shot list and continuity notes from a project, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own files (`--groups` lists them). It refuses a real pack whose evidence files are missing. No real pack has been graded with it yet.
+- The lines count what you write down: breaks, missing beats, holds, missing notes. Nothing looks at a picture. A person, or a tool you bring, does the looking.
 - There is still no bundled editor or renderer; bring your own tools. This bot never publishes or uploads.
 
 Grade cinematic continuity, shot coverage, and a local export plan for any game, then write a work plan and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.
@@ -15,9 +16,9 @@ Grade cinematic continuity, shot coverage, and a local export plan for any game,
 - **Pipeline stage:** Ship, Production.
 - **When:** When you are planning a cinematic, a stills sequence, or a shoot, and you want a first read of continuity, coverage, or a local export plan.
 - **You provide:** Your game profile, a shot or stills list, continuity notes, and rights or clearance notes from files you already have. An optional clip list from Trailer Director (10) or Game Clipmaker (30) can sit beside those files.
-- **You get:** A local work plan, a media export manifest, a 100-point grade, and local ticket drafts. Nothing is published until you publish it.
-- **Takes from:** The owner's game profile, plus an optional clip list from Trailer Director (10) or Game Clipmaker (30), and an optional pitch draft.
-- **Hands to:** Trailer Director (10) or Game Clipmaker (30) if they take the work plan or clip list further; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See Team handoffs in [README.md](README.md#team-handoffs).
+- **You get:** A local work plan with the export plan in it, a 100-point grade, and local ticket drafts. After you export files yourself, a manifest of those files. Nothing is published until you publish it.
+- **Takes from:** The owner's game profile, plus an optional clip list from Trailer Director (10) or Game Clipmaker (30), and an optional pitch draft from Producer (12).
+- **Hands to:** Patch Notes (20) reads the work plan. Store Page (19) and Patch Notes (20) read the media export manifest. Producer (12) reads the grade record. Producer (12) and Bug Desk (18) read ticket drafts. See Team handoffs in [README.md](README.md#team-handoffs).
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -35,7 +36,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`studio-director-lens-engine`](skills/studio-director-lens-engine/SKILL.md) skill, then the [`studio-director-getting-started`](skills/studio-director-getting-started/SKILL.md) skill, then `continuity-and-coverage-board` and `runtime-and-rights-check` and `studio-export-plan-and-safety`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
-3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
+3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". If weekly does not fit, say the cadence you want instead, for example "after each change to the shot list".
 4. Say: "Run the studio-director-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
@@ -66,12 +67,14 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill, including runtime, required beats, and who reviews drafts.
-2. Collect a shot or stills list, continuity notes, and rights notes with the evidence skills or the owner's tools.
-3. Copy the shape of `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own, or run `node engine/build-pack.mjs <intake> --out <dir>`.
-4. Run `node engine/lens.mjs your-pack.json`. Lead with verdict, grade and coverage.
+1. Agree the profile with the getting-started skill, one question at a time: the build ids, the required beats, the runtime range, the continuity checklist, and who reviews drafts.
+2. Run `node engine/build-pack.mjs --groups`. It lists the files an intake folder needs: `profile.json` and one JSON file per metric group.
+3. Fill those files with the three evidence skills, from a shot or stills list and notes you already have. Each group file carries its counts and a positive `measuredCases`.
+4. Add one reference file under `captures/` in the intake folder, such as the storyboard frame list. Every group here is a plain note, and a receipt needs at least one capture or trace.
+5. Run `node engine/build-pack.mjs <intake> --out <dir>`. It copies your files in as the evidence and writes `pack.json` with a producer receipt.
+6. Run `node engine/lens.mjs <dir>/pack.json`. Lead with verdict, grade and coverage.
 
-You can also stamp a pack and a receipt with `node engine/build-pack.mjs <intake-or-pack.json> --out <dir>`. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+A real pack must be built this way. A hand-made copy of `fixtures/good-pack.json` with `synthetic` set to false has no receipt, and the engine refuses it as INVALID. The producer also refuses a real pack whose evidence files are missing. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 
@@ -82,9 +85,12 @@ You can also stamp a pack and a receipt with `node engine/build-pack.mjs <intake
 
 ## Words used here
 
+- **Beat:** one thing the viewer must see or learn.
 - **Continuity:** whether character, location, and time stay consistent across planned shots or stills.
+- **Continuity break:** between two neighbouring shots in one scene, something that should stay the same changes with no story reason: an outfit, which way a character faces, where they look, the time of day, the game state on screen, or the build.
 - **Coverage:** whether every required story beat has at least one planned shot or still.
-- **Export plan:** a local list of shots or stills to export, with names and target formats. Nothing is uploaded until a person does it.
+- **Hold:** a stretch of the timeline with no shot, still or card assigned, or black or frozen picture the plan does not call for.
+- **Export plan:** a local list of shots or stills to export, with names and target formats. It lives in the work plan. Nothing is exported or uploaded until a person does it.
 
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
@@ -107,7 +113,7 @@ After acting, save these outputs as local files for the human to review:
 | Output | Format | Where | Read by |
 |---|---|---|---|
 | `work-plan` 1.0.0 | JSON work plan | `.grokbot-team/artifacts/work-plan/` | 20 Patch Notes |
-| `media-export-manifest` 1.0.0 | JSON manifest plus the exported video and still files | `.grokbot-team/artifacts/media-export-manifest/` | 19 Store Page, 20 Patch Notes |
+| `media-export-manifest` 1.0.0 | JSON manifest of files a person exported (this bot exports nothing) | `.grokbot-team/artifacts/media-export-manifest/` | 19 Store Page, 20 Patch Notes |
 | `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
@@ -116,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.1.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

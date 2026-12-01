@@ -986,25 +986,25 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "colliderViews": [
     {
      "id": "front",
-     "asset": "piece",
+     "asset": "sample-lantern",
      "view": "front",
      "tool": "sample-export-v1"
     },
     {
      "id": "side",
-     "asset": "piece",
+     "asset": "sample-lantern",
      "view": "side",
      "tool": "sample-export-v1"
     },
     {
      "id": "rear",
-     "asset": "piece",
+     "asset": "sample-lantern",
      "view": "rear",
      "tool": "sample-export-v1"
     },
     {
      "id": "top",
-     "asset": "piece",
+     "asset": "sample-lantern",
      "view": "top",
      "tool": "sample-export-v1"
     }
@@ -1308,7 +1308,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     0.1,
     0.2,
     0,
-    0.3
+    0.3,
+    0.1,
+    0,
+    0.2,
+    0.1,
+    0,
+    0.3,
+    0.2
    ],
    "posesChecked": 12
   },
@@ -1394,7 +1401,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "id": "front",
     "liveSha": "example-live-sha",
     "artifact": "sample-colliderViews-front",
-    "asset": "piece",
+    "asset": "sample-lantern",
     "view": "front",
     "tool": "sample-export-v1",
     "intersection": 90,
@@ -1404,7 +1411,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "id": "side",
     "liveSha": "example-live-sha",
     "artifact": "sample-colliderViews-side",
-    "asset": "piece",
+    "asset": "sample-lantern",
     "view": "side",
     "tool": "sample-export-v1",
     "intersection": 90,
@@ -1414,7 +1421,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "id": "rear",
     "liveSha": "example-live-sha",
     "artifact": "sample-colliderViews-rear",
-    "asset": "piece",
+    "asset": "sample-lantern",
     "view": "rear",
     "tool": "sample-export-v1",
     "intersection": 90,
@@ -1424,7 +1431,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "id": "top",
     "liveSha": "example-live-sha",
     "artifact": "sample-colliderViews-top",
-    "asset": "piece",
+    "asset": "sample-lantern",
     "view": "top",
     "tool": "sample-export-v1",
     "intersection": 90,
@@ -1438,7 +1445,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-0",
     "clip": "movement",
     "pose": "pose-0",
-    "depthCm": 0.2
+    "depthCm": 0
    },
    {
     "id": "1",
@@ -1446,7 +1453,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-1",
     "clip": "movement",
     "pose": "pose-1",
-    "depthCm": 0.2
+    "depthCm": 0.1
    },
    {
     "id": "2",
@@ -1462,7 +1469,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-3",
     "clip": "movement",
     "pose": "pose-3",
-    "depthCm": 0.2
+    "depthCm": 0
    },
    {
     "id": "4",
@@ -1470,7 +1477,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-4",
     "clip": "movement",
     "pose": "pose-4",
-    "depthCm": 0.2
+    "depthCm": 0.3
    },
    {
     "id": "5",
@@ -1478,7 +1485,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-5",
     "clip": "movement",
     "pose": "pose-5",
-    "depthCm": 0.2
+    "depthCm": 0.1
    },
    {
     "id": "6",
@@ -1486,7 +1493,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-6",
     "clip": "movement",
     "pose": "pose-6",
-    "depthCm": 0.2
+    "depthCm": 0
    },
    {
     "id": "7",
@@ -1502,7 +1509,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-8",
     "clip": "movement",
     "pose": "pose-8",
-    "depthCm": 0.2
+    "depthCm": 0.1
    },
    {
     "id": "9",
@@ -1510,7 +1517,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-9",
     "clip": "movement",
     "pose": "pose-9",
-    "depthCm": 0.2
+    "depthCm": 0
    },
    {
     "id": "10",
@@ -1518,7 +1525,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "artifact": "sample-poseSweep-10",
     "clip": "movement",
     "pose": "pose-10",
-    "depthCm": 0.2
+    "depthCm": 0.3
    },
    {
     "id": "11",

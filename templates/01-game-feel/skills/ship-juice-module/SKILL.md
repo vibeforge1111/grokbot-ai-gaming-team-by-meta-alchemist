@@ -14,6 +14,23 @@ description: "Add visual, audio or haptic feedback (often called juice) to an ac
 
 "Juice" is the extra feedback that makes an action feel good: a flash, a sound, a small camera move, a vibration. This skill adds it without changing what the game does.
 
+## Before you start
+
+You need:
+
+- The action to improve and the game event that marks it, from a `game-feel-audit` finding or from the owner.
+- The owner's design contract: the written list of style effects that are in the game on purpose.
+- The game profile (`pack.profile`) with the cue budget (`feedbackCueMaxMs`) and the reduced-motion limit (`reducedMotionShakeMaxPx`).
+- A working branch, and a replay or a recorded input sequence for the action.
+
+Stop and ask the owner when:
+
+- The effect is hitstop, shake or another style effect that is not on the design contract.
+- No game event marks the action, so the feedback would have to change input handling or game timing.
+- The same inputs and seed give a different game state with the feedback on. Remove the change and report it.
+
+Work through sections 1 to 4 in order.
+
 ## 1. Hook feedback to a game event
 
 Send an existing gameplay event to a presentation handler. Keep the action, its time and its strength in the event data. Examples:
@@ -53,5 +70,14 @@ function effectEnabled(ownerOptIn, requestFlag) {
 ## 4. Hand on what other templates need
 
 If the feedback adds or changes a sound, note the event name and its priority for Audio Director (13). If it adds or changes a HUD element, note it for HUD Designer (09). Put both in the local `feel-findings` file with the pack id and capture ids.
+
+## What you hand back
+
+- The change on the working branch, behind a switch that is off by default. The human merges it.
+- Two captures of the same inputs and seed, with the feedback on and off, and the matching game state hashes. These are the rows for `parity:1`.
+- A reduced-motion capture for `camera-comfort:2`.
+- The `feel-findings` notes from section 4.
+
+If a capture could not be made, record NOT_RUN for it. Do not report the feedback as proven.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

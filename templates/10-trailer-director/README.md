@@ -64,11 +64,11 @@ For real packs, supply the producer receipt and local artifact files described i
 |---|---|---|---|---|
 | `authentic-gameplay:1` | Build-bound shots | computed | `shots.fromGradedBuild`, `shots.total`, `shots.namedInPack` | shots.fromGradedBuild == shots.total (hard: level 1 on failure); shots.namedInPack == shots.total |
 | `authentic-gameplay:2` | No unavailable features implied | computed | `claims.claimsChecked`, `claims.unavailableImplied` | claims.claimsChecked >= 1; claims.unavailableImplied == 0 (hard: level 1 on failure) |
-| `readable-story:1` | Edit decisions recorded | computed | `edl.sourceClipsRecorded`, `edl.decisionsRecorded`, `shots.total`, `receipts.editDecisions` | `edl.sourceClipsRecorded true `, `edl.decisionsRecorded >= shots.total`, approved receipt cases pass |
+| `readable-story:1` | Edit decisions recorded | computed | `edl.sourceClipsRecorded`, `edl.decisionsRecorded`, `shots.total`, `receipts.editDecisions` | `edl.sourceClipsRecorded` is true, `edl.decisionsRecorded >= shots.total`, approved receipt cases pass |
 | `readable-story:2` | Action readable in the main wide cut | judged | judgements["readable-story:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
 | `composition:1` | Action and essential UI kept in the approved crop | computed | `cropFraming.shotsWithActionPoint`, `cropFraming.shots`, `cropFraming.hudContextKept` | cropFraming.shotsWithActionPoint == cropFraming.shots; cropFraming.hudContextKept is true, and the cut appears in deliveryCuts |
 | `composition:2` | Sensitive information redacted | computed | `redaction.framesScanned`, `redaction.namesVisibleUnredacted`, `redaction.totalFrames`, `receipts.finalReview` | `redaction.framesScanned > 0`, `redaction.namesVisibleUnredacted == 0`, `redaction.framesScanned == redaction.totalFrames`, approved receipt cases pass |
-| `technical-export:1` | Approved delivery cuts exported and decoded | computed | `exports.rendered`, `exports.lengthS`, `exports.independentDecodeOk`, `exports.avSyncMs`, `receipts.decodedCuts` | `exports.rendered true `, `exports.lengthS <= P.maxLengthS`, `exports.independentDecodeOk true `, `exports.avSyncMs <= P.maxAvSyncMs`, approved receipt cases pass |
+| `technical-export:1` | Approved delivery cuts exported and decoded | computed | `exports.rendered`, `exports.lengthS`, `exports.independentDecodeOk`, `exports.avSyncMs`, `receipts.decodedCuts` | `exports.rendered` is true, `exports.lengthS <= P.maxLengthS`, `exports.independentDecodeOk` is true, `exports.avSyncMs <= P.maxAvSyncMs`, approved receipt cases pass |
 | `technical-export:2` | Recovery after interruption | computed | `recovery.interruptionsInjected`, `recovery.corruptedOutputs` | recovery.interruptionsInjected >= 1; recovery.corruptedOutputs == 0 (hard: level 1 on failure) |
 | `accessible-delivery:1` | Captions | computed | `captions.matchedCues`, `captions.totalCues`, `receipts.captionAlignment` | `ratio(captions.matchedCues,captions.totalCues) >= P.minCaptionMatch`, `captions.matchedCues <= captions.totalCues`, approved receipt cases pass |
 | `accessible-delivery:2` | Sound check | computed | `sound.checkedOnDecodedFile`, `sound.integratedLufs`, `sound.truePeakDb` | sound.checkedOnDecodedFile is true (hard: level 1 on failure); absdiff(sound.integratedLufs,P.targetLufs) <= P.lufsTolerance; sound.truePeakDb <= P.maxTruePeakDb |
@@ -78,6 +78,8 @@ For real packs, supply the producer receipt and local artifact files described i
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
 | `licensed-music` | licensing | `licensing.licensedTracks`, `licensing.tracks` | licensing.licensedTracks == licensing.tracks |
+
+`licensed-music` is not scored, so a cut with an unlicensed track can still grade PASS. The grade does not hold that file back. You do: the report names the track, and the file stays out of the handoff until the owner clears or replaces it.
 
 ## Adapt to your game
 
@@ -95,7 +97,7 @@ If your game logs no events, pick moments by hand while watching and record why 
 
 Choose the delivery formats before capturing. The profile's `deliveryCuts` list is the only promise of formats, and each cut needs a `decodedCuts` case. The sample profile has one wide (16:9) and one vertical (9:16) cut. Add a square (1:1) or portrait feed (4:5) cut only if you will post one. `readable-story:2` is judged on the wide cut, and `composition:1` checks the one cropped cut named in `cropFraming.cut` (any approved crop, despite the 9:16 in the group name).
 
-If your game has no HUD, no voices or no player names, the matching checks still apply to what is on screen: the essential information the crop must keep, the key sounds to caption, and anything private that could leak (desktop notifications, save names, debug text). If there is truly nothing to measure for a line, leave it out of the pack. It grades U, which lowers coverage but is never a defect.
+If your game has no HUD, no voices or no player names, the matching checks still apply to what is on screen: the essential information the crop must keep, the key sounds to caption, and anything private that could leak (desktop notifications, save names, debug text). If there is truly nothing to measure for a line, leave it out of the pack. It grades U, which lowers coverage but is never a defect. This rubric has no profiles that mark a line not applicable, so a line left out keeps the verdict at CONDITIONAL. A cut delivered in the wide format only, with no cropped version, leaves `composition:1` unmeasured for that reason. Say so in the report.
 
 - Run ffprobe and an EBU R128 loudness pass on the decoded exports and write the numbers into exports and sound.
 - Record every shot's build id in the pack so authenticity is checkable.

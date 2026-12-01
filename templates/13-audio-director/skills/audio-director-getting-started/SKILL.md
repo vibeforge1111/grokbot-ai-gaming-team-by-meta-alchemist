@@ -26,15 +26,27 @@ Ask one question, wait for the answer, then ask the next. Never stack questions 
 2. Which build should I grade? A build id or commit is enough.
 3. Where will the evidence come from: a CI run, a test harness or a manual capture?
 4. Which sounds must players never miss? For example a turn starting, an invalid move, a lap completed or low health.
-5. Which is the weakest device you support for audio, and how many sounds may play at once on it? (`audioDevice`, `voiceCap`)
-6. How loud should the game be overall, how far may it drift, and what is the highest peak you allow? Loudness is measured in LUFS (loudness units relative to full scale) and peaks in dBTP (decibels true peak). (`targetLufs`, `lufsTolerance`, `maxTruePeakDb`)
-7. How much audio may load before the first play, in bytes, and how fast must the first sound and the first input respond, in milliseconds? (`maxColdAudioBytes`, `maxAudioStartMs`, `maxFirstInputHandlerMs`)
-8. At the busiest moment, how many decibels must essential sounds stand above everything else, and how many times per second may one sound repeat? (`minCueSeparationDb`, `maxSameCuePerSecond`)
-9. Does the game have music? If not, we use the `no-music` profile. If yes, which states does it have, how late may a transition start, how big a volume jump is acceptable, and how far should music dip under important sounds? (`maxScheduleErrorMs`, `maxGainJumpDb`, `minDuckDb`)
-10. Does the game have spoken lines (a narrator, characters, an announcer)? If not, we use the `no-spoken-lines` profile. If yes, how far may a caption drift from its line, in milliseconds? (`maxCaptionOffsetMs`)
-11. Does the game place sounds in space, so players can tell where a sound comes from? If not, we use the `no-spatial-audio` profile. If yes, how sure must the direction test be? This is the lowest share of correct answers the test may support (the Wilson lower bound), for example 0.8. (`minSpatialDirectionLow`)
-12. Does the game use the microphone? If yes, it stays off by default and the player must agree before it turns on.
-13. Who reviews the local finding drafts?
+5. Which is the weakest device you support for audio? (`audioDevice`)
+6. How many sounds may play at once on that device? (`voiceCap`)
+7. How loud should the game be overall? Loudness is measured in LUFS (loudness units relative to full scale). Common reference points, not defaults: about -16 to -18 LUFS for phones and handhelds, about -23 or -24 LUFS for consoles and TV. (`targetLufs`)
+8. How far may the measured loudness drift from that target, in LU? (`lufsTolerance`)
+9. What is the highest peak you allow? Peaks are measured in dBTP (decibels true peak). A common ceiling is -1 dBTP. (`maxTruePeakDb`)
+10. How much audio may load before the first play, in bytes? (`maxColdAudioBytes`)
+11. How fast must the first sound start, in milliseconds? (`maxAudioStartMs`)
+12. How fast must the first input be handled, in milliseconds? (`maxFirstInputHandlerMs`)
+13. At the busiest moment, how many decibels must essential sounds stand above everything else? (`minCueSeparationDb`)
+14. How many times per second may one sound repeat? (`maxSameCuePerSecond`)
+15. Does the game have music? If not, we use the `no-music` profile and skip to question 20.
+16. Which music states does it have? For example menu, calm play, tense play and a win.
+17. How late may a music transition start, in milliseconds? (`maxScheduleErrorMs`)
+18. How big a volume jump is acceptable at a transition, in decibels? (`maxGainJumpDb`)
+19. How far should music dip under important sounds, in decibels? (`minDuckDb`)
+20. Does the game have spoken lines (a narrator, characters, an announcer)? If not, we use the `no-spoken-lines` profile and skip the next question.
+21. How far may a caption drift from its line, in milliseconds? (`maxCaptionOffsetMs`) If a `dialogue-draft` from NPC and Lore (14) is in the exchange folder, its lines are the list of spoken lines to check captions against.
+22. Does the game place sounds in space, so players can tell where a sound comes from? If not, we use the `no-spatial-audio` profile and skip the next question.
+23. How sure must the direction test be? This is the lowest share of correct answers the test may support (the Wilson lower bound), for example 0.8. (`minSpatialDirectionLow`)
+24. Does the game use the microphone? If yes, it stays off by default and the player must agree before it turns on.
+25. Who reviews the local finding drafts?
 
 Write the answers into the game profile (`pack.profile`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers are synthetic examples, never defaults. Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-spoken-lines", "no-spatial-audio"]`.
 
@@ -108,7 +120,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue: list the essential sounds with the owner, and write "ASSUMPTION: no feel-findings available" in the report. |
 | `dialogue-draft` (optional, ^1.0.0) | 14 NPC and Lore | `.grokbot-team/artifacts/dialogue-draft/` | Continue without it. Start the report with "ASSUMPTION: no dialogue-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 
@@ -125,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

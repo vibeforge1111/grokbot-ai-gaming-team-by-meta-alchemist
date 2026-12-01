@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
+### Changed
+
+- HOW-TO-USE names each intake file and its fields, says `node engine/build-pack.mjs --groups` lists them, and says a real pack with missing files is refused. The old route of copying the sample pack and setting synthetic to false is gone, because an unstamped real pack grades INVALID.
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- The pack producer is now the kit's shared one. It reads its file list from this template's own lens (`node engine/build-pack.mjs --groups`) and refuses a real pack whose evidence files are missing. The old producer wrote a stand-in file for a missing one, and read Playtest's file list in place of this template's.
+- The getting-started skill asks one thing per question, covers every profile key the lens reads and names the key.
+- Each evidence skill names every field the lens reads with its unit, its output and a stop condition.
+- Skills name `continuity.sameCapture` and `budget.measured`, which two lines read, and drop a field no line reads.
+- The promised change list now has write steps.
+- Docs say how to get a receipt when no proxy is in scope.
+
 ## [0.1.0] - 2026-11-26
 
 ### Added

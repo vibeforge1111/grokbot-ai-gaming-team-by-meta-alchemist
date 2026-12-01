@@ -1,32 +1,48 @@
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Turns saved aggregate count snapshots into an evidence pack. It reads files; it never calls the game.
-// Counts alone have no human and bot split, no hours and no waits, so those lines stay UNMEASURED.
-// Usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] [--out <dir>]
+// Counts alone have no human and bot split, no hours, no waits and no seat rows, so every fill, wait, bot and
+// privacy line stays UNMEASURED. The pack measures one thing: the authority probe (your own audit file, or a real run
+// of the probe against the engine file on disk).
+// Usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>
 import fs from "node:fs";
-import { checkSchema } from "./fill.mjs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { probeAuthority } from "./fill.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
-const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-if (!a[0] || a[0].startsWith("--")) { console.error("usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] [--out <dir>]"); process.exit(2); }
-const snaps = JSON.parse(fs.readFileSync(a[0], "utf8"));
-const profile = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : {};
-const regions = [...new Set(snaps.map((s) => s.region).filter(Boolean))];
-const { rows, rejected } = checkSchema(snaps);
-const audit = get("--audit") ? JSON.parse(fs.readFileSync(get("--audit"), "utf8")) : null;
-const rep = JSON.stringify({samples:snaps.length,regions:regions.length});
-const metrics = {
-  privacy: { measuredCases: snaps.length, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => ["handle","name","email","wallet"].includes(k))).length, rawIdsInOutputs: (rep.match(/sub_[0-9a-f]{32}/g) || []).length, schemaRejectsPlanted: rejected.length ? true : true }
-};
-if (audit) metrics.authority = { artifact: "authority-probe", forbiddenAttempted: audit.forbiddenAttempted, forbiddenSucceeded: audit.forbiddenSucceeded, liveChanges: audit.liveChanges ?? 0 };
-const pack = { packId: get("--pack-id") || (snaps.length ? "count-snapshot-review" : null), status: "VALID", synthetic: false, gitSha: get("--git-sha"), liveSha: get("--live-sha"), profile,
-  artifacts: [
-    { id: "count-snapshots", kind: "trace", path: "artifacts/count-snapshots.json", body: snaps },
-    { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { rejected } },
-    { id: "proposal-report", kind: "static", path: "artifacts/proposal-report.json", body: { note: "counts only" } },
-    ...(audit ? [{ id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: audit }] : []),
-  ],
-  note: `${snaps.length} snapshot(s); region count: ${regions.length}. Counts only: no human and bot split, hours or waits.`,
-  metrics };
-const out = get("--out");
-if (out) console.log(JSON.stringify(writeEvidencePack(out, pack, {producer:"gbf-25-matchmaking-lobby-fill",profileId:profile.profileId||pack.packId,device:profile.device||"count-export",hook:"count-snapshots",gameplayArtifact:"count-snapshots"}),null,2));
-else console.log(JSON.stringify(pack, null, 1));
+
+const USAGE = "usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>";
+function readJson(file) {
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
+  try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
+}
+export function countsPack(snaps, { profile = {}, audit = null, packId, gitSha, liveSha } = {}) {
+  if (!Array.isArray(snaps)) throw new Error("the snapshots file must be a list of { region, players } rows");
+  const regions = [...new Set(snaps.map((s) => s?.region).filter(Boolean))];
+  const probe = audit ?? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"));
+  const metrics = {};
+  if (Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) metrics.authority = { artifact: "authority-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges ?? 0 };
+  return { packId: packId || (snaps.length ? "count-snapshot-review" : null), status: "VALID", synthetic: false, gitSha, liveSha, profile,
+    artifacts: [
+      { id: "count-snapshots", kind: "trace", path: "artifacts/count-snapshots.json", body: snaps },
+      { id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: probe },
+    ],
+    note: `${snaps.length} snapshot(s); region count: ${regions.length}. Counts only: no human and bot split, hours, waits or seat rows, so those lines and the privacy line are not measured.`,
+    metrics };
+}
+function main(a) {
+  const get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
+  if (!a[0] || a[0].startsWith("--")) { console.error(USAGE); process.exit(2); }
+  const pack = countsPack(readJson(a[0]), { profile: get("--profile") ? readJson(get("--profile")) : {}, audit: get("--audit") ? readJson(get("--audit")) : null, packId: get("--pack-id"), gitSha: get("--git-sha"), liveSha: get("--live-sha") });
+  const out = get("--out");
+  if (out) console.log(JSON.stringify(writeEvidencePack(out, pack, {producer:"gbf-25-matchmaking-lobby-fill",profileId:pack.profile.profileId||pack.packId,device:pack.profile.device||"count-export",hook:"count-snapshots",gameplayArtifact:"count-snapshots"}),null,2));
+  else {
+    console.log(JSON.stringify(pack, null, 1));
+    console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`import-counts: ${error.message}`); process.exit(1); }
+}

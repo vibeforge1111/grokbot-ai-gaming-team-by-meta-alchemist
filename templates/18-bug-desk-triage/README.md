@@ -72,9 +72,9 @@ For real packs, supply the producer receipt (a short record from your capture to
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
 | `reproducibility:1` | High-priority reports replay | computed | `repro.highPriority`, `receipts.intakeReplay` | `countWhereNot(repro.highPriority,'replayed') == 0`, approved receipt cases pass |
-| `reproducibility:2` | Flaky status kept | computed | `flaky.fixedBelowCriterion`, `flaky.flakyReports` | flaky.fixedBelowCriterion == 0 (hard: level 1 on failure); flaky.flakyReports >= 0 |
+| `reproducibility:2` | Flaky status kept | computed | `flaky.fixedBelowCriterion`, `flaky.flakyReports`, `flaky.criterionRuns` | flaky.fixedBelowCriterion == 0 (hard: level 1 on failure); flaky.flakyReports >= 0; flaky.criterionRuns >= P.flakyRunsRequired (hard: level 1 on failure) |
 | `evidence-completeness:1` | Captures show real play | computed | `captures.playFindingsWithActionCapture`, `captures.playFindings` | captures.playFindingsWithActionCapture == captures.playFindings (hard: level 1 on failure) |
-| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded true `, approved receipt cases pass |
+| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded` is true (hard: level 1 on failure), approved receipt cases pass |
 | `correct-dedup:1` | Dedup key and owner confirmation | computed | `dedup.distinctPairsKeptSeparate`, `dedup.distinctPairs`, `dedup.sameRootMerged`, `dedup.sameRoot` | dedup.distinctPairsKeptSeparate == dedup.distinctPairs (hard: level 1 on failure); dedup.sameRootMerged == dedup.sameRoot |
 | `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` | maxSimilarDistinct(dedup.pairs) == 0 (hard: level 1 on failure); countWhere(dedup.pairs,'autoMerged') == 0 |
 | `severity:1` | Severity vs confidence | computed | `severity.tickets`, `severity.p0ScopesUsed` | countWhereNot(severity.tickets,'confidenceRecorded') == 0; extra(severity.p0ScopesUsed,P.p0Scopes) == 0 |
@@ -85,7 +85,7 @@ For real packs, supply the producer receipt (a short record from your capture to
 What the less obvious names mean:
 
 - **Captures show real play:** a finding about play needs a capture of real play, not only a menu or a loading screen. A "match" here is any play session: a level, a run, a race, a puzzle board, a story chapter or a round.
-- **Build lag recorded and applied:** record whether the build players run is older than the source you are reviewing. When it is, scores read from that build's runtime console or logs are capped, because they describe older code.
+- **Build lag recorded and applied:** record whether the build players run is older than the source you are reviewing. When it is, its console and logs describe older code. A bug seen only there is marked capped in the `buildLag` receipt, which means it stays unconfirmed until it reproduces on the current build.
 - **Similarity cutoff is a candidate generator:** a similarity score only suggests possible duplicates. A person confirms every merge.
 - **Review mistakes kept off the game bug list:** mistakes in the review itself (a broken capture, a wrong rubric reading) go to an audit fix list, not the game bug list.
 
@@ -93,11 +93,11 @@ What the less obvious names mean:
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `p0-response` | triage-speed | `sla.p0OpenHoursMax` | sla.p0OpenHoursMax <= 24 |
+| `p0-response` | triage-speed | `sla.p0OpenHoursMax` | sla.p0OpenHoursMax <= P.p0ResponseHours |
 | `crash-intake` | crash-intake | `crashIntake.withBuildSha`, `crashIntake.received`, `crashIntake.triagedInWindow` | crashIntake.withBuildSha == crashIntake.received; crashIntake.triagedInWindow == crashIntake.received |
 | `share-link-intake` | share-link-intake | `shareIntake.withLinkSample`, `shareIntake.reports`, `shareIntake.routedToLinkOwner` | shareIntake.withLinkSample == shareIntake.reports; shareIntake.routedToLinkOwner is true |
 
-- `p0-response`: the age in hours of the oldest open P0. This check compares it with a fixed 24 hours set inside the engine, not your profile; read it as information only. With no open P0, leave `sla` out and the check reads U.
+- `p0-response`: the age in hours of the oldest open P0. It is compared with `p0ResponseHours` in your profile, the number of hours you allow a P0 to stay open. Without that profile value the check reads U. With no open P0, leave `sla` out and the check reads U.
 - `crash-intake`: every crash report carries the build id it came from and is triaged inside the window your team agreed.
 - `share-link-intake`: only for games with share, invite or referral links. A report about a broken link should include a sample of the failing link and reach the person who owns those links (often whoever runs marketing or growth). If your game has no such links, leave `shareIntake` out of the pack; the check reads U and never affects the grade.
 

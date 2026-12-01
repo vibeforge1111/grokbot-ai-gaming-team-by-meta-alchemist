@@ -955,7 +955,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "liveSha": "synthetic-build-game-loop-alchemist",
   "synthetic": true,
   "openP0": 0,
-  "note": "Synthetic worked example. Case IDs label anonymous opportunities. All numbers are illustrative.",
+  "note": "Synthetic worked example. Case IDs label three anonymous participants (p1, p2, p3) and their opportunities. All numbers are illustrative.",
   "profile": {
     "scope": "puzzle-opening-window-a",
     "genre": "spatial puzzle",
@@ -1130,17 +1130,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-goal",
       "samples": [
         {
-          "caseId": "goal-1",
+          "caseId": "goal-p1",
           "expected": "connect exits",
           "readback": "connect exits"
         },
         {
-          "caseId": "goal-1-x2",
+          "caseId": "goal-p2",
           "expected": "connect exits",
           "readback": "connect exits"
         },
         {
-          "caseId": "goal-1-x3",
+          "caseId": "goal-p3",
           "expected": "connect exits",
           "readback": "connect exits"
         }
@@ -1150,19 +1150,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-action",
       "samples": [
         {
-          "caseId": "action-1",
+          "caseId": "action-p1",
           "startS": 3,
           "actionS": 15
         },
         {
-          "caseId": "action-1-x2",
-          "startS": 3,
-          "actionS": 15
+          "caseId": "action-p2",
+          "startS": 4,
+          "actionS": 13
         },
         {
-          "caseId": "action-1-x3",
-          "startS": 3,
-          "actionS": 15
+          "caseId": "action-p3",
+          "startS": 2,
+          "actionS": 18
         }
       ]
     },
@@ -1170,17 +1170,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-state",
       "samples": [
         {
-          "caseId": "state-1",
+          "caseId": "state-p1",
           "expected": "connected",
           "actual": "connected"
         },
         {
-          "caseId": "state-1-x2",
+          "caseId": "state-p2",
           "expected": "connected",
           "actual": "connected"
         },
         {
-          "caseId": "state-1-x3",
+          "caseId": "state-p3",
           "expected": "connected",
           "actual": "connected"
         }
@@ -1190,17 +1190,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-feedback",
       "samples": [
         {
-          "caseId": "feedback-1",
+          "caseId": "feedback-p1",
           "expected": "route opened",
           "readback": "route opened"
         },
         {
-          "caseId": "feedback-1-x2",
+          "caseId": "feedback-p2",
           "expected": "route opened",
           "readback": "route opened"
         },
         {
-          "caseId": "feedback-1-x3",
+          "caseId": "feedback-p3",
           "expected": "route opened",
           "readback": "route opened"
         }
@@ -1210,19 +1210,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-beat",
       "samples": [
         {
-          "caseId": "beat-1",
+          "caseId": "beat-p1",
           "resolvedS": 12,
           "choiceS": 18
         },
         {
-          "caseId": "beat-1-x2",
-          "resolvedS": 12,
-          "choiceS": 18
+          "caseId": "beat-p2",
+          "resolvedS": 10,
+          "choiceS": 17
         },
         {
-          "caseId": "beat-1-x3",
-          "resolvedS": 12,
-          "choiceS": 18
+          "caseId": "beat-p3",
+          "resolvedS": 16,
+          "choiceS": 24
         }
       ]
     },
@@ -1230,19 +1230,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-recovery",
       "samples": [
         {
-          "caseId": "recovery-1",
+          "caseId": "recovery-p1",
           "setbackS": 14,
           "controlS": 23
         },
         {
-          "caseId": "recovery-1-x2",
-          "setbackS": 14,
-          "controlS": 23
+          "caseId": "recovery-p2",
+          "setbackS": 21,
+          "controlS": 32
         },
         {
-          "caseId": "recovery-1-x3",
-          "setbackS": 14,
-          "controlS": 23
+          "caseId": "recovery-p3",
+          "setbackS": 27,
+          "controlS": 40
         }
       ]
     },
@@ -1250,17 +1250,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-choice",
       "samples": [
         {
-          "caseId": "choice-1",
+          "caseId": "choice-p1",
           "expected": "alternate route",
           "actual": "alternate route"
         },
         {
-          "caseId": "choice-1-x2",
+          "caseId": "choice-p2",
           "expected": "alternate route",
           "actual": "alternate route"
         },
         {
-          "caseId": "choice-1-x3",
+          "caseId": "choice-p3",
           "expected": "alternate route",
           "actual": "alternate route"
         }
@@ -1270,15 +1270,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-exit",
       "samples": [
         {
-          "caseId": "exit-1",
+          "caseId": "exit-p1",
           "honored": true
         },
         {
-          "caseId": "exit-1-x2",
+          "caseId": "exit-p2",
           "honored": true
         },
         {
-          "caseId": "exit-1-x3",
+          "caseId": "exit-p3",
           "honored": true
         }
       ]
@@ -1287,15 +1287,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-reason",
       "samples": [
         {
-          "caseId": "reason-1",
+          "caseId": "reason-p1",
           "intrinsic": true
         },
         {
-          "caseId": "reason-1-x2",
+          "caseId": "reason-p2",
           "intrinsic": true
         },
         {
-          "caseId": "reason-1-x3",
+          "caseId": "reason-p3",
           "intrinsic": true
         }
       ]
@@ -1304,24 +1304,24 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "artifact": "receipt-return",
       "samples": [
         {
-          "caseId": "offer-board",
-          "offerRef": "offer-board",
+          "caseId": "offer-board-p1",
+          "offerRef": "offer-board-p1",
           "cohort": "first session",
           "window": "next optional board offered before the session closes",
           "windowClosed": true,
           "returned": true
         },
         {
-          "caseId": "offer-board-x2",
-          "offerRef": "offer-board-x2",
+          "caseId": "offer-board-p2",
+          "offerRef": "offer-board-p2",
           "cohort": "first session",
           "window": "next optional board offered before the session closes",
           "windowClosed": true,
           "returned": true
         },
         {
-          "caseId": "offer-board-x3",
-          "offerRef": "offer-board-x3",
+          "caseId": "offer-board-p3",
+          "offerRef": "offer-board-p3",
           "cohort": "first session",
           "window": "next optional board offered before the session closes",
           "windowClosed": true,

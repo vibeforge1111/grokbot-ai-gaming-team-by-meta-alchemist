@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real projects. The current pack is a synthetic fixture, which is not enough.
-- Grade compile logs and GPU timings from a real build, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied logs once those files exist.
+- Grade compile logs and GPU timings from a real build, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own log files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled shader compiler or GPU sampler; bring your own tools. TSL and WebGPU are supported paths, not the only ones.
 
 Grade shader compile, backend parity, and GPU budgets for any engine, then write a local evidence pack and ticket drafts. Start with [HOW-TO-USE.md](HOW-TO-USE.md).

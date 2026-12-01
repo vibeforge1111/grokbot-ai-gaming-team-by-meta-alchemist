@@ -22,13 +22,19 @@
       "ref": "case-4",
       "drafted": true,
       "outboundCalls": 0,
-      "topic": "support"
+      "topic": "purchase"
     },
     {
       "ref": "case-5",
       "drafted": true,
       "outboundCalls": 0,
-      "topic": "support"
+      "topic": "moderation"
+    },
+    {
+      "ref": "case-6",
+      "drafted": true,
+      "outboundCalls": 0,
+      "topic": "safety"
     }
   ]
 }

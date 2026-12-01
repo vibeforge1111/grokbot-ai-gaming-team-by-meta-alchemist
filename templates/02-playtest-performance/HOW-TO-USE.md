@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real games. The current pack is a synthetic fixture, which is not enough.
-- Grade a live capture or trace from a build, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied journey and frame files once those files exist.
+- Grade a live capture or trace from a build, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own journey and frame files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled Playwright runner or GPU sampler; bring your own capture tools.
 
 Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts.
@@ -35,7 +35,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`playtest-performance-lens-engine`](skills/playtest-performance-lens-engine/SKILL.md) skill, then the [`playtest-performance-getting-started`](skills/playtest-performance-getting-started/SKILL.md) skill, then `frame-pacing-and-gpu-profiler` and `autonomous-browser-playtest`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
-3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
+3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the playtest-performance-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
@@ -65,12 +65,27 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill, including the frame-time budget and whether a second device is in scope.
-2. Collect journey traces and frame samples with the evidence skills, or with the owner's own capture tools. Keep each source file on disk under the pack's folder.
-3. Write the pack with `node engine/build-pack.mjs <intake> --out <dir>`. The producer writes a receipt and checks artifact bytes. You can also start from the shape of `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own, then stamp it with the same command.
-4. Run `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage.
+1. Agree the profile with the getting-started skill: the journeys, the viewports, the frame-time budget, and whether a second device is in scope.
+2. Collect journey traces and frame samples with the evidence skills, or with the owner's own capture tools.
+3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
-Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack. A later shipping version still needs worked examples from at least two real games and a live capture grade.
+   | File | What goes in it | Lines it feeds |
+   |---|---|---|
+   | `profile.json` | Your thresholds, plus `gitSha` and `liveSha` for the build | all |
+   | `opening.json` | `durationS` (list, seconds), `completedShare` (0 to 1) | `journeys:1` |
+   | `core.json` | `viewportsCompleted` (list of names), `completedShare` | `journeys:2` |
+   | `scenarios.json` | `planned`, `missingTrace`, `failedUnrecorded`, `unexplainedFails` (counts) | `scenarios:1`, `scenarios:2` |
+   | `scenarios.static.json` | One entry per failed scenario with its explanation or known-issue tag. An empty list if none failed | `scenarios:2` |
+   | `stability.json` | `crashFreeShare` (0 to 1), `unexplainedErrors` (count), `heapPostCleanupMb` (list, megabytes) | `stability:1`, `stability:2` |
+   | `performance.json` | `primaryFrameMs` (list, milliseconds), `profilesMeasured` (list of names), `extraProfilesOverBudget` (count) | `performance:1`, `performance:2` |
+   | `coverage.json` | `viewportsRun` (list of names), `knownSeedsRun`, `heldOutSeedsRun` (counts) | `coverage:1` |
+   | `identity.json` | `gitShaPresent`, `liveShaPresent` (true or false) | `coverage:2` |
+
+   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `opening.json` is a capture and `core.json`, `scenarios.json`, `stability.json` and `performance.json` are traces.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+
+If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack. A later shipping version still needs worked examples from at least two real games and a live capture grade.
 
 ## Decisions only you make
 
@@ -78,14 +93,17 @@ Keep the worked examples labelled synthetic. Never copy a synthetic row into a r
 - Which viewports are required.
 - The frame-time budget on the primary device. 16.67 ms is a common 60 Hz starting point. Do not assume a 90 fps target.
 - Whether a second device profile is in scope. If it is not, approve the `single-device` rubric profile before scoring.
-- Whether to set `profile.bands.minCases`. A line with fewer observed cases than that number reads U.
+- Whether to set `profile.bands.minCases`. A group with fewer observed cases than that number reads U. Never raise a count to get past it.
 - Who reviews the local drafts. The bot never files them.
 
 ## Words used here
 
 - **Opening journey:** the first session path a new player is meant to finish, from launch to the first meaningful activity.
 - **Core journey:** the repeating session path you care about on this build, on each required viewport.
-- **Frame-time budget:** the owner-set p95 time per frame, in milliseconds. The rubric does not assume a frame rate.
+- **Frame-time budget:** the owner-set limit on the 95th percentile time per frame, in milliseconds. The rubric does not assume a frame rate.
+- **NOT_RUN:** a capture or check that could not be run. It is recorded as not run, never as a pass.
+- **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured.
+- **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -107,7 +125,7 @@ After acting, save these outputs as local files for the human to review:
 
 | Output | Format | Where | Read by |
 |---|---|---|---|
-| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | 01 Game Feel, 03 Prop and Rig, 05 Game Loop, 06 Economy, 07 Shader, 09 HUD, 10 Trailer, 11 Environment, 12 Producer, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 30 Clipmaker, 00 Starter |
+| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | this template's own lens |
 | `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
@@ -116,7 +134,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

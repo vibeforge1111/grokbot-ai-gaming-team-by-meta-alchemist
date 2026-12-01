@@ -56,4 +56,19 @@ Overlay the original and the candidate at matched camera positions. Test shadows
 
 Build a test candidate with a missing joint or a moved collider and confirm the comparison fails. Record the chosen export settings, the source format, exporter and decoder versions, and the peak frame time on target hardware. If an asset or tool is unavailable, record NOT_RUN and keep its measurements out of the pack.
 
+## 5. Write the asset budget report
+
+Other templates read one small file per review, the `asset-budget-report`. Write it after the comparison, as a local file for the human to review:
+
+1. Add one item per asset you measured, with these fields:
+   - `asset`: the asset path or id.
+   - `triangles` and `textureBytes`: the counts you recorded for the version that ships. These are measurements. The game profile sets no triangle or texture budget, so do not judge them here.
+   - `colliderAgreement`: the overlap between the collider and the visible shape, from 0 to 1, from `turntable-collider-proof`. Leave it out if that check did not run.
+   - `withinBudget`: true only when every value the profile does budget is inside its budget for the scene this asset was measured in: frame time (`frameP95BudgetMs`), draw calls (`maxDrawCalls`), LOD swaps (`maxLodSwapsPerSecond`) and, when measured, collider overlap (`minColliderIoU`). If one of those was not measured, set false and say which in `notes`.
+   - `notes`: what to change or keep, in one line.
+2. Wrap the items in the kit's envelope: `artifact` ("asset-budget-report"), `version` ("1.0.0"), `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`. Set `synthetic` to true for a worked example.
+3. Save it as `.grokbot-team/artifacts/asset-budget-report/<UTC date>-<short label>.json` in the game project. Environment Design (11) reads the newest file.
+
+Stop and ask the owner when an asset has no untouched original to compare with, or when the target device is not available. Record NOT_RUN for that asset and leave it out of the report.
+
 Gather evidence for `node engine/lens.mjs <pack.json>` (see `prop-rig-lens-engine`).

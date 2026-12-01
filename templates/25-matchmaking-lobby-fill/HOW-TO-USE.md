@@ -27,10 +27,16 @@ Use [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) as the system prompt, and give the agen
 
 Run the `lobby-fill-getting-started` skill. It asks one question at a time:
 
-1. Which game, which build, and who produces the evidence pack?
-2. Which queues, region codes and observation window should be compared?
-3. Which two input groups should be compared (your own device or input codes), and what latency and wait budgets apply?
-4. Which local exports distinguish humans, bots and measured directional latency?
+1. Which game is it?
+2. Which build should it look at first?
+3. What will produce the evidence: a seat export or count snapshots?
+4. Which queues and region codes?
+5. What is the observation window (first and last hour)?
+6. Which two input groups should be compared (your own device or input codes)?
+7. Which local exports tell humans from bots, and where is the measured latency between regions?
+8. Who reviews the local drafts, and where should they be saved?
+
+Then it walks the thresholds in the profile, one key at a time.
 
 Then it checks the install and grades the synthetic worked example:
 
@@ -42,7 +48,16 @@ node mm/scenario.mjs --report
 
 ## Local input and review output
 
-Supply packId, gitSha, liveSha, profile, regions, rtt, config and events as JSON. A seat event has a salted seat key (sub_ plus 32 lowercase hex), a bot flag, a region code, an integer hour, and optional device and waitS. rtt maps source and destination region codes to observed directional p90 milliseconds. The profile names the two input groups to compare (primaryInput, comparisonInput).
+Supply packId, gitSha, liveSha, profile, regions, rtt and events as one JSON object. All seven are required, and a missing one is named in the error. A seat event has a salted seat key (sub_ plus 32 lowercase hex), a bot flag, a region code, an integer hour, and optional device and waitS. rtt maps source and destination region codes to observed directional p90 milliseconds. The profile names the two input groups to compare (primaryInput, comparisonInput) and the observation window (windowStartHour, windowEndHour).
+
+Three optional parts decide what else is measured. `config` (`botLabelShown`, `botsCountedInPlayerCount`) measures the bot label line. `planted` is the number of personal rows you planted in `events` on purpose; the privacy line is measured only when it is above zero. `audit` (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`) is your own record of the authority check; without it the tool runs its own probe against `mm/fill.mjs`. Add `"synthetic": true` when the file is made-up data.
+
+```sh
+node mm/scenario.mjs input.json --out pack-dir
+node engine/lens.mjs pack-dir/pack.json
+```
+
+Write the pack with `--out` and grade the `pack.json` in that folder. A pack printed to the screen has no producer receipt, so the engine refuses it.
 
 You get an evidence pack and a local proposal listing fill, observed waits, bot share and options for thin regions, each with its trade-off. Nothing changes a live region, queue or bot setting.
 
@@ -61,7 +76,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 
 After acting, save these outputs as local files for the human to review:
 
@@ -76,7 +91,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

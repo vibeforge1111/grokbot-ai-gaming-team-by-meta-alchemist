@@ -86,7 +86,7 @@ For real packs, supply the producer receipt (a short record from your capture to
 What the less obvious names mean:
 
 - **Caption event log:** every sound that carries information the player needs is matched, one event at a time, to the right caption shown within your allowed delay.
-- **Menus and error messages:** menus can be used without a mouse or touch (the field is named for keyboard and gamepad), and error messages say what went wrong and what to do.
+- **Menus and error messages:** every menu can be used with each input your game supports (touch, gamepad, keyboard and mouse, or whatever is in `devices`), and error messages say what went wrong and what to do.
 - **Reduced motion respected everywhere:** each promised reduction (shake, zoom, flashes, camera sway) visibly changes in paired recordings of the same scene with the setting off and on.
 - **Locale tests (N/A under the single-language profile):** pseudo-locale and supported-locale captures. Under the default profile they are measured. Under the approved `single-language` profile, which you choose for a one-language release, this line is N/A.
 
@@ -124,7 +124,7 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 
 Never record a missing feature as passed. When no approved profile covers it, leave its metric group out so the line stays U (0 points, not a defect), and write the reason next to the profile approval.
 
-- **Touch-only game (no controller, keyboard or gamepad):** `input:2` reads N/A under the `single-input` profile. `captions-and-assistive-info:2` (whose field is named for keyboard and gamepad menus) has no profile and usually stays U.
+- **Touch-only game (no controller, keyboard or gamepad):** `input:2` reads N/A under the `single-input` profile. `captions-and-assistive-info:2` still applies: measure the menus with touch, the one input you support.
 - **No sound carries information the player needs:** record that decision; `captions-and-assistive-info:1` reads U with zero required cues.
 - **No reduced-motion promises:** `motion-and-flash-comfort:1` reads U. Flash safety is still measured.
 - **No hold actions:** record `flash.holdToggleAlternatives` as true only with a capture of the full control list showing none.
@@ -137,7 +137,7 @@ Never record a missing feature as passed. When no approved profile covers it, le
 
 ## Blockers
 
-PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
+PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (a bug serious enough to stop the release) blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 
 - Flashing above the approved safety limit blocks release. This applies under every profile, including single-language.
 

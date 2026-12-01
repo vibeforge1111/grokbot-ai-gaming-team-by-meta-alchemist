@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real games. The current pack is a synthetic fixture, which is not enough.
-- Grade a live capture or trace from a build, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied journey and frame files once those files exist.
+- Grade a live capture or trace from a build, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own journey and frame files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled Playwright runner or GPU sampler; bring your own capture tools.
 
 Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts. Start with [HOW-TO-USE.md](HOW-TO-USE.md).
@@ -44,7 +44,7 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 - The required viewports.
 - The frame-time budget on the primary device. 16.67 ms is a common 60 Hz starting point. Do not assume a 90 fps target.
 - Whether a second device profile is in scope. If it is not, use the `single-device` rubric profile.
-- How many observed cases a journey or frame line needs (`profile.bands.minCases`). If you set this, also keep case counts on the other lines at or above that number, or those lines will read U.
+- How many observed cases a journey or frame line needs (`profile.bands.minCases`). A group with fewer cases than that number reads U. Never raise a count to get past it. The build identity is a single fact, so `coverage:2` reads U when this number is above 1.
 - Who reviews the local ticket drafts.
 
 

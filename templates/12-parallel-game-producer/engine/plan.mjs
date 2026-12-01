@@ -43,9 +43,11 @@ function acceptance(task, run, project) {
   return run.source === task.proof;
 }
 
+// A lock is a named resource only one task may change at a time. A role is not a lock: two tasks for one role may
+// share a wave when their hours fit the role's capacity, which milestone:2 measures.
 function resources(task) {
   if (!text(task.role) || !keyList(task.locks)) return null;
-  return new Set(["role/" + task.role, ...task.locks.map(resource => "resource/" + resource)]);
+  return new Set(task.locks);
 }
 function exclusiveConflict(left, right) {
   const a = resources(left), b = resources(right);
@@ -71,7 +73,13 @@ function planWaves(tasks, profile) {
     const wave = [];
     for (const task of tasks.values()) {
       if (done.has(task.id) || !needs.get(task.id).every(id => done.has(id))) continue;
-      if (wave.every(id => !exclusiveConflict(tasks.get(id), task))) wave.push(task.id);
+      if (wave.some(id => exclusiveConflict(tasks.get(id), task))) continue;
+      // Stack a second task on a role only while the wave's hours for that role stay inside its capacity.
+      const sameRole = wave.map(id => tasks.get(id)).filter(other => other.role === task.role);
+      const capacity = profile.hoursByRole?.[task.role];
+      const booked = sameRole.reduce((sum, other) => sum + other.hours, task.hours);
+      if (sameRole.length && !(Number.isFinite(capacity) && Number.isFinite(booked) && booked <= capacity)) continue;
+      wave.push(task.id);
     }
     if (!wave.length) throw new Error("Dependency cycle prevents scheduling: " + [...tasks.keys()].filter(id => !done.has(id)).join(", "));
     waves.push(wave);
@@ -165,9 +173,11 @@ function pitchEvidence(snapshot, profile, project) {
 }
 
 export function prepare(project, directory) {
-  const {snapshot, profile} = project;
-  if (!text(project.gitSha) || !text(project.liveSha) || !text(project.packId) || !text(profile?.scope)
-      || !current(snapshot, project)) throw new Error("Snapshot must match the approved build and scope and cite its source");
+  const {snapshot, profile} = project ?? {};
+  const absent = [["gitSha", project?.gitSha], ["liveSha", project?.liveSha], ["packId", project?.packId], ["profile.scope", profile?.scope],
+    ["snapshot.source", snapshot?.source]].filter(([, value]) => !text(value)).map(([field]) => field);
+  if (absent.length) throw new Error("Snapshot must match the approved build and scope and cite its source. Missing: " + absent.join(", "));
+  if (!current(snapshot, project)) throw new Error("Snapshot must match the approved build and scope and cite its source. Its gitSha, liveSha and scope must equal the project's");
   const tasks = byId(snapshot.tasks, "tasks"), runs = byId(snapshot.runs, "runs");
   if ([...runs.keys()].some(id => !tasks.has(id))) throw new Error("Run receipt has no matching task");
   const {waves, needs} = planWaves(tasks, profile);

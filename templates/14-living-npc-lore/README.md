@@ -2,13 +2,13 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
-
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces. The narrative lead gets a local memory policy, a branching dialogue draft, a canon exception list and a replay report.
 
 An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companion, a witness. It works for hand-written dialogue trees and for generated (AI) dialogue, and for any way a character responds: spoken or written lines, a menu of replies, a gesture or a sound. *Canon* is the owner's approved set of world facts, with a revision label.
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
+
+How many cases a line needs: a line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
 
 Rubric: `gbf-14-living-npc-lore` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
@@ -119,7 +119,7 @@ If your NPC has no memory across scenes, leave `recall` and `expiry` out: both m
 
 ## Worked example
 
-Synthetic quiet exploration game: a route guide gestures toward an open inlet after hearing a signal. Before the signal the guide can express uncertainty. Closing the chapter erases the memory of the signal. Grade 100.
+Synthetic quiet exploration game: a route guide gestures toward an open inlet after hearing a signal. Before the signal the guide can express uncertainty. Closing the chapter erases the memory of the signal. Every line has three separate cases, each with its own turn in the scene book. Grade 100.
 
 - [fixtures/good-pack.json](fixtures/good-pack.json): the synthetic pack.
 - [fixtures/scene-book.md](fixtures/scene-book.md): the synthetic scene notes it cites, turn by turn. A known replay needs distinct run locators and the approved seed; the held-out readback needs the approved unseen scenario and channel, a review role, a turn locator and the reason for the interpretation.
@@ -132,15 +132,16 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill (role, canon revision, memory and reveal rules) | Run the getting-started skill first; lines with no profile value grade U |
 | `evidence-pack` | consumes | required | Your dialogue harness, CI run or manual capture, plus held-out reader readbacks | No grade; the engine refuses the pack (INVALID) |
+| `access-report` | consumes | optional | Access, Input and Localization (21) | Draft dialogue without it; say in the report that caption and text-size findings were not available |
 | `dialogue-draft` | produces | optional | Audio Director (13), Access, Input and Localization (21), the narrative lead | They work from the shipped script; new lines reach them later |
 | `grade-record` | produces | required | Producer (12) as a milestone gate, the owner | The Producer leaves that gate unmeasured |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only. A fact kept after reset, a hidden fact disclosed or an early reveal is a P0 candidate. |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only. A fact kept after reset, a hidden fact disclosed or an early reveal is a P0 candidate. |
 
 Dialogue revisions, memory policy notes and canon exceptions are saved as a local `dialogue-draft` for the narrative lead, for Access, Input and Localization (21) (strings and captions) and for Audio Director (13) (voice and cue scripts). The canon diff and exception list go to the owner. All stay local drafts.
 
 ## Known limits
 
-- One observed case can earn level 4 (see the status note at the top).
+- If `profile.bands.minCases` is not set, one observed case can earn level 4. Set it. The getting-started skill asks for it.
 - `memory:2`, `viewpoint:1` and `canon:2` rows carry only a yes or no flag. Keep the probe, the turn and the response in the cited source so a reviewer can check them.
 - One channel, seed and held-out scenario per pack.
 - Needs your own transcripts and traces; the worked example is synthetic.

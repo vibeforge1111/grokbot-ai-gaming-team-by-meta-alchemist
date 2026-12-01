@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- `run.mjs` never fills in a passing authority probe. It uses the owner's audit or a real probe.
+- The prediction check uses `profile.maxPredictionErrorPct` in place of an exact match, and reads U without it. The fixture outcomes are no longer set equal to the predictions.
+- `outlierPct` has no hidden default.
+- A parameter with `step` gets whole-number options (8 turns proposes 7 or 9, not 7.2).
+- `--live` cannot relabel synthetic data.
+- Docs use the `--out` route, and stale preview claims are replaced with what the tool does.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

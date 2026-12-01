@@ -22,7 +22,7 @@ Template folder: [templates/09-hud-designer](../../templates/09-hud-designer/). 
 
 - **Takes from:** Your evidence pack, and optionally the local `feel-findings` file from Game Feel (01) listing actions whose on-screen feedback was late or missing.
 - **Hands to:** Access, Input and Localization (21) through `hud-capture-set`, and Game Feel (01) for a repeat capture when a fix changes action feedback.
-- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
+- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process

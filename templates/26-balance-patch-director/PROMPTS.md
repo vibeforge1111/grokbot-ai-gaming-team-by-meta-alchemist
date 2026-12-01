@@ -35,7 +35,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 **Post-release measurement** (run it when you ask, after a balance change has been live long enough to measure):
 
 ```
-Compare like-for-like local observations from the previous and current build: counts, units, windows, observed differences and any change in population. No bundled tool does this yet, so build the table by hand from the two input files and label it a manual comparison. Prepare a follow-up draft naming where the model missed the outcome.
+Compare like-for-like local observations from the previous and current build: counts, units, windows, observed differences and any change in population. Add the new build's measured values to the previous input as `outcomes`, run `node balance/run.mjs <previous.json> --out <dir>` and read the `model-check` artifact for each prediction, outcome and error. Prepare a follow-up draft naming where the model missed the outcome.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

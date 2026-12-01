@@ -207,7 +207,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.notes.mappedToCommits": 9
+    "metrics.notes.mappedToCommits": 1
    }
   },
   {
@@ -401,7 +401,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-partnerFeeds-partner",
       "feed": "partner",
-      "delayMs": 900,
+      "delayMs": 180000,
       "restrictedFields": 0,
       "opened": true
      }

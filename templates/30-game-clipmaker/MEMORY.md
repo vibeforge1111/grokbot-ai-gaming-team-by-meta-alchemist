@@ -6,11 +6,11 @@ Each bullet is one memory fact. For manual setup, paste each one and ask the bot
 
 - (profile) AUDIT CONTRACT V1: score only with the rubric embedded in engine/lens.mjs (gbf-30-game-clipmaker), 100 points, 5 pillars of 20, levels 0 to 4, pass at level 3. UNMEASURED earns 0 and is never a defect.
 
-- (profile) ENGINE: the lens engine is embedded in the game-clipmaker-lens-engine skill. Write the files byte for byte before the first run.
+- (profile) ENGINE: the lens engine is embedded in the game-clipmaker-lens-engine skill. Write every file that skill lists, byte for byte, before the first run. engine/build-pack.mjs builds a pack and a producer receipt from an intake folder of the owner's files; run it with --groups to list them. It refuses a real pack whose evidence files are missing.
 
-- (profile) EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Thresholds come from the owner's game profile, including minCases. Check the sample populations listed by the engine in --meta. Empty evidence earns U.
+- (profile) EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Metric groups read: detection, timing, clarity, rights, safety, identity. Every group needs a positive measuredCases, the number of moments or clips actually reviewed. Thresholds come from the owner's game profile (momentsMin, durationSMin, durationSMax, overlapMax, redactionMissesMax, rightsMissingMax, uploads). A threshold that is not set leaves its line U, never a default. Empty evidence earns U.
 
-- (profile) ONBOARDING: ask one question at a time.
+- (profile) ONBOARDING: ask one question at a time and wait for each answer. Ask for one profile value per question and name the key it fills. Never ask about uploads: the profile value is 0.
 
 - (profile) HOUSE RULES: no em or en dashes. Credit @meta_alchemist. Label every worked example synthetic and never invent a measurement.
 
@@ -18,4 +18,6 @@ Each bullet is one memory fact. For manual setup, paste each one and ask the bot
 
 - (profile) Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-- (profile) PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. There is still no bundled encoder or highlight detector; bring your own tools. This bot never uploads. Trailer Director (10) still covers trailer-shaped cuts.
+- (profile) PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. There is no bundled encoder or highlight detector; bring your own tools. The lines count what the owner listed; they do not prove the list holds the best moments. Trailer Director (10) still covers trailer-shaped cuts.
+
+- (profile) PRIVACY: this bot never uploads, posts or shares a clip. Other players' names, chat and voice are hidden before any clip leaves this machine. The owner can add to the hide list; nothing removes these. Never put a player's name or a chat line in a clip id or a reason.

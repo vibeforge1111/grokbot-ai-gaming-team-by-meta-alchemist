@@ -4,7 +4,7 @@
   "slug": "25-matchmaking-lobby-fill",
   "name": "Matchmaking and Region Lobby Fill",
   "shortName": "Matchmaking",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "shipping",
   "summary": "Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner.",
   "stage": "Multiplayer operations",

@@ -12,7 +12,7 @@
    "1280x720"
   ],
   "shareTag": "from=",
-  "minStreamDelayMs": 800,
+  "minStreamDelayMs": 120000,
   "cases": {
    "partnerFeeds": [
     {
@@ -58,7 +58,7 @@
    "sha256": null
   },
   {
-   "id": "art-spectate",
+   "id": "art-spectatorPolicy",
    "kind": "capture",
    "path": "captures/spectatorPolicy.json",
    "sha256": null
@@ -83,6 +83,12 @@
   },
   {
    "id": "art-notes",
+   "kind": "static",
+   "path": "static/notes.json",
+   "sha256": null
+  },
+  {
+   "id": "art-creatorLog",
    "kind": "static",
    "path": "static/notes.json",
    "sha256": null
@@ -165,7 +171,7 @@
    ]
   },
   "spectatorPolicy": {
-   "artifact": "art-spectate",
+   "artifact": "art-spectatorPolicy",
    "policyViolations": 0,
    "measuredCases": 1
   },
@@ -219,7 +225,7 @@
    "respectsDelay": true
   },
   "creatorLog": {
-   "artifact": "art-notes",
+   "artifact": "art-creatorLog",
    "choices": [
     {
      "observedOn": "15 Jan 2026",
@@ -238,7 +244,7 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-partnerFeeds-public",
     "feed": "public",
-    "delayMs": 900,
+    "delayMs": 150000,
     "restrictedFields": 0,
     "opened": true
    },
@@ -247,7 +253,7 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-partnerFeeds-partner",
     "feed": "partner",
-    "delayMs": 900,
+    "delayMs": 180000,
     "restrictedFields": 0,
     "opened": true
    }
@@ -262,8 +268,8 @@
     "replayOff": "route",
     "ticksOn": 120,
     "ticksOff": 120,
-    "onP95Ms": 12,
-    "offP95Ms": 11,
+    "onP95Ms": 9.9,
+    "offP95Ms": 9.0,
     "offArtifact": "art-captureCost"
    }
   ],

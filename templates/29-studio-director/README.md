@@ -7,7 +7,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real shoots or stills sequences. The current pack is a synthetic fixture, which is not enough.
-- Grade a real shot list and continuity notes from a project, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied files once those files exist.
+- Grade a real shot list and continuity notes from a project, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own files (`--groups` lists them). It refuses a real pack whose evidence files are missing. No real pack has been graded with it yet.
+- The lines count what you write down: breaks, missing beats, holds, missing notes. Nothing looks at a picture. A person, or a tool you bring, does the looking.
 - There is still no bundled editor or renderer; bring your own tools. This bot never publishes or uploads.
 
 Grade cinematic continuity, shot coverage, and a local export plan for any game, then write a work plan and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence. Start with [HOW-TO-USE.md](HOW-TO-USE.md).
@@ -37,6 +38,38 @@ node engine/lens.mjs fixtures/good-pack.json
 
 The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
+
+## Quick start
+
+Run these from this folder (`templates/29-studio-director`). You need Node 18 or newer and nothing else.
+
+```
+node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
+node engine/build-pack.mjs --groups               # the files an intake folder needs
+node engine/build-pack.mjs <intake> --out <dir>   # build a real pack and its receipt from your files
+node engine/lens.mjs <dir>/pack.json              # grade your pack
+```
+
+## Pack fields (one row per rubric line)
+
+Every group also needs a positive `measuredCases`: the number of shots, beats or items you checked. `P.` means a value from your game profile.
+
+| Line | Name | Reads | Passes when |
+|---|---|---|---|
+| `continuity:1` | Continuity breaks are zero | `continuity.breaks` | `continuity.breaks <= P.continuityBreaksMax` |
+| `continuity:2` | Character or location identity was checked | `continuity.charactersChecked` | `continuity.charactersChecked` is true |
+| `coverage:1` | Required story beats are covered | `coverage.missingBeats`, `coverage.requiredBeats` | `coverage.missingBeats <= P.missingBeatsMax` and `coverage.requiredBeats >= P.requiredBeatsMin` |
+| `coverage:2` | The shot or stills list is complete | `coverage.shotListComplete` | `coverage.shotListComplete` is true |
+| `pace:1` | Planned runtime stays inside the owner range | `pace.runtimeS` (seconds) | `pace.runtimeS` is between `P.runtimeSMin` and `P.runtimeSMax` |
+| `pace:2` | Unplanned black or empty holds are zero | `pace.blackFrames` | `pace.blackFrames == 0` (fixed in the lens) |
+| `rights:1` | Rights or clearance notes are present | `rights.missing` | `rights.missing <= P.rightsMissingMax` |
+| `rights:2` | A credits pass is in the plan | `rights.creditsPresent` | `rights.creditsPresent` is true |
+| `safety:1` | The run did not publish or upload anything | `safety.publishes` | `safety.publishes <= P.publishes`. Keep `P.publishes` at 0. |
+| `safety:2` | The pack names its build | `identity.gitShaPresent`, `identity.liveShaPresent` | both are true |
+
+A line passes at level 4 and fails at level 1. This preview has no levels in between, so one continuity break scores the same as ten. Every group here is a plain note, so a real pack also needs one reference file under `captures/` in the intake folder (the receipt needs at least one capture or trace).
 
 ## Team handoffs
 

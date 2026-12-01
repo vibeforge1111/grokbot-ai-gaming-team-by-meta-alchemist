@@ -38,7 +38,7 @@ If no sound in your game carries information the player needs, record that decis
 
 ## 4. Menus and error messages
 
-Use every menu with each supported input, and read each error message: does it say what went wrong and what to do next? Record `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` and `menus.measuredCases`. The first field is named for keyboard and gamepad. If your game supports neither (for example a touch-only phone game), leave `menus` out so the line stays U, and write the reason next to the profile approval.
+Use every menu with each input in `profile.devices`, and read each error message: does it say what went wrong and what to do next? Record `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` and `menus.measuredCases` (the number of menus checked). A touch-only game measures its menus with touch. Record `navigableWithSupportedInputs` false when any menu has an item one supported input cannot reach.
 
 Record missing evidence locally as a capture task.
 
@@ -53,5 +53,7 @@ Swap one caption so it no longer matches its event. `captions-and-assistive-info
 - Calling red and green "fine" because the shapes differ slightly; check the simulated view.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.
+
+Stop: if a capture is missing for a screen, or the caption log has no timestamps, do not estimate. Leave that group out so the line reads U, and list the capture that is needed.
 
 Record skipped capture or execution as NOT_RUN.

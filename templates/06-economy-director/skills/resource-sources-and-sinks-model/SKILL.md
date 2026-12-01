@@ -38,9 +38,19 @@ Start here for any game that has something players earn and spend: coins, wood, 
 - `progression`: `assumptionsStated` (at least two, for example minutes played per day and success rate) and `stepDaysEstimate` (days to reach the next step of progression: a level, a farm upgrade, a city tier, a full card set). It must stay within the profile's `maxProgressStepDays`. For each approved case in `profile.cases.simulationRun`, add a row to `receipts.simulationRun` with the player group, seed, horizon, repetitions, config and the low, estimate and high days. Feeds `progression:1`.
 - `reachability`: `requiredPaths` (goals every player must be able to reach) and `unreachable` (how many cannot be reached). Feeds `loot-access:2`. That line also reads the `randomRewards` group today, so a game with no random rewards sees it as U; say so in the report.
 - `randomRewards` (only if your game has random rewards such as drops, card packs, chests or random crop yields): `drops` (total rolls observed), `rare` (how many gave the outcome you track) and `intervalsReported` (true when the report shows a 95 percent range around the rate, not only the rate). The range must be no wider than the profile's `maxRewardIntervalWidth`. Feeds `loot-access:1`.
-- `rewards`: `retriesSimulated` (at least 10 repeated claims of the same reward) and `duplicateGrantsA` and `duplicateGrantsB` (extra grants seen on each save path, for example local save and cloud save). Feeds `reward-fairness:1`.
+- `rewards`: `retriesSimulated` (at least 10 repeated claims of the same reward) and `duplicateGrantsA` and `duplicateGrantsB` (extra grants seen on each save path, for example local save and cloud save). Feeds `reward-fairness:1`. The line needs both counts. A game with one save path has no second count: leave `rewards` out, let the line read U and report "does not apply: one save path". Never copy one count into the other.
 - `balance`: `operations` (at least 20 earn or spend actions) and `mismatches` (times the number shown to the player differed from the saved or server value). Feeds `entitlement-consistency:2`.
 
 Thresholds come from the game profile. A group you cannot measure stays out of the pack and its line grades U.
+
+## When to stop
+
+- No list of sources and sinks from the owner or the build's config: stop and ask. Do not guess amounts.
+- No session logs: you may model on stated assumptions, but label every number as assumed and keep it out of the pack.
+- A negative fixture (the zero-income player, the reward granted twice) is not caught: stop and fix the model before you report anything from it.
+
+## What you hand back
+
+A local draft with the source and sink table, the low, typical and heavy runs, the pack groups named above and any stuck-player finding. The owner reviews it before anything changes.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

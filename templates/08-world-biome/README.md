@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real seeded worlds. The current pack is a synthetic fixture, which is not enough.
-- Grade exports and traversal reports from a real project, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied exports once those files exist.
+- Grade exports and traversal reports from a real project, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own export files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled world generator or navmesh tool; bring your own tools.
 
 Grade seeded world generation, traversal, and encounter placement for any engine, then write a local evidence pack and ticket drafts. Start with [HOW-TO-USE.md](HOW-TO-USE.md).

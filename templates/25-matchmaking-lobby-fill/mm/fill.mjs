@@ -116,9 +116,11 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   const m = {
     fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: cells.length, botsCountedAsHumans: cells.filter((c) => c.humans !== new Set(rows.filter((r) => !r.bot && r.region === c.region && r.hour === c.hour).map((r) => r.seat)).size).length, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P)) ? 0 : 1, thinListed: true },
     merge: { directionalPairs: plan.proposals.reduce((count,p) => count + summary.filter(s => s.region !== p.region && Number.isFinite(rtt?.[p.region]?.[s.region]) && rtt[p.region][s.region] >= 0).length,0), artifactsByLine: {"proposals:1":"rtt-matrix"}, artifact: "proposal-report", proposals: plan.proposals.length, overCap, thinRegions: plan.thin.length, thinWithAlternatives: plan.proposals.filter((p) => p.options.length >= 2).length, unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length },
-    authority: { artifact: "authority-probe", ...probe },
-    privacy: { measuredCases: planted || 0, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted: planted ? rejected.length >= planted : true },
   };
+  // Authority is measured only when a probe or an owner audit ran. No probe: no group, and the line reads U.
+  if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) m.authority = { artifact: "authority-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
+  // The privacy line needs planted personal rows to prove the schema refuses them. None planted: no group, and the line reads U.
+  if (planted > 0) m.privacy = { measuredCases: planted, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted: rejected.length >= planted };
   if (waits.length) m.wait = { measuredCases: waits.length, artifact: "seat-events", p50S: pct(waits, 0.5), p90S: pct(waits, 0.9) };
   const warranted = all.filter((s) => s.primaryShare >= P.inputQueueMinShare).map((s) => s.region).sort();
   const listed = (plan.inputQueue || []).map((t) => t.region).sort();

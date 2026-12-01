@@ -30,6 +30,7 @@
     "tests/test-safety.mjs",
     "engine/write-pack.mjs",
     "mobile/fixture/pipeline.json",
+    "mobile/fixture/profile.json",
     "fixtures/plain-checks.json"
   ],
   "contract": [

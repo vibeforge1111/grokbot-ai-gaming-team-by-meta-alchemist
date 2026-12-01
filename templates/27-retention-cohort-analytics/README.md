@@ -32,17 +32,25 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Domain tools
 
-Three files in `cohorts/`:
+Three files in `cohorts/`, and a sample input in `fixtures/`:
 
 - `cohorts.mjs` is the engine. It accepts only salted subject ids (sub_ plus 32 hex), whole day numbers and approved segment codes, groups players by first-play week, counts a return only after its day has fully passed, adds a 95% Wilson range to every rate, hides cohorts under `profile.minCellSize` and checks the pooled rates against an independent recount.
-- `scenario.mjs` prints a pack from your input file, or the report with `--report`. Without a file it runs the synthetic worked example.
-- `probe-only.mjs` prints a pack for a game with no session export yet: only the privacy and authority checks run, and every retention line stays U.
+- `scenario.mjs` reads your input file. `--report` prints the report draft. `--out <dir>` writes the pack with its artifact files and a producer receipt, which is the pack the lens grades. Without a file it runs the synthetic worked example.
+- `probe-only.mjs` is for a game with no session export yet. It measures only the refusal of planted personal rows, and every other line stays U.
 
 ```sh
+node cohorts/scenario.mjs fixtures/sample-input.json --report   # a small synthetic input, to see the shape
 node cohorts/scenario.mjs input.json --report
-node cohorts/scenario.mjs input.json > pack.json
-node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <sha>
+node cohorts/scenario.mjs input.json --out pack-dir
+node engine/lens.mjs pack-dir/pack.json
+node cohorts/probe-only.mjs --profile profile.json --git-sha <sha> --live-sha <sha> --out pack-dir
 ```
+
+Always pass `--out` for your own data. A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID.
+
+The input file holds `packId`, `gitSha`, `liveSha`, `today` (the first unfinished day), `profile` and `events`. [fixtures/sample-input.json](fixtures/sample-input.json) is a synthetic one with 240 made-up players. A missing field gets a one-line message that names it.
+
+The authority line (`reporting:1`) needs an `audit` block in the input: `forbiddenAttempted`, `forbiddenSucceeded`, `writes` and `individualExports`, counted by a person who tried the forbidden calls against your export pipeline. With no `audit`, that line reads U. The tool never fills it in. The synthetic example and `probe-only.mjs` run the bundled probe against this template's own engine instead.
 
 Salt identifiers before export. Set a positive `profile.minCellSize` and list the permitted segment codes in `profile.allowedSegments`. A day with no eligible players has no rate.
 

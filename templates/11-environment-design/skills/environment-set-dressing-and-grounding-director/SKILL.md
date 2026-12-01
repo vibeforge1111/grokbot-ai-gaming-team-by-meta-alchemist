@@ -45,4 +45,8 @@ Fit each object to its support surface and intended material: no floating crates
 
 Compare captures with the approved art reference. For the judged lines, give the named judge annotated captures and record their call as `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }`. In a test copy, deliberately lift a grounded object or cover a route cue and verify that the review catches it.
 
+## 4. Write the layout brief
+
+Save what you agreed with the owner as a local `layout-brief` under `.grokbot-team/artifacts/layout-brief/`, as JSON plus a short Markdown draft. One item per space: `space` (the level, room, screen or area id), `purpose` (what the player does there), `routes` (the paths through it), `landmarks` (what players steer by) and `assetRequests` (props or tiles the space still needs). Prop and Rig (03), World and Biome (08) and Server Fairness (15) read this file. List only spaces and routes you reviewed. It is a draft for the owner, not a decision.
+
 Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`). If the scene or tool is not available, record NOT_RUN.

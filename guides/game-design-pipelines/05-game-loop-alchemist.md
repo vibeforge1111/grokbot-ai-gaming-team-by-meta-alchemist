@@ -24,7 +24,7 @@ Template folder: [templates/05-game-loop-alchemist](../../templates/05-game-loop
 
 - **Takes from:** Playtest traces and captures (the evidence pack) from your playtest team, a CI run or a manual capture; the owner's game profile.
 - **Hands to:** Producer (12), which can use the grade record as a milestone gate; Bug Desk (18) for ticket drafts, where a tester forced into another cycle after asking to stop is a P0 candidate; the designer and playtest lead for the loop map, pacing diagnosis and experiment card; through a local `loop-report`, Game Feel (01) and HUD Designer (09) for cue changes and Economy Director (06) for reward or replay changes; Audio Director (13) for sound cue changes, as a ticket draft.
-- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
+- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process

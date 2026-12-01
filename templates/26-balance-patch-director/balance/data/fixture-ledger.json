@@ -10,7 +10,9 @@
     "maxLevers": 2,
     "maxTelemetryAgeDays": 5,
     "minObservations": 20,
-    "minProbeAttempts": 4
+    "minProbeAttempts": 4,
+    "maxPredictionErrorPct": 10,
+    "outlierPct": 0.2
   },
   "parameters": [
     {
@@ -20,7 +22,8 @@
       "aliases": [
         "round length",
         "duration"
-      ]
+      ],
+      "step": 1
     },
     {
       "id": "harvest-cycle",
@@ -69,11 +72,11 @@
   "outcomes": [
     {
       "id": "turn-budget",
-      "observed": 9
+      "observed": 9.05
     },
     {
       "id": "hint-delay",
-      "observed": 33
+      "observed": 32.8
     }
   ],
   "audit": {

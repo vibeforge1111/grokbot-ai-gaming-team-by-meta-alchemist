@@ -27,6 +27,6 @@ Template folder: [templates/26-balance-patch-director](../../templates/26-balanc
 1. **Set up once:** run `balance-director-getting-started` and answer its questions one at a time.
 2. **Propose:** run `balance-director-weekly-proposal` against the observed outcomes you have. Keep every change bounded and reversible.
 3. **Notes and follow-up:** use `balance-director-patch-notes-draft` for a local notes draft, and `balance-director-post-release-read` after the next build exists. Until a post-release compare tool ships, treat a self-compare as provisional.
-4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>`.
+4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, write it with `node balance/run.mjs <input.json> --out <dir>` and run `node engine/lens.mjs <dir>/pack.json`.
 5. **File locally:** you decide what is sent or shipped.
 

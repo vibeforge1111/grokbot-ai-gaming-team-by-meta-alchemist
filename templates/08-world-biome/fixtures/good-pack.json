@@ -8,7 +8,6 @@
   "profile": {
     "knownSeedsMin": 2,
     "heldOutSeedsMin": 1,
-    "mismatchMax": 0,
     "coverGapsMax": 0,
     "unwalkableTrapsMax": 0,
     "streamBudgetMsMax": 50,

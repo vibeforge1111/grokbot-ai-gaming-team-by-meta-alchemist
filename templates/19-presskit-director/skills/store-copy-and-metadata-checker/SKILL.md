@@ -42,6 +42,8 @@ Push the hook line below the fold on a phone capture and confirm the first-scree
 ## Worked example (synthetic)
 Synthetic example: on a phone capture the first screen shows the trailer and the short description, but the hook sentence starts on the second screen. Report: hook visible on phone false, top fix: move the hook into the first sentence of the short description and recapture on every viewport.
 
+Stop: if the store page or its preview is not reachable for a capture (not published yet, or behind a login you were not given), do not judge the copy from a draft file alone. Record NOT_RUN for the first-screen and metadata checks and ask the owner for a preview link or a capture.
+
 Tell the owner which lines this moved and which stay unmeasured.
 
 Gather evidence for: `node engine/lens.mjs <pack.json>` (see `store-presskit-lens-engine`).

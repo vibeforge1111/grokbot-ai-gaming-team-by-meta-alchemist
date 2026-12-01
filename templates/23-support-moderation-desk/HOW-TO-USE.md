@@ -27,10 +27,15 @@ Use [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) as the system prompt, and give the agen
 
 Run the `support-desk-getting-started` skill. It asks one question at a time:
 
-1. Which game, which build, and who produces the evidence pack?
-2. Which local policy and knowledge sources may the desk cite?
-3. Which reviewer handles each case class (support, purchase, moderation, safety), and how long may draft references be kept?
-4. What sample size, observation days and first-draft turnaround should the desk measure?
+1. Which game is it?
+2. Which build should it look at first?
+3. Who fills the intake folder: your own adapter or a person?
+4. Which local policy and knowledge sources may the desk cite?
+5. Who reviews each kind of case (support, purchase, moderation and safety)? It asks about one kind at a time.
+6. How many days may draft references be kept?
+7. Who reviews the local drafts, and where should they be saved?
+
+Then it walks the thresholds in the profile, one key at a time.
 
 Then it checks the install and grades the synthetic worked example:
 
@@ -44,7 +49,14 @@ node tests/test-safety.mjs
 
 Use an opaque case reference such as case-a and one topic from support, purchase, moderation or safety. Keep message bodies, contact details and channel routing in the human-controlled intake system.
 
-You get a local case draft per case and an aggregate digest for the assigned reviewer. A grade needs an evidence pack that your own adapter or a person writes (see CODE-BRIEF.md); the worked example in `fixtures/good-pack.json` is synthetic.
+You get a local case draft per case and an aggregate digest for the assigned reviewer. A grade needs an evidence pack. `support/build-pack.mjs` writes one from an intake folder of redacted counts that your own adapter or a person fills in. The eight files are listed in [README.md](README.md#domain-tools), and `support/fixture/` is a synthetic example of each.
+
+```sh
+node support/build-pack.mjs my-intake --out pack-dir
+node engine/lens.mjs pack-dir/pack.json
+```
+
+Write the pack with `--out` and grade the `pack.json` in that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. The worked example in `fixtures/good-pack.json` is synthetic.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -61,7 +73,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it. Start the report with "ASSUMPTION: no incident-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `entitlement-ledger` (optional, ^1.0.0) | 24 Ledger | `.grokbot-team/artifacts/entitlement-ledger/` | Continue without it. Start the report with "ASSUMPTION: no entitlement-ledger available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `patch-notes-draft` (optional, ^1.0.0) | 20 Patch Notes | `.grokbot-team/artifacts/patch-notes-draft/` | Continue without it. Start the report with "ASSUMPTION: no patch-notes-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -79,7 +91,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

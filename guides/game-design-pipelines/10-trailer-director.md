@@ -20,7 +20,7 @@ Template folder: [templates/10-trailer-director](../../templates/10-trailer-dire
 
 - **Takes from:** playtest captures and live streams of the build.
 - **Hands to:** Store Page & Presskit Director, template 19 (local store media drafts), and Streamer Scout and Patch Notes, template 20 (local post drafts). Every post, upload and submission stays a local draft for the human.
-- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
+- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
 
 ## Recommended process
 

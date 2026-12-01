@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- `support/build-pack.mjs` is documented, with its intake files. The docs no longer say no tool writes a pack.
+- A missing answer no longer counts as a pass: a probe with no `pauseHolds` result, or no unknown-action probe at all, reads as a miss.
+- Knowledge-base approval follows the reviewer's `approvedRevisions` list. An edited entry loses approval.
+- A fixture folder marked synthetic always gives a synthetic pack.
+- The sensitive-text filter also refuses links without a scheme, handles, phone numbers and more payout address formats.
+- Bad or missing input prints one line and exits 1.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

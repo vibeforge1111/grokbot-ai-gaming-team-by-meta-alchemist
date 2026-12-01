@@ -11,10 +11,36 @@ description: "Use when checking splat count or memory against a budget, and whet
 
 # Splat proxy and budget check
 
-Use this skill for budget and navigation.
+Use this skill to fill `budget.json` and `navigation.json`.
 
-1. Record `budget.splatCount` and, if you have it, `budget.memoryMb`. The lens checks splat count against the owner maximum.
-2. Record walkable holes in the proxy as `navigation.holes`. It must be 0.
-3. Record `navigation.proxyPresent` when a proxy or nav mesh was actually produced and reviewed.
+## You need
 
-If a proxy is not in scope, leave the navigation groups out and let those lines read U.
+- `splatCountMax` in the profile, and `holesMax` when a proxy is in scope. Stop and ask the owner if one is missing.
+- The cleaned file, and the proxy or nav mesh when one was made.
+
+## Budget (`budget.json`, static)
+
+1. Record `splatCount`: the number of splats in the cleaned file, read from the file by a tool. The lens compares it with `splatCountMax`.
+2. Record `measured`: true only when the count was read from the cleaned file, not estimated.
+3. Record `measuredCases` as 1 for each cleaned file you counted.
+
+```json
+{ "splatCount": 1200000, "measured": true, "measuredCases": 1 }
+```
+
+The values above are a synthetic example. This rubric does not grade memory. If you have a memory figure, quote it in the report.
+
+## Navigation (`navigation.json`, a trace)
+
+1. Record `proxyPresent`: true only when a proxy or nav mesh was produced from the cleaned file and a person reviewed it.
+2. Record `holes`: how many walkable holes the proxy has.
+3. Record `measuredCases`: how many walk tests or proxy checks the numbers come from.
+
+## Output
+
+Two files for the intake folder, plus one local ticket draft per measured finding.
+
+## Stop when
+
+- A proxy is not in scope. Leave `navigation.json` out so those lines read U.
+- The splat count would have to be estimated. Leave `budget.json` out.

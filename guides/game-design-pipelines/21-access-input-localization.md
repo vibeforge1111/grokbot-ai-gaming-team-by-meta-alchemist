@@ -19,7 +19,7 @@ Template folder: [templates/21-access-input-localization](../../templates/21-acc
 ## Handoffs
 
 - **Takes from:** HUD Designer and the playtest team.
-- **Hands to:** Bug Desk (local ticket drafts).
+- **Hands to:** Bug Desk, template 18 (local ticket drafts). The access report is also read by NPC and Lore (14), Store Page (19) and App Store (28).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process

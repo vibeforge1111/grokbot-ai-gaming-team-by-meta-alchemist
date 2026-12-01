@@ -19,7 +19,7 @@ Template folder: [templates/19-presskit-director](../../templates/19-presskit-di
 ## Handoffs
 
 - **Takes from:** Stream-to-Devlog & Trailer Cut Director, template 10 (final cuts and stills), and HUD, template 09 (screenshots).
-- **Hands to:** Streamer Scout and Patch Notes, template 20 (the press kit link for creator outreach drafts). Every upload and submission stays a local draft for the human.
+- **Hands to:** Streamer Scout and Patch Notes, template 20 (the press kit link for creator outreach drafts), and App Store, template 28 (the store asset manifest). Every upload and submission stays a local draft for the human.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process

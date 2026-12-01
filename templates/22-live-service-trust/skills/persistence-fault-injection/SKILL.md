@@ -39,6 +39,14 @@ Every game that keeps player progress needs this, whether or not it sells anythi
 - `storage`: `cases` (must cover every entry in `storageCases`) and `stateLost`. For each approved case in `profile.cases.storageOutcomes`, one row in `receipts.storageOutcomes` with the expected and recovered state digests. Feeds `durability-and-recovery:1`.
 - `recovery`: `cases` (must cover every entry in `recoveryCases`) and `unrecovered`, with matching rows in `receipts.recoveryOutcomes`. Feeds `durability-and-recovery:2`. A game with no online service lists only the interruptions it can have, such as a crash.
 
-Gather evidence for `node engine/lens.mjs <pack.json>`.
+## Output
+
+The `storage` and `recovery` groups and their receipt rows for the pack, a local note per case (starting fixture, build, storage outcome, what the player saw), and a local ticket draft for each case that lost acknowledged progress. Grade with `node engine/lens.mjs <pack.json>`.
+
+## Stop
+
+- The owner has not run the faults in a disposable test copy: stop, record NOT_RUN, and ask for the traces. Never cause a failure yourself, and never touch production saves.
+- The profile has no `storageCases` or `recoveryCases`: stop and ask the owner which cases apply. Do not pick them yourself.
+- A trace cannot be tied to the graded build: leave that case out and say so.
 
 Record skipped capture or execution as NOT_RUN.

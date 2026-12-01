@@ -24,13 +24,15 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 
 1. Which game are we working on? Then ask, one at a time: which build should we check (a build id or commit), and what produces the evidence pack (a CI job or a manual capture)?
 2. How do you update the game: one release with occasional patches, regular updates, or seasons? This sets the rhythm for patch notes. Season wording is used only if you run seasons.
-3. Does your game record replays or clips, or offer a streamer mode? If it has no streamer mode and never shows player names, chat or account details on screen, we use the `no-streamer-mode` profile: `creator-controls:1` reads N/A, `creator-controls:2` takes its points and the redaction blockers no longer apply.
+3. Does your game record replays or clips?
+   Then ask: does it have a streamer mode, or ever show player names, chat or account details on screen? If the answer to both parts is no, we use the `no-streamer-mode` profile: `creator-controls:1` reads N/A, `creator-controls:2` takes its points and the redaction blockers no longer apply.
 4. Does your game have a spectator mode, a live watch view or a public feed of live play? If not, we use the `no-spectator-mode` profile: the spectator lines read N/A, their 20 points are shared over the other eight lines, and the spectator release blockers no longer apply.
 5. Does your game create share or watch links? If not, we use the `no-share-links` profile: `creator-controls:2` reads N/A and `creator-controls:1` takes the pillar's 20 points.
 6. How much frame time may recording add on each device? This sets `maxCaptureOverheadMs`.
 7. At which resolutions do creators stream or record your game? This sets `streamResolutions`.
 8. Only if your game has share links: what tag should every link carry, so you can tell where visits come from? This sets `shareTag`.
-9. Only if your game has a spectator or streaming mode: what may a spectator see, and how long must a feed lag behind live play? This sets the information policy and `minStreamDelayMs`.
+9. Only if your game has a spectator or streaming mode: what may a spectator see? This sets the information policy.
+   Then ask: how long must a feed lag behind live play? This sets `minStreamDelayMs`. The delay has to be long enough that what a viewer sees is no longer useful to a player in the same match. That is usually tens of seconds to a few minutes, not a fraction of a second. The worked example uses 120000 (two minutes) as a sample, not a default.
 10. Which creators or communities already play games like yours? These are starting points for the shortlist.
 11. Who reviews the local drafts: patch notes, outreach messages and findings?
 
@@ -91,7 +93,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `change-list` (optional, ^1.0.0) | the owner, 16 Splat Cleaner, 18 Bug Desk | `.grokbot-team/artifacts/change-list/` | Continue: build the change list from the repository history for the shipped range; without repository access, record NOT_RUN for patch notes. |
 | `economy-change-list` (optional, ^1.0.0) | 06 Economy | `.grokbot-team/artifacts/economy-change-list/` | Continue without it. Start the report with "ASSUMPTION: no economy-change-list available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `balance-patch-draft` (optional, ^1.0.0) | 26 Balance Patch | `.grokbot-team/artifacts/balance-patch-draft/` | Continue without it. Start the report with "ASSUMPTION: no balance-patch-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -115,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

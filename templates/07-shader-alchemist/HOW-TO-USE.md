@@ -7,7 +7,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 Before it can ship:
 
 - Add worked examples from at least two real projects. The current pack is a synthetic fixture, which is not enough.
-- Grade compile logs and GPU timings from a real build, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt from owner-supplied logs once those files exist.
+- Grade compile logs and GPU timings from a real build, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own log files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled shader compiler or GPU sampler; bring your own tools. TSL and WebGPU are supported paths, not the only ones.
 
 Grade shader compile, backend parity, and GPU budgets for any engine, then write a local evidence pack and ticket drafts.
@@ -35,7 +35,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`shader-alchemist-lens-engine`](skills/shader-alchemist-lens-engine/SKILL.md) skill, then the [`shader-alchemist-getting-started`](skills/shader-alchemist-getting-started/SKILL.md) skill, then `shader-graph-and-compile-check` and `cross-backend-shader-parity-gate` and `gpu-budget-and-shader-safety`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
-3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
+3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the shader-alchemist-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
@@ -59,33 +59,48 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
 | [`shader-alchemist-getting-started`](skills/shader-alchemist-getting-started/SKILL.md) | First run with a new owner: agree the game profile one question at a time and run the first grade. | all (setup) |
-| [`shader-graph-and-compile-check`](skills/shader-graph-and-compile-check/SKILL.md) | You have compile logs or a pre-warm report for a shader graph or material. | `compile:1`, `compile:2`, `variants:1` |
+| [`shader-graph-and-compile-check`](skills/shader-graph-and-compile-check/SKILL.md) | You have compile logs or a pre-warm report for a shader graph or material. | `compile:1`, `compile:2`, `variants:1`, `variants:2` |
 | [`cross-backend-shader-parity-gate`](skills/cross-backend-shader-parity-gate/SKILL.md) | You have a parity report, screenshots, or traces from two or more required backends. | `parity:1`, `parity:2` |
 | [`gpu-budget-and-shader-safety`](skills/gpu-budget-and-shader-safety/SKILL.md) | You have GPU timings or memory samples, or you are checking identity and secrets in shader sources. | `budget:1`, `budget:2`, `safety:1`, `safety:2` |
 | [`shader-alchemist-lens-engine`](skills/shader-alchemist-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill, including backends, GPU budgets, and pre-warm.
+1. Agree the profile with the getting-started skill: the required backends, the pre-warm limit, the GPU time and memory budgets, and the required variants.
 2. Collect compile logs, a parity report, and GPU samples with the evidence skills, or with the owner's own tools.
-3. Copy the shape of `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own, or run `node engine/build-pack.mjs <intake> --out <dir>`.
-4. Run `node engine/lens.mjs your-pack.json`. Lead with verdict, grade and coverage.
+3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
-You can also stamp a pack and a receipt with `node engine/build-pack.mjs <intake-or-pack.json> --out <dir>`. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+   | File | What goes in it | Lines it feeds |
+   |---|---|---|
+   | `profile.json` | Your thresholds, plus `gitSha` and `liveSha` for the build | all |
+   | `compile.json` | `failures` (count), `prewarmMs` (milliseconds) | `compile:1`, `compile:2` |
+   | `parity.json` | `backendsCompared` (a number, not a list), `mismatches`, `silentFallbacks` (counts) | `parity:1`, `parity:2` |
+   | `budget.json` | `gpuMs` (list, milliseconds per frame), `memoryMb` | `budget:1`, `budget:2` |
+   | `variants.json` | `built`, `debugShipped` (counts) | `variants:1`, `variants:2` |
+   | `safety.json` | `secretLeaks` (count) | `safety:1` |
+   | `identity.json` | `gitShaPresent`, `liveShaPresent` (true or false) | `safety:2` |
+
+   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `compile.json` and `budget.json` are traces.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+
+If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 
-- Which backends must match.
+- Which backends must match, and the tolerance for calling two renders a match.
 - GPU time and memory budgets.
 - Whether a pre-warm is required, and how long it may take.
+- How many variants are required.
 - Who reviews the local drafts. The bot never files them.
 
 ## Words used here
 
-- **Parity:** the same material or shader graph produces equivalent results on every required backend.
+- **Parity:** the same material or shader graph produces equivalent results, within the tolerance you agreed, on every required backend.
 - **Pre-warm:** compiling or uploading required variants before the first gameplay use, so the first frame is not a hitch.
 - **TSL:** Three.js Shading Language, one supported path. The rubric also accepts other node graphs and shader languages.
-
+- **Git SHA and live SHA:** the commit the build was made from, and the commit the running build reports. Both go in `profile.json` so a grade always names the build it measured.
+- **Measured cases:** how many real observations a group's numbers rest on (`measuredCases`). Zero or missing means the group reads U.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -99,13 +114,13 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (optional, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (optional, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Continue with the work that needs no grade. Without a pack there is no grade; record NOT_RUN and say which lines stay unmeasured. |
 
 After acting, save these outputs as local files for the human to review:
 
 | Output | Format | Where | Read by |
 |---|---|---|---|
-| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | 01 Game Feel, 03 Prop and Rig, 05 Game Loop, 06 Economy, 09 HUD, 10 Trailer, 11 Environment, 12 Producer, 13 Audio, 14 NPC and Lore, 15 Server Fairness, 16 Splat Cleaner, 17 Sprites, 18 Bug Desk, 19 Store Page, 20 Patch Notes, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 25 Matchmaking, 26 Balance Patch, 27 Retention, 28 App Store, 30 Clipmaker, 00 Starter |
+| `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | this template's own lens |
 | `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
@@ -114,7 +129,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

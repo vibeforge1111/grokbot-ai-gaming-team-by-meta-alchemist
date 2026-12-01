@@ -1,4 +1,5 @@
 {
+  "note": "Synthetic example for a game that is not built with Capacitor. The sources name the kind of file a Unity project keeps these settings in. Replace every row with a check you made on your own build. Not a measurement of a real game.",
   "packId": "plain-store-example",
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
@@ -71,113 +72,129 @@
       "group": "config",
       "id": "C1",
       "build": "example-live-sha",
-      "source": "capacitor.config.ts:4",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: applicationIdentifier",
+      "passed": true,
+      "title": "Bundle id is reverse-DNS and the same for Android and iOS"
     },
     {
       "group": "config",
       "id": "C2",
       "build": "example-live-sha",
-      "source": "variables.gradle:4",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidTargetSdkVersion",
+      "passed": true,
+      "title": "Android target API level meets the store floor"
     },
     {
       "group": "config",
       "id": "C3",
       "build": "example-live-sha",
-      "source": "app-build.gradle:6",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidBundleVersionCode",
+      "passed": true,
+      "title": "Android bundle version code and version name set"
     },
     {
       "group": "config",
       "id": "C4",
       "build": "example-live-sha",
-      "source": "project.pbxproj:5",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: buildNumber",
+      "passed": true,
+      "title": "iOS version and build number set"
     },
     {
       "group": "config",
       "id": "C5",
       "build": "example-live-sha",
-      "source": "project.pbxproj:2",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
+      "passed": true,
+      "title": "iOS minimum version meets the profile"
     },
     {
       "group": "config",
       "id": "C6",
       "build": "example-live-sha",
-      "source": "app-build.gradle:7",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: bundleVersion",
+      "passed": true,
+      "title": "Android and iOS show the same version name"
     },
     {
       "group": "config",
       "id": "C7",
       "build": "example-live-sha",
-      "source": "Info.plist:9",
-      "passed": true
+      "source": "exported Xcode project, Info.plist: ITSAppUsesNonExemptEncryption",
+      "passed": true,
+      "title": "Export compliance answer recorded for the iOS build"
     },
     {
       "group": "config",
       "id": "C8",
       "build": "example-live-sha",
-      "source": "capacitor.config.ts:8",
-      "passed": true
+      "source": "Assets/Config/build-profile.asset: contentUrl",
+      "passed": true,
+      "title": "Store build loads its own content, not a remote test server"
     },
     {
       "group": "hard",
       "id": "H1",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:4",
-      "passed": true
+      "source": "build report: Development Build off",
+      "passed": true,
+      "title": "Release build is not a development build"
     },
     {
       "group": "hard",
       "id": "H2",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:4",
-      "passed": true
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
+      "passed": true,
+      "title": "No cleartext traffic"
     },
     {
       "group": "hard",
       "id": "H3",
       "build": "example-live-sha",
-      "source": "app-build.gradle:11",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
+      "passed": true,
+      "title": "Release build is minified"
     },
     {
       "group": "hard",
       "id": "H4",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:5",
-      "passed": true
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
+      "passed": true,
+      "title": "App data is not copied into device backups"
     },
     {
       "group": "perm",
       "id": "P1",
       "build": "example-live-sha",
-      "source": "AndroidManifest.xml:15",
-      "passed": true
+      "source": "merged AndroidManifest.xml from the build: uses-permission",
+      "passed": true,
+      "title": "Every Android permission is needed"
     },
     {
       "group": "perm",
       "id": "P2",
       "build": "example-live-sha",
-      "source": "Info.plist:7",
-      "passed": true
+      "source": "exported Xcode project, Info.plist: usage descriptions",
+      "passed": true,
+      "title": "Every iOS usage string explains itself"
     },
     {
       "group": "privacy",
       "id": "P3",
       "build": "example-live-sha",
-      "source": "PrivacyInfo.xcprivacy:6",
-      "passed": true
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
+      "passed": true,
+      "title": "Privacy manifest present with required-reason APIs"
     },
     {
       "group": "privacy",
       "id": "P4",
       "build": "example-live-sha",
-      "source": "PrivacyInfo.xcprivacy:3",
-      "passed": true
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
+      "passed": true,
+      "title": "Data the app collects is declared"
     },
     {
       "group": "privacy",
@@ -211,15 +228,17 @@
       "group": "secrets",
       "id": "K1",
       "build": "example-live-sha",
-      "source": "app-build.gradle",
-      "passed": true
+      "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
+      "passed": true,
+      "title": "No signing passwords or keys in project settings"
     },
     {
       "group": "secrets",
       "id": "K2",
       "build": "example-live-sha",
-      "source": "repo tree",
-      "passed": true
+      "source": "repo tree listing",
+      "passed": true,
+      "title": "No keystores, certificates or profiles in the repo tree"
     },
     {
       "group": "signing",

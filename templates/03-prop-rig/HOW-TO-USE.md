@@ -7,7 +7,7 @@ Build and optimize props and rigs for your runtime. Compare their appearance, an
 - **Pipeline stage:** Production
 - **When:** When you add or replace 3D props, characters or vehicles: furniture, plants, tools, creatures, buildings, held items and similar.
 - **Works with:** any 3D pipeline, for example Unity, Unreal, Godot, Blender export (FBX or glTF) or Three.js. The bot asks which one you use before giving setup steps.
-- **You provide:** Reference images or source assets, plus geometry, frame-time and texture budgets in your game profile.
+- **You provide:** Reference images or source assets, plus the frame-time, draw-call and LOD budgets in your game profile. Triangle counts and texture sizes are recorded for each asset, but the profile sets no budget for them.
 - **You get:** Reusable prop setups (prefabs, scenes or groups, depending on your engine), optimized assets, turntable captures and collider overlays.
 - **Takes from:** Art references, Environment Design requests.
 - **Hands to:** Material artists, Environment Design and the team measuring asset performance.
@@ -58,7 +58,7 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-03-procedural-rig-crafter` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Equipped" and "weapon" in the line names cover any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
+`gbf-03-procedural-rig-crafter` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). The line id `animation-and-weapon-clearance` says weapon, but it covers any held or attached prop (a tool, a lantern, a backpack, a saddle or a weapon).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -95,7 +95,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `layout-brief` (optional, ^1.0.0) | 08 World and Biome, 11 Environment | `.grokbot-team/artifacts/layout-brief/` | Continue: take the asset list from the owner and write "ASSUMPTION: no layout-brief available; asset list from the owner" in the report. |
 
 After acting, save these outputs as local files for the human to review:
@@ -111,7 +111,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-procedural-rig-crafter` and `2.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

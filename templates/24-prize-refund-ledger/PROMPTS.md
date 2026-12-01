@@ -35,7 +35,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 **Delivery window review** (run it when you ask, for example a day before a delivery window closes):
 
 ```
-Run `node ledger/import-claim-ledger.mjs <journal.json>` and read `metrics.sla` (approved not confirmed, overdue, longest wait) and the hours left in the delivery window. Draft a short review note for the owner listing the rows that need a decision. If the journal has no deadlineMs, say the window is not set.
+Run `node ledger/import-claim-ledger.mjs <journal.json> --out <dir>` and read `metrics.sla` in `<dir>/pack.json` (approved not confirmed, overdue, longest wait) and the hours left in the delivery window. Draft a short review note for the owner listing the rows that need a decision. If the journal has no deadlineMs, say the window is not set.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

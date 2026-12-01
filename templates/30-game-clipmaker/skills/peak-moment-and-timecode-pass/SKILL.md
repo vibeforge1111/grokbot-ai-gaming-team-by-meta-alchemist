@@ -11,9 +11,40 @@ description: "Use when ranking peak in-match moments from a recording or a momen
 
 # Peak moment and timecode pass
 
-Use this skill to fill the detection and timing lines. This bot finds in-match moments. Trailer Director still covers trailer-shaped cuts.
+Use this skill to pick peak moments, write their timecodes, write the clip list, and fill the detection and timing lines. This bot finds in-match moments. Trailer Director (10) still covers trailer-shaped cuts.
 
-1. Record how many peak moments were listed (`detection.moments`) against the owner's minimum. Record `detection.ranked` when the list is in priority order.
-2. Record clip durations in seconds as `timing.durationS`. The lens checks them against the owner's range. Record overlapping clips as `timing.overlaps`. It must be 0.
+## What you need
 
-There is no bundled detector or encoder here. Use the owner's recordings or a moment log they already have. Never invent a timecode. Missing logs earn U.
+- A gameplay recording, or a moment log with times, that the owner supplied. There is no bundled detector or encoder.
+- From the profile: `momentsMin`, `durationSMin`, `durationSMax`, `overlapMax`.
+- Optional: a `hud-capture-set` from HUD (09). Use it to know which screen areas carry names, chat or a scoreboard, so you can flag those moments for the clarity check.
+
+## Words used here
+
+- **Peak moment:** a short stretch of play where the outcome changes or nearly changes. For example a round decided at the last second, a comeback, a near miss, a rare event, or a mistake that is funny to watch.
+- **Timecode:** seconds from the start of the source recording, written as a number (`83.5`). If the owner's log uses a clock (`00:01:23.500`) or frames, convert it (frames divided by frames per second) and keep the original value in your notes. The clip list always uses seconds.
+
+## Steps
+
+1. List candidates. From a moment log, take every event the game marks as decisive (a score change, an elimination, a round end, an objective taken). From a recording with no log, watch it with the owner and note each time they react. Do not add a moment you did not see or read in the log.
+2. For each candidate, write `start` and `end` in seconds. Start 2 to 5 seconds before the trigger so a viewer who did not see the match understands what is at stake. End 1 to 3 seconds after the result is visible. Keep `end - start` inside `durationSMin` to `durationSMax`.
+3. Rank the list. Put the moment that changed the outcome most first, then the rarer one, then the one that reads most clearly without sound. Write the reason in one plain sentence per clip.
+4. Count overlaps. Two clips overlap when they share a `source` and their time ranges cross (`startA < endB` and `startB < endA`). Count each such pair once.
+5. Write the clip list as a local file under `.grokbot-team/artifacts/clip-list/`, named `<UTC date>-<short label>.json`. Each item has `clipId`, `source`, `build`, `start`, `end`, `reason` and `rights`. Set `rights` to `needs review` until the rights check fills it. The shape is in `fixtures/clip-list.example.json` (synthetic).
+6. Write `detection.json` for the intake folder: `{ "moments": <clips in the list>, "ranked": <true only if step 3 was done for every clip>, "measuredCases": <candidates you reviewed> }`.
+7. Write `timing.json`: `{ "durationS": [<end - start for each clip>], "overlaps": <pairs from step 4>, "measuredCases": <clips in the list> }`. The duration list has one entry per clip, so its length equals `moments`.
+
+## How the lens reads it
+
+- `detection:1` passes when `moments` is at least `momentsMin`.
+- `detection:2` passes when `ranked` is true.
+- `timing:1` passes when every duration is inside `durationSMin` to `durationSMax`. Level 4 needs three or more durations.
+- `timing:2` passes when `overlaps` is no more than `overlapMax` (0 unless the owner chose otherwise).
+
+These lines count what you listed. They do not prove the list holds the best moments of the match. Say so in the report.
+
+## Stop conditions
+
+- No recording and no log: stop. The lines read U.
+- A log with events but no times: ask the owner to mark the times. Never invent a timecode.
+- Fewer real moments than `momentsMin`: record the real number. Do not pad the list.

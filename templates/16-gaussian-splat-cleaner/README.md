@@ -6,8 +6,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Before it can ship:
 
-- This template still needs evidence from a working splat cleanup on a real capture. The current pack is a synthetic fixture, which is not enough.
-- Add worked examples from at least two real captures. Grade those captures, not only the synthetic pack. `engine/build-pack.mjs` can write a pack and a producer receipt once those files exist.
+- Add worked examples from a working cleanup on at least two real captures. The current pack is a synthetic fixture, which is not enough.
+- Grade those captures, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own report files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled splat editor or cleaner; bring your own tools. The source capture must stay untouched.
 
 Grade splat cleanup, continuity, and navigation proxies from owner-supplied captures, then write a local evidence pack and ticket drafts. Start with [HOW-TO-USE.md](HOW-TO-USE.md).

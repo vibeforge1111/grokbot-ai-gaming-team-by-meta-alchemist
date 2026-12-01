@@ -46,6 +46,8 @@ Add a creator with no opened source for their numbers and confirm the shortlist 
 ## Worked example (synthetic)
 Synthetic example, single-player puzzle adventure: 12 candidates found; 7 have two recent videos of story or puzzle games; numbers were visible for 5 (opened this run, dated); 1 fails the brand check. Report: shortlist of 6 with reasons, 1 dropped for safety, numbers marked unmeasured where not visible, outreach drafts waiting for the owner.
 
+Stop: if you cannot open a source this run, do not use a number from memory or from a search snippet. Mark that observation NOT_RUN and leave the number blank. If the owner has not set brand and age rules, stop before step 3 and ask for them. Never send a message: every outreach draft waits for the owner.
+
 Tell the owner what the shortlist covers and what stays unmeasured.
 
 Gather evidence for: `node engine/lens.mjs <pack.json>` (see `streamer-hype-lens-engine`).

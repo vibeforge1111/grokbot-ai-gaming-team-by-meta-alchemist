@@ -12,14 +12,15 @@ Run the shader-alchemist-getting-started skill. Ask me one question at a time. M
 
 Decisions the bot will ask you about, one question at a time:
 
-- Which backends must match.
+- Which backends must match, and the tolerance.
 - GPU time and memory budgets.
-- Whether a pre-warm is required.
+- Whether a pre-warm is required, and its time limit.
+- How many variants are required.
 - Where local drafts go and who reviews them.
 
 ## 2. Routine prompts
 
-**TSL and WebGPU Shader Alchemist: review** (create it as a routine once the owner picks a cadence; replace `<cadence>` first, for example "Monday at 09:00" or "after each playtest"):
+**TSL and WebGPU Shader Alchemist: weekly grade** (weekly by default. Create it as a routine at the time the owner picks, for example "Monday at 09:00" or "after each playtest"):
 
 ```
 Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).

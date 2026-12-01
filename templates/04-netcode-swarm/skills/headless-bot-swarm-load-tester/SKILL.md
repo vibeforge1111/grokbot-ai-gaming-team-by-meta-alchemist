@@ -11,20 +11,37 @@ description: "Use when planning or reading a bot-swarm or soak run. This skill d
 
 # Bot-swarm and soak report
 
-Use this skill to fill the sync and swarm lines from an owner-supplied soak or bot-swarm report. This skill does not start a swarm and does not talk to a live server.
+Use this skill to fill `sync.json` and `swarm.json` from a soak or bot-swarm report the owner already has. This skill does not start a swarm and does not talk to a live server.
 
-## Soak and desync
+## You need
 
-1. Confirm the soak length target, in minutes, and the acceptable desync rate.
-2. From the report, record `sync.desyncRate` and `sync.soakMinutes` on the intended build.
-3. Bots must be flagged as bots. Record `swarm.botsFlagged` and `swarm.botsCountedAsPlayers` (the second must be 0).
+- `desyncRateMax`, `soakMinutesMin` and `botScenariosMin` in the profile. Stop and ask the owner if one is missing.
+- A soak log or swarm report from the build being graded, run against a test server.
 
-## Scenarios
+## Soak and desync (`sync.json`, a trace)
 
-Record how many scripted scenarios the swarm completed (`swarm.scenariosCompleted`) against the owner's minimum.
+1. Record `desyncRate`: state checks that disagreed, divided by state checks run. A common check is to compare a checksum of the game state on the server and on each client every tick or every few ticks. Say in the report which check the log used.
+2. Record `soakMinutes`: how long the soak ran, in minutes.
+3. Record `measuredCases`: how many soak runs the numbers come from.
 
-## Honesty
+```json
+{ "desyncRate": 0.002, "soakMinutes": 45, "measuredCases": 1 }
+```
 
-- There is no bundled headless runner here. If the owner has no report yet, leave the groups out and let the lines read U.
-- Never connect to a production server. Never write to a live match.
-- Keep findings as local ticket drafts.
+The values above are a synthetic example.
+
+## Swarm (`swarm.json`, a trace)
+
+1. Record `scenariosCompleted`: how many scripted bot scenarios ran to the end.
+2. Record `botsFlagged`: true only when every bot in the run was marked as a bot in the session data.
+3. Record `botsCountedAsPlayers`: how many bots showed up in any player count, report or leaderboard. It must be 0.
+4. Record `measuredCases`: how many scenarios were attempted.
+
+## Output
+
+Two files for the intake folder, plus one local ticket draft per measured finding. This rubric does not score server load itself (tick time, memory, bandwidth). If the report has those numbers, quote them in your report as context.
+
+## Stop when
+
+- The owner has no report yet. Leave the files out so the lines read U.
+- The only available target is a production server. Never connect to one and never write to a live match.

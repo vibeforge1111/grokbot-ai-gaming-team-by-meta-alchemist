@@ -22,7 +22,11 @@ const bySlug = new Map(team.map((t) => [t.slug, t]));
 const short = (t) => `${t.slug.slice(0, 2)} ${t.shortName || t.name}`;
 const producersOf = (artifact, except) => team.filter((t) => t !== except && (t.produces || []).some((p) => p.artifact === artifact));
 const consumersOf = (artifact, except) => team.filter((t) => t !== except && (t.consumes || []).some((c) => c.artifact === artifact));
+// An evidence pack is built for one template's own lens. A pack from another template carries other metric groups,
+// so packs are never drawn or listed as a handoff between templates.
+const OWN_LENS = "evidence-pack";
 const fromText = (artifact, self) => {
+  if (artifact === OWN_LENS) return "the owner (a pack built for this template's lens)";
   if (OWNER_ARTIFACTS.includes(artifact) && !producersOf(artifact, self).length) return "the owner";
   const names = producersOf(artifact, self).map(short);
   const owner = OWNER_ARTIFACTS.includes(artifact) ? ["the owner"] : [];
@@ -36,7 +40,9 @@ const OWNER_MISSING = {
   "evidence-pack": "Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN.",
   "game-profile": "Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default.",
 };
-const defaultMissing = (use, self) => OWNER_MISSING[use.artifact] ?? (use.required
+const defaultMissing = (use, self) => (use.artifact === OWN_LENS && !use.required
+  ? "Continue with the work that needs no grade. Without a pack there is no grade; record NOT_RUN and say which lines stay unmeasured."
+  : OWNER_MISSING[use.artifact]) ?? (use.required
   ? "Stop and ask the owner for it. Do not grade or draft without it."
   : `Continue without it. Start the report with "ASSUMPTION: no ${use.artifact} available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data.`);
 
@@ -53,7 +59,7 @@ function block(t) {
   if (outs.length) {
     lines.push("After acting, save these outputs as local files for the human to review:", "", "| Output | Format | Where | Read by |", "|---|---|---|---|");
     for (const o of outs) {
-      const readers = consumersOf(o.artifact, t).map(short).join(", ") || "the owner";
+      const readers = o.artifact === OWN_LENS ? "this template's own lens" : consumersOf(o.artifact, t).map(short).join(", ") || "the owner";
       lines.push(`| \`${o.artifact}\` ${o.version} | ${o.format} | \`${ARTIFACT_DIR}/${o.artifact}/\` | ${readers} |`);
     }
     lines.push("", `Each output file is JSON with \`artifact\`, \`version\`, \`producer\` (this template's id and version), \`createdAt\` (UTC), \`synthetic\` and \`items\`, as the kit's \`spec/artifacts/<artifact>.schema.json\` describes. Name files \`<UTC date>-<short label>.json\` so the newest sorts last.`, "");
@@ -120,7 +126,7 @@ mm.push('  ALL["Every template: grade records and ticket drafts"]');
 for (const t of shipping) mm.push(`  ${node(t)}["${short(t)}${t.status === "preview" ? " (preview)" : ""}"]`);
 const edges = new Set();
 for (const P of shipping) for (const o of P.produces || []) {
-  if (universal.has(o.artifact)) continue;
+  if (universal.has(o.artifact) || o.artifact === OWN_LENS) continue;
   for (const C of consumersOf(o.artifact, P)) if (C.slug !== "00-starter-template") edges.add(`  ${node(P)} -- ${o.artifact} --> ${node(C)}`);
 }
 for (const a of universal) for (const C of consumersOf(a)) if (C.slug !== "00-starter-template") edges.add(`  ALL -- ${a} --> ${node(C)}`);
@@ -132,7 +138,7 @@ const artifacts = [...new Set(team.flatMap((t) => [...(t.produces || []), ...(t.
 for (const a of artifacts) {
   const prods = producersOf(a);
   const fmt = prods.find(Boolean)?.produces.find((x) => x.artifact === a)?.format ?? "JSON";
-  const by = [...(OWNER_ARTIFACTS.includes(a) ? ["Owner"] : []), ...(universal.has(a) && prods.length > 3 ? ["Every template"] : prods.map(short))].join(", ") || "none yet";
+  const by = a === OWN_LENS ? "Owner, or a template's own pack producer (each pack fits one template's lens)" : [...(OWNER_ARTIFACTS.includes(a) ? ["Owner"] : []), ...(universal.has(a) && prods.length > 3 ? ["Every template"] : prods.map(short))].join(", ") || "none yet";
   const cons = consumersOf(a);
   const to = cons.length === team.length || (cons.length > 3 && OWNER_ARTIFACTS.includes(a) && ["game-profile", "evidence-pack"].includes(a)) ? "Every template" : cons.map(short).join(", ") || "the owner";
   rows.push(`| ${by} | [\`${a}\`](../spec/artifacts/${a}.schema.json) | ${to} | ${fmt} |`);

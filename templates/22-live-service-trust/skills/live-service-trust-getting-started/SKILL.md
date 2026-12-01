@@ -72,14 +72,16 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 - List U lines as "not measured yet" with the capture that would measure them. Never call them defects. For a system the game does not have, write "does not apply" instead. Name the rubric profiles used next to the grade.
 - One local ticket draft per measured finding, with the pack id and artifact ids. Label any synthetic pack as synthetic.
 - Rubric lines, grouped by what they need:
-  - Every game that keeps progress: durability-and-recovery:1, durability-and-recovery:2, operations:1, privacy-age-rights-safety-and-support:1, privacy-age-rights-safety-and-support:2.
+  - Every game that saves progress: durability-and-recovery:1, durability-and-recovery:2.
+  - Every shipped game: operations:1.
+  - Every game: privacy-age-rights-safety-and-support:1, privacy-age-rights-safety-and-support:2.
   - Accounts or an online service: authorization-and-abuse-boundaries:1, authorization-and-abuse-boundaries:2.
   - A running service: operations:2.
   - Something sold for real money: transactions-and-entitlements:1, transactions-and-entitlements:2.
 
 ## If your game sells nothing
 
-You still get save durability, crash and interruption recovery, build identity, privacy and data handling, and rights, age and support records, plus account isolation and replay checks if players sign in. With the owner's approval before scoring, select the `no-store` profile (`"rubricProfile": ["no-store"]`). The two transaction lines then read N/A, never U and never a defect, their 20 points are shared over the other eight lines (12.5 each), the three paid-item release blockers no longer apply, and the verdict can reach PASS.
+You still get save durability, crash and interruption recovery, build identity, privacy and data handling, and rights, age and support records, plus account isolation and replay checks if players sign in. With the owner's approval before scoring, select the `no-store` profile (`"rubricProfile": ["no-store"]`). The two transaction lines then read N/A, never U and never a defect, their 20 points are shared over the other eight lines (12.5 each), the three paid-item release blockers no longer apply, and the verdict can reach PASS when the account and service lines are measured too. A game with no accounts and no running service has no profile for those three lines: they stay U and the verdict stays CONDITIONAL.
 
 Accounts, an online service and a running service have no profile. A game without them leaves `authz`, `replay` and `ops` out: those lines stay U, the replay blocker stays unmeasured and the verdict stays CONDITIONAL. Write in the report that those systems do not apply, so the CONDITIONAL is not read as a defect.
 
@@ -115,7 +117,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `economy-change-list` (optional, ^1.0.0) | 06 Economy | `.grokbot-team/artifacts/economy-change-list/` | Continue: review the current build only, and write "ASSUMPTION: no economy-change-list available" in the report. |
 | `fairness-findings` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/fairness-findings/` | Continue: grade the authorization lines from this template's own pack. |
 | `enforcement-policy-draft` (optional, ^1.0.0) | 15 Server Fairness | `.grokbot-team/artifacts/enforcement-policy-draft/` | Continue without it. Start the report with "ASSUMPTION: no enforcement-policy-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -136,7 +138,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `1.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

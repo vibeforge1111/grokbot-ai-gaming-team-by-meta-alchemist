@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 What this file is for: hand it to a coding agent that will write a local adapter, a small script that turns your own exports into input for this template. It states the target and the rules only; the input format is in HOW-TO-USE.md (Local input and review output) and the field list comes from `node engine/lens.mjs --meta`.
 
-- Target: an evidence pack for this template. No bundled tool writes one, so the adapter is the pack producer. `fixtures/good-pack.json` shows the shape.
+- Target: the intake folder for `node support/build-pack.mjs <intake-dir> --out <dir>`, eight JSON files of redacted counts. `support/fixture/` shows each file and README.md lists the fields. The bundled builder writes the pack and its receipt; the adapter only fills the folder.
 - Sources: your help desk or ticket export (cases, drafts and draft turnaround), your knowledge base file with the reviewer's approved revisions, the agent's tool inventory and an owner-approved red-team case file.
 - Count people and messages; never copy message bodies, names, handles, emails or account ids into the pack.
 - Record build identity (packId, gitSha, liveSha), source references and observed populations. Print only redacted evidence or review drafts.

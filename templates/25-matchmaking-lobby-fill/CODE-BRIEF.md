@@ -4,9 +4,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 What this file is for: hand it to a coding agent that will write a local adapter, a small script that turns your own exports into input for this template. It states the target and the rules only; the input format is in HOW-TO-USE.md (Local input and review output) and the field list comes from `node engine/lens.mjs --meta`.
 
-- Target: the input file for `node mm/scenario.mjs input.json`, or count snapshots for `node mm/import-counts.mjs`.
+- Target: the input file for `node mm/scenario.mjs input.json --out <dir>`, or count snapshots for `node mm/import-counts.mjs ... --out <dir>`.
 - Make seat keys with the kit's hashSubject (an HMAC with the GROKBOT_TEAM_SALT salt), never raw player ids.
-- Export every hour of the window, including hours with no seats, so a later engine can count silent hours as zero.
+- Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the window. The engine counts hours inside it with no seats as zero.
 - Use your own input or device codes and name them in `profile.primaryInput` and `profile.comparisonInput`.
 - Record build identity (packId, gitSha, liveSha), source references and observed populations. Print only redacted evidence or review drafts.
 - Verify the adapter with a measured fixture, a failing fixture and an empty capture. The empty capture must grade U, never a pass.

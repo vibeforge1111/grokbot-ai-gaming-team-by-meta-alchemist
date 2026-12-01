@@ -25,7 +25,7 @@ Ask how the player sees the world and which engine draws it, then use only the m
 
 ## 1. Pick the targets and routes
 
-Name the focal point and the cues the player must see at each decision point (from the owner's answer during setup). Record normal and extreme camera views along each approved route.
+Name the focal point and the cues the player must see at each decision point (from the owner's answer during setup). Record normal and extreme camera views along each approved route. If a `hud-capture-set` from HUD (09) is in the exchange folder, mark the screen areas the HUD covers and treat a cue hidden behind the HUD like a cue hidden behind scenery. If there is none, write "ASSUMPTION: no hud-capture-set available" in the report.
 
 Short examples (synthetic, for illustration only):
 

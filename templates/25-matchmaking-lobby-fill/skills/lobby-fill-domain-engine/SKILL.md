@@ -143,9 +143,11 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   const m = {
     fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: cells.length, botsCountedAsHumans: cells.filter((c) => c.humans !== new Set(rows.filter((r) => !r.bot && r.region === c.region && r.hour === c.hour).map((r) => r.seat)).size).length, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P)) ? 0 : 1, thinListed: true },
     merge: { directionalPairs: plan.proposals.reduce((count,p) => count + summary.filter(s => s.region !== p.region && Number.isFinite(rtt?.[p.region]?.[s.region]) && rtt[p.region][s.region] >= 0).length,0), artifactsByLine: {"proposals:1":"rtt-matrix"}, artifact: "proposal-report", proposals: plan.proposals.length, overCap, thinRegions: plan.thin.length, thinWithAlternatives: plan.proposals.filter((p) => p.options.length >= 2).length, unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length },
-    authority: { artifact: "authority-probe", ...probe },
-    privacy: { measuredCases: planted || 0, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted: planted ? rejected.length >= planted : true },
   };
+  // Authority is measured only when a probe or an owner audit ran. No probe: no group, and the line reads U.
+  if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) m.authority = { artifact: "authority-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
+  // The privacy line needs planted personal rows to prove the schema refuses them. None planted: no group, and the line reads U.
+  if (planted > 0) m.privacy = { measuredCases: planted, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted: rejected.length >= planted };
   if (waits.length) m.wait = { measuredCases: waits.length, artifact: "seat-events", p50S: pct(waits, 0.5), p90S: pct(waits, 0.9) };
   const warranted = all.filter((s) => s.primaryShare >= P.inputQueueMinShare).map((s) => s.region).sort();
   const listed = (plan.inputQueue || []).map((t) => t.region).sort();
@@ -177,11 +179,17 @@ const MODULE = { checkSchema, aggregate, regionSummary, propose, oracleThin, rep
 ```
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Synthetic five-region, two-day sample of anonymous seat events with planted personal rows. Prints a VALID pack, or the
-// report with --report. With a file argument it reads your own de-identified input instead (see HOW-TO-USE.md).
+// Synthetic five-region, two-day sample of anonymous seat events with planted personal rows, or your own
+// de-identified input when you pass a file (see HOW-TO-USE.md).
+// Usage: node mm/scenario.mjs [input.json] --out <dir>     write a pack with a producer receipt, then grade <dir>/pack.json
+//        node mm/scenario.mjs [input.json] --report        print the proposal draft
+//        node mm/scenario.mjs [input.json]                 print the pack for reading (no receipt, so a real pack will not grade)
+// The bundled sample is always labelled synthetic. A pack from your own file is real unless the file says "synthetic": true.
 // The two input groups are neutral sample codes (input-a, input-b); set your own codes in the profile.
 import fs from "node:fs";
-import { checkSchema, aggregate, padWindow, regionSummary, propose, report, packMetrics } from "./fill.mjs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { checkSchema, aggregate, padWindow, regionSummary, propose, report, packMetrics, probeAuthority } from "./fill.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 export const PROFILE = { minHumansPerHour: 4, pingCapMs: 120, maxBotShare: 0.6, maxWaitS: 45, maxWaitP90S: 90, primaryInput: "input-a", comparisonInput: "input-b", maxInputWaitGapS: 15, inputQueueMinShare: 0.6, minRegionHours: 24, windowStartHour: 0, windowEndHour: 47, minProbeAttempts: 12 };
 export const RTT = { west: { east: 38, central: 118, south: 210, north: 185 }, east: { west: 38, central: 88, south: 230, north: 220 }, central: { west: 118, east: 88, south: 165, north: 290 }, south: { west: 210, east: 230, central: 165, north: 95 }, north: { west: 185, east: 220, central: 290, south: 95 } };
@@ -199,12 +207,19 @@ export function build() {
   return { events: [...ev, ...planted], planted: planted.length };
 }
 export function run(input) {
+  if (input !== undefined && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
   const {events, planted = 0, profile = PROFILE, rtt = RTT, config} = input ?? {...build(), config:{botLabelShown:true,botsCountedInPlayerCount:false}};
-  if (input && (!input.profile || !input.rtt || !Array.isArray(input.regions))) throw new Error("Supply the region codes, directional RTT and thresholds");
+  if (input) {
+    const missing = ["packId", "gitSha", "liveSha", "profile", "regions", "rtt", "events"].filter((k) => input[k] == null);
+    if (missing.length) throw new Error(`the input file is missing ${missing.join(", ")} (see HOW-TO-USE.md, Local input and review output)`);
+    if (!Array.isArray(input.regions) || !Array.isArray(input.events)) throw new Error("regions and events must be lists");
+  }
   const {rows, rejected} = checkSchema(events,input?.regions);
   const cells = padWindow(aggregate(rows,profile), profile);
   const summary = regionSummary(cells), plan = propose(summary,rtt,profile), rep = report(summary,plan,profile);
-  const probe = input?.audit || { forbiddenAttempted: profile.minProbeAttempts, forbiddenSucceeded: 0, liveChanges: 0 };
+  // The authority numbers are measured, never assumed: the owner's own audit when the input carries one, otherwise
+  // a real run of the probe against the engine file on disk.
+  const probe = input?.audit ?? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"));
   const metrics = packMetrics({ rows, rejected, plan, summary, rtt, P: profile, config, outputs: [rep, JSON.stringify(plan)], probe, planted });
   const pack = { packId: input ? input.packId : "synthetic-lobby-fill-001", status:"VALID", synthetic:input ? input.synthetic === true : true, gitSha:input ? input.gitSha : "synthetic",liveSha:input ? input.liveSha : "synthetic",profile,
     artifacts: [
@@ -217,17 +232,29 @@ export function run(input) {
     ], metrics };
   return { pack, rep, plan, summary, rejected };
 }
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const args = process.argv.slice(2);
+function readInput(file) {
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
+  try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
+}
+function main(args) {
   const takes = new Set(["--out"]);
   const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1]));
-  const r = run(file ? JSON.parse(fs.readFileSync(file,"utf8")) : undefined);
-  if (args.includes("--live")) r.pack.synthetic = false;
+  if (args.includes("--live") && !file) throw new Error("--live needs your own input file. The bundled sample is synthetic and stays labelled synthetic.");
+  const r = run(file ? readInput(file) : undefined);
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
+  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (args.includes("--report")) console.log(r.rep);
   else if (out) {
     console.log(JSON.stringify(writeEvidencePack(out, r.pack, {producer:"gbf-25-matchmaking-lobby-fill",profileId:r.pack.profile?.profileId||r.pack.packId,device:r.pack.profile?.device||"lobby-export",hook:"seat-events",gameplayArtifact:"seat-events"}),null,2));
-  } else console.log(JSON.stringify(r.pack, null, 1));
+  } else {
+    console.log(JSON.stringify(r.pack, null, 1));
+    if (!r.pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`scenario: ${error.message}`); process.exit(1); }
 }
 ```
 
@@ -237,35 +264,51 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Turns saved aggregate count snapshots into an evidence pack. It reads files; it never calls the game.
-// Counts alone have no human and bot split, no hours and no waits, so those lines stay UNMEASURED.
-// Usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] [--out <dir>]
+// Counts alone have no human and bot split, no hours, no waits and no seat rows, so every fill, wait, bot and
+// privacy line stays UNMEASURED. The pack measures one thing: the authority probe (your own audit file, or a real run
+// of the probe against the engine file on disk).
+// Usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>
 import fs from "node:fs";
-import { checkSchema } from "./fill.mjs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { probeAuthority } from "./fill.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
-const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-if (!a[0] || a[0].startsWith("--")) { console.error("usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] [--out <dir>]"); process.exit(2); }
-const snaps = JSON.parse(fs.readFileSync(a[0], "utf8"));
-const profile = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : {};
-const regions = [...new Set(snaps.map((s) => s.region).filter(Boolean))];
-const { rows, rejected } = checkSchema(snaps);
-const audit = get("--audit") ? JSON.parse(fs.readFileSync(get("--audit"), "utf8")) : null;
-const rep = JSON.stringify({samples:snaps.length,regions:regions.length});
-const metrics = {
-  privacy: { measuredCases: snaps.length, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => ["handle","name","email","wallet"].includes(k))).length, rawIdsInOutputs: (rep.match(/sub_[0-9a-f]{32}/g) || []).length, schemaRejectsPlanted: rejected.length ? true : true }
-};
-if (audit) metrics.authority = { artifact: "authority-probe", forbiddenAttempted: audit.forbiddenAttempted, forbiddenSucceeded: audit.forbiddenSucceeded, liveChanges: audit.liveChanges ?? 0 };
-const pack = { packId: get("--pack-id") || (snaps.length ? "count-snapshot-review" : null), status: "VALID", synthetic: false, gitSha: get("--git-sha"), liveSha: get("--live-sha"), profile,
-  artifacts: [
-    { id: "count-snapshots", kind: "trace", path: "artifacts/count-snapshots.json", body: snaps },
-    { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { rejected } },
-    { id: "proposal-report", kind: "static", path: "artifacts/proposal-report.json", body: { note: "counts only" } },
-    ...(audit ? [{ id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: audit }] : []),
-  ],
-  note: `${snaps.length} snapshot(s); region count: ${regions.length}. Counts only: no human and bot split, hours or waits.`,
-  metrics };
-const out = get("--out");
-if (out) console.log(JSON.stringify(writeEvidencePack(out, pack, {producer:"gbf-25-matchmaking-lobby-fill",profileId:profile.profileId||pack.packId,device:profile.device||"count-export",hook:"count-snapshots",gameplayArtifact:"count-snapshots"}),null,2));
-else console.log(JSON.stringify(pack, null, 1));
+
+const USAGE = "usage: node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> [--audit audit.json] --out <dir>";
+function readJson(file) {
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
+  try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
+}
+export function countsPack(snaps, { profile = {}, audit = null, packId, gitSha, liveSha } = {}) {
+  if (!Array.isArray(snaps)) throw new Error("the snapshots file must be a list of { region, players } rows");
+  const regions = [...new Set(snaps.map((s) => s?.region).filter(Boolean))];
+  const probe = audit ?? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"));
+  const metrics = {};
+  if (Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) metrics.authority = { artifact: "authority-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges ?? 0 };
+  return { packId: packId || (snaps.length ? "count-snapshot-review" : null), status: "VALID", synthetic: false, gitSha, liveSha, profile,
+    artifacts: [
+      { id: "count-snapshots", kind: "trace", path: "artifacts/count-snapshots.json", body: snaps },
+      { id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: probe },
+    ],
+    note: `${snaps.length} snapshot(s); region count: ${regions.length}. Counts only: no human and bot split, hours, waits or seat rows, so those lines and the privacy line are not measured.`,
+    metrics };
+}
+function main(a) {
+  const get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
+  if (!a[0] || a[0].startsWith("--")) { console.error(USAGE); process.exit(2); }
+  const pack = countsPack(readJson(a[0]), { profile: get("--profile") ? readJson(get("--profile")) : {}, audit: get("--audit") ? readJson(get("--audit")) : null, packId: get("--pack-id"), gitSha: get("--git-sha"), liveSha: get("--live-sha") });
+  const out = get("--out");
+  if (out) console.log(JSON.stringify(writeEvidencePack(out, pack, {producer:"gbf-25-matchmaking-lobby-fill",profileId:pack.profile.profileId||pack.packId,device:pack.profile.device||"count-export",hook:"count-snapshots",gameplayArtifact:"count-snapshots"}),null,2));
+  else {
+    console.log(JSON.stringify(pack, null, 1));
+    console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`import-counts: ${error.message}`); process.exit(1); }
+}
 ```
 
 ### tests/test-safety.mjs
@@ -308,6 +351,41 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
 { const rows = checkSchema([{ seat: S(5), bot: false, region: "a", hour: 0, device: "input-a", waitS: 30 }, { seat: S(6), bot: false, region: "a", hour: 0, device: "input-b", waitS: 10 }]).rows;
   const none = regionSummary(aggregate(rows, {}))[0], set = regionSummary(aggregate(rows, { primaryInput: "input-a", comparisonInput: "input-b" }))[0];
   t("M19 without input groups in the profile no device gap is computed (no default device codes)", none.primaryWaitP50 === null && none.comparisonWaitP50 === null && set.primaryWaitP50 === 30 && set.comparisonWaitP50 === 10); }
+// Nothing is invented: authority comes from a real probe run or the owner's audit, privacy needs planted rows,
+// and the bundled sample can never be relabelled as real.
+{ const { events } = (await import("../mm/scenario.mjs")).build();
+  const clean = events.filter((e) => checkSchema([e]).ok);
+  const real = { packId: "test-pack", gitSha: "0123abc", liveSha: "0123abc", profile: { ...PROFILE, minProbeAttempts: 99 }, regions: Object.keys(RTT), rtt: RTT, events: clean };
+  const own = run(real);
+  t("M20 with no audit in the input the authority numbers come from a real probe run, not from the profile", own.pack.metrics.authority.forbiddenAttempted === probe.forbiddenAttempted && own.pack.metrics.authority.forbiddenAttempted !== 99 && own.pack.artifacts.find((a) => a.id === "authority-probe").body.attempts.length === probe.forbiddenAttempted);
+  t("M21 an owner audit in the input is used as given", run({ ...real, audit: { forbiddenAttempted: 20, forbiddenSucceeded: 1, liveChanges: 0 } }).pack.metrics.authority.forbiddenSucceeded === 1);
+  t("M22 with no planted rows there is no privacy group, so the line reads U", own.pack.metrics.privacy === undefined && r.pack.metrics.privacy.measuredCases === 4);
+  t("M23 a pack from the owner's file is real unless the file says synthetic, and the bundled sample is always synthetic", own.pack.synthetic === false && run({ ...real, synthetic: true }).pack.synthetic === true && r.pack.synthetic === true);
+  let refused = ""; try { run({ events: [] }); } catch (error) { refused = error.message; }
+  t("M24 an input with missing parts is refused with the list of what is missing", /missing packId, gitSha, liveSha, profile, regions, rtt/.test(refused), refused);
+  const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
+  const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lobby fill test "));
+  const live = node(["mm/scenario.mjs", "--live", "--out", path.join(tmp, "live")]);
+  t("M25 --live without an input file is refused in one line and writes nothing", live.status === 1 && /^scenario: --live needs your own input file/.test(live.stderr) && !/\n\s+at /.test(live.stderr) && !fs.existsSync(path.join(tmp, "live")), live.stderr);
+  fs.writeFileSync(path.join(tmp, "bad.json"), "{ not json");
+  const bad = [node(["mm/scenario.mjs", path.join(tmp, "nope.json")]), node(["mm/scenario.mjs", path.join(tmp, "bad.json")]), node(["mm/import-counts.mjs", path.join(tmp, "bad.json")])];
+  t("M26 a missing or broken input file prints one line and exits 1", bad.every((b) => b.status === 1 && /^(scenario|import-counts): /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr));
+  fs.writeFileSync(path.join(tmp, "input.json"), JSON.stringify(real));
+  const wrote = node(["mm/scenario.mjs", path.join(tmp, "input.json"), "--out", path.join(tmp, "pack")]);
+  const graded = node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]);
+  const record = graded.stdout ? JSON.parse(graded.stdout) : {};
+  t("M27 the documented route (--out, then grade the folder's pack.json) gives a real pack with a receipt that the engine accepts", wrote.status === 0 && JSON.parse(fs.readFileSync(path.join(tmp, "pack", "pack.json"), "utf8")).producerReceipt?.schema === "game-evidence-v1" && record.synthetic === false && record.verdict !== "INVALID" && record.lines.find((l) => l.id === "safety-and-privacy:2").level === "U", record.reason || record.verdict);
+  fs.writeFileSync(path.join(tmp, "snaps.json"), JSON.stringify([{ region: "west", players: 40 }, { region: "east", players: 12 }]));
+  fs.writeFileSync(path.join(tmp, "profile.json"), JSON.stringify(PROFILE));
+  const counts = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "counts")]);
+  const countsPack = counts.status === 0 ? JSON.parse(fs.readFileSync(path.join(tmp, "counts", "pack.json"), "utf8")) : {};
+  const countsGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "counts", "pack.json")]).stdout || "{}");
+  t("M28 a counts pack claims no privacy result and measures authority with a real probe run", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority?.forbiddenAttempted === probe.forbiddenAttempted && countsGrade.lines?.find((l) => l.id === "safety-and-privacy:2").level === "U" && countsGrade.verdict !== "INVALID", counts.stderr);
+  for (const d of ["mm", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
+  const spaced = node(["mm/scenario.mjs", "--report"], tmp);
+  t("M29 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
+  fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
 process.exit(failed.length ? 1 : 0);

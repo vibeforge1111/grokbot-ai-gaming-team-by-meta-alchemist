@@ -1009,7 +1009,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
  },
  "artifacts": [
   {
-   "id": "art-ttk",
+   "id": "art-timeToDefeat",
    "kind": "trace",
    "path": "traces/timeToDefeat.json",
    "sha256": null
@@ -1021,7 +1021,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "art-loot",
+   "id": "art-randomRewards",
    "kind": "static",
    "path": "static/randomRewards.json",
    "sha256": null
@@ -1051,7 +1051,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "sha256": null
   },
   {
-   "id": "art-f2p",
+   "id": "art-freeVsPaid",
    "kind": "static",
    "path": "static/freeVsPaid.json",
    "sha256": null
@@ -1084,6 +1084,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "id": "sample-combat-config",
    "kind": "config",
    "path": "receipts/combat-config.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-progression-config",
+   "kind": "config",
+   "path": "receipts/progression-config.json",
    "sha256": null
   },
   {
@@ -1125,7 +1131,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
  ],
  "metrics": {
   "timeToDefeat": {
-   "artifact": "art-ttk",
+   "artifact": "art-timeToDefeat",
    "label": "sim",
    "perAttackP50S": [
     1.8,
@@ -1157,7 +1163,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    ]
   },
   "randomRewards": {
-   "artifact": "art-loot",
+   "artifact": "art-randomRewards",
    "drops": 20000,
    "rare": 1000,
    "intervalsReported": true
@@ -1173,7 +1179,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "daily-minutes",
     "success-rate"
    ],
-   "stepDaysEstimate": 32
+   "stepDaysEstimate": 22
   },
   "storage": {
    "artifact": "art-storage",
@@ -1195,7 +1201,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
    "duplicateGrantsB": 0
   },
   "freeVsPaid": {
-   "artifact": "art-f2p",
+   "artifact": "art-freeVsPaid",
    "assumptionsStated": true,
    "freeItemsPerPeriod": 42,
    "paidItemsPerPeriod": 60
@@ -1232,7 +1238,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "liveSha": "example-live-sha",
     "artifact": "art-multiAttacker",
     "config": "sample-combat-config",
-    "timingTrace": "art-ttk",
+    "timingTrace": "art-timeToDefeat",
     "seed": "sample-seed",
     "rounding": "floor per contribution",
     "cadence": "config interval",
@@ -1298,7 +1304,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "seed": "sample-seed",
     "horizon": 60,
     "repetitions": 50,
-    "config": "sample-combat-config",
+    "config": "sample-progression-config",
     "lowDays": 18,
     "estimateDays": 22,
     "highDays": 28

@@ -19,7 +19,7 @@ Template folder: [templates/18-bug-desk-triage](../../templates/18-bug-desk-tria
 ## Handoffs
 
 - **Takes from:** Manual or CI playtests, accessibility reviews and service logs where applicable. Every other template in the kit drafts its findings for Bug Desk, so one bug reported by several templates becomes one ticket.
-- **Hands to:** The owner, who reviews local drafts, sets priority and updates the tracker.
+- **Hands to:** The owner, who reviews local drafts, sets priority and updates the tracker. Producer (12) reads the ticket drafts and the grade record. Economy (06), Trailer (10) and Patch Notes (20) read the list of fixes verified on the fixed build (`change-list`).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process

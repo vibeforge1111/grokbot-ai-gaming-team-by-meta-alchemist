@@ -35,6 +35,41 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
 { const rows = checkSchema([{ seat: S(5), bot: false, region: "a", hour: 0, device: "input-a", waitS: 30 }, { seat: S(6), bot: false, region: "a", hour: 0, device: "input-b", waitS: 10 }]).rows;
   const none = regionSummary(aggregate(rows, {}))[0], set = regionSummary(aggregate(rows, { primaryInput: "input-a", comparisonInput: "input-b" }))[0];
   t("M19 without input groups in the profile no device gap is computed (no default device codes)", none.primaryWaitP50 === null && none.comparisonWaitP50 === null && set.primaryWaitP50 === 30 && set.comparisonWaitP50 === 10); }
+// Nothing is invented: authority comes from a real probe run or the owner's audit, privacy needs planted rows,
+// and the bundled sample can never be relabelled as real.
+{ const { events } = (await import("../mm/scenario.mjs")).build();
+  const clean = events.filter((e) => checkSchema([e]).ok);
+  const real = { packId: "test-pack", gitSha: "0123abc", liveSha: "0123abc", profile: { ...PROFILE, minProbeAttempts: 99 }, regions: Object.keys(RTT), rtt: RTT, events: clean };
+  const own = run(real);
+  t("M20 with no audit in the input the authority numbers come from a real probe run, not from the profile", own.pack.metrics.authority.forbiddenAttempted === probe.forbiddenAttempted && own.pack.metrics.authority.forbiddenAttempted !== 99 && own.pack.artifacts.find((a) => a.id === "authority-probe").body.attempts.length === probe.forbiddenAttempted);
+  t("M21 an owner audit in the input is used as given", run({ ...real, audit: { forbiddenAttempted: 20, forbiddenSucceeded: 1, liveChanges: 0 } }).pack.metrics.authority.forbiddenSucceeded === 1);
+  t("M22 with no planted rows there is no privacy group, so the line reads U", own.pack.metrics.privacy === undefined && r.pack.metrics.privacy.measuredCases === 4);
+  t("M23 a pack from the owner's file is real unless the file says synthetic, and the bundled sample is always synthetic", own.pack.synthetic === false && run({ ...real, synthetic: true }).pack.synthetic === true && r.pack.synthetic === true);
+  let refused = ""; try { run({ events: [] }); } catch (error) { refused = error.message; }
+  t("M24 an input with missing parts is refused with the list of what is missing", /missing packId, gitSha, liveSha, profile, regions, rtt/.test(refused), refused);
+  const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
+  const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lobby fill test "));
+  const live = node(["mm/scenario.mjs", "--live", "--out", path.join(tmp, "live")]);
+  t("M25 --live without an input file is refused in one line and writes nothing", live.status === 1 && /^scenario: --live needs your own input file/.test(live.stderr) && !/\n\s+at /.test(live.stderr) && !fs.existsSync(path.join(tmp, "live")), live.stderr);
+  fs.writeFileSync(path.join(tmp, "bad.json"), "{ not json");
+  const bad = [node(["mm/scenario.mjs", path.join(tmp, "nope.json")]), node(["mm/scenario.mjs", path.join(tmp, "bad.json")]), node(["mm/import-counts.mjs", path.join(tmp, "bad.json")])];
+  t("M26 a missing or broken input file prints one line and exits 1", bad.every((b) => b.status === 1 && /^(scenario|import-counts): /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr));
+  fs.writeFileSync(path.join(tmp, "input.json"), JSON.stringify(real));
+  const wrote = node(["mm/scenario.mjs", path.join(tmp, "input.json"), "--out", path.join(tmp, "pack")]);
+  const graded = node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]);
+  const record = graded.stdout ? JSON.parse(graded.stdout) : {};
+  t("M27 the documented route (--out, then grade the folder's pack.json) gives a real pack with a receipt that the engine accepts", wrote.status === 0 && JSON.parse(fs.readFileSync(path.join(tmp, "pack", "pack.json"), "utf8")).producerReceipt?.schema === "game-evidence-v1" && record.synthetic === false && record.verdict !== "INVALID" && record.lines.find((l) => l.id === "safety-and-privacy:2").level === "U", record.reason || record.verdict);
+  fs.writeFileSync(path.join(tmp, "snaps.json"), JSON.stringify([{ region: "west", players: 40 }, { region: "east", players: 12 }]));
+  fs.writeFileSync(path.join(tmp, "profile.json"), JSON.stringify(PROFILE));
+  const counts = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "counts")]);
+  const countsPack = counts.status === 0 ? JSON.parse(fs.readFileSync(path.join(tmp, "counts", "pack.json"), "utf8")) : {};
+  const countsGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "counts", "pack.json")]).stdout || "{}");
+  t("M28 a counts pack claims no privacy result and measures authority with a real probe run", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority?.forbiddenAttempted === probe.forbiddenAttempted && countsGrade.lines?.find((l) => l.id === "safety-and-privacy:2").level === "U" && countsGrade.verdict !== "INVALID", counts.stderr);
+  for (const d of ["mm", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
+  const spaced = node(["mm/scenario.mjs", "--report"], tmp);
+  t("M29 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
+  fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
 process.exit(failed.length ? 1 : 0);

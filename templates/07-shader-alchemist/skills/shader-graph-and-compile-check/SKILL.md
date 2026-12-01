@@ -11,10 +11,38 @@ description: "Use when reading compile logs and pre-warm times for a shader grap
 
 # Compile and pre-warm check
 
-Use this skill to fill the compile and variant lines from owner-supplied logs. TSL and WebGPU are supported paths; other graphs and languages are welcome.
+Use this skill to fill `compile.json` and `variants.json` from owner-supplied compile logs. TSL and WebGPU are supported paths. Other graphs and shader languages are welcome.
 
-1. Record compile failures as `compile.failures`. It must be 0.
-2. If a pre-warm is required, record `compile.prewarmMs` and compare it to the owner's budget.
-3. Record how many required variants were actually built (`variants.built`) against the owner's minimum, and `variants.debugShipped` (must be 0).
+## You need
 
-This preview has no bundled compiler. Never invent a log line. Missing logs earn U.
+- `prewarmMsMax` and `requiredVariantsMin` in the profile. Stop and ask the owner if one is missing.
+- The compile log and, when a pre-warm is used, its timing, from the build being graded.
+
+## Compile (`compile.json`, a trace)
+
+1. Record `failures`: how many required shaders or materials failed to compile. It must be 0.
+2. Record `prewarmMs`: how long the pre-warm took, in milliseconds, on the device the owner named. If the game does not pre-warm, leave the field out and `compile:2` reads U.
+3. Record `measuredCases`: how many shaders or materials the log covers.
+
+```json
+{ "failures": 0, "prewarmMs": 800, "measuredCases": 4 }
+```
+
+The values above are a synthetic example.
+
+## Variants (`variants.json`, static)
+
+1. Record `built`: how many of the required variants were actually built.
+2. Record `debugShipped`: how many debug variants are in the shipping bundle. It must be 0.
+3. Record `measuredCases`: how many variants you checked.
+
+## Output
+
+Two files for the intake folder, plus one local ticket draft per measured finding. If first use of a shader causes a visible hitch in play, say so in the report. This preview's rubric does not score it.
+
+## Stop when
+
+- There is no compile log from the build being graded. Leave the file out so the lines read U.
+- A log line would have to be guessed. Never invent one.
+
+This preview has no bundled compiler.

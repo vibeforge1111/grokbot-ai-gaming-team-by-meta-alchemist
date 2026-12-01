@@ -25,8 +25,8 @@ Template folder: [templates/24-prize-refund-ledger](../../templates/24-prize-ref
 ## Recommended process
 
 1. **Set up once:** run `prize-ledger-getting-started` and answer its questions one at a time.
-2. **Import:** run `ledger/import-claim-ledger.mjs` on your local claim file if you use that helper, then `prize-ledger-claim-and-wallet-checks`. Know that some groups may stay unmeasured on this path until a producer with receipts ships.
+2. **Import:** run `node ledger/import-claim-ledger.mjs <journal.json> --out <dir>` on your local claim journal, then `prize-ledger-claim-and-wallet-checks`. The importer writes the pack and its receipt. Rows without a `claim` or a `wallet` leave the eligibility and address lines unmeasured.
 3. **Reconcile:** run `prize-ledger-reconcile-and-digest`, then `prize-ledger-public-note-draft` only if you need a public note. Keep the note as a local draft.
-4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>` and read U lines as missing evidence, not as a pass.
+4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <dir>/pack.json` and read U lines as missing evidence, not as a pass.
 5. **File locally:** you decide what is sent or filed.
 

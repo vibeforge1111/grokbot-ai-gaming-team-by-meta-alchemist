@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.
 
-Game Vibes Director is this template's name. Its folder is `01-game-feel` and other templates call it Game Feel (01), because it measures *game feel*: how fast and how clearly the game answers what the player does. It works for any genre (platformer, puzzle, strategy, racing, narrative, life sim, action) and any engine.
+Game Vibes Director is this template's name. Its folder is `01-game-feel` and other templates call it Game Feel (01), because it measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. Four of the ten lines apply to every game. Three more have an approved profile for a game without aiming, off-screen hazards or online prediction. The last three need held or buffered input, a ready-again cue, or motion effects; a game without one of those leaves that line unmeasured and its verdict stays CONDITIONAL. [Lines that may not apply](#lines-that-may-not-apply) has the full list.
 
 Rubric: `gbf-01-game-feel` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
@@ -96,7 +96,7 @@ Some field names come from action games. They still work for other genres:
 - `heldInput` covers any buffered or held input: a jump pressed just before landing, a held accelerate, a held drag, hold to fast-forward text. `onlineMatchesOffline` asks whether it behaves the same in the real game mode as in a practice or test scene.
 - `hitFeedback` is the feedback for whichever action you chose, not only hits.
 - `readyCue` is any "ready again" cue: a recharged ability, a crop ready to harvest, the player's turn, a refilled boost.
-- `camera` "threats" are anything that can hurt the player or make them fail: an enemy, a hazard, a rival car closing in, a falling piece.
+- `camera` hazards are anything that can hurt the player or make them fail: an enemy, a trap, a rival car closing in, a falling piece.
 
 ### Lines that may not apply
 
@@ -117,6 +117,8 @@ These lines have no profile. When your game lacks the feature, leave the group o
 | `response:2` | Buffered or held input | `heldInput` |
 | `readable-feedback:2` | Something that becomes ready again | `readyCue` |
 | `camera-comfort:2` | Motion effects (shake, flash, zoom) and a reduced-motion setting | `reducedMotion` |
+
+`control-intent:2` also has a limit when the game does aim. It compares the strength of aim help on touch with the strength on gamepad (`targeting.touchAssist` and `targeting.padAssist`). A game that aims but supports only one of those two controls cannot fill both values, so the line reads U. Say so in the report.
 
 ### Set up the pack
 
@@ -144,11 +146,15 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first; lines with no threshold grade U |
 | `evidence-pack` | consumes | required | Your CI run, test harness or manual capture | No grade; the engine refuses the pack (INVALID) |
-| `feel-findings` | produces | optional | HUD Designer (09), Audio Director (13) | They grade without it and simply miss the feel context |
-| `hud-capture-set` | consumes | optional | HUD Designer (09) | Capture the HUD side of each action yourself for `readable-feedback:1` |
-| `audio-mix-report` | consumes | optional | Audio Director (13) | Check the sound side of each action from your own recordings |
-| `grade-record` | produces | required | Bug Desk (18), the owner | Nothing to compare next week; run the engine again |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only |
+| `hud-capture-set` | consumes | optional | HUD (09) | Capture the HUD side of each action yourself for `readable-feedback:1` |
+| `audio-mix-report` | consumes | optional | Audio (13) | Check the sound side of each action from your own recordings |
+| `atlas-manifest` | consumes | optional | Sprites (17) | Continue without it and say so in the report |
+| `loop-report` | consumes | optional | Game Loop (05) | Continue without it and say so in the report |
+| `feel-findings` | produces | optional | Playtest (02), Game Loop (05), HUD (09), Audio (13), Sprites (17) | They grade without it and simply miss the feel context |
+| `grade-record` | produces | required | Producer (12), the owner | Nothing to compare next week; run the engine again |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only |
+
+The same list, with where each file lives, is in [HOW-TO-USE.md](HOW-TO-USE.md#works-with-other-templates).
 
 ## Files
 

@@ -12,7 +12,23 @@ description: "Compare the same player action before and after a feedback change 
 
 # Capture a comparable pair
 
-A before and after comparison is only fair when everything except the feedback change stays the same. Fix the build, input sequence, device, camera and scenario. Either use an effects switch on one build, or record the revision of each build. Capture the input, the moment the action takes effect and the first player-facing cue on one clock.
+A before and after comparison is only fair when everything except the feedback change stays the same.
+
+## Before you start
+
+You need the feedback change (a switch on one build, or two builds with their revisions), a recorded input sequence or replay for the action, one target device, and the cue budget in the game profile (`feedbackCueMaxMs`).
+
+## Steps
+
+1. Fix the build, input sequence, device, camera and scenario. Either use an effects switch on one build, or record the revision of each build.
+2. Capture the before run. Record the input, the moment the action takes effect and the first player-facing cue on one clock.
+3. Capture the after run with the same inputs and seed. Change nothing else.
+4. Fill the evidence table below for both runs.
+5. Compare the final game state or replay hash of the two runs. They must match.
+6. In a test copy, delay one cue on purpose and confirm that the timing comparison shows the change. A comparison that cannot fail proves nothing.
+7. Keep the raw ids of both clips and write the receipt rows listed at the end.
+
+Stop when the two runs cannot use the same inputs, device and camera, or when the game state differs between them. The pair is then not comparable: record NOT_RUN, say why, and do not report a before and after result.
 
 Examples of a fair pair:
 
@@ -29,7 +45,9 @@ Examples of a fair pair:
 | Performance | Frame-time distribution and the peak number of effects at once |
 | Accessibility | The same sequence with the game's reduced-motion or sound alternatives on |
 
-Keep the raw ids of both clips. In a test copy, delay one cue on purpose and confirm that the timing comparison shows the change.
+## What you hand back
+
+The two clips with their raw ids, the filled table, the two game state hashes, and a one-line result for each row of the table: better, worse, or no measured change. A perception note names who looked and what they saw.
 
 ## Receipt rows this skill fills
 

@@ -9,7 +9,7 @@
   },
   {
     "kind": "profile",
-    "content": "EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Thresholds come from the owner's game profile, including the frame-time budget and minCases. Check the sample populations listed by the engine in --meta. Empty evidence earns U."
+    "content": "EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Build a real pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (`--groups` lists the files). It refuses a real pack whose evidence files are missing, and a real pack without a producer receipt grades INVALID. Thresholds come from the owner's game profile, including the frame-time budget and minCases. Each metric group needs measuredCases of 1 or more. Check the fields listed by the engine in --meta. Empty evidence earns U."
   },
   {
     "kind": "profile",
@@ -29,10 +29,10 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-02-playtest-performance version 0.1.0, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), feel-findings, loop-report, hud-capture-set) and memory topics decisions from .grokbot-team/memory/. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured. Save outputs (evidence-pack, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT."
+    "content": "TEAM: this is gbf-02-playtest-performance version 0.2.0, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), feel-findings, loop-report, hud-capture-set) and memory topics decisions from .grokbot-team/memory/. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured. Save outputs (evidence-pack, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT."
   },
   {
     "kind": "profile",
-    "content": "PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. It has engine/build-pack.mjs to write a pack and a receipt. There is no bundled Playwright runner or GPU sampler; bring your own capture tools. Worked examples stay synthetic until the kit has examples from at least two real games."
+    "content": "PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. engine/build-pack.mjs builds a pack and a receipt from the owner's own files. There is no bundled Playwright runner or GPU sampler; bring your own capture tools. Worked examples stay synthetic until the kit has examples from at least two real games."
   }
 ]

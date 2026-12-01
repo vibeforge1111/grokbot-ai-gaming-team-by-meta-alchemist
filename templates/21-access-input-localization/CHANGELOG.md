@@ -6,12 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- Touch-only games are told to measure menus with touch. The old text told them to leave the line unmeasured.
+- The flash skill explains area, luminance change and saturated red, and no longer claims a check the engine does not make.
+- The worked example has real caption text and one real locale.
+- An impossible negative value for captions (20 of 2) is now 1.
+- Stop conditions added to four skills, and Hands to names the real readers.
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
 
 - Vendored lens-kit 1.3.1, which can treat a line as unmeasured when `profile.bands.minCases` is set and the line has fewer observed cases than that number. Templates that do not set `minCases` grade as before.
-
 
 ## [1.0.0] - 2026-11-25
 

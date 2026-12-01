@@ -8,6 +8,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Added
 
+- Validator gates: the memory fact that names a pack's metric groups must match the worked example, files bundled inside an engine skill must match the files on disk, and a vendored pack producer must match the shared one. Each gate has a negative test.
+- `docs/assets/ai-game-team-4x5.png`, a diagram of the 30 bots for posts.
 - Preview templates for Multiplayer Netcode and Bot-Swarm (04), TSL and WebGPU Shader (07), Procedural World and Biome (08), Gaussian Splat Cleaner (16), Studio Director (29), and Game Clipmaker (30). Each has a shared lens-kit, a pack producer that can write a receipt, a synthetic worked example, and honest ship blockers in its README. Studio Director is 29 and Game Clipmaker is 30, so existing numbers stay stable.
 - Support Desk (23), Ledger (24), Matchmaking (25), Balance Patch (26), Retention (27), and App Store (28) are now 1.0.0 shipping. They use shared lens-kit 1.3.1, write a pack with a producer receipt, and grade from owner-supplied intake or exports rather than the template's own source.
 - Playtest and Performance (02) now has `engine/build-pack.mjs` to write a pack and a receipt. It stays preview until it has worked examples from at least two real games and a live capture grade.
@@ -22,6 +24,11 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Changed
 
+- The README opens with one sentence on what the kit is, the counts (30 templates: 23 shipping, 7 previews), a quick start of three steps, and one plain line for each bot. A test keeps the counts and the bot list in step with the manifests.
+- One shared pack producer for the seven preview templates (`shared/lens-kit/build-pack.mjs`). It reads its file list from each template's own lens (`node engine/build-pack.mjs --groups`), refuses a real pack whose evidence files are missing, and prints one readable line on bad input. Before this, six previews carried Playtest's file list, and a missing evidence file was replaced with a stand-in.
+- lens-kit 1.3.2: a pack the engine refuses (INVALID) now exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0, as the FAQ already said.
+- Every Start here block says what you need before you begin. Node is needed only to run the grader.
+- The team map no longer draws evidence packs as handoffs between templates. A pack is built for one template's own lens.
 - Public install and Start here blocks now lead with paste-into-any-chat steps. Founder-only TODO comments are gone from public docs. The pairing guide is written for any AI, not only Grok Bot.
 - Human-facing counts now say 23 shipping templates and 7 previews, with none missing. Pipeline pages for Support Desk (23) through App Store (28) no longer describe them as previews.
 - The template catalog now shows the short name, the full name, and when to use each bot, and it points newcomers at the starter team before the full table.
@@ -34,6 +41,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### Removed
 
 - The README hero banner and the unused `docs/images/` files. The visuals were not a good fit. This pass focuses on content and readiness.
+
+### Fixed
+
+- Memory facts in eight shipping templates named metric groups that the engine no longer reads, so a bot that followed them built packs whose lines read unmeasured.
+- Text that did not apply was removed from installed skills and facts: a frame-time line in templates with no frame-time check, a test-harness sentence, a stale preview sentence in six shipping templates, and an internal block in fourteen manifests.
+- FAQ: the preview list now includes Playtest (02), and a stale open question about pipeline pages is gone.
 
 ## [1.0.1] - 2026-11-25
 

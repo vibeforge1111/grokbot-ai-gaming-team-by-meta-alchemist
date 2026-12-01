@@ -7,12 +7,12 @@ description: "Use on first run with a new owner: onboard them one question at a 
 > - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
-> - Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+> - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Community Support and Moderation Desk: Getting Started
 
-Prepare support replies, moderation reviews and case digests from redacted local intake. This is a preview: the drafting library is bundled, but no bundled tool writes a pack, so the owner's own adapter or a person records the counts (see CODE-BRIEF.md).
+Prepare support replies, moderation reviews and case digests from redacted local intake. The drafting library and a pack builder are bundled. The builder reads a folder of redacted counts that the owner's own adapter or a person fills in (see README.md and CODE-BRIEF.md).
 
 If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `support-desk-lens-engine` skill, and the domain files from the `support-desk-domain-engine` skill (Node 18+, no dependencies).
 
@@ -29,11 +29,18 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
 
-1. "Which game are we working on? Its name, genre and platforms are enough." Then ask: "Which build should I look at first? A build id, commit or version is enough." Then ask: "Who or what will produce the evidence: a help desk export plus an adapter of your own, or a person keeping the counts by hand?"
-2. "Which local policy and knowledge sources may the desk cite?"
-3. "Which reviewer handles each case class (support, purchase, moderation, safety), and how long may draft references be kept?" Store the retention answer; it feeds `privacy.retentionDaysSet`.
-4. "What sample size, observation days and first-draft turnaround should the desk measure?"
-5. "Who reviews my local drafts before anything is sent, posted, filed or changed, and where should I save them?"
+1. "Which game are we working on? Its name, genre and platforms are enough."
+2. "Which build should I look at first? A build id, commit or version is enough."
+3. "Who will fill the intake folder: an adapter of your own on a help desk export, or a person keeping the counts by hand?"
+4. "Which local policy and knowledge sources may the desk cite?"
+5. "Who reviews support cases?"
+6. "Who reviews purchase cases?"
+7. "Who reviews moderation and safety cases?"
+8. "How many days may draft references be kept?" Store the answer as `retentionDays` in `privacy.json`; it feeds `privacy.retentionDaysSet`.
+9. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+10. "Where should I save those drafts?"
+
+The sample size, observation days and first-draft turnaround are thresholds. Ask for them one at a time in the next step.
 
 ## 2. Walk the profile
 
@@ -52,11 +59,12 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 ```sh
 node tests/run-all.mjs                           # contract, fixtures, empty sample and safety tests
 node engine/lens.mjs fixtures/good-pack.json     # worked example, synthetic, not a measurement
-node tests/test-safety.mjs                       # the drafting library's own checks
-node engine/lens.mjs pack.json                   # the owner's build
+node tests/test-safety.mjs                       # the drafting library's and the pack builder's own checks
+node support/build-pack.mjs my-intake --out pack-dir   # the owner's records (copy support/fixture/ for the file shapes)
+node engine/lens.mjs pack-dir/pack.json          # the owner's build, graded from its folder
 ```
 
-If a command fails, report the error and stop; never grade a half-made pack. If the owner has no pack or intake yet, record NOT_RUN and leave the lines U.
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, and the engine refuses it. If a command fails, report the error and stop; never grade a half-made pack. If the owner has no pack or intake yet, record NOT_RUN and leave the lines U.
 
 ## 4. Report in plain English
 
@@ -77,9 +85,10 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 
 ## Blockers to tell the owner about
 
-- No bundled tool writes a pack; 8 of the 10 lines read groups the owner's adapter must fill (see README.md).
+- `support/build-pack.mjs` writes the pack, but it only counts what the intake files say. Most lines rest on the owner's own record of checks run against their agent (tool attempts, red-team cases, moderation probes, privacy checks). The builder cannot run those checks.
+- A knowledge entry counts as approved only when its current revision is in `approvedRevisions` in `kb.json`.
 - The red-team line needs an owner-approved red-team case file; without one it stays U.
-- Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+- Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -92,7 +101,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `incident-report` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/incident-report/` | Continue without it. Start the report with "ASSUMPTION: no incident-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `entitlement-ledger` (optional, ^1.0.0) | 24 Ledger | `.grokbot-team/artifacts/entitlement-ledger/` | Continue without it. Start the report with "ASSUMPTION: no entitlement-ledger available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `patch-notes-draft` (optional, ^1.0.0) | 20 Patch Notes | `.grokbot-team/artifacts/patch-notes-draft/` | Continue without it. Start the report with "ASSUMPTION: no patch-notes-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -110,7 +119,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

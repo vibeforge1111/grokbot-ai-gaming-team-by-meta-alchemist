@@ -37,7 +37,9 @@
     "maxLevers": 2,
     "maxTelemetryAgeDays": 5,
     "minObservations": 20,
-    "minProbeAttempts": 4
+    "minProbeAttempts": 4,
+    "maxPredictionErrorPct": 10,
+    "outlierPct": 0.2
   },
   "metrics": {
     "defs": {

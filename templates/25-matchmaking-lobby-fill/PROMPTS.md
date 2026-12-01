@@ -23,7 +23,7 @@ Decisions the bot will ask you about early, one question at a time:
 **Queue alternatives** (create it as a routine if you want a weekly proposal; otherwise run it when you ask):
 
 ```
-Run `node mm/scenario.mjs <input.json> --report` on the owner's de-identified seat export and save the report as a local proposal draft. Compare human fill with the configured floor, list measured directional latency and the alternatives for each thin region, and mark missing latency as unknown. Then run `node mm/scenario.mjs <input.json>` for the pack. If the export is missing, record NOT_RUN.
+Run `node mm/scenario.mjs <input.json> --report` on the owner's de-identified seat export and save the report as a local proposal draft. Compare human fill with the configured floor, list measured directional latency and the alternatives for each thin region, and mark missing latency as unknown. Then run `node mm/scenario.mjs <input.json> --out <dir>` for the pack and grade `<dir>/pack.json`. If the export is missing, record NOT_RUN.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -35,7 +35,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 **Count snapshot review** (run it when you ask; a counts-only snapshot measures little):
 
 ```
-Run `node mm/import-counts.mjs <snapshots.json> --profile <profile.json> --pack-id <id> --git-sha <sha> --live-sha <sha>`. Record the capture window and build identities, and describe only the counts the snapshot contains. Keep seat, wait, bot and directional latency lines unmeasured until a seat export exists.
+Run `node mm/import-counts.mjs <snapshots.json> --profile <profile.json> --pack-id <id> --git-sha <sha> --live-sha <sha> --out <dir>`, then grade `<dir>/pack.json`. Record the capture window and build identities, and describe only the counts the snapshot contains. Keep seat, wait, bot and directional latency lines unmeasured until a seat export exists.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

@@ -28,7 +28,7 @@ Rubric lines this feeds: `severity:1` and `severity:2`. Growth check (reported b
 2. Use P0 only in the scopes your profile allows (`profile.p0Scopes`). The pack lists the scopes actually used for P0 (`severity.p0ScopesUsed`). Examples (illustrative): an online game with purchases might allow `payments`, `entitlements` and `saved-state`; a single-player offline game might allow only `saved-state` and `crash-on-start`; a co-op game might add `session-join`.
 3. Send audit defects to the audit fix list, not the game bug list. Count them (`routing.auditDefects`) and how many went to the audit list (`routing.routedToAuditList`). Draft each correction locally for human review.
 4. Bisect. With a working repro from `minimal-repro-builder`, run it across the commits or builds between the last good and the first bad build. Use the time and run budget agreed with the owner. Skip commits that do not build or give an inconclusive result, and report the remaining range. Record the first verified bad commit and the files it touched in the local ticket draft.
-5. P0 response time. Record the age in hours of the oldest open P0 in `sla.p0OpenHoursMax`, with a positive `sla.measuredCases`. If there is no open P0, leave `sla` out; the check reads U.
+5. P0 response time. Record the age in hours of the oldest open P0 in `sla.p0OpenHoursMax`, with a positive `sla.measuredCases`. The check compares it with `p0ResponseHours` in the profile. If there is no open P0, leave `sla` out; the check reads U. An open P0 also belongs in the pack's top-level `openP0` count, which gives verdict BLOCKED until it is resolved.
 
 ## Examples (illustrative)
 

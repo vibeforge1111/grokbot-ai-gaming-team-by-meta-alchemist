@@ -5,9 +5,9 @@
   "slug": "17-sprite-hitbox-packer",
   "name": "2D Sprite Atlas & Hitbox Packer",
   "shortName": "Sprites",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "status": "shipping",
-  "summary": "Pack sprites into atlases and check their silhouettes, hitboxes, palettes and memory use on your target devices.",
+  "summary": "Pack sprites into atlases with your own tools, then check their silhouettes, hitboxes, palettes and download size on your target devices.",
   "stage": "Production",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
@@ -38,7 +38,7 @@
   },
   "handoffs": {
     "takesFrom": "Art pipeline.",
-    "handsTo": "Game Feel and the team validating the animation in play."
+    "handsTo": "Game Feel, HUD and Store Page (they read the atlas manifest), and the team validating the animation in play."
   },
   "teamSpec": "1.0.0",
   "compat": {

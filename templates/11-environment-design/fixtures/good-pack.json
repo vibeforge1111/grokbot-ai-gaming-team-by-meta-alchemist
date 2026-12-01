@@ -14,10 +14,10 @@
    "phone"
   ],
   "overlayStates": [
-   "browse",
-   "place"
+   "boss-fight",
+   "timed-jump"
   ],
-  "landmarkDevice": "handheld",
+  "landmarkDevice": "phone",
   "cases": {
    "sightlines": [
     {
@@ -103,14 +103,14 @@
   "landmarks": {
    "artifact": "art-landmarks",
    "landmarksChecked": 9,
-   "device": "handheld",
+   "device": "phone",
    "minOnScreenPx": 22
   },
   "locationOverlays": {
    "artifact": "art-locationOverlays",
    "statesObserved": [
-    "browse",
-    "place"
+    "boss-fight",
+    "timed-jump"
    ],
    "unexpectedOverlays": 0,
    "measuredCases": 2

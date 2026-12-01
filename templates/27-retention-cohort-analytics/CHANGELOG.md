@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- A real export with no `audit` block gets no authority result, so `reporting:1` reads U. It used to be filled in with a pass.
+- `--out` is the documented way to write a pack, and `probe-only.mjs --out` writes one the lens accepts.
+- `--live` is removed, so the synthetic example cannot be relabelled as real.
+- Bad or incomplete input gets a one-line message, and the command works from a path with a space.
+- Report cells whose day has not passed read not yet mature.
+- A synthetic sample input is included.
+- Stale preview claims are gone, and the note about overlapping ranges is replaced with a range for the difference between two rates.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

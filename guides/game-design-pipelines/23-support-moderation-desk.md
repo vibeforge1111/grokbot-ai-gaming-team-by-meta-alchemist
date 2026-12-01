@@ -27,6 +27,6 @@ Template folder: [templates/23-support-moderation-desk](../../templates/23-suppo
 1. **Set up once:** run `support-desk-getting-started` and answer its questions one at a time. Write the answers into your game profile.
 2. **Intake:** run `support-desk-ticket-intake` on redacted local cases. Do not paste personal data or secrets into the chat.
 3. **Review:** use `support-desk-scam-moderation` and `support-desk-kb-approval-batch` for the reviews you actually need, then `support-desk-daily-digest` for a digest draft.
-4. **Grade:** Build a pack with `node support/build-pack.mjs <intake> --out <dir>` (see the template HOW-TO-USE). Then run `node engine/lens.mjs <pack.json>` from the template folder. The producer writes a receipt and checks artifact bytes. `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). Never copy a synthetic row into a real pack.
+4. **Grade:** Build a pack with `node support/build-pack.mjs <intake> --out <dir>` (see the template HOW-TO-USE). Then run `node engine/lens.mjs <dir>/pack.json` from the template folder. The producer writes a receipt and the engine checks the artifact bytes against it. `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). Never copy a synthetic row into a real pack.
 5. **File locally:** keep drafts in your exchange folder. You decide what is sent or filed.
 

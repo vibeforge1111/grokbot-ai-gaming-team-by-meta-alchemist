@@ -46,4 +46,12 @@ Reuse frequent pop-ups (score numbers, "+1" pickups, damage numbers) from a pool
 - Note the peak number of active elements and whether focus stayed in place while values changed.
 - Prove the check can fail: in a test copy, fill the pop-up pool past its limit and confirm the must-read elements stay readable.
 
+## 4. When to stop
+
+- The busiest moment cannot be reproduced on the weakest supported device: record NOT_RUN and leave `measured-ui-cost:1` unmeasured.
+- A change would move game state updates or input handling, not only how the HUD draws: stop and ask the owner. This skill changes presentation only.
+- The profile has no UI budget (`uiBudgetMs`): ask the owner before measuring against one.
+
+Hand back the trace ids, the UI cost samples, the peak number of active elements, the screen coverage at the busiest moment, and one local ticket draft per finding.
+
 Gather evidence for `node engine/lens.mjs <pack.json>`.

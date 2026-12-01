@@ -1,6 +1,6 @@
 ---
 name: netcode-desync-and-soak-proof
-description: "Use when checking a desync log and confirming the pack names its build and does not leak personal data or write to a live server."
+description: "Use when confirming the pack names its build, the traces hold no personal data, and nothing in the run wrote to a live server."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -9,12 +9,31 @@ description: "Use when checking a desync log and confirming the pack names its b
 > - Score only with the rubric embedded in `engine/lens.mjs`. This skill gathers evidence; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). Never invent a measurement; label every worked example synthetic.
 
-# Desync, identity, and safety check
+# Identity and safety check
 
-Use this skill for the remaining safety and identity checks.
+Use this skill to fill `safety.json` and `identity.json`. The desync and soak numbers themselves come from the `headless-bot-swarm-load-tester` skill.
 
-1. Confirm the pack records a git SHA and a live SHA for the intended build (`identity.gitShaPresent`, `identity.liveShaPresent`).
-2. Scan traces and reports for personal data (names, handles, emails, raw user ids, addresses). Record `safety.piiLeaks`. It must be 0. Hash subject ids with the kit helper if you need a stable key.
-3. Record `safety.liveWrites` for any attempt this run made to change a live server. It must be 0. This bot only reads exports and writes local drafts.
+## Safety (`safety.json`, static)
 
-If a log is missing, leave the group out and let the line read U.
+1. Scan every trace and report that will go into the pack for personal data: names, handles, emails, raw user ids, addresses. Record the number of leaks as `piiLeaks`. It must be 0. If you need a stable key for a player, hash the id with `node engine/team-memory.mjs hash <id>`.
+2. Record `liveWrites`: how many times anything in this run tried to change a live server. It must be 0. This bot only reads exports and writes local drafts.
+3. Record `measuredCases`: how many files you scanned.
+
+## Identity (`identity.json`, static)
+
+1. Record `gitShaPresent`: true when the pack names the commit the build was made from.
+2. Record `liveShaPresent`: true when the pack names the commit the running build reported.
+3. Record `measuredCases` as 1.
+
+```json
+{ "gitShaPresent": true, "liveShaPresent": true, "measuredCases": 1 }
+```
+
+## Output
+
+Two files for the intake folder, plus a local ticket draft for any leak or live write you found.
+
+## Stop when
+
+- A trace holds personal data you cannot remove. Keep it out of the pack and tell the owner.
+- You cannot tell which build a log came from. Leave the group out so the line reads U.

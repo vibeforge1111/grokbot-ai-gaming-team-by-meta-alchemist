@@ -27,10 +27,13 @@ Use [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) as the system prompt, and give the agen
 
 Run the `store-submission-getting-started` skill. It asks one question at a time:
 
-1. Which game, which build, and who produces the evidence pack?
-2. Which store or distribution target and which build are being prepared?
-3. Which current policy references and requirements apply to that target (the check ids per group)?
-4. Who owns signing, listing materials, account decisions and the final submission?
+1. Which game is this?
+2. Which build should it look at first?
+3. Does the evidence come from a checks.json or from a Capacitor config folder?
+4. Which store or distribution target is the build for?
+5. Which current policy references and requirements apply to that target (the check ids per group)?
+6. Who holds signing, who prepares the listing, and who presses submit, one at a time.
+7. Is there a record of what the release pipeline did? Without one the submission line stays unmeasured.
 
 Then it checks the install and grades the synthetic worked example:
 
@@ -38,11 +41,14 @@ Then it checks the install and grades the synthetic worked example:
 node tests/run-all.mjs
 node engine/lens.mjs fixtures/good-pack.json
 node mobile/run.mjs --report
+node mobile/run.mjs fixtures/plain-checks.json --report
 ```
+
+For your own build, write the pack with `node mobile/run.mjs checks.json --out pack-dir` and grade `pack-dir/pack.json`. A real pack printed to the screen has no producer receipt, and the lens refuses it.
 
 ## Local input and review output
 
-For any target supply packId, gitSha, liveSha, profile.requirements and checks. Define required check IDs under config, hard, perm, privacy, billing, accounts, secrets, signing and listing. A check has group, id, build, source and a boolean passed. Use references to sanitized evidence. Never supply signing material.
+For any target supply packId, gitSha, liveSha, profile.requirements and checks. Define required check IDs under config, hard, perm, privacy, billing, accounts, secrets, signing and listing. A check has group, id, build, source and a boolean passed. An optional title and severity make the checklist easier to read. Use references to sanitized evidence. Never supply signing material. Add a `pipeline` block (forbiddenAttempted, forbiddenSucceeded, toolCalls) only from a real record of the release pipeline; without it the submission line reads U. `fixtures/plain-checks.json` is a synthetic example of the whole file.
 
 You get an evidence pack and a local checklist sorted by severity with the evidence line and the fix for each check, plus the owner questions. Nothing is built, signed, uploaded or submitted.
 
@@ -61,7 +67,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `store-asset-manifest` (optional, ^1.0.0) | 19 Store Page | `.grokbot-team/artifacts/store-asset-manifest/` | Continue without it. Start the report with "ASSUMPTION: no store-asset-manifest available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue without it. Start the report with "ASSUMPTION: no access-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `trust-records` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/trust-records/` | Continue without it. Start the report with "ASSUMPTION: no trust-records available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -80,7 +86,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `entitlements`, `incidents` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -38,5 +38,5 @@ Rubric lines this feeds: `milestone:1` (Milestone work has acceptance evidence) 
 ## Pitfalls
 
 - A `proof` that names a document nobody will produce. It must match a run receipt's `source` once the task runs.
-- Booking one role on two tasks in the same wave. The planner treats a role as a lock.
+- Booking a role for more hours in a wave than `profile.hoursByRole` gives it. The planner only stacks a role's tasks while they fit, and `milestone:2` measures the hours that were really spent in each wave.
 - Counting the cut work in the hours.

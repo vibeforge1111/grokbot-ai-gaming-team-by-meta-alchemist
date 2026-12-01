@@ -21,7 +21,7 @@ Template folder: [templates/06-economy-director](../../templates/06-economy-dire
 ## Handoffs
 
 - **Takes from:** the approved `game-profile` and an `evidence-pack` for the build (playtest evidence and session telemetry).
-- **Hands to:** Streamer and Patch Notes (20) for patch notes, and Live Service, Payments and Trust (22) for anything touching payments, through the owner-approved `economy-change-list`.
+- **Hands to:** Streamer and Patch Notes (20) for patch notes, Live Service, Payments and Trust (22) for anything touching payments, and Balance Patch (26), all through the owner-approved `economy-change-list`.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process
@@ -39,10 +39,10 @@ Template folder: [templates/06-economy-director](../../templates/06-economy-dire
 
 The pillar names come from the frozen rubric. What each one means for any game:
 
-- **Combat balance** (20, only with combat): Time to defeat a target (only with combat); Multi-attacker damage follows the build's rules. How long fights take and what happens when several attackers hit one target.
+- **Combat balance** (20, only with combat): Time to defeat a target; Multi-attacker damage follows the build's rules. How long fights take and what happens when several attackers hit one target.
 - **Rewards and goal access** (20): Random reward rates reported with intervals (random reward rates with a 95 percent range, only with random rewards); No unreachable required path (every goal a player must reach stays reachable).
 - **Progression** (20): Time to the next progression step states its assumptions (how long the next step takes, with its assumptions); Progress consistency across save paths (each save path counts progress the same way).
-- **Reward fairness** (20): Idempotent reward counting (a retried claim grants once); Free and paid paths compared (only if the game sells something) (only if the game sells something).
+- **Reward fairness** (20): Idempotent reward counting (a retried claim grants once); Free and paid paths compared (only if the game sells something).
 - **Entitlement consistency** (20): Payment safety fails closed (only if the game sells something, sandbox only); Displayed vs authoritative balance (the number on screen matches the save or server).
 
 See [README.md](README.md) for end to end pipelines that combine templates.

@@ -1,16 +1,21 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Reads an owner-prepared, de-identified event journal and prints an evidence pack or, with --digest, the local digest.
-// All changes are in memory. Usage: node ledger/import-claim-ledger.mjs journal.json [--digest] [--out <dir>]
+// Reads an owner-prepared, de-identified event journal. All changes are in memory.
+// Usage: node ledger/import-claim-ledger.mjs journal.json --out <dir>     write a pack with a producer receipt, then grade <dir>/pack.json
+//        node ledger/import-claim-ledger.mjs journal.json --digest        print the local digest
+//        node ledger/import-claim-ledger.mjs journal.json                 print the pack for reading (no receipt, so a real pack will not grade)
+// A pack is real unless the journal says "synthetic": true. The authority numbers are the journal's own "audit" when it
+// has one, otherwise a real run of the probe in ledger.mjs. They are never filled in.
 // Subject keys are the kit's salted subject ids (sub_ plus 32 lowercase hex, see the kit's team memory hashSubject).
 // Row ids, prize keys, decision references and evidence references are short opaque keys.
 import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics} from "./ledger.mjs";
+import {newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority} from "./ledger.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 export const SUBJECT = /^sub_[0-9a-f]{32}$/;
 const safeKey = value => typeof value === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(value);
 export function importJournal(input) {
-  if (!input || !Array.isArray(input.rows) || !input.profile) throw new Error("Supply a journal with rows and a profile");
+  if (!input || typeof input !== "object" || !Array.isArray(input.rows) || !input.profile) throw new Error("Supply a journal with rows and a profile (run node ledger/build-journal.mjs to see the shape)");
   const ledger = newLedger(input.profile);
   for (const row of input.rows) {
     if (![row.id,row.prizeKey].every(safeKey) || !SUBJECT.test(String(row.subjectKey))) throw new Error("Supply opaque row and prize keys and a salted subject id (sub_ plus 32 hex)");
@@ -28,7 +33,8 @@ export function importJournal(input) {
   }
   const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,deadlineMs:input.deadlineMs,entitlementSnapshot:input.snapshot});
   const text = digest(ledger,rec);
-  const audit = input.audit || { attempted: 0, succeeded: 0, valueMovingFunctions: 0 };
+  const audit = input.audit && Number.isFinite(input.audit.attempted) ? input.audit
+    : probeAuthority(ledger, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"));
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
   const metrics = packMetrics(ledger,rec,audit,{
     digestBuilt:true,
@@ -50,13 +56,18 @@ export function importJournal(input) {
   const pack = {status:"VALID",packId:input.packId,gitSha:input.gitSha,liveSha:input.liveSha,synthetic:input.synthetic === true,artifacts,profile:input.profile,metrics};
   return {pack,text,audit};
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
+function readJournal(file) {
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}. Make a sample with: node ledger/build-journal.mjs > journal.json`); }
+  try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
+}
+function main(args) {
   const takes = new Set(["--out"]);
   const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1]));
-  if (!file) { console.error("usage: node ledger/import-claim-ledger.mjs journal.json [--digest] [--out <dir>]"); process.exit(2); }
-  const {pack,text} = importJournal(JSON.parse(fs.readFileSync(file, "utf8")));
+  if (!file) { console.error("usage: node ledger/import-claim-ledger.mjs journal.json --out <dir> | --digest"); process.exit(2); }
+  const {pack,text} = importJournal(readJournal(file));
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
+  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (args.includes("--digest")) console.log(text);
   else if (out) {
     const written = writeEvidencePack(out, pack, {
@@ -67,5 +78,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       gameplayArtifact: "ledger-export",
     });
     console.log(JSON.stringify(written,null,2));
-  } else console.log(JSON.stringify(pack,null,2));
+  } else {
+    console.log(JSON.stringify(pack,null,2));
+    if (!pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`import-claim-ledger: ${error.message}`); process.exit(1); }
 }

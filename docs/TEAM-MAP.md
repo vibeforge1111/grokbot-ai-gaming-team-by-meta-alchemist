@@ -59,59 +59,7 @@ flowchart LR
   T01 -- feel-findings --> T09
   T01 -- feel-findings --> T13
   T01 -- feel-findings --> T17
-  T02 -- evidence-pack --> T01
-  T02 -- evidence-pack --> T03
-  T02 -- evidence-pack --> T05
-  T02 -- evidence-pack --> T06
-  T02 -- evidence-pack --> T07
-  T02 -- evidence-pack --> T09
-  T02 -- evidence-pack --> T10
-  T02 -- evidence-pack --> T11
-  T02 -- evidence-pack --> T12
-  T02 -- evidence-pack --> T13
-  T02 -- evidence-pack --> T14
-  T02 -- evidence-pack --> T15
-  T02 -- evidence-pack --> T16
-  T02 -- evidence-pack --> T17
-  T02 -- evidence-pack --> T18
-  T02 -- evidence-pack --> T19
-  T02 -- evidence-pack --> T20
-  T02 -- evidence-pack --> T21
-  T02 -- evidence-pack --> T22
-  T02 -- evidence-pack --> T23
-  T02 -- evidence-pack --> T24
-  T02 -- evidence-pack --> T25
-  T02 -- evidence-pack --> T26
-  T02 -- evidence-pack --> T27
-  T02 -- evidence-pack --> T28
-  T02 -- evidence-pack --> T30
   T03 -- asset-budget-report --> T11
-  T04 -- evidence-pack --> T01
-  T04 -- evidence-pack --> T03
-  T04 -- evidence-pack --> T05
-  T04 -- evidence-pack --> T06
-  T04 -- evidence-pack --> T07
-  T04 -- evidence-pack --> T09
-  T04 -- evidence-pack --> T10
-  T04 -- evidence-pack --> T11
-  T04 -- evidence-pack --> T12
-  T04 -- evidence-pack --> T13
-  T04 -- evidence-pack --> T14
-  T04 -- evidence-pack --> T15
-  T04 -- evidence-pack --> T16
-  T04 -- evidence-pack --> T17
-  T04 -- evidence-pack --> T18
-  T04 -- evidence-pack --> T19
-  T04 -- evidence-pack --> T20
-  T04 -- evidence-pack --> T21
-  T04 -- evidence-pack --> T22
-  T04 -- evidence-pack --> T23
-  T04 -- evidence-pack --> T24
-  T04 -- evidence-pack --> T25
-  T04 -- evidence-pack --> T26
-  T04 -- evidence-pack --> T27
-  T04 -- evidence-pack --> T28
-  T04 -- evidence-pack --> T30
   T05 -- loop-report --> T01
   T05 -- loop-report --> T02
   T05 -- loop-report --> T06
@@ -119,57 +67,6 @@ flowchart LR
   T06 -- economy-change-list --> T20
   T06 -- economy-change-list --> T22
   T06 -- economy-change-list --> T26
-  T07 -- evidence-pack --> T01
-  T07 -- evidence-pack --> T03
-  T07 -- evidence-pack --> T05
-  T07 -- evidence-pack --> T06
-  T07 -- evidence-pack --> T09
-  T07 -- evidence-pack --> T10
-  T07 -- evidence-pack --> T11
-  T07 -- evidence-pack --> T12
-  T07 -- evidence-pack --> T13
-  T07 -- evidence-pack --> T14
-  T07 -- evidence-pack --> T15
-  T07 -- evidence-pack --> T16
-  T07 -- evidence-pack --> T17
-  T07 -- evidence-pack --> T18
-  T07 -- evidence-pack --> T19
-  T07 -- evidence-pack --> T20
-  T07 -- evidence-pack --> T21
-  T07 -- evidence-pack --> T22
-  T07 -- evidence-pack --> T23
-  T07 -- evidence-pack --> T24
-  T07 -- evidence-pack --> T25
-  T07 -- evidence-pack --> T26
-  T07 -- evidence-pack --> T27
-  T07 -- evidence-pack --> T28
-  T07 -- evidence-pack --> T30
-  T08 -- evidence-pack --> T01
-  T08 -- evidence-pack --> T03
-  T08 -- evidence-pack --> T05
-  T08 -- evidence-pack --> T06
-  T08 -- evidence-pack --> T07
-  T08 -- evidence-pack --> T09
-  T08 -- evidence-pack --> T10
-  T08 -- evidence-pack --> T11
-  T08 -- evidence-pack --> T12
-  T08 -- evidence-pack --> T13
-  T08 -- evidence-pack --> T14
-  T08 -- evidence-pack --> T15
-  T08 -- evidence-pack --> T16
-  T08 -- evidence-pack --> T17
-  T08 -- evidence-pack --> T18
-  T08 -- evidence-pack --> T19
-  T08 -- evidence-pack --> T20
-  T08 -- evidence-pack --> T21
-  T08 -- evidence-pack --> T22
-  T08 -- evidence-pack --> T23
-  T08 -- evidence-pack --> T24
-  T08 -- evidence-pack --> T25
-  T08 -- evidence-pack --> T26
-  T08 -- evidence-pack --> T27
-  T08 -- evidence-pack --> T28
-  T08 -- evidence-pack --> T30
   T08 -- layout-brief --> T03
   T08 -- layout-brief --> T15
   T09 -- hud-capture-set --> T01
@@ -205,31 +102,6 @@ flowchart LR
   T16 -- change-list --> T06
   T16 -- change-list --> T10
   T16 -- change-list --> T20
-  T16 -- evidence-pack --> T01
-  T16 -- evidence-pack --> T03
-  T16 -- evidence-pack --> T05
-  T16 -- evidence-pack --> T06
-  T16 -- evidence-pack --> T07
-  T16 -- evidence-pack --> T09
-  T16 -- evidence-pack --> T10
-  T16 -- evidence-pack --> T11
-  T16 -- evidence-pack --> T12
-  T16 -- evidence-pack --> T13
-  T16 -- evidence-pack --> T14
-  T16 -- evidence-pack --> T15
-  T16 -- evidence-pack --> T17
-  T16 -- evidence-pack --> T18
-  T16 -- evidence-pack --> T19
-  T16 -- evidence-pack --> T20
-  T16 -- evidence-pack --> T21
-  T16 -- evidence-pack --> T22
-  T16 -- evidence-pack --> T23
-  T16 -- evidence-pack --> T24
-  T16 -- evidence-pack --> T25
-  T16 -- evidence-pack --> T26
-  T16 -- evidence-pack --> T27
-  T16 -- evidence-pack --> T28
-  T16 -- evidence-pack --> T30
   T17 -- atlas-manifest --> T01
   T17 -- atlas-manifest --> T09
   T17 -- atlas-manifest --> T19
@@ -289,7 +161,7 @@ flowchart LR
 | 06 Economy | [`economy-change-list`](../spec/artifacts/economy-change-list.schema.json) | 20 Patch Notes, 22 Live Service, 26 Balance Patch | JSON plus a Markdown proposal draft |
 | 15 Server Fairness | [`enforcement-policy-draft`](../spec/artifacts/enforcement-policy-draft.schema.json) | 22 Live Service, 24 Ledger | Markdown local draft plus a JSON rule list |
 | 24 Ledger | [`entitlement-ledger`](../spec/artifacts/entitlement-ledger.schema.json) | 06 Economy, 22 Live Service, 23 Support Desk, 28 App Store | JSON plus a text digest draft |
-| Owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | [`evidence-pack`](../spec/artifacts/evidence-pack.schema.json) | Every template | JSON evidence pack plus a local manifest |
+| Owner, or a template's own pack producer (each pack fits one template's lens) | [`evidence-pack`](../spec/artifacts/evidence-pack.schema.json) | Every template | JSON evidence pack plus a local manifest |
 | 15 Server Fairness | [`fairness-findings`](../spec/artifacts/fairness-findings.schema.json) | 04 Netcode, 17 Sprites, 20 Patch Notes, 22 Live Service | JSON plus a Markdown summary |
 | 01 Game Feel | [`feel-findings`](../spec/artifacts/feel-findings.schema.json) | 02 Playtest, 05 Game Loop, 09 HUD, 13 Audio, 17 Sprites | JSON |
 | Owner | [`game-profile`](../spec/artifacts/game-profile.schema.json) | Every template | JSON |

@@ -535,7 +535,7 @@
       "width": 1080,
       "height": 1920,
       "fps": 30,
-      "codec": "sample-codec",
+      "codec": "h264",
       "decoder": "independent-reader",
       "rights": "art-licensing"
      }

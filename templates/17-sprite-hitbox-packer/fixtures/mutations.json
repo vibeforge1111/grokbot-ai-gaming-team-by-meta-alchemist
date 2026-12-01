@@ -425,6 +425,126 @@
       "filter": "nearest",
       "mip": 0,
       "bleedPixels": 0
+     },
+     {
+      "id": "desktop-16-linear-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-desktop-16-linear-mip1",
+      "device": "desktop",
+      "sizePx": 16,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "desktop-16-nearest-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-desktop-16-nearest-mip1",
+      "device": "desktop",
+      "sizePx": 16,
+      "filter": "nearest",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "desktop-32-linear-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-desktop-32-linear-mip1",
+      "device": "desktop",
+      "sizePx": 32,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "desktop-32-nearest-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-desktop-32-nearest-mip1",
+      "device": "desktop",
+      "sizePx": 32,
+      "filter": "nearest",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "desktop-64-linear-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-desktop-64-linear-mip1",
+      "device": "desktop",
+      "sizePx": 64,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "desktop-64-nearest-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-desktop-64-nearest-mip1",
+      "device": "desktop",
+      "sizePx": 64,
+      "filter": "nearest",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "phone-16-linear-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-phone-16-linear-mip1",
+      "device": "phone",
+      "sizePx": 16,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "phone-16-nearest-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-phone-16-nearest-mip1",
+      "device": "phone",
+      "sizePx": 16,
+      "filter": "nearest",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "phone-32-linear-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-phone-32-linear-mip1",
+      "device": "phone",
+      "sizePx": 32,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "phone-32-nearest-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-phone-32-nearest-mip1",
+      "device": "phone",
+      "sizePx": 32,
+      "filter": "nearest",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "phone-64-linear-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-phone-64-linear-mip1",
+      "device": "phone",
+      "sizePx": 64,
+      "filter": "linear",
+      "mip": 1,
+      "bleedPixels": 0
+     },
+     {
+      "id": "phone-64-nearest-mip1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-atlasMatrix-phone-64-nearest-mip1",
+      "device": "phone",
+      "sizePx": 64,
+      "filter": "nearest",
+      "mip": 1,
+      "bleedPixels": 0
      }
     ]
    }

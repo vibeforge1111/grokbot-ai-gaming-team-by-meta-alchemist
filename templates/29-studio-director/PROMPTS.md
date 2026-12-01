@@ -12,14 +12,16 @@ Run the studio-director-getting-started skill. Ask me one question at a time. My
 
 Decisions the bot will ask you about, one question at a time:
 
-- Target runtime and required story beats.
-- Characters and locations that need continuity checks.
-- Where rights notes are kept.
+- The build you will film (the commit id and the id of the build on screen).
+- The required story beats, and how many may go uncovered.
+- The shortest and longest runtime in seconds.
+- The characters, locations and props that need continuity checks, and how many breaks the plan may carry.
+- Where rights notes are kept, and how many items may lack one.
 - Where local drafts go and who reviews them.
 
 ## 2. Routine prompts
 
-**Studio Director: review** (create it as a routine once the owner picks a cadence; replace `<cadence>` first, for example "Monday at 09:00" or "after each playtest"):
+**Studio Director: weekly grade** (say "Create a weekly routine with this prompt:" and paste it. If weekly does not fit, say the cadence you want instead, for example "after each change to the shot list"):
 
 ```
 Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).

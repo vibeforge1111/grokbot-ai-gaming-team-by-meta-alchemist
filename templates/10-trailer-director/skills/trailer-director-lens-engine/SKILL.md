@@ -1042,14 +1042,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
      "width": 1920,
      "height": 1080,
      "fps": 30,
-     "codec": "sample-codec"
+     "codec": "h264"
     },
     {
      "id": "vertical",
      "width": 1080,
      "height": 1920,
      "fps": 30,
-     "codec": "sample-codec"
+     "codec": "h264"
     }
    ],
    "captionAlignment": [
@@ -1296,8 +1296,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   },
   "cropFraming": {
    "artifact": "art-cropFraming",
-   "shotsWithActionPoint": 14,
-   "shots": 14,
+   "shotsWithActionPoint": 3,
+   "shots": 3,
    "hudContextKept": true,
    "cut": "vertical"
   },
@@ -1503,7 +1503,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "width": 1920,
     "height": 1080,
     "fps": 30,
-    "codec": "sample-codec",
+    "codec": "h264",
     "decoder": "independent-reader",
     "rights": "art-licensing"
    },
@@ -1514,7 +1514,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "codec": "sample-codec",
+    "codec": "h264",
     "decoder": "independent-reader",
     "rights": "art-licensing"
    }

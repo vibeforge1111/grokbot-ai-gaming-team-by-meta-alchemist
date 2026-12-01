@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.
 
-Game Vibes Director is the template's name; other templates and this guide's index call it Game Feel (01). *Game feel* means how fast and how clearly the game answers what the player does. It fits any genre: a jump in a platformer, a tile swap in a puzzle game, a confirmed move in a strategy game, braking in a racing game, a dialogue choice in a narrative adventure.
+Game Vibes Director is the template's name; other templates and this guide's index call it Game Feel (01). *Game feel* means how fast and how clearly the game answers what the player does. It fits any genre where the player does something and the game answers: a jump in a platformer, a tile swap in a puzzle game, a confirmed move in a strategy game, braking in a racing game, a dialogue choice in a narrative adventure.
 
 Template folder: [templates/01-game-feel](../../templates/01-game-feel/). Install and prompts: [HOW-TO-USE.md](../../templates/01-game-feel/HOW-TO-USE.md), [PROMPTS.md](../../templates/01-game-feel/PROMPTS.md).
 
@@ -22,7 +22,7 @@ Template folder: [templates/01-game-feel](../../templates/01-game-feel/). Instal
 
 - **Takes from:** Your game profile and evidence pack (from a CI run, a test harness or a manual capture). Optionally `hud-capture-set` from HUD Designer (09) and `audio-mix-report` from Audio Director (13) after they change an action's feedback.
 - **Hands to:** HUD Designer (09) and Audio Director (13) through a local `feel-findings` file: one entry per action with the device, measured delay, the missing or late cue, the pack id and capture ids. Then playtesters for a repeat capture.
-- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
+- **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process

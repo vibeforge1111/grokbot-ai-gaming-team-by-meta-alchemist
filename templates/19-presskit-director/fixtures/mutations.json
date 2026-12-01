@@ -198,7 +198,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.media.decodedCurrentBuild": 6
+    "metrics.media.decodedCurrentBuild": 1
    }
   },
   {
@@ -392,10 +392,46 @@
    "set": {
     "receipts.decodedMedia": [
      {
-      "id": "still",
+      "id": "screenshot-1",
       "liveSha": "example-live-sha",
-      "artifact": "sample-decodedMedia-still",
-      "item": "still",
+      "artifact": "sample-decodedMedia-screenshot-1",
+      "item": "screenshot-1",
+      "decodedBuild": "example-live-sha",
+      "license": "art-obligations",
+      "decoded": true
+     },
+     {
+      "id": "screenshot-2",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-decodedMedia-screenshot-2",
+      "item": "screenshot-2",
+      "decodedBuild": "example-live-sha",
+      "license": "art-obligations",
+      "decoded": true
+     },
+     {
+      "id": "screenshot-3",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-decodedMedia-screenshot-3",
+      "item": "screenshot-3",
+      "decodedBuild": "example-live-sha",
+      "license": "art-obligations",
+      "decoded": true
+     },
+     {
+      "id": "screenshot-4",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-decodedMedia-screenshot-4",
+      "item": "screenshot-4",
+      "decodedBuild": "example-live-sha",
+      "license": "art-obligations",
+      "decoded": true
+     },
+     {
+      "id": "screenshot-5",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-decodedMedia-screenshot-5",
+      "item": "screenshot-5",
       "decodedBuild": "example-live-sha",
       "license": "art-obligations",
       "decoded": true
@@ -426,36 +462,36 @@
    "set": {
     "receipts.destinationFormats": [
      {
-      "id": "web-square",
+      "id": "steam-header",
       "liveSha": "example-live-sha",
-      "artifact": "sample-destinationFormats-web-square",
-      "destination": "web",
-      "format": "square",
-      "version": "sample-web-v1",
-      "width": 400,
-      "height": 400,
+      "artifact": "sample-destinationFormats-steam-header",
+      "destination": "steam",
+      "format": "header capsule",
+      "version": "sample-spec-read-for-this-pack",
+      "width": 920,
+      "height": 430,
       "safeZoneClear": true
      },
      {
-      "id": "store-wide",
+      "id": "steam-small",
       "liveSha": "example-live-sha",
-      "artifact": "sample-destinationFormats-store-wide",
-      "destination": "store",
-      "format": "wide",
-      "version": "sample-store-v2",
-      "width": 800,
-      "height": 450,
+      "artifact": "sample-destinationFormats-steam-small",
+      "destination": "steam",
+      "format": "small capsule",
+      "version": "sample-spec-read-for-this-pack",
+      "width": 462,
+      "height": 174,
       "safeZoneClear": true
      },
      {
-      "id": "store-square",
+      "id": "steam-library",
       "liveSha": "example-live-sha",
-      "artifact": "sample-destinationFormats-store-square",
-      "destination": "store",
-      "format": "square",
-      "version": "sample-store-v2",
-      "width": 400,
-      "height": 400,
+      "artifact": "sample-destinationFormats-steam-library",
+      "destination": "steam",
+      "format": "library capsule",
+      "version": "sample-spec-read-for-this-pack",
+      "width": 600,
+      "height": 900,
       "safeZoneClear": true
      }
     ]

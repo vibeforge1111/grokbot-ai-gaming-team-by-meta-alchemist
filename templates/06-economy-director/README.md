@@ -42,7 +42,7 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 | Your game has | Rubric lines | Skill |
 |---|---|---|
-| Anything players earn and spend (every game this template fits) | `progression:1`, `progression:2`, `reward-fairness:1`, `entitlement-consistency:2`, `loot-access:2` | `resource-sources-and-sinks-model`, `monte-carlo-meta-balancer` |
+| Anything players earn and spend (every game this template fits) | `progression:1`, `reward-fairness:1`, `entitlement-consistency:2`. Also `loot-access:2`, which today reads U in a game with no random rewards, and `progression:2`, which needs two or more save paths | `resource-sources-and-sinks-model`, `monte-carlo-meta-balancer` |
 | Random rewards (drops, card packs, chests, random harvests) | `loot-access:1` | `resource-sources-and-sinks-model` |
 | Something sold for real money | `reward-fairness:2`, `entitlement-consistency:1`, growth checks `store-pricing` and `paid-advantage` | `monte-carlo-meta-balancer`, owner-run store sandbox drills |
 | Combat | `combat-balance:1`, `combat-balance:2` | `combat-timing-auditor` |
@@ -76,7 +76,7 @@ For real packs, supply the producer receipt and local artifact files described i
 | Line | Name | Needs | Reads | Passes when |
 |---|---|---|---|---|
 | `combat-balance:1` | Time to defeat a target (only with combat) | combat | `timeToDefeat.label`, `timeToDefeat.perAttackP50S`, `timeToDefeat.simVsRecordedMaxDeltaS` | timeToDefeat.label is nonEmpty; min(timeToDefeat.perAttackP50S) >= P.timeToDefeatBandS.0; max(timeToDefeat.perAttackP50S) <= P.timeToDefeatBandS.1; timeToDefeat.simVsRecordedMaxDeltaS <= P.maxModelDeltaS (needed for level 4 only) |
-| `combat-balance:2` | Multi-attacker damage follows the build's rules | combat | `multiAttacker.examples`, `receipts.modelInputs` | `focusFireMaxErr(multiAttacker.examples,P.combatModel) <= P.maxMultiAttackerErrS`, approved receipt cases pass |
+| `combat-balance:2` | Multi-attacker damage follows the build's rules | combat | `multiAttacker.examples`, `receipts.modelInputs` | `multiAttackerMaxErr(multiAttacker.examples,P.combatModel) <= P.maxMultiAttackerErrS`, approved receipt cases pass |
 | `loot-access:1` | Random reward rates reported with intervals | random rewards | `randomRewards.intervalsReported`, `randomRewards.rare`, `randomRewards.drops` | randomRewards.intervalsReported is true (hard: level 1 on failure); wilsonWidth(randomRewards.rare,randomRewards.drops) <= P.maxRewardIntervalWidth |
 | `loot-access:2` | No unreachable required path | any game (also reads `randomRewards` today) | `randomRewards.intervalsReported`, `reachability.unreachable` | randomRewards.intervalsReported is true; reachability.unreachable == 0 (hard: level 1 on failure) |
 | `progression:1` | Time to the next progression step states its assumptions | any game | `progression.assumptionsStated`, `progression.stepDaysEstimate`, `receipts.simulationRun` | `len(progression.assumptionsStated) >= 2`, `progression.stepDaysEstimate <= P.maxProgressStepDays`, approved receipt cases pass |
@@ -86,7 +86,9 @@ For real packs, supply the producer receipt and local artifact files described i
 | `entitlement-consistency:1` | Payment safety fails closed | something for sale | `payments.failurePathTests`, `payments.failedPaymentGrants`, `payments.duplicatePaymentGrants`, `payments.lostItems`, `receipts.entitlementDrills` | `payments.failurePathTests >= 1`, `payments.failedPaymentGrants == 0`, `payments.duplicatePaymentGrants == 0`, `payments.lostItems == 0`, approved receipt cases pass |
 | `entitlement-consistency:2` | Displayed vs authoritative balance | any game | `balance.operations`, `balance.mismatches` | balance.operations >= 20; balance.mismatches == 0 (hard: level 1 on failure) |
 
-In plain words: "time to kill" is how long a fight takes; "focus fire" is several attackers on one target; "rarity probabilities with intervals" means random reward rates reported with a 95 percent range; a "tier" is any step of progression (a level, a farm upgrade, a city tier); "per season" means per fixed period your game uses (a week, an update). "Fails closed" means the line never passes without the failure tests.
+In plain words: a progression step is any step forward (a level, a farm upgrade, a city tier). "Per period" means per fixed period your game uses (a week, an update). "Fails closed" means the line never passes without the failure tests. Three minimums are fixed in the engine and are not profile values: at least 10 simulated retries (`reward-fairness:1`), at least 20 earn or spend operations (`entitlement-consistency:2`) and at least two stated assumptions (`progression:1`).
+
+`reward-fairness:1` reads one duplicate-grant count for each of two save paths (`duplicateGrantsA` and `duplicateGrantsB`). A game with a single save path has no second count to give, so the line reads U. Report it as "does not apply: one save path" and never copy the first count into the second.
 
 ## Growth checks (reported beside the grade, not scored)
 

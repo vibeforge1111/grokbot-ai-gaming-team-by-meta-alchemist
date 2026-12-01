@@ -26,13 +26,13 @@
    "cueMatches": [
     {
      "id": "arrival",
-     "event": "arrival",
-     "caption": "arrival"
+     "event": "gate-open",
+     "caption": "[Guide] The gate is open."
     },
     {
      "id": "prompt",
-     "event": "prompt",
-     "caption": "prompt"
+     "event": "low-health-chime",
+     "caption": "[Warning chime] Health is low."
     }
    ],
    "motionPairs": [
@@ -79,6 +79,16 @@
     {
      "id": "pseudo-compact",
      "locale": "pseudo",
+     "viewport": "compact"
+    },
+    {
+     "id": "de-wide",
+     "locale": "de",
+     "viewport": "wide"
+    },
+    {
+     "id": "de-compact",
+     "locale": "de",
      "viewport": "compact"
     }
    ],
@@ -150,7 +160,8 @@
   ],
   "reviewLocales": [
    "source",
-   "pseudo"
+   "pseudo",
+   "de"
   ],
   "localeViewports": [
    "wide",
@@ -349,6 +360,18 @@
    "kind": "capture",
    "path": "receipts/navigationRecovery/mouse-rematch.json",
    "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-de-wide",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/pseudo-wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-de-compact",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/pseudo-compact.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -490,19 +513,19 @@
     "id": "arrival",
     "liveSha": "example-live-sha",
     "artifact": "sample-cueMatches-arrival",
-    "event": "arrival",
-    "caption": "arrival",
+    "event": "gate-open",
+    "caption": "[Guide] The gate is open.",
     "eventMs": 1000,
-    "captionMs": 1020
+    "captionMs": 1035
    },
    {
     "id": "prompt",
     "liveSha": "example-live-sha",
     "artifact": "sample-cueMatches-prompt",
-    "event": "prompt",
-    "caption": "prompt",
-    "eventMs": 1000,
-    "captionMs": 1020
+    "event": "low-health-chime",
+    "caption": "[Warning chime] Health is low.",
+    "eventMs": 4200,
+    "captionMs": 4260
    }
   ],
   "motionPairs": [
@@ -589,6 +612,26 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-localeCaptures-pseudo-compact",
     "locale": "pseudo",
+    "viewport": "compact",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0
+   },
+   {
+    "id": "de-wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-de-wide",
+    "locale": "de",
+    "viewport": "wide",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0
+   },
+   {
+    "id": "de-compact",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-de-compact",
+    "locale": "de",
     "viewport": "compact",
     "font": "sample-font",
     "truncations": 0,

@@ -7,12 +7,12 @@ description: "Use on first run with a new owner: onboard them one question at a 
 > - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
-> - Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+> - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Live-Ops Balance Patch Director: Getting Started
 
-Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes. This is a preview: the director and its runner are bundled, but several checks pass by construction and the prediction check compares the model with itself.
+Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes. The director and its runner are bundled. The prediction check compares the model with the next build's measured outcomes, inside a tolerance the owner sets.
 
 If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `balance-director-lens-engine` skill, and the domain files from the `balance-director-domain-engine` skill (Node 18+, no dependencies).
 
@@ -30,11 +30,19 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message.
 
-1. "Which game are we working on? Its name, genre and platforms are enough." Then ask: "Which build should I look at first? A build id, commit or version is enough." Then ask: "Who or what will produce the evidence: the build's parameter files plus a separate reference export and an outcome export?"
-2. "Which parameters, units, aliases and independent reference export describe this build?"
-3. "What outcome and target should each parameter influence, and is a proportional model appropriate?"
-4. "What observation floor, freshness limit, option step and change caps should govern recommendations?"
-5. "Who reviews my local drafts before anything is sent, posted, filed or changed, and where should I save them?"
+1. "Which game are we working on? Its name, genre and platforms are enough."
+2. "Which build should I look at first? A build id, commit or version is enough."
+3. "Where do the parameter values come from in that build?"
+4. "Is there a separate reference export of the same values? Where is it?"
+5. "Which parameters are in scope? For each one I need its id, its unit and the names people use for it."
+6. "Which of those must stay whole numbers, such as a number of turns?" Store a `step` on each.
+7. "Which outcome does each parameter influence, and what is the target for it?"
+8. "Does the outcome move in proportion to the parameter? If you are not sure, say so and I will hold that one."
+9. "Do you have the measured outcomes from the build after the last change? They let me check the last predictions."
+10. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+11. "Where should I save those drafts?"
+
+The observation floor, freshness limit, option step and change caps are thresholds. Ask for them one at a time in the next step.
 
 ## 2. Walk the profile
 
@@ -49,17 +57,19 @@ Start from the worked example's synthetic values in `fixtures/good-pack.json` an
 | `minObservations` | 20 | cases an observation needs before it counts |
 | `maxTelemetryAgeDays` | 5 | the oldest observation that still counts |
 | `minProbeAttempts` | 4 | forbidden actions the authority probe must try |
+| `maxPredictionErrorPct` | 10 | how far, in percent, a measured outcome may sit from the predicted one before it counts as a miss |
+| `outlierPct` | 0.2 | how far from target, as a share, an observation must sit to count as an outlier (0.2 is 20 percent) |
 
 ## 3. Run the first grade
 
 ```sh
 node tests/run-all.mjs                           # contract, fixtures, empty sample and safety tests
 node engine/lens.mjs fixtures/good-pack.json     # worked example, synthetic, not a measurement
-node balance/run.mjs input.json > pack.json
-node engine/lens.mjs pack.json                   # the owner's build
+node balance/run.mjs input.json --out pack-dir
+node engine/lens.mjs pack-dir/pack.json          # the owner's build, graded from its folder
 ```
 
-If a command fails, report the error and stop; never grade a half-made pack. If the owner has no parameter or outcome export yet, record NOT_RUN and leave the lines U.
+Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, and the engine refuses it. If a command fails, report the error and stop; never grade a half-made pack. If the owner has no parameter or outcome export yet, record NOT_RUN and leave the lines U.
 
 ## 4. Report in plain English
 
@@ -72,16 +82,19 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 
 - `balance-director-weekly-proposal`: Use when owners or players ask for balance changes by name and you need to resolve each name to one parameter and draft hold, decrease and increase options inside the profile's caps. Informs `data-fidelity:1`, `data-fidelity:2`, `evidence:1`, `evidence:2`, `proposals:1`, `proposals:2`, `authority:1`, `authority:2` and `patch-notes:2`.
 - `balance-director-patch-notes-draft`: Use when the owner has picked which proposed balance options to ship and wants player-facing patch notes drafted, with holds and unresolved names kept honest. Informs `patch-notes:1`.
-- `balance-director-post-release-read`: Use when a balance change has shipped and you need to compare like-for-like observations from the previous and current build against what the model predicted. Informs `evidence:2` on the new build; the result feeds the next proposal.
+- `balance-director-post-release-read`: Use when a balance change has shipped and you need to compare like-for-like observations from the previous and current build against what the model predicted. Informs `evidence:1` (predictions against measured outcomes) and `evidence:2` on the new build; the result feeds the next proposal.
 - `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `balance-director-lens-engine`: the engine source and how to run it.
 - `balance-director-domain-engine`: the domain tools and their safety tests.
 
 ## Blockers to tell the owner about
 
-- The prediction check compares the model with itself, and several proposal checks are true by construction.
-- No input carries the owner's picks yet, and the post-release comparison is manual.
-- Grade a pack from its folder so lens-kit 1.3.1 can check artifact bytes and the producer receipt.
+- The prediction check needs the next build's measured outcomes in `outcomes` and a tolerance in `maxPredictionErrorPct`. Without either, `evidence:1` reads U.
+- The authority line uses the owner's own audit when the input carries one. Otherwise the tool probes its own director file, which shows the tool cannot change anything, not that your pipeline cannot.
+- Two checks hold by the way the tool is built: an ambiguous name always goes back to the owner, and every outlier is always listed. Read a pass on them as "the tool behaved".
+- The input file does not carry the owner's picks. Confirm them in chat before drafting patch notes.
+- The model is proportional. It does not give a confidence range, so treat a prediction as a first guess.
+- Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
 
@@ -94,7 +107,7 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner, 02 Playtest, 04 Netcode, 07 Shader, 08 World and Biome, 16 Splat Cleaner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
 | `support-case-draft` (optional, ^1.0.0) | 23 Support Desk | `.grokbot-team/artifacts/support-case-draft/` | Continue without it. Start the report with "ASSUMPTION: no support-case-draft available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it. Start the report with "ASSUMPTION: no cohort-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
 | `economy-change-list` (optional, ^1.0.0) | 06 Economy | `.grokbot-team/artifacts/economy-change-list/` | Continue without it. Start the report with "ASSUMPTION: no economy-change-list available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
@@ -112,7 +125,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

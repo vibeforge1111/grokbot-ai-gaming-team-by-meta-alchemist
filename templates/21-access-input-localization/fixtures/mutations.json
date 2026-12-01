@@ -199,7 +199,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.captions.captionedCues": 20
+    "metrics.captions.captionedCues": 1
    }
   },
   {
@@ -488,10 +488,10 @@
       "id": "prompt",
       "liveSha": "example-live-sha",
       "artifact": "sample-cueMatches-prompt",
-      "event": "prompt",
-      "caption": "prompt",
-      "eventMs": 1000,
-      "captionMs": 1020
+      "event": "low-health-chime",
+      "caption": "[Warning chime] Health is low.",
+      "eventMs": 4200,
+      "captionMs": 4260
      }
     ]
    }
@@ -616,6 +616,26 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-localeCaptures-pseudo-compact",
       "locale": "pseudo",
+      "viewport": "compact",
+      "font": "sample-font",
+      "truncations": 0,
+      "missingGlyphs": 0
+     },
+     {
+      "id": "de-wide",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-localeCaptures-de-wide",
+      "locale": "de",
+      "viewport": "wide",
+      "font": "sample-font",
+      "truncations": 0,
+      "missingGlyphs": 0
+     },
+     {
+      "id": "de-compact",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-localeCaptures-de-compact",
+      "locale": "de",
       "viewport": "compact",
       "font": "sample-font",
       "truncations": 0,

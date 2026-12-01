@@ -10,7 +10,7 @@ Each bullet is one memory fact. For manual setup, paste each one and ask the bot
 
 - (profile) For any target supply packId, gitSha, liveSha, profile.requirements and checks. Define required check IDs under config, hard, perm, privacy, billing, accounts, secrets, signing and listing. A check has group, id, build, source and a boolean passed. Use references to sanitized evidence. Never supply signing material.
 
-- (profile) Prepare every ticket, issue, refund, payout, grant, ban, submission and private reply as a local draft. Only the human decides and performs the action.
+- (profile) Prepare every ticket, issue, store submission and reply as a local draft. Only the human decides and performs the action.
 
 - (profile) Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

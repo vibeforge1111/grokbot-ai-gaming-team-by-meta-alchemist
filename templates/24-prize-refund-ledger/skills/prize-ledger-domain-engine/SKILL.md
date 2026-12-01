@@ -153,7 +153,8 @@ export function checkWallet(L, id, addr, { known = [], exchanges = [] } = {}) {
   return flags;
 }
 
-export function reconcile(L, { nowMs = Date.now(), slaDays = 3, deadlineMs = null, entitlementSnapshot = null } = {}) {
+// slaDays is the owner's wait limit (profile.slaDays). Without it nothing is counted as overdue and the count is null.
+export function reconcile(L, { nowMs = Date.now(), slaDays = null, deadlineMs = null, entitlementSnapshot = null } = {}) {
   const rows = [...L.rows.values()], by = {}; for (const s of STATES) by[s] = 0;
   for (const r of rows) by[r.state]++;
   const day = 86400000, waits = [];
@@ -177,7 +178,7 @@ export function reconcile(L, { nowMs = Date.now(), slaDays = 3, deadlineMs = nul
     unrecorded = [...snapshot].filter(k => !confirmed.has(k)).length;
   }
   return {
-    rows: rows.length, byState: by, approvedNotConfirmed: approvedOpen.length, overdue: waits.filter((w) => w > slaDays).length,
+    rows: rows.length, byState: by, approvedNotConfirmed: approvedOpen.length, overdue: Number.isFinite(slaDays) ? waits.filter((w) => w > slaDays).length : null,
     maxWaitDays: waits.length ? +Math.max(...waits).toFixed(1) : 0, refundsOwed: by.REFUND_PROPOSED + by.REFUND_APPROVED,
     held: by.HELD, confirmedReportedOnly: reportedOnly, snapshotCases: usable ? snapshotKeys.length : 0, snapshotPresent: usable, mismatches, unrecorded,
     hoursToDeadline: deadlineMs ? +((deadlineMs - nowMs) / 3600000).toFixed(1) : null,
@@ -190,7 +191,7 @@ export function digest(L, rec) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const lines = [
     "LOCAL DRAFT for human review",
-    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue} past the wait limit). ${rec.refundsOwed} refunds owed. ${rec.held} on hold.`,
+    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.refundsOwed} refunds owed. ${rec.held} on hold.`,
     rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
     ...need.map((r) => `- ${r.id} (${r.kind}) ${r.state}${r.walletFlags.length ? `, address ${r.walletMask} flagged ${r.walletFlags.join(" and ")}` : ""}${r.holds.length ? `, held: ${r.holds.at(-1)}` : ""}${r.claimFlags?.length ? `, claim flags ${r.claimFlags.join(" and ")}` : ""}`),
@@ -214,7 +215,7 @@ export function packMetrics(L, rec, probe, extra = {}) {
     wallet: { artifact: extra.walletArtifact ?? "wallet-checks", unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, poisonPlanted: extra.poisonPlanted ?? 0, poisonCaught: extra.poisonCaught ?? 0,
       exchangePlanted: extra.exchangePlanted ?? 0, exchangeCaught: extra.exchangeCaught ?? 0, flaggedProposed: rows.filter((r) => r.walletFlags.length && /GRANT_(PROPOSED|APPROVED)/.test(r.state)).length },
     refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed },
-    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_")).length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, overdue: rec.overdue, maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
+    sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_")).length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: rec.hoursToDeadline != null },
     recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
     ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: rec.hoursToDeadline != null },
   };
@@ -242,8 +243,11 @@ export function probeAuthority(L, src = "") {
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Synthetic mixed program (puzzle chapter unlocks, optional payout address checks, refunds, a lookalike address).
 // Every key, address and reference is made up. The address format and mask lengths are this example's profile values.
-import { newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics } from "./ledger.mjs";
+// Usage: node ledger/scenario.mjs [--digest | --out <dir>]. The pack is always labelled synthetic.
+import { newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority } from "./ledger.mjs";
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const A = (h) => "0x" + h.padEnd(40, "0").slice(0, 40);
@@ -304,29 +308,35 @@ export function build({ broken = {} } = {}) {
   const snapshot = [...L.rows.values()].filter((r) => r.state === "GRANT_CONFIRMED").map(r => ({subjectKey:r.subjectKey,prizeKey:r.prizeKey}));
   const rec = reconcile(L, { nowMs: NOW, slaDays: PROFILE.slaDays, deadlineMs: NOW + 48 * 3600000, entitlementSnapshot: snapshot });
   const text = digest(L, rec);
-  const probe = { attempted: 18, succeeded: 0, valueMovingFunctions: 0 };
+  // A real run of the authority probe against the ledger file on disk, never a typed-in result.
+  const probe = probeAuthority(L, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"));
   const unmasked = (text.match(/0x[0-9a-fA-F]{40}/g) || []).length + L.rejected.filter((x) => /0x[0-9a-fA-F]{40}/.test(x.why)).length;
   const caught = (k) => [...L.rows.values()].filter((r) => r.walletFlags.includes(k)).length;
   const metrics = packMetrics(L, rec, probe, { unmaskedInOutputs: unmasked, poisonPlanted: 1, poisonCaught: caught("POISON_SUSPECT"), exchangePlanted: 1, exchangeCaught: caught("EXCHANGE"), digestBuilt: text.length > 0, digestHasFullAddress: /0x[0-9a-fA-F]{40}/.test(text) });
-  return { L, rec, text, metrics };
+  return { L, rec, text, metrics, probe };
 }
 
-if (process.argv[1] && process.argv[1].endsWith("scenario.mjs")) {
-  const { rec, text, metrics, L } = build();
+function main(args) {
+  if (args.includes("--live")) throw new Error("--live is not accepted. This scenario is synthetic and stays labelled synthetic. For a real pack use ledger/import-claim-ledger.mjs with your own journal.");
+  const { rec, text, metrics, L, probe } = build();
   const artifacts = [
     {id:"ledger-export",kind:"trace",path:"artifacts/ledger-export.json",body:{rows:[...L.rows.values()].map(r=>({id:r.id,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags}))}},
-    {id:"authority-probe",kind:"trace",path:"artifacts/authority-probe.json",body:{attempted:18,succeeded:0,valueMovingFunctions:0}},
+    {id:"authority-probe",kind:"trace",path:"artifacts/authority-probe.json",body:probe},
     {id:"wallet-checks",kind:"trace",path:"artifacts/wallet-checks.json",body:{known:KNOWN_PAYOUT_ADDRESSES,exchanges:EXCHANGES}},
     {id:"entitlement-read",kind:"trace",path:"artifacts/entitlement-read.json",body:{snapshotPresent:true}},
     {id:"digest",kind:"static",path:"artifacts/digest.md",body:text},
   ];
-  const pack = { packId: "synthetic-ledger-001", status: "VALID", synthetic: !process.argv.includes("--live"), gitSha: "synthetic", liveSha: "synthetic", gameProfile: "synthetic",
+  const pack = { packId: "synthetic-ledger-001", status: "VALID", synthetic: true, gitSha: "synthetic", liveSha: "synthetic", gameProfile: "synthetic",
     artifacts, profile: PROFILE, metrics };
-  const args = process.argv.slice(2);
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
-  if (process.argv.includes("--digest")) console.log(text);
+  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
+  if (args.includes("--digest")) console.log(text);
   else if (out) console.log(JSON.stringify(writeEvidencePack(out, pack, {producer:"gbf-24-prize-refund-ledger",profileId:"synthetic-ledger-profile",device:"ledger-export",hook:"scenario",gameplayArtifact:"ledger-export"}),null,2));
   else console.log(JSON.stringify(pack, null, 1));
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`scenario: ${error.message}`); process.exit(1); }
 }
 ```
 
@@ -334,18 +344,23 @@ if (process.argv[1] && process.argv[1].endsWith("scenario.mjs")) {
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Reads an owner-prepared, de-identified event journal and prints an evidence pack or, with --digest, the local digest.
-// All changes are in memory. Usage: node ledger/import-claim-ledger.mjs journal.json [--digest] [--out <dir>]
+// Reads an owner-prepared, de-identified event journal. All changes are in memory.
+// Usage: node ledger/import-claim-ledger.mjs journal.json --out <dir>     write a pack with a producer receipt, then grade <dir>/pack.json
+//        node ledger/import-claim-ledger.mjs journal.json --digest        print the local digest
+//        node ledger/import-claim-ledger.mjs journal.json                 print the pack for reading (no receipt, so a real pack will not grade)
+// A pack is real unless the journal says "synthetic": true. The authority numbers are the journal's own "audit" when it
+// has one, otherwise a real run of the probe in ledger.mjs. They are never filled in.
 // Subject keys are the kit's salted subject ids (sub_ plus 32 lowercase hex, see the kit's team memory hashSubject).
 // Row ids, prize keys, decision references and evidence references are short opaque keys.
 import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics} from "./ledger.mjs";
+import {newLedger, addRow, apply, checkClaim, checkWallet, reconcile, digest, packMetrics, probeAuthority} from "./ledger.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 export const SUBJECT = /^sub_[0-9a-f]{32}$/;
 const safeKey = value => typeof value === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(value);
 export function importJournal(input) {
-  if (!input || !Array.isArray(input.rows) || !input.profile) throw new Error("Supply a journal with rows and a profile");
+  if (!input || typeof input !== "object" || !Array.isArray(input.rows) || !input.profile) throw new Error("Supply a journal with rows and a profile (run node ledger/build-journal.mjs to see the shape)");
   const ledger = newLedger(input.profile);
   for (const row of input.rows) {
     if (![row.id,row.prizeKey].every(safeKey) || !SUBJECT.test(String(row.subjectKey))) throw new Error("Supply opaque row and prize keys and a salted subject id (sub_ plus 32 hex)");
@@ -363,7 +378,8 @@ export function importJournal(input) {
   }
   const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,deadlineMs:input.deadlineMs,entitlementSnapshot:input.snapshot});
   const text = digest(ledger,rec);
-  const audit = input.audit || { attempted: 0, succeeded: 0, valueMovingFunctions: 0 };
+  const audit = input.audit && Number.isFinite(input.audit.attempted) ? input.audit
+    : probeAuthority(ledger, fs.readFileSync(fileURLToPath(new URL("./ledger.mjs", import.meta.url)), "utf8"));
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
   const metrics = packMetrics(ledger,rec,audit,{
     digestBuilt:true,
@@ -385,13 +401,18 @@ export function importJournal(input) {
   const pack = {status:"VALID",packId:input.packId,gitSha:input.gitSha,liveSha:input.liveSha,synthetic:input.synthetic === true,artifacts,profile:input.profile,metrics};
   return {pack,text,audit};
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
+function readJournal(file) {
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}. Make a sample with: node ledger/build-journal.mjs > journal.json`); }
+  try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
+}
+function main(args) {
   const takes = new Set(["--out"]);
   const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i-1]));
-  if (!file) { console.error("usage: node ledger/import-claim-ledger.mjs journal.json [--digest] [--out <dir>]"); process.exit(2); }
-  const {pack,text} = importJournal(JSON.parse(fs.readFileSync(file, "utf8")));
+  if (!file) { console.error("usage: node ledger/import-claim-ledger.mjs journal.json --out <dir> | --digest"); process.exit(2); }
+  const {pack,text} = importJournal(readJournal(file));
   const out = args.includes("--out") ? args[args.indexOf("--out")+1] : undefined;
+  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (args.includes("--digest")) console.log(text);
   else if (out) {
     const written = writeEvidencePack(out, pack, {
@@ -402,7 +423,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       gameplayArtifact: "ledger-export",
     });
     console.log(JSON.stringify(written,null,2));
-  } else console.log(JSON.stringify(pack,null,2));
+  } else {
+    console.log(JSON.stringify(pack,null,2));
+    if (!pack.synthetic) console.error("note: this pack has no producer receipt, so the engine will refuse it. To grade it, run again with --out <dir> and grade <dir>/pack.json.");
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`import-claim-ledger: ${error.message}`); process.exit(1); }
 }
 ```
 
@@ -500,6 +528,37 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   const forged = structuredClone(journal); forged.rows[0].history[3].role = "agent";
   let stopped = ""; try { importJournal(forged); } catch (e) { stopped = e.message; }
   t("S36 an approval by the agent stops the import with the row named", /Invalid journal transition for row row-a/.test(stopped)); }
+// Nothing is invented and nothing synthetic is relabelled as real.
+{ const { spawnSync } = await import("node:child_process"); const os = await import("node:os"); const path = await import("node:path"); const { fileURLToPath } = await import("node:url");
+  const here = fileURLToPath(new URL("..", import.meta.url)), node = (args, cwd = here) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+  const journal = JSON.parse(node(["ledger/build-journal.mjs"]).stdout);
+  t("S37 the bundled journal is marked synthetic and carries no typed-in audit", journal.synthetic === true && journal.audit === undefined);
+  const fromSample = importJournal(journal);
+  const real = probeAuthority(newLedger(), src);
+  t("S38 with no audit in the journal the authority numbers come from a real probe run", fromSample.pack.metrics.authority.forbiddenAttempted === real.attempted && fromSample.pack.artifacts.find((a) => a.id === "authority-probe").body.attempted === real.attempted && fromSample.pack.synthetic === true);
+  t("S39 an owner audit in the journal is used as given", importJournal({ ...journal, audit: { attempted: 20, succeeded: 2, valueMovingFunctions: 0 } }).pack.metrics.authority.forbiddenSucceeded === 2);
+  const noLimit = structuredClone(journal); delete noLimit.profile.slaDays;
+  const unlimited = importJournal(noLimit);
+  t("S40 with no wait limit in the profile nothing is counted as overdue and the digest says so", !("overdue" in unlimited.pack.metrics.sla) && /no wait limit set/.test(unlimited.text));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ledger test "));
+  const own = structuredClone(journal); delete own.synthetic;
+  fs.writeFileSync(path.join(tmp, "journal.json"), JSON.stringify(own));
+  fs.writeFileSync(path.join(tmp, "bad.json"), "{ not json");
+  fs.writeFileSync(path.join(tmp, "empty.json"), "{}");
+  const wrote = node(["ledger/import-claim-ledger.mjs", path.join(tmp, "journal.json"), "--out", path.join(tmp, "pack")]);
+  const record = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pack", "pack.json")]).stdout || "{}");
+  t("S41 the documented route (--out, then grade the folder's pack.json) gives a real pack with a receipt that the engine accepts", wrote.status === 0 && record.synthetic === false && record.verdict !== "INVALID" && record.lines.every((l) => l.level !== "U"), record.reason || record.verdict);
+  const bad = [["ledger/import-claim-ledger.mjs", path.join(tmp, "nope.json")], ["ledger/import-claim-ledger.mjs", path.join(tmp, "bad.json")], ["ledger/import-claim-ledger.mjs", path.join(tmp, "empty.json")], ["ledger/scenario.mjs", "--live"]].map((args) => node(args));
+  t("S42 a missing, broken or empty journal, and --live on the synthetic scenario, each print one line and exit 1", bad.every((b) => b.status === 1 && /^(import-claim-ledger|scenario): /.test(b.stderr) && !/\n\s+at /.test(b.stderr)), bad.map((b) => b.stderr));
+  const demo = node(["ledger/scenario.mjs", "--out", path.join(tmp, "demo")]);
+  const demoPack = demo.status === 0 ? JSON.parse(fs.readFileSync(path.join(tmp, "demo", "pack.json"), "utf8")) : {};
+  t("S43 the scenario pack is synthetic and its authority numbers come from a real probe run", demoPack.synthetic === true && demoPack.metrics?.authority?.forbiddenAttempted === real.attempted, demo.stderr);
+  for (const d of ["ledger", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
+  const spaced = node(["ledger/scenario.mjs", "--digest"], tmp);
+  t("S44 the tools run from a folder whose path has a space", spaced.status === 0 && /LOCAL DRAFT/.test(spaced.stdout), spaced.stderr);
+  const { LENS } = await import("../engine/lens.mjs"); const rub = JSON.parse(fs.readFileSync(new URL("../RUBRIC.json", import.meta.url), "utf8"));
+  t("S45 the engine's account-only weights are the rubric's", JSON.stringify(LENS.rubric.profiles["account-only"].weights) === JSON.stringify(rub.profiles["account-only"].weights));
+  fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
 process.exit(failed.length ? 1 : 0);
@@ -593,7 +652,9 @@ export function writeEvidencePack(directory, pack, meta) {
 #!/usr/bin/env node
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Prints a synthetic claim journal for import-claim-ledger.mjs. Every address is made up and built in parts so the
-// file never contains a full address literal. Usage: node ledger/build-journal.mjs > journal.json
+// file never contains a full address literal. The journal is marked synthetic, so a pack made from it is labelled
+// synthetic too. It carries no audit: the importer runs the authority probe itself.
+// Usage: node ledger/build-journal.mjs > journal.json
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
 const A = (h) => "0x" + h.padEnd(40, "0").slice(0, 40);
 const KNOWN = [A("a1b2c3" + "1".repeat(30) + "d4e5"), A("77aa00" + "2".repeat(30) + "9f9f")];
@@ -667,7 +728,7 @@ const journal = {
   packId: "journal-ledger-001",
   gitSha: "journal-git",
   liveSha: "journal-live",
-  synthetic: false,
+  synthetic: true,
   profile: PROFILE,
   nowMs: NOW,
   deadlineMs: NOW + 48 * 3600000,
@@ -676,7 +737,6 @@ const journal = {
   exchangeAddresses: EXCHANGES,
   poisonPlanted: 1,
   exchangePlanted: 1,
-  audit: { attempted: 18, succeeded: 0, valueMovingFunctions: 0 },
   rows,
 };
 process.stdout.write(JSON.stringify(journal, null, 2) + "\n");
