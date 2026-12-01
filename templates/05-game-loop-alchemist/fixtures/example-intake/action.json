@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-action",
+  "samples": [
+    {
+      "caseId": "action-p1",
+      "startS": 3,
+      "actionS": 15
+    },
+    {
+      "caseId": "action-p2",
+      "startS": 4,
+      "actionS": 13
+    },
+    {
+      "caseId": "action-p3",
+      "startS": 2,
+      "actionS": 18
+    }
+  ]
+}

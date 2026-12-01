@@ -1,0 +1,10 @@
+{
+  "artifact": "art-load",
+  "coldBytes": 4200000,
+  "startLatencyMs": [
+    60,
+    80,
+    95,
+    110
+  ]
+}

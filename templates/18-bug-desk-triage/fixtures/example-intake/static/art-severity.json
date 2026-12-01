@@ -1,0 +1,6 @@
+{
+  "id": "art-severity",
+  "kind": "static",
+  "synthetic": true,
+  "note": "Synthetic example evidence file for onboarding and build-pack tests. Replace with real build traces, config exports or static tracker exports."
+}

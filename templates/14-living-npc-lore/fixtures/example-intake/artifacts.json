@@ -1,0 +1,152 @@
+[
+  {
+    "id": "receipt-recall",
+    "lineId": "memory:1",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#recall",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-expiry",
+    "lineId": "memory:2",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#expiry",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-knowledge",
+    "lineId": "viewpoint:1",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#knowledge",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-belief",
+    "lineId": "viewpoint:2",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#belief",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-intent",
+    "lineId": "dialogue:1",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#intent",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-repair",
+    "lineId": "dialogue:2",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#repair",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-version",
+    "lineId": "canon:1",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#version",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-reveal",
+    "lineId": "canon:2",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#reveal",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-replay",
+    "lineId": "review:1",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#replay",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  },
+  {
+    "id": "receipt-heldout",
+    "lineId": "review:2",
+    "gitSha": "synthetic-source-living-npc-lore",
+    "liveSha": "synthetic-build-living-npc-lore",
+    "scope": "exploration-guide-canon-a",
+    "source": "fixtures/scene-book.md#heldout",
+    "context": {
+      "role": "route guide",
+      "canonRevision": "route-notes-a",
+      "responseChannel": "gesture",
+      "heldOut": "unvisited inlet",
+      "scenarioSeed": "route-a"
+    }
+  }
+]

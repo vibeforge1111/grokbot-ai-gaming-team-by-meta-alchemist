@@ -1,0 +1,17 @@
+{
+  "artifact": "art-consistency",
+  "devices": [
+    "desktop",
+    "phone"
+  ],
+  "pairs": [
+    [
+      "#5b7f4a",
+      "#5d824c"
+    ],
+    [
+      "#c2b280",
+      "#c0af7d"
+    ]
+  ]
+}

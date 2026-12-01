@@ -1,0 +1,67 @@
+{
+  "intakeReplay": [
+    {
+      "id": "B-1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-intakeReplay-B-1",
+      "ticket": "B-1",
+      "signature": "route-B-1",
+      "attempts": 2,
+      "reproduced": true,
+      "rewind": "art-repro",
+      "acceptance": "replay expected route"
+    },
+    {
+      "id": "B-2",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-intakeReplay-B-2",
+      "ticket": "B-2",
+      "signature": "route-B-2",
+      "attempts": 2,
+      "reproduced": true,
+      "rewind": "art-repro",
+      "acceptance": "replay expected route"
+    }
+  ],
+  "buildLag": [
+    {
+      "id": "running",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-buildLag-running",
+      "source": "example-git-sha",
+      "live": "example-live-sha",
+      "capped": true,
+      "sourceHistory": [
+        "example-live-sha",
+        "example-git-sha"
+      ],
+      "historyArtifact": "art-liveBehind"
+    }
+  ],
+  "closureReview": [
+    {
+      "id": "B-1",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-closureReview-B-1",
+      "ticket": "B-1",
+      "fixer": "fix-role",
+      "verifier": "review-role",
+      "fixedBuild": "example-live-sha",
+      "replay": "art-closure",
+      "acceptance": "expected task finishes",
+      "passed": true
+    },
+    {
+      "id": "B-2",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-closureReview-B-2",
+      "ticket": "B-2",
+      "fixer": "fix-role",
+      "verifier": "review-role",
+      "fixedBuild": "example-live-sha",
+      "replay": "art-closure",
+      "acceptance": "expected task finishes",
+      "passed": true
+    }
+  ]
+}

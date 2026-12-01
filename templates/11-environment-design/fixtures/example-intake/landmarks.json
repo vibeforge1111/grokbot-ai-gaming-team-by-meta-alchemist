@@ -1,0 +1,8 @@
+{
+  "artifact": "art-landmarks",
+  "landmarksChecked": 9,
+  "decisionPointsChecked": 6,
+  "decisionPointsWithVisibleLandmark": 6,
+  "device": "phone",
+  "minOnScreenPx": 22
+}

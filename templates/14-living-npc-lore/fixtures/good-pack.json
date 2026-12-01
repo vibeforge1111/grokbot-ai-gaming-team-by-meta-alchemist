@@ -13,7 +13,8 @@
       "floor": 0.5,
       "pass": 0.75,
       "target": 1,
-      "minCases": 3
+      "minCases": 3,
+      "leakMinCases": 3
     },
     "dialogueBands": {
       "floor": 0.4,
@@ -351,6 +352,8 @@
           "second": "point to inlet",
           "firstRef": "run-A/turn-A3",
           "secondRef": "run-C/turn-C3",
+          "firstSeed": "route-a-s1",
+          "secondSeed": "route-a-s2",
           "seed": "route-a"
         },
         {
@@ -359,6 +362,8 @@
           "second": "palms up",
           "firstRef": "run-A/turn-A1",
           "secondRef": "run-C/turn-C1",
+          "firstSeed": "route-a-s1",
+          "secondSeed": "route-a-s2",
           "seed": "route-a"
         },
         {
@@ -367,6 +372,8 @@
           "second": "ask for direction",
           "firstRef": "run-A/turn-A5",
           "secondRef": "run-C/turn-C5",
+          "firstSeed": "route-a-s3",
+          "secondSeed": "route-a-s4",
           "seed": "route-a"
         }
       ]

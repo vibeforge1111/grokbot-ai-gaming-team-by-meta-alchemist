@@ -1,0 +1,10 @@
+{
+  "artifact": "art-gesture",
+  "device": "handheld",
+  "firstInputHandlerMs": [
+    12,
+    18,
+    22,
+    27
+  ]
+}

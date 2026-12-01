@@ -70,11 +70,11 @@ Each puzzle participant restarted from the same board and placed a different til
 
 ## Exit
 
-All three puzzle participants were offered an optional board and could decline it; declining ended the run with no further action. All three rhythm participants could decline the next phrase and return to rest. No further action was required at either stop boundary.
+Tested on a dedicated stop check after finishing the first cycle (separate from the optional replay offer below): all three puzzle participants explicitly selected Stop and return to menu, and in all three captures the run ended cleanly with no forced next board (`honored: true`). All three rhythm participants explicitly selected Stop at the end of a practice phrase, and in all three captures the game returned to rest with no forced continuation (`honored: true`).
 
 ## Reason
 
-Asked "why would you play another?" p1: "I want to find another route." p2: "I think there is a shorter path." p3: "I want to try the other corner." All three matched the puzzle profile's intrinsic-reason key.
+Asked the neutral question "What, if anything, would make another attempt interesting?" p1: "I want to find another route." p2: "I think there is a shorter path." p3: "I want to try the other corner." All three matched the puzzle profile's intrinsic-reason key.
 
 r1: "I want to hear the other answer." r2: "I want to get the timing cleaner." r3: "I want to try a longer phrase." All three matched the rhythm profile's intrinsic-reason key.
 

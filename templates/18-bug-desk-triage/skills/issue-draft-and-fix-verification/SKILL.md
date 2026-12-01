@@ -4,7 +4,7 @@ description: "Use when writing a reproducible bug report as a local draft for an
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -55,6 +55,6 @@ Take the intake and closure case ids from a dated read-only `tracker-export`. Ke
 
 ## Negative fixture
 
-Set the verifier equal to the fixer on one closure row. `closure-quality:1` must drop to level 0.
+Set the verifier equal to the fixer on one closure row. `closure-quality:1` must drop to level 1 (missing raw verification artifacts or a failed `closureReview` replay drop it to level 0).
 
 Gather evidence for: `node engine/lens.mjs <pack.json>` (see `bug-desk-triage-lens-engine`).

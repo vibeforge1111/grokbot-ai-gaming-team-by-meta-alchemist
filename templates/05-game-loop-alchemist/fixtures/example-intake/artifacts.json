@@ -1,0 +1,142 @@
+[
+  {
+    "id": "receipt-goal",
+    "lineId": "opening:1",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#goal",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-action",
+    "lineId": "opening:2",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#action",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-state",
+    "lineId": "consequence:1",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#state",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-feedback",
+    "lineId": "consequence:2",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#feedback",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-beat",
+    "lineId": "pacing:1",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#beat",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-recovery",
+    "lineId": "pacing:2",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#recovery",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-choice",
+    "lineId": "agency:1",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#choice",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-exit",
+    "lineId": "agency:2",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#exit",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-reason",
+    "lineId": "replay:1",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#reason",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  },
+  {
+    "id": "receipt-return",
+    "lineId": "replay:2",
+    "gitSha": "synthetic-source-game-loop-alchemist",
+    "liveSha": "synthetic-build-game-loop-alchemist",
+    "scope": "puzzle-opening-window-a",
+    "source": "fixtures/session-notes.md#return",
+    "context": {
+      "cohort": "first session",
+      "window": "next optional board offered before the session closes",
+      "action": "place a tile",
+      "outcome": "path connected"
+    }
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "intakeReplay": {
+    "count": 2,
+    "liveSha": "example-live-sha",
+    "artifact": "art-repro",
+    "source": "read-only-export"
+  },
+  "closureReview": {
+    "count": 2,
+    "liveSha": "example-live-sha",
+    "artifact": "art-closure",
+    "source": "read-only-export"
+  }
+}

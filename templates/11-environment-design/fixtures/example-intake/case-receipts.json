@@ -1,0 +1,30 @@
+{
+  "sightlines": [
+    {
+      "id": "approach",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-sightlines-approach",
+      "schema": "sightline-v1",
+      "seed": "sample-seed",
+      "route": "approach",
+      "camera": "player-follow",
+      "captureFps": 60,
+      "expectedVisible": true,
+      "rayVisible": true,
+      "cueOccludedFrames": 0
+    },
+    {
+      "id": "exit",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-sightlines-exit",
+      "schema": "sightline-v1",
+      "seed": "sample-seed",
+      "route": "exit",
+      "camera": "player-follow",
+      "captureFps": 60,
+      "expectedVisible": true,
+      "rayVisible": true,
+      "cueOccludedFrames": 0
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "scene-composition:1": {
+    "level": 3,
+    "judge": "art-director",
+    "evidenceIds": [
+      "cap-states"
+    ],
+    "note": "Synthetic example: bright plaza, night alley and crowded market captures keep player and doorway silhouettes readable; market lanterns slightly soften local contrast near the east stall, so 3 not 4."
+  },
+  "scene-composition:2": {
+    "level": 3,
+    "judge": "art-director",
+    "evidenceIds": [
+      "cap-routes"
+    ],
+    "note": "Synthetic example: approach and courtyard route clips frame the exit arch cleanly; two decorative banners compete for attention at the fork, so 3 not 4."
+  },
+  "traversal-affordance:1": {
+    "level": 3,
+    "judge": "playtest-panel",
+    "evidenceIds": [
+      "cap-routes"
+    ],
+    "note": "Synthetic example: playtest panel separated climbable crates and doors from decorative rubble across 4 of 5 rooms; one low stone curb read as climbable, so 3 not 4."
+  },
+  "traversal-affordance:2": {
+    "level": 4,
+    "judge": "art-director",
+    "evidenceIds": [
+      "cap-routes"
+    ],
+    "note": "Synthetic example: annotated player-height route clips cover approach, fork and exit on every approved route with usable ledges and doors clearly marked."
+  },
+  "environment-consistency:1": {
+    "level": 3,
+    "judge": "art-director",
+    "evidenceIds": [
+      "cap-art-ref"
+    ],
+    "note": "Synthetic example: market and courtyard props match art reference v2 palette and scale; one stone trim material reads darker than the reference sheet, so 3 not 4."
+  }
+}

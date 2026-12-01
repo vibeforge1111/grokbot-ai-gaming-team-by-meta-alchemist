@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop.
 
-Every line requires `profile.bands.minCases`: a line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3; five or more first-session testers is the usual minimum for a real share.
+Every line requires `profile.bands.minCases`: a line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3; 5 testers suits early qualitative discovery, while roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm.
 
 A *core loop* is the short cycle a player repeats: act, see what changed, choose again. It fits any genre: placing a tile in a puzzle game, a jump and a respawn in a 2D platformer, a turn in a strategy game, a race and its rematch, a day in a farming sim, a choice in a narrative adventure.
 

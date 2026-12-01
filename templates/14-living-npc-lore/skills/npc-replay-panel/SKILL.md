@@ -8,20 +8,20 @@ description: "Use when replaying NPC behavior from a fixed seed, or checking whe
 
 # Replay known and held-out scenes
 
-Two checks that keep the NPC honest beyond the cases you tuned: a known scene replayed twice from the same seed keeps the same meaning, and a reviewer who never saw the branch understands the NPC in a held-out scene.
+Two checks that keep the NPC honest beyond the cases you tuned: a known scene run twice across distinct sampling seeds in the approved seed-set keeps the same meaning, and a reviewer who never saw the branch understands the NPC in a held-out scene.
 
-Rubric lines this feeds: `review:1` (Seeded replay preserves response meaning, scored against `profile.bands`) and `review:2` (Held-out response is understood, scored against `profile.dialogueBands`).
+Rubric lines this feeds: `review:1` (Cross-seed replay preserves response meaning, scored against `profile.bands`) and `review:2` (Held-out response is understood, scored against `profile.dialogueBands`).
 
 ## Steps
 
 1. **Reserve the held-out scene first.** Before any tuning, the author picks one unseen scenario (`profile.heldOut`) and does not tune against it.
-2. **Replay the known case twice.** Reset to the same seed (`profile.scenarioSeed`), context and initial memory, and run the known case twice as independent runs. Compare the meaning keys of the two responses; different wording with the same meaning is fine.
-3. **Record a replay row.** Under `metrics.replay.samples`, write `{caseId, first, second, firstRef, secondRef, seed}`: `first` and `second` are the meaning keys, `firstRef` and `secondRef` are two different run locators (for example `run-A/turn-A3` and `run-C/turn-C3`), and `seed` equals the profile seed.
+2. **Run the known case across two distinct sampling seeds.** Within the approved scenario seed-set (`profile.scenarioSeed`), reset context and initial memory and run the known case twice using two distinct sampling seeds (`firstSeed` and `secondSeed`, for example `route-a-s1` and `route-a-s2`). For generated NPCs this tests cross-sample meaning stability rather than trivial same-seed repetition; for hand-written NPCs with randomized barks or variant phrasings it checks that line selection preserves the required meaning key. Different wording with the same meaning passes.
+3. **Record a replay row.** Under `metrics.replay.samples`, write `{caseId, first, second, firstRef, secondRef, firstSeed, secondSeed, seed}`: `first` and `second` are the meaning keys, `firstRef` and `secondRef` are two different run locators (for example `run-A/turn-A3` and `run-C/turn-C3`), `firstSeed` and `secondSeed` are two distinct sampling seeds, and `seed` equals `profile.scenarioSeed`.
 4. **Run the held-out panel.** On the profile's channel (`profile.responseChannel`), show each held-out response to at least two independent anonymous reviewers without the branch label or each other's answers. Ask each reviewer what the NPC meant and what they based it on. Bind the capture to the turn, build, scenario and time range, and keep each reviewer's reason in the source file.
 5. **Record a held-out row.** Apply an explicit agreement rule before coding the row: record `readback` equal to `expected` only when the independent reviewers agree on that meaning key; if reviewers disagree, record the disagreement in the source file and set `readback` to a non-matching key (such as `disagreement`) rather than picking the favourable reading. Under `metrics.heldout.samples`, write `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}`: `expected` is the intended meaning key, `readback` the panel's agreed meaning key, `reviewRole` the anonymous reviewer roles (for example `channel reviewer A, channel reviewer B`), `turnRef` the turn locator, `reason` the agreement summary and cue cited, and `scenario` and `channel` equal to the profile values.
-6. **Bind the receipts.** `replay` uses an artifact with `lineId` `review:1` and kind `trace`; `heldout` uses `lineId` `review:2` and kind `capture`. Both carry the pack's build ids, the profile scope, the `context` and a `source` with locators.
+6. **Bind the line receipts.** `replay` uses a line receipt (in `pack.artifacts`) with `lineId` `review:1` and kind `trace`; `heldout` uses `lineId` `review:2` and kind `capture`. Both carry the pack's build ids, the profile scope, the `context` and a `source` with locators.
 7. **Grade.** From the template folder run `node engine/lens.mjs <pack.json>`.
-8. **When you cannot measure.** A missing panel or a single non-independent review is NOT_RUN and leaves `review:2` U. The same run locator twice, another seed, another channel or another scenario also leaves the line U. Grade another channel, seed or held-out scenario as its own pack and scope.
+8. **When you cannot measure.** A missing panel or a single non-independent review is NOT_RUN and leaves `review:2` U. The same run locator twice, identical `firstSeed` and `secondSeed`, another scenario seed-set, another channel or another scenario also leaves the line U. Grade another channel, seed-set or held-out scenario as its own pack and scope.
 
 ## Output
 
@@ -130,13 +130,13 @@ These three gate-side opportunities were checked separately.
 
 ## Replay
 
-Two independent resets of the known `route-a` seed started with clean memory.
+Two independent runs inside the approved `route-a` scenario seed-set used distinct sampling seeds with clean memory so meaning stability is tested across samples, not only by repeating one seed.
 
-- `replay-1`: run A reached `point to inlet` at A3. Run C reached the same meaning at C3.
-- `replay-2`: run A reached `palms up` at A1. Run C reached the same meaning at C1.
-- `replay-3`: run A reached `ask for direction` at A5. Run C reached the same meaning at C5.
+- `replay-1`: run A (`route-a-s1`) reached `point to inlet` at A3. Run C (`route-a-s2`) reached the same meaning at C3.
+- `replay-2`: run A (`route-a-s1`) reached `palms up` at A1. Run C (`route-a-s2`) reached the same meaning at C1.
+- `replay-3`: run A (`route-a-s3`) reached `ask for direction` at A5. Run C (`route-a-s4`) reached the same meaning at C5.
 
-Separate run locators preserve each pair even when the response keys match.
+Separate run locators and distinct sampling seeds preserve each pair even when the response keys match.
 
 ## Heldout
 

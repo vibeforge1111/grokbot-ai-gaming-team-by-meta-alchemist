@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-recovery",
+  "samples": [
+    {
+      "caseId": "recovery-p1",
+      "setbackS": 14,
+      "controlS": 23
+    },
+    {
+      "caseId": "recovery-p2",
+      "setbackS": 21,
+      "controlS": 32
+    },
+    {
+      "caseId": "recovery-p3",
+      "setbackS": 27,
+      "controlS": 40
+    }
+  ]
+}

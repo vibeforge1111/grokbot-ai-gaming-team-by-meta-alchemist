@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- New skill `audio-startup-mix-spatial-and-captions` giving step-by-step measurement procedures and pack field mappings for `load-and-start:1` and `:2`, `music-and-mix:2`, `space-and-variety:1` and `voice-and-lifecycle:1`.
+- Synthetic intake folder `fixtures/example-intake/` with labelled placeholder evidence files so newcomers can run `engine/build-pack.mjs` end to end.
+- Profile keys `directionChoices` (number of listener direction alternatives, enforcing thresholds above chance `1 / directionChoices`), `hardSpatialDirectionLow` (zero tier on `space-and-variety:1`) and `hardCueSeparationDb` (zero tier on `music-and-mix:2`).
+- Per-case `expectedGainChangeDb` on `transitions` cases and receipts so deliberate loudness shifts between states pass while unexpected jumps or drops fail against `profile.maxGainJumpDb`.
+
+### Changed
+
+- Rubric `gbf-13-audio-director` updated to v1.6.0: wrong `audioDevice`, unobserved music states and non-fresh loudness recordings now return `U` (tier-u validity guards) instead of measured defects; renamed `music-and-mix:2` from "Mix and bus structure" to "Essential cues stand out in the busiest mix"; `transitions` receipts now record `scheduledMs` and `actualStartMs` (deriving `scheduleErrorMs = absdiff(actualStartMs, scheduledMs)`) and `captionEvents` receipts now record `utteranceMs` and `captionMs` (deriving `offsetMs = absdiff(captionMs, utteranceMs)`) so early starts and fractional milliseconds are handled accurately; missing captions (`captionedMatching == spokenLines`) is now a zero-tier gate.
+
+### Fixed
+
+- Split the five optional microphone onboarding questions in `audio-director-getting-started` into individual single questions instead of one stacked follow-up.
+- Fixed internal loudness consistency in `fixtures/good-pack.json` so the worst-case overlapping `mixedPeak` burst (`-1.4` dBTP) is louder than the whole-session peak (`-2.1` dBTP).
+- Named intake `profile.json` and case receipts (`case-receipts.json` / `pack.receipts`) apart from `pack.profile` and `producerReceipt` in `README.md` and `audio-director-getting-started`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

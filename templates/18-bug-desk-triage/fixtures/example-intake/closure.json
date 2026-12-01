@@ -1,0 +1,17 @@
+{
+  "artifact": "art-closure",
+  "closures": [
+    {
+      "fixer": "fix-role",
+      "verifier": "review-role",
+      "rawArtifacts": true,
+      "ticket": "B-1"
+    },
+    {
+      "fixer": "fix-role",
+      "verifier": "review-role",
+      "rawArtifacts": true,
+      "ticket": "B-2"
+    }
+  ]
+}

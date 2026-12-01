@@ -9,7 +9,16 @@
   "minLandmarkPx": 18,
   "minLandmarkRouteVisibility": 0.85,
   "maxArtDeltaE": 8,
+  "hardArtDeltaE": 20,
+  "captureFps": 60,
   "maxOccludedCueFrames": 0,
+  "hardOccludedCueFrames": 4,
+  "allowedMaterials": [
+   "stone",
+   "wood",
+   "grass"
+  ],
+  "maxGap": 0.02,
   "maxRejectedPlacements": 0,
   "devices": [
    "desktop",
@@ -132,6 +141,7 @@
   "occlusion": {
    "artifact": "art-occlusion",
    "routes": 6,
+   "captureFps": 60,
    "occludedCueFrames": 0
   },
   "consistency": {
@@ -209,6 +219,7 @@
     "seed": "sample-seed",
     "route": "approach",
     "camera": "player-follow",
+    "captureFps": 60,
     "expectedVisible": true,
     "rayVisible": true,
     "cueOccludedFrames": 0
@@ -221,6 +232,7 @@
     "seed": "sample-seed",
     "route": "exit",
     "camera": "player-follow",
+    "captureFps": 60,
     "expectedVisible": true,
     "rayVisible": true,
     "cueOccludedFrames": 0

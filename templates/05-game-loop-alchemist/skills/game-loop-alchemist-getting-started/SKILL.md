@@ -19,7 +19,7 @@ If the engine files are not on disk yet, write the six files the `game-loop-alch
 - **Evidence pack:** one JSON file with the observations for one build. The engine grades it.
 - **Game profile (`pack.profile`):** the owner's settings: the meaningful action, its outcome, the time budgets, the cohort, the observation window, the loop bands (`bands`) and the replay bands (`replayBands`). Thresholds live here, never in the engine.
 - **Case:** one observed opportunity (one tester's opening, one decision beat, one invitation to play again), with an anonymous `caseId`.
-- **Receipt:** the entry in `pack.artifacts` that names the rubric line, both build ids, the profile scope and the source file for one group of rows.
+- **Line receipt:** the entry in `pack.artifacts` that names the rubric line, both build ids, the profile scope and the source file for one group of rows (distinct from the pack-level `producerReceipt` written by `engine/build-pack.mjs`).
 - **Bands:** the `floor`, `pass` and `target` shares (between 0 and 1) that the share of passing cases is compared with. `bands` covers opening, consequence, pacing and choice (plus `minCases`, the fewest observed cases a line needs), while `replayBands` sets separate shares for `replay:1` and `replay:2`. Stopping freely (`agency:2`) is all or nothing.
 - **Cohort and observation window:** who is eligible, and the period in which a return to play counts. Replay is only counted after the window closes.
 - **U (UNMEASURED) and NOT_RUN:** U means no usable evidence yet; it earns 0 points and is not a defect. NOT_RUN means a planned capture did not happen.
@@ -42,7 +42,7 @@ Ask one question, wait for the answer, then ask the next. Never stack questions 
 12. "How will observers code answers? I need a short key for the goal, for what changed, and for the reason to play again, with indifference and obligation as options."
 13. "What share of cases should count as the floor, pass and target for opening, consequence, pacing and choice? Suggested starting values (confirm or change, not defaults): `0.5`, `0.75` and `1.0`." (`bands`)
 14. "What separate share of cases should count as the floor, pass and target for intrinsic replay reason (`replay:1`) and voluntary replay (`replay:2`)? Suggested starting values (confirm or change, not defaults): `0.3`, `0.5` and `0.8`." (`replayBands`)
-15. "How many observed cases must a line have before a share is scored? `profile.bands.minCases` is required; without it every line reads U. Suggested starting value (confirm or change, not a default): `5` or more first-session testers for a real share (`3` is used only as a compact floor in the synthetic examples)." (`bands.minCases`)
+15. "How many observed cases must a line have before a share is scored? `profile.bands.minCases` is required; without it every line reads U. Suggested starting value (confirm or change, not a default): `5` testers suits early qualitative discovery, while roughly `15` to `20` or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm (`3` is used only as a compact floor in the synthetic examples)." (`bands.minCases`)
 16. "Who makes the captures and traces, and where will the files live?"
 17. "Where should I save local drafts (reports, loop maps, experiment cards, ticket drafts), and who reviews them before anything is filed or sent?"
 
@@ -75,9 +75,9 @@ Ask for timestamped first-session traces, anonymous playtest observations and re
 | `reason` | `replay:1` | `{caseId, intrinsic}` | `voluntary-replay` |
 | `return` | `replay:2` | `{caseId, offerRef, cohort, window, windowClosed, returned}` | `voluntary-replay` |
 
-Each group names its receipt in `artifact`. The receipt carries the line id, both build ids, the profile scope, a `context` with the profile's `cohort`, `window`, `action` and `outcome`, and a `source` path with a locator. For a real pack, follow the real-pack producer instructions at the top of `game-loop-alchemist-lens-engine` (`node engine/build-pack.mjs --groups` and `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, or "First real pack" in `HOW-TO-USE.md` if you have the folder). A pack without `gitSha`, `liveSha`, `packId` or a valid producer receipt is INVALID. Then run `node engine/lens.mjs <pack-folder>/pack.json`.
+Each group names its line receipt in `artifact`. The line receipt carries the line id, both build ids, the profile scope, a `context` with the profile's `cohort`, `window`, `action` and `outcome`, and a `source` path with a locator. For a real pack, follow the real-pack producer instructions at the top of `game-loop-alchemist-lens-engine` (`node engine/build-pack.mjs --groups` and `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, or "First real pack" in `HOW-TO-USE.md` if you have the folder; keep the intake `profile.json` distinct from the sealed `pack.profile`, and keep line receipts in `pack.artifacts` distinct from the pack-level `producerReceipt`). A pack without `gitSha`, `liveSha`, `packId` or a valid producer receipt is INVALID. Then run `node engine/lens.mjs <pack-folder>/pack.json`.
 
-If several kit templates work on this game, read the owner's earlier decisions first with `node engine/team-memory.mjs read decisions` from the game project root, so you do not ask again. Save the engine output as a local `grade-record` (for example under `.grokbot-team/artifacts/grade-record/<pack id>.json`) for Producer (12), which can use it as a milestone gate. Save the loop map, pacing diagnosis and experiment card together as a local `loop-report` (under `.grokbot-team/artifacts/loop-report/`) for Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09).
+If several kit templates work on this game, read the owner's earlier decisions first with `node engine/team-memory.mjs read decisions` from the game project root, so you do not ask again. Save the engine output as a local `grade-record` (for example under `.grokbot-team/artifacts/grade-record/<UTC date>-<pack id>.json`) for Producer (12), which can use it as a milestone gate. Save the loop map, pacing diagnosis and experiment card together as a local `loop-report` (under `.grokbot-team/artifacts/loop-report/`) for Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09).
 
 ## 4. Report in plain English
 
@@ -124,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

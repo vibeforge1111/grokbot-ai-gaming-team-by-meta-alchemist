@@ -1,0 +1,27 @@
+{
+  "packId": "example-05-intake",
+  "synthetic": true,
+  "gitSha": "synthetic-source-game-loop-alchemist",
+  "liveSha": "synthetic-build-game-loop-alchemist",
+  "device": "playtest-rig",
+  "scope": "puzzle-opening-window-a",
+  "genre": "spatial puzzle",
+  "bands": {
+    "floor": 0.5,
+    "pass": 0.75,
+    "target": 1,
+    "minCases": 3
+  },
+  "replayBands": {
+    "floor": 0.3,
+    "pass": 0.5,
+    "target": 0.8
+  },
+  "cohort": "first session",
+  "window": "next optional board offered before the session closes",
+  "action": "place a tile",
+  "outcome": "path connected",
+  "actionBudgetS": 18,
+  "beatBudgetS": 9,
+  "recoveryBudgetS": 14
+}

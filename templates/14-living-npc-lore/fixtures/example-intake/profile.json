@@ -1,0 +1,28 @@
+{
+  "packId": "example-14-intake",
+  "synthetic": true,
+  "gitSha": "synthetic-source-living-npc-lore",
+  "liveSha": "synthetic-build-living-npc-lore",
+  "device": "dialogue-harness",
+  "scope": "exploration-guide-canon-a",
+  "genre": "quiet exploration",
+  "bands": {
+    "floor": 0.5,
+    "pass": 0.75,
+    "target": 1,
+    "minCases": 3,
+    "leakMinCases": 3
+  },
+  "dialogueBands": {
+    "floor": 0.4,
+    "pass": 0.7,
+    "target": 0.9
+  },
+  "role": "route guide",
+  "memoryBoundary": "chapter close",
+  "canonRevision": "route-notes-a",
+  "revealGate": "signal heard",
+  "responseChannel": "gesture",
+  "heldOut": "unvisited inlet",
+  "scenarioSeed": "route-a"
+}

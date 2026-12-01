@@ -6,11 +6,11 @@ Map what the player chooses, what changes, and why the next turn is worth taking
 
 A *core loop* is the short cycle a player repeats: act, see what changed, choose again. It fits any genre: placing a tile in a puzzle game, a jump and a checkpoint in a 2D platformer, a turn in a strategy game, a lap in a racing game, a day in a farming sim, a choice in a narrative adventure.
 
-**Set a minimum number of cases (`profile.bands.minCases`) before grading.** Every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3 as a compact floor; five or more first-session testers is the usual minimum for a real share.
+**Set a minimum number of cases (`profile.bands.minCases`) before grading.** Every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3 as a compact floor; 5 testers suits early qualitative discovery, while roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm.
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-05-game-loop-alchemist` v2.2.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-05-game-loop-alchemist` v2.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -63,7 +63,7 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Game profile (`pack.profile`):** the owner's settings for this game: the meaningful action, its outcome, the time budgets, the cohort, the observation window and the bands. Thresholds live here, never in the engine.
 - **Case:** one observed opportunity, for example one tester's opening, one decision beat or one invitation to play again. Each case has an anonymous `caseId`.
 - **Sample group and rows:** each rubric line reads one group under `metrics`, for example `metrics.goal.samples`. Each row in `samples` is one case.
-- **Receipt:** the entry in `pack.artifacts` that says where a group's rows came from: the rubric line, both build ids, the profile scope, the cohort context and the source file. Each group names its receipt in `artifact`.
+- **Line receipt:** the entry in `pack.artifacts` that says where a group's rows came from: the rubric line, both build ids, the profile scope, the cohort context and the source file. Each group names its line receipt in `artifact`. Keep line receipts distinct from the pack-level **producer receipt** (`producerReceipt`), which hashes the manifest, profile and observations when `engine/build-pack.mjs` seals a real pack.
 - **Bands:** three shares of cases between 0 and 1 that you choose: `floor`, `pass` and `target`. `profile.bands` sets them for opening, consequence, pacing and choice (plus `minCases`, the fewest cases a line needs), and `profile.replayBands` sets separate shares for `replay:1` and `replay:2` so voluntary replay can use its own realistic targets.
 - **Cohort and observation window:** who is eligible (for example first-session testers) and the period in which a return to play counts. A window is *closed* once it has ended; replay is only counted in a closed window.
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players actually run.
@@ -84,11 +84,11 @@ Stopping freely (`agency:2`) is all or nothing: 4 when every measured explicit s
 
 Example (illustrative `replayBands` 0.3, 0.5 and 0.8): 3 of 4 closed replay offers accepted is a share of 0.75, level 3.
 
-A line is U when its receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, a profile value the line needs is missing, or `profile.replayBands` fails `0 < floor < pass < target <= 1`. A measured failure stays in the share. Any confirmed release blocker or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow). If your build has no live deployment yet, set `liveSha` to the local build or commit id testers ran and note that it was a local run; all ten lines require real playtest captures or traces and stay U without them.
+A line is U when its line receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, a profile value the line needs is missing, or `profile.replayBands` fails `0 < floor < pass < target <= 1`. A measured failure stays in the share. Any confirmed release blocker or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow). If your build has no live deployment yet, set `liveSha` to the local build or commit id testers ran and note that it was a local run; all ten lines require real playtest captures or traces and stay U without them.
 
 ## Pack fields (one row per rubric line)
 
-Supply timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window. Every receipt must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `cohort`, `window`, `action` and `outcome`. Its `source` is a local file path and locator, for example `notes/session-12.md#goal`. Case ids must be distinct within a group.
+Supply timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window. Every line receipt in `pack.artifacts` must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `cohort`, `window`, `action` and `outcome`. Its `source` is a local file path and locator, for example `notes/session-12.md#goal`. Case ids must be distinct within a group.
 
 | Line | Group (evidence) | Row fields | How to get a row | Meets the condition when |
 |---|---|---|---|---|
@@ -164,7 +164,7 @@ The loop map, pacing diagnosis and experiment card are local drafts for the desi
 
 ## Known limits
 
-- `profile.bands.minCases` is required on every line (a pack without it reads U rather than grading one case as level 4). The synthetic examples use 3 as a compact floor; for a real playtest share, five or more first-session testers is the usual minimum, and every report should state the observed count (`k` of `n` cases) alongside each share (with an optional 95% Wilson interval when running Node locally).
+- `profile.bands.minCases` is required on every line (a pack without it reads U rather than grading one case as level 4). The synthetic examples use 3 as a compact floor; 5 testers suits early qualitative usability discovery, while estimating a reliable share for banding recommends roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound), and every report should state the observed count (`k` of `n` cases) alongside each share.
 - `opening:1`, `consequence:2` and `replay:1` rely on coded readback answers, and `agency:2` and `replay:1` rows carry only a yes or no flag. Keep verbatim answers and stop captures in the cited source and have a second coder blind-check a sample so coding disagreements are visible.
 - Needs your own playtest observations; both worked examples are synthetic.
 
@@ -172,7 +172,7 @@ The loop map, pacing diagnosis and experiment card are local drafts for the desi
 
 - `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine source so a new owner gets it without this folder.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+). `engine/team-memory.mjs`: the shared team memory helper.
-- `fixtures/good-pack.json`, `fixtures/rhythm-pack.json`, `fixtures/session-notes.md`: worked examples. `fixtures/mutations.json`: negative and missing-input cases.
+- `fixtures/good-pack.json`, `fixtures/rhythm-pack.json`, `fixtures/session-notes.md`, `fixtures/example-intake/`: worked examples and a synthetic intake folder for `engine/build-pack.mjs`. `fixtures/mutations.json`: negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 
 [MIT license](../../LICENSE).

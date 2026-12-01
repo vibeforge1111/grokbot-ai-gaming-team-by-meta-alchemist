@@ -70,13 +70,13 @@ These three gate-side opportunities were checked separately.
 
 ## Replay
 
-Two independent resets of the known `route-a` seed started with clean memory.
+Two independent runs inside the approved `route-a` scenario seed-set used distinct sampling seeds with clean memory so meaning stability is tested across samples, not only by repeating one seed.
 
-- `replay-1`: run A reached `point to inlet` at A3. Run C reached the same meaning at C3.
-- `replay-2`: run A reached `palms up` at A1. Run C reached the same meaning at C1.
-- `replay-3`: run A reached `ask for direction` at A5. Run C reached the same meaning at C5.
+- `replay-1`: run A (`route-a-s1`) reached `point to inlet` at A3. Run C (`route-a-s2`) reached the same meaning at C3.
+- `replay-2`: run A (`route-a-s1`) reached `palms up` at A1. Run C (`route-a-s2`) reached the same meaning at C1.
+- `replay-3`: run A (`route-a-s3`) reached `ask for direction` at A5. Run C (`route-a-s4`) reached the same meaning at C5.
 
-Separate run locators preserve each pair even when the response keys match.
+Separate run locators and distinct sampling seeds preserve each pair even when the response keys match.
 
 ## Heldout
 

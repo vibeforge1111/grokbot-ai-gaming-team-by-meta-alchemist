@@ -1,0 +1,48 @@
+{
+  "packId": "example-11-intake",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "device": "phone",
+  "minLandmarkPx": 18,
+  "minLandmarkRouteVisibility": 0.85,
+  "maxArtDeltaE": 8,
+  "hardArtDeltaE": 20,
+  "captureFps": 60,
+  "maxOccludedCueFrames": 0,
+  "hardOccludedCueFrames": 4,
+  "allowedMaterials": [
+    "stone",
+    "wood",
+    "grass"
+  ],
+  "maxGap": 0.02,
+  "maxRejectedPlacements": 0,
+  "devices": [
+    "desktop",
+    "phone"
+  ],
+  "overlayStates": [
+    "boss-fight",
+    "timed-jump"
+  ],
+  "landmarkDevice": "phone",
+  "cases": {
+    "sightlines": [
+      {
+        "id": "approach",
+        "seed": "sample-seed",
+        "route": "approach",
+        "camera": "player-follow",
+        "expectedVisible": true
+      },
+      {
+        "id": "exit",
+        "seed": "sample-seed",
+        "route": "exit",
+        "camera": "player-follow",
+        "expectedVisible": true
+      }
+    ]
+  }
+}
