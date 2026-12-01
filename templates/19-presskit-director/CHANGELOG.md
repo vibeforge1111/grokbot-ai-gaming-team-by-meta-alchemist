@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-19-store-presskit-director` 1.7.0: bound each `featureEvidence` receipt row to its approved per-feature capture artifact (`evidence == case.evidence`) so one store-page capture cannot back every advertised feature; gave each of the six synthetic worked-example features its own capture artifact (`cap-feature-*`).
+- Added `--expect-digest <sha256>` to `presskit/scan.mjs` so handoff checks compare the final archive's SHA-256 against the previously scanned digest (`scannedDigest != finalDigest` fails `archiveReview` at level 1).
+- Embedded `presskit/scan.mjs` byte for byte inside `skills/presskit-zip-zero-leak-compiler/SKILL.md` so chat-only and recipe installs can write and run it without the repository folder.
+- Producer test `tests/test-build-pack.mjs` covering `fixtures/example-intake` round-trip grading and missing-file refusal, plus expanded `tests/test-scan.mjs` tests for routine metadata vs sensitive leaks, `--expect-digest` stale-archive detection, basename-only `target`, and skill embed parity.
+- Realistic synthetic sample rows (5 to 6 rows each) in the `fixtures/example-intake/` capture and trace files.
+
+### Changed
+
+- Changed `entrance-and-copy:1` viewport coverage (`firstScreen.viewports covers P.viewports`) so uncaptured viewports read U instead of scoring level 2 with a ticket.
+- Narrowed `presskit/scan.mjs` metadata leak detection so sensitive metadata (private paths, hostnames, secrets, emails, GPS tags, author/owner tags, hidden system files) blocks release via `metadataHits` while routine tool tags (such as PNG `Software: Aseprite`) are reported as non-blocking `metadataNotes`.
+- Updated `store-presskit-getting-started` onboarding to skip already-answered questions and name which answers came from the first prompt, and to write `presskit/scan.mjs` from `presskit-zip-zero-leak-compiler` when absent.
+- Updated Option C in `HOW-TO-USE.md` to copy `presskit/`, added the folder/rubric/skill naming note and missing files (`engine/build-pack.mjs`, `fixtures/example-intake/`, `presskit/scan.mjs`) to `README.md`.
+
+### Fixed
+
+- `presskit/scan.mjs` now records `path.basename(target)` in its JSON `target` field instead of the full local machine path, preventing local user paths from entering the evidence pack.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

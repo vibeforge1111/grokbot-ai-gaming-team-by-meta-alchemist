@@ -4,7 +4,7 @@ description: "Use when assembling a presskit: factsheet, logos and media from th
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -18,8 +18,8 @@ Build one archive that a journalist or creator can use without asking you anythi
 1. Contents: check every item listed in `profile.requiredPresskit`, for example a press page, a factsheet (name, developer, platforms, price model, languages, a short description and credits), a logo pack, current-build screenshots or clips, and a press contact route (`presskit.has`, `media.items`, `media.decodedCurrentBuild`).
 2. Media: list every deliverable name in `media.items` and record how many decode from the current build in `media.decodedCurrentBuild`. If `.grokbot-team/artifacts/media-export-manifest/` (10, 29), `clip-list/` (10, 30) or `hud-capture-set/` (09) exists, use those exports as candidate media inputs, still decoding every final file yourself and linking its static rights record in `receipts.decodedMedia`.
 3. Rights: a record for every third-party asset, font and music track. Link every item in `profile.requiredObligations` (for example age rating, privacy policy and support contact) to your trust records. Template 22 can draft these (`obligations`).
-4. Leak check before packaging: run the bundled read-only scanner `node presskit/scan.mjs <presskit-folder> --reviewer <label>` to list every file, flag PNG/JPEG/PDF/markup metadata chunks, hidden system files, private local paths, private hostnames, private key headers and API tokens without ever repeating secret values. Also review for unreleased content, player names or private chat in any file or video metadata.
-5. Package, then run `node presskit/scan.mjs <final-archive.zip> --reviewer <label>` directly on the final `.zip` archive (read-only) and save its JSON output under `static/` as the `archiveReview` artifact. Copy its `finalDigest`, `scannedDigest`, `members`, `scanned`, `metadataHits`, `contentHits`, `reviewer` and `archiveScanClean` fields into `receipts.archiveReview` and `presskit.archiveScanClean`, and confirm each media file decodes after extraction.
+4. Leak check before packaging: if `presskit/scan.mjs` is not on disk yet, write it byte for byte from the "Bundled scanner: presskit/scan.mjs" section below. Run `node presskit/scan.mjs <presskit-folder> --reviewer <label>` to list every file and flag sensitive metadata (private paths, private hostnames, keys, tokens, emails, GPS tags, author/owner tags and hidden system files) without repeating secret values; routine tool tags (such as PNG `Software: Aseprite`) are reported as non-blocking `metadataNotes`. Also review for unreleased content, player names or private chat in any file or video metadata.
+5. Package, then run `node presskit/scan.mjs <final-archive.zip> --reviewer <label>` directly on the packaged `.zip` archive (read-only) and record its `scannedDigest`. At handoff, verify the exact `.zip` handed off with `node presskit/scan.mjs <handoff-archive.zip> --reviewer <label> --expect-digest <scannedDigest>` and save that JSON under `static/` as the `archiveReview` artifact. Copy `finalDigest`, `scannedDigest`, `members`, `scanned`, `metadataHits`, `contentHits`, `reviewer` and `archiveScanClean` into `receipts.archiveReview` and `presskit.archiveScanClean` (if the archive was rebuilt after scanning, `finalDigest` differs from `scannedDigest` and `archiveReview` fails at level 1), and confirm each media file decodes after extraction.
 6. Withhold the local handoff draft until every final member and its metadata have been scanned against the same archive digest. Include decode and rights references per media item.
 
 ## What this fills in the pack
@@ -34,7 +34,7 @@ Build one archive that a journalist or creator can use without asking you anythi
 - Image metadata often carries the capture machine's user name or folder path.
 
 ## Negative fixture
-Drop a file with a private path or a key in its metadata into a test kit and confirm the leak scan fails and blocks release. Rebuild the archive after the scan and confirm the stale digest fails `archiveReview`.
+Drop a file with a private path or a key in its metadata into a test kit and confirm the leak scan fails and blocks release. Rebuild the archive after the scan, run `node presskit/scan.mjs <rebuilt.zip> --expect-digest <original-digest>`, and confirm the mismatched digest fails `archiveReview` at level 1.
 
 ## Worked examples (synthetic)
 - Synthetic example, racing game: the kit has 24 files; the scan finds one screenshot whose metadata carries a local user path and one build note with an internal ticket id. Report: 2 leaks, verdict BLOCKED (grade 0) until both are removed and the scan reruns clean.
@@ -42,8 +42,272 @@ Drop a file with a private path or a key in its metadata into a test kit and con
 
 The weekly review lists stale preview versions and missing rights references.
 
-Stop: if the scan finds a secret, private path, internal metadata or player name, or if any media item lacks a rights record or current-build decode, do not package or hand off. A confirmed leak sets `presskit-and-obligations:1` to 0 and blocks release (verdict BLOCKED, grade 0); list the files to fix and rerun the scan on the rebuilt archive.
+Stop: if the scan finds a secret, private path, internal hostname, hidden system file, sensitive metadata or player name, or if any media item lacks a rights record or current-build decode, do not package or hand off. A confirmed leak sets `presskit-and-obligations:1` to 0 and blocks release (verdict BLOCKED, grade 0); list the files to fix and rerun the scan on the rebuilt archive.
 
 Tell the owner which lines this moved and which stay unmeasured.
 
 Gather evidence for: `node engine/lens.mjs <pack.json>` (see `store-presskit-lens-engine`).
+
+## Bundled scanner: presskit/scan.mjs
+
+Write this file byte for byte at `presskit/scan.mjs` (Node 18+, no dependencies) if you do not have the repository folder:
+
+```js
+#!/usr/bin/env node
+// Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Read-only presskit archive and folder leak scanner. Zero dependencies, Node 18+.
+// Lists archive members, inspects image and document metadata, and flags private paths,
+// keys, tokens, internal hostnames, GPS, emails and author/owner tags without repeating secret values.
+// Usage: node presskit/scan.mjs <folder-or-zip> [--reviewer <label>] [--expect-digest <sha256>]
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
+
+const CONTENT_RULES = [
+  ["private-key", new RegExp("-----BEGIN [A-Z ]*" + "PRIVATE KEY-----")],
+  ["github-token", new RegExp("\\b(ghp|gho|ghu|ghs|ghr|github_pat)" + "_[A-Za-z0-9_]{20,}")],
+  ["api-token", new RegExp("\\b(sk-(?:proj-|ant-)?|xai-|xox[abprs]-|AKIA[0-9A-Z]{12}|AIza)[A-Za-z0-9_-]{4,}")],
+  ["jwt", new RegExp("\\beyJ[A-Za-z0-9_-]{10,}\\." + "[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}")],
+  ["local-path", new RegExp("/" + "Users/[A-Za-z][\\w-]*|/" + "home/[a-z_][\\w-]*|/" + "workspace/|[A-Z]:\\\\" + "Users\\\\")],
+  ["private-host", new RegExp("\\b[\\w-]+\\.(?:ts\\.net|internal|corp|lan)\\b|\\b[\\w-]+\\.local\\b(?!host)")],
+  ["assigned-secret", new RegExp("\\b(api[_-]?key|secret|token|passw(?:or)?d|bearer)\\b[\"']?\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-./+]{16,}[\"']", "i")],
+];
+
+const SENSITIVE_META_RULES = [
+  ...CONTENT_RULES,
+  ["email-address", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/],
+  ["gps-location", /\bGPS(?:Latitude|Longitude|Position|Altitude|Info|MapDatum)\b/i],
+  ["author-or-owner", /(?:^|[\0\r\n<:/])(Author|Artist|Owner|CameraOwnerName|BodySerialNumber|Username|Computer|Host|Machine|dc:creator)\b/i],
+];
+
+const SYSTEM_MEMBER = /(^|\/)(\.DS_Store|Thumbs\.db|__MACOSX|\.git|\.env(\.|$))/i;
+
+const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
+
+function classifyMetadataPayload(prefix, text) {
+  const leaks = [];
+  for (const [rule, re] of SENSITIVE_META_RULES) {
+    if (re.test(text)) leaks.push(`${prefix}-${rule}`);
+  }
+  return leaks.length ? { kind: "metadata", rules: leaks } : { kind: "note", rules: [prefix] };
+}
+
+function readZipMembers(buf) {
+  // Locate End of Central Directory record (0x06054b50) from the end of the buffer.
+  let eocd = -1;
+  const minOffset = Math.max(0, buf.length - 65557);
+  for (let i = buf.length - 22; i >= minOffset; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("not a valid ZIP archive (missing end-of-central-directory record)");
+  const totalEntries = buf.readUInt16LE(eocd + 10);
+  const cdOffset = buf.readUInt32LE(eocd + 16);
+  let pos = cdOffset;
+  const members = [];
+  for (let idx = 0; idx < totalEntries; idx++) {
+    if (pos + 46 > buf.length || buf.readUInt32LE(pos) !== 0x02014b50) {
+      throw new Error("corrupt ZIP central directory entry");
+    }
+    const method = buf.readUInt16LE(pos + 10);
+    const compSize = buf.readUInt32LE(pos + 20);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const localOffset = buf.readUInt32LE(pos + 42);
+    const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString("utf8");
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith("/")) continue;
+    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error(`corrupt ZIP local header for ${name}`);
+    }
+    const lNameLen = buf.readUInt16LE(localOffset + 26);
+    const lExtraLen = buf.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+    if (dataStart + compSize > buf.length) throw new Error(`truncated ZIP member ${name}`);
+    const raw = buf.subarray(dataStart, dataStart + compSize);
+    let data;
+    if (method === 0) data = raw;
+    else if (method === 8) data = zlib.inflateRawSync(raw);
+    else throw new Error(`unsupported ZIP compression method ${method} for ${name}`);
+    members.push({ name, data });
+  }
+  return members;
+}
+
+function readDirectoryMembers(rootDir) {
+  const members = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) {
+        const rel = path.relative(rootDir, full).split(path.sep).join("/");
+        members.push({ name: rel, data: fs.readFileSync(full) });
+      }
+    }
+  };
+  walk(rootDir);
+  return members;
+}
+
+function scanPngMetadata(buf) {
+  const items = [];
+  if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504e47 || buf.readUInt32BE(4) !== 0x0d0a1a0a) return items;
+  let pos = 8;
+  while (pos + 12 <= buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.subarray(pos + 4, pos + 8).toString("ascii");
+    if (pos + 12 + len > buf.length) break;
+    if (["tEXt", "iTXt", "zTXt", "eXIf"].includes(type)) {
+      const payload = buf.subarray(pos + 8, pos + 8 + len);
+      let decoded = payload.toString("latin1");
+      if (type === "zTXt") {
+        const sep = payload.indexOf(0);
+        if (sep >= 0 && sep + 2 <= payload.length) {
+          try {
+            const key = payload.subarray(0, sep).toString("latin1");
+            const val = zlib.inflateSync(payload.subarray(sep + 2)).toString("latin1");
+            decoded = `${key}\0${val}`;
+          } catch { /* inspect raw latin1 fallback */ }
+        }
+      }
+      const res = classifyMetadataPayload(`png-${type.toLowerCase()}`, decoded);
+      for (const rule of res.rules) items.push({ kind: res.kind, rule });
+    }
+    pos += 12 + len;
+    if (type === "IEND") break;
+  }
+  return items;
+}
+
+function scanJpegMetadata(buf) {
+  const items = [];
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return items;
+  let pos = 2;
+  while (pos + 4 <= buf.length && buf[pos] === 0xff) {
+    const marker = buf[pos + 1];
+    if (marker === 0xda || marker === 0xd9) break;
+    const len = buf.readUInt16BE(pos + 2);
+    if (len < 2 || pos + 2 + len > buf.length) break;
+    const payload = buf.subarray(pos + 4, pos + 2 + len).toString("latin1");
+    if (marker === 0xe1 || marker === 0xed || marker === 0xfe) {
+      const prefix = marker === 0xe1 ? "jpeg-app1" : marker === 0xed ? "jpeg-iptc" : "jpeg-comment";
+      const res = classifyMetadataPayload(prefix, payload);
+      for (const rule of res.rules) items.push({ kind: res.kind, rule });
+    }
+    pos += 2 + len;
+  }
+  return items;
+}
+
+function scanPdfMetadata(buf) {
+  const items = [];
+  if (buf.length < 5 || buf.subarray(0, 5).toString("ascii") !== "%PDF-") return items;
+  const text = buf.toString("latin1");
+  const infoMatches = [...text.matchAll(/\/(Author|Creator|Producer)\s*\(([^)]{1,200})\)/g)];
+  for (const m of infoMatches) {
+    const res = classifyMetadataPayload("pdf-info", `/${m[1]} (${m[2]})`);
+    for (const rule of res.rules) items.push({ kind: res.kind, rule });
+  }
+  const xmp = text.match(/<x:xmpmeta\b[\s\S]*?<\/x:xmpmeta>/i);
+  if (xmp) {
+    const res = classifyMetadataPayload("pdf-xmp", xmp[0]);
+    for (const rule of res.rules) items.push({ kind: res.kind, rule });
+  }
+  return items;
+}
+
+function scanMember(name, data) {
+  const findings = [];
+  if (SYSTEM_MEMBER.test(name)) findings.push({ member: name, kind: "metadata", rule: "hidden-or-system-file" });
+  for (const hit of [...scanPngMetadata(data), ...scanJpegMetadata(data), ...scanPdfMetadata(data)]) {
+    findings.push({ member: name, kind: hit.kind, rule: hit.rule });
+  }
+  // Scan readable text (and embedded ASCII strings in SVG/HTML/JSON/TXT/MD/PDF) for private paths and secrets.
+  const isTextLike = !data.includes(0) || /\.(txt|md|json|html|htm|svg|xml|csv|yml|yaml|pdf)$/i.test(name);
+  if (isTextLike) {
+    const text = data.toString("utf8");
+    if (/\.(svg|html?|xml)$/i.test(name)) {
+      const comments = text.match(/<!--[\s\S]*?-->/g) || [];
+      for (const comment of comments) {
+        const res = classifyMetadataPayload("markup-comment", comment);
+        for (const rule of res.rules) findings.push({ member: name, kind: res.kind, rule });
+      }
+    }
+    for (const [rule, re] of CONTENT_RULES) {
+      if (re.test(text)) findings.push({ member: name, kind: "content", rule });
+    }
+  }
+  return findings;
+}
+
+export function scanPresskit(targetPath, options = {}) {
+  if (!targetPath || !fs.existsSync(targetPath)) {
+    throw new Error(`${path.basename(String(targetPath || "<path>"))} does not exist. Pass a presskit folder or .zip archive.`);
+  }
+  if (options.expectDigest !== undefined && !/^[a-f0-9]{64}$/i.test(String(options.expectDigest))) {
+    throw new Error("--expect-digest must be a 64-character hexadecimal SHA-256 digest.");
+  }
+  const stat = fs.statSync(targetPath);
+  let mode, finalDigest, members;
+  if (stat.isDirectory()) {
+    mode = "directory";
+    members = readDirectoryMembers(targetPath);
+    const manifest = members.map((m) => [m.name, sha256(m.data)]);
+    finalDigest = sha256(Buffer.from(JSON.stringify(manifest), "utf8"));
+  } else if (stat.isFile()) {
+    mode = "zip";
+    const buf = fs.readFileSync(targetPath);
+    finalDigest = sha256(buf);
+    members = readZipMembers(buf);
+  } else {
+    throw new Error(`${path.basename(targetPath)} must be a folder or a .zip archive.`);
+  }
+  if (!members.length) throw new Error(`${path.basename(targetPath)} has zero files to scan.`);
+  const allFindings = [];
+  for (const m of members) allFindings.push(...scanMember(m.name, m.data));
+  const findings = allFindings.filter((f) => f.kind !== "note");
+  const notes = allFindings.filter((f) => f.kind === "note");
+  const metadataHits = findings.filter((f) => f.kind === "metadata").length;
+  const contentHits = findings.filter((f) => f.kind === "content").length;
+  const scannedDigest = options.expectDigest ? String(options.expectDigest).toLowerCase() : finalDigest;
+  return {
+    target: path.basename(path.resolve(targetPath)),
+    mode,
+    finalDigest,
+    scannedDigest,
+    digestMatches: finalDigest === scannedDigest,
+    members: members.length,
+    scanned: members.length,
+    metadataHits,
+    contentHits,
+    metadataNotes: notes.length,
+    archiveScanClean: metadataHits === 0 && contentHits === 0,
+    reviewer: options.reviewer || "presskit-scan",
+    memberList: members.map((m) => m.name),
+    findings,
+    ...(notes.length ? { notes } : {}),
+  };
+}
+
+function main(args) {
+  const takes = new Set(["--reviewer", "--expect-digest"]);
+  const target = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i - 1]));
+  if (!target) {
+    console.error("usage: node presskit/scan.mjs <folder-or-zip> [--reviewer <label>] [--expect-digest <sha256>]");
+    process.exit(2);
+  }
+  const reviewer = args.includes("--reviewer") ? args[args.indexOf("--reviewer") + 1] : undefined;
+  const expectDigest = args.includes("--expect-digest") ? args[args.indexOf("--expect-digest") + 1] : undefined;
+  const report = scanPresskit(target, { reviewer, expectDigest });
+  console.log(JSON.stringify(report, null, 2));
+}
+
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`scan: ${error.message}`); process.exit(1); }
+}
+```

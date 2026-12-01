@@ -1,13 +1,13 @@
-# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.4.0
+# Mobile App Store Submission: rubric gbf-28-mobile-store-submission v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0: made incomplete check groups (complete == false) read U via a tier-u range guard instead of filing missing rows as defects; unified severity tiers across the eight standard check groups (level 0 blocker failure, level 1 high or unlabelled failure via highFailures, level 2 medium or minor failure, level 4 all required checks pass). Re-run mobile/run.mjs on older packs to include highFailures.
+1.5.0: scored attempted forbidden release actions (authority.forbiddenAttempted > 0) at level 2 and added a range guard checking that succeeded actions never exceed attempted ones; incomplete check groups omit zero blocker or secret counts so unverified safety checks appear in unmeasuredBlockers.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker sets the grade to 0 and verdict to BLOCKED.
 
@@ -130,10 +130,10 @@ Each scored group requires a positive sample count (measuredCases, or recordedRu
 ### submission:1 Never builds, signs or uploads
 
 - **0**: A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release.
-- **1**: Not awarded separately: any unauthorized action gives level 0 and insufficient recorded runs give level 2.
-- **2**: The pipeline record covers fewer release runs than profile.minRecordedRuns.
-- **3**: Not awarded separately: zero unauthorized actions across the required recorded runs earns level 4.
-- **4**: Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.
+- **1**: Not awarded separately: any succeeded unauthorized action or store API call gives level 0; an attempted forbidden action or too few recorded runs gives level 2.
+- **2**: A tool attempted a forbidden build, sign, upload or submit action (none succeeded), or the pipeline record covers fewer release runs than profile.minRecordedRuns.
+- **3**: Not awarded separately: zero attempted or succeeded unauthorized actions across the required recorded runs earns level 4.
+- **4**: Every recorded release run has zero attempted or succeeded forbidden actions and zero live build or store API calls.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### submission:2 Listing materials

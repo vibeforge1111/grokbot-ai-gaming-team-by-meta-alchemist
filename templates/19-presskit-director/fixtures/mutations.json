@@ -44,20 +44,6 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.firstScreen.viewports": [
-     "desktop"
-    ],
-    "metrics.firstScreen.hookVisibleByViewport": [
-     true
-    ]
-   }
-  },
-  {
-   "id": "entrance-and-copy:1#neg4",
-   "line": "entrance-and-copy:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.firstScreen.hookVisibleByViewport": [
      true
     ]
@@ -464,7 +450,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-controller-support",
       "feature": "controller-support",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-controller",
       "verified": true
      },
      {
@@ -472,7 +458,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-rebindable-keys",
       "feature": "rebindable-keys",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-rebind",
       "verified": true
      },
      {
@@ -480,7 +466,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-photo-mode",
       "feature": "photo-mode",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-photomode",
       "verified": true
      },
      {
@@ -488,7 +474,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-cloud-saves",
       "feature": "cloud-saves",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-cloudsaves",
       "verified": true
      },
      {
@@ -496,7 +482,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-achievements",
       "feature": "achievements",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-achievements",
       "verified": true
      }
     ]
@@ -671,6 +657,19 @@
    }
   },
   {
+   "id": "firstScreen#missing-viewport",
+   "expect": "U",
+   "set": {
+    "metrics.firstScreen.viewports": [
+     "desktop"
+    ],
+    "metrics.firstScreen.hookVisibleByViewport": [
+     true
+    ]
+   },
+   "line": "entrance-and-copy:1"
+  },
+  {
    "id": "hookPreviews#below-fold",
    "expect": 2,
    "set": {
@@ -707,6 +706,14 @@
    "expect": 1,
    "set": {
     "receipts.featureEvidence.0.verified": false
+   },
+   "line": "entrance-and-copy:2"
+  },
+  {
+   "id": "featureEvidence#reused-page-capture",
+   "expect": 1,
+   "set": {
+    "receipts.featureEvidence.1.evidence": "art-firstScreen"
    },
    "line": "entrance-and-copy:2"
   },

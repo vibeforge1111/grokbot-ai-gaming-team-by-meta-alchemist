@@ -1,0 +1,37 @@
+{
+  "id": "cap-feature-photomode",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic current-build feature evidence capture for cap-feature-photomode. Replace with your build capture.",
+  "rows": [
+    {
+      "step": "open-toggle",
+      "hudHidden": true,
+      "pausedSimulation": true,
+      "passed": true
+    },
+    {
+      "step": "orbit-camera",
+      "freeCameraMoved": true,
+      "boundsRespected": true,
+      "passed": true
+    },
+    {
+      "step": "fov-slider",
+      "minFov": 35,
+      "maxFov": 90,
+      "passed": true
+    },
+    {
+      "step": "frame-save",
+      "outputPngDecoded": true,
+      "passed": true
+    },
+    {
+      "step": "exit-toggle",
+      "hudRestored": true,
+      "gameplayResumed": true,
+      "passed": true
+    }
+  ]
+}

@@ -2,5 +2,55 @@
   "id": "art-icons",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic capture placeholder for icons. Replace with your build's real capture file."
+  "note": "Synthetic icon capture export across target devices. Replace with your build captures.",
+  "rows": [
+    {
+      "icon": "hud-coin",
+      "device": "desktop",
+      "displayedPx": 24,
+      "fg": "#f8fafc",
+      "bg": "#1e293b",
+      "bleedPixels": 0
+    },
+    {
+      "icon": "hud-coin",
+      "device": "phone",
+      "displayedPx": 20,
+      "fg": "#f8fafc",
+      "bg": "#1e293b",
+      "bleedPixels": 0
+    },
+    {
+      "icon": "hud-heart",
+      "device": "phone",
+      "displayedPx": 20,
+      "fg": "#fde047",
+      "bg": "#1e293b",
+      "bleedPixels": 0
+    },
+    {
+      "icon": "hud-key",
+      "device": "desktop",
+      "displayedPx": 24,
+      "fg": "#38bdf8",
+      "bg": "#0f172a",
+      "bleedPixels": 0
+    },
+    {
+      "icon": "hud-map",
+      "device": "phone",
+      "displayedPx": 20,
+      "fg": "#ffffff",
+      "bg": "#334155",
+      "bleedPixels": 0
+    },
+    {
+      "icon": "hud-pause",
+      "device": "phone",
+      "displayedPx": 22,
+      "fg": "#fef08a",
+      "bg": "#1f2937",
+      "bleedPixels": 0
+    }
+  ]
 }

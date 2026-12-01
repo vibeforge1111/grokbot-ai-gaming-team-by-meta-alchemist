@@ -5,9 +5,9 @@
   "slug": "17-sprite-hitbox-packer",
   "name": "2D Sprite Atlas & Hitbox Packer",
   "shortName": "Sprites",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "status": "shipping",
-  "summary": "Pack sprites into atlases with your own tools, then check their silhouettes, hitboxes, palettes and download size on your target devices.",
+  "summary": "Pack sprites into atlases with your own tools, then check icon readability, item art silhouettes, hitboxes, palettes and download size on your target devices.",
   "stage": "Production",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-17-sprite-hitbox-packer",
-    "version": "1.6.0",
-    "hash": "sha256:c9ab97df323df579d608f4a8b35704341b7d2dba02174ddbcf294d83de370062"
+    "version": "1.7.0",
+    "hash": "sha256:66cf42cb943314f48f6b123159e2a61c4f54b7db396fe62143cd224d13af5933"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

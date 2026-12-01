@@ -1,0 +1,38 @@
+{
+  "id": "cap-feature-cloudsaves",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic current-build feature evidence capture for cap-feature-cloudsaves. Replace with your build capture.",
+  "rows": [
+    {
+      "step": "save-slot-1",
+      "machine": "device-a",
+      "slotHash": "sync-ok-1",
+      "passed": true
+    },
+    {
+      "step": "upload-sync",
+      "machine": "device-a",
+      "synced": true,
+      "passed": true
+    },
+    {
+      "step": "download-sync",
+      "machine": "device-b",
+      "synced": true,
+      "passed": true
+    },
+    {
+      "step": "load-slot-1",
+      "machine": "device-b",
+      "progressMatched": true,
+      "passed": true
+    },
+    {
+      "step": "conflict-prompt",
+      "machine": "device-b",
+      "newerTimestampChosen": true,
+      "passed": true
+    }
+  ]
+}

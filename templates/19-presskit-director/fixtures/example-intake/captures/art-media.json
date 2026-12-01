@@ -2,5 +2,55 @@
   "id": "art-media",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic capture placeholder for media. Replace with your build's real capture file."
+  "note": "Synthetic decoded media inventory for the current build.",
+  "rows": [
+    {
+      "item": "trailer",
+      "format": "mp4",
+      "width": 1920,
+      "height": 1080,
+      "decodedBuild": "example-live-sha",
+      "decoded": true
+    },
+    {
+      "item": "screenshot-1",
+      "format": "png",
+      "width": 1920,
+      "height": 1080,
+      "decodedBuild": "example-live-sha",
+      "decoded": true
+    },
+    {
+      "item": "screenshot-2",
+      "format": "png",
+      "width": 1920,
+      "height": 1080,
+      "decodedBuild": "example-live-sha",
+      "decoded": true
+    },
+    {
+      "item": "screenshot-3",
+      "format": "png",
+      "width": 1920,
+      "height": 1080,
+      "decodedBuild": "example-live-sha",
+      "decoded": true
+    },
+    {
+      "item": "screenshot-4",
+      "format": "png",
+      "width": 1920,
+      "height": 1080,
+      "decodedBuild": "example-live-sha",
+      "decoded": true
+    },
+    {
+      "item": "screenshot-5",
+      "format": "png",
+      "width": 1920,
+      "height": 1080,
+      "decodedBuild": "example-live-sha",
+      "decoded": true
+    }
+  ]
 }

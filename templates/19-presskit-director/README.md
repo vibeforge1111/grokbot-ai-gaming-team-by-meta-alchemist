@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.
 
-Rubric: `gbf-19-store-presskit-director` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
+Rubric: `gbf-19-store-presskit-director` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED. Naming note: this template lives in folder `19-presskit-director`, uses rubric id `gbf-19-store-presskit-director`, and prefixes its core skills with `store-presskit-`.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -46,6 +46,7 @@ node presskit/scan.mjs <presskit-folder-or-zip>                        # read-on
 node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                                      # rubric match, recipe embed and text checks
 node tests/test-scan.mjs                                               # presskit leak scanner tests
+node tests/test-build-pack.mjs                                         # producer round trip and missing-file refusal
 node engine/build-pack.mjs <intake-folder> --out pack-dir              # assemble your real pack and producer receipt
 node engine/lens.mjs pack-dir/pack.json                                # grade your own evidence pack
 ```
@@ -73,7 +74,7 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | `firstScreen.viewports covers P.viewports`, `firstScreen.freshBuild true` (level 0 if stale), `firstScreen.hookVisibleByViewport all`, `len(firstScreen.hookVisibleByViewport) == len(firstScreen.viewports)`, approved receipt cases pass |
+| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | all `P.viewports` captured (missing viewport reads U), `firstScreen.freshBuild true` (level 0 if stale), `firstScreen.hookVisibleByViewport all`, `len(firstScreen.hookVisibleByViewport) == len(firstScreen.viewports)`, approved receipt cases pass |
 | `entrance-and-copy:2` | Storefront hook copy | computed | `copy.features`, `copy.featuresWithEvidence`, `receipts.featureEvidence` | `copy.featuresWithEvidence == len(copy.features)` (level 0 on unverified claim), approved `featureEvidence` receipt cases pass |
 | `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 (level 2 if some missing; level 0 if none present) |
 | `share-metadata:2` | Link preview cards | computed | `linkPreviews.destinationsPreviewed`, `linkPreviews.renderedOk` | linkPreviews.destinationsPreviewed >= P.minPreviewDestinations; linkPreviews.renderedOk == linkPreviews.destinationsPreviewed (level 0 on broken card) |
@@ -123,7 +124,8 @@ Profiles can be combined (for example `["no-own-web-page", "no-store-icons"]`). 
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
-- `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
+- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source and `presskit-zip-zero-leak-compiler` carries `presskit/scan.mjs`, so a new owner gets them without this folder.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`: the engine and pack producer (no dependencies, Node 18+).
+- `presskit/scan.mjs`: read-only presskit archive and folder leak scanner.
+- `fixtures/good-pack.json`, `fixtures/example-intake/`, `fixtures/mutations.json`: worked example, synthetic intake folder, and negative and missing-input cases.
+- `tests/`: portable tests (`test-lens-contract.mjs`, `lens-negative-fixtures.mjs`, `test-scan.mjs`, `test-build-pack.mjs`). `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

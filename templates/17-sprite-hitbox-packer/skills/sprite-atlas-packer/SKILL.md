@@ -4,7 +4,7 @@ description: "Use when sprites, icons, interface art or animations change and yo
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -28,7 +28,7 @@ Ask which art style and which packing tool the project uses, then follow only th
 2. Read occupancy from your engine or packing tool's export (used area divided by atlas area, recorded as `packing.occupancy`); if you write your own packer, MaxRects (a common algorithm that places each frame in the free rectangle it fits best; "best short side fit" is a good default) works well.
 3. Pad every frame and extrude its edge pixels into the padding (repeat the outermost row and column outward). Record `packing.paddingPx`.
 4. Check every combination you ship: each device, display size, filter and mip level from the profile. Store one row per approved combination in `receipts.atlasMatrix` with its bleed pixel count from a capture zoomed to pixel level, and record `atlas.combosRequired`, `atlas.combosChecked` and `atlas.bleedFailures`.
-5. Icons: capture each icon on its supported devices at its smallest displayed size (`icons.minDisplayedPx`) and count bleed pixels (`icons.bleedPixels`).
+5. Icons: capture each icon on its supported devices at its smallest displayed size (`icons.minDisplayedPx`), record foreground-to-background hex colour pairs (`icons.contrastPairs`, checked against `profile.minIconContrast`), and count bleed pixels (`icons.bleedPixels`).
 6. Weight and GPU limits: record download texture bytes for each representative scene (`weight.bytesPerScene`), confirm every referenced image resolves and decodes in a complete build (`decode.referenced`, `decode.decoded`, `decode.completeBuild`), and record the largest atlas side length (`atlasDims.maxSidePx`) and decoded GPU memory per scene (`atlasDims.decodedBytesPerScene`) for the `atlas-limits` growth check.
 7. Save the local `atlas-manifest`: export the frame records as a local JSON file under `.grokbot-team/artifacts/atlas-manifest/` with `frame`, `atlas` and `rect` (`{ x, y, w, h }`) per item, plus optional `rotated` (boolean), `trim` (`{ x, y }`), `sourceSize` (`{ w, h }`), `pivot` (`{ x, y }`) and `boxes` (frame-local rectangles aligned with `receipts.frameColliders` when hit shapes apply). Including `rotated`, `trim` and `sourceSize` prevents downstream consumers from misreading trimmed or rotated frames. This template writes the frame manifest JSON only; your engine or packing tool writes the atlas images.
 

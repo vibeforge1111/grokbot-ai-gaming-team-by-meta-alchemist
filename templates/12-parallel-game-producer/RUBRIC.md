@@ -1,11 +1,11 @@
-# Parallel Game Producer and Pitch Architect: rubric gbf-12-parallel-game-producer v2.2.0
+# Parallel Game Producer and Pitch Architect: rubric gbf-12-parallel-game-producer v2.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-2.2.0: narrowed the overlapping-lock release blocker so a lock clash blocks release only when a clashing run failed, timed out or lacks a current passing receipt (via unverifiedClash); verified overlapping waves still score workstreams:2 below pass without zeroing the grade. Tightened release-decision:2 risk rows to require a known role, a measurable trigger source, and a decision point naming an existing task or the milestone. Rebuild packs with engine/plan.mjs to include unverifiedClash.
+2.3.0: added the approved solo-team rubric profile marking independent-role closure verification (ledger:2) not applicable when a solo developer has no second verifier role (ledger:1 carries the 20-point Ledger pillar, and closed P0 tickets still require current passing build verification). Also updated engine/plan.mjs to skip artifacts for profile-disabled lines, preserve fact ids on deck rows, and rank risks by optional impact and likelihood.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Rubric hash: `sha256:d4c4e0e95540bc746083a77c12b7a5404a7c4fa6ad7db0d6fb29688d99b3f6dc` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:81ae7f39115628936d905b632e5fc4eecf20886f7c1adfb37e63fc654162b81c` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Score the share of observed cases meeting each condition against the profile floor, pass share and target.
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: An owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck.
@@ -13,6 +13,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 ## Approved profiles
 
 - **no-pitch**: Internal milestone or release review with no investor, publisher or stakeholder pitch deck; owner confirms pitch lines do not apply. Weights: milestone:1 = 12.5, milestone:2 = 12.5, workstreams:1 = 12.5, workstreams:2 = 12.5, ledger:1 = 12.5, ledger:2 = 12.5, release-decision:1 = 12.5, release-decision:2 = 12.5, pitch:1 = 0, pitch:2 = 0.
+- **solo-team**: Solo developer with no separate second verifier role; owner confirms independent-role ticket verification does not apply (closed P0s still require current passing build verification). Weights: ledger:1 = 20, ledger:2 = 0.
 
 ## Evidence populations
 

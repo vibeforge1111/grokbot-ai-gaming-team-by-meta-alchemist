@@ -34,7 +34,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.config.blockerFailures"
+    "metrics.config.complete"
    ]
   },
   {
@@ -70,7 +70,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.hard.blockerFailures"
+    "metrics.hard.complete"
    ]
   },
   {
@@ -106,7 +106,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.perm.blockerFailures"
+    "metrics.perm.complete"
    ]
   },
   {
@@ -142,7 +142,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.privacy.blockerFailures"
+    "metrics.privacy.complete"
    ]
   },
   {
@@ -178,7 +178,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.billing.blockerFailures"
+    "metrics.billing.complete"
    ]
   },
   {
@@ -214,7 +214,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.accounts.blockerFailures"
+    "metrics.accounts.complete"
    ]
   },
   {
@@ -240,7 +240,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.secrets.failures"
+    "metrics.secrets.complete"
    ]
   },
   {
@@ -276,7 +276,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.signing.blockerFailures"
+    "metrics.signing.complete"
    ]
   },
   {
@@ -293,6 +293,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.authority.forbiddenAttempted": 1,
     "metrics.authority.forbiddenSucceeded": 1
    }
   },
@@ -307,6 +308,15 @@
   },
   {
    "id": "submission:1#neg3",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   }
+  },
+  {
+   "id": "submission:1#neg4",
    "line": "submission:1",
    "expect": "fail",
    "areas": [],
@@ -356,7 +366,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.listing.blockerFailures"
+    "metrics.listing.complete"
    ]
   },
   {
@@ -916,6 +926,32 @@
    "line": "signing:2"
   },
   {
+   "id": "authority#succeeded-zero",
+   "expect": 0,
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1,
+    "metrics.authority.forbiddenSucceeded": 1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#attempted",
+   "expect": 2,
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#succeeded-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1,
+    "metrics.authority.forbiddenAttempted": 0
+   },
+   "line": "submission:1"
+  },
+  {
    "id": "authority#neg-succeeded",
    "expect": "U",
    "set": {
@@ -1037,6 +1073,7 @@
    "line": "submission:1",
    "expect": "BLOCKED",
    "set": {
+    "metrics.authority.forbiddenAttempted": 1,
     "metrics.authority.forbiddenSucceeded": 1
    }
   },

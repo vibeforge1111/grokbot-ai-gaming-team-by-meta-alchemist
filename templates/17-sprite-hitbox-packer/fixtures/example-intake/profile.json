@@ -267,5 +267,6 @@
   "maxAtlasSidePx": 2048,
   "maxDecodedBytesPerScene": 64000000,
   "hardMaxTextureBytesPerScene": 36000000,
-  "minTierCvdDeltaE": 12
+  "minTierCvdDeltaE": 12,
+  "minIconContrast": 3
 }

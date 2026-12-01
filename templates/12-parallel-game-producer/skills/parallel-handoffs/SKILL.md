@@ -33,7 +33,7 @@ Rubric lines this feeds: `workstreams:1` (Predecessor receipts precede handoff) 
 - **Mobile puzzle game:** `level-pack-2` and `tutorial-text` can share a wave (different files, different roles); two designers editing the same level file cannot.
 - **Narrative adventure:** the voice session needs the final script, so it waits for the script task's passing receipt on this build.
 - **Racing game:** two tasks that both need the only console devkit share the lock `devkit` and go in separate waves.
-- **Solo developer:** list one role for yourself with the hours you have per wave. The planner puts two of your tasks in the same wave only when their hours fit, and moves the rest to a later wave.
+- **Solo developer:** list one role for yourself with the hours you have per wave. The planner puts two of your tasks in the same wave only when their hours fit, and moves the rest to a later wave. For ticket closures (`ledger:2`), assign a distinct role label (such as `playtester`) to an outside verifier, or select the approved `solo-team` rubric profile if you work strictly alone.
 
 ## Pitfalls
 
@@ -179,7 +179,7 @@ function streamEvidence(tasks, needs, runs, project) {
   return {capacity: [...capacity.values()], dependency, locks};
 }
 
-function ledgerEvidence(snapshot, profile, project) {
+function ledgerEvidence(snapshot, profile, project, { soloTeam = false } = {}) {
   const tickets = byId(snapshot.tickets, "tickets");
   if (!keyList(profile.severities) || !profile.severities.includes("P0")) throw new Error("Profile severities must include P0");
   const counts = new Map(profile.severities.map(key => [key, 0]));
@@ -193,7 +193,8 @@ function ledgerEvidence(snapshot, profile, project) {
     const config = ticket.configState;
     if (ticket.state === "open") counts.set(ticket.severity, counts.get(ticket.severity) + 1);
     else {
-      const checks = [text(ticket.sourceFix) ? true : undefined, live, independent,
+      const checks = [text(ticket.sourceFix) ? true : undefined, live,
+        ...(soloTeam ? [] : [independent]),
         config === "disabled" ? false : ["verified","unneeded"].includes(config) ? true : undefined];
       const verified = checks.includes(false) ? false : checks.includes(undefined) ? undefined : true;
       closure.push({caseId: ticket.id, verified});
@@ -206,8 +207,7 @@ function ledgerEvidence(snapshot, profile, project) {
     samples: tickets.size ? [...counts].map(([key, derived]) => ({caseId: key, derived, reported: snapshot.reportedCounts?.[key]})) : []};
 }
 
-function pitchEvidence(snapshot, profile, project) {
-  const applied = profileWeights(LENS.rubric, profile.rubricProfile);
+function pitchEvidence(snapshot, profile, project, applied) {
   if (!applied.error && applied.weights?.["pitch:1"] === 0 && applied.weights?.["pitch:2"] === 0) {
     return {deck: [], digest: "", claims: [], reviewRows: []};
   }
@@ -220,7 +220,7 @@ function pitchEvidence(snapshot, profile, project) {
     const grounded = fact && text(fact.text) && text(fact.source) && typeof fact.approved === "boolean"
       ? fact.approved && slide.claim === fact.text && ["observed", "proposal"].includes(fact.kind) : undefined;
     claims.push({caseId: topic, grounded});
-    return {topic, headline: slide?.headline || topic, claim: grounded ? slide.claim : "[Evidence gap]",
+    return {topic, fact: slide?.fact || null, headline: slide?.headline || topic, claim: grounded ? slide.claim : "[Evidence gap]",
       kind: grounded ? fact.kind : "unverified", source: grounded ? fact.source : null, note: slide?.note || "[Speaker note needed]"};
   });
   if ([...slides.keys()].some(topic => !profile.requiredTopics.includes(topic))) throw new Error("Unscoped pitch slide");
@@ -235,20 +235,25 @@ function pitchEvidence(snapshot, profile, project) {
   return {deck, digest, claims, reviewRows};
 }
 
+const RANK_WORDS = { critical: 4, high: 3, medium: 2, low: 1 };
+const rankValue = value => Number.isFinite(value) ? value : (RANK_WORDS[String(value ?? "").toLowerCase()] ?? 0);
+
 export function prepare(project, directory) {
   const {snapshot, profile} = project ?? {};
   const absent = [["gitSha", project?.gitSha], ["liveSha", project?.liveSha], ["packId", project?.packId], ["profile.scope", profile?.scope],
     ["snapshot.source", snapshot?.source]].filter(([, value]) => !text(value)).map(([field]) => field);
   if (absent.length) throw new Error("Snapshot must match the approved build and scope and cite its source. Missing: " + absent.join(", "));
   if (!current(snapshot, project)) throw new Error("Snapshot must match the approved build and scope and cite its source. Its gitSha, liveSha and scope must equal the project's");
+  const applied = profileWeights(LENS.rubric, profile.rubricProfile);
+  const soloTeam = !applied.error && applied.weights?.["ledger:2"] === 0;
   const tasks = byId(snapshot.tasks, "tasks"), runs = byId(snapshot.runs, "runs");
   if ([...runs.keys()].some(id => !tasks.has(id))) throw new Error("Run receipt has no matching task");
   const {waves, needs} = planWaves(tasks, profile);
   const streams = streamEvidence(tasks, needs, runs, project);
-  const ledger = ledgerEvidence(snapshot, profile, project);
+  const ledger = ledgerEvidence(snapshot, profile, project, { soloTeam });
   const gates = byId(snapshot.gates, "gates");
   if (!keyList(profile.requiredGates) || !profile.requiredGates.length) throw new Error("Choose the required discipline gates");
-  const pitch = pitchEvidence(snapshot, profile, project);
+  const pitch = pitchEvidence(snapshot, profile, project, applied);
   const knownRefs = new Set([
     ...tasks.keys(),
     ...[...tasks.values()].map(t => t.proof).filter(text),
@@ -260,16 +265,25 @@ export function prepare(project, directory) {
     && Object.hasOwn(profile.hoursByRole || {}, r.role)
     && (tasks.has(r.decision) || r.decision === profile.milestone)
     && (text(r.source) || [...knownRefs].some(ref => r.trigger.includes(ref)));
+  const riskList = [...byId(snapshot.risks, "risks").values()];
+  const rankedRisks = [...riskList].sort((a, b) =>
+    (rankValue(b.impact) - rankValue(a.impact)) || (rankValue(b.likelihood) - rankValue(a.likelihood))
+  ).map(r => ({
+    id: r.id, role: r.role, ...(r.impact !== undefined ? { impact: r.impact } : {}),
+    ...(r.likelihood !== undefined ? { likelihood: r.likelihood } : {}),
+    trigger: r.trigger, fallback: r.fallback, decision: r.decision, actionable: riskActionable(r)
+  }));
   const samples = {
     scope: [...tasks.values()].map(t => ({caseId: t.id, testable: acceptance(t, runs.get(t.id), project)})),
     ...streams, counts: ledger.samples, closure: ledger.closure,
     gate: profile.requiredGates.map(id => ({caseId: id, passed: current(gates.get(id), project) ? gates.get(id).passed : undefined})),
-    risk: [...byId(snapshot.risks, "risks").values()].map(r => ({caseId: r.id, actionable: riskActionable(r)})),
+    risk: riskList.map(r => ({caseId: r.id, actionable: riskActionable(r)})),
     claims: pitch.claims, review: pitch.reviewRows
   };
   const artifacts = [], metrics = {};
   const context = Object.fromEntries(LENS.rubric.receiptFields.map(key => [key, profile[key]]));
   for (const line of LENS.rubric.lines) {
+    if (!applied.error && applied.weights?.[line.id] === 0) continue;
     const group = LENS.lines[line.id].miss.split(".")[0];
     const id = "receipt-" + group;
     const af = project.artifactFiles?.[group];
@@ -281,15 +295,25 @@ export function prepare(project, directory) {
   const pack = {status: "VALID", packId: project.packId, synthetic: project.synthetic === true, gitSha: project.gitSha,
     liveSha: project.liveSha, openP0: ledger.openP0, profile, artifacts, metrics,
     ...(project.producerReceipt ? {producerReceipt: project.producerReceipt} : {})};
+  const warnings = [];
+  if (Number.isSafeInteger(profile.bands?.minCases) && profile.bands.minCases > 1) {
+    for (const [label, count] of [["profile.requiredGates", profile.requiredGates.length], ["profile.severities", profile.severities.length]]) {
+      if (count < profile.bands.minCases) {
+        warnings.push(`profile.bands.minCases (${profile.bands.minCases}) exceeds ${label} (${count}), so its line will read U; lower minCases to ${count} or omit it for smaller census lists.`);
+      }
+    }
+  }
   const unstamped = !pack.synthetic && !pack.producerReceipt;
   const record = unstamped ? null : grade(LENS, pack, undefined, directory);
   const decision = unstamped
     ? {status: "UNSTAMPED", packId: pack.packId, openP0: ledger.openP0,
+      ...(warnings.length ? {warnings} : {}),
       note: "Stamp with node engine/build-pack.mjs <pack.json> --out pack-dir, then grade pack-dir/pack.json for the authoritative verdict, grade and go/hold decision."}
     : {verdict: record.verdict, grade: record.grade, coverage: record.coverage, packId: pack.packId,
       ...(record.reason ? {reason: record.reason} : {}), blockers: record.blocking, openP0: ledger.openP0,
+      ...(warnings.length ? {warnings} : {}),
       nextCaptures: record.lines.filter(row => row.level === "U").map(row => row.id)};
-  return {waves, ledger: {counts: ledger.counts, states: ledger.states}, deck: pitch.deck, deckDigest: pitch.digest, decision, pack};
+  return {waves, ledger: {counts: ledger.counts, states: ledger.states}, risks: rankedRisks, deck: pitch.deck, deckDigest: pitch.digest, decision, pack};
 }
 
 export function deckMarkdown(result) {
@@ -539,6 +563,8 @@ if (process.argv[1] && realPath(resolve(process.argv[1])) === realPath(fileURLTo
       {
         "id": "density",
         "role": "art",
+        "impact": "high",
+        "likelihood": "medium",
         "source": "readability receipt",
         "trigger": "readability gate fails on queue cue in the dense arrival case",
         "fallback": "retain the current arrival pattern",
@@ -547,6 +573,8 @@ if (process.argv[1] && realPath(resolve(process.argv[1])) === realPath(fileURLTo
       {
         "id": "design-load",
         "role": "design",
+        "impact": "medium",
+        "likelihood": "low",
         "source": "balance worksheet",
         "trigger": "model task hours in wave 1 exceed the 6-hour role envelope",
         "fallback": "defer second shift tuning to wave 2",
@@ -647,7 +675,7 @@ if (process.argv[1] && realPath(resolve(process.argv[1])) === realPath(fileURLTo
       "scope": "management-prototype-review-a",
       "source": "synthetic review notes for the six slides",
       "role": "milestone reviewer",
-      "digest": "0b1f12c6527a5a2f40486665080b071d5ffa4db6e61553a59083943edb0859ef",
+      "digest": "ab2f46083f15caf37dce9977b20995022c623e4f49d6b8ecfba6d4254dfdb10f",
       "topics": {
         "promise": true,
         "proof": true,

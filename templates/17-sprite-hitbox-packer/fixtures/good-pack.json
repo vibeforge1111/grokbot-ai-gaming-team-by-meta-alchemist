@@ -269,7 +269,8 @@
   "maxAtlasSidePx": 2048,
   "maxDecodedBytesPerScene": 64000000,
   "hardMaxTextureBytesPerScene": 36000000,
-  "minTierCvdDeltaE": 12
+  "minTierCvdDeltaE": 12,
+  "minIconContrast": 3
  },
  "artifacts": [
   {
@@ -527,7 +528,29 @@
     "phone"
    ],
    "minDisplayedPx": 20,
-   "bleedPixels": 0
+   "bleedPixels": 0,
+   "contrastPairs": [
+    [
+     "#f8fafc",
+     "#1e293b"
+    ],
+    [
+     "#fde047",
+     "#1e293b"
+    ],
+    [
+     "#38bdf8",
+     "#0f172a"
+    ],
+    [
+     "#ffffff",
+     "#334155"
+    ],
+    [
+     "#fef08a",
+     "#1f2937"
+    ]
+   ]
   },
   "atlas": {
    "artifact": "art-atlas",

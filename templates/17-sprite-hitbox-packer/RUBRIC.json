@@ -1,7 +1,7 @@
 {
   "id": "gbf-17-sprite-hitbox-packer",
-  "version": "1.6.0",
-  "migration": "1.6.0: added colour-vision separation check cvdMinDeltaE(tierPalette.references) >= profile.minTierCvdDeltaE on reward-art:2; added level-2 intermediate bands on install-icons:2 (partial icon set vs none present) and texture-weight:1 (between maxTextureBytesPerScene and hardMaxTextureBytesPerScene, plus a tier-u range guard for non-positive bytes); replaced placeholder gameProfile with owner-configured (pack.profile). Add tierPalette.references, profile.minTierCvdDeltaE and profile.hardMaxTextureBytesPerScene to 1.5.0 packs.",
+  "version": "1.7.0",
+  "migration": "1.7.0: added icon foreground-to-background contrast check contrastMin(icons.contrastPairs) >= profile.minIconContrast on icons:1; changed missing device coverage on icons:1 and too few height-layer repro cases on hit-shape:2 to read U instead of filing a partial defect; added a level-0 collapse check on reward-art:2 when two distinct tier references are identical in normal or simulated colour vision; added range guards on the atlas-packing and atlas-limits growth checks. Add icons.contrastPairs and profile.minIconContrast to 1.6.0 packs.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -45,11 +45,11 @@
       "evidence": "capture",
       "anchors": {
         "0": "Captured small icons show texture bleed pixels at real display scale.",
-        "1": "Not awarded separately: bleed pixels give level 0 and device or size misses give level 2.",
-        "2": "Icon captures miss a required device in profile.devices or display smaller than profile.minIconPx.",
-        "3": "Not awarded separately: all supported devices at or above minIconPx with zero bleed earn level 4.",
-        "4": "Small icons are captured on every required device at or above profile.minIconPx with zero bleed pixels.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "1": "Not awarded separately: bleed pixels give level 0 and size or contrast misses give level 2.",
+        "2": "Captured icons display smaller than profile.minIconPx or fall below profile.minIconContrast against their measured background.",
+        "3": "Not awarded separately: all captured devices at or above minIconPx and minIconContrast with zero bleed earn level 4.",
+        "4": "Small icons are captured on every required device at or above profile.minIconPx and profile.minIconContrast with zero bleed pixels.",
+        "U": "UNMEASURED: a required device in profile.devices was not captured, contrast pairs or thresholds are missing, or evidence is stale or from another build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -201,7 +201,7 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Not awarded separately: wrong tier colours give level 1 and palette drift, narrow tier separation or colour-vision overlap give level 2.",
+        "0": "Two distinct tier reference colours collapse to zero separation (identical colour) in normal or simulated colour vision.",
         "1": "An approved tierSeparation receipt row uses colours that do not match the declared tier reference colours in profile.cases.tierSeparation.",
         "2": "Drawn tier colours drift past profile.maxTierPaletteDeltaE, distinct tiers fall below profile.minTierDeltaE, or simulated colour-vision separation falls below profile.minTierCvdDeltaE.",
         "3": "Not awarded separately: palette drift, tier separation and colour-vision separation within budget earn level 4.",
@@ -442,11 +442,11 @@
       "evidence": "capture",
       "anchors": {
         "0": "One or more height or depth layer repro cases fail to resolve by the declared model.",
-        "1": "Not awarded separately: failing repro cases give level 0 and too few repro cases give level 2.",
-        "2": "Fewer height or depth repro cases were captured than profile.minHeightReproCases.",
+        "1": "Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases read U.",
+        "2": "Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases read U.",
         "3": "Not awarded separately: meeting minHeightReproCases with all cases resolving earns level 4.",
         "4": "At least profile.minHeightReproCases height or depth repro cases are captured and every case resolves by the declared model.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: fewer than profile.minHeightReproCases cases were captured, or evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -458,7 +458,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) blocks.",
   "source": "Decoded assets, atlas samples and hit-shape overlays captured at gameplay scale.",
-  "hash": "sha256:c9ab97df323df579d608f4a8b35704341b7d2dba02174ddbcf294d83de370062",
+  "hash": "sha256:66cf42cb943314f48f6b123159e2a61c4f54b7db396fe62143cd224d13af5933",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "icons": [

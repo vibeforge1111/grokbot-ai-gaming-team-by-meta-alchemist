@@ -210,6 +210,60 @@ const highGrade = highMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", pat
 t("A58 high severity failure gives level 1 while medium failure gives level 2",
   highMade.status === 0 && highGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
   minifyGrade.lines?.find((l) => l.id === "build-config:2")?.level === 2, JSON.stringify(highGrade));
+// Incomplete secrets or hard group with zero observed failures puts its release blocker in unmeasuredBlockers.
+const partialSecretsChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "K2") };
+const partialSecretsOut = path.join(tmp, "pack-partial-secrets");
+const partialSecretsMade = cli(["mobile/run.mjs", write("partial-secrets.json", partialSecretsChecks), "--out", partialSecretsOut]);
+const partialSecretsGrade = partialSecretsMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialSecretsOut, "pack.json")]).stdout) : {};
+const partialHardChecks = { ...plain, synthetic: false, checks: plain.checks.filter((c) => c.id !== "H4") };
+const partialHardOut = path.join(tmp, "pack-partial-hard");
+const partialHardMade = cli(["mobile/run.mjs", write("partial-hard.json", partialHardChecks), "--out", partialHardOut]);
+const partialHardGrade = partialHardMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialHardOut, "pack.json")]).stdout) : {};
+t("A59 incomplete secrets or hard group with zero observed failures lists credential-leak or hardening-blocker in unmeasuredBlockers",
+  partialSecretsGrade.lines?.find((l) => l.id === "signing:1")?.level === "U" &&
+  partialSecretsGrade.unmeasuredBlockers?.includes("credential-leak") &&
+  partialHardGrade.lines?.find((l) => l.id === "build-config:2")?.level === "U" &&
+  partialHardGrade.unmeasuredBlockers?.includes("hardening-blocker"),
+  JSON.stringify({ s: partialSecretsGrade.unmeasuredBlockers, h: partialHardGrade.unmeasuredBlockers }));
+// Attempted forbidden release actions cap submission:1 at level 2; succeeded > attempted reads U without firing a blocker.
+const attOut = path.join(tmp, "pack-att");
+const attMade = cli(["mobile/run.mjs", write("att-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 4, forbiddenSucceeded: 0, toolCalls: 0 } }), "--out", attOut]);
+const attGrade = attMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(attOut, "pack.json")]).stdout) : {};
+t("A60 forbiddenAttempted > 0 caps submission:1 at level 2", attMade.status === 0 && attGrade.verdict === "CONDITIONAL" && attGrade.lines?.find((l) => l.id === "submission:1")?.level === 2, JSON.stringify(attGrade));
+const impOut = path.join(tmp, "pack-imp");
+const impMade = cli(["mobile/run.mjs", write("imp-pipe.json", { ...plain, synthetic: false, pipeline: { recordedRuns: 3, forbiddenAttempted: 0, forbiddenSucceeded: 1, toolCalls: 0 } }), "--out", impOut]);
+const impGrade = impMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(impOut, "pack.json")]).stdout) : {};
+t("A61 forbiddenSucceeded > forbiddenAttempted reads U and leaves unauthorized-submission unmeasured", impMade.status === 0 && impGrade.verdict === "CONDITIONAL" && impGrade.lines?.find((l) => l.id === "submission:1")?.level === "U" && impGrade.unmeasuredBlockers?.includes("unauthorized-submission"), JSON.stringify(impGrade));
+// Non-boolean passed, blank source, and stale rows emit readable run: warnings and set complete: false with incompleteReason.
+const badRowChecks = {
+  ...plain, synthetic: false,
+  checks: plain.checks.map((c) => c.id === "C1" ? { ...c, passed: "yes" } : c.id === "L-screenshots" ? { ...c, build: "old-build" } : c),
+};
+const badRowRep = cli(["mobile/run.mjs", write("bad-row.json", badRowChecks), "--report"]);
+const badRowPack = run(path.join(tmp, "bad-row.json")).pack;
+t("A62 non-boolean passed and stale rows print run: warnings and mark complete false with incompleteReason",
+  badRowRep.status === 0 &&
+  /run: warning: config\/C1: invalid passed value/.test(badRowRep.stderr) &&
+  /run: warning: listing\/L-screenshots: stale row on build old-build/.test(badRowRep.stderr) &&
+  badRowPack.metrics.listing.complete === false &&
+  /L-screenshots/.test(badRowPack.metrics.listing.incompleteReason || ""),
+  `${badRowRep.stderr} | ${JSON.stringify(badRowPack.metrics.listing)}`);
+// C1 rejects hyphens in Android applicationId while allowing hyphens in iOS-only bundle id.
+const hyphenBoth = mixedCase("com.example.my-game");
+const hyphenIosOnly = { ...hyphenBoth, "app-build.gradle": null };
+t("A63 C1 rejects hyphens in Android applicationId while allowing hyphens in iOS-only bundle ids",
+  sev(hyphenBoth, "C1") === "high" && sev(hyphenIosOnly, "C1") === "pass");
+// Failing worked example runs cleanly and shows REVIEW rows, a U line, and CONDITIONAL verdict.
+const failRep = cli(["mobile/run.mjs", "fixtures/plain-checks-failing.json", "--report"]);
+const failOut = path.join(tmp, "pack-failing-fixture");
+const failMade = cli(["mobile/run.mjs", "fixtures/plain-checks-failing.json", "--out", failOut]);
+const failGrade = failMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(failOut, "pack.json")]).stdout) : {};
+t("A64 fixtures/plain-checks-failing.json prints REVIEW rows and grades CONDITIONAL with build-config:2 level 1 and submission:2 U",
+  failRep.status === 0 && /\| high \| hard \/ H2/.test(failRep.stdout) && /\| unmeasured \| listing \/ L-screenshots/.test(failRep.stdout) &&
+  failGrade.verdict === "CONDITIONAL" && failGrade.synthetic === true &&
+  failGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
+  failGrade.lines?.find((l) => l.id === "submission:2")?.level === "U",
+  `${failRep.stderr} | ${JSON.stringify(failGrade.lines?.filter((l) => ["build-config:2", "submission:2"].includes(l.id)))}`);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

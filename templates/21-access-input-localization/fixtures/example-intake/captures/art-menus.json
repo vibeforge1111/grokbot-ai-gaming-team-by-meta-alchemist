@@ -1,6 +1,13 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder evidence file for worked example intake; replace with real build capture.",
+  "note": "Synthetic worked-example menu reachability and error copy capture log. Replace with real build captures.",
   "group": "menus",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "checks": [
+    { "kind": "menu", "menu": "pause", "device": "gamepad", "reachable": true },
+    { "kind": "menu", "menu": "pause", "device": "touch", "reachable": true },
+    { "kind": "menu", "menu": "settings", "device": "keyboard-mouse", "reachable": true },
+    { "kind": "error", "errorId": "save-failed", "saysWhat": true, "saysNext": true, "copy": "Could not save progress. Free disk space and press Retry." },
+    { "kind": "error", "errorId": "connection-lost", "saysWhat": true, "saysNext": true, "copy": "Lost connection to match server. Check your network or select Play Offline." }
+  ]
 }

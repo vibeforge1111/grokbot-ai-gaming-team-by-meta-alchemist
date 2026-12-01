@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-17-sprite-hitbox-packer` 1.7.0: added icon foreground-to-background contrast check (`contrastMin(icons.contrastPairs) >= profile.minIconContrast`) to `icons:1`; added a level-0 collapse check on `reward-art:2` when two distinct tier references are identical in normal or simulated colour vision; added range guards on the `atlas-packing` (`0 < occupancy <= 1`, `paddingPx >= 0`) and `atlas-limits` (`maxSidePx > 0`, `decodedBytesPerScene > 0`) growth checks.
+- Producer test `tests/test-build-pack.mjs` covering the `fixtures/example-intake` build-and-grade round trip, refusal when an evidence file is removed, and growth-check range guards.
+- Realistic synthetic sample rows (5 to 6 rows each) in the `fixtures/example-intake/` capture and trace files.
+
+### Changed
+
+- Changed missing device coverage on `icons:1` (`icons.devices covers P.devices`) and too few height-layer repro cases on `hit-shape:2` (`heightLayer.reproCases >= P.minHeightReproCases`) so incomplete captures read U instead of scoring level 2 with a ticket.
+- Updated `template.json`, `README.md`, `HOW-TO-USE.md`, `recipe.json`, `sprite-hitbox-packer-getting-started` and the pipeline guide to say "icon readability, item art silhouettes" instead of claiming general sprite silhouettes across all profiles.
+- Clarified `sprite-hitbox-packer-getting-started` to skip already-answered questions and name which answers came from the first prompt, note who judges `reward-art:1`, and note that `fixtures/example-intake/` is available in the repository folder while chat-only installs use `build-pack.mjs --groups`.
+- Removed kit-authoring rules from the `HOUSE RULES` memory fact in `MEMORY.md` and `recipe.json`.
+
+### Fixed
+
+- Added `minTierCvdDeltaE` and colour-vision separation guidance to Pitfalls and "What you hand back" in `sprite-palette-and-readability-checker`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

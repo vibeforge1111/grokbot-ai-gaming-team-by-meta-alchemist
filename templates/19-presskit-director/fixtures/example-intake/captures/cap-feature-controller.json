@@ -1,0 +1,38 @@
+{
+  "id": "cap-feature-controller",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic current-build feature evidence capture for cap-feature-controller. Replace with your build capture.",
+  "rows": [
+    {
+      "screen": "title-menu",
+      "padAction": "confirm",
+      "promptsShown": "gamepad",
+      "passed": true
+    },
+    {
+      "screen": "gameplay",
+      "padAction": "move-stick",
+      "promptsShown": "gamepad",
+      "passed": true
+    },
+    {
+      "screen": "gameplay",
+      "padAction": "primary-action",
+      "promptsShown": "gamepad",
+      "passed": true
+    },
+    {
+      "screen": "inventory",
+      "padAction": "tab-switch",
+      "promptsShown": "gamepad",
+      "passed": true
+    },
+    {
+      "screen": "pause-menu",
+      "padAction": "back",
+      "promptsShown": "gamepad",
+      "passed": true
+    }
+  ]
+}

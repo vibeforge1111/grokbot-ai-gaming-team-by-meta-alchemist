@@ -1,10 +1,10 @@
 ---
-name: file-to-shared-ledger
+name: draft-ledger-ticket
 description: "Use when turning a confirmed access, input or localization finding into a local ticket draft, or a proposed change to an existing ticket, for the human to review and file in their tracker."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,7 +16,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 # Draft a finding
 
-The shared ledger is the kit's single list of bugs: your own tracker, or an export of it in the kit's ticket shape (`shared/ledger/LEDGER_SPEC.md` and `shared/ledger/tickets.example.json` in the kit). This skill only drafts. Despite the word "file" in its name, the human reviews and files.
+The shared ledger is the kit's single list of bugs: your own tracker, or an export of it in the kit's ticket shape (`shared/ledger/LEDGER_SPEC.md` and `shared/ledger/tickets.example.json` in the kit). This skill writes local ticket drafts only; the human reviews and files them.
 
 Use the project's issue identifier and severity policy. Match on root cause, reproduction signature and build (together, the dedup key). When an existing ticket covers the same failure, ask the owner to confirm the match, then include the template id (`gbf-21-access-input-localization`) and artifact ids in a local change draft.
 

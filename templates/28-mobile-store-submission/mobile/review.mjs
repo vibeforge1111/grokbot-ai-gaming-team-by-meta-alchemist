@@ -18,7 +18,7 @@ const GROUP_LINE = {
 };
 
 export function review(input) {
-  const metrics = {}, findings = [], artifacts = [];
+  const metrics = {}, findings = [], artifacts = [], warnings = [];
   const applied = profileWeights(LENS.rubric, input.profile?.rubricProfile);
   for (const group of groups) {
     const isNA = !applied.error && applied.weights?.[GROUP_LINE[group]] === 0;
@@ -28,34 +28,72 @@ export function review(input) {
       throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); an empty list reads U, or select an approved profile in profile.rubricProfile to mark the line not applicable.`);
     }
     const observed = [];
+    const incompleteDetails = [];
     for (const id of required) {
-      const rows = input.checks.filter(c => c.group === group && c.id === id && c.build === input.liveSha);
-      const row = rows.length === 1 ? rows[0] : null;
-      if (!row || typeof row.passed !== "boolean" || typeof row.source !== "string" || !row.source.trim()) {
-        findings.push({group,id,status:"UNMEASURED"});
+      const sameBuild = input.checks.filter(c => c.group === group && c.id === id && c.build === input.liveSha);
+      const otherBuild = input.checks.filter(c => c.group === group && c.id === id && c.build !== input.liveSha);
+      if (sameBuild.length > 1) {
+        const reason = `duplicate rows on build ${input.liveSha}`;
+        warnings.push(`${group}/${id}: ${reason}`);
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
+      } else if (sameBuild.length === 1) {
+        const row = sameBuild[0];
+        if (typeof row.passed !== "boolean") {
+          const reason = `invalid passed value (must be boolean true or false, got ${JSON.stringify(row.passed)})`;
+          warnings.push(`${group}/${id}: ${reason}`);
+          incompleteDetails.push(`${id} (${reason})`);
+          findings.push({ group, id, status: "UNMEASURED", reason });
+        } else if (typeof row.source !== "string" || !row.source.trim()) {
+          const reason = "blank or missing source";
+          warnings.push(`${group}/${id}: ${reason}`);
+          incompleteDetails.push(`${id} (${reason})`);
+          findings.push({ group, id, status: "UNMEASURED", reason });
+        } else {
+          observed.push(row);
+          findings.push({
+            group, id,
+            status: row.passed ? "PASS" : "REVIEW",
+            source: row.source,
+            ...(row.severity ? { severity: row.severity } : {}),
+            ...(row.target ? { target: row.target } : {}),
+            ...(row.title ? { title: row.title } : {}),
+            ...(row.fix ? { fix: row.fix } : {}),
+          });
+        }
+      } else if (otherBuild.length > 0) {
+        const reason = `stale row on build ${otherBuild[0].build} (expected ${input.liveSha})`;
+        warnings.push(`${group}/${id}: ${reason}`);
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
       } else {
-        observed.push(row);
-        findings.push({
-          group,id,
-          status:row.passed ? "PASS" : "REVIEW",
-          source:row.source,
-          ...(row.severity ? {severity:row.severity} : {}),
-          ...(row.target ? {target:row.target} : {}),
-          ...(row.title ? {title:row.title} : {}),
-          ...(row.fix ? {fix:row.fix} : {}),
-        });
+        const reason = "missing observation on this build";
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
       }
     }
     const evidence = group + "-review";
-    metrics[group] = {
+    const complete = required.length > 0 && observed.length === required.length;
+    const failures = observed.filter(c => !c.passed).length;
+    const blockerFailures = observed.filter(c => !c.passed && c.severity === "blocker").length;
+    const highFailures = observed.filter(c => !c.passed && (!c.severity || c.severity === "high")).length;
+    const entry = {
       artifact: evidence,
       measuredCases: observed.length,
-      failures: observed.filter(c => !c.passed).length,
-      blockerFailures: observed.filter(c => !c.passed && c.severity === "blocker").length,
-      highFailures: observed.filter(c => !c.passed && (!c.severity || c.severity === "high")).length,
+      highFailures,
     };
-    if (required.length && observed.length > 0) metrics[group].complete = observed.length === required.length;
-    if (observed.length) artifacts.push({id:evidence,kind:"static"});
+    // Omit zero failure/blocker counts when the group is incomplete so unverified safety blockers appear in unmeasuredBlockers.
+    // Keep positive counts so a witnessed leak or blocker in a partial scan still blocks release.
+    if (complete || failures > 0) entry.failures = failures;
+    if (complete || blockerFailures > 0) entry.blockerFailures = blockerFailures;
+    if (required.length > 0) {
+      entry.complete = complete;
+      if (!complete) {
+        entry.incompleteReason = `required check rows missing, stale or invalid: ${incompleteDetails.join("; ")}`;
+      }
+    }
+    metrics[group] = entry;
+    if (observed.length) artifacts.push({ id: evidence, kind: "static" });
   }
-  return {metrics,artifacts,findings};
+  return { metrics, artifacts, findings, warnings };
 }

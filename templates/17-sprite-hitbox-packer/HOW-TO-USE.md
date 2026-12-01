@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Pack sprites into atlases with your own tools, then check their silhouettes, hitboxes, palettes and download size on your target devices.
+Pack sprites into atlases with your own tools, then check icon readability, item art silhouettes, hitboxes, palettes and download size on your target devices.
 
 - **Pipeline stage:** Production
 - **When:** Whenever sprites, icons, interface art or animations change, in a 2D game or in the 2D art of a 3D game. Pixel art and smooth high-resolution art both work.
@@ -43,6 +43,7 @@ node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-17  # build f
 node engine/lens.mjs /tmp/pack-17/pack.json                  # grade the built example pack (PASS, 100/100)
 node tests/lens-negative-fixtures.mjs                        # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                            # rubric, recipe embed and text checks
+node tests/test-build-pack.mjs                               # producer round trip and missing-file refusal
 node engine/build-pack.mjs <intake-folder> --out pack-dir    # assemble your real pack and producer receipt
 node engine/lens.mjs pack-dir/pack.json                      # grade your build
 ```
@@ -59,7 +60,7 @@ node engine/lens.mjs pack-dir/pack.json                      # grade your build
 
 ## Rubric
 
-`gbf-17-sprite-hitbox-packer` v1.6.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers; `reward-art:1` is judged from real device captures.
+`gbf-17-sprite-hitbox-packer` v1.7.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). "Reward" and "tierPalette" cover any item, collectible or medal art told apart by colour tiers; `reward-art:1` is judged from real device captures.
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -111,7 +112,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

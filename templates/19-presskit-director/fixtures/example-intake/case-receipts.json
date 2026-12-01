@@ -139,7 +139,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-single-player-campaign",
       "feature": "single-player-campaign",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-campaign",
       "verified": true
     },
     {
@@ -147,7 +147,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-controller-support",
       "feature": "controller-support",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-controller",
       "verified": true
     },
     {
@@ -155,7 +155,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-rebindable-keys",
       "feature": "rebindable-keys",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-rebind",
       "verified": true
     },
     {
@@ -163,7 +163,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-photo-mode",
       "feature": "photo-mode",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-photomode",
       "verified": true
     },
     {
@@ -171,7 +171,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-cloud-saves",
       "feature": "cloud-saves",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-cloudsaves",
       "verified": true
     },
     {
@@ -179,7 +179,7 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-featureEvidence-achievements",
       "feature": "achievements",
-      "evidence": "art-firstScreen",
+      "evidence": "cap-feature-achievements",
       "verified": true
     }
   ]

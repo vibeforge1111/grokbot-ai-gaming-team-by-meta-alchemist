@@ -1,6 +1,14 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder evidence file for worked example intake; replace with real build capture.",
+  "note": "Synthetic worked-example flash safety and hold/toggle capture log. Replace with real build captures.",
   "group": "flash",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "guideline": "WCAG 2.3.1 qualifying-area luminance and saturated-red limits",
+  "scenes": [
+    { "scene": "stage-clear-burst", "fps": 10, "generalFlashesPerSec": 2, "redFlashesPerSec": 1, "qualifiesArea": true },
+    { "scene": "boss-lightning-intro", "fps": 10, "generalFlashesPerSec": 1, "redFlashesPerSec": 0, "qualifiesArea": true },
+    { "scene": "damage-vignette", "fps": 10, "generalFlashesPerSec": 1, "redFlashesPerSec": 1, "qualifiesArea": true },
+    { "scene": "sprint-hold-toggle", "holdAction": "sprint", "toggleOptionAvailable": true },
+    { "scene": "aim-hold-toggle", "holdAction": "focus-aim", "toggleOptionAvailable": true }
+  ]
 }

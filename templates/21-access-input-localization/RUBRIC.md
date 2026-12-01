@@ -1,13 +1,11 @@
-# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.5.0
+# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0: added menuChecks (menu x device) and errorChecks receipts to captions-and-assistive-info:2; added luminanceSeries/fps, redFlashesPerSecond/maxRedFlashesPerSecond release blockers and flashAreaShare range guard to motion-and-flash-comfort:2. Recapture evidence packs from 1.4.0.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.6.0: added journey.devicesTested and journey.tasksTested to input:1 so untested devices or tasks read U instead of failing; removed unused flash.flashAreaShare from motion-and-flash-comfort:2 (measure luminanceSeries and flash counts on qualifying flash areas per the safety guideline); aligned localeCaptures truncations failure cap to level 0 on localization-readiness:2. Recapture or update packs from 1.5.0.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:6aa434c27e922d54e009d1ee814d982e190c9cd5e0fa2b84cfce4bc1f481aae7` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:5a3878a59911b48677030969dc0a538ba09f6ae8c836cdeabde7133aaa81d3d2` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Input traces, accessibility settings, string inventories and captures from the supported locales.
@@ -23,7 +21,7 @@ Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot b
 
 Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.
 
-- `journey`: `devicesPassed`.
+- `journey`: `devicesTested`.
 - `text`: `pairs`, `largePairs`.
 - `colour`: `palette`.
 - `captions`: `requiredCues`.
@@ -52,12 +50,12 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### input:1 Required tasks across supported inputs
 
-- **0**: A supported input device in profile.devices cannot complete the required journey, or a required device-task pair is missing from passedByDevice.
+- **0**: A tested input device in profile.devices fails the required journey, or a required device-task pair is missing from passedByDevice.
 - **1**: Not awarded separately: device or device-task coverage failures give level 0 and summary task-list misses give level 2.
-- **2**: journey.tasksPassed does not cover every task in profile.journeyTasks.
+- **2**: Every supported device and task was tested, but journey.tasksPassed does not cover every task in profile.journeyTasks.
 - **3**: Not awarded separately: every supported device finishing every required task earns level 4.
-- **4**: Captures show every required task in profile.journeyTasks completed on every supported device in profile.devices.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **4**: Captures show every required task in profile.journeyTasks tested and completed on every supported device in profile.devices.
+- **U**: UNMEASURED: required evidence missing, stale or wrong build, or a supported device or task was not tested (missing from journey.devicesTested or journey.tasksTested). Earns 0 points, never filed as a defect.
 
 ### input:2 Remapping, prompts and device switching
 
@@ -173,11 +171,11 @@ Cover every combination of normalDevice from profile.devices, scenario from prof
 
 ### motion-and-flash-comfort:2 Flash safety and hold/toggle alternatives
 
-- **0**: General luminance flashing (maxFlashesPerSecond or luminanceSeries at fps) exceeds profile.maxFlashesPerSecond, or saturated-red flashing (redFlashesPerSecond) exceeds profile.maxRedFlashesPerSecond; blocks release under every profile.
+- **0**: General luminance flashing (maxFlashesPerSecond or luminanceSeries at fps, measured over the whole frame or qualifying flash area per the safety guideline) exceeds profile.maxFlashesPerSecond, or saturated-red flashing (redFlashesPerSecond) exceeds profile.maxRedFlashesPerSecond; blocks release under every profile.
 - **1**: Not awarded separately: unsafe general or saturated-red flashing gives level 0 (BLOCKED) and missing hold/toggle alternatives give level 2.
 - **2**: Flashing is within both general and saturated-red safety limits, but hold actions lack toggle or alternative controls.
 - **3**: Not awarded separately: safe general and saturated-red flash rates plus hold/toggle alternatives earn level 4.
-- **4**: Peak general flash rate and captured luminance series stay within profile.maxFlashesPerSecond, saturated-red flashing stays within profile.maxRedFlashesPerSecond, flashAreaShare is recorded in 0..1, and hold/toggle alternatives exist.
+- **4**: Peak general flash rate and captured luminance series (measured over the whole frame or qualifying flash area per the safety guideline) stay within profile.maxFlashesPerSecond, saturated-red flashing stays within profile.maxRedFlashesPerSecond, and hold/toggle alternatives exist.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### localization-readiness:1 String inventory
@@ -197,9 +195,9 @@ Match each case in `profile.cases.stringGuard` with one row in `receipts.stringG
 
 ### localization-readiness:2 Locale tests (N/A under the single-language profile)
 
-- **0**: Essential text is truncated in a supported or pseudo-locale capture.
+- **0**: Essential text is truncated in a supported or pseudo-locale capture (locale.truncations > 0 or a localeCaptures receipt records truncations > 0).
 - **1**: An approved localeCaptures receipt mismatches its declared locale or viewport.
-- **2**: Pseudo-locale or supported-locale checks fail, pseudo-locale expansion falls below case.minExpansion, RTL/bidirectional layout fails, or a locale capture shows truncations or missing glyphs.
+- **2**: Pseudo-locale or supported-locale checks fail, pseudo-locale expansion falls below case.minExpansion, RTL/bidirectional layout fails, or a locale capture shows missing glyphs.
 - **3**: Not awarded separately: passing pseudo-locale and supported-locale captures with zero truncations and zero missing glyphs earn level 4.
 - **4**: Pseudo-locale and supported-locale captures pass with zero truncations or missing glyphs; N/A under the single-language profile.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -214,5 +212,5 @@ Cover every combination of locale from profile.reviewLocales, viewport from prof
 - `viewport == case.viewport` caps the line at 1 on failure.
 - `expansionRatio >= case.minExpansion` caps the line at 2 on failure.
 - `rtlLayoutOk == true` caps the line at 2 on failure.
-- `truncations == 0` caps the line at 2 on failure.
+- `truncations == 0` caps the line at 0 on failure.
 - `missingGlyphs == 0` caps the line at 2 on failure.

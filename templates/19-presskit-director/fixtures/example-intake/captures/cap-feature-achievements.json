@@ -1,0 +1,38 @@
+{
+  "id": "cap-feature-achievements",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic current-build feature evidence capture for cap-feature-achievements. Replace with your build capture.",
+  "rows": [
+    {
+      "achievement": "first-run",
+      "triggeredInPlay": true,
+      "toastShown": true,
+      "unlocked": true
+    },
+    {
+      "achievement": "act-1-clear",
+      "triggeredInPlay": true,
+      "toastShown": true,
+      "unlocked": true
+    },
+    {
+      "achievement": "no-hit-stage",
+      "triggeredInPlay": true,
+      "toastShown": true,
+      "unlocked": true
+    },
+    {
+      "achievement": "collector-10",
+      "triggeredInPlay": true,
+      "toastShown": true,
+      "unlocked": true
+    },
+    {
+      "achievement": "photo-snap",
+      "triggeredInPlay": true,
+      "toastShown": true,
+      "unlocked": true
+    }
+  ]
+}

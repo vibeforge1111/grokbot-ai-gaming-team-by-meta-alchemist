@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-12-parallel-game-producer` 2.3.0: added the approved `solo-team` rubric profile marking `ledger:2` (independent-role closure verification) not applicable for solo developers with no separate verifier role (`ledger:1` carries the 20-point Ledger pillar, and closed P0 tickets still require a source fix, current passing build verification and valid config state).
+- Optional `impact` and `likelihood` fields on risk rows; `engine/plan.mjs --plan` now outputs a ranked `risks` list sorted by impact then likelihood.
+- Planner `decision.warnings` when `profile.bands.minCases` exceeds a small census list such as `profile.requiredGates`.
+- Tests in `tests/project.test.mjs` covering real `no-pitch` and `["no-pitch", "solo-team"]` projects stamped with `engine/build-pack.mjs`, distinct `fact` ids on deck rows, risk ranking, and `minCases` warnings.
+
+### Changed
+
+- Updated `parallel-game-producer-getting-started` onboarding to skip already-answered questions and name which answers were taken from the first prompt, added `solo-team` guidance, explained how `bands.minCases` affects single-gate milestones, and replaced internal cross-template wording in `HOW-TO-USE.md` and `parallel-game-producer-getting-started`.
+
+### Fixed
+
+- `engine/plan.mjs` now skips `artifacts` and `metrics` entries for lines disabled by `profile.rubricProfile` (such as `pitch:1` and `pitch:2` under `no-pitch`, or `ledger:2` under `solo-team`), so real projects using those profiles stamp cleanly with `engine/build-pack.mjs` without needing omitted evidence files.
+- Added `fact` to each `deck` row emitted by `engine/plan.mjs` and updated the `pitch-draft` mapping in `parallel-game-producer-getting-started` to read `factId: slide.fact`.
+- Added `unverifiedClash` to the `locks` row fields table in `parallel-game-producer-getting-started`.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

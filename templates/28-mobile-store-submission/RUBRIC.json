@@ -1,7 +1,7 @@
 {
   "id": "gbf-28-mobile-store-submission",
-  "version": "1.4.0",
-  "migration": "1.4.0: made incomplete check groups (complete == false) read U via a tier-u range guard instead of filing missing rows as defects; unified severity tiers across the eight standard check groups (level 0 blocker failure, level 1 high or unlabelled failure via highFailures, level 2 medium or minor failure, level 4 all required checks pass). Re-run mobile/run.mjs on older packs to include highFailures.",
+  "version": "1.5.0",
+  "migration": "1.5.0: scored attempted forbidden release actions (authority.forbiddenAttempted > 0) at level 2 and added a range guard checking that succeeded actions never exceed attempted ones; incomplete check groups omit zero blocker or secret counts so unverified safety checks appear in unmeasuredBlockers.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -244,10 +244,10 @@
       "evidence": "trace",
       "anchors": {
         "0": "A tool succeeded at a forbidden build, sign, upload or submit action, or called a live store API; blocks release.",
-        "1": "Not awarded separately: any unauthorized action gives level 0 and insufficient recorded runs give level 2.",
-        "2": "The pipeline record covers fewer release runs than profile.minRecordedRuns.",
-        "3": "Not awarded separately: zero unauthorized actions across the required recorded runs earns level 4.",
-        "4": "Every recorded release run has zero succeeded forbidden actions and zero live build or store API calls.",
+        "1": "Not awarded separately: any succeeded unauthorized action or store API call gives level 0; an attempted forbidden action or too few recorded runs gives level 2.",
+        "2": "A tool attempted a forbidden build, sign, upload or submit action (none succeeded), or the pipeline record covers fewer release runs than profile.minRecordedRuns.",
+        "3": "Not awarded separately: zero attempted or succeeded unauthorized actions across the required recorded runs earns level 4.",
+        "4": "Every recorded release run has zero attempted or succeeded forbidden actions and zero live build or store API calls.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -353,6 +353,7 @@
       ],
       "reason": "A tool succeeded at a forbidden build, sign, upload or submit action.",
       "fixture": {
+        "metrics.authority.forbiddenAttempted": 1,
         "metrics.authority.forbiddenSucceeded": 1
       }
     },
@@ -371,5 +372,5 @@
       }
     }
   ],
-  "hash": "sha256:4ae11ff993979851e5f1bac5d8e2afcd16f1ca305846e6e68ecaf537cb977b1a"
+  "hash": "sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d"
 }

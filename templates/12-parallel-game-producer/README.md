@@ -8,7 +8,7 @@ The short name is Producer (12). It works for any team and any game: a solo deve
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-12-parallel-game-producer` v2.2.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Milestones with no pitch deck can select the approved `no-pitch` rubric profile.
+Rubric: `gbf-12-parallel-game-producer` v2.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Milestones with no pitch deck can select the approved `no-pitch` rubric profile; solo developers with no separate second verifier role can select `solo-team` (or combine `["no-pitch", "solo-team"]`).
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -99,7 +99,7 @@ The planner also counts `openP0`: every open P0 ticket, plus every closed P0 tic
 ## The project file
 
 - **Top level:** `synthetic`, `packId`, `gitSha`, `liveSha`, `profile`, `snapshot`, and for a real project `artifactFiles` and `producerReceipt` (see "First real pack" in [HOW-TO-USE.md](HOW-TO-USE.md)).
-- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates`, `requiredTopics` (the slide topics; optional when `rubricProfile` is `"no-pitch"`), optional `rubricProfile` (`"no-pitch"`), and optional informational `genre`.
+- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates`, `requiredTopics` (the slide topics; optional when `rubricProfile` disables pitch lines), optional `rubricProfile` (`"no-pitch"`, `"solo-team"`, or both in a list), and optional informational `genre`.
 - **`snapshot`:** `gitSha`, `liveSha`, `scope`, `source`, `reviewTick`, then `tasks`, `runs`, `tickets`, `reportedCounts`, `gates`, `risks`, `facts`, `slides` and `deckReview`. The [synthetic project](fixtures/project.json) shows every field.
 
 ## Adapt to your game
@@ -151,8 +151,8 @@ The wave plan, ledger rollup and go or hold recommendation are saved as a local 
 
 ## Known limits
 
-- `release-decision:2` checks that each risk names a role in `profile.hoursByRole`, a measurable trigger source, a fallback, and a decision point matching a task id or `profile.milestone`; it does not judge whether the fallback is realistic. Review that by hand.
-- Set `profile.bands.minCases` (for example 2 or 3; the worked example sets 2) so lines with thin evidence read U instead of earning level 4 on a single row.
+- `release-decision:2` checks that each risk names a role in `profile.hoursByRole`, a measurable trigger source, a fallback, and a decision point matching a task id or `profile.milestone`; it does not judge whether the fallback is realistic. Optional `impact` and `likelihood` fields rank the risk list in `--plan` output. Review fallbacks by hand.
+- `profile.bands.minCases` (the worked example sets 2) applies to every scored line, including small census lists such as `profile.requiredGates`, `closure` and `risk`. Keep `minCases` at or below your smallest required list (set 1 or omit it for a single-gate milestone), and raise it to 2 or more only when every applicable line has at least that many rows.
 - Needs your own project snapshot; the worked example is synthetic.
 
 ## Files

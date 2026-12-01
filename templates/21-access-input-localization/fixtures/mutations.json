@@ -2,6 +2,22 @@
  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
  "cases": [
   {
+   "id": "input:1#empty-journey.devicesTested",
+   "line": "input:1",
+   "expect": "U",
+   "set": {
+    "metrics.journey.devicesTested": []
+   }
+  },
+  {
+   "id": "input:1#empty-journey.tasksTested",
+   "line": "input:1",
+   "expect": "U",
+   "set": {
+    "metrics.journey.tasksTested": []
+   }
+  },
+  {
    "id": "input:1#empty-journey.devicesPassed",
    "line": "input:1",
    "expect": "U",
@@ -116,7 +132,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.journey.devicesPassed"
+    "metrics.journey.devicesTested"
    ]
   },
   {
@@ -959,6 +975,128 @@
    }
   },
   {
+   "id": "journey#untested-device",
+   "expect": "U",
+   "set": {
+    "metrics.journey.devicesTested": [
+     "gamepad",
+     "keyboard-mouse"
+    ],
+    "metrics.journey.devicesPassed": [
+     "gamepad",
+     "keyboard-mouse"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#untested-task",
+   "expect": "U",
+   "set": {
+    "metrics.journey.tasksTested": [
+     "title-screen",
+     "core-play",
+     "results"
+    ],
+    "metrics.journey.tasksPassed": [
+     "title-screen",
+     "core-play",
+     "results"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#passed-not-tested-device",
+   "expect": "U",
+   "set": {
+    "metrics.journey.devicesPassed": [
+     "gamepad",
+     "touch",
+     "keyboard-mouse",
+     "untested-pad"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#passed-not-tested-task",
+   "expect": "U",
+   "set": {
+    "metrics.journey.tasksPassed": [
+     "title-screen",
+     "core-play",
+     "results",
+     "play-again",
+     "untested-task"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#failed-device-zero",
+   "expect": 0,
+   "set": {
+    "metrics.journey.devicesPassed": [
+     "keyboard-mouse"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#failed-pair-zero",
+   "expect": 0,
+   "set": {
+    "metrics.journey.passedByDevice": [
+     {
+      "device": "gamepad",
+      "task": "title-screen"
+     },
+     {
+      "device": "gamepad",
+      "task": "core-play"
+     },
+     {
+      "device": "gamepad",
+      "task": "results"
+     },
+     {
+      "device": "gamepad",
+      "task": "play-again"
+     },
+     {
+      "device": "touch",
+      "task": "title-screen"
+     },
+     {
+      "device": "touch",
+      "task": "core-play"
+     },
+     {
+      "device": "touch",
+      "task": "results"
+     },
+     {
+      "device": "touch",
+      "task": "play-again"
+     },
+     {
+      "device": "keyboard-mouse",
+      "task": "title-screen"
+     },
+     {
+      "device": "keyboard-mouse",
+      "task": "core-play"
+     },
+     {
+      "device": "keyboard-mouse",
+      "task": "results"
+     }
+    ]
+   },
+   "line": "input:1"
+  },
+  {
    "id": "navigationRecovery#lost-focus",
    "expect": 1,
    "set": {
@@ -1153,22 +1291,6 @@
    "line": "motion-and-flash-comfort:2"
   },
   {
-   "id": "flash#neg-area",
-   "expect": "U",
-   "set": {
-    "metrics.flash.flashAreaShare": -0.1
-   },
-   "line": "motion-and-flash-comfort:2"
-  },
-  {
-   "id": "flash#area-over-one",
-   "expect": "U",
-   "set": {
-    "metrics.flash.flashAreaShare": 1.2
-   },
-   "line": "motion-and-flash-comfort:2"
-  },
-  {
    "id": "stringGuard#metric-not-rejected",
    "expect": 3,
    "set": {
@@ -1202,7 +1324,7 @@
   },
   {
    "id": "localeCaptures#truncated",
-   "expect": 2,
+   "expect": 0,
    "set": {
     "receipts.localeCaptures.0.truncations": 1
    },

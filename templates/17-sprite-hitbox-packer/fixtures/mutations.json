@@ -10,6 +10,14 @@
    }
   },
   {
+   "id": "icons:1#empty-icons.contrastPairs",
+   "line": "icons:1",
+   "expect": "U",
+   "set": {
+    "metrics.icons.contrastPairs": []
+   }
+  },
+  {
    "id": "icons:1#neg1",
    "line": "icons:1",
    "expect": "fail",
@@ -24,9 +32,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.icons.devices": [
-     "desktop"
-    ]
+    "metrics.icons.minDisplayedPx": 8
    }
   },
   {
@@ -35,7 +41,12 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.icons.minDisplayedPx": 8
+    "metrics.icons.contrastPairs": [
+     [
+      "#777777",
+      "#666666"
+     ]
+    ]
    }
   },
   {
@@ -44,7 +55,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.icons.bleedPixels"
+    "metrics.icons.devices"
    ]
   },
   {
@@ -328,16 +339,6 @@
    "areas": [],
    "set": {
     "metrics.heightLayer.resolvedByDeclaredModel": 2
-   }
-  },
-  {
-   "id": "hit-shape:2#neg2",
-   "line": "hit-shape:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.heightLayer.reproCases": 1,
-    "metrics.heightLayer.resolvedByDeclaredModel": 1
    }
   },
   {
@@ -767,6 +768,29 @@
    }
   },
   {
+   "id": "icons#missing-device",
+   "expect": "U",
+   "set": {
+    "metrics.icons.devices": [
+     "desktop"
+    ]
+   },
+   "line": "icons:1"
+  },
+  {
+   "id": "icons#low-contrast",
+   "expect": 2,
+   "set": {
+    "metrics.icons.contrastPairs": [
+     [
+      "#777777",
+      "#666666"
+     ]
+    ]
+   },
+   "line": "icons:1"
+  },
+  {
    "id": "icons#neg-bleed",
    "expect": "U",
    "set": {
@@ -842,6 +866,18 @@
     ]
    },
    "line": "install-icons:2"
+  },
+  {
+   "id": "tierPalette#cvd-collapse",
+   "expect": 0,
+   "set": {
+    "metrics.tierPalette.references": [
+     "#9e9e9e",
+     "#9e9e9e",
+     "#f8d17e"
+    ]
+   },
+   "line": "reward-art:2"
   },
   {
    "id": "tierSeparation#wrong-colour",
@@ -945,6 +981,15 @@
     "receipts.frameColliders.0.boxW": 4
    },
    "line": "hit-shape:1"
+  },
+  {
+   "id": "heightLayer#too-few-cases",
+   "expect": "U",
+   "set": {
+    "metrics.heightLayer.reproCases": 1,
+    "metrics.heightLayer.resolvedByDeclaredModel": 1
+   },
+   "line": "hit-shape:2"
   },
   {
    "id": "heightLayer#neg-resolved",

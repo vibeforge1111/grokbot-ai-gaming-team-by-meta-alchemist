@@ -504,6 +504,17 @@
  "metrics": {
   "journey": {
    "artifact": "art-journey",
+   "devicesTested": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+   ],
+   "tasksTested": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+   ],
    "devicesPassed": [
     "gamepad",
     "touch",
@@ -637,7 +648,6 @@
     0.1
    ],
    "redFlashesPerSecond": 1,
-   "flashAreaShare": 0.35,
    "holdToggleAlternatives": true,
    "measuredCases": 1
   },

@@ -213,6 +213,8 @@
       {
         "id": "density",
         "role": "art",
+        "impact": "high",
+        "likelihood": "medium",
         "source": "readability receipt",
         "trigger": "readability gate fails on queue cue in the dense arrival case",
         "fallback": "retain the current arrival pattern",
@@ -221,6 +223,8 @@
       {
         "id": "design-load",
         "role": "design",
+        "impact": "medium",
+        "likelihood": "low",
         "source": "balance worksheet",
         "trigger": "model task hours in wave 1 exceed the 6-hour role envelope",
         "fallback": "defer second shift tuning to wave 2",
@@ -321,7 +325,7 @@
       "scope": "management-prototype-review-a",
       "source": "synthetic review notes for the six slides",
       "role": "milestone reviewer",
-      "digest": "0b1f12c6527a5a2f40486665080b071d5ffa4db6e61553a59083943edb0859ef",
+      "digest": "ab2f46083f15caf37dce9977b20995022c623e4f49d6b8ecfba6d4254dfdb10f",
       "topics": {
         "promise": true,
         "proof": true,

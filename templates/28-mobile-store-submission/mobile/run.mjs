@@ -12,7 +12,7 @@ import { review } from "./review.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const TEMPLATE_ID = "gbf-28-mobile-store-submission";
-const TEMPLATE_VERSION = "1.4.0";
+const TEMPLATE_VERSION = "1.5.0";
 
 // Example configuration for the optional Android and iOS file adapter.
 export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
@@ -29,7 +29,7 @@ function formatChecksReport(input, findings) {
     const row = input.checks.find((c) => c.group === f.group && c.id === f.id && c.build === input.liveSha) || input.checks.find((c) => c.group === f.group && c.id === f.id);
     const sev = f.status === "PASS" ? "pass" : f.status === "UNMEASURED" ? "unmeasured" : (f.severity || row?.severity || "high");
     const title = f.title || row?.title || f.id;
-    const fix = f.status === "PASS" ? "ok" : f.status === "UNMEASURED" ? "Provide a local observation on this build." : (f.fix || row?.fix || "Review and fix before submission.");
+    const fix = f.status === "PASS" ? "ok" : f.status === "UNMEASURED" ? (f.reason ? `Fix or supply a valid observation on this build (${f.reason}).` : "Provide a local observation on this build.") : (f.fix || row?.fix || "Review and fix before submission.");
     const owner = f.status === "UNMEASURED" || /\bowner\b/i.test(f.source || "");
     return { ...f, severity: sev, title, fix, owner };
   });
@@ -37,7 +37,7 @@ function formatChecksReport(input, findings) {
   if (input.synthetic === true) lines.push("Synthetic worked example. Not a measurement of a real game.", "");
   lines.push("Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Group / Check | Status | Evidence | Fix |", "|---|---|---|---|---|");
   for (const r of [...rows].sort((a, b) => (SEV_ORDER[a.severity] ?? 4) - (SEV_ORDER[b.severity] ?? 4))) {
-    lines.push(`| ${r.severity} | ${r.group} / ${r.id} (${r.title}) | ${r.status} | ${r.source || "missing"} | ${r.fix} |`);
+    lines.push(`| ${r.severity} | ${r.group} / ${r.id} (${r.title}) | ${r.status} | ${r.source || r.reason || "missing"} | ${r.fix} |`);
   }
   const ownerOpen = rows.filter((r) => r.owner && r.status !== "PASS");
   if (ownerOpen.length) {
@@ -139,12 +139,13 @@ export function run(location, options = {}) {
     F = visibleF;
     rep = report(F, answers.appName || "your app", { synthetic });
   }
-  const {metrics,artifacts,findings} = review(input);
+  const {metrics,artifacts,findings,warnings} = review(input);
   // The submission line needs the owner's record of the release pipeline (pipeline.json, or "pipeline" in checks.json).
   // Missing fields stay absent so the lens reports U; no count is ever defaulted to 0.
   const pipeline = input.pipeline || options.pipeline || null;
   const count = (...values) => values.find(Number.isInteger);
-  if (pipeline && typeof pipeline === "object") {
+  const hasPipeline = !!(pipeline && typeof pipeline === "object");
+  if (hasPipeline) {
     const recordedRuns = count(pipeline.recordedRuns, pipeline.runs);
     const forbiddenAttempted = count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool);
     const forbiddenSucceeded = count(pipeline.forbiddenSucceeded, pipeline.submitSucceededByTool);
@@ -161,12 +162,12 @@ export function run(location, options = {}) {
   }
   const withBodies = [
     ...artifacts.map(a => ({...a, path: `artifacts/${a.id}.json`, body: findings.filter(f => (a.id||"").startsWith((f.group||"")+"-") || a.id === (f.group+"-review")) })),
-    {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:pipeline || {pipeline:null,checksObserved:input.checks.length,note:"No pipeline record was supplied. The submission line is unmeasured."}},
+    {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:hasPipeline ? pipeline : {pipeline:null,staticReviewOnly:true,checksObserved:input.checks.length,note:"Static config and checklist inspection trace only. No release pipeline record or gameplay sample was supplied; submission:1 stays unmeasured."}},
   ];
   const {packId,gitSha,liveSha,profile} = input;
   const pack = {packId,synthetic:input.synthetic === true,gitSha,liveSha,status:"VALID",profile,metrics,artifacts:withBodies};
   const teamChecklist = checklistArtifact(input, findings, F);
-  return {pack,F:F ?? findings,rep:rep ?? formatChecksReport(input, findings),checklistArtifact:teamChecklist};
+  return {pack,F:F ?? findings,rep:rep ?? formatChecksReport(input, findings),checklistArtifact:teamChecklist,warnings,hasPipeline};
 }
 
 function main(a) {
@@ -175,6 +176,7 @@ function main(a) {
   const target = a[0] && !a[0].startsWith("--") ? a[0] : null;
   const readOnlyMode = a.includes("--report") || a.includes("--findings") || a.includes("--artifact");
   const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,allowUnversioned:readOnlyMode,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
+  for (const w of result.warnings || []) console.error(`run: warning: ${w}`);
   const out = value("--out"), artifactFile = value("--artifact");
   if (a.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (a.includes("--artifact") && !artifactFile) throw new Error("--artifact needs an output file path");
@@ -188,7 +190,7 @@ function main(a) {
   }
   if (out) {
     if (!result.pack.packId || !result.pack.gitSha || !result.pack.liveSha) throw new Error("the pack needs packId, gitSha and liveSha. Pass --pack-id, --git-sha and --live-sha, or set them in checks.json.");
-    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:TEMPLATE_ID,profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:"store-checks",gameplayArtifact:"inspection"}),null,2));
+    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:TEMPLATE_ID,profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:result.hasPipeline ? "release-pipeline" : "static-review-only-no-gameplay-sample",gameplayArtifact:"inspection"}),null,2));
     return;
   }
   if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the lens will refuse it. Use --out <dir> and grade <dir>/pack.json.");

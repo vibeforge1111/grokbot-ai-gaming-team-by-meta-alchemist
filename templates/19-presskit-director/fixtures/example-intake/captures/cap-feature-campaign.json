@@ -1,0 +1,38 @@
+{
+  "id": "cap-feature-campaign",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic current-build feature evidence capture for cap-feature-campaign. Replace with your build capture.",
+  "rows": [
+    {
+      "chapter": "intro",
+      "completed": true,
+      "build": "example-live-sha",
+      "durationMin": 12
+    },
+    {
+      "chapter": "act-1",
+      "completed": true,
+      "build": "example-live-sha",
+      "durationMin": 28
+    },
+    {
+      "chapter": "act-2",
+      "completed": true,
+      "build": "example-live-sha",
+      "durationMin": 34
+    },
+    {
+      "chapter": "act-3",
+      "completed": true,
+      "build": "example-live-sha",
+      "durationMin": 30
+    },
+    {
+      "chapter": "ending",
+      "completed": true,
+      "build": "example-live-sha",
+      "durationMin": 14
+    }
+  ]
+}

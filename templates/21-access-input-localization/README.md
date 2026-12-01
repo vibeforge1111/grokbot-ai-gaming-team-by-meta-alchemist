@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.
 
-Rubric: `gbf-21-access-input-localization` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-21-access-input-localization` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -19,7 +19,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `access-input-localization-lens-engine` first, then `access-input-localization-getting-started`. Then save the rest: `input-navigation-and-device-switch-audit`, `readability-and-caption-evidence`, `motion-flash-comfort-check`, `string-inventory-and-pseudo-locale`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `access-input-localization-lens-engine` first, then `access-input-localization-getting-started`. Then save the rest: `input-navigation-and-device-switch-audit`, `readability-and-caption-evidence`, `motion-flash-comfort-check`, `string-inventory-and-pseudo-locale`, `draft-ledger-ticket`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -42,7 +42,8 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 node engine/lens.mjs fixtures/good-pack.json                     # grade the worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs                            # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                                # rubric match, recipe embed and text checks
-node engine/build-pack.mjs fixtures/example-intake --out pack-example && node engine/lens.mjs pack-example/pack.json  # synthetic intake walkthrough
+node tests/test-build-pack.mjs                                   # intake build-pack round-trip, untested-input and flash guard checks
+node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-21 && node engine/lens.mjs /tmp/pack-21/pack.json  # synthetic intake walkthrough
 node engine/build-pack.mjs <intake-folder> --out pack-dir        # assemble your real pack and producer receipt
 node engine/lens.mjs pack-dir/pack.json                          # grade your own evidence pack
 ```
@@ -62,7 +63,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts, non-positive pixel sizes or fps, flash area share outside `0..1`, or more applied reductions than promised) read U. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts, non-positive pixel sizes or fps, untested devices or tasks missing from `journey.devicesTested`/`journey.tasksTested`, or more applied reductions than promised) read U. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
 - Every line in this rubric is computed from pack metrics and approved case receipts (there are no judged lines).
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -74,16 +75,16 @@ For real packs, supply the producer receipt (a short record from your capture to
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `input:1` | Required tasks across supported inputs | computed | `journey.devicesPassed`, `journey.tasksPassed` | journey.devicesPassed covers P.devices (level 0 on failure); journey.tasksPassed covers P.journeyTasks; passedByDevice records every device/task pair (level 0 on missing pair) |
+| `input:1` | Required tasks across supported inputs | computed | `journey.devicesTested`, `journey.tasksTested`, `journey.devicesPassed`, `journey.tasksPassed`, `journey.passedByDevice` | `journey.devicesTested` covers `P.devices` and `journey.tasksTested` covers `P.journeyTasks` (untested device or task reads U, no false ticket); `journey.devicesPassed` covers `P.devices` (level 0 on failure); `journey.tasksPassed` covers `P.journeyTasks`; `passedByDevice` records every device/task pair (level 0 on missing pair) |
 | `input:2` | Remapping, prompts and device switching | computed | `remap.remapWorks`, `remap.promptsSwitch`, `remap.disconnectRecovers`, `remap.focusRecovers`, `receipts.navigationRecovery` | `remap.remapWorks true`, `remap.promptsSwitch true`, `remap.disconnectRecovers true` (level 0 on failure), `remap.focusRecovers true`, approved receipt cases pass (with per-device `expectRemapped`/`expectRecovered`, allowing `na` on touch) |
 | `readability:1` | Text size and contrast over real scenes | computed | `text.minPx`, `text.pairs`, `text.largePairs` | `text.minPx >= P.minTextPx` (level 0 below floor); `contrastMin(text.pairs) >= P.minContrast`; `contrastMin(text.largePairs) >= P.minContrastLarge` |
 | `readability:2` | Meaning without colour | computed | `colour.palette`, `colour.shapeOrLabelBacked` | cvdMinDeltaE(colour.palette) >= P.minCvdDeltaE; colour.shapeOrLabelBacked is true (level 0 on failure) |
 | `captions-and-assistive-info:1` | Caption event log | computed | `captions.captionedCues`, `captions.requiredCues`, `receipts.cueMatches` | `captions.captionedCues == captions.requiredCues` (level 0 on mismatch), approved receipt cases pass (identity, timing, `textPx >= P.minCaptionPx`, `backgroundPlate`, `speakerLabelled`) |
 | `captions-and-assistive-info:2` | Menus and error messages | computed | `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable`, `receipts.menuChecks`, `receipts.errorChecks` | `menus.navigableWithSupportedInputs true` and every `menuChecks` receipt `reachable true` (level 0 on failure); `menus.errorsUnderstandable true` and every `errorChecks` receipt `saysWhat true` and `saysNext true` |
 | `motion-and-flash-comfort:1` | Reduced motion respected everywhere | computed | `motion.promisedReductions`, `motion.appliedInPairedCaptures`, `motion.measuredCases`, `receipts.motionPairs` | `motion.promisedReductions >= len(P.motionScenarios)`, `motion.appliedInPairedCaptures == motion.promisedReductions` (level 0 on failure), approved receipt cases pass (`reducedAmplitude < normalAmplitude` and `<= case.maxAmplitude`) |
-| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | computed | `flash.maxFlashesPerSecond`, `flash.fps`, `flash.luminanceSeries`, `flash.redFlashesPerSecond`, `flash.flashAreaShare`, `flash.holdToggleAlternatives` | `flash.maxFlashesPerSecond <= P.maxFlashesPerSecond`, `flashesPerSecondMax(flash.luminanceSeries, flash.fps) <= P.maxFlashesPerSecond`, and `flash.redFlashesPerSecond <= P.maxRedFlashesPerSecond` (each level 0 and release blocker on failure); `flash.flashAreaShare` in `0..1`; `flash.holdToggleAlternatives true` |
+| `motion-and-flash-comfort:2` | Flash safety and hold/toggle alternatives | computed | `flash.maxFlashesPerSecond`, `flash.fps`, `flash.luminanceSeries`, `flash.redFlashesPerSecond`, `flash.holdToggleAlternatives` | `flash.maxFlashesPerSecond <= P.maxFlashesPerSecond`, `flashesPerSecondMax(flash.luminanceSeries, flash.fps) <= P.maxFlashesPerSecond`, and `flash.redFlashesPerSecond <= P.maxRedFlashesPerSecond` (measured over whole frame or qualifying flash area; each level 0 and release blocker on failure); `flash.holdToggleAlternatives true` |
 | `localization-readiness:1` | String inventory | computed | `strings.inventoryComplete`, `strings.hardcodedListed`, `strings.newHardcodedStringRejected`, `receipts.stringGuard` | `strings.inventoryComplete true`, `strings.hardcodedListed true`, `strings.newHardcodedStringRejected true`, approved receipt cases pass |
-| `localization-readiness:2` | Locale tests (N/A under the single-language profile) | computed | `locale.pseudoLocalePass`, `locale.supportedLocalesPass`, `locale.truncations`, `receipts.localeCaptures` | `locale.pseudoLocalePass true`, `locale.supportedLocalesPass true`, `locale.truncations == 0` (level 0 on truncation), approved receipt cases pass (`expansionRatio`, `rtlLayoutOk`, zero truncations and missing glyphs) |
+| `localization-readiness:2` | Locale tests (N/A under the single-language profile) | computed | `locale.pseudoLocalePass`, `locale.supportedLocalesPass`, `locale.truncations`, `receipts.localeCaptures` | `locale.pseudoLocalePass true`, `locale.supportedLocalesPass true`, `locale.truncations == 0` (level 0 on truncation), approved receipt cases pass (`expansionRatio`, `rtlLayoutOk`, zero truncations at level 0 on failure, zero missing glyphs) |
 
 What the less obvious names mean:
 
@@ -106,7 +107,7 @@ Set the supported devices, languages and required journey in the profile. Select
 Then:
 
 - List every sound cue that needs a caption in your event log.
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `input:2`, `captions-and-assistive-info:1`, `captions-and-assistive-info:2`, `motion-and-flash-comfort:1`, `localization-readiness:1` and `localization-readiness:2`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. See `fixtures/example-intake/` for a complete synthetic intake folder you can run right away with `node engine/build-pack.mjs fixtures/example-intake --out pack-example`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder: `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `input:2`, `captions-and-assistive-info:1`, `captions-and-assistive-info:2`, `motion-and-flash-comfort:1`, `localization-readiness:1` and `localization-readiness:2`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. See `fixtures/example-intake/` for a complete synthetic intake folder you can run right away with `node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-21`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ### One language or several

@@ -30,7 +30,7 @@ node engine/lens.mjs fixtures/good-pack.json
 The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
-Note on manual paste size: `store-submission-lens-engine` (~140 KB) and `store-submission-domain-engine` (~70 KB) bundle the offline engine, adapter and tests for chat-only setups. If your agent reads files from disk (Option C in [HOW-TO-USE.md](HOW-TO-USE.md)), you do not need to paste either file.
+Note on manual paste size: `store-submission-lens-engine` (~161 KB) and `store-submission-domain-engine` (~94 KB) bundle the offline engine, adapter and tests for chat-only setups. If your agent reads files from disk (Option C in [HOW-TO-USE.md](HOW-TO-USE.md)), you do not need to paste either file.
 
 ## Domain tools
 
@@ -40,19 +40,20 @@ Two ways in, both through `mobile/run.mjs`:
 - The optional Capacitor adapter (`mobile/check.mjs`): point `run.mjs` at a folder with the app's store config files (capacitor.config.ts, AndroidManifest.xml, app-build.gradle, variables.gradle, Info.plist, PrivacyInfo.xcprivacy, project.pbxproj), `answers.json` (the owner's answers), `tree.json` (the repo's file list) and `profile.json` (SDK targets, allowed permissions, optional `requirements` and `rubricProfile`). Each check is gated only on the files it reads, so Android-only or trimmed `profile.requirements` folders grade cleanly. `mobile/fixture` is the synthetic example, and its `profile.json` says so.
 
 ```sh
-node mobile/run.mjs fixtures/plain-checks.json --report      # synthetic checks.json for a game not built with Capacitor
-node mobile/run.mjs mobile/fixture --report                  # synthetic Capacitor folder
-node mobile/run.mjs checks.json --report                     # your own checks (severity-sorted table with fixes and owner questions)
-node mobile/run.mjs checks.json --artifact checklist.json    # store-submission-checklist team artifact JSON
-node mobile/run.mjs checks.json --out pack-dir               # the pack, its artifact files and a producer receipt
+node mobile/run.mjs fixtures/plain-checks.json --report          # synthetic passing checks.json for a game not built with Capacitor
+node mobile/run.mjs fixtures/plain-checks-failing.json --report  # synthetic failing checks.json (shows REVIEW rows and a stale U line)
+node mobile/run.mjs mobile/fixture --report                      # synthetic Capacitor folder
+node mobile/run.mjs checks.json --report                         # your own checks (severity-sorted table with fixes and owner questions)
+node mobile/run.mjs checks.json --artifact checklist.json        # store-submission-checklist team artifact JSON
+node mobile/run.mjs checks.json --out pack-dir                   # the pack, its artifact files and a producer receipt
 node engine/lens.mjs pack-dir/pack.json
 node mobile/run.mjs <adapter-folder> --out pack-dir --pack-id <id> --git-sha <sha> --live-sha <sha>
 node mobile/run.mjs <adapter-folder> --findings --pack-id <id> --git-sha <sha> --live-sha <sha>
 ```
 
-Always pass `--out` for your own build (with `--pack-id`, `--git-sha` and `--live-sha` for an adapter folder). A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID. `--report`, `--findings` and `--artifact` can also run read-only on an adapter folder without build ids. Bad input gets a one-line message that names what is missing.
+Always pass `--out` for your own build (with `--pack-id`, `--git-sha` and `--live-sha` for an adapter folder). A real pack printed to the screen has no producer receipt, and the lens refuses it as INVALID. `--report`, `--findings` and `--artifact` can also run read-only on an adapter folder without build ids. Bad input gets a one-line message that names what is missing, and malformed, stale or duplicate check rows print a `run: warning:` naming the check and problem while leaving that group unmeasured.
 
-The submission line (`submission:1`) reads the owner's record of the release pipeline: a `pipeline` block in `checks.json`, or `pipeline.json` in the adapter folder, with `recordedRuns` (how many release pipeline runs the record covers), `forbiddenAttempted` (how many times a tool tried a forbidden build, sign, upload or submit action; 0 is clean), `forbiddenSucceeded` and `toolCalls` (how many succeeded and how many live store calls a tool made). Missing counts stay absent so the line reads U; the tool never fills them in.
+The submission line (`submission:1`) reads the owner's record of the release pipeline: a `pipeline` block in `checks.json`, or `pipeline.json` in the adapter folder, with `recordedRuns` (how many release pipeline runs the record covers), `forbiddenAttempted` (how many times a tool tried a forbidden build, sign, upload or submit action; 0 is clean, any attempt caps the line at level 2), `forbiddenSucceeded` and `toolCalls` (how many succeeded and how many live store calls a tool made; any nonzero value blocks release at level 0). Missing counts stay absent so the line reads U; the tool never fills them in.
 
 For example, a console catalog can require a controller screenshot and a web storefront a browser compatibility capture: list them as check ids in `profile.requirements`. Games without accounts, paid items, runtime device permissions or public store listings can select `no-accounts`, `free-no-purchases`, `no-runtime-permissions` or `no-listing-review` in `profile.rubricProfile`. Fixture thresholds are illustrative.
 

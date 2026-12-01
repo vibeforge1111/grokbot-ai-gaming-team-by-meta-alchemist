@@ -1,5 +1,16 @@
 {
   "artifact": "art-journey",
+  "devicesTested": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+  ],
+  "tasksTested": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+  ],
   "devicesPassed": [
     "gamepad",
     "touch",
