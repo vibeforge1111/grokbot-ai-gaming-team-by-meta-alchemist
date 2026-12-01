@@ -1,13 +1,11 @@
-# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v1.5.0
+# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: enforced both over-rate and valid cases on cadenceCases via rateType axis (profile.cadenceRateTypes), added flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond on exposure-and-abuse:2 to cover connection abuse, added parityCases receipts verifying 64-hex SHA-256 decision-log digests across human, bot and script paths on parity:1, tightened scene-parity growth check to validate 64-hex SHA-256 digests, and added tier-u range guards across count, rate, rewind and assist fields so impossible values read U.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.5.0 to 1.6.0: added action axis (profile.cadenceActions) to cadenceCases so games can test multiple rate rules, aligned parityCases decisionDigest failure cap with scripted-input drift (level 2) while bot drift still scores 0, replaced hard-coded two-device minimum on parity:2 with len(P.assistDevices) so single-device games with input assist can pass, added non-negative and upper-bound checks on detection.falsePositives and detection.falseNegatives, and added connection rate limits to the exposure-and-abuse:2 level 3 anchor.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:950617b5562fe8a6b4f70f4fe4d1d5bfe3527608fcb045da1e4efaada50007f7`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:fe888f5c7645a1d40abaa51207992f517e334d508241a2759ba85fbe8a4f70b1`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 - Evidence: Server decision logs and synthetic fixtures support the fairness review. Record the confidence and evidence for each finding.
@@ -94,7 +92,7 @@ Verify individual over-rate and valid-rate test cases so a server cannot pass by
 
 Match each case in `profile.cases.cadenceCases` with one row in `receipts.cadenceCases` by id. Each row needs liveSha and a trace artifact ID. Required fields are action (text), rateType (text), decision (text).
 
-Cover every combination of rateType from profile.cadenceRateTypes.
+Cover every combination of action from profile.cadenceActions, rateType from profile.cadenceRateTypes.
 
 - `action == case.action` caps the line at 1 on failure.
 - `rateType == case.rateType` caps the line at 1 on failure.
@@ -111,9 +109,9 @@ Cover every combination of rateType from profile.cadenceRateTypes.
 
 ### parity:1 Same action rules for humans, bots and scripted input
 
-- **0**: Bots or scripted input produced a different server decision-log SHA-256 digest than human input on the same action script.
+- **0**: Bots produced a different server decision-log SHA-256 digest than human input on the same action script.
 - **1**: A parityCases receipt mismatched its approved inputPath label.
-- **2**: Bot rules matched humans, but scripted input followed a different action-rule digest.
+- **2**: Bot rules matched humans, but scripted input followed a different action-rule digest, or a parityCases receipt disagreed with the human decision-log digest.
 - **3**: Not emitted by this lens: identical rules across humans, bots and scripts scores 4.
 - **4**: Humans, bots and scripted input produce matching 64-hex SHA-256 server decision-log digests on the same action script across all approved `parityCases` receipts.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
@@ -125,15 +123,15 @@ Match each case in `profile.cases.parityCases` with one row in `receipts.parityC
 Cover every combination of inputPath from profile.parityPaths.
 
 - `inputPath == case.inputPath` caps the line at 1 on failure.
-- `decisionDigest == pack.metrics.actionParity.humanRules` caps the line at 0 on failure.
+- `decisionDigest == pack.metrics.actionParity.humanRules` caps the line at 2 on failure.
 
 ### parity:2 Input assist matches declared design per device (only with input assists)
 
 - **0**: A device's measured assist strength deviated from its declared per-device target by more than the allowed tolerance.
 - **1**: Aggregate maxDeviationPct exceeded tolerance, or a device receipt carried an out-of-range strength or wrong expectedPct.
-- **2**: Per-device deviations stayed inside tolerance, but fewer than two input devices were measured.
-- **3**: Not emitted by this lens: passing every per-device target across two or more devices scores 4.
-- **4**: Every supported device's measured assist strength matches its declared per-device target within tolerance across all approved `assistDevices` cases.
+- **2**: Per-device deviations stayed inside tolerance, but fewer devices were measured than declared in profile.assistDevices.
+- **3**: Not emitted by this lens: passing every declared device's target scores 4.
+- **4**: Every declared device's measured assist strength matches its per-device target within tolerance across all approved `assistDevices` cases.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Compare each supported device's measured assist strength against its owner-declared per-device target within maxAssistDeltaPct.
@@ -164,7 +162,7 @@ Compute `deltaPct` using `absdiff(strengthPct, expectedPct)`.
 - **0**: One or more malformed messages crashed or wedged the server.
 - **1**: Not emitted by this lens: malformed crashes score 0 and rate-limit overruns score 2.
 - **2**: Malformed messages caused zero crashes, but peak accepted messages or connections per second exceeded the owner limits.
-- **3**: Not emitted by this lens: surviving malformed packets within the message rate limit scores 4.
+- **3**: Not emitted by this lens: surviving malformed packets within the message and connection rate limits scores 4.
 - **4**: Malformed messages cause zero crashes and accepted message and connection rates stay at or below the profile maximums.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 

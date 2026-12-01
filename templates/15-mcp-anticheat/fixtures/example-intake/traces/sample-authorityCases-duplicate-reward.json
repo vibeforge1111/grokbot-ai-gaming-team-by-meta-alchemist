@@ -1,7 +1,13 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "sample-authorityCases-duplicate-reward",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "caseId": "duplicate-reward",
+  "scenario": "duplicate-reward",
+  "isolated": true,
+  "decision": "reject",
+  "rewardBefore": 1,
+  "rewardAfter": 1
 }

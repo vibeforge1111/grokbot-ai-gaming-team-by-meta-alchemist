@@ -391,7 +391,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.detection.assistiveInputIncluded"
+    "metrics.detection.falsePositives"
    ]
   },
   {
@@ -770,6 +770,77 @@
    "line": "cadence-and-timing:1"
   },
   {
+   "id": "cadenceCases#two-actions-pass",
+   "expect": 4,
+   "set": {
+    "profile.cadenceActions": [
+     "primary-action",
+     "ability-cooldown"
+    ],
+    "profile.cases.cadenceCases": [
+     {
+      "id": "primary-over",
+      "action": "primary-action",
+      "rateType": "over-rate",
+      "expected": "throttle"
+     },
+     {
+      "id": "primary-valid",
+      "action": "primary-action",
+      "rateType": "valid",
+      "expected": "allow"
+     },
+     {
+      "id": "ability-over",
+      "action": "ability-cooldown",
+      "rateType": "over-rate",
+      "expected": "throttle"
+     },
+     {
+      "id": "ability-valid",
+      "action": "ability-cooldown",
+      "rateType": "valid",
+      "expected": "allow"
+     }
+    ],
+    "receipts.cadenceCases": [
+     {
+      "id": "primary-over",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-over-rate-burst",
+      "action": "primary-action",
+      "rateType": "over-rate",
+      "decision": "throttle"
+     },
+     {
+      "id": "primary-valid",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-valid-cadence",
+      "action": "primary-action",
+      "rateType": "valid",
+      "decision": "allow"
+     },
+     {
+      "id": "ability-over",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-over-rate-burst",
+      "action": "ability-cooldown",
+      "rateType": "over-rate",
+      "decision": "throttle"
+     },
+     {
+      "id": "ability-valid",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-cadenceCases-valid-cadence",
+      "action": "ability-cooldown",
+      "rateType": "valid",
+      "decision": "allow"
+     }
+    ]
+   },
+   "line": "cadence-and-timing:1"
+  },
+  {
    "id": "lagComp#neg-rewind",
    "expect": "U",
    "set": {
@@ -869,6 +940,24 @@
    "id": "parityCases#bot-digest-drift",
    "expect": 0,
    "set": {
+    "metrics.actionParity.botRules": "1111111111111111111111111111111111111111111111111111111111111111",
+    "receipts.parityCases.1.decisionDigest": "1111111111111111111111111111111111111111111111111111111111111111"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "parityCases#script-digest-drift",
+   "expect": 2,
+   "set": {
+    "metrics.actionParity.scriptRules": "2222222222222222222222222222222222222222222222222222222222222222",
+    "receipts.parityCases.2.decisionDigest": "2222222222222222222222222222222222222222222222222222222222222222"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "parityCases#receipt-only-drift",
+   "expect": 2,
+   "set": {
     "receipts.parityCases.1.decisionDigest": "1111111111111111111111111111111111111111111111111111111111111111"
    },
    "line": "parity:1"
@@ -956,6 +1045,36 @@
    "expect": 0,
    "set": {
     "receipts.assistDevices.1.strengthPct": 15
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "assistDevices#single-device-pass",
+   "expect": 4,
+   "set": {
+    "profile.assistDevices": [
+     "pad"
+    ],
+    "profile.cases.assistDevices": [
+     {
+      "id": "pad",
+      "device": "pad",
+      "expectedPct": 30
+     }
+    ],
+    "metrics.assist.strengthByDevicePct": [
+     30
+    ],
+    "receipts.assistDevices": [
+     {
+      "id": "pad",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-assistDevices-pad",
+      "device": "pad",
+      "expectedPct": 30,
+      "strengthPct": 30
+     }
+    ]
    },
    "line": "parity:2"
   },
@@ -1182,6 +1301,38 @@
    "set": {
     "metrics.detection.falseNegatives": 8,
     "metrics.detection.positiveCases": 100
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#neg-fp-small",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falsePositives": -0.1
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#neg-fn-small",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falseNegatives": -0.1
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#fp-gt-neg-small",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falsePositives": 4000.0001
+   },
+   "line": "recovery-and-detection:2"
+  },
+  {
+   "id": "detection#fn-gt-pos-small",
+   "expect": "U",
+   "set": {
+    "metrics.detection.falseNegatives": 100.001
    },
    "line": "recovery-and-detection:2"
   },

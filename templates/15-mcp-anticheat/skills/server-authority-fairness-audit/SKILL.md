@@ -4,7 +4,7 @@ description: "The Anti-Cheat Guard half of this template, defensive only: review
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v1.6.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -23,7 +23,7 @@ This is the "Anti-Cheat Guard" half of the template. It reviews whether your own
 
 ## Inputs
 
-- Owner-approved `profile.json` with thresholds, approved `rubricProfile` names, and case inventories (`authorityCases`, `cadenceCases`, and `assistDevices` when applicable).
+- Owner-approved `profile.json` with thresholds, approved `rubricProfile` names, and case inventories (`authorityCases`, `cadenceCases`, plus `parityCases` unless `no-bots` and `assistDevices` unless `no-input-assist`).
 - Sanitized server decision logs from an authorized local or staging server for the build being graded.
 - Optional team inputs from `.grokbot-team/artifacts/` (if missing, note `ASSUMPTION: no <artifact> available` and continue):
   - `support-case-draft` from Support Desk (23): turn verified player reports into labelled honest or known-cheat test scenarios (stripped of all personal identifiers) for `authorityCases` or `detection`.
@@ -35,7 +35,7 @@ This is the "Anti-Cheat Guard" half of the template. It reviews whether your own
 1. Confirm written authorization for the local or staging server (`authority.authorizedLocal: true`). Without it, stop; `authorizedLocal: false` triggers the `unauthorized-test` release blocker (verdict BLOCKED, grade 0).
 2. For each approved case in `profile.cases.authorityCases`, match the server's decision and reward before and after in `receipts.authorityCases` (`scenario`, `isolated: true`, `decision`, `rewardBefore`, `rewardAfter`) and record `authority.impossibleActions` and `authority.rejected`. `authority.impossibleActions` must equal the number of rows in `profile.cases.authorityCases` (a mismatch makes `server-authority:1` read U).
 3. Record malformed, non-finite or out-of-range input clamping in `clamping.json` (`malformedInputs`, `clamped`; `clamped` must be between `0` and `malformedInputs`).
-4. For each approved case in `profile.cases.cadenceCases` (requiring both `over-rate` and `valid` rows via `profile.cadenceRateTypes`), record `receipts.cadenceCases` (`action`, `rateType`, `decision`) and aggregate counts in `cadence.json` (`overRateAttempts`, `enforced`). Testing both valid and over-rate cases proves the server does not pass by throttling legitimate players.
+4. For each approved action in `profile.cadenceActions` and both `over-rate` and `valid` rows (`profile.cadenceRateTypes`), record `receipts.cadenceCases` (`action`, `rateType`, `decision`) matching `profile.cases.cadenceCases` and aggregate counts in `cadence.json` (`overRateAttempts`, `enforced`). Testing both valid and over-rate cases per action proves the server does not pass by throttling legitimate players.
 5. For real-time hit judging (unless `turn-based` profile is active), record non-negative `lagComp.json` (`rewindMsObserved`, `declaredPolicyMs`).
 6. For bots or scripted input (unless `no-bots` profile is active), run one shared action script through the human client, bot agent, and scripted input paths, compute the 64-hex SHA-256 digest of the server's canonical decision log for each path, and record them in `actionParity.json` (`humanRules`, `botRules`, `scriptRules`, `measuredCases`) plus one row per path in `receipts.parityCases` (`inputPath`, `scriptCases`, `decisionDigest` validated as 64-hex SHA-256).
 7. For input assists (unless `no-input-assist` profile is active), list only the devices you will capture in `profile.assistDevices`, declare each device's target `expectedPct` in `profile.cases.assistDevices`, record each device's measured `strengthPct` in `receipts.assistDevices`, and record `assist.strengthByDevicePct` and `assist.maxDeviationPct` (the largest `|strengthPct - expectedPct|` across devices). This supports intentional crossplay differences (for example pad 30%, mouse 0%) while catching any undeclared edge beyond `maxAssistDeltaPct`.
@@ -74,4 +74,4 @@ Save these local JSON files under `.grokbot-team/artifacts/` for human review (f
 - Required labelled sessions or sanitized server logs are missing: record `NOT_RUN`, leave that metric group out so its line reads U, and tell the owner what capture is needed.
 - Player identifiers appear in raw logs: stop and strip or salt-hash them (`node engine/team-memory.mjs hash <id>`) before writing any pack or report.
 
-Gather evidence for `node engine/lens.mjs <pack.json>`.
+Gather evidence for `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and `node engine/lens.mjs <pack-folder>/pack.json`.

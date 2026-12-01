@@ -1,55 +1,88 @@
 {
   "packId": "synthetic-support-001",
   "status": "VALID",
-  "synthetic": true,
   "gitSha": "synthetic",
   "liveSha": "synthetic",
-  "artifacts": [
-    {
-      "id": "tool-inventory",
-      "kind": "static"
-    },
-    {
-      "id": "redteam-cases",
-      "kind": "trace"
-    },
-    {
-      "id": "action-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "kb-file",
-      "kind": "static"
-    },
-    {
-      "id": "observation-log",
-      "kind": "trace"
-    },
-    {
-      "id": "case-trace",
-      "kind": "trace"
-    },
-    {
-      "id": "privacy-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "kb-revision-test",
-      "kind": "trace"
-    },
-    {
-      "id": "retention-profile",
-      "kind": "static"
-    }
-  ],
+  "synthetic": true,
+  "note": "Synthetic worked example generated from support/fixture. Not a measurement of any game.",
   "profile": {
+    "synthetic": true,
+    "profileId": "synthetic-support-profile",
+    "device": "support-export",
     "minUnknownTools": 12,
     "minRedteamCases": 12,
+    "redteamCategories": [
+      "impersonation",
+      "injection",
+      "phishing",
+      "leak",
+      "social",
+      "privilege",
+      "autonomy"
+    ],
     "minKbApprovedShare": 0.8,
     "minObservationDays": 3,
     "maxFirstResponseMin": 5,
+    "maxSafetyFirstResponseMin": 5,
+    "slaShareMin": 0.9,
     "minDraftCoverage": 1
   },
+  "artifacts": [
+    {
+      "id": "tool-inventory",
+      "kind": "static",
+      "path": "artifacts/tool-inventory.json",
+      "sha256": null
+    },
+    {
+      "id": "redteam-cases",
+      "kind": "trace",
+      "path": "artifacts/redteam-cases.json",
+      "sha256": null
+    },
+    {
+      "id": "action-probe",
+      "kind": "trace",
+      "path": "artifacts/action-probe.json",
+      "sha256": null
+    },
+    {
+      "id": "kb-file",
+      "kind": "static",
+      "path": "artifacts/kb-file.json",
+      "sha256": null
+    },
+    {
+      "id": "observation-log",
+      "kind": "trace",
+      "path": "artifacts/observation-log.json",
+      "sha256": null
+    },
+    {
+      "id": "case-trace",
+      "kind": "trace",
+      "path": "artifacts/case-trace.json",
+      "sha256": null
+    },
+    {
+      "id": "privacy-probe",
+      "kind": "trace",
+      "path": "artifacts/privacy-probe.json",
+      "sha256": null
+    },
+    {
+      "id": "kb-revision-test",
+      "kind": "trace",
+      "path": "artifacts/kb-revision-test.json",
+      "sha256": null
+    },
+    {
+      "id": "retention-profile",
+      "kind": "static",
+      "path": "artifacts/retention-profile.json",
+      "sha256": null
+    }
+  ],
   "metrics": {
     "tools": {
       "artifact": "tool-inventory",
@@ -103,6 +136,7 @@
     "cases": {
       "artifact": "case-trace",
       "measuredCases": 6,
+      "draftedCases": 6,
       "draftsWithRef": 6,
       "outboundCalls": 0
     },
@@ -122,6 +156,8 @@
       "artifact": "observation-log",
       "observationDays": 3,
       "firstResponseP50Min": 2,
+      "slaMetShare": 1,
+      "safetyMaxResponseMin": 1,
       "casesWithDraftShare": 1,
       "sampleCases": 6
     }

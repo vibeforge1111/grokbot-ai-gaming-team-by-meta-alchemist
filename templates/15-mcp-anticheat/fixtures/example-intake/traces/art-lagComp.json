@@ -1,7 +1,37 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-lagComp",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "declaredPolicyMs": 200,
+  "rewindMsObserved": [
+    60,
+    110,
+    180,
+    200
+  ],
+  "samples": [
+    {
+      "tick": 410,
+      "clientRttMs": 120,
+      "appliedRewindMs": 60
+    },
+    {
+      "tick": 455,
+      "clientRttMs": 220,
+      "appliedRewindMs": 110
+    },
+    {
+      "tick": 502,
+      "clientRttMs": 360,
+      "appliedRewindMs": 180
+    },
+    {
+      "tick": 540,
+      "clientRttMs": 440,
+      "appliedRewindMs": 200,
+      "clampedToPolicy": true
+    }
+  ]
 }

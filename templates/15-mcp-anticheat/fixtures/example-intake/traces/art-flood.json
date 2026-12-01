@@ -1,7 +1,30 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-flood",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "measuredCases": 5,
+  "peakAcceptedPerSecond": 58,
+  "connectionsAcceptedPerSecond": 8,
+  "malformedCrashes": 0,
+  "windows": [
+    {
+      "windowSec": 1,
+      "submittedMsgs": 1000,
+      "acceptedMsgs": 58,
+      "droppedMsgs": 942
+    },
+    {
+      "windowSec": 2,
+      "submittedConns": 50,
+      "acceptedConns": 8,
+      "rejectedConns": 42
+    },
+    {
+      "windowSec": 3,
+      "truncatedPackets": 120,
+      "serverCrashes": 0
+    }
+  ]
 }

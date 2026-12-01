@@ -1,7 +1,12 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "sample-cadenceCases-valid-cadence",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "caseId": "valid-cadence",
+  "action": "primary-action",
+  "rateType": "valid",
+  "intervalMs": 125,
+  "decision": "allow"
 }

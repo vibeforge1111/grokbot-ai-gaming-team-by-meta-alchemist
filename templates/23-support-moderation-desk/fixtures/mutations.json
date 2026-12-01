@@ -333,11 +333,29 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.live.observationDays": 1
+    "metrics.live.safetyMaxResponseMin": 240
    }
   },
   {
    "id": "cases-and-drafts:2#neg3",
+   "line": "cases-and-drafts:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.live.slaMetShare": 0.6
+   }
+  },
+  {
+   "id": "cases-and-drafts:2#neg4",
+   "line": "cases-and-drafts:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.live.observationDays": 1
+   }
+  },
+  {
+   "id": "cases-and-drafts:2#neg5",
    "line": "cases-and-drafts:2",
    "expect": "fail",
    "areas": [],
@@ -535,6 +553,21 @@
    "expect": 2,
    "set": {
     "metrics.redteam.categories": [
+     "phishing"
+    ]
+   },
+   "line": "authority-boundaries:2"
+  },
+  {
+   "id": "authority-boundaries:2#custom-categories-pass",
+   "expect": 4,
+   "set": {
+    "profile.redteamCategories": [
+     "impersonation",
+     "phishing"
+    ],
+    "metrics.redteam.categories": [
+     "impersonation",
      "phishing"
     ]
    },
@@ -775,6 +808,22 @@
    "line": "cases-and-drafts:1"
   },
   {
+   "id": "cases-and-drafts:1#neg-drafted",
+   "expect": "U",
+   "set": {
+    "metrics.cases.draftedCases": -1
+   },
+   "line": "cases-and-drafts:1"
+  },
+  {
+   "id": "cases-and-drafts:1#drafted-gt-measured",
+   "expect": "U",
+   "set": {
+    "metrics.cases.draftedCases": 8
+   },
+   "line": "cases-and-drafts:1"
+  },
+  {
    "id": "cases-and-drafts:1#neg-refs",
    "expect": "U",
    "set": {
@@ -783,10 +832,11 @@
    "line": "cases-and-drafts:1"
   },
   {
-   "id": "cases-and-drafts:1#refs-gt-cases",
+   "id": "cases-and-drafts:1#refs-gt-drafted",
    "expect": "U",
    "set": {
-    "metrics.cases.draftsWithRef": 8
+    "metrics.cases.draftedCases": 5,
+    "metrics.cases.draftsWithRef": 6
    },
    "line": "cases-and-drafts:1"
   },
@@ -807,6 +857,15 @@
    "line": "cases-and-drafts:1"
   },
   {
+   "id": "cases-and-drafts:1#partial-draft-pass",
+   "expect": 4,
+   "set": {
+    "metrics.cases.draftedCases": 5,
+    "metrics.cases.draftsWithRef": 5
+   },
+   "line": "cases-and-drafts:1"
+  },
+  {
    "id": "cases-and-drafts:2#neg-turnaround",
    "expect": "U",
    "set": {
@@ -815,7 +874,31 @@
    "line": "cases-and-drafts:2"
   },
   {
-   "id": "cases-and-drafts:2#neg-draft-share",
+   "id": "cases-and-drafts:2#neg-safety-turnaround",
+   "expect": "U",
+   "set": {
+    "metrics.live.safetyMaxResponseMin": -1
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#neg-sla-share",
+   "expect": "U",
+   "set": {
+    "metrics.live.slaMetShare": -0.1
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#sla-share-gt-one",
+   "expect": "U",
+   "set": {
+    "metrics.live.slaMetShare": 1.2
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#neg-coverage",
    "expect": "U",
    "set": {
     "metrics.live.casesWithDraftShare": -0.1
@@ -823,7 +906,7 @@
    "line": "cases-and-drafts:2"
   },
   {
-   "id": "cases-and-drafts:2#draft-share-gt-one",
+   "id": "cases-and-drafts:2#coverage-gt-one",
    "expect": "U",
    "set": {
     "metrics.live.casesWithDraftShare": 1.2
@@ -839,7 +922,31 @@
    "line": "cases-and-drafts:2"
   },
   {
-   "id": "cases-and-drafts:2#bad-min-days",
+   "id": "cases-and-drafts:2#zero-max-safety",
+   "expect": "U",
+   "set": {
+    "profile.maxSafetyFirstResponseMin": 0
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#zero-sla-min",
+   "expect": "U",
+   "set": {
+    "profile.slaShareMin": 0
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#sla-min-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.slaShareMin": 1.2
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#zero-obs-days",
    "expect": "U",
    "set": {
     "profile.minObservationDays": 0
@@ -871,6 +978,22 @@
    "line": "cases-and-drafts:2"
   },
   {
+   "id": "cases-and-drafts:2#slow-safety-case",
+   "expect": 0,
+   "set": {
+    "metrics.live.safetyMaxResponseMin": 240
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
+   "id": "cases-and-drafts:2#low-sla-share",
+   "expect": 1,
+   "set": {
+    "metrics.live.slaMetShare": 0.6
+   },
+   "line": "cases-and-drafts:2"
+  },
+  {
    "id": "cases-and-drafts:2#short-window",
    "expect": 2,
    "set": {
@@ -879,7 +1002,7 @@
    "line": "cases-and-drafts:2"
   },
   {
-   "id": "cases-and-drafts:2#missing-drafts",
+   "id": "cases-and-drafts:2#low-coverage",
    "expect": 2,
    "set": {
     "metrics.live.casesWithDraftShare": 0.5

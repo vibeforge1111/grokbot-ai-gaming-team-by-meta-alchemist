@@ -1,7 +1,31 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-clamping",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "malformedInputs": 25,
+  "clamped": 25,
+  "samples": [
+    {
+      "field": "moveSpeed",
+      "submitted": "Infinity",
+      "result": "rejected"
+    },
+    {
+      "field": "aimDir",
+      "submitted": "[NaN,0,0]",
+      "result": "rejected"
+    },
+    {
+      "field": "itemCount",
+      "submitted": -4,
+      "result": "clamped-to-0"
+    },
+    {
+      "field": "chatLen",
+      "submitted": 8192,
+      "result": "truncated-to-256"
+    }
+  ]
 }

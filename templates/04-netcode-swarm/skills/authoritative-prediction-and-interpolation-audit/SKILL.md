@@ -15,7 +15,7 @@ Use this skill to fill `prediction.json` and `authority.json` from owner-supplie
 
 ## You need
 
-- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax`, `severeMultiplier`, `minSamples` (unless `lockstep` profile is active) and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
+- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `severeMultiplier`, `minCorrectionSamples` (unless `lockstep` profile is active), `interpolationOvershootMax` and `bufferUnderrunsMax` (unless `lockstep` or `rollback` profile is active), and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
 - A raw session trace file placed in `traces/` inside the intake folder (for example `traces/session-01.csv`) from the build being graded (`gitSha` and `liveSha`), with predicted versus confirmed state for the same ticks under every approved network condition.
 - Optional team input: newest file in `.grokbot-team/artifacts/fairness-findings/` from Server Fairness (15). If present, inspect its flagged server-authority gaps. For any flagged event type not yet in `profile.serverOwnedEvents`, propose adding it to `profile.serverOwnedEvents` and get the owner's approval before grading, so `authority:1` enforces it. If absent, start the report with `ASSUMPTION: no fairness-findings available` and continue using `profile.json` alone.
 
@@ -24,12 +24,12 @@ Use this skill to fill `prediction.json` and `authority.json` from owner-supplie
 Skip this section if `rubricProfile` includes `lockstep`.
 
 1. Put the raw trace file under `traces/` (for example `traces/session-01.csv`) and set `"artifact": "session-01"` (the filename without extension) in `prediction.json`.
-2. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's world unit (meters, centimeters or pixels), as one entry in `correctionDistance` (a list of non-negative numbers). Keep raw samples. The lens checks p95 against `predictionErrorMax` and `severeMultiplier`, and requires at least `minSamples` entries for full marks.
+2. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's chosen unit (meters, centimeters, pixels, or rollback frames under `rollback`), as one entry in `correctionDistance` (a list of non-negative numbers). Keep raw samples. The lens checks p95 against `predictionErrorMax` and `severeMultiplier`, and requires at least `minCorrectionSamples` entries for full marks.
 3. Compute the p95 correction distance separately for each network condition in `profilesTested` and record that list as `profileP95s` (same length and order as `profilesTested`). Checking the worst single-condition p95 ensures LAN samples cannot mask poor-network spikes.
 4. Record `correctionsPerMinute`: the non-negative rate of prediction corrections or rollbacks per minute during the captured session.
 5. Record `profilesTested`: the list of network condition labels covered in the trace (matching names in `profile.networkProfiles`).
-6. Record `maxOvershoot`: the largest non-negative distance entity interpolation traveled past the confirmed pose, in the same world unit as `interpolationOvershootMax` (0 means no overshoot).
-7. Record `bufferUnderruns`: the non-negative count of ticks where the interpolation buffer ran empty and forced extrapolation or a stall during the capture.
+6. If `rubricProfile` does not include `rollback`, record `maxOvershoot`: the largest non-negative distance entity interpolation traveled past the confirmed pose, in the same world unit as `interpolationOvershootMax` (0 means no overshoot).
+7. If `rubricProfile` does not include `rollback`, record `bufferUnderruns`: the non-negative count of ticks where the interpolation buffer ran empty and forced extrapolation or a stall during the capture (checked against `bufferUnderrunsMax`).
 8. Record `measuredCases`: how many correction samples or network runs the summary came from (1 or more).
 
 ```json

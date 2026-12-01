@@ -18,27 +18,32 @@ This bot is a preview. It works and its tests pass, but it is not held to the re
 Ask one question, wait for the answer, then ask the next. Write each answer into `profile.json` under the key named in the question. Suggested starting values below are examples the owner must confirm or replace; never fill in a threshold the owner did not approve. A missing key leaves its line unmeasured (U).
 
 1. Which game or scene are we reviewing? Write it as `scene`.
-2. Which source capture file is the untouched original? Write its path or label as `sourceCapture`. This bot never writes to the source capture; any overwrite triggers the `source-overwrite` release blocker (BLOCKED, grade 0).
-3. What is the 64-character lowercase hexadecimal SHA-256 hash of that source capture before cleanup? Write it as `sourceSha256`. Reject any value that does not match 64 hexadecimal characters (`^[a-f0-9]{64}$`) and ask the owner to recompute it.
-4. Is a walkable collision proxy or navigation mesh required for this capture? If this is a non-walkable backdrop, ask the owner to approve setting `"rubricProfile": "no-proxy"` (marks `navigation:1` and `navigation:2` N/A so the remaining 8 lines score cleanly; skip questions 18 through 20). Note: when `navigation.json` is omitted, place the cleaner's log under `traces/` in the intake folder so `build-pack.mjs` has a trace artifact for the producer receipt.
+2. Which source capture file is the untouched original? Write a repo-relative path or capture label (never a local machine path) as `sourceCapture`. This bot never writes to the source capture; any overwrite triggers the `source-overwrite` release blocker (BLOCKED, grade 0).
+3. What is the 64-character lowercase hexadecimal SHA-256 hash of each untouched source capture file before cleanup? Write the list (one or more 64-hex digests) as `sourceDigests`. Reject any entry that does not match 64 hexadecimal characters (`^[a-f0-9]{64}$`) and ask the owner to recompute it.
+4. Is a walkable collision proxy or navigation mesh required for this capture? If this is a non-walkable backdrop, ask the owner to approve setting `"rubricProfile": "no-proxy"` (marks `navigation:1` and `navigation:2` N/A so the remaining 8 lines score cleanly; skip questions 22 through 25). Your viewer budget trace under `traces/` satisfies the producer receipt automatically.
 5. Which commit is the cleaned capture stored under? Write it as `gitSha` in `profile.json`.
 6. Which commit is the build that loads the capture? Write it as `liveSha`. If no live build loads it yet, use the commit that holds the cleaned file for both `gitSha` and `liveSha` and add a short `note` saying it was captured locally.
-7. How many remaining floaters or outliers are acceptable after cleanup (0 or more; suggested starting point to confirm: `0`)? Write it as `floatersLeftMax`.
+7. How many remaining floaters or outliers (counted by an independent inspection pass, not the cleaner itself) are acceptable after cleanup (0 or more; suggested starting point to confirm: `0`)? Write it as `floatersLeftMax`.
 8. Above how many remaining floaters should `cleanup:1` drop to level 0 (at least `floatersLeftMax`; suggested starting point to confirm: `5`)? Write it as `floatersSevereMax`.
 9. What minimum share of planted synthetic floaters must your cleaner remove on a test copy (between 0 and 1; suggested starting point to confirm: `0.95` for 95 percent)? Write it as `injectedRecallMin`.
 10. Which held-out photo fidelity metric do you measure (`"psnr"` in dB or `"ssim"`, 0 to 1; suggested starting point to confirm: `"psnr"`)? Write it as `fidelityMetric`.
-11. What minimum held-out camera view fidelity score against held-out ground-truth photos must the cleaned splat keep so aggressive pruning does not damage real surfaces (greater than 0; suggested starting point to confirm: `26` for PSNR dB)? Write it as `fidelityMin`.
-12. How many seam or surface breaks may remain (0 or more; suggested starting point to confirm: `0`)? Write it as `seamBreaksMax`.
-13. Above how many seam breaks should `continuity:1` drop to level 0 (at least `seamBreaksMax`; suggested starting point to confirm: `3`)? Write it as `seamBreaksSevereMax`.
-14. What is the splat count budget for the cleaned file (greater than 0; suggested starting point to confirm: `5000000`)? Write it as `splatCountMax`.
-15. What is the loaded memory budget, in megabytes, for the cleaned splat asset (greater than 0; suggested starting point to confirm: `256`)? Write it as `memoryMbMax`.
-16. What is the target-device 95th-percentile viewer frame production time budget, in milliseconds (greater than 0; suggested starting point to confirm: `16.6` for 60 fps)? Write it as `frameBudgetMs`.
-17. What severe-overrun multiplier should drop `budget:1` and `budget:2` to level 0 (1 or greater; suggested starting point to confirm: `1.5`), and how many held-out views and frame-time samples are required for full marks (`minSamples`, 1 or greater; suggested starting point to confirm: `3`)? Ask one part at a time and write `budgetSevereMultiplier` and `minSamples`.
-18. Only if a walkable proxy is in scope: how many walkable holes may the proxy have (0 or more; suggested starting point to confirm: `0`)? Write it as `holesMax`.
-19. Only if a walkable proxy is in scope: above how many walkable holes should `navigation:1` drop to level 0 (at least `holesMax`; suggested starting point to confirm: `2`)? Write it as `holesSevereMax`.
-20. Only if a walkable proxy is in scope: what minimum share of proxy walk tests must pass (between 0 and 1; suggested starting point to confirm: `0.95` for 95 percent)? Write it as `walkPassShareMin`.
-21. Who reviews the local finding drafts? Write their role or name as `reviewer`.
-22. Where should the local drafts be saved? Write the local folder path as `draftsDir`.
+11. What minimum held-out camera view fidelity score against held-out ground-truth photos must the cleaned splat keep (greater than 0; suggested starting point to confirm: `26` for PSNR dB or `0.85` for SSIM)? Write it as `fidelityMin`.
+12. What is the valid upper bound of that fidelity metric scale (at least `fidelityMin`; use `1` for SSIM or `100` for PSNR so wrong-unit values read U)? Write it as `fidelityMax`.
+13. What maximum mean fidelity drop against the uncleaned pre-cleanup splat on the same held-out views is acceptable before flagging over-cleaning (0 or more; suggested starting point to confirm: `0.5` dB for PSNR or `0.02` for SSIM)? Write it as `fidelityDropMax`.
+14. How many held-out camera views are required for full marks on `cleanup:2` (1 or more; suggested starting point to confirm: `8`)? Write it as `minHeldOutViews`.
+15. How many seam or surface breaks may remain (0 or more; suggested starting point to confirm: `0`)? Write it as `seamBreaksMax`.
+16. Above how many seam breaks should `continuity:1` drop to level 0 (at least `seamBreaksMax`; suggested starting point to confirm: `3`)? Write it as `seamBreaksSevereMax`.
+17. What is the splat count budget for the cleaned file (greater than 0; suggested starting point to confirm: `5000000`)? Write it as `splatCountMax`.
+18. What is the loaded memory budget, in megabytes, for the cleaned splat asset (greater than 0; suggested starting point to confirm: `256`)? Write it as `memoryMbMax`.
+19. What is the target-device 95th-percentile viewer frame production time budget, in milliseconds (greater than 0; suggested starting point to confirm: `16.6` for 60 fps)? Write it as `frameBudgetMs`.
+20. What severe-overrun multiplier should drop `budget:1` and `budget:2` to level 0 (1 or greater; suggested starting point to confirm: `1.5`)? Write it as `budgetSevereMultiplier`.
+21. How many viewer frame-time samples along a fixed camera path are required for full marks on `budget:2` (1 or more; suggested starting point to confirm: `300` frames so p95 is meaningful)? Write it as `minFrameSamples`.
+22. Only if a walkable proxy is in scope: how many walkable holes may the proxy have (0 or more; suggested starting point to confirm: `0`)? Write it as `holesMax`.
+23. Only if a walkable proxy is in scope: above how many walkable holes should `navigation:1` drop to level 0 (at least `holesMax`; suggested starting point to confirm: `2`)? Write it as `holesSevereMax`.
+24. Only if a walkable proxy is in scope: what minimum share of proxy walk tests must pass (between 0 and 1; suggested starting point to confirm: `0.95` for 95 percent)? Write it as `walkPassShareMin`.
+25. Only if a walkable proxy is in scope: below what walk-test pass share should `navigation:2` drop to level 0 (between 0 and `walkPassShareMin`; suggested starting point to confirm: `0.5`)? Write it as `walkPassSevereMin`.
+26. Which role or team reviews the local finding drafts (use a role or team label, never a personal name)? Write it as `reviewer`.
+27. Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/splat-cleaner`)? Write it as `draftsDir`.
 
 Read `profile.json` and any selected `rubricProfile` back to the owner before moving on.
 
@@ -48,13 +53,12 @@ The evidence skills fill one file per metric group. `node engine/build-pack.mjs 
 
 | File | Filled by | Lines it feeds |
 |---|---|---|
-| `profile.json` | this skill | all (thresholds, `sourceSha256`, `fidelityMetric`, `rubricProfile`, `gitSha`, `liveSha`) |
+| `profile.json` | this skill | all (thresholds, `sourceDigests`, `fidelityMetric`, `rubricProfile`, `gitSha`, `liveSha`) |
 | `cleanup.json` | `floater-and-seam-cleanup-review` | `cleanup:1`, `cleanup:2` |
 | `continuity.json` | `floater-and-seam-cleanup-review` | `continuity:1`, `continuity:2` |
-| `budget.json` | `splat-proxy-and-budget-check` | `budget:1`, `budget:2` |
-| `navigation.json` | `splat-proxy-and-budget-check` | `navigation:1`, `navigation:2` (omit under `no-proxy`) |
+| `budget.json` | `splat-proxy-and-budget-check` (cites viewer trace under `traces/`) | `budget:1`, `budget:2` |
+| `navigation.json` | `splat-proxy-and-budget-check` (cites walk-test trace under `traces/`) | `navigation:1`, `navigation:2` (omit under `no-proxy`) |
 | `safety.json` | `splat-source-safety` | `safety:1`, `safety:2` |
-| `traces/<cleaner-log>` | owner's cleaner tool | required trace artifact when `navigation.json` is omitted under `no-proxy` |
 
 Every group file also carries `measuredCases` (or `walkTestsRun` for `navigation`): how many real observations its numbers rest on. It must be 1 or more, or the group reads U. Leave out a file you have no evidence for. Its lines read U, which is honest.
 
@@ -68,7 +72,7 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, w
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
 
-You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder with `"synthetic": true` and `traces/cleaner-log.txt`) to see the exact file shapes before building your own.
+You can inspect `fixtures/example-intake/` (a labelled synthetic intake folder with `"synthetic": true` and `traces/viewer-budget-trace.csv`) to see the exact file shapes before building your own.
 
 The synthetic example prints verdict PASS and grade 100/100. It is not a measurement of any game. The producer refuses a real pack whose evidence files are missing, and a real pack without a receipt grades INVALID.
 
@@ -76,11 +80,11 @@ The synthetic example prints verdict PASS and grade 100/100. It is not a measure
 
 Lead with verdict, grade, coverage, interval and any `rubricProfile` used. Call out any active release blocker first (`source-overwrite` or `pii-leak` sets verdict to BLOCKED and grade to 0). List U lines as not measured yet with the capture that would measure them.
 
-Write one local ticket draft per measured finding in `.grokbot-team/artifacts/ticket-draft/<UTC date>-splat-findings.json` matching `spec/artifacts/ticket-draft.schema.json`. Map each engine `tickets` entry (`lineId`, `level`, `finding`, `evidenceIds`) to the schema item fields:
+Write the local finding summary in `<draftsDir>/<UTC date>-splat-report.md` and save one local ticket draft per measured finding in `.grokbot-team/artifacts/ticket-draft/<UTC date>-splat-findings.json` (and copy it under `<draftsDir>/`) matching `spec/artifacts/ticket-draft.schema.json`. Map each engine `tickets` entry (`lineId`, `level`, `finding`, `evidenceIds`) to the schema item fields:
 
 - `title`: plain summary from `finding`
 - `severity`: `"P0"` for a release blocker or level 0, `"P1"` for level 1, `"P2"` for level 2
-- `confidence`: `"measured"`
+- `confidence`: `"confirmed"`
 - `sourceTemplate`: `"gbf-16-gaussian-splat-cleaner"`
 - `evidenceIds`: the finding's `evidenceIds` list
 - `status`: `"draft"`
@@ -88,7 +92,7 @@ Write one local ticket draft per measured finding in `.grokbot-team/artifacts/ti
 
 ## Stop when
 
-- A threshold or valid 64-hex `sourceSha256` is missing, a file you need does not exist, or the evidence came from a different build than the one being graded. Stop and ask the owner.
+- A threshold or valid 64-hex `sourceDigests` entry is missing, a file you need does not exist, or the evidence came from a different build than the one being graded. Stop and ask the owner.
 - Any release blocker triggers (`sourceOverwrites > 0` or `piiLeaks > 0`). Report BLOCKED with the evidence ids and stop.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -118,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

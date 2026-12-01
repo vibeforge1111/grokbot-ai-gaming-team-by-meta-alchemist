@@ -11,7 +11,7 @@ Before it can ship:
 - The lines count what you write down: breaks, missing beats, holds, missing notes. Nothing looks at a picture. A person, or a tool you bring, does the looking.
 - There is still no bundled editor or renderer; bring your own tools. This bot never publishes or uploads.
 
-Grade cinematic continuity, shot coverage, camera staging, and a local export plan for any game, then write a work plan and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.
+Grade cinematic continuity, shot coverage, pace, rights, and camera staging for any game, then write a local work plan (including an export plan) and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.
 
 - **Pipeline stage:** Ship, Production.
 - **When:** When you are planning a cinematic, a stills sequence, or a shoot, and you want a first read of continuity, coverage, camera staging, or a local export plan.
@@ -87,16 +87,16 @@ Two failures set verdict to **BLOCKED** and grade to **0** regardless of other l
 ## Decisions only you make
 
 - Whether `stills-only` or `no-credits` applies in `rubricProfile`.
-- Target runtime, unplanned hold limit, and required story beats.
-- Which characters, locations and props belong on the continuity checklist (`charactersOnChecklist`), plus `continuityBreaksMax`, `axisBreaksMax`, and `singleSizeBeatsMax`.
+- Target runtime, longest shot length (`maxShotS`), unplanned hold limit, and required story beats.
+- Which characters, locations and props belong on the continuity checklist (`checklistItems`), plus `continuityBreaksMax`, `axisBreaksMax`, `singleSizeBeatsMax`, and severity cutoffs (`severeOverLimit`, `checklistSevereShare`, `unsourcedSevereShare`, `runtimeSevereShare`).
 - Which intentional cuts (jump cuts, time skips) are accepted as work-plan exceptions.
-- Who signs off rights and clearance, and who reviews local drafts. The bot never publishes or uploads.
+- Who signs off rights and clearance, and which role reviews local drafts. The bot never publishes or uploads.
 
 ## Words used here
 
 - **Beat:** one thing the viewer must see or learn.
 - **Continuity break:** between two neighbouring shots in one scene, an unmotivated change in character, location, game state or build. Intentional cuts accepted by the owner are recorded as work-plan exceptions, not breaks.
-- **Continuity checklist (`charactersOnChecklist`):** all characters, locations and props the owner wants checked across neighbouring shots in a scene.
+- **Continuity checklist (`checklistItems`):** all characters, locations and props the owner wants checked across neighbouring shots in a scene.
 - **Screen-direction or eyeline break:** an unmotivated 180-degree camera axis flip or mismatched character eyeline across a cut.
 - **Coverage:** whether every required story beat has at least one sourced shot or still.
 - **Unplanned hold:** a stretch of the timeline with no shot, still or card assigned, or black/frozen picture the plan does not call for.
@@ -133,7 +133,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

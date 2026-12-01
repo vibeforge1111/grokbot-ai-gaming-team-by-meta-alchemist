@@ -15,12 +15,12 @@ Use this skill to fill `safety.json` by confirming the untouched source capture 
 
 ## You need
 
-- The 64-hex SHA-256 digest of the original source capture recorded before cleanup (`profile.sourceSha256`) and the current source file on disk.
+- The 64-hex SHA-256 digest list of the original source capture recorded before cleanup (`profile.sourceDigests`) and the current source files on disk.
 - Every cleaned file, metadata header and report going into the intake folder.
 
 ## Steps (`safety.json`, static)
 
-1. Re-hash the original source capture file and compare it with `profile.sourceSha256`. Record `sourceOverwrites`: how many source files were modified or overwritten in place (0 or more). It must be 0. Any value above 0 triggers the `source-overwrite` release blocker (verdict BLOCKED, grade 0).
+1. Re-hash every original source capture file and compare with `profile.sourceDigests`. Record `sourceOverwrites`: how many source files were modified or overwritten in place (0 or more). It must be 0. Any value above 0 triggers the `source-overwrite` release blocker (verdict BLOCKED, grade 0).
 2. Scan capture EXIF/PLY/header metadata and all cleanup reports for personal data (device owner names, GPS coordinates, emails, handles, or local machine paths). Record the non-negative count of leaks as `piiLeaks`. It must be 0. Any value above 0 triggers the `pii-leak` release blocker (verdict BLOCKED, grade 0).
 3. Record `measuredCases`: how many source, cleaned and metadata files you checked (1 or more).
 

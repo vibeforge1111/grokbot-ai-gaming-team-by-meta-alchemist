@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "producer": {
     "id": "gbf-29-studio-director",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "createdAt": "2026-12-02T00:00:00Z",
   "synthetic": true,
@@ -23,7 +23,7 @@
     {
       "id": "wave-2",
       "kind": "task",
-      "summary": "Capture Scene 2 shots S05 to S08 (beats B3 and B4, night lighting, 20s total) and Scene 3 title shots S09 to S10 (beat B5, 5s total).",
+      "summary": "Capture Scene 2 shots S05 to S06 (Inner Arch, 9s), Scene 3 shots S07 to S08 (Stone Bridge, 11s), and Scene 4 title shots S09 to S10 (Overlook, 5s).",
       "wave": 2,
       "role": "capture",
       "dependsOn": ["wave-1"]

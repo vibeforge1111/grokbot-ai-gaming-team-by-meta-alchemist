@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 For games with a server, compare scene data across engines and review whether the server enforces your game's rules fairly.
 
-The template has two parts. The Scene Parity part (`cross-editor-scene-parity`) proves the server's collision, spawn and visibility data match what players see after a level moves between editors or an agent edits it over MCP (Model Context Protocol, a way to connect an AI agent to an editor), reported via the `scene-parity` growth check. The Anti-Cheat Guard part (`server-authority-fairness-audit`) reviews that your own server rejects impossible actions, bounds inputs and timing, hides what players should not see and survives abuse.
+The template has two parts. The Scene Parity part (`cross-editor-scene-parity`) proves the server's collision geometry, rotation and spawn data match what players see after a level moves between editors or an agent edits it over MCP (Model Context Protocol, a way to connect an AI agent to an editor), reported via the `scene-parity` growth check (visibility filtering is checked separately on `exposure-and-abuse:1`). The Anti-Cheat Guard part (`server-authority-fairness-audit`) reviews that your own server rejects impossible actions, bounds inputs and timing, hides what players should not see and survives abuse.
 
 It is defensive only: it reviews your own server on a local or staging copy with your written go-ahead, never targets players, live servers or other games, never writes cheats and never bans anyone. A fully offline game has nothing to review here; skip it.
 

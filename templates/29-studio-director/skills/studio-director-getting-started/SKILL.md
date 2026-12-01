@@ -27,7 +27,7 @@ Ask one question, wait for the answer, write it down, then ask the next. Never s
 |---|---|---|
 | 1 | Which game is this? A code name is fine. | the report heading |
 | 2 | What do you call this cinematic, stills sequence or shoot? | the report heading |
-| 3 | Is this a stills-only sequence with no running timeline in seconds? If yes, ask the owner to approve setting `stills-only` in `rubricProfile` and skip questions 10, 11 and 12. | `rubricProfile` in `profile.json` |
+| 3 | Is this a stills-only sequence with no running timeline in seconds? If yes, ask the owner to approve setting `stills-only` in `rubricProfile` and skip questions 10, 11, 12, 13 and 21. | `rubricProfile` in `profile.json` |
 | 4 | Does this piece need a credits card or shot on the board? If it is an internal animatic with no credits needed, ask the owner to approve adding `no-credits` to `rubricProfile`. | `rubricProfile` in `profile.json` |
 | 5 | Which commit is the build you will film made from? | `gitSha` in `profile.json` |
 | 6 | What is the id of the build that will be on screen? (If there is no live deployment yet, use the commit SHA for both `gitSha` and `liveSha` and add a short `note` saying it was planned locally.) | `liveSha` in `profile.json` |
@@ -36,14 +36,19 @@ Ask one question, wait for the answer, write it down, then ask the next. Never s
 | 9 | How many required beats may the plan leave without a shot (suggested starting point to confirm: `0`; never filled in if left blank)? | `missingBeatsMax` |
 | 10 | What is the shortest runtime you would accept, in seconds (greater than 0; suggested starting point to confirm: `15`)? | `runtimeSMin` |
 | 11 | What is the longest runtime you would accept, in seconds (at least `runtimeSMin`; suggested starting point to confirm: `180`)? | `runtimeSMax` |
-| 12 | How many unplanned black or empty holds may the timeline carry (suggested starting point to confirm: `0`)? | `unplannedHoldsMax` |
-| 13 | Which characters, locations and props must stay consistent from shot to shot? (All items listed here make up `charactersOnChecklist`.) | the continuity checklist |
-| 14 | How many unmotivated continuity breaks may the plan carry (suggested starting point to confirm: `0`)? | `continuityBreaksMax` |
-| 15 | How many unmotivated 180-degree screen-direction or eyeline breaks may the plan carry (suggested starting point to confirm: `0`)? | `axisBreaksMax` |
-| 16 | How many required story beats may have only a single shot size planned (suggested starting point to confirm: `1`)? | `singleSizeBeatsMax` |
-| 17 | Where are the rights and clearance notes kept (music, voices, fonts, logos, other people's footage or art)? Every item must have a note (`rights.missing` must be 0). | the rights notes |
-| 18 | Who reviews the local drafts? | the report heading |
-| 19 | Which folder should local drafts go to? | the report heading |
+| 12 | What is the longest single planned shot you would accept before flagging pacing rhythm, in seconds (greater than 0; suggested starting point to confirm: `10`)? | `maxShotS` |
+| 13 | How many unplanned black or empty holds may the timeline carry (suggested starting point to confirm: `0`)? | `unplannedHoldsMax` |
+| 14 | Which characters, locations and props must stay consistent from shot to shot? (All items listed here make up `checklistItems`.) | the continuity checklist |
+| 15 | How many unmotivated continuity breaks may the plan carry (suggested starting point to confirm: `0`)? | `continuityBreaksMax` |
+| 16 | How many unmotivated 180-degree screen-direction or eyeline breaks may the plan carry (suggested starting point to confirm: `0`)? | `axisBreaksMax` |
+| 17 | How many required story beats may have only a single shot size planned (suggested starting point to confirm: `1`)? | `singleSizeBeatsMax` |
+| 18 | By how many items above a count limit (`continuityBreaksMax`, `missingBeatsMax`, `unplannedHoldsMax`, `axisBreaksMax`, `singleSizeBeatsMax`) should a line drop to level 0 (0 or more; scale with board size, suggested starting point to confirm: `2` for a short board)? | `severeOverLimit` |
+| 19 | Below what share of `checklistItems` compared should `continuity:2` drop to level 0 (0 to 1; suggested starting point to confirm: `0.5`)? | `checklistSevereShare` |
+| 20 | Above what share of unsourced board rows should `coverage:2` drop to level 0 (0 to 1; suggested starting point to confirm: `0.2`)? | `unsourcedSevereShare` |
+| 21 | Beyond what fractional miss outside `[runtimeSMin, runtimeSMax]` should `pace:1` drop to level 0 (0 to 1; suggested starting point to confirm: `0.1` for 10 percent)? | `runtimeSevereShare` |
+| 22 | Where are the rights and clearance notes kept (music, voices, fonts, logos, other people's footage or art)? Every item must have a note (`rights.missing` must be 0; items still awaiting confirmation go in `rights.needsReview`). | the rights notes |
+| 23 | Which role or team reviews the local drafts (use a role label, never a personal name)? | the report heading |
+| 24 | Which repo-relative folder should local drafts go to (never a local machine path; suggested starting point: `.grokbot-team/drafts/studio`)? | the report heading |
 
 Read the profile and any chosen `rubricProfile` back to the owner before moving on. If the owner cannot name the build (`gitSha` and `liveSha`), stop there: the engine refuses a pack without both ids.
 
@@ -96,7 +101,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

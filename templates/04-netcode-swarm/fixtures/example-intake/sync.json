@@ -3,5 +3,5 @@
   "artifact": "soak-01",
   "desyncRate": 0.002,
   "stateChecks": 1000,
-  "soakMinutes": 45
+  "soakMinutes": 50
 }

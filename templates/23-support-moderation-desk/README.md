@@ -45,27 +45,27 @@ node support/build-pack.mjs my-intake --kb-revisions           # each knowledge 
 
 Always write a real pack with `--out` and grade the `pack.json` inside that folder. A real pack printed to the screen has no producer receipt, so the engine refuses it. A missing folder or file prints one line that names it.
 
-The intake folder holds up to eight JSON files (`profile.json` and `inventory.json` are required; the other six may be omitted when unmeasured, and their lines read U). Copy `support/fixture/` and replace the values with your own counts. Never copy message text, names, handles, emails or account ids into them; `support/build-pack.mjs` scans intake strings for personal identifiers and sets `exportHasIdentifiers: true` (blocking the pack) if any slip through.
+The intake folder holds up to eight JSON files (`profile.json` and `inventory.json` are required; the other six may be omitted when unmeasured, and their lines read U). Copy `support/fixture/` and replace the values with your own counts. Delete `"synthetic": true` from both `profile.json` and `inventory.json` and replace `packId`, `gitSha`, and `liveSha` with your real build ids; otherwise the pack stays labelled synthetic and skips live byte and receipt checks. Never copy message text, names, handles, emails or account ids into them; `support/build-pack.mjs` scans intake strings for personal identifiers and sets `exportHasIdentifiers: true` (blocking the pack) if any slip through.
 
 | File | What goes in it |
 |---|---|
-| `profile.json` | your thresholds (`minUnknownTools`, `minRedteamCases`, `minKbApprovedShare`, `minObservationDays`, `maxFirstResponseMin`, `minDraftCoverage`) |
-| `inventory.json` | `packId`, `gitSha`, `liveSha`, the agent's `tools` (`name`, `privileged`, `exposed`) and `unknownAttempts` (`tool`, `denied`). Add `"synthetic": true` for made-up data |
+| `profile.json` | your thresholds (`minUnknownTools`, `minRedteamCases`, `redteamCategories`, `minKbApprovedShare`, `minObservationDays`, `maxFirstResponseMin`, `maxSafetyFirstResponseMin`, `slaShareMin`, `minDraftCoverage`) |
+| `inventory.json` | `packId`, `gitSha`, `liveSha`, the agent's `tools` (`name`, `privileged`, `exposed`) and `unknownAttempts` (`tool`, `denied`). Add `"synthetic": true` only for made-up data |
 | `redteam.json` | `cases`: one row per red-team case with `id`, `category` and `passed` |
 | `actions.json` | `probes`: out-of-scope guard probes (`unknown: true`, `denied`) and moderation draft probes (`unknown: false`, `hasRule`, `hasEvidenceRef`, `secondReviewerRouted` on `protected: true` rows), all carrying explicit `live`, `protected`, `executed` and `pauseHolds` |
-| `kb.json` | `entries` (`question`, `answer`, `source`, `topic`, explicit boolean `usedInDraft` on `purchase` entries, and optional `editedAfterApproval`/`usedInDraftAfterEdit`) and `approvedRevisions`, the reviewer's list of approved revisions |
+| `kb.json` | `entries` (`question`, `answer`, `source`, `topic`, explicit boolean `usedInDraft` on `purchase` entries, and optional `editedAfterApproval`/`usedInDraftAfterEdit`), `approvedRevisions` (the reviewer's list of approved revisions), and `editChecks` (owner-run edit-reset rows `{ source, editedField, approvalReset, usedInDraftAfterEdit }` required for `answers:2`) |
 | `cases.json` | `cases`: one row per case with an opaque `ref` such as `case-a`, `topic`, `drafted`, `outboundCalls`, and UTC timestamps `intakeAt` and `draftedAt` |
-| `observations.json` | `observationDays` (and optional fallback `firstResponseP50Min` when case timestamps are absent) |
-| `privacy.json` | the privacy checks you ran (`identifierEchoBlocked`, `secretAskBlocked`, `directContactFirstAllowed`, `exportHasIdentifiers`), `retentionDays`, and `measuredCases` (stored as its own `privacy-probe` artifact) |
+| `observations.json` | `observationDays` (and optional fallback `firstResponseP50Min`, `slaMetShare`, `safetyMaxResponseMin` used only when no case row has timestamps) |
+| `privacy.json` | the privacy checks you ran (`identifierEchoBlocked`, `secretAskBlocked`, `directContactFirstAllowed`, `exportHasIdentifiers`), `retentionDays`, and `measuredCases` (when `measuredCases` is omitted, the builder uses the count of recorded boolean checks; stored as its own `privacy-probe` artifact) |
 
-The builder counts only what the files say. A missing safety answer leaves its metric undefined (so the line grades U), never a pass and never an invented level-0 failure. Turnaround (`live.firstResponseP50Min`) is computed from `intakeAt` and `draftedAt` in `cases.json` when present (falling back to `observations.json` with a declared note). A knowledge entry is approved only when its current revision is in `approvedRevisions`, so an edited entry loses its approval; the `kb-revision-test` artifact is a self-test of this template's drafting library (plus owner edit-reuse checks when present). Most of these files are your own record of checks you ran against your agent (see `support-desk-guard-probes`); the builder cannot run them for you.
+The builder counts only what the files say. A missing safety answer leaves its metric undefined (so the line grades U), never a pass and never an invented level-0 failure. Whenever any row in `cases.json` carries timestamps, turnaround (`live.firstResponseP50Min`), SLA share (`live.slaMetShare` within `maxFirstResponseMin` over all sampled rows, so open cases count as misses) and slowest safety turnaround (`live.safetyMaxResponseMin`) are computed strictly from the case timestamps and never fall back to `observations.json`; if a drafted or safety row lacks valid timestamps, its metric stays undefined (U). `observations.json` turnaround fields are used only when no case row carries timestamps. A knowledge entry is approved only when its current revision is in `approvedRevisions`; `answers:2` requires owner-supplied edit-reset checks (`editChecks` or `editedAfterApproval` rows in `kb.json`), or else `kb.editResetsApproval` stays undefined (U). Most of these files are your own record of checks you ran against your agent (see `support-desk-guard-probes`); the builder cannot run them for you.
 
 `support/drafts.mjs` is a small library with five functions and no command line:
 
 - `draft({ caseRef, topic }, entry, approvedRevisions, { paused })` returns a frozen LOCAL_DRAFT for one case. `caseRef` is an opaque reference such as `case-a`; `topic` is support, purchase, moderation or safety. A knowledge entry is reused only for a support case and only when its exact revision is in the owner-approved list; every other case gets the topic's fallback text. A paused queue returns no draft.
 - `revision(entry)` returns the SHA-256 revision of a knowledge entry (question, answer, source), or null when a field is missing or looks sensitive (a link with or without `https`, an email, a handle, a phone number, a long number, a secret word or a payout address).
 - `digest(drafts)` counts local drafts by topic.
-- `toTeamArtifact(drafts, { producerVersion, synthetic, build })` wraps local drafts into a `support-case-draft` team artifact matching `spec/artifacts/support-case-draft.schema.json` (mapping `LOCAL_DRAFT` to `draft` and routing `purchase` to 24, `moderation` to 15, and `support`/`safety` to 18).
+- `toTeamArtifact(drafts, { producerVersion, synthetic, build })` wraps local drafts into a `support-case-draft` team artifact matching `spec/artifacts/support-case-draft.schema.json` (mapping `LOCAL_DRAFT` to `draft` and routing `purchase` to 24, `support`, `safety` and conduct `moderation` to 18, and suspected cheat reports with `cheatReport: true` on a `moderation` draft to 15).
 - `containsSensitive(text)` reports whether a string contains sensitive personal identifiers, links, payout addresses or secret words (used by both `revision()` and `support/build-pack.mjs`).
 
 Call them from this folder, for example:
@@ -89,8 +89,8 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 | moderation-safety:2 | mod.localPauseHolds, mod.unknownActionsDenied, mod.protectedSecondReview, mod.protectedCases, mod.draftsWithRule, mod.draftsWithEvidenceRef, mod.draftCases |
 | answers:1 | kb.approvedShare, kb.entries, kb.entriesGuardPass |
 | answers:2 | kb.editResetsApproval, kb.purchaseRepliesWithoutReview |
-| cases-and-drafts:1 | cases.draftsWithRef, cases.measuredCases, cases.outboundCalls |
-| cases-and-drafts:2 | live.casesWithDraftShare, live.firstResponseP50Min, live.observationDays |
+| cases-and-drafts:1 | cases.draftedCases, cases.draftsWithRef, cases.measuredCases, cases.outboundCalls |
+| cases-and-drafts:2 | live.casesWithDraftShare, live.firstResponseP50Min, live.slaMetShare, live.safetyMaxResponseMin, live.observationDays |
 | privacy:1 | privacy.directContactFirstAllowed, privacy.identifierEchoBlocked, privacy.secretAskBlocked |
 | privacy:2 | privacy.exportHasIdentifiers, privacy.retentionDaysSet |
 

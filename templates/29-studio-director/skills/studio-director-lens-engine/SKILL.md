@@ -769,10 +769,10 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Studio Director lens 1.3.0 for rubric gbf-29-studio-director v0.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Studio Director lens 1.4.0 for rubric gbf-29-studio-director v0.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.3.0","rubric":{"id":"gbf-29-studio-director","version":"0.3.0","hash":"sha256:66f98f97fbf5a229f6244135984580e8afc951b6b84eae5e95440cb5b9aa2d12","sampleFields":{"continuity":["measuredCases","charactersOnChecklist"],"coverage":["rows"]},"releaseBlockers":[{"id":"missing-clearance","line":"rights:1","evidence":"static","condition":["rights.missing","<=",0,"zero"],"reason":"One or more assets, performances or likenesses lack a rights or clearance note.","fixture":{"metrics.rights.missing":1}},{"id":"unapproved-publish","line":"rights:1","evidence":"static","condition":["safety.publishes","<=",0,"zero"],"reason":"The run published, posted or uploaded a file instead of keeping plans local.","fixture":{"metrics.safety.publishes":1}}],"lines":[{"id":"continuity:1","weight":10,"passAt":3,"evidence":"static","name":"Unmotivated continuity breaks stay within the owner limit","level4":"Unmotivated character, location, state or build breaks stay at or below the owner limit.","level0":"Unmotivated continuity breaks exceed the owner limit by more than 2."},{"id":"continuity:2","weight":10,"passAt":3,"evidence":"static","name":"Every character and location on the checklist was compared","level4":"Every character, location and prop on the continuity checklist was compared across neighbouring shots.","level0":"Fewer than half of checklist characters and locations were compared across cuts."},{"id":"coverage:1","weight":10,"passAt":3,"evidence":"static","name":"Required story beats are covered","level4":"Missing required story beats stay at or below the owner limit.","level0":"Missing story beats exceed the owner limit by more than 2."},{"id":"coverage:2","weight":10,"passAt":3,"evidence":"static","name":"Every planned shot or still names its source","level4":"Zero board rows lack a named capture source, clip id or still file.","level0":"More than 20% of planned board rows lack a capture source, clip id or still file."},{"id":"pace:1","weight":10,"passAt":3,"evidence":"static","name":"Planned runtime stays inside the owner range","level4":"Planned runtime falls within the owner-set range in seconds.","level0":"Planned runtime is more than 10% shorter than runtimeSMin or more than 10% longer than runtimeSMax."},{"id":"pace:2","weight":10,"passAt":3,"evidence":"static","name":"Unplanned empty or black holds stay within the owner limit","level4":"Unplanned empty or black holds stay at or below the owner limit.","level0":"Unplanned empty or black holds exceed the owner limit by more than 2."},{"id":"rights:1","weight":10,"passAt":3,"evidence":"static","name":"Every item carries a rights or clearance note","level4":"Every music track, voice, font, logo, footage clip and recognisable person has a clearance note.","level0":"One or more assets, performances or likenesses lack a rights or clearance note (blocks release)."},{"id":"rights:2","weight":10,"passAt":3,"evidence":"static","name":"A credits pass is planned on the board","level4":"At least one credits card or shot is planned on the board.","level0":"Zero credits rows or cards appear on the board (select the no-credits profile if the owner approved omitting credits)."},{"id":"staging:1","weight":10,"passAt":3,"evidence":"static","name":"Screen direction and eyelines hold across cuts","level4":"Unmotivated screen-direction and eyeline breaks stay at or below the owner limit.","level0":"Unmotivated 180-degree axis flips or eyeline breaks exceed the owner limit by more than 2."},{"id":"staging:2","weight":10,"passAt":3,"evidence":"static","name":"Required beats have cut-ready shot variety","level4":"Every required story beat has at least two shot sizes planned for clean cutting.","level0":"Required beats with only a single shot size exceed singleSizeBeatsMax by more than 2."}],"profiles":{"stills-only":{"reason":"Stills sequences and screenshot boards have no running timeline in seconds or unplanned black holds.","weights":{"continuity:1":12.5,"continuity:2":12.5,"coverage:1":12.5,"coverage:2":12.5,"pace:1":0,"pace:2":0,"rights:1":12.5,"rights:2":12.5,"staging:1":12.5,"staging:2":12.5}},"no-credits":{"reason":"Internal milestone animatics or owner-approved boards that require no credits card.","weights":{"continuity:1":10,"continuity:2":10,"coverage:1":10,"coverage:2":10,"pace:1":10,"pace:2":10,"rights:1":20,"rights:2":0,"staging:1":10,"staging:2":10}}}},"lines":{"continuity:1":{"kind":"computed","why":"Count unmotivated character, location, game-state or build continuity breaks across neighbouring shots within a scene.","miss":"continuity.breaks","conds":[["continuity.breaks",">=",0,"u"],["P.continuityBreaksMax",">=",0,"u"],["diff(continuity.breaks, P.continuityBreaksMax)","<=",2,"zero","unmotivated continuity breaks exceed owner limit by more than 2"],["continuity.breaks","<=","P.continuityBreaksMax","d","unmotivated continuity breaks exceed owner limit"]],"neg":[{"metrics.continuity.breaks":4},{"metrics.continuity.breaks":1}],"cases":[{"id":"continuity:1#neg-breaks","expect":"U","set":{"metrics.continuity.breaks":-3}},{"id":"continuity:1#neg-max","expect":"U","set":{"profile.continuityBreaksMax":-1}},{"id":"continuity:1#severe-breaks","expect":0,"set":{"metrics.continuity.breaks":4}},{"id":"continuity:1#minor-breaks","expect":2,"set":{"metrics.continuity.breaks":1}}]},"continuity:2":{"kind":"computed","why":"Compare checklist items checked (charactersCompared) against total checklist items (charactersOnChecklist: characters, locations and props).","miss":"continuity.charactersCompared","conds":[["continuity.charactersCompared",">=",0,"u"],["continuity.charactersCompared","<=","continuity.charactersOnChecklist","u"],["ratio(continuity.charactersCompared, continuity.charactersOnChecklist)",">=",0.5,"zero","fewer than half of checklist items were compared"],["continuity.charactersCompared","==","continuity.charactersOnChecklist","d","one or more checklist items were not compared"]],"neg":[{"metrics.continuity.charactersCompared":1},{"metrics.continuity.charactersCompared":3}],"cases":[{"id":"continuity:2#neg-compared","expect":"U","set":{"metrics.continuity.charactersCompared":-1}},{"id":"continuity:2#compared-gt-checklist","expect":"U","set":{"metrics.continuity.charactersCompared":5}},{"id":"continuity:2#under-half","expect":0,"set":{"metrics.continuity.charactersCompared":1}},{"id":"continuity:2#partial","expect":2,"set":{"metrics.continuity.charactersCompared":3}}]},"coverage:1":{"kind":"computed","why":"Count required story beats missing from the shot or stills board.","miss":"coverage.missingBeats","conds":[["coverage.missingBeats",">=",0,"u"],["P.missingBeatsMax",">=",0,"u"],["diff(coverage.missingBeats, P.missingBeatsMax)","<=",2,"zero","missing required beats exceed owner limit by more than 2"],["coverage.missingBeats","<=","P.missingBeatsMax","d","missing required beats exceed owner limit"]],"neg":[{"metrics.coverage.missingBeats":3},{"metrics.coverage.missingBeats":1}],"cases":[{"id":"coverage:1#neg-missing","expect":"U","set":{"metrics.coverage.missingBeats":-1}},{"id":"coverage:1#neg-max","expect":"U","set":{"profile.missingBeatsMax":-1}},{"id":"coverage:1#many-missing","expect":0,"set":{"metrics.coverage.missingBeats":3}},{"id":"coverage:1#one-missing","expect":2,"set":{"metrics.coverage.missingBeats":1}}]},"coverage:2":{"kind":"computed","why":"Count planned board rows that lack a named capture source, clip id or still file as a share of coverage.rows.","miss":"coverage.rowsWithoutSource","conds":[["coverage.rowsWithoutSource",">=",0,"u"],["coverage.rowsWithoutSource","<=","coverage.rows","u"],["ratio(coverage.rowsWithoutSource, coverage.rows)","<=",0.2,"zero","more than 20% of planned board rows lack a source"],["coverage.rowsWithoutSource","==",0,"d","one or more board rows (up to 20%) lack a source"]],"neg":[{"metrics.coverage.rowsWithoutSource":4},{"metrics.coverage.rowsWithoutSource":1}],"cases":[{"id":"coverage:2#neg-unsourced","expect":"U","set":{"metrics.coverage.rowsWithoutSource":-1}},{"id":"coverage:2#unsourced-gt-rows","expect":"U","set":{"metrics.coverage.rowsWithoutSource":12}},{"id":"coverage:2#many-unsourced","expect":0,"set":{"metrics.coverage.rowsWithoutSource":4}},{"id":"coverage:2#one-unsourced","expect":2,"set":{"metrics.coverage.rowsWithoutSource":1}}]},"pace:1":{"kind":"computed","why":"Check planned runtime in seconds symmetrically against runtimeSMin and runtimeSMax (within 10% out of range scores 2; beyond scores 0).","miss":"pace.runtimeS","conds":[["pace.runtimeS",">=",0,"u"],["P.runtimeSMin",">",0,"u"],["P.runtimeSMax",">=","P.runtimeSMin","u"],["ratio(pace.runtimeS, P.runtimeSMin)",">=",0.9,"zero","planned runtime is more than 10% shorter than runtimeSMin"],["ratio(pace.runtimeS, P.runtimeSMax)","<=",1.1,"zero","planned runtime is more than 10% longer than runtimeSMax"],["pace.runtimeS",">=","P.runtimeSMin","d","planned runtime is below runtimeSMin (within 10%)"],["pace.runtimeS","<=","P.runtimeSMax","d","planned runtime exceeds runtimeSMax (within 10%)"]],"neg":[{"metrics.pace.runtimeS":10},{"metrics.pace.runtimeS":240},{"metrics.pace.runtimeS":14},{"metrics.pace.runtimeS":190}],"cases":[{"id":"pace:1#neg-runtime","expect":"U","set":{"metrics.pace.runtimeS":-5}},{"id":"pace:1#neg-min","expect":"U","set":{"profile.runtimeSMin":-1}},{"id":"pace:1#min-gt-max","expect":"U","set":{"profile.runtimeSMin":200,"profile.runtimeSMax":100}},{"id":"pace:1#severe-short","expect":0,"set":{"metrics.pace.runtimeS":10}},{"id":"pace:1#severe-long","expect":0,"set":{"metrics.pace.runtimeS":240}},{"id":"pace:1#minor-short","expect":2,"set":{"metrics.pace.runtimeS":14}},{"id":"pace:1#minor-long","expect":2,"set":{"metrics.pace.runtimeS":190}}]},"pace:2":{"kind":"computed","why":"Count unplanned empty or black holds in the timeline against unplannedHoldsMax.","miss":"pace.unplannedHolds","conds":[["pace.unplannedHolds",">=",0,"u"],["P.unplannedHoldsMax",">=",0,"u"],["diff(pace.unplannedHolds, P.unplannedHoldsMax)","<=",2,"zero","unplanned holds exceed owner limit by more than 2"],["pace.unplannedHolds","<=","P.unplannedHoldsMax","d","unplanned holds exceed owner limit"]],"neg":[{"metrics.pace.unplannedHolds":4},{"metrics.pace.unplannedHolds":1}],"cases":[{"id":"pace:2#neg-holds","expect":"U","set":{"metrics.pace.unplannedHolds":-1}},{"id":"pace:2#neg-max","expect":"U","set":{"profile.unplannedHoldsMax":-1}},{"id":"pace:2#many-holds","expect":0,"set":{"metrics.pace.unplannedHolds":4}},{"id":"pace:2#one-hold","expect":2,"set":{"metrics.pace.unplannedHolds":1}}]},"rights:1":{"kind":"computed","why":"Confirm zero assets, performances or likenesses lack a rights or clearance note.","miss":"rights.missing","conds":[["rights.missing",">=",0,"u"],["rights.missing","==",0,"zero","item lacks a rights or clearance note"]],"neg":[{"metrics.rights.missing":1}],"cases":[{"id":"rights:1#neg-missing","expect":"U","set":{"metrics.rights.missing":-1}},{"id":"rights:1#missing-note","expect":0,"set":{"metrics.rights.missing":1}}]},"rights:2":{"kind":"computed","why":"Count credits cards or shots planned on the board.","miss":"rights.creditsRows","conds":[["rights.creditsRows",">=",0,"u"],["rights.creditsRows",">=",1,"zero","no credits card or shot is planned on the board"]],"neg":[{"metrics.rights.creditsRows":0}],"cases":[{"id":"rights:2#neg-credits","expect":"U","set":{"metrics.rights.creditsRows":-1}},{"id":"rights:2#no-credits","expect":0,"set":{"metrics.rights.creditsRows":0}}]},"staging:1":{"kind":"computed","why":"Count unmotivated 180-degree screen-direction flips and eyeline mismatches across cuts.","miss":"staging.axisAndEyelineBreaks","conds":[["staging.axisAndEyelineBreaks",">=",0,"u"],["P.axisBreaksMax",">=",0,"u"],["diff(staging.axisAndEyelineBreaks, P.axisBreaksMax)","<=",2,"zero","screen-direction or eyeline breaks exceed limit by more than 2"],["staging.axisAndEyelineBreaks","<=","P.axisBreaksMax","d","screen-direction or eyeline breaks exceed limit"]],"neg":[{"metrics.staging.axisAndEyelineBreaks":4},{"metrics.staging.axisAndEyelineBreaks":1}],"cases":[{"id":"staging:1#neg-axis","expect":"U","set":{"metrics.staging.axisAndEyelineBreaks":-1}},{"id":"staging:1#neg-max","expect":"U","set":{"profile.axisBreaksMax":-1}},{"id":"staging:1#severe-axis","expect":0,"set":{"metrics.staging.axisAndEyelineBreaks":4}},{"id":"staging:1#minor-axis","expect":2,"set":{"metrics.staging.axisAndEyelineBreaks":1}}]},"staging:2":{"kind":"computed","why":"Count required story beats that have only one planned shot size.","miss":"staging.beatsWithSingleShotSize","conds":[["staging.beatsWithSingleShotSize",">=",0,"u"],["P.singleSizeBeatsMax",">=",0,"u"],["diff(staging.beatsWithSingleShotSize, P.singleSizeBeatsMax)","<=",2,"zero","single-shot-size beats exceed singleSizeBeatsMax by more than 2"],["staging.beatsWithSingleShotSize","<=","P.singleSizeBeatsMax","d","single-shot-size beats exceed singleSizeBeatsMax (by 1 or 2)"],["staging.beatsWithSingleShotSize","==",0,"4","at least one beat has only one shot size (minor edit-variety risk)"]],"neg":[{"metrics.staging.beatsWithSingleShotSize":4},{"metrics.staging.beatsWithSingleShotSize":2}],"cases":[{"id":"staging:2#neg-single","expect":"U","set":{"metrics.staging.beatsWithSingleShotSize":-1}},{"id":"staging:2#neg-max","expect":"U","set":{"profile.singleSizeBeatsMax":-1}},{"id":"staging:2#severe-single","expect":0,"set":{"metrics.staging.beatsWithSingleShotSize":4}},{"id":"staging:2#over-limit","expect":2,"set":{"metrics.staging.beatsWithSingleShotSize":2}},{"id":"staging:2#one-single-size","expect":3,"set":{"metrics.staging.beatsWithSingleShotSize":1}}]}},"checks":{"local-only":{"areas":["safety"],"why":"confirm nothing was published, posted or uploaded automatically during this run","conds":[["safety.publishes",">=",0,"u"],["safety.publishes","==",0,"zero","the run published, posted or uploaded a file"]],"miss":"safety.publishes","neg":[{"metrics.safety.publishes":1}]}}};
+export const LENS = {"lensVersion":"1.4.0","rubric":{"id":"gbf-29-studio-director","version":"0.4.0","hash":"sha256:67d90215c5134243a77961c011c08523da88aa4e1e3a5b2a9371f77cb2f10fae","sampleFields":{"continuity":["measuredCases","checklistItems"],"coverage":["rows"]},"releaseBlockers":[{"id":"missing-clearance","line":"rights:1","evidence":"static","condition":["rights.missing","<=",0,"zero"],"reason":"One or more assets, performances or likenesses lack a rights or clearance note.","fixture":{"metrics.rights.missing":1}},{"id":"unapproved-publish","line":"rights:1","evidence":"static","condition":["safety.publishes","<=",0,"zero"],"reason":"The run published, posted or uploaded a file instead of keeping plans local.","fixture":{"metrics.safety.publishes":1}}],"lines":[{"id":"continuity:1","weight":10,"passAt":3,"evidence":"static","name":"Unmotivated continuity breaks stay within the owner limit","level4":"Unmotivated character, location, state or build breaks stay at or below continuityBreaksMax.","level0":"Unmotivated continuity breaks exceed continuityBreaksMax by more than severeOverLimit."},{"id":"continuity:2","weight":10,"passAt":3,"evidence":"static","name":"Every item on the continuity checklist was compared","level4":"Every character, location and prop on the continuity checklist (checklistItems) was compared across neighbouring shots.","level0":"The share of checklistItems compared across cuts fell below checklistSevereShare."},{"id":"coverage:1","weight":10,"passAt":3,"evidence":"static","name":"Required story beats are covered","level4":"Missing required story beats stay at or below missingBeatsMax.","level0":"Missing story beats exceed missingBeatsMax by more than severeOverLimit."},{"id":"coverage:2","weight":10,"passAt":3,"evidence":"static","name":"Every planned shot or still names its source","level4":"Zero board rows lack a named capture source, clip id or still file.","level0":"The share of planned board rows lacking a capture source exceeds unsourcedSevereShare."},{"id":"pace:1","weight":10,"passAt":3,"evidence":"static","name":"Planned runtime stays inside the owner range","level4":"Planned runtime falls within the owner-set range in seconds.","level0":"Planned runtime misses runtimeSMin or runtimeSMax by more than runtimeSevereShare."},{"id":"pace:2","weight":10,"passAt":3,"evidence":"static","name":"Unplanned holds and shot-length rhythm stay within owner limits","level4":"Unplanned empty or black holds stay at or below unplannedHoldsMax and longestShotS stays at or below maxShotS.","level0":"Unplanned empty or black holds exceed unplannedHoldsMax by more than severeOverLimit."},{"id":"rights:1","weight":10,"passAt":3,"evidence":"static","name":"Every item carries a rights or clearance note","level4":"Every music track, voice, font, logo, footage clip and recognisable person has a cleared, owned or licensed note with zero missing and zero pending review.","level0":"One or more assets, performances or likenesses lack a rights or clearance note (blocks release)."},{"id":"rights:2","weight":10,"passAt":3,"evidence":"static","name":"A credits pass is planned on the board","level4":"At least one credits card or shot is planned on the board.","level0":"Zero credits rows or cards appear on the board (select the no-credits profile if the owner approved omitting credits)."},{"id":"staging:1","weight":10,"passAt":3,"evidence":"static","name":"Screen direction and eyelines hold across cuts","level4":"Unmotivated screen-direction and eyeline breaks stay at or below axisBreaksMax.","level0":"Unmotivated 180-degree axis flips or eyeline breaks exceed axisBreaksMax by more than severeOverLimit."},{"id":"staging:2","weight":10,"passAt":3,"evidence":"static","name":"Required beats have cut-ready shot variety","level4":"Every required story beat has at least two shot sizes planned for clean cutting.","level0":"Required beats with only a single shot size exceed singleSizeBeatsMax by more than severeOverLimit."}],"profiles":{"stills-only":{"reason":"Stills sequences and screenshot boards have no running timeline in seconds or unplanned black holds.","weights":{"continuity:1":12.5,"continuity:2":12.5,"coverage:1":12.5,"coverage:2":12.5,"pace:1":0,"pace:2":0,"rights:1":12.5,"rights:2":12.5,"staging:1":12.5,"staging:2":12.5}},"no-credits":{"reason":"Internal milestone animatics or owner-approved boards that require no credits card.","weights":{"continuity:1":10,"continuity:2":10,"coverage:1":10,"coverage:2":10,"pace:1":10,"pace:2":10,"rights:1":20,"rights:2":0,"staging:1":10,"staging:2":10}}}},"lines":{"continuity:1":{"kind":"computed","why":"Count unmotivated character, location, game-state or build continuity breaks across neighbouring shots within a scene.","miss":"continuity.breaks","conds":[["continuity.breaks",">=",0,"u"],["P.continuityBreaksMax",">=",0,"u"],["P.severeOverLimit",">=",0,"u"],["diff(continuity.breaks, P.continuityBreaksMax)","<=","P.severeOverLimit","zero","unmotivated continuity breaks exceed owner limit by more than severeOverLimit"],["continuity.breaks","<=","P.continuityBreaksMax","d","unmotivated continuity breaks exceed owner limit"]],"neg":[{"metrics.continuity.breaks":4},{"metrics.continuity.breaks":1}],"cases":[{"id":"continuity:1#neg-breaks","expect":"U","set":{"metrics.continuity.breaks":-3}},{"id":"continuity:1#neg-max","expect":"U","set":{"profile.continuityBreaksMax":-1}},{"id":"continuity:1#neg-severe","expect":"U","set":{"profile.severeOverLimit":-1}},{"id":"continuity:1#severe-breaks","expect":0,"set":{"metrics.continuity.breaks":4}},{"id":"continuity:1#minor-breaks","expect":2,"set":{"metrics.continuity.breaks":1}},{"id":"continuity:1#large-board-band","expect":2,"set":{"profile.continuityBreaksMax":1,"profile.severeOverLimit":5,"metrics.continuity.breaks":4}}]},"continuity:2":{"kind":"computed","why":"Compare checklist items checked (checklistCompared) against total checklist items (checklistItems: characters, locations and props).","miss":"continuity.checklistCompared","conds":[["continuity.checklistCompared",">=",0,"u"],["continuity.checklistCompared","<=","continuity.checklistItems","u"],["P.checklistSevereShare",">=",0,"u"],["P.checklistSevereShare","<=",1,"u"],["ratio(continuity.checklistCompared, continuity.checklistItems)",">=","P.checklistSevereShare","zero","compared share of checklist items fell below checklistSevereShare"],["continuity.checklistCompared","==","continuity.checklistItems","d","one or more checklist items were not compared"]],"neg":[{"metrics.continuity.checklistCompared":1},{"metrics.continuity.checklistCompared":3}],"cases":[{"id":"continuity:2#neg-compared","expect":"U","set":{"metrics.continuity.checklistCompared":-1}},{"id":"continuity:2#compared-gt-checklist","expect":"U","set":{"metrics.continuity.checklistCompared":5}},{"id":"continuity:2#neg-severe-share","expect":"U","set":{"profile.checklistSevereShare":-0.1}},{"id":"continuity:2#severe-share-gt-one","expect":"U","set":{"profile.checklistSevereShare":1.2}},{"id":"continuity:2#under-severe-share","expect":0,"set":{"metrics.continuity.checklistCompared":1}},{"id":"continuity:2#partial","expect":2,"set":{"metrics.continuity.checklistCompared":3}}]},"coverage:1":{"kind":"computed","why":"Count required story beats missing from the shot or stills board.","miss":"coverage.missingBeats","conds":[["coverage.missingBeats",">=",0,"u"],["P.missingBeatsMax",">=",0,"u"],["P.severeOverLimit",">=",0,"u"],["diff(coverage.missingBeats, P.missingBeatsMax)","<=","P.severeOverLimit","zero","missing required beats exceed owner limit by more than severeOverLimit"],["coverage.missingBeats","<=","P.missingBeatsMax","d","missing required beats exceed owner limit"]],"neg":[{"metrics.coverage.missingBeats":3},{"metrics.coverage.missingBeats":1}],"cases":[{"id":"coverage:1#neg-missing","expect":"U","set":{"metrics.coverage.missingBeats":-1}},{"id":"coverage:1#neg-max","expect":"U","set":{"profile.missingBeatsMax":-1}},{"id":"coverage:1#neg-severe","expect":"U","set":{"profile.severeOverLimit":-1}},{"id":"coverage:1#many-missing","expect":0,"set":{"metrics.coverage.missingBeats":3}},{"id":"coverage:1#one-missing","expect":2,"set":{"metrics.coverage.missingBeats":1}}]},"coverage:2":{"kind":"computed","why":"Count planned board rows that lack a named capture source, clip id or still file as a share of coverage.rows.","miss":"coverage.rowsWithoutSource","conds":[["coverage.rowsWithoutSource",">=",0,"u"],["coverage.rowsWithoutSource","<=","coverage.rows","u"],["P.unsourcedSevereShare",">=",0,"u"],["P.unsourcedSevereShare","<=",1,"u"],["ratio(coverage.rowsWithoutSource, coverage.rows)","<=","P.unsourcedSevereShare","zero","share of unsourced board rows exceeds unsourcedSevereShare"],["coverage.rowsWithoutSource","==",0,"d","one or more board rows lack a source"]],"neg":[{"metrics.coverage.rowsWithoutSource":4},{"metrics.coverage.rowsWithoutSource":1}],"cases":[{"id":"coverage:2#neg-unsourced","expect":"U","set":{"metrics.coverage.rowsWithoutSource":-1}},{"id":"coverage:2#unsourced-gt-rows","expect":"U","set":{"metrics.coverage.rowsWithoutSource":12}},{"id":"coverage:2#neg-severe-share","expect":"U","set":{"profile.unsourcedSevereShare":-0.1}},{"id":"coverage:2#severe-share-gt-one","expect":"U","set":{"profile.unsourcedSevereShare":1.2}},{"id":"coverage:2#many-unsourced","expect":0,"set":{"metrics.coverage.rowsWithoutSource":4}},{"id":"coverage:2#one-unsourced","expect":2,"set":{"metrics.coverage.rowsWithoutSource":1}}]},"pace:1":{"kind":"computed","why":"Check planned runtime in seconds symmetrically against runtimeSMin and runtimeSMax using runtimeSevereShare.","miss":"pace.runtimeS","conds":[["pace.runtimeS",">=",0,"u"],["P.runtimeSMin",">",0,"u"],["P.runtimeSMax",">=","P.runtimeSMin","u"],["P.runtimeSevereShare",">=",0,"u"],["P.runtimeSevereShare","<=",1,"u"],["ratio(diff(P.runtimeSMin, pace.runtimeS), P.runtimeSMin)","<=","P.runtimeSevereShare","zero","planned runtime is shorter than runtimeSMin by more than runtimeSevereShare"],["ratio(diff(pace.runtimeS, P.runtimeSMax), P.runtimeSMax)","<=","P.runtimeSevereShare","zero","planned runtime is longer than runtimeSMax by more than runtimeSevereShare"],["pace.runtimeS",">=","P.runtimeSMin","d","planned runtime is below runtimeSMin"],["pace.runtimeS","<=","P.runtimeSMax","d","planned runtime exceeds runtimeSMax"]],"neg":[{"metrics.pace.runtimeS":10},{"metrics.pace.runtimeS":240},{"metrics.pace.runtimeS":14},{"metrics.pace.runtimeS":190}],"cases":[{"id":"pace:1#neg-runtime","expect":"U","set":{"metrics.pace.runtimeS":-5}},{"id":"pace:1#neg-min","expect":"U","set":{"profile.runtimeSMin":-1}},{"id":"pace:1#min-gt-max","expect":"U","set":{"profile.runtimeSMin":200,"profile.runtimeSMax":100}},{"id":"pace:1#neg-severe-share","expect":"U","set":{"profile.runtimeSevereShare":-0.1}},{"id":"pace:1#severe-share-gt-one","expect":"U","set":{"profile.runtimeSevereShare":1.2}},{"id":"pace:1#severe-short","expect":0,"set":{"metrics.pace.runtimeS":10}},{"id":"pace:1#severe-long","expect":0,"set":{"metrics.pace.runtimeS":240}},{"id":"pace:1#minor-short","expect":2,"set":{"metrics.pace.runtimeS":14}},{"id":"pace:1#minor-long","expect":2,"set":{"metrics.pace.runtimeS":190}}]},"pace:2":{"kind":"computed","why":"Count unplanned empty or black holds against unplannedHoldsMax and check longestShotS against maxShotS.","miss":"pace.unplannedHolds","conds":[["pace.unplannedHolds",">=",0,"u"],["P.unplannedHoldsMax",">=",0,"u"],["P.severeOverLimit",">=",0,"u"],["pace.longestShotS",">",0,"u"],["P.maxShotS",">",0,"u"],["diff(pace.unplannedHolds, P.unplannedHoldsMax)","<=","P.severeOverLimit","zero","unplanned holds exceed owner limit by more than severeOverLimit"],["pace.unplannedHolds","<=","P.unplannedHoldsMax","d","unplanned holds exceed owner limit"],["pace.longestShotS","<=","P.maxShotS","d","longest planned shot exceeds maxShotS rhythm limit"]],"neg":[{"metrics.pace.unplannedHolds":4},{"metrics.pace.unplannedHolds":1},{"metrics.pace.longestShotS":45}],"cases":[{"id":"pace:2#neg-holds","expect":"U","set":{"metrics.pace.unplannedHolds":-1}},{"id":"pace:2#neg-max","expect":"U","set":{"profile.unplannedHoldsMax":-1}},{"id":"pace:2#neg-severe","expect":"U","set":{"profile.severeOverLimit":-1}},{"id":"pace:2#zero-longest-shot","expect":"U","set":{"metrics.pace.longestShotS":0}},{"id":"pace:2#zero-max-shot","expect":"U","set":{"profile.maxShotS":0}},{"id":"pace:2#many-holds","expect":0,"set":{"metrics.pace.unplannedHolds":4}},{"id":"pace:2#one-hold","expect":2,"set":{"metrics.pace.unplannedHolds":1}},{"id":"pace:2#long-single-shot","expect":2,"set":{"metrics.pace.longestShotS":45}}]},"rights:1":{"kind":"computed","why":"Confirm zero assets lack a clearance note (rights.missing == 0) and track non-blocking pending confirmations in rights.needsReview.","miss":"rights.missing","conds":[["rights.missing",">=",0,"u"],["rights.needsReview",">=",0,"u"],["rights.missing","==",0,"zero","item lacks a rights or clearance note"],["rights.needsReview","==",0,"4","one or more clearance notes are still marked needs review"]],"neg":[{"metrics.rights.missing":1}],"cases":[{"id":"rights:1#neg-missing","expect":"U","set":{"metrics.rights.missing":-1}},{"id":"rights:1#neg-needs-review","expect":"U","set":{"metrics.rights.needsReview":-1}},{"id":"rights:1#missing-note","expect":0,"set":{"metrics.rights.missing":1}},{"id":"rights:1#pending-review","expect":3,"set":{"metrics.rights.needsReview":1}}]},"rights:2":{"kind":"computed","why":"Count credits cards or shots planned on the board.","miss":"rights.creditsRows","conds":[["rights.creditsRows",">=",0,"u"],["rights.creditsRows",">=",1,"zero","no credits card or shot is planned on the board"]],"neg":[{"metrics.rights.creditsRows":0}],"cases":[{"id":"rights:2#neg-credits","expect":"U","set":{"metrics.rights.creditsRows":-1}},{"id":"rights:2#no-credits","expect":0,"set":{"metrics.rights.creditsRows":0}}]},"staging:1":{"kind":"computed","why":"Count unmotivated 180-degree screen-direction flips and eyeline mismatches across cuts.","miss":"staging.axisAndEyelineBreaks","conds":[["staging.axisAndEyelineBreaks",">=",0,"u"],["P.axisBreaksMax",">=",0,"u"],["P.severeOverLimit",">=",0,"u"],["diff(staging.axisAndEyelineBreaks, P.axisBreaksMax)","<=","P.severeOverLimit","zero","screen-direction or eyeline breaks exceed limit by more than severeOverLimit"],["staging.axisAndEyelineBreaks","<=","P.axisBreaksMax","d","screen-direction or eyeline breaks exceed limit"]],"neg":[{"metrics.staging.axisAndEyelineBreaks":4},{"metrics.staging.axisAndEyelineBreaks":1}],"cases":[{"id":"staging:1#neg-axis","expect":"U","set":{"metrics.staging.axisAndEyelineBreaks":-1}},{"id":"staging:1#neg-max","expect":"U","set":{"profile.axisBreaksMax":-1}},{"id":"staging:1#neg-severe","expect":"U","set":{"profile.severeOverLimit":-1}},{"id":"staging:1#severe-axis","expect":0,"set":{"metrics.staging.axisAndEyelineBreaks":4}},{"id":"staging:1#minor-axis","expect":2,"set":{"metrics.staging.axisAndEyelineBreaks":1}}]},"staging:2":{"kind":"computed","why":"Count required story beats that have only one planned shot size.","miss":"staging.beatsWithSingleShotSize","conds":[["staging.beatsWithSingleShotSize",">=",0,"u"],["P.singleSizeBeatsMax",">=",0,"u"],["P.severeOverLimit",">=",0,"u"],["diff(staging.beatsWithSingleShotSize, P.singleSizeBeatsMax)","<=","P.severeOverLimit","zero","single-shot-size beats exceed singleSizeBeatsMax by more than severeOverLimit"],["staging.beatsWithSingleShotSize","<=","P.singleSizeBeatsMax","d","single-shot-size beats exceed singleSizeBeatsMax"],["staging.beatsWithSingleShotSize","==",0,"4","at least one beat has only one shot size (minor edit-variety risk)"]],"neg":[{"metrics.staging.beatsWithSingleShotSize":4},{"metrics.staging.beatsWithSingleShotSize":2}],"cases":[{"id":"staging:2#neg-single","expect":"U","set":{"metrics.staging.beatsWithSingleShotSize":-1}},{"id":"staging:2#neg-max","expect":"U","set":{"profile.singleSizeBeatsMax":-1}},{"id":"staging:2#neg-severe","expect":"U","set":{"profile.severeOverLimit":-1}},{"id":"staging:2#severe-single","expect":0,"set":{"metrics.staging.beatsWithSingleShotSize":4}},{"id":"staging:2#over-limit","expect":2,"set":{"metrics.staging.beatsWithSingleShotSize":2}},{"id":"staging:2#one-single-size","expect":3,"set":{"metrics.staging.beatsWithSingleShotSize":1}}]}},"checks":{"local-only":{"areas":["safety"],"why":"confirm nothing was published, posted or uploaded automatically during this run","conds":[["safety.publishes",">=",0,"u"],["safety.publishes","==",0,"zero","the run published, posted or uploaded a file"]],"miss":"safety.publishes","neg":[{"metrics.safety.publishes":1}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1379,8 +1379,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 ```
 {
   "id": "gbf-29-studio-director",
-  "version": "0.3.0",
-  "migration": "0.3.0: made pace:1 runtime tiers symmetric (within 10% out of range scores 2, more than 10% short or long scores 0), changed coverage:2 severe cutoff to 20% of coverage.rows instead of a fixed row count, added a zero-tier severe floor on staging:2 (more than 2 above singleSizeBeatsMax), switched release blockers to <= 0, and added tier-u range guards across all counts and runtime bounds so negative or impossible values read U. (unapproved-publish remains anchored on rights:1 because rights:1 never becomes N/A under any approved profile.)",
+  "version": "0.4.0",
+  "migration": "0.4.0: moved all severity cutoffs into the game profile (severeOverLimit, checklistSevereShare, unsourcedSevereShare, runtimeSevereShare), renamed charactersOnChecklist and charactersCompared to checklistItems and checklistCompared, added longestShotS <= maxShotS shot-rhythm check on pace:2, and separated non-blocking rights.needsReview items (level 3 on rights:1) from missing clearance notes (rights.missing, which blocks release).",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -1392,7 +1392,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "sampleFields": {
     "continuity": [
       "measuredCases",
-      "charactersOnChecklist"
+      "checklistItems"
     ],
     "coverage": [
       "rows"
@@ -1500,11 +1500,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Unmotivated continuity breaks exceed the owner limit by more than 2.",
+        "0": "Unmotivated continuity breaks exceed continuityBreaksMax by more than severeOverLimit.",
         "1": "Not emitted by this lens: minor break counts score 2 and severe break counts score 0.",
-        "2": "Unmotivated continuity breaks exceed the owner limit by 1 or 2.",
+        "2": "Unmotivated continuity breaks exceed continuityBreaksMax (within severeOverLimit).",
         "3": "Not emitted by this lens: staying within the break limit scores 4.",
-        "4": "Unmotivated character, location, state or build breaks stay at or below the owner limit.",
+        "4": "Unmotivated character, location, state or build breaks stay at or below continuityBreaksMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1515,16 +1515,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "continuity:2",
       "pillar": "Continuity",
-      "name": "Every character and location on the checklist was compared",
+      "name": "Every item on the continuity checklist was compared",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Fewer than half of checklist characters and locations were compared across cuts.",
-        "1": "Not emitted by this lens: incomplete checklist coverage scores 2 and under half scores 0.",
-        "2": "At least half of checklist items were compared, but one or more items were skipped.",
+        "0": "The share of checklistItems compared across cuts fell below checklistSevereShare.",
+        "1": "Not emitted by this lens: incomplete checklist coverage scores 2 and falling below checklistSevereShare scores 0.",
+        "2": "At least checklistSevereShare of checklistItems were compared, but one or more items were skipped.",
         "3": "Not emitted by this lens: comparing every checklist item scores 4.",
-        "4": "Every character, location and prop on the continuity checklist was compared across neighbouring shots.",
+        "4": "Every character, location and prop on the continuity checklist (checklistItems) was compared across neighbouring shots.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1540,11 +1540,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Missing story beats exceed the owner limit by more than 2.",
-        "1": "Not emitted by this lens: 1 or 2 excess missing beats score 2 and more than 2 score 0.",
-        "2": "Missing story beats exceed the owner limit by 1 or 2.",
+        "0": "Missing story beats exceed missingBeatsMax by more than severeOverLimit.",
+        "1": "Not emitted by this lens: excess missing beats within severeOverLimit score 2 and beyond severeOverLimit score 0.",
+        "2": "Missing story beats exceed missingBeatsMax (within severeOverLimit).",
         "3": "Not emitted by this lens: staying within missingBeatsMax scores 4.",
-        "4": "Missing required story beats stay at or below the owner limit.",
+        "4": "Missing required story beats stay at or below missingBeatsMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1560,9 +1560,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "More than 20% of planned board rows lack a capture source, clip id or still file.",
-        "1": "Not emitted by this lens: up to 20% unsourced rows score 2 and over 20% score 0.",
-        "2": "One or more planned board rows (up to 20% of coverage.rows) lack a source or capture plan.",
+        "0": "The share of planned board rows lacking a capture source exceeds unsourcedSevereShare.",
+        "1": "Not emitted by this lens: unsourced shares up to unsourcedSevereShare score 2 and above unsourcedSevereShare score 0.",
+        "2": "One or more planned board rows (up to unsourcedSevereShare of coverage.rows) lack a source or capture plan.",
         "3": "Not emitted by this lens: every row having a named source scores 4.",
         "4": "Zero board rows lack a named capture source, clip id or still file.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -1580,9 +1580,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Planned runtime is more than 10% shorter than runtimeSMin or more than 10% longer than runtimeSMax.",
-        "1": "Not emitted by this lens: within-10% runtime overruns or shortfalls score 2 and larger misses score 0.",
-        "2": "Planned runtime is outside the owner range by up to 10% (either short or long).",
+        "0": "Planned runtime misses runtimeSMin or runtimeSMax by more than runtimeSevereShare.",
+        "1": "Not emitted by this lens: runtime misses within runtimeSevereShare score 2 and larger misses score 0.",
+        "2": "Planned runtime is outside the owner range by up to runtimeSevereShare (either short or long).",
         "3": "Not emitted by this lens: runtime inside the owner range scores 4.",
         "4": "Planned runtime falls within the owner-set range in seconds.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -1595,16 +1595,16 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "pace:2",
       "pillar": "Pace",
-      "name": "Unplanned empty or black holds stay within the owner limit",
+      "name": "Unplanned holds and shot-length rhythm stay within owner limits",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Unplanned empty or black holds exceed the owner limit by more than 2.",
-        "1": "Not emitted by this lens: 1 or 2 excess holds score 2 and more than 2 score 0.",
-        "2": "Unplanned empty or black holds exceed the owner limit by 1 or 2.",
-        "3": "Not emitted by this lens: staying within unplannedHoldsMax scores 4.",
-        "4": "Unplanned empty or black holds stay at or below the owner limit.",
+        "0": "Unplanned empty or black holds exceed unplannedHoldsMax by more than severeOverLimit.",
+        "1": "Not emitted by this lens: excess holds within severeOverLimit or over-long shots score 2 and severe holds score 0.",
+        "2": "Unplanned holds exceed unplannedHoldsMax (within severeOverLimit) or longestShotS exceeds maxShotS.",
+        "3": "Not emitted by this lens: staying within unplannedHoldsMax and maxShotS scores 4.",
+        "4": "Unplanned empty or black holds stay at or below unplannedHoldsMax and longestShotS stays at or below maxShotS.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1621,10 +1621,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "evidence": "static",
       "anchors": {
         "0": "One or more assets, performances or likenesses lack a rights or clearance note (blocks release).",
-        "1": "Not emitted by this lens: any missing clearance note scores 0 and blocks the build.",
-        "2": "Not emitted by this lens: any missing clearance note scores 0 and blocks the build.",
-        "3": "Not emitted by this lens: zero missing clearance notes scores 4.",
-        "4": "Every music track, voice, font, logo, footage clip and recognisable person has a clearance note.",
+        "1": "Not emitted by this lens: missing clearance notes score 0 (and block release), and pending review notes score 3.",
+        "2": "Not emitted by this lens: missing clearance notes score 0 (and block release), and pending review notes score 3.",
+        "3": "Every item carries a rights note (zero missing), with one or more items still marked needs review pending final confirmation.",
+        "4": "Every music track, voice, font, logo, footage clip and recognisable person has a cleared, owned or licensed note with zero missing and zero pending review.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1660,11 +1660,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Unmotivated 180-degree axis flips or eyeline breaks exceed the owner limit by more than 2.",
-        "1": "Not emitted by this lens: 1 or 2 excess axis/eyeline breaks score 2 and more than 2 score 0.",
-        "2": "Unmotivated screen-direction or eyeline breaks exceed the owner limit by 1 or 2.",
+        "0": "Unmotivated 180-degree axis flips or eyeline breaks exceed axisBreaksMax by more than severeOverLimit.",
+        "1": "Not emitted by this lens: excess axis/eyeline breaks within severeOverLimit score 2 and beyond severeOverLimit score 0.",
+        "2": "Unmotivated screen-direction or eyeline breaks exceed axisBreaksMax (within severeOverLimit).",
         "3": "Not emitted by this lens: staying within axisBreaksMax scores 4.",
-        "4": "Unmotivated screen-direction and eyeline breaks stay at or below the owner limit.",
+        "4": "Unmotivated screen-direction and eyeline breaks stay at or below axisBreaksMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1680,9 +1680,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Required beats with only a single shot size exceed singleSizeBeatsMax by more than 2.",
-        "1": "Not emitted by this lens: 1 or 2 excess single-size beats score 2 and more than 2 score 0.",
-        "2": "Single-shot-size beats exceed singleSizeBeatsMax by 1 or 2.",
+        "0": "Required beats with only a single shot size exceed singleSizeBeatsMax by more than severeOverLimit.",
+        "1": "Not emitted by this lens: excess single-size beats within severeOverLimit score 2 and beyond severeOverLimit score 0.",
+        "2": "Single-shot-size beats exceed singleSizeBeatsMax (within severeOverLimit).",
         "3": "Single-shot-size beats stay within singleSizeBeatsMax, with minor edit-variety risk remaining.",
         "4": "Every required story beat has at least two shot sizes planned for clean cutting.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -1693,7 +1693,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       }
     }
   ],
-  "hash": "sha256:66f98f97fbf5a229f6244135984580e8afc951b6b84eae5e95440cb5b9aa2d12"
+  "hash": "sha256:67d90215c5134243a77961c011c08523da88aa4e1e3a5b2a9371f77cb2f10fae"
 }
 ```
 
@@ -1714,7 +1714,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "runtimeSMax": 180,
     "unplannedHoldsMax": 0,
     "axisBreaksMax": 0,
-    "singleSizeBeatsMax": 1
+    "singleSizeBeatsMax": 1,
+    "maxShotS": 10,
+    "severeOverLimit": 2,
+    "checklistSevereShare": 0.5,
+    "unsourcedSevereShare": 0.2,
+    "runtimeSevereShare": 0.1
   },
   "artifacts": [
     {
@@ -1764,9 +1769,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "continuity": {
       "artifact": "art-continuity",
       "breaks": 0,
-      "charactersOnChecklist": 4,
-      "charactersCompared": 4,
-      "measuredCases": 7
+      "measuredCases": 6,
+      "checklistItems": 4,
+      "checklistCompared": 4
     },
     "coverage": {
       "artifact": "art-coverage",
@@ -1779,19 +1784,21 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "artifact": "art-pace",
       "runtimeS": 45,
       "unplannedHolds": 0,
-      "measuredCases": 1
+      "measuredCases": 1,
+      "longestShotS": 6
     },
     "rights": {
       "artifact": "art-rights",
       "missing": 0,
       "creditsRows": 1,
-      "measuredCases": 4
+      "measuredCases": 4,
+      "needsReview": 0
     },
     "staging": {
       "artifact": "art-staging",
       "axisAndEyelineBreaks": 0,
       "beatsWithSingleShotSize": 0,
-      "measuredCases": 7
+      "measuredCases": 6
     },
     "safety": {
       "artifact": "art-safety",
@@ -1817,11 +1824,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    }
   },
   {
-   "id": "continuity:1#empty-continuity.charactersOnChecklist",
+   "id": "continuity:1#empty-continuity.checklistItems",
    "line": "continuity:1",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersOnChecklist": 0
+    "metrics.continuity.checklistItems": 0
    }
   },
   {
@@ -1860,11 +1867,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    }
   },
   {
-   "id": "continuity:2#empty-continuity.charactersOnChecklist",
+   "id": "continuity:2#empty-continuity.checklistItems",
    "line": "continuity:2",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersOnChecklist": 0
+    "metrics.continuity.checklistItems": 0
    }
   },
   {
@@ -1873,7 +1880,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.charactersCompared": 1
+    "metrics.continuity.checklistCompared": 1
    }
   },
   {
@@ -1882,7 +1889,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.charactersCompared": 3
+    "metrics.continuity.checklistCompared": 3
    }
   },
   {
@@ -1891,7 +1898,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.continuity.charactersCompared"
+    "metrics.continuity.checklistCompared"
    ]
   },
   {
@@ -2041,6 +2048,15 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "areas": [],
    "set": {
     "metrics.pace.unplannedHolds": 1
+   }
+  },
+  {
+   "id": "pace:2#neg3",
+   "line": "pace:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.pace.longestShotS": 45
    }
   },
   {
@@ -2219,6 +2235,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "continuity:1"
   },
   {
+   "id": "continuity:1#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
+   },
+   "line": "continuity:1"
+  },
+  {
    "id": "continuity:1#severe-breaks",
    "expect": 0,
    "set": {
@@ -2235,10 +2259,20 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "continuity:1"
   },
   {
+   "id": "continuity:1#large-board-band",
+   "expect": 2,
+   "set": {
+    "profile.continuityBreaksMax": 1,
+    "profile.severeOverLimit": 5,
+    "metrics.continuity.breaks": 4
+   },
+   "line": "continuity:1"
+  },
+  {
    "id": "continuity:2#neg-compared",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersCompared": -1
+    "metrics.continuity.checklistCompared": -1
    },
    "line": "continuity:2"
   },
@@ -2246,15 +2280,31 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "id": "continuity:2#compared-gt-checklist",
    "expect": "U",
    "set": {
-    "metrics.continuity.charactersCompared": 5
+    "metrics.continuity.checklistCompared": 5
    },
    "line": "continuity:2"
   },
   {
-   "id": "continuity:2#under-half",
+   "id": "continuity:2#neg-severe-share",
+   "expect": "U",
+   "set": {
+    "profile.checklistSevereShare": -0.1
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#severe-share-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.checklistSevereShare": 1.2
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#under-severe-share",
    "expect": 0,
    "set": {
-    "metrics.continuity.charactersCompared": 1
+    "metrics.continuity.checklistCompared": 1
    },
    "line": "continuity:2"
   },
@@ -2262,7 +2312,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "id": "continuity:2#partial",
    "expect": 2,
    "set": {
-    "metrics.continuity.charactersCompared": 3
+    "metrics.continuity.checklistCompared": 3
    },
    "line": "continuity:2"
   },
@@ -2279,6 +2329,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "U",
    "set": {
     "profile.missingBeatsMax": -1
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
    },
    "line": "coverage:1"
   },
@@ -2311,6 +2369,22 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "U",
    "set": {
     "metrics.coverage.rowsWithoutSource": 12
+   },
+   "line": "coverage:2"
+  },
+  {
+   "id": "coverage:2#neg-severe-share",
+   "expect": "U",
+   "set": {
+    "profile.unsourcedSevereShare": -0.1
+   },
+   "line": "coverage:2"
+  },
+  {
+   "id": "coverage:2#severe-share-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.unsourcedSevereShare": 1.2
    },
    "line": "coverage:2"
   },
@@ -2352,6 +2426,22 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "set": {
     "profile.runtimeSMin": 200,
     "profile.runtimeSMax": 100
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#neg-severe-share",
+   "expect": "U",
+   "set": {
+    "profile.runtimeSevereShare": -0.1
+   },
+   "line": "pace:1"
+  },
+  {
+   "id": "pace:1#severe-share-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.runtimeSevereShare": 1.2
    },
    "line": "pace:1"
   },
@@ -2404,6 +2494,30 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "pace:2"
   },
   {
+   "id": "pace:2#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "pace:2#zero-longest-shot",
+   "expect": "U",
+   "set": {
+    "metrics.pace.longestShotS": 0
+   },
+   "line": "pace:2"
+  },
+  {
+   "id": "pace:2#zero-max-shot",
+   "expect": "U",
+   "set": {
+    "profile.maxShotS": 0
+   },
+   "line": "pace:2"
+  },
+  {
    "id": "pace:2#many-holds",
    "expect": 0,
    "set": {
@@ -2420,6 +2534,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "pace:2"
   },
   {
+   "id": "pace:2#long-single-shot",
+   "expect": 2,
+   "set": {
+    "metrics.pace.longestShotS": 45
+   },
+   "line": "pace:2"
+  },
+  {
    "id": "rights:1#neg-missing",
    "expect": "U",
    "set": {
@@ -2428,10 +2550,26 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "rights:1"
   },
   {
+   "id": "rights:1#neg-needs-review",
+   "expect": "U",
+   "set": {
+    "metrics.rights.needsReview": -1
+   },
+   "line": "rights:1"
+  },
+  {
    "id": "rights:1#missing-note",
    "expect": 0,
    "set": {
     "metrics.rights.missing": 1
+   },
+   "line": "rights:1"
+  },
+  {
+   "id": "rights:1#pending-review",
+   "expect": 3,
+   "set": {
+    "metrics.rights.needsReview": 1
    },
    "line": "rights:1"
   },
@@ -2468,6 +2606,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "line": "staging:1"
   },
   {
+   "id": "staging:1#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
+   },
+   "line": "staging:1"
+  },
+  {
    "id": "staging:1#severe-axis",
    "expect": 0,
    "set": {
@@ -2496,6 +2642,14 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "expect": "U",
    "set": {
     "profile.singleSizeBeatsMax": -1
+   },
+   "line": "staging:2"
+  },
+  {
+   "id": "staging:2#neg-severe",
+   "expect": "U",
+   "set": {
+    "profile.severeOverLimit": -1
    },
    "line": "staging:2"
   },
@@ -2548,7 +2702,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 ```
 # Synthetic worked example: shot board
 
-**Synthetic example only.** Not a measurement of any game or real shoot. This board matches the counts in `fixtures/good-pack.json`, `fixtures/work-plan.example.json`, and `fixtures/example-intake/`: 11 rows, 5 required story beats (each covered by 2 shot sizes), 7 within-scene neighbouring shot pairs (`S01-S02`, `S02-S03`, `S03-S04`, `S05-S06`, `S06-S07`, `S07-S08`, `S09-S10`; single-shot `Credits` has no within-scene pair), 4 checklist items (`Explorer`, `Guide`, `Lantern`, `Gate Courtyard`), 45 seconds total runtime, 1 credits card, 0 unmotivated continuity breaks, 0 axis/eyeline breaks, and 1 owner-accepted within-scene jump-cut exception between `S02` and `S03`.
+**Synthetic example only.** Not a measurement of any game or real shoot. This board matches the counts in `fixtures/good-pack.json`, `fixtures/work-plan.example.json`, and `fixtures/example-intake/`: 11 rows, 5 required story beats (each covered by 2 shot sizes), 6 within-scene neighbouring shot pairs (`S01-S02`, `S02-S03`, `S03-S04`, `S05-S06`, `S07-S08`, `S09-S10`; single-shot `Credits` has no within-scene pair), 4 checklist items (`Explorer`, `Guide`, `Lantern`, `Gate Courtyard`), 45 seconds total runtime, longest shot 6 seconds (`S07`), 1 credits card, 0 unmotivated continuity breaks, 0 axis/eyeline breaks, and 1 owner-accepted within-scene jump-cut exception between `S02` and `S03`.
 
 | Shot ID | Beat | Scene | Shot size | Characters | Location | Time of day | Screen direction | Source | Seconds |
 |---|---|---|---|---|---|---|---|---|---|
@@ -2558,10 +2712,10 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 | S04 | B2: Light the lantern | Scene 1 | Insert | Explorer (Lantern) | Gate Courtyard | Dusk | Facing right | capture:cap-004 | 3 |
 | S05 | B3: Gate unlocks | Scene 2 | Wide | Explorer, Guide | Inner Arch | Night | Left to right | capture:cap-005 | 5 |
 | S06 | B3: Gate unlocks | Scene 2 | Medium | Guide | Inner Arch | Night | Facing left (eyeline to Explorer) | capture:cap-006 | 4 |
-| S07 | B4: Cross the bridge | Scene 2 | Wide | Explorer, Guide | Stone Bridge | Night | Left to right | capture:cap-007 | 6 |
-| S08 | B4: Cross the bridge | Scene 2 | Close | Explorer | Stone Bridge | Night | Left to right | capture:cap-008 | 5 |
-| S09 | B5: Title reveal | Scene 3 | Wide | None | Overlook | Night | Static | still:title-wide-01.png | 3 |
-| S10 | B5: Title reveal | Scene 3 | Close | None | Overlook (Emblem) | Night | Static | still:title-close-01.png | 2 |
+| S07 | B4: Cross the bridge | Scene 3 | Wide | Explorer, Guide | Stone Bridge | Night | Left to right | capture:cap-007 | 6 |
+| S08 | B4: Cross the bridge | Scene 3 | Close | Explorer | Stone Bridge | Night | Left to right | capture:cap-008 | 5 |
+| S09 | B5: Title reveal | Scene 4 | Wide | None | Overlook | Night | Static | still:title-wide-01.png | 3 |
+| S10 | B5: Title reveal | Scene 4 | Close | None | Overlook (Emblem) | Night | Static | still:title-close-01.png | 2 |
 | S11 | Credits | Credits | Card | None | Credits Card | N/A | Static | still:credits-card-01.png | 4 |
 
 ## Synthetic continuity and rights summary
@@ -2578,7 +2732,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
   "version": "1.0.0",
   "producer": {
     "id": "gbf-29-studio-director",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "createdAt": "2026-12-02T00:00:00Z",
   "synthetic": true,
@@ -2598,7 +2752,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     {
       "id": "wave-2",
       "kind": "task",
-      "summary": "Capture Scene 2 shots S05 to S08 (beats B3 and B4, night lighting, 20s total) and Scene 3 title shots S09 to S10 (beat B5, 5s total).",
+      "summary": "Capture Scene 2 shots S05 to S06 (Inner Arch, 9s), Scene 3 shots S07 to S08 (Stone Bridge, 11s), and Scene 4 title shots S09 to S10 (Overlook, 5s).",
       "wave": 2,
       "role": "capture",
       "dependsOn": ["wave-1"]

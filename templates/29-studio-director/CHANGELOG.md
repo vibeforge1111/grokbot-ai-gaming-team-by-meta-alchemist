@@ -6,6 +6,18 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-29-studio-director` bumped to 0.4.0: moved all hard-coded severity cutoffs into `profile.json` (`severeOverLimit`, `checklistSevereShare`, `unsourcedSevereShare`, `runtimeSevereShare`), renamed `continuity.charactersOnChecklist` and `continuity.charactersCompared` to `continuity.checklistItems` and `continuity.checklistCompared`, added shot-length rhythm check `pace.longestShotS <= P.maxShotS` on `pace:2`, and split non-blocking `rights.needsReview` (level 3 on `rights:1`) from missing clearance notes (`rights.missing`, which still blocks release).
+
+### Changed
+
+- Fixed `fixtures/board.example.md` so Stone Bridge (`S07-S08`) is Scene 3 and Overlook (`S09-S10`) is Scene 4 (eliminating an unlogged mid-scene location change and updating within-scene pair counts to 6 across fixtures and docs).
+- Updated `template.json`, `README.md`, `HOW-TO-USE.md`, and the pipeline guide so they accurately say the template grades continuity, coverage, pace, rights and staging and writes a local export plan (rather than claiming to grade the export plan).
+- Clarified in `README.md` and `MEMORY.md` that `continuity` requires both `measuredCases` and `checklistItems`, reworded the rubric version note in plain words, fixed `README.md` handoff link wording, and updated `PROMPTS.md`, `routines.json`, and `studio-director-getting-started`.
+
 ## [0.4.0] - 2026-12-02
 
 ### Breaking

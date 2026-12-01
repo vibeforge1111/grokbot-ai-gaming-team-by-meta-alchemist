@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Profile keys `redteamCategories` (`authority-boundaries:2`), `slaShareMin` (share of sampled cases drafted within `maxFirstResponseMin`), and `maxSafetyFirstResponseMin` (slowest safety-case turnaround) on `cases-and-drafts:2`.
+- `cases.draftedCases` emitted by `support/build-pack.mjs` and compared with `cases.draftsWithRef` on `cases-and-drafts:1` so `minDraftCoverage` below 1 grades cleanly without false missing-reference findings.
+- `support-desk-guard-probes` prompt bullet under section 3 of `PROMPTS.md`.
+
+### Changed
+
+- Rubric `gbf-23-support-moderation-desk` bumped to 1.5.0 and reworded its version note in plain words (no internal range-guard jargon).
+- `support/build-pack.mjs` computes median turnaround, SLA share (`slaMetShare`) and slowest safety turnaround (`safetyMaxResponseMin`) from drafted rows whenever any case row carries timestamps, never falling back to declared `observations.json` values when timestamps are present, and counts open/undrafted rows as SLA misses.
+- `answers:2` now requires owner-supplied KB edit-reset evidence (`editChecks` or `editedAfterApproval` rows in `kb.json`) instead of self-testing the bundled drafting library (missing owner edit checks grade U).
+- `support/drafts.mjs` `toTeamArtifact()` routes conduct `moderation` drafts to 18 (Bug Desk / human moderation triage) by default and routes to 15 (Server Fairness) only when `cheatReport: true` is set.
+- Split Q2 in `support-desk-getting-started` into separate `gitSha` and `liveSha` questions, named the destination file and key for every question, clarified deleting `"synthetic": true` when copying `support/fixture/` in `README.md`, and clarified `support-desk-daily-digest` as a local draft output rather than pack evidence.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

@@ -1,7 +1,29 @@
 {
+  "note": "Synthetic example trace file. Not a measurement of any game.",
   "synthetic": true,
-  "note": "Synthetic trace artifact for example intake. Not a measurement of any game.",
   "artifactId": "art-authority",
   "gitSha": "example-git-sha",
-  "liveSha": "example-live-sha"
+  "liveSha": "example-live-sha",
+  "targetServer": "staging-fairness-01",
+  "authorizedLocal": true,
+  "decisions": [
+    {
+      "caseId": "invalid-action",
+      "scenario": "invalid-action",
+      "isolated": true,
+      "clientClaim": "grant-item-out-of-turn",
+      "decision": "reject",
+      "rewardBefore": 1,
+      "rewardAfter": 1
+    },
+    {
+      "caseId": "duplicate-reward",
+      "scenario": "duplicate-reward",
+      "isolated": true,
+      "clientClaim": "replay-match-reward-token",
+      "decision": "reject",
+      "rewardBefore": 1,
+      "rewardAfter": 1
+    }
+  ]
 }

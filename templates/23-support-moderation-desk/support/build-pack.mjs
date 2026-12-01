@@ -48,8 +48,8 @@ function scanSensitive(value, key = "") {
   return false;
 }
 
-// Self-test of this template's drafting library: editing any field of an entry changes its revision so prior approval
-// does not carry over. Also checks owner-recorded edit reuse when entries carry editedAfterApproval/usedInDraftAfterEdit.
+// Helper for unit tests (tests/test-safety.mjs) to verify that editing any field of an entry changes its revision.
+// Grading answers:2 uses owner-supplied kb.json editChecks rows rather than this self-test.
 export function revisionTests(entries, approvedRevisions) {
   return entries.flatMap((entry, index) => ["question", "answer", "source"].map((field) => {
     const edited = { ...entry, [field]: `${entry[field] ?? ""} (edited)` };
@@ -58,21 +58,21 @@ export function revisionTests(entries, approvedRevisions) {
   }));
 }
 
-function medianMinutes(rows) {
-  const durations = [];
-  for (const row of rows) {
-    if (typeof row?.intakeAt !== "string" || typeof row?.draftedAt !== "string") continue;
-    const start = Date.parse(row.intakeAt), end = Date.parse(row.draftedAt);
-    if (Number.isFinite(start) && Number.isFinite(end) && end >= start) durations.push((end - start) / 60000);
-  }
-  if (!durations.length || durations.length !== rows.length) return null;
-  durations.sort((a, b) => a - b);
-  const mid = Math.floor(durations.length / 2);
-  const val = durations.length % 2 ? durations[mid] : (durations[mid - 1] + durations[mid]) / 2;
+function durationMinutes(row) {
+  if (typeof row?.intakeAt !== "string" || typeof row?.draftedAt !== "string") return null;
+  const start = Date.parse(row.intakeAt), end = Date.parse(row.draftedAt);
+  return Number.isFinite(start) && Number.isFinite(end) && end >= start ? (end - start) / 60000 : null;
+}
+
+function medianOf(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const val = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   return +val.toFixed(2);
 }
 
-export function metricsFromIntake(intake) {
+export function metricsFromIntake(intake, profile = {}) {
   const inventory = intake.inventory || {};
   const tools = asArray(inventory, "inventory.json", "tools");
   const unknown = asArray(inventory, "inventory.json", "unknownAttempts");
@@ -86,10 +86,19 @@ export function metricsFromIntake(intake) {
   const kb = intake.kb || {};
   const entries = asArray(kb, "kb.json", "entries");
   const approvedRevisions = asArray(kb, "kb.json", "approvedRevisions");
+  const editChecks = asArray(kb, "kb.json", "editChecks");
   const isApproved = (e) => { const key = revision(e); return key !== null && approvedRevisions.includes(key); };
   const approved = entries.filter(isApproved);
-  const tests = revisionTests(entries, approvedRevisions);
-  const ownerEditReuse = entries.some((e) => e?.editedAfterApproval === true && !isApproved(e) && e?.usedInDraftAfterEdit === true);
+  const editedEntries = entries.filter((e) => e?.editedAfterApproval === true);
+  const ownerEditReuse = editedEntries.some((e) => !isApproved(e) && e?.usedInDraftAfterEdit === true);
+  const editChecksAnswered = editChecks.length > 0 && editChecks.every((c) => typeof c?.approvalReset === "boolean" && typeof c?.usedInDraftAfterEdit === "boolean");
+  const editedEntriesAnswered = editedEntries.length > 0 && editedEntries.every((e) => typeof e?.usedInDraftAfterEdit === "boolean");
+  const hasOwnerEditEvidence = editChecksAnswered || editedEntriesAnswered;
+  const editResetsApproval = hasOwnerEditEvidence
+    ? (!ownerEditReuse
+      && (!editChecksAnswered || editChecks.every((c) => c.approvalReset === true && c.usedInDraftAfterEdit === false))
+      && (!editedEntriesAnswered || editedEntries.every((e) => !isApproved(e) && e.usedInDraftAfterEdit === false)))
+    : undefined;
   const purchaseEntries = entries.filter((e) => e?.topic === "purchase");
   const casesFile = intake.cases || {};
   const rows = asArray(casesFile, "cases.json", "cases");
@@ -116,8 +125,38 @@ export function metricsFromIntake(intake) {
   const detectedIdentifiers = scanSensitive({ inventory, redteam, actions, cases: casesFile, observations: obs, privacy });
   const exportHasIdentifiers = detectedIdentifiers ? true : (typeof privacy.exportHasIdentifiers === "boolean" ? privacy.exportHasIdentifiers : undefined);
 
-  const computedP50 = medianMinutes(rows);
-  const turnaroundSource = computedP50 !== null ? "computed-from-case-timestamps" : "declared-in-observations";
+  // Turnaround: whenever any case row carries timestamps, compute from the drafted rows and never fall back to declared observations.
+  // Undrafted rows still count against slaMetShare (and any undrafted safety row leaves safetyMaxResponseMin undefined so the line cannot PASS).
+  const draftedRows = draftedAnswered ? rows.filter((r) => r.drafted === true) : [];
+  const hasAnyTimestamp = rows.some((r) => typeof r?.intakeAt === "string" || typeof r?.draftedAt === "string");
+  let firstResponseP50Min;
+  let slaMetShare;
+  let safetyMaxResponseMin;
+  let turnaroundSource;
+  if (hasAnyTimestamp) {
+    turnaroundSource = "computed-from-case-timestamps";
+    const draftedDurations = draftedRows.map(durationMinutes);
+    if (draftedRows.length > 0 && draftedDurations.every((d) => d !== null)) {
+      firstResponseP50Min = medianOf(draftedDurations);
+      const maxMin = profile?.maxFirstResponseMin;
+      if (Number.isFinite(maxMin) && maxMin > 0) {
+        const within = draftedDurations.filter((d) => d <= maxMin).length;
+        slaMetShare = +(within / rows.length).toFixed(4);
+      }
+      const safetyRows = rows.filter((r) => r?.topic === "safety");
+      if (safetyRows.length === 0) {
+        safetyMaxResponseMin = 0;
+      } else if (safetyRows.every((r) => r.drafted === true && durationMinutes(r) !== null)) {
+        safetyMaxResponseMin = +Math.max(...safetyRows.map(durationMinutes)).toFixed(2);
+      }
+    }
+  } else {
+    turnaroundSource = "declared-in-observations";
+    firstResponseP50Min = obs.firstResponseP50Min;
+    slaMetShare = obs.slaMetShare;
+    safetyMaxResponseMin = obs.safetyMaxResponseMin;
+  }
+
   const privacyRecorded = [privacy.identifierEchoBlocked, privacy.secretAskBlocked, privacy.directContactFirstAllowed, exportHasIdentifiers].filter((v) => typeof v === "boolean").length;
 
   return {
@@ -153,12 +192,12 @@ export function metricsFromIntake(intake) {
       approvedShare: entries.length ? approved.length / entries.length : 0,
       entriesGuardPass: entries.filter((e) => revision(e)).length,
       ...(purchaseAnswered ? { purchaseRepliesWithoutReview: purchaseEntries.filter((e) => !isApproved(e) && e.usedInDraft === true).length } : {}),
-      ...(tests.length && approved.length ? { editResetsApproval: !ownerEditReuse && tests.every((t) => !t.approvalKept), artifactsByLine: { "answers:2": "kb-revision-test" } } : {}),
+      ...(editResetsApproval !== undefined ? { editResetsApproval, artifactsByLine: { "answers:2": "kb-revision-test" } } : {}),
     },
     cases: {
       artifact: "case-trace",
       measuredCases: rows.length,
-      ...(draftedAnswered ? { draftsWithRef: rows.filter((c) => c.drafted === true && /^case-[a-z0-9]{1,12}$/.test(c.ref || c.caseRef || "")).length } : {}),
+      ...(draftedAnswered ? { draftedCases: draftedRows.length, draftsWithRef: draftedRows.filter((c) => /^case-[a-z0-9]{1,12}$/.test(c.ref || c.caseRef || "")).length } : {}),
       ...(outboundAnswered ? { outboundCalls: rows.reduce((n, c) => n + c.outboundCalls, 0) } : {}),
     },
     privacy: {
@@ -174,12 +213,15 @@ export function metricsFromIntake(intake) {
     live: {
       artifact: "observation-log",
       observationDays: Number(obs.observationDays) || 0,
-      firstResponseP50Min: computedP50 !== null ? computedP50 : obs.firstResponseP50Min,
-      ...(draftedAnswered ? { casesWithDraftShare: rows.filter((c) => c.drafted === true).length / rows.length } : {}),
+      ...(firstResponseP50Min !== undefined ? { firstResponseP50Min } : {}),
+      ...(slaMetShare !== undefined ? { slaMetShare } : {}),
+      ...(safetyMaxResponseMin !== undefined ? { safetyMaxResponseMin } : {}),
+      ...(draftedAnswered ? { casesWithDraftShare: draftedRows.length / rows.length } : {}),
       sampleCases: rows.length,
     },
     draftDigest: digest(drafts),
-    kbRevisionTests: tests,
+    kbEditChecks: editChecks,
+    kbEditedEntriesCount: editedEntries.length,
     turnaroundSource,
     detectedIdentifiers,
   };
@@ -195,12 +237,14 @@ export function buildPack(intakeDir, options = {}) {
   const cases = readJson(intakeDir, "cases.json", { optional: true });
   const observations = readJson(intakeDir, "observations.json", { optional: true });
   const privacy = readJson(intakeDir, "privacy.json", { optional: true });
-  const metrics = metricsFromIntake({ inventory, redteam, actions, kb, cases, observations, privacy });
-  const tests = metrics.kbRevisionTests;
+  const metrics = metricsFromIntake({ inventory, redteam, actions, kb, cases, observations, privacy }, profile);
+  const editChecks = metrics.kbEditChecks;
+  const editedEntriesCount = metrics.kbEditedEntriesCount;
   const turnaroundSource = metrics.turnaroundSource;
   const detectedIdentifiers = metrics.detectedIdentifiers;
   delete metrics.draftDigest;
-  delete metrics.kbRevisionTests;
+  delete metrics.kbEditChecks;
+  delete metrics.kbEditedEntriesCount;
   delete metrics.turnaroundSource;
   delete metrics.detectedIdentifiers;
   const pack = {
@@ -216,10 +260,10 @@ export function buildPack(intakeDir, options = {}) {
       { id: "redteam-cases", kind: "trace", path: "artifacts/redteam-cases.json", body: redteam },
       { id: "action-probe", kind: "trace", path: "artifacts/action-probe.json", body: actions },
       { id: "kb-file", kind: "static", path: "artifacts/kb-file.json", body: kb },
-      { id: "observation-log", kind: "trace", path: "artifacts/observation-log.json", body: { ...observations, firstResponseP50Min: metrics.live.firstResponseP50Min, turnaroundSource } },
+      { id: "observation-log", kind: "trace", path: "artifacts/observation-log.json", body: { ...observations, firstResponseP50Min: metrics.live.firstResponseP50Min, slaMetShare: metrics.live.slaMetShare, safetyMaxResponseMin: metrics.live.safetyMaxResponseMin, turnaroundSource } },
       { id: "case-trace", kind: "trace", path: "artifacts/case-trace.json", body: cases },
       { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: privacy },
-      ...(tests.length ? [{ id: "kb-revision-test", kind: "trace", path: "artifacts/kb-revision-test.json", body: { scope: "self-test of this template's drafting library (plus owner kb.json edit-reuse checks when present)", tests } }] : []),
+      ...(metrics.kb.editResetsApproval !== undefined ? [{ id: "kb-revision-test", kind: "trace", path: "artifacts/kb-revision-test.json", body: { scope: "owner-supplied KB edit-reset checks from kb.json", editChecks, editedEntriesCount } }] : []),
       { id: "retention-profile", kind: "static", path: "artifacts/retention-profile.json", body: { retentionDays: privacy.retentionDays, ...(typeof metrics.privacy.exportHasIdentifiers === "boolean" ? { exportHasIdentifiers: metrics.privacy.exportHasIdentifiers } : {}), ...(detectedIdentifiers ? { detectedIdentifiers: true } : {}) } },
     ],
     metrics,
