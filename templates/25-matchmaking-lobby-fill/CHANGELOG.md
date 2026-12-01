@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+### Added
+
+- Rubric 1.3.0 adds release blockers `live-change`, `forbidden-write`, `bots-as-players` and `pii-leaked`, setting verdict to BLOCKED and grade to 0 on measured safety or privacy failures.
+- Added `mm/scenario.mjs --print-input` to emit a copyable synthetic `input.json`, and `--team-artifact <file>` to write a valid `lobby-fill-proposal` JSON team artifact.
+- Added `bots.lobbyCaptureVerified` on `bot-honesty:1` (config alone caps at level 2 without a verified lobby capture) and optional `publicCounts` support for measuring `botsCountedAsHumans` against real public counts.
+- Added `plantedIndexes` tracking so every planted personal row itself must appear in `rejected`, not merely an unrelated rejection count.
+- Added `source` (`"owner-audit"` or `"template-self-probe"`) to `authority-probe` and `metrics.authority`, and added isolated negative fixtures for every condition across all ten rubric lines.
+- Added audit-contract header, steps and stop conditions to `file-to-shared-ledger`, and added explicit owner-audit, personal-row planting and `minProbeAttempts` procedures to `lobby-fill-weekly-proposals`.
+
+### Fixed
+
+- `oracleThin` now counts silent hours inside `windowStartHour..windowEndHour` as zero, matching `padWindow` and eliminating false `thinMismatch` failures when a region has quiet hours.
+- `wait-and-devices:1` now grades worst-region human waits (`wait.worstRegionP50S` and `wait.worstRegionP90S`) instead of pooled waits so thin regions with long waits are not hidden by busy regions.
+- Empty captures (`[]` in `import-counts.mjs` or zero seat rows in `scenario.mjs`) now omit `metrics.authority` and grade 0/100 at 0 percent coverage (every line U).
+- Replaced hard-coded `>= 1` region/pair checks with profile keys (`minRegions`, `minLatencyPairs`), replaced boilerplate level anchors with concrete line-specific anchors and `zero` failure tiers, documented every by-construction check in README and getting-started, and removed the stale silent-hours note from the pipeline guide.
+
 ## [1.1.0] - 2026-12-01
 
 ### Changed

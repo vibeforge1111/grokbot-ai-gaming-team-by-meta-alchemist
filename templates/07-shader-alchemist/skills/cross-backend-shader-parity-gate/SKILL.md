@@ -15,28 +15,29 @@ Use this skill to fill `parity.json`.
 
 ## You need
 
-- `backendsMin` in the profile, and the owner's list of required backends.
+- `backendsMin`, `parityMethod` and `parityToleranceMax` in `profile.json`, and the owner's list of required backends.
 - The same scene, camera and frame rendered on each required backend from the build being graded.
 
 ## Parity (`parity.json`, static)
 
-1. Agree a tolerance with the owner before you compare. Output from two backends is never identical bit for bit, so pick a method (for example the largest difference per colour channel, or a perceptual difference score) and a limit. Write the method and the limit in your report.
-2. Record `backendsCompared` as a number: how many of the required backends you actually compared. Do not write a list here. The lens compares the number with `backendsMin`.
-3. Record `mismatches`: how many compared views went over the tolerance and were not already accepted by the owner. It must be 0.
-4. Record `silentFallbacks`: how many times a backend dropped to a cheaper path without saying so in its log. It must be 0.
-5. Record `measuredCases`: how many views you compared.
+1. Confirm `parityMethod` (for example `max-channel-diff` or a perceptual difference score) and `parityToleranceMax` in `profile.json` before comparing.
+2. Record `backendsCompared` as a number: how many of the required backends you actually compared. Do not write a list here. The lens compares it with `backendsMin`.
+3. Record `maxDiff`: a list of the measured difference values (one per compared view) under `parityMethod`. The lens checks `max(maxDiff) <= parityToleranceMax`.
+4. Record `mismatches`: how many compared views went over `parityToleranceMax` and were not already accepted by the owner. Must be 0.
+5. Record `silentFallbacks`: how many times a backend dropped to a cheaper path without saying so in its log. Must be 0 (any silent fallback scores level 0).
+6. Record `measuredCases`: how many views you compared.
 
 ```json
-{ "backendsCompared": 2, "mismatches": 0, "silentFallbacks": 0, "measuredCases": 2 }
+{ "backendsCompared": 2, "maxDiff": [0.005, 0.008], "mismatches": 0, "silentFallbacks": 0, "measuredCases": 2 }
 ```
 
 The values above are a synthetic example.
 
 ## Output
 
-One file for the intake folder, plus one local ticket draft per mismatch or silent fallback.
+`parity.json` for the intake folder, plus one local ticket draft per mismatch or silent fallback.
 
 ## Stop when
 
-- Only one backend is in scope. Leave the file out so the parity lines read U. Do not invent a match.
-- No tolerance was agreed. Ask the owner first.
+- Only one backend is in scope. Leave `parity.json` out and ask the owner to approve the `single-backend` rubric profile before scoring so `parity:1` and `parity:2` read N/A. Do not invent a match.
+- `parityToleranceMax` or `parityMethod` is missing from `profile.json`. Ask the owner first.

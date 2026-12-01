@@ -1,11 +1,11 @@
-# Playtest and Performance Director: rubric gbf-02-playtest-performance v0.1.0
+# Playtest and Performance Director: rubric gbf-02-playtest-performance v0.2.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Initial 0.1.0 preview: journeys, planned scenarios, stability, owner-set frame budgets, and coverage.
+0.1.0 to 0.2.0: Added frame pacing checks (p99 budget, hitch count over hitchThresholdMs, profile-driven minFrameSamples) on performance:1; replaced self-reported extraProfilesOverBudget on performance:2 with per-device budget checking via extraFrameBudgetsMs and deviceProfiles; moved hard-coded scenario and sample minimums into profile keys (scenariosMin, minOpeningAttempts, minHeapSessions, openingShareFloor); separated scenarios:1 (trace coverage) from scenarios:2 (unrecorded and unexplained failures); replaced redundant header booleans on coverage:2 with trace-to-liveSha verification and capture-condition recording; added level-0 failure tiers and concrete line-specific anchors for every level. Line ids, weights and passAt are unchanged.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:571d88f660b6bf188877cb641fe0842235a33dd7ff7af09378c8b87deb35bd28`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:ed4e49d7916df5b13bb1f7efd7c6567ce6089ca3b0b867d28432d0782e334ad6`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -23,102 +23,102 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Journeys | journeys:1 | Opening journey completes inside the time budget | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line journeys:1 |
 | Journeys | journeys:2 | Core journey completes on each required viewport | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line journeys:2 |
 | Scenarios | scenarios:1 | Planned scenarios have a trace | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line scenarios:1 |
-| Scenarios | scenarios:2 | Failed scenarios are explained or tagged as known | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line scenarios:2 |
+| Scenarios | scenarios:2 | Failed scenarios are recorded and explained | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line scenarios:2 |
 | Stability | stability:1 | Sessions stay crash-free, with errors explained | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line stability:1 |
 | Stability | stability:2 | Repeated sessions do not grow memory past the slope budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line stability:2 |
-| Performance | performance:1 | Primary device frame time stays inside the owner budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line performance:1 |
+| Performance | performance:1 | Primary device frame time and pacing stay inside budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line performance:1 |
 | Performance | performance:2 | Additional required device profiles stay inside their budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line performance:2 |
 | Coverage | coverage:1 | Required viewports and seeds were run | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:1 |
-| Coverage | coverage:2 | The pack names the build it came from | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:2 |
+| Coverage | coverage:2 | Captured traces verify the live build and capture conditions | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:2 |
 
 ## Level anchors
 
 ### journeys:1 Opening journey completes inside the time budget
 
-- **0**: Testers rarely finish the opening journey, or they finish well past the budget
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: p95 opening time is inside the profile budget and the completion share meets the minimum
+- **0**: Opening completion share fell below profile openingShareFloor (most attempts failed to finish).
+- **1**: p95 opening duration exceeded profile openingBudgetS.
+- **2**: p95 opening duration met budget, but completion share stayed below profile openingShareMin.
+- **3**: p95 duration and completion share met budget, but fewer than minOpeningAttempts attempts were recorded.
+- **4**: p95 opening duration is inside openingBudgetS, completion share meets openingShareMin, and at least minOpeningAttempts attempts were recorded.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### journeys:2 Core journey completes on each required viewport
 
-- **0**: The core journey is missing on a required viewport, or testers rarely finish it
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every required viewport has a completed core journey at or above the profile share
+- **0**: At least one required viewport did not complete the core journey.
+- **1**: Every required viewport finished once, but core completion share fell below profile coreShareMin.
+- **2**: Not produced by this computed gate; low completion share scores 1 and a missing viewport scores 0.
+- **3**: Not produced by this computed gate; covering every required viewport at or above coreShareMin earns level 4.
+- **4**: Every required viewport has a completed core journey trace and completion share meets or exceeds coreShareMin.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### scenarios:1 Planned scenarios have a trace
 
-- **0**: Planned scenarios are missing a trace, or they fail without a record
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every planned scenario has a trace and none are left failed without a reason
+- **0**: One or more planned scenarios have no trace (scenarios.missingTrace > 0).
+- **1**: Not produced by this computed gate; missing traces score 0 and too few planned scenarios score 2.
+- **2**: Every planned scenario has a trace, but fewer than profile scenariosMin scenarios were planned.
+- **3**: Not produced by this computed gate; tracing at least scenariosMin planned scenarios earns level 4.
+- **4**: At least profile scenariosMin scenarios were planned and every one has a recorded trace.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### scenarios:2 Failed scenarios are explained or tagged as known
+### scenarios:2 Failed scenarios are recorded and explained
 
-- **0**: Failures are left unexplained, or a known issue is not tagged
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every failed scenario is explained or tagged as a known issue the owner already accepted
+- **0**: One or more failed scenarios left no failure record (scenarios.failedUnrecorded > 0).
+- **1**: Failures were recorded, but at least one is neither explained nor tagged as an accepted known issue.
+- **2**: Not produced by this computed gate; unexplained failures score 1 and unrecorded failures score 0.
+- **3**: Not produced by this computed gate; recording and explaining every failed scenario earns level 4.
+- **4**: Every failed scenario has a record and is explained or tagged as a known issue the owner already accepted.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### stability:1 Sessions stay crash-free, with errors explained
 
-- **0**: Crashes or unexplained errors appear in the recorded sessions
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Crash-free share meets the profile minimum and every recorded error has an explanation
+- **0**: Crash-free session share fell below profile crashFreeMin.
+- **1**: Crash-free share met budget, but one or more console or log errors have no explanation.
+- **2**: Not produced by this computed gate; unexplained errors score 1 and crashes below crashFreeMin score 0.
+- **3**: Not produced by this computed gate; meeting crashFreeMin with zero unexplained errors earns level 4.
+- **4**: Crash-free share meets profile crashFreeMin and every recorded error has an explanation.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### stability:2 Repeated sessions do not grow memory past the slope budget
 
-- **0**: Memory after cleanup climbs past the profile slope across repeated sessions
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: The heap trend after cleanup stays inside the slope budget across at least five sessions
+- **0**: Post-cleanup heap size grows faster than profile heapSlopeMax across repeated sessions.
+- **1**: Not produced by this computed gate; slope over budget scores 0 and fewer than minHeapSessions sessions score 3.
+- **2**: Not produced by this computed gate; slope over budget scores 0 and fewer than minHeapSessions sessions score 3.
+- **3**: Heap slope stays within heapSlopeMax, but fewer than profile minHeapSessions repeated sessions were measured.
+- **4**: Post-cleanup heap trend stays inside heapSlopeMax across at least minHeapSessions repeated sessions.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### performance:1 Primary device frame time stays inside the owner budget
+### performance:1 Primary device frame time and pacing stay inside budget
 
-- **0**: p95 frame time on the primary device is over the owner-set budget
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: p95 frame time on the primary device is inside the owner-set budget
+- **0**: p99 frame time on the primary device exceeded profile frameP99BudgetMs (severe tail spikes).
+- **1**: p95 frame time on the primary device exceeded profile frameP95BudgetMs.
+- **2**: p95 and p99 met budget, but hitches above hitchThresholdMs exceeded profile hitchesMax.
+- **3**: p95, p99 and hitch count met budget, but fewer than profile minFrameSamples frames were captured.
+- **4**: Primary device p95, p99 and hitch count stay inside owner budgets across at least minFrameSamples captured frames.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### performance:2 Additional required device profiles stay inside their budgets
 
-- **0**: A required extra device profile is missing or over its frame budget
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: Every additional required device profile has samples inside its frame budget
+- **0**: At least one required device profile in requiredProfiles was not measured.
+- **1**: All required device profiles were measured, but at least one exceeded its p95 budget in extraFrameBudgetsMs.
+- **2**: Not produced by this computed gate; an over-budget device scores 1 and a missing device scores 0.
+- **3**: Not produced by this computed gate; measuring every required profile inside its extraFrameBudgetsMs cap earns level 4.
+- **4**: Every device profile in requiredProfiles was measured and stayed inside its own p95 budget in extraFrameBudgetsMs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### coverage:1 Required viewports and seeds were run
 
-- **0**: A required viewport or known seed was skipped
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: All required viewports and known seeds were run, and held-out seeds were run too
+- **0**: At least one viewport in requiredViewports was skipped.
+- **1**: All required viewports ran, but fewer than profile knownSeedsMin known seeds or setups were run.
+- **2**: Not produced by this computed gate; missing viewports score 0, short known seeds score 1 and short held-out seeds score 3.
+- **3**: All required viewports and known seeds ran, but fewer than profile heldOutSeedsMin held-out seeds were run.
+- **4**: All required viewports, at least knownSeedsMin known seeds and at least heldOutSeedsMin held-out seeds were run.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### coverage:2 The pack names the build it came from
+### coverage:2 Captured traces verify the live build and capture conditions
 
-- **0**: The pack is missing a git SHA or a live SHA for the build
-- **1**: Nominal success is unreliable or major supported cases fail.
-- **2**: Common path works; material supported edge cases remain.
-- **3**: All required cases and budgets pass; only minor defects remain.
-- **4**: The pack records both a git SHA and a live SHA for the intended build
+- **0**: Captured traces did not report the same liveSha declared on the pack.
+- **1**: Not produced by this computed gate; mismatched liveSha scores 0 and missing capture conditions score 2.
+- **2**: Traces matched liveSha, but capture conditions (capture length, vsync and power mode) were not recorded.
+- **3**: Not produced by this computed gate; verifying liveSha and recording capture conditions earns level 4.
+- **4**: Captured traces verified the declared liveSha and recorded capture length, vsync state and power mode.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

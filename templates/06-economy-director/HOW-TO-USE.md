@@ -57,14 +57,14 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-06-game-economy-director` v1.3.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-06-game-economy-director` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | Needs |
 |---|---|---|---|---|
 | `combat-balance:1` | Time to defeat a target (only with combat) | 10 | trace | combat |
 | `combat-balance:2` | Multi-attacker damage follows the build's rules | 10 | static | combat |
 | `loot-access:1` | Random reward rates reported with intervals | 10 | static | random rewards |
-| `loot-access:2` | No unreachable required path | 10 | trace | any game (also reads the random reward group today) |
+| `loot-access:2` | No unreachable required path | 10 | trace | any game |
 | `progression:1` | Time to the next progression step states its assumptions | 10 | static | any game |
 | `progression:2` | Progress consistency across save paths | 10 | trace | two or more save paths |
 | `reward-fairness:1` | Idempotent reward counting | 10 | trace | any game |
@@ -72,15 +72,13 @@ node engine/lens.mjs your-pack.json               # your build
 | `entitlement-consistency:1` | Payment safety fails closed | 10 | trace | something for sale |
 | `entitlement-consistency:2` | Displayed vs authoritative balance | 10 | trace | any game |
 
-Two approved profiles mark lines N/A: `no-combat` (both `combat-balance` lines; that pillar's 20 points are shared over the other eight lines, 12.5 each) and `no-store` (`reward-fairness:2` and `entitlement-consistency:1`; their partner lines take 20 each). The owner approves them before scoring and sets `rubricProfile` in the game profile, for example `["no-combat", "no-store"]`. N/A is not U and not a defect, and the verdict can reach PASS (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)).
-
-Random rewards (`loot-access:1`) and two or more save paths (`progression:2`) have no profile: a game without them leaves the line U (unmeasured), reports it as "does not apply", and the verdict stays CONDITIONAL.
+Four approved profiles mark lines N/A: `no-combat` (both `combat-balance` lines; that pillar's 20 points are shared over the other eight lines, 12.5 each), `no-store` (`reward-fairness:2` and `entitlement-consistency:1`; their partner lines take 20 each and payment release blockers stop applying), `no-random-rewards` (`loot-access:1`; `loot-access:2` takes 20), and `single-save-path` (`progression:2`; `progression:1` takes 20). The owner approves them before scoring and sets `rubricProfile` in the game profile, for example `["no-combat", "no-store", "no-random-rewards", "single-save-path"]`. N/A is not U and not a defect, and the verdict can reach PASS (see [docs/RUBRIC_GUIDE.md](../../docs/RUBRIC_GUIDE.md#applicability)).
 
 ## Decisions only you make
 
 - How long should a typical player take to reach the next step of progression, and, if you sell anything, how close should a player who never pays get to a paying player?
 - Does your game take real money at all, and if so, which store sandbox will you use for the failure tests?
-- Which rubric profiles apply: `no-combat` if the game has no combat, `no-store` if it sells nothing.
+- Which rubric profiles apply: `no-combat` if the game has no combat, `no-store` if it sells nothing, `no-random-rewards` if it has no random reward tables, and `single-save-path` if it has only one save path.
 - Which proposed balance changes ship. The bot only drafts them.
 
 ## Known limits
@@ -119,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Model sources and sinks for a currency or reward, compare progression paths, and simulate how balance changes affect player choices.
 
-It fits any game where players earn and spend something: a farming or life sim, a city builder, a card game, a mobile puzzle game with boosters, a turn-based strategy game, a free game with no store, and games with combat. Combat timing and payment checks are optional modules. A game without combat or without a store selects the `no-combat` or `no-store` rubric profile, approved by the owner before scoring; those lines then read N/A, the points move to the other lines, and the verdict can reach PASS.
+It fits any game where players earn and spend something: a farming or life sim, a city builder, a card game, a mobile puzzle game with boosters, a turn-based strategy game, a free game with no store, and games with combat. Combat timing, random rewards, multiple save paths and payment checks all have owner-approved not-applicable profiles (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`); those lines then read N/A, the points move to the remaining lines, and the verdict can reach PASS.
 
 Template folder: [templates/06-economy-director](../../templates/06-economy-director/). Install and prompts: [HOW-TO-USE.md](../../templates/06-economy-director/HOW-TO-USE.md), [PROMPTS.md](../../templates/06-economy-director/PROMPTS.md).
 
@@ -26,13 +26,13 @@ Template folder: [templates/06-economy-director](../../templates/06-economy-dire
 
 ## Recommended process
 
-1. **Set up once:** run `economy-director-getting-started`. It asks what players earn and spend, where progress is saved, and whether the game has random rewards, combat or anything for sale, then the targets for the systems it has. No combat means `no-combat` and nothing for sale means `no-store`; you approve them before scoring and they go in `rubricProfile` in the game profile.
+1. **Set up once:** run `economy-director-getting-started`. It asks what players earn and spend, where progress is saved, and whether the game has random rewards, combat or anything for sale, then the targets for the systems it has. Approve whichever profiles fit (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`) before scoring and record them in `rubricProfile` in the game profile.
 2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
-3. **resource-sources-and-sinks-model (every game):** list where each resource comes from and where it goes, model balances over time, and find stuck players, unreachable goals and double-counted rewards.
+3. **resource-sources-and-sinks-model (every game):** list where each resource comes from and where it goes, model balances and outflow-to-inflow ratios (`source-sink-flow`) over time, and find stuck players, unreachable goals and double-counted rewards.
 4. **monte-carlo-meta-balancer:** run many seeded simulations of player choices to measure progression time, whether one choice dominates (the meta) and what a proposed change would do.
 5. **combat-timing-auditor (only if the game has combat):** compare simulated and recorded time to defeat a target with the build's real rules. Skip it otherwise.
 6. **Payment drills (only if the game sells something):** the owner runs failed, duplicate and interrupted purchases in the store sandbox; the bot reviews the results and never makes a charge, refund or grant.
-7. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage, and name the rubric profiles used. Random rewards and a second save path have no profile: a game without them leaves those lines U, marks them "does not apply", and the verdict stays CONDITIONAL.
+7. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage, and name the rubric profiles used. Measured payment errors block release (verdict BLOCKED, grade 0) unless `no-store` is approved.
 8. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines at level 3 or above.
 
 ## Rubric pillars

@@ -1,0 +1,45 @@
+---
+name: gpu-budget-and-memory-check
+description: "Use when checking GPU frame-time samples and shader memory usage against the owner's budgets."
+---
+
+> **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
+>
+> Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
+> - Score only with the rubric embedded in `engine/lens.mjs`. This skill gathers evidence; it never adds points.
+> - Missing evidence is UNMEASURED (0 points, not a defect). Never invent a measurement; label every worked example synthetic.
+
+# GPU budget and memory check
+
+Use this skill to fill `budget.json`.
+
+## You need
+
+- `gpuP95MsMax`, `gpuP95SevereMsMax`, `minGpuSamples`, `memoryMbMax` and `memoryMbSevereMax` in `profile.json`. Stop and ask the owner if one is missing.
+- GPU timings and memory figures from the owner's profiler, on the device and scene they named.
+
+## Budget (`budget.json`, a trace)
+
+1. Record `gpuMs`: a list of raw per-frame GPU pass times in milliseconds for the shaders under review. Keep the raw samples. The lens checks:
+   - `p95(gpuMs) <= gpuP95SevereMsMax` (severe overrun gives level 0)
+   - `p95(gpuMs) <= gpuP95MsMax` (budget overrun gives level 1)
+   - `len(gpuMs) >= minGpuSamples` (fewer samples caps the line at level 3)
+2. Record `memoryMb`: the memory held by the shaders and their textures and buffers, in megabytes, as the profiler reports it. Checked against `memoryMbMax` (level 1) and `memoryMbSevereMax` (level 0). Name the profiler tool in your report.
+3. Record `measuredCases`: how many captures or frames the numbers rest on (at least 1).
+
+```json
+{ "gpuMs": [0.8, 0.9, 1.1, 1.0, 0.95], "memoryMb": 128, "measuredCases": 5 }
+```
+
+The values above are a synthetic example.
+
+## Output
+
+`budget.json` for the intake folder, plus one local ticket draft per measured overrun.
+
+## Stop when
+
+- There are no GPU samples from the build being graded. Leave `budget.json` out so `budget:1` and `budget:2` read U.
+- A timing or memory figure would have to be guessed. Never invent one.
+
+This preview has no bundled GPU sampler.

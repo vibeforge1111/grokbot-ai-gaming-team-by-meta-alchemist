@@ -16,29 +16,32 @@ Use this skill to check each listed clip for watchability, for what must be hidd
 ## What you need
 
 - The clip list from `peak-moment-and-timecode-pass`, and access to the recordings it points at.
-- The owner's hide list from onboarding, and `redactionMissesMax` and `rightsMissingMax` from the profile.
+- The owner's hide list from onboarding, plus `unwatchableMax`, `captionMissesMax` and `rightsMissingMax` from `profile.json`.
 - The owner's rights notes. This bot does not grant rights. It checks that a note exists for a person to review.
 
 ## Rules that do not change
 
-Other players' names, chat and voice are always on the hide list. That covers name plates, kill feeds, scoreboards, text chat, voice chat and friend lists. The owner can add to the hide list. Nothing removes these. A clip that still shows or plays any of them does not leave this machine.
+Other players' names, chat and voice are always on the hide list. That covers name plates, kill feeds, scoreboards, text chat, voice chat and friend lists. The owner can add to the hide list. Nothing removes these. A person must hide them before any clip leaves this machine; any redaction miss (`clarity.redactionMisses > 0`) is a release blocker (verdict BLOCKED, grade 0).
 
 ## Steps
 
 1. Watch each clip from `start` to `end` as a stranger would. Mark it unwatchable when a viewer who did not see the match cannot tell what happened. Common causes: it starts after the trigger, it ends before the result, the subject is off screen or covered, or the picture or sound is unreadable.
-2. Scrub each clip for the hide list. Check the first frame, the trigger, the last frame, and every frame where a name plate, a feed, a scoreboard or chat is on screen. Listen for voices that are not the owner's. A clip with anything from the hide list still visible or audible is one redaction miss.
-3. For each clip, find the rights note. It says who owns the recording, whether the clip carries music or voices and who cleared them, and it ends in one status: `owned`, `licensed`, `cleared` or `needs review`. Write that status into the clip's `rights` field in the clip list.
-4. Check that each clip names the build it shows in its `build` field.
-5. Write `clarity.json`: `{ "unwatchable": <clips marked in step 1>, "redactionMisses": <clips marked in step 2>, "measuredCases": <clips you reviewed> }`.
-6. Write `rights.json`: `{ "missing": <clips with no note, or with needs review>, "sourceBuildPresent": <true only if every clip names its build>, "measuredCases": <clips you reviewed> }`.
-7. Write one local ticket draft per unwatchable clip and per redaction miss, with the clip id and the time of the problem.
+2. Check framing and sound-off readability for each clip:
+   - Count `safeAreaMisses`: clips where key action or text is cut off or collides with platform overlays in the target aspect ratio (for example 9:16 vertical crop safe zones).
+   - Count `captionMisses`: clips missing readable captions or callouts for sound-off feeds.
+3. Scrub each clip for the hide list. Check the first frame, the trigger, the last frame, and every frame where a name plate, a feed, a scoreboard or chat is on screen. Listen for voices that are not the owner's. A clip with anything from the hide list still visible or audible is one redaction miss (`redactionMisses`).
+4. For each clip, find the rights note. It says who owns the recording, whether the clip carries music or voices and who cleared them, and it ends in one status: `owned`, `licensed`, `cleared` or `needs review`. Write that status into the clip's `rights` field in the clip list.
+5. Check that each clip names the build it shows in its `build` field, and count clips that lack a build id (`clipsWithoutBuild`).
+6. Write `clarity.json`: `{ "unwatchable": <step 1>, "safeAreaMisses": <step 2>, "captionMisses": <step 2>, "redactionMisses": <step 3>, "measuredCases": <clips you reviewed> }`.
+7. Write `rights.json`: `{ "missing": <clips with no note, or with needs review>, "clipsWithoutBuild": <step 5>, "measuredCases": <clips you reviewed> }`.
+8. Write one local ticket draft per unwatchable clip, safe-area miss, caption miss and redaction miss, with the clip id and the time of the problem.
 
 ## How the lens reads it
 
-- `clarity:1` passes only when `unwatchable` is 0. This limit is fixed in the lens.
-- `clarity:2` passes when `redactionMisses` is no more than `redactionMissesMax` (write 0: a clip with a miss does not leave the machine).
-- `rights:1` passes when `missing` is no more than `rightsMissingMax` (write 0: a clip with a miss does not leave the machine).
-- `rights:2` passes when `sourceBuildPresent` is true.
+- `clarity:1` passes when `unwatchable <= P.unwatchableMax` (level 0 on fail), `safeAreaMisses == 0` (level 1 on fail), and `captionMisses <= P.captionMissesMax` (level 2 on fail).
+- `clarity:2` passes only when `redactionMisses == 0`. Any non-zero count scores 0 and blocks release (verdict BLOCKED, grade 0).
+- `rights:1` passes when `missing <= P.rightsMissingMax` (level 0 on fail).
+- `rights:2` passes when `clipsWithoutBuild == 0` (level 0 on fail).
 
 ## Stop conditions
 

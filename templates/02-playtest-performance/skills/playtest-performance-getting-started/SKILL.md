@@ -25,22 +25,30 @@ Ask one question, wait for the answer, then ask the next. Write each answer into
 6. Which commit does the running build report? Write it as `liveSha`.
 7. What is the opening journey, in plain language, from launch to the first meaningful activity? Keep it in your notes.
 8. How long may the opening journey take, in seconds? Write it as `openingBudgetS`. The lens compares the 95th percentile of your attempts with it.
-9. What share of opening attempts must finish (0.8 is 8 in 10)? Write it as `openingShareMin`.
-10. What is the core journey, in plain language? Keep it in your notes.
-11. What share of core journey attempts must finish? Write it as `coreShareMin`.
-12. Which viewports are required (for example phone portrait and desktop)? Write the names as the list `requiredViewports`, and use the same names in your traces.
-13. Which scenarios will you run (for example first session, a retry, and one edge the owner cares about)? Keep the list in your notes. Fewer than three planned scenarios caps `scenarios:1` below full marks.
-14. What share of sessions must be crash-free (0.99 is 99 in 100)? Write it as `crashFreeMin`.
-15. How much may memory grow from one repeated session to the next, in megabytes per session, measured after cleanup? Write it as `heapSlopeMax`. If you cannot measure memory, leave it out and `stability:2` reads U.
-16. What is the frame-time budget on the primary device, in milliseconds? Write it as `frameP95BudgetMs`. 16.67 ms is a common 60 Hz starting point. Do not assume a frame rate.
-17. Which device profiles are in scope? Write the names as the list `requiredProfiles`, starting with `primary`.
-18. If only one device is in scope, do you approve the `single-device` rubric profile? If yes, write `rubricProfile` as `single-device`. The extra-device line is then not scored.
-19. How many known seeds or starting setups must be run? Write it as `knownSeedsMin`. For a game with no random generation, count each fixed starting setup you ran.
-20. How many held-out seeds or setups (ones nobody tuned against) must be run? Write it as `heldOutSeedsMin`.
-21. Should a thin sample read U instead of earning points?
-22. If yes, how many observed cases does a group need? Write it as `bands.minCases`. A group with fewer `measuredCases` then reads U. Never raise a count to get past it. The build identity is a single fact, so `coverage:2` reads U when this number is above 1.
-23. Who reviews the local finding drafts?
-24. Where should the local drafts be saved?
+9. What share of opening attempts must finish for a pass (0.8 is 8 in 10)? Write it as `openingShareMin`.
+10. Below what opening completion share is the opening considered broken (level 0, for example 0.5)? Write it as `openingShareFloor`.
+11. How many opening attempts are needed for full marks (for example 3)? Write it as `minOpeningAttempts`.
+12. What is the core journey, in plain language? Keep it in your notes.
+13. What share of core journey attempts must finish? Write it as `coreShareMin`.
+14. Which viewports are required (for example phone portrait and desktop)? If `hud-capture-set` exists under `.grokbot-team/artifacts/`, offer its viewports as the starting list for the owner to confirm. Write the names as `requiredViewports`.
+15. How many planned scenarios are required (for example 3: first session, a retry, and one edge the owner cares about)? Write the count as `scenariosMin` and keep the scenario list in your notes.
+16. What share of sessions must be crash-free (0.99 is 99 in 100)? Write it as `crashFreeMin`.
+17. How much may memory grow from one repeated session to the next, in megabytes per session, measured after cleanup? Write it as `heapSlopeMax`. If you cannot measure memory, leave it out and `stability:2` reads U.
+18. If memory is in scope, how many repeated sessions are needed for full marks (for example 5)? Write it as `minHeapSessions`.
+19. What is the 95th percentile frame-time budget on the primary device, in milliseconds? Write it as `frameP95BudgetMs`. 16.67 ms is a common 60 Hz starting point. Do not assume a frame rate.
+20. What is the 99th percentile tail frame-time limit on the primary device, in milliseconds (for example 25 ms)? Write it as `frameP99BudgetMs`.
+21. What single-frame time counts as a hitch, in milliseconds (for example 33.34 ms, twice a 16.67 ms budget)? Write it as `hitchThresholdMs`.
+22. How many hitches above `hitchThresholdMs` are allowed in one capture (for example 1)? Write it as `hitchesMax`.
+23. How many frame samples are needed in one capture for full marks (for example 60 or more)? Write it as `minFrameSamples`.
+24. Which device profiles are in scope? Write the names as `requiredProfiles`, starting with `primary`.
+25. If only one device is in scope, do you approve the `single-device` rubric profile? If yes, write `rubricProfile` as `single-device`. The extra-device line is then not scored.
+26. If more than one device profile is in scope, what is the p95 frame-time budget in milliseconds for each profile in `requiredProfiles`? Write the map as `extraFrameBudgetsMs` (for example `{"primary": 16.67, "desktop": 16.67}`).
+27. How many known seeds or starting setups must be run? Write it as `knownSeedsMin`. For a game with no random generation, count each fixed starting setup you ran.
+28. How many held-out seeds or setups (ones nobody tuned against) must be run? Write it as `heldOutSeedsMin`.
+29. Should a thin sample read U instead of earning points?
+30. If yes, how many observed sessions or cases does a group need? Write it as `bands.minCases`. A group with fewer `measuredCases` then reads U. Never raise a count to get past it.
+31. Who reviews the local finding drafts?
+32. Where should the local drafts be saved?
 
 ## 2. Collect the evidence
 
@@ -49,16 +57,16 @@ The evidence skills fill one file per metric group. `node engine/build-pack.mjs 
 | File | Filled by | Lines it feeds |
 |---|---|---|
 | `profile.json` | this skill | all (thresholds, `gitSha`, `liveSha`) |
-| `opening.json` | `autonomous-browser-playtest` | `journeys:1` |
-| `core.json` | `autonomous-browser-playtest` | `journeys:2` |
-| `scenarios.json` | `autonomous-browser-playtest` | `scenarios:1`, `scenarios:2` |
-| `scenarios.static.json` | `autonomous-browser-playtest` | `scenarios:2` (the written explanations) |
-| `stability.json` | `autonomous-browser-playtest` and `frame-pacing-and-gpu-profiler` | `stability:1`, `stability:2` |
-| `performance.json` | `frame-pacing-and-gpu-profiler` | `performance:1`, `performance:2` |
-| `coverage.json` | `autonomous-browser-playtest` | `coverage:1` |
-| `identity.json` | `autonomous-browser-playtest` | `coverage:2` |
+| `opening.json` | `journey-and-scenario-capture` | `journeys:1` |
+| `core.json` | `journey-and-scenario-capture` | `journeys:2` |
+| `scenarios.json` | `journey-and-scenario-capture` | `scenarios:1`, `scenarios:2` |
+| `scenarios.static.json` | `journey-and-scenario-capture` | `scenarios:2` (the written explanations) |
+| `stability.json` | `journey-and-scenario-capture` and `frame-time-and-pacing-capture` | `stability:1`, `stability:2` |
+| `performance.json` | `frame-time-and-pacing-capture` | `performance:1`, `performance:2` |
+| `coverage.json` | `journey-and-scenario-capture` | `coverage:1` |
+| `identity.json` | `journey-and-scenario-capture` | `coverage:2` |
 
-Every group file also carries `measuredCases`: how many real observations its numbers rest on. It must be 1 or more, or the group reads U. Leave out a file you have no evidence for. Its lines read U, which is honest.
+Every group file also carries `measuredCases`: how many real sessions or runs its numbers rest on. It must be 1 or more, or the group reads U. Leave out a file you have no evidence for. Its lines read U, which is honest.
 
 ## 3. Build the pack and run the first grade
 
@@ -66,6 +74,7 @@ If the engine files are not on disk yet, write them from the `playtest-performan
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example
+node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>  # try the synthetic intake folder
 node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
@@ -106,7 +115,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

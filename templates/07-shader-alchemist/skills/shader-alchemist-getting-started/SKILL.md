@@ -22,14 +22,22 @@ Ask one question, wait for the answer, then ask the next. Write each answer into
 3. Which shader or material system does it use (for example TSL, another node graph, or hand-written shaders)?
 4. Which commit was the build we are grading made from? Write it as `gitSha` in `profile.json`, beside the thresholds.
 5. Which commit does the running build report? Write it as `liveSha`.
-6. Which backends must give matching results (for example WebGPU and a WebGL fallback)? Keep the list in your notes and write how many there are as `backendsMin`. If only one backend ships, say so: this preview cannot set the parity lines aside, so they stay U.
-7. Does the game pre-warm its shaders before first use? If it does not, leave `prewarmMsMax` out and `compile:2` reads U.
-8. How long may the pre-warm take, in milliseconds? Write it as `prewarmMsMax`.
-9. What is the GPU time budget per frame for the passes that use these shaders, in milliseconds? Write it as `gpuP95MsMax`. The lens compares the 95th percentile of your samples with it.
-10. What is the memory budget for these shaders and the textures and buffers they allocate, in megabytes, as your profiler reports it? Write it as `memoryMbMax`.
-11. How many required variants (feature or quality permutations) must be built? Write it as `requiredVariantsMin`.
-12. Who reviews the local finding drafts?
-13. Where should the local drafts be saved?
+6. How many graphics backends must give matching results (for example WebGPU and a WebGL fallback)? Keep the list in your notes and write how many there are as `backendsMin`.
+7. If only one backend ships, do you approve the `single-backend` rubric profile? If yes, write `rubricProfile` as `single-backend`: `parity:1` and `parity:2` read N/A and their 20 points are shared over the other eight lines.
+8. If two or more backends ship, which comparison method will you use (for example `max-channel-diff` or a perceptual metric)? Write it as `parityMethod`.
+9. Under that method, what is the maximum allowed difference between backends on any compared view (for example `0.02`)? Write it as `parityToleranceMax`.
+10. How long may shader pre-warm take, in milliseconds? Write it as `prewarmMsMax`.
+11. How many first-use shader or PSO compile hitches are allowed during a scripted pass over every required shader (typically `0`)? Write it as `firstUseHitchesMax`.
+12. What is the 95th percentile GPU time budget per frame for the passes that use these shaders, in milliseconds? Write it as `gpuP95MsMax`.
+13. Above what 95th percentile GPU time is the overrun severe (level 0, for example twice `gpuP95MsMax`)? Write it as `gpuP95SevereMsMax`.
+14. How many GPU frame-time samples are needed for full marks (for example `3` or more)? Write it as `minGpuSamples`.
+15. What is the memory budget for these shaders and the textures and buffers they allocate, in megabytes? Write it as `memoryMbMax`.
+16. Above what shader memory figure is the overrun severe (level 0, for example twice `memoryMbMax`)? Write it as `memoryMbSevereMax`.
+17. How many required variants (feature or quality permutations) must be built? Write it as `requiredVariantsMin`.
+18. What is the upper cap on total compiled shader variants to prevent permutation explosion? Write it as `variantsMax`.
+19. What is the maximum allowed shader build time, in minutes? Write it as `variantBuildMinutesMax`.
+20. Who reviews the local finding drafts?
+21. Where should the local drafts be saved?
 
 ## 2. Collect the evidence
 
@@ -37,13 +45,12 @@ The evidence skills fill one file per metric group. `node engine/build-pack.mjs 
 
 | File | Filled by | Lines it feeds |
 |---|---|---|
-| `profile.json` | this skill | all (thresholds, `gitSha`, `liveSha`) |
+| `profile.json` | this skill | all (thresholds, `gitSha`, `liveSha`, optional `rubricProfile`) |
 | `compile.json` | `shader-graph-and-compile-check` | `compile:1`, `compile:2` |
 | `variants.json` | `shader-graph-and-compile-check` | `variants:1`, `variants:2` |
-| `parity.json` | `cross-backend-shader-parity-gate` | `parity:1`, `parity:2` |
-| `budget.json` | `gpu-budget-and-shader-safety` | `budget:1`, `budget:2` |
-| `safety.json` | `gpu-budget-and-shader-safety` | `safety:1` |
-| `identity.json` | `gpu-budget-and-shader-safety` | `safety:2` |
+| `parity.json` | `cross-backend-shader-parity-gate` | `parity:1`, `parity:2` (omit under `single-backend`) |
+| `budget.json` | `gpu-budget-and-memory-check` | `budget:1`, `budget:2` |
+| `safety.json` | `shader-safety-and-log-check` | `safety:1`, `safety:2` |
 
 Every group file also carries `measuredCases`: how many real observations its numbers rest on. It must be 1 or more, or the group reads U. Leave out a file you have no evidence for. Its lines read U, which is honest.
 
@@ -53,6 +60,7 @@ If the engine files are not on disk yet, write them from the `shader-alchemist-l
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example
+node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>  # try the synthetic intake folder
 node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
@@ -91,7 +99,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

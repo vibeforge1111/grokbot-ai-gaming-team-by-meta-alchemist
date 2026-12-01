@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "producer": {
     "id": "gbf-30-game-clipmaker",
-    "version": "0.1.0"
+    "version": "0.3.0"
   },
   "createdAt": "2000-01-01T00:00:00Z",
   "synthetic": true,

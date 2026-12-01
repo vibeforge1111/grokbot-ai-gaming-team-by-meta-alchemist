@@ -16,7 +16,7 @@ Template folder: [templates/30-game-clipmaker](../../templates/30-game-clipmaker
 ## Inputs and outputs
 
 - **Inputs:** Your game profile, gameplay recordings or a moment log with timecodes, and rights or source-build notes from files you already have.
-- **Outputs:** A local clip list, a 100-point grade, and local ticket drafts. Nothing is uploaded until you upload it. Other players' names, chat and voice are hidden before any clip leaves your machine.
+- **Outputs:** A local clip list, a 100-point grade, and local ticket drafts. Nothing is uploaded until you upload it. Other players' names, chat and voice must be hidden by a person before any clip leaves your machine; the grade is BLOCKED (grade 0) while any listed clip still shows or plays them.
 
 ## Handoffs
 

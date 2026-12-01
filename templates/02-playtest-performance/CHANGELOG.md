@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Breaking
+
+- Renamed `autonomous-browser-playtest` to `journey-and-scenario-capture` and `frame-pacing-and-gpu-profiler` to `frame-time-and-pacing-capture` so skill names match what the preview actually ships and measures.
+
+### Added
+
+- Rubric 0.2.0 adds frame pacing checks on `performance:1` (`p99` budget `frameP99BudgetMs`, hitch count above `hitchThresholdMs` within `hitchesMax`, and profile-driven `minFrameSamples`).
+- Added profile-driven per-device frame budgets (`extraFrameBudgetsMs`) checked against `performance.deviceProfiles` via `withinShare` on `performance:2`.
+- Added isolated negative fixtures for every condition across all ten lines, plus level-0, level-2 and level-3 tier cases.
+- Shipped a labelled synthetic intake folder under `fixtures/example-intake/` so newcomers can test `engine/build-pack.mjs` and inspect a stamped pack with a producer receipt.
+- Documented how optional team inputs (`feel-findings`, `loop-report`, `hud-capture-set`) are used in the capture skills.
+
+### Changed
+
+- Replaced redundant header-boolean checks on `coverage:2` with `identity.traceMatchesLiveSha` and `identity.captureConditionsRecorded`, and standardized `measuredCases` to capture sessions across `performance.json` and `identity.json`.
+- Separated `scenarios:1` (trace coverage with profile-driven `scenariosMin`) from `scenarios:2` (`failedUnrecorded` and `unexplainedFails`), moved hard-coded minimums (`minOpeningAttempts`, `minHeapSessions`, `openingShareFloor`) into the profile, expanded `fixtures/good-pack.json` to 120 synthetic frame samples, and replaced boilerplate level anchors with concrete line-specific anchors and `zero` failure tiers.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

@@ -1,0 +1,9 @@
+{
+  "viewportsRun": [
+    "phone-portrait",
+    "desktop"
+  ],
+  "knownSeedsRun": 3,
+  "heldOutSeedsRun": 1,
+  "measuredCases": 3
+}

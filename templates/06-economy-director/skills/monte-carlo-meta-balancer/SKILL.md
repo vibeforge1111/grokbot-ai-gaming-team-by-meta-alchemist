@@ -4,7 +4,7 @@ description: "Run many seeded simulations (Monte Carlo) of player choices to mea
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.3.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.4.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -21,8 +21,8 @@ Monte Carlo simulation means running the same scenario many times with different
 3. For each choice, report the number of runs, completions divided by attempts, the spread of completion times (percentiles) and a range (interval) around each estimate. A choice nobody tried has no success rate; say so.
 4. For choice diversity, compute normalized entropy from the observed choice shares when at least two choices exist: 1 means players spread evenly, near 0 means one choice dominates.
 5. Check strong combinations on their own. If a choice is only dominant with a partner, rerun without the partner and report both results.
-6. Change one parameter at a time, repeat the paired run and compare with the design target. Include a deliberately overpowered choice as a negative fixture to prove the comparison can detect it.
-7. Hand the proposal and its uncertainty to the owner as a local draft change list. The owner decides.
+6. Change one parameter at a time, repeat the paired run and compare with the design target. Include a deliberately overpowered choice as a negative fixture to prove the comparison can detect it. If a `balance-patch-draft` exists under `.grokbot-team/artifacts/balance-patch-draft/`, simulate its proposed changes first; if a `cohort-report` exists, take player segment weights and daily play minutes from it; if a `change-list` exists, compare against the previous build's config.
+7. Hand the proposal and its uncertainty to the owner as a local `economy-change-list` draft saved under `.grokbot-team/artifacts/economy-change-list/<UTC date>-<short label>.json` (plus a Markdown summary). Follow `spec/artifacts/economy-change-list.schema.json`: top-level `artifact` (`"economy-change-list"`), `version` (`"1.0.0"`), `producer` (`id` and `version`), `createdAt` (UTC), `synthetic` (`false` for real runs), optional `build` (`gitSha`, `liveSha`), and `items[]` where each item lists `parameter`, `from`, `to`, `reason` (citing evidence), `simulation` (seed, runs and result summary, or `NOT_RUN`), and `touchesPayments` (boolean; set `true` whenever a change affects paid items so Live Service Trust reviews it). The owner decides.
 
 ## Short examples (synthetic, for illustration only)
 

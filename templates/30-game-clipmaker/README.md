@@ -41,7 +41,7 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 ## Privacy rule
 
-Other players' names, chat and voice must be hidden by a person before any clip leaves your machine. The bot has no tool that hides them: it lists what to hide and counts the misses. That covers name plates, kill feeds, scoreboards, text chat and voice chat. You can add to the hide list. Nothing removes these. The bot never uploads, posts or shares a clip. A person does.
+Other players' names, chat and voice must be hidden by a person before any clip leaves your machine; the grade is BLOCKED (grade 0) while any listed clip still shows or plays them (`clarity.redactionMisses > 0`). The bot has no tool that hides them: it lists what to hide and counts the misses. That covers name plates, kill feeds, scoreboards, text chat and voice chat. You can add to the hide list. Nothing removes these. The bot never uploads, posts or shares a clip (any upload also blocks with verdict BLOCKED and grade 0). A person does.
 
 ## Quick start
 
@@ -52,6 +52,7 @@ node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (sy
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
 node engine/build-pack.mjs --groups               # the files an intake folder needs
+node engine/build-pack.mjs fixtures/example-intake --out <dir>  # try the synthetic intake folder
 node engine/build-pack.mjs <intake> --out <dir>   # build a real pack and its receipt from your files
 node engine/lens.mjs <dir>/pack.json              # grade your pack
 ```
@@ -62,18 +63,18 @@ Every group also needs a positive `measuredCases`: the number of moments or clip
 
 | Line | Name | Reads | Passes when |
 |---|---|---|---|
-| `detection:1` | Peak moments meet the owner minimum | `detection.moments` | `detection.moments >= P.momentsMin` |
-| `detection:2` | The clip list is ranked | `detection.ranked` | `detection.ranked` is true |
-| `timing:1` | Clip durations stay inside the owner range | `timing.durationS` (seconds, one per clip) | every duration is between `P.durationSMin` and `P.durationSMax`; level 4 needs three or more durations |
-| `timing:2` | Overlapping clips are zero | `timing.overlaps` | `timing.overlaps <= P.overlapMax` |
-| `clarity:1` | Listed clips are watchable without missing context | `clarity.unwatchable` | `clarity.unwatchable == 0` (fixed in the lens) |
-| `clarity:2` | Required redaction was applied | `clarity.redactionMisses` | `clarity.redactionMisses <= P.redactionMissesMax` |
-| `rights:1` | Rights notes are present | `rights.missing` | `rights.missing <= P.rightsMissingMax` |
-| `rights:2` | Each clip names the source build | `rights.sourceBuildPresent` | `rights.sourceBuildPresent` is true |
-| `safety:1` | The run did not upload or post anything | `safety.uploads` | `safety.uploads <= P.uploads`. Keep `P.uploads` at 0. |
-| `safety:2` | The pack names its build | `identity.gitShaPresent`, `identity.liveShaPresent` | both are true |
+| `detection:1` | Peak moments meet the owner minimum | `detection.moments` | `detection.moments >= P.momentsMin` (level 0 on fail) |
+| `detection:2` | Every listed clip has a written ranking reason and early hook | `detection.clipsWithReason`, `detection.moments`, `detection.clipsWithEarlyHook` | `clipsWithReason == moments` (level 1 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail) |
+| `timing:1` | Clip durations and lead-in stay inside the owner range | `timing.durationS`, `timing.leadInS` | `min(leadInS) >= P.leadInSMin` (level 0), every duration in `P.durationSMin..P.durationSMax` (level 1), and `len(durationS) >= P.minClipsForFullScore` (level 3 otherwise) |
+| `timing:2` | Overlapping clips stay within the owner limit | `timing.overlaps` | `timing.overlaps <= P.overlapMax` (level 0 on fail) |
+| `clarity:1` | Listed clips are watchable and framed for the target feed | `clarity.unwatchable`, `clarity.safeAreaMisses`, `clarity.captionMisses` | `unwatchable <= P.unwatchableMax` (level 0), `safeAreaMisses == 0` (level 1), `captionMisses <= P.captionMissesMax` (level 2) |
+| `clarity:2` | Required redaction was applied | `clarity.redactionMisses` | `clarity.redactionMisses == 0` (hard zero; release blocker: verdict BLOCKED, grade 0 on any miss) |
+| `rights:1` | Rights notes are present | `rights.missing` | `rights.missing <= P.rightsMissingMax` (level 0 on fail) |
+| `rights:2` | Each clip names the source build | `rights.clipsWithoutBuild` | `rights.clipsWithoutBuild == 0` (level 0 on fail) |
+| `safety:1` | No clips were uploaded and metadata carries no player names | `safety.uploads`, `safety.playerNamesInMetadata` | `uploads == 0` (release blocker: verdict BLOCKED, grade 0) and `playerNamesInMetadata == 0` (level 1) |
+| `safety:2` | Clip list is valid and audio loudness stays in target range | `safety.clipListValid`, `safety.audioLoudnessOutOfRange` | `clipListValid` is true (level 0) and `audioLoudnessOutOfRange == 0` (level 1) |
 
-A line passes at level 4 and fails at level 1. This preview has no levels in between, so one miss scores the same as ten. A sample clip list is in `fixtures/clip-list.example.json` (synthetic).
+A sample clip list is in `fixtures/clip-list.example.json` (synthetic). A labelled synthetic intake folder is in `fixtures/example-intake/`.
 
 ## Team handoffs
 

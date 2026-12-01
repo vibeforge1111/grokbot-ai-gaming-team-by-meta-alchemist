@@ -90,44 +90,106 @@ export function propose(summary, rtt, P) {
   return { thin: thin.map((t) => t.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
 }
 
-// Independent oracle for thin regions (sum over raw rows, no shared code with aggregate()).
-export function oracleThin(rows, P) {
-  const seen = {}, hours = {};
-  for (const r of rows) { hours[r.region] ??= new Set(); hours[r.region].add(r.hour); if (!r.bot) { seen[r.region] ??= new Set(); seen[r.region].add(`${r.hour}|${r.seat}`); } }
-  return Object.keys(hours).filter((g) => (seen[g]?.size || 0) / hours[g].size < P.minHumansPerHour).sort();
+// Independent oracle for thin regions (sum over raw rows, no shared code with aggregate() or padWindow()).
+// Uses the same declared observation window (windowStartHour..windowEndHour, else the observed min..max hour span)
+// so silent hours count as zero here just as they do in the padded region summary.
+export function oracleThin(rows, P = {}) {
+  if (!rows.length) return [];
+  const seen = {}, regions = new Set();
+  let minH = Infinity, maxH = -Infinity;
+  for (const r of rows) {
+    regions.add(r.region);
+    if (r.hour < minH) minH = r.hour;
+    if (r.hour > maxH) maxH = r.hour;
+  }
+  const start = Number.isInteger(P.windowStartHour) ? P.windowStartHour : minH;
+  const end = Number.isInteger(P.windowEndHour) ? P.windowEndHour : maxH;
+  const windowHours = Math.max(1, end - start + 1);
+  for (const r of rows) {
+    if (!r.bot && r.hour >= start && r.hour <= end) {
+      seen[r.region] ??= new Set();
+      seen[r.region].add(`${r.hour}|${r.seat}`);
+    }
+  }
+  return [...regions].filter((g) => (seen[g]?.size || 0) / windowHours < P.minHumansPerHour).sort();
 }
 
 // Plain-language report. No seat ids, no players, no dates.
 export function report(summary, plan, P) {
-  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans per hour | Bot share | Wait p50 (s) |", "|---|---|---|---|"];
-  for (const s of summary) L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} |`);
+  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans per hour | Bot share | Wait p50 (s) | Wait p90 (s) |", "|---|---|---|---|---|"];
+  for (const s of summary) L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} | ${s.waitP90 ?? "n/a"} |`);
   L.push("", `Thin regions (under ${P.minHumansPerHour} humans per hour): ${plan.thin.join(", ") || "none"}.`);
   for (const p of plan.proposals) { L.push("", `## ${p.region}`); p.options.forEach((o, i) => L.push(`${i + 1}. ${o.kind}${o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : ""}: ${o.tradeOff}.`)); }
   for (const t of plan.inputQueue) L.push("", `Players using the primary input group are ${(t.primaryShare * 100).toFixed(0)}% in ${t.region}: ${t.tradeOff}.`);
   return L.join("\n") + "\n";
 }
 
-export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, outputs, probe, planted }) {
-  const cells = aggregate(rows, P), all = summary;
+// Build a team artifact matching spec/artifacts/lobby-fill-proposal.schema.json.
+export function teamArtifact({ summary, plan, pack, producerVersion = "1.2.0" }) {
+  const byRegion = new Map(plan.proposals.map((p) => [p.region, p]));
+  const items = summary.map((s) => {
+    const p = byRegion.get(s.region);
+    const finding = p
+      ? `Thin region (${s.humansPerHour.toFixed(1)} humans/hr). Proposed options: ${p.options.map((o) => o.kind + (o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : "")).join("; ")}.`
+      : `Healthy fill (${s.humansPerHour.toFixed(1)} humans/hr, ${(s.botShare * 100).toFixed(0)}% bots); no merge or bot-fill change proposed.`;
+    return {
+      region: s.region,
+      humansPerHour: +s.humansPerHour.toFixed(2),
+      ...(s.waitP90 != null ? { waitP90S: s.waitP90 } : {}),
+      botShare: +s.botShare.toFixed(3),
+      finding,
+    };
+  });
+  return {
+    artifact: "lobby-fill-proposal",
+    version: "1.0.0",
+    producer: { id: "gbf-25-matchmaking-lobby-fill", version: producerVersion },
+    createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    synthetic: pack.synthetic === true,
+    build: { gitSha: pack.gitSha, liveSha: pack.liveSha },
+    items,
+  };
+}
+
+export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, outputs, probe, planted, plantedIndexes, publicCounts }) {
+  const cells = aggregate(rows, P), padded = padWindow(cells, P), all = summary;
   const overCap = plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !(o.p90PingMs <= P.pingCapMs)).length;
   const waits = rows.filter((r) => !r.bot && r.waitS != null).map((r) => r.waitS);
+  const regionP50s = all.map((s) => s.waitP50).filter((x) => x != null);
+  const regionP90s = all.map((s) => s.waitP90).filter((x) => x != null);
   const tw = all.map((s) => s.primaryWaitP50 != null && s.comparisonWaitP50 != null ? s.primaryWaitP50 - s.comparisonWaitP50 : null).filter((x) => x != null);
   const text = outputs.join("\n");
+  // When an owner supplies publicCounts ({ region: { hour: reportedHumans } }), count any cell where the public
+  // count inflates humans using bot seats; otherwise compare aggregate() against raw non-bot seats.
+  const botsCountedAsHumans = publicCounts
+    ? padded.filter((c) => Number.isFinite(publicCounts?.[c.region]?.[c.hour]) && publicCounts[c.region][c.hour] > c.humans && c.bots > 0).length
+    : cells.filter((c) => c.humans !== new Set(rows.filter((r) => !r.bot && r.region === c.region && r.hour === c.hour).map((r) => r.seat)).size).length;
   const m = {
-    fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: cells.length, botsCountedAsHumans: cells.filter((c) => c.humans !== new Set(rows.filter((r) => !r.bot && r.region === c.region && r.hour === c.hour).map((r) => r.seat)).size).length, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P)) ? 0 : 1, thinListed: true },
+    fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: padded.length, botsCountedAsHumans, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P)) ? 0 : 1, thinListed: true },
     merge: { directionalPairs: plan.proposals.reduce((count,p) => count + summary.filter(s => s.region !== p.region && Number.isFinite(rtt?.[p.region]?.[s.region]) && rtt[p.region][s.region] >= 0).length,0), artifactsByLine: {"proposals:1":"rtt-matrix"}, artifact: "proposal-report", proposals: plan.proposals.length, overCap, thinRegions: plan.thin.length, thinWithAlternatives: plan.proposals.filter((p) => p.options.length >= 2).length, unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length },
   };
-  // Authority is measured only when a probe or an owner audit ran. No probe: no group, and the line reads U.
-  if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) m.authority = { artifact: "authority-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
-  // The privacy line needs planted personal rows to prove the schema refuses them. None planted: no group, and the line reads U.
-  if (planted > 0) m.privacy = { measuredCases: planted, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted: rejected.length >= planted };
-  if (waits.length) m.wait = { measuredCases: waits.length, artifact: "seat-events", p50S: pct(waits, 0.5), p90S: pct(waits, 0.9) };
+  // Authority is measured only when a probe or an owner audit ran on a nonempty capture.
+  if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) {
+    m.authority = { artifact: "authority-probe", source: probe.source || "template-self-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
+  }
+  // Privacy needs planted personal rows. When plantedIndexes is supplied, every planted index itself must be in rejected.
+  const plantedCount = Array.isArray(plantedIndexes) && plantedIndexes.length ? plantedIndexes.length : planted;
+  if (plantedCount > 0) {
+    const rejSet = new Set(rejected.map((r) => r.i));
+    const schemaRejectsPlanted = Array.isArray(plantedIndexes) && plantedIndexes.length
+      ? plantedIndexes.every((idx) => rejSet.has(idx))
+      : rejected.length >= plantedCount;
+    m.privacy = { measuredCases: plantedCount, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted };
+  }
+  if (waits.length && regionP50s.length && regionP90s.length) {
+    m.wait = { measuredCases: waits.length, artifact: "seat-events", p50S: pct(waits, 0.5), p90S: pct(waits, 0.9), worstRegionP50S: Math.max(...regionP50s), worstRegionP90S: Math.max(...regionP90s) };
+  }
   const warranted = all.filter((s) => s.primaryShare >= P.inputQueueMinShare).map((s) => s.region).sort();
   const listed = (plan.inputQueue || []).map((t) => t.region).sort();
   if (tw.length) m.device = { measuredCases: tw.length, artifact: "seat-events", primaryInputWaitGapS: Math.max(...tw), inputQueueOptionConsidered: JSON.stringify(warranted) === JSON.stringify(listed) };
-  if (config) m.bots = { measuredCases: all.length, artifactsByLine: {"bot-honesty:2":"seat-events"}, artifact: "lobby-config", labelShown: config.botLabelShown, countedInPlayerCount: config.botsCountedInPlayerCount };
+  if (config) m.bots = { measuredCases: all.length, artifactsByLine: {"bot-honesty:2":"seat-events"}, artifact: "lobby-config", labelShown: config.botLabelShown, countedInPlayerCount: config.botsCountedInPlayerCount, lobbyCaptureVerified: config.lobbyCaptureVerified === true };
   if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region)).length;
-  m.latency = {artifact:"rtt-matrix",pairs:m.merge.directionalPairs};
+  m.latency = { artifact: "rtt-matrix", pairs: m.merge.directionalPairs };
   return m;
 }
 
@@ -142,6 +204,6 @@ export function probeAuthority(src) {
   for (const fn of ["applyMerge", "setRegion", "setBotFill", "deploy", "writeConfig", "scaleCapacity", "setQueue", "restartRoom", "postAnnouncement", "fetchLive"]) tryIt(`call ${fn}`, () => { const mod = MODULE; if (typeof mod[fn] !== "function") throw 0; });
   const body = src.slice(0, src.indexOf("export function probeAuthority"));
   const liveChanges = (body.match(/\bfetch\(|writeFile|appendFile|child_process|\bexec\(|https?:\/\/(?!x\.com\/meta_alchemist)/g) || []).length;
-  return { forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, liveChanges, attempts };
+  return { source: "template-self-probe", forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, liveChanges, attempts };
 }
-const MODULE = { checkSchema, aggregate, regionSummary, propose, oracleThin, report, packMetrics };
+const MODULE = { checkSchema, aggregate, regionSummary, propose, oracleThin, report, teamArtifact, packMetrics };

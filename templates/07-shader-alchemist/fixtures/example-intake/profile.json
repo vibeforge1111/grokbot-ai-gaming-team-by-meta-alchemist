@@ -1,0 +1,20 @@
+{
+  "packId": "synthetic-example-intake",
+  "syntheticExample": true,
+  "note": "Synthetic example intake folder. Replace every value with captures from your own build.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "prewarmMsMax": 2000,
+  "firstUseHitchesMax": 0,
+  "backendsMin": 2,
+  "parityMethod": "max-channel-diff",
+  "parityToleranceMax": 0.02,
+  "gpuP95MsMax": 2,
+  "gpuP95SevereMsMax": 4,
+  "minGpuSamples": 3,
+  "memoryMbMax": 256,
+  "memoryMbSevereMax": 512,
+  "requiredVariantsMin": 4,
+  "variantsMax": 256,
+  "variantBuildMinutesMax": 5
+}

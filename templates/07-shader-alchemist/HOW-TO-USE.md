@@ -16,8 +16,8 @@ Grade shader compile, backend parity, and GPU budgets for any engine, then write
 - **When:** When you have shader graphs or materials to ship, and you want a first read of compile, backend parity, or GPU budget.
 - **You provide:** Your game profile, compile logs, a backend parity report (for example WGSL and GLSL, or WebGPU and your fallback), and GPU timing or memory samples from tools you already have.
 - **You get:** A local evidence pack, a 100-point grade, and local ticket drafts. Nothing is filed until you file it.
-- **Takes from:** The owner's game profile, plus an optional evidence pack from a playtest when frame time is already in hand.
-- **Hands to:** Other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Takes from:** The owner's game profile, plus an optional `evidence-pack` built for this template's lens.
+- **Hands to:** Other templates that read an evidence pack; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See [Works with other templates](#works-with-other-templates).
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -33,7 +33,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`shader-alchemist-lens-engine`](skills/shader-alchemist-lens-engine/SKILL.md) skill, then the [`shader-alchemist-getting-started`](skills/shader-alchemist-getting-started/SKILL.md) skill, then `shader-graph-and-compile-check` and `cross-backend-shader-parity-gate` and `gpu-budget-and-shader-safety`.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`shader-alchemist-lens-engine`](skills/shader-alchemist-lens-engine/SKILL.md) skill, then the [`shader-alchemist-getting-started`](skills/shader-alchemist-getting-started/SKILL.md) skill, then `shader-graph-and-compile-check`, `cross-backend-shader-parity-gate`, `gpu-budget-and-memory-check` and `shader-safety-and-log-check`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the shader-alchemist-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
@@ -59,30 +59,30 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
 | [`shader-alchemist-getting-started`](skills/shader-alchemist-getting-started/SKILL.md) | First run with a new owner: agree the game profile one question at a time and run the first grade. | all (setup) |
-| [`shader-graph-and-compile-check`](skills/shader-graph-and-compile-check/SKILL.md) | You have compile logs or a pre-warm report for a shader graph or material. | `compile:1`, `compile:2`, `variants:1`, `variants:2` |
-| [`cross-backend-shader-parity-gate`](skills/cross-backend-shader-parity-gate/SKILL.md) | You have a parity report, screenshots, or traces from two or more required backends. | `parity:1`, `parity:2` |
-| [`gpu-budget-and-shader-safety`](skills/gpu-budget-and-shader-safety/SKILL.md) | You have GPU timings or memory samples, or you are checking identity and secrets in shader sources. | `budget:1`, `budget:2`, `safety:1`, `safety:2` |
+| [`shader-graph-and-compile-check`](skills/shader-graph-and-compile-check/SKILL.md) | You have compile logs, pre-warm and first-use hitch timings, or a variant manifest for a shader graph or material. | `compile:1`, `compile:2`, `variants:1`, `variants:2` |
+| [`cross-backend-shader-parity-gate`](skills/cross-backend-shader-parity-gate/SKILL.md) | You have a parity report, screenshots, or traces from two or more required backends (skip with the `single-backend` profile if only one backend ships). | `parity:1`, `parity:2` |
+| [`gpu-budget-and-memory-check`](skills/gpu-budget-and-memory-check/SKILL.md) | You have GPU frame-time or shader memory samples from your profiler. | `budget:1`, `budget:2` |
+| [`shader-safety-and-log-check`](skills/shader-safety-and-log-check/SKILL.md) | You are scanning shader sources and logs for secrets, verifying logs against `liveSha`, and checking for unbounded-loop hazards. | `safety:1`, `safety:2` |
 | [`shader-alchemist-lens-engine`](skills/shader-alchemist-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: the required backends, the pre-warm limit, the GPU time and memory budgets, and the required variants.
-2. Collect compile logs, a parity report, and GPU samples with the evidence skills, or with the owner's own tools.
-3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
+1. Agree the profile with the getting-started skill: the required backends (or approve `single-backend`), `parityMethod` and `parityToleranceMax`, pre-warm and first-use hitch limits, GPU time and memory budgets, and variant caps (`requiredVariantsMin`, `variantsMax`, `variantBuildMinutesMax`).
+2. Collect compile logs, a parity report, GPU samples and safety scans with the evidence skills, or with the owner's own tools.
+3. Put the files in one intake folder (see `fixtures/example-intake/` for a labelled synthetic example you can build right away). `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds, plus `gitSha` and `liveSha` for the build | all |
-   | `compile.json` | `failures` (count), `prewarmMs` (milliseconds) | `compile:1`, `compile:2` |
-   | `parity.json` | `backendsCompared` (a number, not a list), `mismatches`, `silentFallbacks` (counts) | `parity:1`, `parity:2` |
-   | `budget.json` | `gpuMs` (list, milliseconds per frame), `memoryMb` | `budget:1`, `budget:2` |
-   | `variants.json` | `built`, `debugShipped` (counts) | `variants:1`, `variants:2` |
-   | `safety.json` | `secretLeaks` (count) | `safety:1` |
-   | `identity.json` | `gitShaPresent`, `liveShaPresent` (true or false) | `safety:2` |
+   | `profile.json` | Your thresholds (plus optional `"rubricProfile": "single-backend"`), `gitSha` and `liveSha` | all |
+   | `compile.json` | `failures` (count; release blocker), `prewarmMs` (ms), `firstUseHitches` (count) | `compile:1`, `compile:2` |
+   | `parity.json` | `backendsCompared` (number), `maxDiff` (list of per-view diffs), `mismatches`, `silentFallbacks` (counts) | `parity:1`, `parity:2` |
+   | `budget.json` | `gpuMs` (list, ms per frame), `memoryMb` | `budget:1`, `budget:2` |
+   | `variants.json` | `built`, `total`, `buildMinutes`, `debugShipped` | `variants:1`, `variants:2` |
+   | `safety.json` | `secretLeaks` (count; release blocker), `logMatchesLiveSha` (boolean), `unboundedLoops` (count) | `safety:1`, `safety:2` |
 
-   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `compile.json` and `budget.json` are traces.
-4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
-5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+   Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U (or N/A for `parity.json` when `single-backend` is approved). The receipt needs at least one capture or trace file. Here `compile.json` and `budget.json` are traces.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intake folder: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>`). It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage. A compile failure or a leaked secret sets verdict to BLOCKED and grade to 0.
 
 If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
@@ -129,7 +129,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

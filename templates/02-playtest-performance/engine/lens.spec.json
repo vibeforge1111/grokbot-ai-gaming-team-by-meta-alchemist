@@ -1,5 +1,5 @@
 {
-  "lensVersion": "1.1.0",
+  "lensVersion": "1.2.0",
   "lines": {
     "journeys:1": {
       "kind": "computed",
@@ -9,7 +9,14 @@
         [
           "opening.completedShare",
           ">=",
-          "P.openingShareMin"
+          "P.openingShareFloor",
+          "zero"
+        ],
+        [
+          "opening.completedShare",
+          ">=",
+          "P.openingShareMin",
+          "d"
         ],
         [
           "p95(opening.durationS)",
@@ -20,18 +27,49 @@
         [
           "len(opening.durationS)",
           ">=",
-          3,
+          "P.minOpeningAttempts",
           "4"
         ]
       ],
       "neg": [
         {
+          "metrics.opening.completedShare": 0.2
+        },
+        {
+          "metrics.opening.completedShare": 0.65
+        },
+        {
           "metrics.opening.durationS": [
             80,
             90,
             100
-          ],
-          "metrics.opening.completedShare": 0.2
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "journeys:1#floor-zero",
+          "expect": 0,
+          "set": {
+            "metrics.opening.completedShare": 0.2
+          }
+        },
+        {
+          "id": "journeys:1#share-cap2",
+          "expect": 2,
+          "set": {
+            "metrics.opening.completedShare": 0.65
+          }
+        },
+        {
+          "id": "journeys:1#few-attempts-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.opening.durationS": [
+              8,
+              9
+            ]
+          }
         }
       ]
     },
@@ -44,59 +82,64 @@
           "missing(core.viewportsCompleted, P.requiredViewports)",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "core.completedShare",
           ">=",
-          "P.coreShareMin"
+          "P.coreShareMin",
+          "h"
         ]
       ],
       "neg": [
         {
           "metrics.core.viewportsCompleted": [
-            "tablet"
-          ],
-          "metrics.core.completedShare": 0
+            "desktop"
+          ]
+        },
+        {
+          "metrics.core.completedShare": 0.4
         }
       ]
     },
     "scenarios:1": {
       "kind": "computed",
-      "why": "Count planned scenarios that have a trace and that failed without a record.",
+      "why": "Count planned scenarios and confirm each has a trace.",
       "miss": "scenarios.planned",
       "conds": [
         [
           "scenarios.missingTrace",
           "==",
           0,
-          "h"
-        ],
-        [
-          "scenarios.failedUnrecorded",
-          "==",
-          0,
-          "h"
+          "zero"
         ],
         [
           "scenarios.planned",
           ">=",
-          3
+          "P.scenariosMin",
+          "d"
         ]
       ],
       "neg": [
         {
-          "metrics.scenarios.missingTrace": 2,
-          "metrics.scenarios.failedUnrecorded": 1,
-          "metrics.scenarios.planned": 3
+          "metrics.scenarios.missingTrace": 1
+        },
+        {
+          "metrics.scenarios.planned": 2
         }
       ]
     },
     "scenarios:2": {
       "kind": "computed",
-      "why": "Every failed scenario is explained or tagged as a known issue.",
+      "why": "Every failed scenario has a record and is explained or tagged as a known issue.",
       "miss": "scenarios.unexplainedFails",
       "conds": [
+        [
+          "scenarios.failedUnrecorded",
+          "==",
+          0,
+          "zero"
+        ],
         [
           "scenarios.unexplainedFails",
           "==",
@@ -105,6 +148,9 @@
         ]
       ],
       "neg": [
+        {
+          "metrics.scenarios.failedUnrecorded": 1
+        },
         {
           "metrics.scenarios.unexplainedFails": 2
         }
@@ -119,7 +165,7 @@
           "stability.crashFreeShare",
           ">=",
           "P.crashFreeMin",
-          "h"
+          "zero"
         ],
         [
           "stability.unexplainedErrors",
@@ -130,7 +176,9 @@
       ],
       "neg": [
         {
-          "metrics.stability.crashFreeShare": 0.5,
+          "metrics.stability.crashFreeShare": 0.5
+        },
+        {
           "metrics.stability.unexplainedErrors": 3
         }
       ]
@@ -143,12 +191,13 @@
         [
           "slope(stability.heapPostCleanupMb)",
           "<=",
-          "P.heapSlopeMax"
+          "P.heapSlopeMax",
+          "zero"
         ],
         [
           "len(stability.heapPostCleanupMb)",
           ">=",
-          5,
+          "P.minHeapSessions",
           "4"
         ]
       ],
@@ -162,13 +211,33 @@
             190
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "stability:2#few-sessions-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.stability.heapPostCleanupMb": [
+              80,
+              80,
+              79,
+              79
+            ]
+          }
+        }
       ]
     },
     "performance:1": {
       "kind": "computed",
-      "why": "Record frame times in milliseconds on the primary device. The budget is the owner's, not a fixed frame rate.",
+      "why": "Record frame times in milliseconds on the primary device to check p95, p99 tail spikes and hitch count against owner budgets.",
       "miss": "performance.primaryFrameMs",
       "conds": [
+        [
+          "p99(performance.primaryFrameMs)",
+          "<=",
+          "P.frameP99BudgetMs",
+          "zero"
+        ],
         [
           "p95(performance.primaryFrameMs)",
           "<=",
@@ -176,47 +245,156 @@
           "h"
         ],
         [
+          "countGt(performance.primaryFrameMs, P.hitchThresholdMs)",
+          "<=",
+          "P.hitchesMax",
+          "d"
+        ],
+        [
           "len(performance.primaryFrameMs)",
           ">=",
-          3,
+          "P.minFrameSamples",
           "4"
         ]
       ],
       "neg": [
         {
           "metrics.performance.primaryFrameMs": [
-            28,
-            30,
-            32,
-            34,
-            40
+            12, 13, 13, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+            14, 14, 14, 14, 14, 14, 14, 14, 30, 31
           ]
+        },
+        {
+          "metrics.performance.primaryFrameMs": [
+            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
+            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
+            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
+            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
+            18, 18, 18, 18, 18, 18, 18, 18, 18, 18,
+            18, 18, 18, 18, 18, 18, 18, 18, 18, 18
+          ]
+        },
+        {
+          "metrics.performance.primaryFrameMs": [
+            12, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+            13, 13, 13, 13, 13, 13, 13, 13, 35, 36
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "performance:1#p99-spike-zero",
+          "expect": 0,
+          "set": {
+            "metrics.performance.primaryFrameMs": [
+              12, 13, 13, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+              14, 14, 14, 14, 14, 14, 14, 14, 30, 31
+            ]
+          }
+        },
+        {
+          "id": "performance:1#hitches-cap2",
+          "expect": 2,
+          "set": {
+            "metrics.performance.primaryFrameMs": [
+              12, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+              13, 13, 13, 13, 13, 13, 13, 13, 35, 36
+            ]
+          }
+        },
+        {
+          "id": "performance:1#few-frames-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.performance.primaryFrameMs": [
+              12.0, 12.5, 13.0, 13.5, 14.0
+            ]
+          }
         }
       ]
     },
     "performance:2": {
       "kind": "computed",
-      "why": "Record frame times for every additional device profile the owner put in scope.",
-      "miss": "performance.extraProfilesOverBudget",
+      "why": "Record per-device p95 frame time for every device profile in requiredProfiles and compare each against extraFrameBudgetsMs.",
+      "miss": "performance.deviceProfiles",
       "conds": [
-        [
-          "performance.extraProfilesOverBudget",
-          "==",
-          0,
-          "h"
-        ],
         [
           "missing(performance.profilesMeasured, P.requiredProfiles)",
           "==",
           0,
+          "zero"
+        ],
+        [
+          "withinShare(performance.deviceProfiles, \"p95Ms\", P.extraFrameBudgetsMs, \"device\")",
+          "==",
+          1,
           "h"
         ]
       ],
       "neg": [
         {
-          "metrics.performance.extraProfilesOverBudget": 1,
           "metrics.performance.profilesMeasured": [
             "primary"
+          ]
+        },
+        {
+          "metrics.performance.deviceProfiles": [
+            { "caseId": "dev-primary", "device": "primary", "p95Ms": 15.2 },
+            { "caseId": "dev-desktop", "device": "desktop", "p95Ms": 22.5 }
           ]
         }
       ]
@@ -230,12 +408,13 @@
           "missing(coverage.viewportsRun, P.requiredViewports)",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "coverage.knownSeedsRun",
           ">=",
-          "P.knownSeedsMin"
+          "P.knownSeedsMin",
+          "h"
         ],
         [
           "coverage.heldOutSeedsRun",
@@ -247,35 +426,47 @@
       "neg": [
         {
           "metrics.coverage.viewportsRun": [
-            "tablet"
-          ],
-          "metrics.coverage.knownSeedsRun": 0,
-          "metrics.coverage.heldOutSeedsRun": 0
+            "desktop"
+          ]
+        },
+        {
+          "metrics.coverage.knownSeedsRun": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "coverage:1#heldout-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.coverage.heldOutSeedsRun": 0
+          }
         }
       ]
     },
     "coverage:2": {
       "kind": "computed",
-      "why": "The pack must name the git SHA and the live SHA of the intended build.",
-      "miss": "identity.gitShaPresent",
+      "why": "Verify that captured traces report the declared liveSha and record capture conditions.",
+      "miss": "identity.traceMatchesLiveSha",
       "conds": [
         [
-          "identity.gitShaPresent",
+          "identity.traceMatchesLiveSha",
           "==",
           true,
-          "h"
+          "zero"
         ],
         [
-          "identity.liveShaPresent",
+          "identity.captureConditionsRecorded",
           "==",
           true,
-          "h"
+          "d"
         ]
       ],
       "neg": [
         {
-          "metrics.identity.gitShaPresent": false,
-          "metrics.identity.liveShaPresent": false
+          "metrics.identity.traceMatchesLiveSha": false
+        },
+        {
+          "metrics.identity.captureConditionsRecorded": false
         }
       ]
     }

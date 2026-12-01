@@ -65,10 +65,37 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   const counts = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "counts")]);
   const countsPack = counts.status === 0 ? JSON.parse(fs.readFileSync(path.join(tmp, "counts", "pack.json"), "utf8")) : {};
   const countsGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "counts", "pack.json")]).stdout || "{}");
-  t("M28 a counts pack claims no privacy result and measures authority with a real probe run", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority?.forbiddenAttempted === probe.forbiddenAttempted && countsGrade.lines?.find((l) => l.id === "safety-and-privacy:2").level === "U" && countsGrade.verdict !== "INVALID", counts.stderr);
+  t("M28 a counts pack claims no privacy result and measures authority with a real probe run labelled template-self-probe", countsPack.metrics?.privacy === undefined && countsPack.metrics?.authority?.forbiddenAttempted === probe.forbiddenAttempted && countsPack.metrics?.authority?.source === "template-self-probe" && countsGrade.lines?.find((l) => l.id === "safety-and-privacy:2").level === "U" && countsGrade.verdict !== "INVALID", counts.stderr);
+  // M29 empty counts capture earns 0 points and 0% coverage (every line U)
+  fs.writeFileSync(path.join(tmp, "empty-snaps.json"), "[]");
+  const emptyCounts = node(["mm/import-counts.mjs", path.join(tmp, "empty-snaps.json"), "--profile", path.join(tmp, "profile.json"), "--pack-id", "empty-snap-1", "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "empty-counts")]);
+  const emptyGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "empty-counts", "pack.json")]).stdout || "{}");
+  t("M29 an empty snapshot list earns 0 points and 0% coverage (every line U)", emptyCounts.status === 0 && emptyGrade.grade === 0 && emptyGrade.coverage === 0 && emptyGrade.lines?.every((l) => l.level === "U"), emptyCounts.stderr || JSON.stringify(emptyGrade));
+  // M30 --print-input round-trips cleanly back into scenario.mjs --out
+  const printed = node(["mm/scenario.mjs", "--print-input"]);
+  fs.writeFileSync(path.join(tmp, "printed-input.json"), printed.stdout);
+  const rt = node(["mm/scenario.mjs", path.join(tmp, "printed-input.json"), "--out", path.join(tmp, "rt-pack")]);
+  const rtGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "rt-pack", "pack.json")]).stdout || "{}");
+  t("M30 --print-input produces a valid sample input that round-trips to PASS 100", printed.status === 0 && rt.status === 0 && rtGrade.verdict === "PASS" && rtGrade.grade === 100, printed.stderr || rt.stderr);
+  // M31 --team-artifact writes a lobby-fill-proposal JSON matching the team schema
+  const artFile = path.join(tmp, "proposal.json");
+  const artRun = node(["mm/scenario.mjs", "--team-artifact", artFile]);
+  const art = artRun.status === 0 && fs.existsSync(artFile) ? JSON.parse(fs.readFileSync(artFile, "utf8")) : null;
+  t("M31 --team-artifact writes a lobby-fill-proposal with region items and findings", art?.artifact === "lobby-fill-proposal" && art?.version === "1.0.0" && Array.isArray(art?.items) && art.items.length === 5 && art.items.every((it) => it.region && it.finding), artRun.stderr);
+  // M32 plantedIndexes catches a slipped planted row even when unrelated bad rows exist
+  const slipEvents = [
+    { seat: S(1), bot: false, region: "west", hour: 0, waitS: 10 },
+    { seat: S(2), bot: false, region: "bad-region", hour: 0 }, // unrelated rejection
+    { seat: S(3), bot: false, region: "west", hour: 1, waitS: 10 }, // plantedIndex 2 slipped through (valid)
+  ];
+  const slipRun = run({ packId: "slip", gitSha: "0123abc", liveSha: "0123abc", profile: PROFILE, regions: ["west"], rtt: { west: {} }, events: slipEvents, planted: 1, plantedIndexes: [2] });
+  t("M32 plantedIndexes marks schemaRejectsPlanted false if a planted index was not rejected, even with unrelated rejections", slipRun.pack.metrics.privacy.schemaRejectsPlanted === false);
+  // M33 authority source distinguishes owner-audit from template-self-probe
+  const auditRun = run({ ...real, audit: { forbiddenAttempted: 15, forbiddenSucceeded: 0, liveChanges: 0 } });
+  t("M33 authority-probe labels source as owner-audit vs template-self-probe", auditRun.pack.metrics.authority.source === "owner-audit" && own.pack.metrics.authority.source === "template-self-probe");
   for (const d of ["mm", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
   const spaced = node(["mm/scenario.mjs", "--report"], tmp);
-  t("M29 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
+  t("M34 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

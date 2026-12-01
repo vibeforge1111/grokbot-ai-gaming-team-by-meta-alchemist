@@ -15,30 +15,37 @@ Use this skill to fill `compile.json` and `variants.json` from owner-supplied co
 
 ## You need
 
-- `prewarmMsMax` and `requiredVariantsMin` in the profile. Stop and ask the owner if one is missing.
-- The compile log and, when a pre-warm is used, its timing, from the build being graded.
+- `prewarmMsMax`, `firstUseHitchesMax`, `requiredVariantsMin`, `variantsMax` and `variantBuildMinutesMax` in `profile.json`. Stop and ask the owner if one is missing.
+- The compile log, variant manifest, and pre-warm plus first-use hitch timings from the build being graded.
 
 ## Compile (`compile.json`, a trace)
 
-1. Record `failures`: how many required shaders or materials failed to compile. It must be 0.
-2. Record `prewarmMs`: how long the pre-warm took, in milliseconds, on the device the owner named. If the game does not pre-warm, leave the field out and `compile:2` reads U.
-3. Record `measuredCases`: how many shaders or materials the log covers.
+1. Record `failures`: how many required shaders or materials failed to compile. Must be 0; any failure is a release blocker (verdict BLOCKED, grade 0).
+2. Record `prewarmMs`: how long the pre-warm took, in milliseconds, on the device the owner named (checked against `prewarmMsMax`).
+3. Record `firstUseHitches`: how many frames exceeded the hitch threshold on first use of each required shader during a scripted warm-up/gameplay pass (checked against `firstUseHitchesMax`; failing scores level 0).
+4. Record `measuredCases`: how many shaders or materials the log covers.
 
 ```json
-{ "failures": 0, "prewarmMs": 800, "measuredCases": 4 }
+{ "failures": 0, "prewarmMs": 800, "firstUseHitches": 0, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.
 
 ## Variants (`variants.json`, static)
 
-1. Record `built`: how many of the required variants were actually built.
-2. Record `debugShipped`: how many debug variants are in the shipping bundle. It must be 0.
-3. Record `measuredCases`: how many variants you checked.
+1. Record `built`: how many required variants were actually built (checked against `requiredVariantsMin`).
+2. Record `total`: total compiled shader variants across all permutations (checked against `variantsMax` to catch permutation explosion).
+3. Record `buildMinutes`: shader compilation build time in minutes (checked against `variantBuildMinutesMax`).
+4. Record `debugShipped`: how many debug variants are in the shipping bundle. Must be 0.
+5. Record `measuredCases`: how many variants you checked.
+
+```json
+{ "built": 4, "total": 64, "buildMinutes": 1.5, "debugShipped": 0, "measuredCases": 4 }
+```
 
 ## Output
 
-Two files for the intake folder, plus one local ticket draft per measured finding. If first use of a shader causes a visible hitch in play, say so in the report. This preview's rubric does not score it.
+`compile.json` and `variants.json` for the intake folder, plus one local ticket draft per measured finding.
 
 ## Stop when
 

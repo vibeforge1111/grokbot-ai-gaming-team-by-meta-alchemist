@@ -9,14 +9,14 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the economy-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players earn and spend <resources, for example coins, wood, lives, cards>. It <has / has no> combat and <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-combat` and `no-store` rubric profiles apply.
+Run the economy-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players earn and spend <resources, for example coins, wood, lives, cards>. It <has / has no> combat, <has / has no> random rewards, uses <one / two or more> save paths, and <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`).
 ```
 
 Owner calls the bot will ask you to settle early:
 
 - How long should a typical player take to reach the next step of progression, and, if you sell anything, how close should a player who never pays get to a paying player?
 - Does your game take real money at all, and if so, which store sandbox will you use for the failure tests?
-- Does the game have combat, and does it sell anything? Each "no" selects a profile (`no-combat`, `no-store`) once you approve it.
+- Which approved profiles apply (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`) before scoring.
 
 ## 2. Routine prompts
 
