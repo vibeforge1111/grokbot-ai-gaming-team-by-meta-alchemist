@@ -21,6 +21,8 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** When an NPC interaction, a memory rule or a canon revision changes.
 
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
 **Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `living-npc-lore-lens-engine` first, then `living-npc-lore-getting-started`. Then save the rest: `canon-reconciliation`, `npc-dialogue-repair`, `npc-memory-boundaries`, `npc-replay-panel`, `npc-viewpoint`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
@@ -35,7 +37,7 @@ Run the living-npc-lore-getting-started skill. Ask me one question at a time. My
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Quick start

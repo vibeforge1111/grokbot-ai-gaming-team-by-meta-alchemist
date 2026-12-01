@@ -36,11 +36,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 61,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Playtest evidence and session telemetry.",
     "handsTo": "Streamer and Patch Notes (patch notes), Live Service Trust (anything touching payments)."

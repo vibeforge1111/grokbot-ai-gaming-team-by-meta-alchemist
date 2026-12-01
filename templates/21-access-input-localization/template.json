@@ -38,11 +38,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": null,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "HUD Designer and the playtest team.",
     "handsTo": "Bug Desk (local ticket drafts)."

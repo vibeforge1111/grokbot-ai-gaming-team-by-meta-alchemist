@@ -11,6 +11,8 @@ For games with a server, compare scene data across engines and review whether th
 
 **When to use it.** Before ranked play, tournaments or prize events, after a level moves between editors, and after cheating reports.
 
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
 **Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `mcp-anticheat-lens-engine` first, then `mcp-anticheat-getting-started`. Then save the rest: `cross-editor-scene-parity`, `server-authority-fairness-audit`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
@@ -25,7 +27,7 @@ Run the mcp-anticheat-getting-started skill. Ask me one question at a time. My g
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Two parts, one job: a fair server

@@ -5,7 +5,7 @@
   "slug": "29-studio-director",
   "name": "Studio Director",
   "shortName": "Studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "status": "preview",
   "summary": "Grade cinematic continuity, shot coverage, and a local export plan for any game, then write a work plan and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.",
   "stage": "Ship, Production",

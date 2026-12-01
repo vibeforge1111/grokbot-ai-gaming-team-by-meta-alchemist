@@ -36,11 +36,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 68.5,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Game Feel findings.",
     "handsTo": "Game Feel (impact), Trailer Director (mix)."

@@ -37,11 +37,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 86,
-    "externalReviewMin": 4,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Manual or CI playtests, accessibility reviews and service logs where applicable.",
     "handsTo": "The owner, who reviews local drafts, sets priority and updates the tracker."

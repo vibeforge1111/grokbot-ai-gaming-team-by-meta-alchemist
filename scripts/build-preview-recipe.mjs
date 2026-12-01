@@ -21,7 +21,8 @@ const MARKER = "\n## Bundled files\n";
 for (const skill of recipe.skills) {
   const file = path.join(dir, "skills", skill.name, "SKILL.md");
   let text = fs.readFileSync(file, "utf8").split(MARKER)[0].trimEnd() + "\n";
-  const paths = skill.name.endsWith("-lens-engine") ? [...engine.embed, ...engine.contract]
+  const hasDomainSkill = recipe.skills.some((k) => k.name.endsWith("-domain-engine"));
+  const paths = skill.name.endsWith("-lens-engine") ? [...new Set([...engine.embed, ...(hasDomainSkill ? [] : engine.domain || []), ...engine.contract])]
     : skill.name.endsWith("-domain-engine") ? engine.domain : [];
   if (paths.length) {
     text += MARKER;

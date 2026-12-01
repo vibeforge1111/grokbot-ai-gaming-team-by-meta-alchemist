@@ -37,11 +37,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 80,
-    "externalReviewMin": 4,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Art references, Environment Design requests.",
     "handsTo": "Material artists, Environment Design and the team measuring asset performance."

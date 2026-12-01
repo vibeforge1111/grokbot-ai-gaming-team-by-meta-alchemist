@@ -36,11 +36,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 69,
-    "externalReviewMin": 5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Art pipeline.",
     "handsTo": "Game Feel and the team validating the animation in play."

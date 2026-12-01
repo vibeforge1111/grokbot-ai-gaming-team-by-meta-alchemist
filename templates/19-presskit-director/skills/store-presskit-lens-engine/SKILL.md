@@ -17,14 +17,14 @@ For a real pack set synthetic to false. Store artifact files under the pack dire
 ## engine/lens-kit.mjs
 
 ```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.3.2: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.1";
+export const KIT_VERSION = "1.3.2";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -290,7 +290,7 @@ export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
   let supported = 0, evaluated = 0, belowPass = 0;
   for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
   const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
+  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: openP0 > 0 ? 0 : +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
     interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
 }
 const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
@@ -675,7 +675,11 @@ export function cli(LENS, metaUrl) {
     })) }, null, 1));
     return;
   }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
+  if (a[0] === "--mutations") {
+    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --mutations <good-pack.json>"); process.exit(2); }
+    console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1));
+    return;
+  }
   if (a[0] === "--fixtures" || a[0] === "--selftest") {
     if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
     const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
@@ -687,7 +691,10 @@ export function cli(LENS, metaUrl) {
   try {
     const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
     const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
+    const record = grade(LENS, pack, prof, path.dirname(path.resolve(a[0])));
+    console.log(JSON.stringify(record, null, 1));
+    // A pack the engine refuses is a failed run for scripts and CI, not a quiet success.
+    if (record.verdict === "INVALID") process.exitCode = 1;
   } catch (error) {
     console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
     process.exitCode = 1;

@@ -40,7 +40,7 @@ function gradeExample(dir) {
 }
 
 function tick(names) {
-  return names.map((n) => `\`${n}\``).join(", then ");
+  return names.map((n) => `\`${n}\``).join(" and ");
 }
 
 function block(man, howto, prompt, sample) {
@@ -63,6 +63,8 @@ function block(man, howto, prompt, sample) {
 
 **When to use it.** ${when}
 
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
 ${setup}
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
@@ -77,7 +79,7 @@ ${prompt}
 node engine/lens.mjs fixtures/good-pack.json
 \`\`\`
 
-The synthetic worked example prints verdict **${sample.verdict}** and grade **${sample.grade}/100**, ${sample.measured}. \`fixtures/good-pack.json\` is not a measurement of a real game.`;
+The synthetic worked example prints a long record. Near the end it shows verdict **${sample.verdict}** and grade **${sample.grade}/100**, ${sample.measured}. \`fixtures/good-pack.json\` is not a measurement of a real game.`;
 }
 
 function upsertMarked(text, begin, end, body, headingRe) {

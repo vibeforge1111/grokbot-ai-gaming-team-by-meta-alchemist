@@ -130,6 +130,26 @@ async function validateTemplate(dir) {
   rec(s, "template.json routines list matches recipe", JSON.stringify(man.routines) === JSON.stringify(rcp.routines.map((r) => r.slug)));
   const lensSkill = rcp.skills.find((k) => k.name.endsWith("-lens-engine"));
   rec(s, "a -lens-engine skill embeds the engine byte for byte", lensSkill && ["engine/lens-kit.mjs", "engine/lens.mjs", "engine/team-memory.mjs"].every((f) => exists(path.join(dir, f)) && lensSkill.content.includes(fs.readFileSync(path.join(dir, f), "utf8").trim())));
+  if (exists(path.join(dir, "engine/build-pack.mjs"))) {
+    rec(s, "engine/build-pack.mjs equals shared/lens-kit/build-pack.mjs", fs.readFileSync(path.join(dir, "engine/build-pack.mjs"), "utf8") === fs.readFileSync(path.join(ROOT, "shared/lens-kit/build-pack.mjs"), "utf8"));
+  }
+  // The memory fact that names the pack's metric groups must name the groups the worked example really carries.
+  const groupsFact = (rcp.memory || []).map((m) => /Metric groups read[^:]*: ([^.]+)\./.exec(m.content)).find(Boolean);
+  if (groupsFact && exists(path.join(dir, "fixtures/good-pack.json"))) {
+    const named = groupsFact[1].replace(/\([^)]*\)/g, "").split(/[,;]/).map((g) => g.slice(g.lastIndexOf(":") + 1).trim().split(" ")[0]).filter((g) => /^[a-z][A-Za-z0-9]*$/.test(g));
+    const real = Object.keys(readJson(path.join(dir, "fixtures/good-pack.json")).metrics || {});
+    const wrong = [...named.filter((g) => !real.includes(g)).map((g) => `${g} is not a group in the example pack`), ...real.filter((g) => !named.includes(g)).map((g) => `${g} is missing from the fact`)];
+    rec(s, "the memory fact lists the metric groups the worked example carries", !wrong.length, wrong.join("; "));
+  }
+  // A template that lists its own bundled files (engine/ENGINE.json "contract" and "domain") must embed the files as they are on disk today.
+  const bundle = exists(path.join(dir, "engine/ENGINE.json")) ? readJson(path.join(dir, "engine/ENGINE.json")) : {};
+  const stale = (skill, files) => (files || []).filter((f) => !exists(path.join(dir, f)) || !skill?.content.includes(fs.readFileSync(path.join(dir, f), "utf8").replace(/\n+$/, "")));
+  if (bundle.contract || bundle.domain) {
+    const domainSkill = rcp.skills.find((k) => k.name.endsWith("-domain-engine"));
+    const staleLens = stale(lensSkill, [...(bundle.embed || []), ...(domainSkill ? [] : bundle.domain || []), ...(bundle.contract || [])]);
+    const staleDomain = domainSkill ? stale(domainSkill, bundle.domain) : [];
+    rec(s, "bundled files in the engine skills match the files on disk (run npm run team)", !staleLens.length && !staleDomain.length, [...staleLens, ...staleDomain].join(", "));
+  }
   const paths = rcp.skills.map(k => path.join(dir, "skills", k.name, "SKILL.md"));
   const headers = skillHeaders(paths.map(p => exists(p) ? fs.readFileSync(p, "utf8") : ""));
   for (const [index, k] of rcp.skills.entries()) {

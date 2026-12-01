@@ -36,11 +36,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 68.5,
-    "externalReviewMin": 4,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Economy Director, Trailer Director.",
     "handsTo": "The owner (every post and DM stays a draft)."

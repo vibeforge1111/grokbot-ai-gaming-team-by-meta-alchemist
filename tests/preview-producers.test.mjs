@@ -147,3 +147,92 @@ describe("preview pack producers", () => {
     });
   }
 });
+
+// The seven previews share one producer (shared/lens-kit/build-pack.mjs). It reads its file list from each
+// template's own lens, and it refuses a real pack whose evidence files are missing.
+const previews = ["02-playtest-performance", "04-netcode-swarm", "07-shader-alchemist", "08-world-biome", "16-gaussian-splat-cleaner", "29-studio-director", "30-game-clipmaker"];
+
+describe("shared preview producer", () => {
+  for (const slug of previews) {
+    const dir = path.join(root, "templates", slug);
+    const producer = path.join(dir, "engine", "build-pack.mjs");
+    const good = JSON.parse(fs.readFileSync(path.join(dir, "fixtures", "good-pack.json"), "utf8"));
+
+    it(`${slug} lists the metric groups its own lens reads`, () => {
+      const listed = JSON.parse(run([producer, "--groups"]).stdout);
+      const files = listed.groups.filter((g) => !/\.(capture|trace|static)\.json$/.test(g.file)).map((g) => g.file.replace(/\.json$/, "")).sort();
+      assert.deepEqual(files, Object.keys(good.metrics).sort());
+    });
+
+    it(`${slug} refuses a real pack whose evidence files are missing`, () => {
+      const out = fs.mkdtempSync(path.join(os.tmpdir(), `aigt-real-${slug}-`));
+      fs.writeFileSync(path.join(out, "pack.json"), JSON.stringify({ ...good, synthetic: false }));
+      const produced = run([producer, path.join(out, "pack.json"), "--out", path.join(out, "stamped")]);
+      assert.equal(produced.status, 1, produced.stdout);
+      assert.match(produced.stderr, /^build-pack: missing artifact file for /);
+      assert.doesNotMatch(produced.stderr, /\n\s+at /, "no stack trace");
+      assert.equal(fs.existsSync(path.join(out, "stamped", "pack.json")), false);
+      fs.rmSync(out, { recursive: true, force: true });
+    });
+
+    it(`${slug} builds a real pack from an intake folder of owner files, and the lens grades it`, () => {
+      const out = fs.mkdtempSync(path.join(os.tmpdir(), `aigt-intake-${slug}-`));
+      const intake = path.join(out, "intake");
+      fs.mkdirSync(path.join(intake, "captures"), { recursive: true });
+      fs.writeFileSync(path.join(intake, "profile.json"), JSON.stringify({ ...good.profile, gitSha: "0123abc", liveSha: "0123abc" }));
+      for (const [group, value] of Object.entries(good.metrics)) {
+        const { artifact, artifactsByLine, ...rest } = value;
+        fs.writeFileSync(path.join(intake, `${group}.json`), JSON.stringify(rest));
+        for (const id of Object.values(artifactsByLine || {})) {
+          fs.writeFileSync(path.join(intake, `${group}.${good.artifacts.find((a) => a.id === id).kind}.json`), JSON.stringify({ test: "second evidence file" }));
+        }
+      }
+      fs.writeFileSync(path.join(intake, "captures", "session.json"), JSON.stringify({ test: "a capture no group owns" }));
+      const produced = run([producer, intake, "--out", path.join(out, "pack")]);
+      assert.equal(produced.status, 0, produced.stderr);
+      const pack = JSON.parse(fs.readFileSync(path.join(out, "pack", "pack.json"), "utf8"));
+      assert.equal(pack.synthetic, false);
+      assert.equal(pack.producerReceipt?.producer, good.packId ? JSON.parse(fs.readFileSync(path.join(dir, "template.json"), "utf8")).id : null);
+      const rec = grade(path.join(dir, "engine", "lens.mjs"), path.join(out, "pack", "pack.json"));
+      assert.equal(rec.verdict, "PASS", `${rec.verdict} ${rec.grade} ${rec.reason || ""}`);
+      assert.equal(rec.grade, 100);
+      fs.rmSync(out, { recursive: true, force: true });
+    });
+
+    it(`${slug} prints one readable line for a missing folder or an empty one`, () => {
+      const empty = fs.mkdtempSync(path.join(os.tmpdir(), `aigt-empty-${slug}-`));
+      for (const target of [path.join(empty, "nope"), empty]) {
+        const produced = run([producer, target]);
+        assert.equal(produced.status, 1);
+        assert.match(produced.stderr, /^build-pack: /);
+        assert.doesNotMatch(produced.stderr, /\n\s+at /);
+      }
+      fs.rmSync(empty, { recursive: true, force: true });
+    });
+  }
+});
+
+describe("lens command line", () => {
+  const lens = path.join(root, "templates", "18-bug-desk-triage", "engine", "lens.mjs");
+  const good = JSON.parse(fs.readFileSync(path.join(root, "templates", "18-bug-desk-triage", "fixtures", "good-pack.json"), "utf8"));
+  const write = (value) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-cli-")); const f = path.join(d, "pack.json"); fs.writeFileSync(f, JSON.stringify(value)); return f; };
+
+  it("a pack the engine refuses exits 1, with the INVALID record still printed", () => {
+    const result = run([lens, write({})]);
+    assert.equal(result.status, 1);
+    assert.equal(JSON.parse(result.stdout).verdict, "INVALID");
+  });
+
+  it("an open P0 gives BLOCKED and grade 0", () => {
+    const result = run([lens, write({ ...good, openP0: 1 })]);
+    const record = JSON.parse(result.stdout);
+    assert.equal(record.verdict, "BLOCKED");
+    assert.equal(record.grade, 0);
+  });
+
+  it("--mutations with no file prints usage, not a stack trace", () => {
+    const result = run([lens, "--mutations"]);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /^usage: /);
+  });
+});

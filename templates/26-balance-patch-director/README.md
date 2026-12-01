@@ -11,7 +11,9 @@ Compare configurable numeric parameters with observed outcomes and draft bounded
 
 **When to use it.** When you are comparing numeric balance values with observed outcomes.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `balance-director-lens-engine`, then `balance-director-domain-engine` first, then `balance-director-getting-started`. Then save the rest: `balance-director-weekly-proposal`, `balance-director-patch-notes-draft`, `balance-director-post-release-read`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). [HOW-TO-USE.md](HOW-TO-USE.md) also mentions importing `recipe.json` into a bot editor. If you do not see that action, use the paste steps. They are the path [INSTALL.md](../../INSTALL.md) documents.
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `balance-director-lens-engine` and `balance-director-domain-engine` first, then `balance-director-getting-started`. Then save the rest: `balance-director-weekly-proposal`, `balance-director-patch-notes-draft`, `balance-director-post-release-read`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). [HOW-TO-USE.md](HOW-TO-USE.md) also mentions importing `recipe.json` into a bot editor. If you do not see that action, use the paste steps. They are the path [INSTALL.md](../../INSTALL.md) documents.
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -25,7 +27,7 @@ Run the balance-director-getting-started skill. Ask me one question at a time. M
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Domain tools

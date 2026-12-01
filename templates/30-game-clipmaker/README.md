@@ -19,6 +19,8 @@ Grade peak-moment detection and a local clip list from gameplay recordings, then
 
 **When to use it.** When you have gameplay recordings and want a first read of peak moments, timecodes, or a local clip list, rather than a trailer cut.
 
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
 **Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `game-clipmaker-lens-engine` first, then `game-clipmaker-getting-started`. Then save the rest: `peak-moment-and-timecode-pass`, `clip-clarity-and-rights-check`, `clip-list-safety-and-identity`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
@@ -33,7 +35,7 @@ Run the game-clipmaker-getting-started skill. Ask me one question at a time. My 
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Team handoffs

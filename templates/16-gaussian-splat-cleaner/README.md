@@ -19,6 +19,8 @@ Grade splat cleanup, continuity, and navigation proxies from owner-supplied capt
 
 **When to use it.** When you have a Gaussian splat or similar 3D capture to clean, and you want a first read of floaters, seams, budget, or walkable proxies.
 
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
 **Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `splat-cleaner-lens-engine` first, then `splat-cleaner-getting-started`. Then save the rest: `floater-and-seam-cleanup-review`, `splat-proxy-and-budget-check`, `splat-source-safety-and-identity`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
@@ -33,7 +35,7 @@ Run the splat-cleaner-getting-started skill. Ask me one question at a time. My s
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Team handoffs

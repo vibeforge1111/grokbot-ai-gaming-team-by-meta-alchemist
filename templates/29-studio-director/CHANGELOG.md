@@ -6,6 +6,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
+### Fixed
+
+- The copy of `fixtures/good-pack.json` inside the `studio-director-lens-engine` skill and `recipe.json` now matches the file on disk (it was missing the `art-reel` capture artifact), so a recipe-only install grades the same example as a folder install.
+
 ## [0.1.0] - 2026-11-26
 
 ### Added

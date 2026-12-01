@@ -35,11 +35,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 75.5,
-    "externalReviewMin": 5.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Network QA and player reports.",
     "handsTo": "Bug Desk (local ticket drafts), Live Service Trust (enforcement policy)."

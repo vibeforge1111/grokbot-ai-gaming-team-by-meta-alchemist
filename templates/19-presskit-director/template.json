@@ -36,11 +36,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 65,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Trailer Director, HUD (screenshots).",
     "handsTo": "Streamer and Patch Notes (outreach)."

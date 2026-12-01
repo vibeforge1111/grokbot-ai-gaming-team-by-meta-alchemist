@@ -36,11 +36,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 78,
-    "externalReviewMin": 5.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "playtest captures, live streams.",
     "handsTo": "Presskit Director (local store media drafts), Streamer and Patch Notes (local post drafts)."

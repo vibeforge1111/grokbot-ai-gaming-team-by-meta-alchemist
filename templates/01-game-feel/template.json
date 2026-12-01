@@ -37,11 +37,6 @@
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 75,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
     "takesFrom": "Your playtest evidence pack.",
     "handsTo": "HUD and Audio for feedback changes, then playtesters for a repeat capture."

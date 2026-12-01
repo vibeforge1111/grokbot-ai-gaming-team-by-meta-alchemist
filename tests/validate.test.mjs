@@ -79,3 +79,15 @@ test("Node skill frontmatter rejects malformed mappings and preserves scalar con
   ];
   for (const [input, result] of valid) assert.equal(skillHeaders([header(input)])[0].description, result);
 });
+
+test("fails on: a bundled file that is newer than the copy inside the lens-engine skill", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "kit-"));
+  for (const d of ["spec", "scripts", "shared"]) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
+  const t = path.join(tmp, "templates", "29-studio-director");
+  fs.cpSync(path.join(ROOT, "templates", "29-studio-director"), t, { recursive: true });
+  fs.appendFileSync(path.join(t, "tests", "lens-negative-fixtures.mjs"), "\n// drift\n");
+  const r = run(["--root", tmp, t]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  assert.equal(r.status, 1, `expected failure\n${r.stdout}`);
+  assert.match(r.stdout, /bundled files in the engine skills match the files on disk[^\n]*tests\/lens-negative-fixtures\.mjs/);
+});
