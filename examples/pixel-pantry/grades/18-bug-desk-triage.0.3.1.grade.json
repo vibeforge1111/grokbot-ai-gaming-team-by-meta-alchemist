@@ -1,10 +1,10 @@
 {
  "templateId": "gbf-18-bug-desk-triage",
- "rubricVersion": "1.5.0",
- "rubricHash": "sha256:a700eb683f0957b2565404e9666cef20e3d65b0bf5e232f56c560261d43f61d8",
+ "rubricVersion": "1.6.0",
+ "rubricHash": "sha256:cf79a176c57ec3577adf8b9abf0329db03f3fbd9bbaf70d443d7cc318a6ecc1e",
  "engine": {
   "kit": "1.3.6",
-  "lens": "1.2.0"
+  "lens": "1.3.0"
  },
  "evidenceNote": "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review.",
  "packId": "pixel-pantry-18-0.3.1",
