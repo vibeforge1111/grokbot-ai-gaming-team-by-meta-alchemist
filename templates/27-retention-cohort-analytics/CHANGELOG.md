@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Changed
+
+- `cohorts/scenario.mjs` now writes only aggregate counts and a SHA-256 digest (`acceptedRowsSha256`) into `artifacts/events.json` instead of per-player rows, so zero `sub_` player ids appear in any written pack file (matching `HOW-TO-USE.md` and enforced by `R29`).
+- `cohorts/scenario.mjs` now executes both `--out <dir>` and `--report` when combined on one command line instead of returning early on `--report` (`R39`).
+- `HOW-TO-USE.md` Option B now uses the direct paste setup path matching `INSTALL.md` (removing the stale `recipe.json` import sentence and patch note) and uses the full kit name `Parallel Game Producer and Pitch Architect (12)` across `template.json`, `HOW-TO-USE.md` and the pipeline guide.
+- `skills/retention-cohorts-getting-started/SKILL.md` instructs the bot to skip any onboarding question already answered in the user's first prompt and state which answers it took.
+
+### Fixed
+
+- `cohorts/scenario.mjs` and `cohorts/probe-only.mjs` now resolve CLI entry paths with `fs.realpathSync`, so invoking them through a symlinked directory (such as macOS `/tmp`) runs normally (`R40`).
+- `tests/test-safety.mjs` falls back to a synthetic in-temp sample input when `fixtures/sample-input.json` is absent, so a skills-only install passes `node tests/run-all.mjs` cleanly (`R32`, `R36`).
+- `skills/retention-cohorts-weekly-report/SKILL.md`, `skills/retention-cohorts-export-check/SKILL.md` and the pipeline guide now match the engine: refused personal or raw-id rows fail `privacy-in:1` at level 2, while `retention:1` and `retention:2` read `U` when `refusedShare > profile.maxRefusedShare`.
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking

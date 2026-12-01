@@ -4,7 +4,7 @@
   "slug": "27-retention-cohort-analytics",
   "name": "Retention and Cohort Analytics",
   "shortName": "Retention",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "status": "shipping",
   "summary": "Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review.",
   "stage": "Product analytics",
@@ -44,7 +44,7 @@
   },
   "handoffs": {
     "takesFrom": "de-identified session exports, optional lobby-fill proposals (25) and balance-patch drafts (26).",
-    "handsTo": "Game Loop (05), Economy (06), Indie Producer (12), Bug Desk (18) and Balance Patch (26) as local drafts."
+    "handsTo": "Game Loop (05), Economy (06), Parallel Game Producer and Pitch Architect (12), Bug Desk (18) and Balance Patch (26) as local drafts."
   },
   "teamSpec": "1.0.0",
   "compat": {

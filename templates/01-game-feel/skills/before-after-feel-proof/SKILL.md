@@ -4,7 +4,7 @@ description: "Compare the same player action before and after a feedback change 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,15 +20,16 @@ You need the feedback change (a switch on one build, or two builds with their re
 
 ## Steps
 
-1. Fix the build, input sequence, device, camera and scenario. Either use an effects switch on one build, or record the revision of each build.
-2. Capture the before run. Record the input, the moment the action takes effect and the first player-facing cue on one clock.
-3. Capture the after run with the same inputs and seed. Change nothing else.
-4. Fill the evidence table below for both runs.
-5. Compare the final game state or replay hash of the two runs. They must match.
-6. In a test copy, delay one cue on purpose and confirm that the timing comparison shows the change. A comparison that cannot fail proves nothing.
-7. Keep the raw ids of both clips and write the receipt rows listed at the end.
+1. Fix the build, input sequence, seed, device, camera and scenario. Either use an effects switch on one build, or record the revision of each build.
+2. Run a **determinism control pair** first: capture two back-to-back runs with the same build, seed, device and inputs and presentation FX **off** in both runs, and compare their final simulation hashes. If those two FX-off runs diverge, same-seed replays are not bit-deterministic in this engine: record NOT_RUN for hash parity (`parity:1` / `parity:2`), say why, and do not report a false FX parity failure.
+3. Capture the before (FX-off) run. Record the input, the moment the action takes effect and the first player-facing cue on one clock.
+4. Capture the after (FX-on) run with the same inputs and seed. Change nothing else (keep any contracted simulation-time effect such as gameplay hitstop on in both runs).
+5. Fill the evidence table below for both runs.
+6. Compare the final game state or replay hash of the FX-on and FX-off runs. On a deterministic engine, if the hashes differ, do not hide the mismatch as NOT_RUN: record both hashes as a parity finding (level 0 on `parity:1` for predicted/online traces or `parity:2` for offline replays) and report it.
+7. In a test copy, delay one cue on purpose and confirm that the timing comparison shows the change. A comparison that cannot fail proves nothing.
+8. Keep the raw ids of both clips or traces and write the receipt rows listed at the end.
 
-Stop when the two runs cannot use the same inputs, device and camera, or when the game state differs between them. The pair is then not comparable: record NOT_RUN, say why, and do not report a before and after result.
+Stop and record NOT_RUN (without reporting a before and after result) only when the two runs cannot use the same inputs, seed, device and camera, or when the FX-off vs FX-off determinism control pair diverges. When inputs, seed, device, camera and determinism all hold and the FX-on hash differs from the FX-off hash, record it as a measured parity failure.
 
 Examples of a fair pair:
 
@@ -53,7 +54,7 @@ The two clips with their raw ids, the filled table, the two game state hashes, a
 
 A receipt is one row per approved test case with the measured values (see `node engine/lens.mjs --meta` for the fields).
 
-- `pairedTiming` (`parity:1`): one row per replay pair. Use the replay id as the run key on both sides, keep both trace files, and compare tick counts before comparing the game state hashes. Keep any contracted simulation-time effect (such as gameplay hitstop) on in both runs so the comparison tests presentation-only effects.
+- `pairedTiming` (`parity:1`, predicted or online games only; offline-only games put offline on/off hashes in `style.offlineWithFx` and `style.offlineNoFx` for `parity:2`): one row per replay pair. Use the replay id as the run key on both sides, keep both `trace` files (`parity:1` requires `trace` artifacts, not `capture`), and compare tick counts before comparing the game state hashes. Keep any contracted simulation-time effect (such as gameplay hitstop) on in both runs so the comparison tests presentation-only effects.
 - `readyEmissions` (`readable-feedback:2`): one row per traced ready event, naming the code that emitted the cue and its source line in the measured build.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

@@ -1,7 +1,7 @@
 {
   "id": "gbf-09-hud-ui-designer",
-  "version": "2.0.0",
-  "migration": "1.4.0 to 2.0.0: renames minTextPx to minTextSize, minTouchTargetPx to minTouchTarget, minPxLargeViewport to minSizeLargeViewport and minPxSmallViewport to minSizeSmallViewport so density-independent dp and pt profiles do not use Px field names (touch.targetPx and line id readable-combat-states stay unchanged for compatibility with kit fixtures); defines responsive-behaviour:1 as rendered font size (em box, not cap height); adds touch-target edge-to-edge spacing (touch.minSpacing >= profile.minTouchSpacing) to operability:2; adds an owner-set minimum frame count (profile.minUiFrames) as a tier-u range guard on measured-ui-cost:1.",
+  "version": "2.1.0",
+  "migration": "2.0.0 to 2.1.0: readable-combat-states:2 now scores colour-blind separation on the tested HUD palette (cvd.paletteA) plus greyscale survival so single-palette games can measure the line without a second theme; an optional second HUD palette (cvd.paletteB) is checked by the secondary-palette-cvd growth check beside the grade.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -148,16 +148,16 @@
     {
       "id": "readable-combat-states:2",
       "pillar": "Readable game states",
-      "name": "Colour distinction across the two tested palettes",
+      "name": "Colour distinction and greyscale survival",
       "weight": 10,
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
         "0": "Essential game state relies on colour alone and fails in greyscale (cvd.infoSurvivesGreyscale is false).",
-        "1": "Greyscale passes, but primary palette (cvd.paletteA) pairs fall below profile.minCvdDeltaE under simulated colour blindness.",
-        "2": "Greyscale and primary palette pass, but secondary palette (cvd.paletteB) pairs fall below profile.minCvdDeltaE under simulated colour blindness.",
-        "3": "Not emitted by this automated line; passing greyscale and both CVD palette checks gives level 4.",
-        "4": "Required information survives greyscale and both tested palettes meet profile.minCvdDeltaE across simulated protan, deutan and tritan views.",
+        "1": "Greyscale passes, but tested palette (cvd.paletteA) pairs fall below profile.minCvdDeltaE under simulated colour blindness.",
+        "2": "Not emitted by this automated line; failing greyscale gives level 0 and failing cvd.paletteA gives level 1.",
+        "3": "Not emitted by this automated line; passing greyscale and cvd.paletteA gives level 4.",
+        "4": "Required information survives greyscale and the tested HUD palette (cvd.paletteA) meets profile.minCvdDeltaE across simulated protan, deutan and tritan views.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -382,7 +382,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Screen captures, input checks and UI timing traces from the profiled build and devices.",
-  "hash": "sha256:3be3d9d85af07be672814f93ffe986ec2907e63a286fc032e5d11b2b31cca17e",
+  "hash": "sha256:1a00fefb4f63e2042b506f62837b1452b789f006737165b16cd80f442f45d77a",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "priority": [

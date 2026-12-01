@@ -132,7 +132,7 @@
    ],
    "pairedTiming": [
     {
-     "id": "offline",
+     "id": "online",
      "device": "mouse",
      "seed": "sample-seed"
     },
@@ -322,9 +322,9 @@
    "sha256": null
   },
   {
-   "id": "sample-pairedTiming-offline",
+   "id": "sample-pairedTiming-online",
    "kind": "trace",
-   "path": "receipts/pairedTiming/offline.json",
+   "path": "receipts/pairedTiming/online.json",
    "sha256": null
   },
   {
@@ -825,14 +825,14 @@
   ],
   "pairedTiming": [
    {
-    "id": "offline",
+    "id": "online",
     "liveSha": "example-live-sha",
-    "artifact": "sample-pairedTiming-offline",
+    "artifact": "sample-pairedTiming-online",
     "device": "mouse",
     "onSeed": "sample-seed",
     "offSeed": "sample-seed",
-    "onRun": "offline",
-    "offRun": "offline",
+    "onRun": "online",
+    "offRun": "online",
     "onTicks": 60,
     "offTicks": 60,
     "offArtifact": "art-simTiming",

@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-02
+
+### Breaking
+
+- Updated rubric `gbf-10-trailer-director` from 2.0.0 to 3.0.0:
+  - Moved per-cut loudness and true-peak receipt checks out of `technical-export:1` (`decodedCuts`) into `accessible-delivery:2` (`cutLoudness`) so loudness is scored once instead of twice; `decodedCuts` now checks video dimensions, frame rate, codec, per-cut length and the static `rights` artifact only.
+  - Upgraded `composition:1` from a single `cropFraming.cut` string to `profile.cropCuts`, `cropFraming.cutsChecked` and per-crop `receipts.cropChecks` so every non-wide delivery cut (9:16, 1:1, 4:5) is framing-checked.
+
+### Added
+
+- Failing negative test cases for every `editDecisions`, `cropChecks`, `finalReview`, `decodedCuts`, `captionAlignment` and `cutLoudness` receipt check, plus synthetic export rows in `fixtures/example-intake/` capture and static files.
+- Onboarding question in `trailer-director-getting-started` for `cases.captionAlignment[].maxOffsetMs` with a suggested starting value, plus instructions on recording `readable-story:2` in `judgements.json` and skipping questions already answered in the first prompt.
+
+### Fixed
+
+- Fixed `beat-sync-and-secret-redaction-gate` and `trailer-director-getting-started` to list all required `captionAlignment` receipt fields (`id`, `cue`, `caption`, `captionMs`, `cueMs`) instead of `cueId`.
+- Clarified in `multi-aspect-smart-framing-exporter` and `trailer-director-getting-started` that under `no-music`, every `decodedCuts` row still cites a static "no music used" `rights` artifact.
+- Fixed handoff template names in `template.json`, `README.md`, `HOW-TO-USE.md` and the pipeline guide to match the kit's real names (`Streamer Scout, Patch Notes & Update Hype Director`, `Studio Director`, `Parallel Game Producer and Pitch Architect`).
+- Added a runnable `fixtures/example-intake` build-and-grade example and the real-pack producer-receipt refusal note to `README.md` Quick start, and replaced internal tier wording in `README.md`.
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking

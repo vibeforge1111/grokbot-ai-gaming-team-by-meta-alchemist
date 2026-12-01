@@ -1,13 +1,11 @@
-# Trailer Director: rubric gbf-10-trailer-director v2.0.0
+# Trailer Director: rubric gbf-10-trailer-director v3.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0 to 2.0.0: renames rubric id from gbf-10-trailer-cut-director to gbf-10-trailer-director to match the folder and display name (Trailer Director); adds blockOn: ["hits"] to composition:2 finalReview receipts so confirmed leaks in audio, captions, title, filename or metadata channels block release with grade 0; changes captions.matchedCues <= captions.totalCues to a tier-u range guard; replaces non-negative captionAlignment.offsetMs with captionMs and cueMs timestamps deriving offsetMs = absdiff(captionMs, cueMs) so both early and late captions can be recorded; includes blocker ids in release blocker reasons so RUBRIC.md names them explicitly.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+2.0.0 to 3.0.0: stops double-scoring loudness and true peak by moving per-cut loudness and true-peak receipt checks out of technical-export:1 decodedCuts into accessible-delivery:2 cutLoudness (technical-export:1 now covers video/container format, length, decode and AV sync only, while accessible-delivery:2 owns all loudness and true-peak checks); upgrades composition:1 from a single cropFraming.cut string to profile.cropCuts, cropFraming.cutsChecked and per-crop cropChecks receipts so every non-wide delivery cut (9:16, 1:1, 4:5) is framing-checked.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:57e7c27befd990a9233c001b6e8750d104f282ca0df03e051c7218024d5836e7` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:6933048d3d849c09abecc9254d8b88fe828e643f81e69daeaf327f0631423d9e` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.
 - Evidence: Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.
@@ -43,7 +41,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Authentic gameplay | authentic-gameplay:2 | No unavailable features implied | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line authentic-gameplay:2 |
 | Readable story | readable-story:1 | Opening hook, end card and edit decisions | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line readable-story:1 |
 | Readable story | readable-story:2 | Action readable in the main wide cut | 10 | 3 | capture | Judged |
-| Composition | composition:1 | Action and essential UI kept in the approved crop | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line composition:1 |
+| Composition | composition:1 | Action and essential UI kept in every approved crop | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line composition:1 |
 | Composition | composition:2 | Sensitive information redacted | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line composition:2 |
 | Technical export | technical-export:1 | Approved delivery cuts exported and decoded | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line technical-export:1 |
 | Technical export | technical-export:2 | Safe areas and platform overlay clearance | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line technical-export:2 |
@@ -99,14 +97,25 @@ The row count must match `metrics.shots.total`.
 - **4**: Subjects, pacing and intended action read effortlessly at playback size throughout the main wide cut.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### composition:1 Action and essential UI kept in the approved crop
+### composition:1 Action and essential UI kept in every approved crop
 
-- **0**: The cropped cut loses an action point in at least one shot (cropFraming.shotsWithActionPoint != cropFraming.shots).
-- **1**: The named crop cut (cropFraming.cut) is not listed in profile.deliveryCuts.
-- **2**: Action points survive the crop, but essential UI context is lost (cropFraming.hudContextKept is false).
-- **3**: Not emitted by this automated line; keeping every action point and essential UI context in an approved delivery cut gives level 4.
-- **4**: Every shot in the approved cropped cut keeps its action point and essential UI context (wide-only deliveries mark this N/A via wide-only).
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **0**: A cropped cut loses an action point in at least one shot (cropFraming.shotsWithActionPoint != cropFraming.shots or a cropChecks receipt has shotsWithActionPoint != shots).
+- **1**: One or more non-wide crops in profile.cropCuts were skipped (cropFraming.cutsChecked) or a cropChecks receipt fails cut or shot-count identity.
+- **2**: Action points survive every crop, but essential UI context is lost in at least one cropped cut (cropFraming.hudContextKept or a cropChecks receipt hudContextKept is false).
+- **3**: Not emitted by this automated line; keeping every action point and essential UI context across every cut in profile.cropCuts gives level 4.
+- **4**: Every shot in every cropped cut listed in profile.cropCuts keeps its action point and essential UI context, and all cropChecks receipts pass (wide-only deliveries mark this N/A via wide-only).
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or a crop in profile.cropCuts is absent from profile.deliveryCuts. Earns 0 points, never filed as a defect.
+
+Verify framing for every non-wide cropped cut listed in profile.cropCuts (such as 9:16 vertical, 1:1 square or 4:5 portrait).
+
+Match each case in `profile.cases.cropChecks` with one row in `receipts.cropChecks` by id. Each row needs liveSha and a capture artifact ID. Required fields are cut (text), shots (positive), shotsWithActionPoint (count), hudContextKept (bool).
+
+Cover every combination of cut from profile.cropCuts.
+
+- `cut == case.cut` caps the line at 1 on failure.
+- `shots == case.shots` caps the line at 1 on failure.
+- `shotsWithActionPoint == row.shots` caps the line at 0 on failure.
+- `hudContextKept == true` caps the line at 2 on failure.
 
 ### composition:2 Sensitive information redacted
 
@@ -134,28 +143,23 @@ A confirmed failure on hits blocks release, including when another case is missi
 ### technical-export:1 Approved delivery cuts exported and decoded
 
 - **0**: No real rendered export exists (exports.rendered is false).
-- **1**: An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps, codec, targetLufs identity or per-cut truePeakDb checks.
-- **2**: Exports decode cleanly, but length exceeds profile.maxLengthS or a cut case.maxLengthS, per-cut loudness exceeds case.lufsTolerance, or audio-video sync drift exceeds profile.maxAvSyncMs.
+- **1**: An export exists, but independent decoding failed (exports.independentDecodeOk is false) or a decodedCuts receipt failed width, height, fps or codec checks.
+- **2**: Exports decode cleanly, but length exceeds profile.maxLengthS or a cut case.maxLengthS, or audio-video sync drift exceeds profile.maxAvSyncMs.
 - **3**: Not emitted by this automated line; passing render, decode, length, sync and all decodedCuts cases gives level 4.
-- **4**: Every approved delivery cut renders and decodes independently at its target width, height, fps, codec, per-cut maxLengthS, per-cut loudness and true-peak limits, within profile.maxAvSyncMs.
+- **4**: Every approved delivery cut renders and decodes independently at its target width, height, fps, codec and per-cut maxLengthS, within profile.maxAvSyncMs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Compare independent decoder output against each required delivery format, including dimensions, frame rate, encoding, per-cut length, integrated loudness and true peak.
+Compare independent decoder output against each required delivery format, including dimensions, frame rate, encoding, per-cut length and rights artifact (loudness and true peak are checked under accessible-delivery:2 cutLoudness).
 
-Match each case in `profile.cases.decodedCuts` with one row in `receipts.decodedCuts` by id. Each row needs liveSha and a capture artifact ID. Required fields are width (positive), height (positive), fps (number), codec (text), lengthS (number), integratedLufs (number), targetLufs (number), truePeakDb (number), decoder (text), rights (artifact:static).
+Match each case in `profile.cases.decodedCuts` with one row in `receipts.decodedCuts` by id. Each row needs liveSha and a capture artifact ID. Required fields are width (positive), height (positive), fps (number), codec (text), lengthS (number), decoder (text), rights (artifact:static).
 
 Cover every combination of id from profile.deliveryCuts.
-
-Compute `lufsDelta` using `absdiff(integratedLufs, targetLufs)`.
 
 - `width == case.width` caps the line at 1 on failure.
 - `height == case.height` caps the line at 1 on failure.
 - `fps == case.fps` caps the line at 1 on failure.
 - `codec == case.codec` caps the line at 1 on failure.
 - `lengthS <= case.maxLengthS` caps the line at 2 on failure.
-- `targetLufs == case.targetLufs` caps the line at 1 on failure.
-- `lufsDelta <= case.lufsTolerance` caps the line at 2 on failure.
-- `truePeakDb <= case.maxTruePeakDb` caps the line at 1 on failure.
 
 ### technical-export:2 Safe areas and platform overlay clearance
 
@@ -192,8 +196,20 @@ For caption and offsetMs, count matched cases against `metrics.captions.matchedC
 ### accessible-delivery:2 Sound check
 
 - **0**: Loudness was not measured on the decoded export file (sound.checkedOnDecodedFile is false).
-- **1**: Decoded file was measured, but true peak (sound.truePeakDb) exceeds profile.maxTruePeakDb.
-- **2**: True peak passes, but integrated loudness (sound.integratedLufs) is outside profile.targetLufs plus or minus profile.lufsTolerance.
-- **3**: Not emitted by this automated line; measuring integrated loudness and true peak on the decoded file within profile bounds gives level 4.
-- **4**: Integrated loudness and true peak are measured on the decoded file and stay within profile.targetLufs, profile.lufsTolerance and profile.maxTruePeakDb.
+- **1**: Decoded files were measured, but true peak (sound.truePeakDb or a cutLoudness receipt truePeakDb) exceeds its limit, or a cutLoudness targetLufs does not match profile.cases.cutLoudness.
+- **2**: True peak passes, but integrated loudness (sound.integratedLufs or a cutLoudness receipt) is outside its target plus or minus tolerance.
+- **3**: Not emitted by this automated line; measuring integrated loudness and true peak on every decoded delivery cut within profile bounds gives level 4.
+- **4**: Integrated loudness and true peak are measured on every decoded delivery cut and stay within profile.targetLufs, profile.lufsTolerance, profile.maxTruePeakDb and every approved cutLoudness case.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+
+Measure integrated loudness (LUFS) and true peak (dBTP) on every decoded delivery cut in profile.deliveryCuts (single authoritative loudness gate; not duplicated in technical-export:1).
+
+Match each case in `profile.cases.cutLoudness` with one row in `receipts.cutLoudness` by id. Each row needs liveSha and a capture artifact ID. Required fields are integratedLufs (number), targetLufs (number), truePeakDb (number), decoder (text).
+
+Cover every combination of id from profile.deliveryCuts.
+
+Compute `lufsDelta` using `absdiff(integratedLufs, targetLufs)`.
+
+- `targetLufs == case.targetLufs` caps the line at 1 on failure.
+- `lufsDelta <= case.lufsTolerance` caps the line at 2 on failure.
+- `truePeakDb <= case.maxTruePeakDb` caps the line at 1 on failure.

@@ -61,14 +61,14 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 ## Rubric
 
-`gbf-09-hud-ui-designer` v2.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-09-hud-ui-designer` v2.1.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
 | `information-priority:1` | Captures of required game states | 10 | capture |
 | `information-priority:2` | String inventory | 10 | static |
 | `readable-combat-states:1` | Contrast from pack screenshots | 10 | capture |
-| `readable-combat-states:2` | Colour distinction across the two tested palettes | 10 | capture |
+| `readable-combat-states:2` | Colour distinction and greyscale survival | 10 | capture |
 | `operability:1` | Focus and navigation with keyboard or gamepad | 10 | capture |
 | `operability:2` | Touch targets and spacing | 10 | capture |
 | `responsive-behaviour:1` | Minimum rendered font size | 10 | capture |
@@ -80,7 +80,7 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 - The size unit and reference height (`sizeUnit`, `referenceHeightPx`), the smallest rendered font size (`minTextSize`), the smallest touch target and edge-to-edge gap if you support touch (`minTouchTarget`, `minTouchSpacing`), and the UI frame production budget and minimum frame count on your weakest supported device (`uiBudgetMs`, `minUiFrames`, or one pack per device when budgets differ).
 - Which navigation inputs and viewports apply to `operability:1` (`navInputs`, `navViewports`).
-- The contrast each element must reach (`minContrast` and `cases.elementContrast`), which two palettes to check for colour blindness (`minCvdDeltaE`), max HUD screen cover (`maxHudCoverPct`), and the timed glance-test pass rate (`minGlancePassRate`).
+- The contrast each element must reach (`minContrast` and `cases.elementContrast`), which HUD palette to check for colour blindness (and an optional second theme for `secondary-palette-cvd`, `minCvdDeltaE`), max HUD screen cover (`maxHudCoverPct`), and the timed glance-test pass rate (`minGlancePassRate`).
 - Which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`, `no-text`), approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Known limits
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-09-hud-ui-designer` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -40,7 +40,7 @@ Template folder: [templates/09-hud-designer](../../templates/09-hud-designer/). 
 ## Rubric pillars
 
 - **Information priority** (20): Captures of required game states; String inventory
-- **Readable game states** (20): Contrast from pack screenshots; Colour distinction across the two tested palettes
+- **Readable game states** (20): Contrast from pack screenshots; Colour distinction and greyscale survival
 - **Operability** (20): Focus and navigation with keyboard or gamepad; Touch targets and spacing
 - **Responsive behaviour** (20): Minimum rendered font size; Supported orientations and aspect ratios
 - **UI cost and text expansion** (20): UI frame cost; Text expansion

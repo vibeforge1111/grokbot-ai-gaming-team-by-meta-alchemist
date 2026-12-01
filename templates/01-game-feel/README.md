@@ -6,7 +6,7 @@ Measure how quickly a game responds to input and how clearly its camera, sound a
 
 Game Feel Director (short name: Game Feel (01), folder `01-game-feel`; the `game-vibes-*` skill filenames stay unchanged for backwards compatibility) measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. Four of the ten lines apply to every game, and the other six each have an owner-approved not-applicable profile (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`). [Lines that may not apply](#lines-that-may-not-apply) has the full list.
 
-Rubric: `gbf-01-game-feel` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-01-game-feel` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -43,11 +43,13 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 Run these from this folder (`templates/01-game-feel`):
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build your own evidence pack (--groups lists the files)
-node engine/lens.mjs <pack-folder>/pack.json                    # grade it
+node engine/lens.mjs fixtures/good-pack.json                           # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric match, recipe embed and text checks
+node engine/build-pack.mjs fixtures/example-intake --out ./tmp-pack    # try the producer on the synthetic intake
+node engine/lens.mjs ./tmp-pack/pack.json                              # grade the built pack (remove ./tmp-pack when done)
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # build your own evidence pack (--groups lists the files)
+node engine/lens.mjs <pack-folder>/pack.json                           # grade it
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, lacks liveSha, gitSha or packId, or (for real non-synthetic packs) lacks a valid producer receipt and matching local artifact bytes.
@@ -55,7 +57,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Case receipt checks have the caps shown in the rubric. All conditions passing gives 4. A case receipt (`case-receipts.json`, copied into `pack.receipts`) is one row per approved test case (for example one latency run on one device) with the values measured for it, separate from the pack-level producer receipt (`pack.producerReceipt`) stamped by `engine/build-pack.mjs`.
+- Each failing check caps the line's level: a critical failure caps it at 0, a major failure caps it at 1, a standard failure caps it at 2, and a polish-only miss caps it at 3. Case receipt checks carry the caps shown in the rubric. All checks passing gives 4. A case receipt (`case-receipts.json`, copied into `pack.receipts`) is one row per approved test case (for example one latency run on one device) with the values measured for it, separate from the pack-level producer receipt (`pack.producerReceipt`) stamped by `engine/build-pack.mjs`.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -70,13 +72,21 @@ For real packs, supply the producer receipt (your capture tool's record of the b
 | `response:1` | Input-to-action latency sample | computed | `latency.devices`, `latency.runs`, `receipts.deviceLatency` | `latency.devices covers P.inputDevices`, `latency.runs >= len(P.latencyRunIds)` (level 1); approved `deviceLatency` receipts have at least `P.minLatencySamples` (level 1) and `p95 <= case.maxP95Ms` (level 2) |
 | `response:2` | Buffered and held input behaviour | computed | `heldInput.bufferedPressHonored`, `heldInput.heldRateDeltaPct`, `heldInput.onlineMatchesOffline` | countFalse(heldInput.bufferedPressHonored) == 0 (level 0); heldInput.onlineMatchesOffline is true (level 1); max(heldInput.heldRateDeltaPct) <= P.heldInputMaxDeltaPct (level 2) |
 | `readable-feedback:1` | Action feedback capture | computed | `hitFeedback.visualByDevice`, `hitFeedback.audioByDevice`, `hitFeedback.cueLatencyMs` | countFalse(hitFeedback.visualByDevice) == 0 (level 0); countFalse(hitFeedback.audioByDevice) == 0 and both arrays match `len(P.inputDevices)` (level 1); max(hitFeedback.cueLatencyMs) <= P.feedbackCueMaxMs (action-takes-effect to first cue, level 2) |
-| `readable-feedback:2` | Ready-again cues | computed | `readyCue.emitCounts`, `receipts.readyEmissions` | `countLt(readyCue.emitCounts,1) == 0` (level 0), `countGt(readyCue.emitCounts,1) == 0` (level 2), approved case receipt rows pass |
-| `control-intent:1` | Input task completion | computed | `tasks.devices`, `tasks.deviceSwitchOk`, `receipts.inputTasks` | `tasks.devices covers P.inputDevices` (level 1), `tasks.deviceSwitchOk is true` (level 1), approved case receipt rows pass |
+| `readable-feedback:2` | Ready-again cues | computed | `readyCue.emitCounts`, `receipts.readyEmissions` | `countLt(readyCue.emitCounts,1) == 0` and `emits >= 1` (level 0); `countGt(readyCue.emitCounts,1) == 0` and `emits <= 1` (level 2) |
+| `control-intent:1` | Input task completion | computed | `tasks.devices`, `receipts.inputTasks` | `tasks.devices covers P.inputDevices` (level 1), approved `inputTasks` receipt rows pass |
 | `control-intent:2` | Input intent and targeting parity | computed | `targeting.errorP95`, `targeting.assistDocumented`, `targeting.devices`, `targeting.hitRates` | `max(targeting.errorP95) <= P.targetingErrorP95Max` in `P.targetingErrorUnit` (`deg`, `px`, `dp`, `pt`, `tiles` or `pct`, level 0); `targeting.devices covers P.targetingDevices` and `len(targeting.hitRates) == len(P.targetingDevices)` (level 1); `targeting.assistDocumented` is true and spread of `targeting.hitRates` <= `P.assistParityTolerance` (level 2) |
 | `camera-comfort:1` | Camera framing and hazard warnings | computed | `camera.viewports`, `camera.unwarnedOffscreenHazards`, `camera.edgeHazardVisibleRatio` | camera.unwarnedOffscreenHazards == 0 (level 0); camera.viewports covers P.viewports (level 1); camera.edgeHazardVisibleRatio >= P.edgeHazardVisibleMin (level 2) |
 | `camera-comfort:2` | Reduced motion respected | computed | `reducedMotion.applied`, `reducedMotion.promised`, `reducedMotion.shakePxWhenReduced` | missing(reducedMotion.applied,reducedMotion.promised) == 0 (level 0); reducedMotion.shakePxWhenReduced <= P.reducedMotionShakeMaxPx (level 2) |
 | `parity:1` | Predicted and online simulation timing parity | computed | `simTiming.predictedWithFx`, `simTiming.predictedNoFx`, `receipts.pairedTiming` | `simTiming.predictedWithFx == simTiming.predictedNoFx` (level 0), approved `pairedTiming` case receipt rows pass (contracted simulation-time effects such as gameplay hitstop stay on in both runs of a pair) |
 | `parity:2` | Offline simulation parity and contracted style effects | computed | `style.offlineWithFx`, `style.offlineNoFx`, `style.designContractPresent`, `style.contractEffects`, `style.observedEffects`, `style.outOfContractEffects` | `style.offlineWithFx == style.offlineNoFx` and `style.designContractPresent is true` (level 0); `style.observedEffects covers style.contractEffects` (level 1); `style.outOfContractEffects == 0` (level 2) |
+
+## Growth checks (reported beside the grade, not scored)
+
+| Check | Areas | Reads | Passes when |
+|---|---|---|---|
+| `mid-task-device-switch` | input-devices | `tasks.deviceSwitchOk` | `tasks.deviceSwitchOk` is true (level 1 on fail; omit `deviceSwitchOk` for single-device games) |
+
+`mid-task-device-switch` checks that switching between two supported controls mid-task keeps input responsive. Games with one input device leave `tasks.deviceSwitchOk` out so the check reads U without affecting the grade.
 
 ## Adapt to your game
 
@@ -118,8 +128,8 @@ If a game has motion effects but no reduced-motion setting, do not select `no-mo
 
 ### Set up the pack
 
-- Put `inputDevices` (list only the devices you can actually capture, so an uncapturable device such as a gamepad in a headless browser does not make latency and task lines read U), `targetingDevices` (for example `["touch", "pad"]`, or `["mouse"]` for single-device raw aiming with zero assist), `targetingErrorUnit` (`deg`, `px`, `dp`, `pt`, `tiles` or `pct`), `targetingErrorP95Max`, `viewports`, `latencyRunIds`, `minLatencySamples` (20 or more recommended so p95 is meaningful), per-device latency budgets (`case.maxP95Ms` on each `cases.deviceLatency` entry), and the cue (`feedbackCueMaxMs`, measured from action-takes-effect to first confirmation cue) and shake budgets in `pack.profile`.
-- Point your capture tool at the pack: per-device end-to-end latency samples, held or buffered input results, ready-cue emit counts, targeting p95 error in `profile.targetingErrorUnit` and per-device target-acquisition rates (`targeting.hitRates`, keeping raw per-device assist strengths documented in `targeting.assistStrengthNotes`), same-seed game state hashes with presentation effects on and off (offline hashes in `style.offlineWithFx` / `style.offlineNoFx` so `offline-only` games still score offline FX parity, predicted hashes in `simTiming`, keeping contracted simulation-time effects such as gameplay hitstop on in both runs), and captures verifying each style effect listed in the owner's written design contract (`style.contractEffects` vs `style.observedEffects`; use `["none"]` when zero style effects are contracted).
+- Put `inputDevices` (list only the devices you can actually capture, so an uncapturable device such as a gamepad in a headless browser does not make latency and task lines read U), `targetingDevices` (for example `["touch", "pad"]`, or `["mouse"]` for single-device raw aiming with zero assist), `targetingErrorUnit` (`deg`, `px`, `dp`, `pt`, `tiles` or `pct`), `targetingErrorP95Max`, `viewports`, `latencyRunIds`, `minLatencySamples` (20 or more recommended so **p95**, the 95th percentile where 95 percent of samples finish at or under this value, is meaningful), per-device latency budgets (`case.maxP95Ms` on each `cases.deviceLatency` entry), and the cue (`feedbackCueMaxMs`, measured from action-takes-effect to first confirmation cue) and shake budgets in `pack.profile`.
+- Point your capture tool at the pack: per-device end-to-end latency samples, held or buffered input results, ready-cue emit counts, targeting p95 error in `profile.targetingErrorUnit` and per-device target-acquisition rates (`targeting.hitRates`, keeping raw per-device assist strengths documented in `targeting.assistStrengthNotes`), same-seed game state hashes with presentation effects on and off (offline hashes in `style.offlineWithFx` / `style.offlineNoFx` so `offline-only` games still score offline FX parity, predicted hashes in `simTiming`, keeping contracted simulation-time effects such as gameplay hitstop on in both runs), and captures verifying each style effect listed in the owner's written design contract (`style.contractEffects` vs `style.observedEffects`; use `["none"]` when zero style effects are contracted). Before recording FX-on vs FX-off hashes for `parity:1` or `parity:2`, run an **FX-off vs FX-off determinism control pair** on the same seed and inputs; if the two FX-off runs diverge because the engine's simulation is not bit-deterministic, record NOT_RUN and leave hash parity out so it grades U rather than blaming presentation FX.
 - List the reduced-motion promises your settings screen makes in `reducedMotion.promised`.
 - Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: intake `profile.json` for your game profile, one file per metric group, `case-receipts.json` for case receipt rows, and your evidence files under `captures/`, `traces/`, `static/` or `config/`; see `fixtures/example-intake/` for a complete synthetic intake folder), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. For a build with no live deployment, use the commit for both `gitSha` and `liveSha` with a note. The producer writes the artifact files, their SHA-256 digests and the pack-level producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.

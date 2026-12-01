@@ -6,6 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Changed
+
+- Rubric `gbf-09-hud-ui-designer` updated from 2.0.0 to 2.1.0: `readable-combat-states:2` ("Colour distinction and greyscale survival") now checks the tested HUD palette (`cvd.paletteA`) and greyscale survival so single-palette games can measure the line without a second theme, while an optional second or alternate palette (`cvd.paletteB`) is verified in the `secondary-palette-cvd` growth check beside the grade.
+- Updated `live-hud-updates-and-cost` and `wcag-luminance-and-ui-frame-gate` to record per-frame UI pass time directly from engine profiler markers instead of subtracting a separate hidden-HUD run (kept as a sanity check only).
+- Added a runnable `fixtures/example-intake` build-and-grade example to `README.md` Quick start, defined "p95" in plain words, replaced internal tier wording in `README.md` and fixed the outdated "from an action game" description of `fixtures/good-pack.json`.
+- Split the `contrastElements` and non-text contrast ratio questions in `hud-designer-getting-started`, added a rule to skip questions already answered in the first prompt, clarified units for touch spacing and UI frame time, and aligned growth-check artifact kind notes with `engine/build-pack.mjs --groups`.
+
+### Added
+
+- Failing negative test cases for every `elementContrast` and `actionBounds` receipt check, plus synthetic export rows in `fixtures/example-intake/` evidence files (showing a single-palette mobile puzzle intake).
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking

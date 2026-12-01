@@ -19,7 +19,7 @@ Template folder: [templates/10-trailer-director](../../templates/10-trailer-dire
 ## Handoffs
 
 - **Takes from:** playtest captures, live streams, HUD capture sets (template 09), audio mix reports (template 13), change lists (templates 16 and 18) and pitch drafts (template 12).
-- **Hands to:** Store Page & Presskit Director (template 19), Streamer Scout & Patch Notes (template 20), Studio Dashboard (template 29), Bug Desk (template 18) and Indie Producer (template 12) as local drafts. Every post, upload and submission stays a local draft for the human.
+- **Hands to:** Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Studio Director (29), Playtest Bug Desk and Repro Triage Director (18) and Parallel Game Producer and Pitch Architect (12) as local drafts. Every post, upload and submission stays a local draft for the human.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
 
 ## Recommended process
@@ -36,7 +36,7 @@ Template folder: [templates/10-trailer-director](../../templates/10-trailer-dire
 
 - **Authentic gameplay** (20): Build-bound shots; No unavailable features implied
 - **Readable story** (20): Opening hook, end card and edit decisions; Action readable in the main wide cut
-- **Composition** (20): Action and essential UI kept in the approved crop; Sensitive information redacted
+- **Composition** (20): Action and essential UI kept in every approved crop; Sensitive information redacted
 - **Technical export** (20): Approved delivery cuts exported and decoded; Safe areas and platform overlay clearance
 - **Accessible delivery** (20): Captions; Sound check
 

@@ -4,7 +4,7 @@ description: "Measure text and icon contrast (the WCAG contrast ratio), colour-b
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -39,11 +39,11 @@ Compare the lowest sampled ratio with the profile minimum for that element.
 
 ## 3. Pick and test palettes for colour blindness
 
-1. From real captures, extract the distinct state hex colours for the two UI palettes under review (for example your default palette in `cvd.paletteA` and an alternate or high-contrast theme in `cvd.paletteB`; each palette needs at least two hex colours).
-2. Check how the engine tests them: for each palette, the engine applies Machado 2009 full-severity protan, deutan and tritan simulations and checks that the minimum pairwise CIE76 deltaE stays at or above `profile.minCvdDeltaE`. Because CIE76 can overstate separation in saturated blues and greens, inspect borderline pairs visually under a colour-blindness simulator as well.
+1. From real captures, extract the distinct state hex colours for the HUD palette under review (`cvd.paletteA`, at least two hex colours). If the game also ships a second or alternate HUD theme (for example a high-contrast mode), put its hex colours in `cvd.paletteB` as well; single-palette games omit `cvd.paletteB`.
+2. Check how the engine tests them: for `cvd.paletteA` (and `cvd.paletteB` when present, checked by the `secondary-palette-cvd` growth check beside the grade), the engine applies Machado 2009 full-severity protan, deutan and tritan simulations and checks that the minimum pairwise CIE76 deltaE stays at or above `profile.minCvdDeltaE`. Because CIE76 can overstate separation in saturated blues and greens, inspect borderline pairs visually under a colour-blindness simulator as well.
 3. Convert a screenshot of each state in `profile.states` to greyscale and verify that every essential distinction (such as ready vs disabled, ally vs hazard, or active vs inactive) still reads via shape, icon, pattern or label rather than colour alone. Record `cvd.infoSurvivesGreyscale` (`true` or `false`) and cite the `capture` artifact.
 
-This feeds `readable-combat-states:2`.
+This feeds `readable-combat-states:2` (and `secondary-palette-cvd` when `cvd.paletteB` is present).
 
 ## 4. Measure touch targets and spacing
 
@@ -57,7 +57,7 @@ This feeds `operability:2`.
 
 ## 5. Measure UI frame cost
 
-Record UI **frame production time** (CPU and GPU work to update and draw the UI in the engine profiler or frame trace, not the display interval between presented frames, which a 60 fps cap hides at 16.67 ms) for at least `profile.minUiFrames` frames from one busy-moment trace on the **weakest supported device only**, then a matched run with the tested overlay hidden. Never pool fast-device and weak-device samples into the same `uiCost.uiMs` array, because fast frames dilute the weak device's p95; if you enforce different budgets per device, build one evidence pack per device. Fewer than `profile.minUiFrames` samples leave `measured-ui-cost:1` U. Put the UI share in `uiCost.uiMs` for `measured-ui-cost:1`.
+Record per-frame UI pass **frame production time** directly from engine profiler markers (CPU and GPU work to update, lay out and draw the UI on each frame, not the display interval between presented frames, which a 60 fps cap hides at 16.67 ms) for at least `profile.minUiFrames` frames from one busy-moment trace on the **weakest supported device only**, and put those per-frame durations in `uiCost.uiMs` for `measured-ui-cost:1`. Do not subtract two unaligned runs or difference p95s to estimate UI cost; if you also capture a run with the tested overlay hidden, use it as a sanity check only. Never pool fast-device and weak-device samples into the same `uiCost.uiMs` array, because fast frames dilute the weak device's p95 (95th percentile frame time); if you enforce different budgets per device, build one evidence pack per device. Fewer than `profile.minUiFrames` samples leave `measured-ui-cost:1` U.
 
 ## 6. Prove the checks can fail
 
@@ -69,6 +69,6 @@ In a test copy, set one foreground colour close to its background and confirm th
 - No frame trace exists for the weakest supported device, or the trace has fewer than `profile.minUiFrames` frames: record NOT_RUN and leave `measured-ui-cost:1` unmeasured. A trace from a faster machine is not a substitute.
 - The profile has no minimum contrast, CVD threshold, touch size unit, spacing floor, UI budget or minimum UI frame count: ask the owner. A missing threshold leaves the line unmeasured, never a default.
 
-Hand back the sampled contrast pairs with their screenshot ids, the `elementContrast` case receipt rows, the two CVD palettes and greyscale check result, the touch target dimensions and minimum edge-to-edge spacing with their unit, the UI cost samples, and one local ticket draft per pair, target, spacing or budget that failed.
+Hand back the sampled contrast pairs with their screenshot ids, the `elementContrast` case receipt rows, the tested CVD palette (`cvd.paletteA`, plus optional `cvd.paletteB`) and greyscale check result, the touch target dimensions and minimum edge-to-edge spacing with their unit, the UI cost samples, and one local ticket draft per pair, target, spacing or budget that failed.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.

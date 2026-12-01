@@ -1,11 +1,23 @@
 {
   "artifact": "asset-stats",
-  "triangles": [
-    1200,
-    2400
-  ],
-  "textureBytes": [
-    524288,
-    1048576
+  "assets": [
+    {
+      "caseId": "wooden-crate",
+      "assetClass": "prop",
+      "triangles": 1200,
+      "textureBytes": 524288
+    },
+    {
+      "caseId": "workbench",
+      "assetClass": "prop",
+      "triangles": 2400,
+      "textureBytes": 1048576
+    },
+    {
+      "caseId": "statue-hero",
+      "assetClass": "hero",
+      "triangles": 18500,
+      "textureBytes": 4194304
+    }
   ]
 }

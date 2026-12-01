@@ -4,7 +4,7 @@ description: "Build a prop or rig from art references in your engine (for exampl
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v3.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `frameP95BudgetMs` for your weakest target device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -58,7 +58,7 @@ For any rigged character, creature, vehicle or articulated prop:
 1. Export the skeleton stats from your engine or exporter: total active joints (`rig.jointCount` <= `profile.maxJoints`) and maximum bone influences per vertex (`rig.maxInfluences` <= `profile.maxSkinInfluences`, typically 4 on mobile and web).
 2. Verify root bone orientation, forward/up axes and unit scale match the engine's convention (`rig.rootOrientationOk`).
 3. Verify every bone name matches the project's rig naming map or retargeting template (`rig.unmappedBones == 0`).
-4. Record `rig` with `measuredCases` and a `static` artifact pointing to the skeleton inspection report.
+4. Record `rig` with `measuredCases` and a `static` artifact pointing to the skeleton inspection report (note that `engine/build-pack.mjs --groups` displays `capture` for `rig` because it shares `animation-and-weapon-clearance:1` with `clearance`, which supplies the line's `capture` artifact).
 
 ## 4. Capture gameplay silhouette and seeded repeatability
 

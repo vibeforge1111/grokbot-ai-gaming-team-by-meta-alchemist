@@ -150,14 +150,6 @@
    }
   },
   {
-   "id": "readable-combat-states:2#empty-cvd.paletteB",
-   "line": "readable-combat-states:2",
-   "expect": "U",
-   "set": {
-    "metrics.cvd.paletteB": []
-   }
-  },
-  {
    "id": "readable-combat-states:2#neg1",
    "line": "readable-combat-states:2",
    "expect": "fail",
@@ -172,19 +164,6 @@
   },
   {
    "id": "readable-combat-states:2#neg2",
-   "line": "readable-combat-states:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.cvd.paletteB": [
-     "#cc6666",
-     "#669966",
-     "#3949ab"
-    ]
-   }
-  },
-  {
-   "id": "readable-combat-states:2#neg3",
    "line": "readable-combat-states:2",
    "expect": "fail",
    "areas": [],
@@ -538,6 +517,46 @@
    ]
   },
   {
+   "id": "secondary-palette-cvd#empty-cvd.paletteB",
+   "line": "secondary-palette-cvd",
+   "expect": "U",
+   "set": {
+    "metrics.cvd.paletteB": []
+   }
+  },
+  {
+   "id": "secondary-palette-cvd#empty-cvd.paletteA",
+   "line": "secondary-palette-cvd",
+   "expect": "U",
+   "set": {
+    "metrics.cvd.paletteA": []
+   }
+  },
+  {
+   "id": "secondary-palette-cvd#neg1",
+   "line": "secondary-palette-cvd",
+   "expect": "fail",
+   "areas": [
+    "hud-accessibility"
+   ],
+   "set": {
+    "metrics.cvd.paletteB": [
+     "#cc6666",
+     "#669966",
+     "#3949ab"
+    ]
+   }
+  },
+  {
+   "id": "secondary-palette-cvd#missing",
+   "line": "secondary-palette-cvd",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.cvd.paletteB"
+   ]
+  },
+  {
    "line": "readable-combat-states:1",
    "expect": "U",
    "id": "elementContrast#missing-row",
@@ -759,6 +778,24 @@
    "line": "readable-combat-states:1"
   },
   {
+   "id": "elementContrast#wrong-element",
+   "expect": 1,
+   "set": {
+    "receipts.elementContrast.0.element": "graphic",
+    "receipts.elementContrast.4.element": "text"
+   },
+   "line": "readable-combat-states:1"
+  },
+  {
+   "id": "elementContrast#wrong-state",
+   "expect": 1,
+   "set": {
+    "receipts.elementContrast.0.state": "fail-state",
+    "receipts.elementContrast.1.state": "busiest-moment"
+   },
+   "line": "readable-combat-states:1"
+  },
+  {
    "id": "actionBounds#keyboard-dialog",
    "expect": 1,
    "set": {
@@ -771,6 +808,58 @@
    "expect": 1,
    "set": {
     "receipts.actionBounds.0.right": 1400
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "actionBounds#below-viewport",
+   "expect": 1,
+   "set": {
+    "receipts.actionBounds.0.bottom": 800
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "actionBounds#inverted-x",
+   "expect": 1,
+   "set": {
+    "receipts.actionBounds.0.left": 720,
+    "receipts.actionBounds.0.right": 560
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "actionBounds#inverted-y",
+   "expect": 1,
+   "set": {
+    "receipts.actionBounds.0.top": 676,
+    "receipts.actionBounds.0.bottom": 620
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "actionBounds#unreached",
+   "expect": 1,
+   "set": {
+    "receipts.actionBounds.0.reached": false
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "actionBounds#wrong-control",
+   "expect": 1,
+   "set": {
+    "receipts.actionBounds.0.control": "dismiss",
+    "receipts.actionBounds.2.control": "select"
+   },
+   "line": "operability:1"
+  },
+  {
+   "id": "actionBounds#wrong-input",
+   "expect": 1,
+   "set": {
+    "receipts.actionBounds.0.input": "pad",
+    "receipts.actionBounds.1.input": "keyboard"
    },
    "line": "operability:1"
   },

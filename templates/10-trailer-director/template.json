@@ -5,7 +5,7 @@
   "slug": "10-trailer-director",
   "name": "Trailer Director",
   "shortName": "Trailer",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.",
   "stage": "Ship, Live",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-10-trailer-director",
-    "version": "2.0.0",
-    "hash": "sha256:57e7c27befd990a9233c001b6e8750d104f282ca0df03e051c7218024d5836e7"
+    "version": "3.0.0",
+    "hash": "sha256:6933048d3d849c09abecc9254d8b88fe828e643f81e69daeaf327f0631423d9e"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -38,7 +38,7 @@
   },
   "handoffs": {
     "takesFrom": "playtest captures, live streams, HUD capture sets (09), audio mix reports (13), change lists (16, 18) and pitch drafts (12).",
-    "handsTo": "Store Page & Presskit Director (19), Streamer Scout & Patch Notes (20), Studio Dashboard (29), Bug Desk (18) and Indie Producer (12) as local drafts."
+    "handsTo": "Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Studio Director (29), Playtest Bug Desk and Repro Triage Director (18) and Parallel Game Producer and Pitch Architect (12) as local drafts."
   },
   "teamSpec": "1.0.0",
   "compat": {

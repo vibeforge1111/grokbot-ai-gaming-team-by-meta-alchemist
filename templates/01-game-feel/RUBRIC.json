@@ -1,7 +1,7 @@
 {
   "id": "gbf-01-game-feel",
-  "version": "2.0.0",
-  "migration": "1.5.0 to 2.0.0: removes unused profile.inputLatencyP95MsByDevice (per-device budgets live only in cases.deviceLatency[].maxP95Ms); defines hitFeedback.cueLatencyMs as milliseconds from action-takes-effect to first confirmation cue; replaces degrees-only targeting with unit-declared targeting.errorP95 against profile.targetingErrorP95Max and profile.targetingErrorUnit (deg, px, dp, pt, tiles or pct) and renames assistedDevices/assistDevices/assistHitRates to targetingDevices/devices/hitRates so zero-assist aiming games can score without misapplying no-aiming; replaces camera.hazardsOffscreen with camera.unwarnedOffscreenHazards (off-screen hits without a prior on-screen or audio warning); moves offline presentation-FX simulation hash parity (style.offlineWithFx == style.offlineNoFx) into parity:2 so offline-only games still score offline FX parity while parity:1 covers online/predicted simulation paths.",
+  "version": "2.1.0",
+  "migration": "2.0.0 to 2.1.0: splits readable-feedback:2 readyEmissions receipt test into emits >= 1 (level 0) and emits <= 1 (level 2) so duplicate cues give level 2 consistently across metrics and receipts; moves tasks.deviceSwitchOk from control-intent:1 into the optional mid-task-device-switch growth check beside the grade so single-device games do not have to record an impossible device switch.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -175,9 +175,9 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A ready-again event emits zero cues or a readyEmissions receipt records emits != 1.",
-        "1": "Not emitted by this automated line; missed ready cues or receipt mismatches give level 0 and duplicate ready cues in readyCue.emitCounts give level 2.",
-        "2": "Every ready event fired at least once, but readyCue.emitCounts recorded duplicate emissions (> 1).",
+        "0": "A ready-again event emits zero cues (countLt(readyCue.emitCounts, 1) > 0 or a readyEmissions receipt records emits == 0).",
+        "1": "Not emitted by this automated line; missed ready cues give level 0 and duplicate ready cues give level 2.",
+        "2": "Every ready event fired at least once, but at least one ready event fired more than once (readyCue.emitCounts > 1 or a readyEmissions receipt records emits > 1).",
         "3": "Not emitted by this automated line; emitting exactly once on every traced ready event gives level 4.",
         "4": "Every ready-again event (cooldown done, turn start, crop ready) emits its configured cue exactly once, traced to file and line in readyEmissions.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -200,9 +200,15 @@
           "tests": [
             [
               "emits",
-              "==",
+              ">=",
               1,
               0
+            ],
+            [
+              "emits",
+              "<=",
+              1,
+              2
             ]
           ],
           "population": "metrics.readyCue.emitCounts"
@@ -217,11 +223,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Not emitted by this automated line; missing devices, failed tasks or failed mid-task device switches give level 1.",
-        "1": "A supported device in profile.inputDevices was omitted from tasks.devices, an inputTasks receipt failed completion or identity, or switching controls mid-task failed (tasks.deviceSwitchOk is false).",
-        "2": "Not emitted by this automated line; missing devices, failed tasks or failed device switches give level 1.",
-        "3": "Not emitted by this automated line; completing all inputTasks across every supported device plus mid-task switching gives level 4.",
-        "4": "The full profile task matrix completes across every supported input device, including after a mid-task device switch, and all inputTasks cases pass.",
+        "0": "Not emitted by this automated line; missing devices or failed inputTasks receipts give level 1.",
+        "1": "A supported device in profile.inputDevices was omitted from tasks.devices, or an inputTasks receipt failed completion or identity.",
+        "2": "Not emitted by this automated line; missing devices or failed inputTasks receipts give level 1.",
+        "3": "Not emitted by this automated line; completing all inputTasks across every supported device gives level 4.",
+        "4": "The full profile task matrix completes across every supported input device and all inputTasks cases pass.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -435,7 +441,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Input traces, matched feedback captures and simulation replays from the build under review.",
-  "hash": "sha256:1e3e75f08b3a21fccc741b61ccc05b579ebe066901c4fca02856df6948ca135a",
+  "hash": "sha256:49ea08f34a3904dbcb08a996e50b9353023071adbd233d88701c1acd4529202d",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "latency": [

@@ -9,14 +9,14 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props` or `hand-authored` rubric profiles apply.
+Run the prop-rig-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. My asset pipeline is <for example Unity, Unreal, Godot, Blender export to FBX or glTF, or Three.js>. The props I care about are <for example furniture, vehicles, plants, tools, creatures, buildings>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `static-props`, `no-attached-props` or `hand-authored` rubric profiles apply.
 ```
 
 Questions the bot will ask you to settle early:
 
 - Which collider proxy types do you use (`box`, `capsule`, `convex-hull`, `mesh`) and what IoU target fits each (`minColliderIoUByType`), plus how deep may an attached part pass into the body?
-- What are your rig and asset class limits (`maxJoints`, `maxSkinInfluences`, `maxTriangles`, `maxTextureBytes`), and which art reference is current?
-- Are props static (never held, attached, animated through extreme poses or floor-probed) or hand-authored without a procedural seed? If so, you can approve `static-props` and/or `hand-authored`.
+- What are your rig and per-class asset limits (`maxJoints`, `maxSkinInfluences`, `maxTrianglesByClass`, `maxTextureBytesByClass`), and which art reference is current?
+- Are props static (never held, attached, animated through extreme poses or floor-probed), rigged without held/attached props, or hand-authored without a procedural seed? If so, you can approve `static-props`, `no-attached-props` and/or `hand-authored`.
 
 ## 2. Routine prompts
 

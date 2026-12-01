@@ -23,6 +23,9 @@
    "wide",
    "vertical"
   ],
+  "cropCuts": [
+   "vertical"
+  ],
   "reviewChannels": [
    "picture",
    "audio",
@@ -106,6 +109,13 @@
      "expectedUnits": 1
     }
    ],
+   "cropChecks": [
+    {
+     "id": "vertical",
+     "cut": "vertical",
+     "shots": 12
+    }
+   ],
    "decodedCuts": [
     {
      "id": "wide",
@@ -113,10 +123,7 @@
      "height": 1080,
      "fps": 30,
      "codec": "h264",
-     "maxLengthS": 90,
-     "targetLufs": -14,
-     "lufsTolerance": 1,
-     "maxTruePeakDb": -1
+     "maxLengthS": 90
     },
     {
      "id": "vertical",
@@ -124,7 +131,18 @@
      "height": 1920,
      "fps": 30,
      "codec": "h264",
-     "maxLengthS": 60,
+     "maxLengthS": 60
+    }
+   ],
+   "cutLoudness": [
+    {
+     "id": "wide",
+     "targetLufs": -14,
+     "lufsTolerance": 1,
+     "maxTruePeakDb": -1
+    },
+    {
+     "id": "vertical",
      "targetLufs": -14,
      "lufsTolerance": 1,
      "maxTruePeakDb": -1
@@ -532,6 +550,24 @@
    "kind": "static",
    "path": "receipts/editDecisions/shot-12.json",
    "sha256": null
+  },
+  {
+   "id": "sample-cropChecks-vertical",
+   "kind": "capture",
+   "path": "receipts/cropChecks/vertical.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cutLoudness-wide",
+   "kind": "capture",
+   "path": "receipts/cutLoudness/wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cutLoudness-vertical",
+   "kind": "capture",
+   "path": "receipts/cutLoudness/vertical.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -566,7 +602,9 @@
    "shotsWithActionPoint": 12,
    "shots": 12,
    "hudContextKept": true,
-   "cut": "vertical"
+   "cutsChecked": [
+    "vertical"
+   ]
   },
   "redaction": {
    "artifact": "art-redaction",
@@ -771,6 +809,17 @@
     "deliverable": "art-exports"
    }
   ],
+  "cropChecks": [
+   {
+    "id": "vertical",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cropChecks-vertical",
+    "cut": "vertical",
+    "shots": 12,
+    "shotsWithActionPoint": 12,
+    "hudContextKept": true
+   }
+  ],
   "decodedCuts": [
    {
     "id": "wide",
@@ -782,10 +831,7 @@
     "codec": "h264",
     "decoder": "independent-reader",
     "rights": "art-licensing",
-    "lengthS": 40,
-    "integratedLufs": -14.2,
-    "targetLufs": -14,
-    "truePeakDb": -1.2
+    "lengthS": 40
    },
    {
     "id": "vertical",
@@ -797,10 +843,27 @@
     "codec": "h264",
     "decoder": "independent-reader",
     "rights": "art-licensing",
-    "lengthS": 40,
+    "lengthS": 40
+   }
+  ],
+  "cutLoudness": [
+   {
+    "id": "wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cutLoudness-wide",
+    "integratedLufs": -14.2,
+    "targetLufs": -14,
+    "truePeakDb": -1.2,
+    "decoder": "independent-reader"
+   },
+   {
+    "id": "vertical",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cutLoudness-vertical",
     "integratedLufs": -14,
     "targetLufs": -14,
-    "truePeakDb": -1.1
+    "truePeakDb": -1.1,
+    "decoder": "independent-reader"
    }
   ],
   "captionAlignment": [

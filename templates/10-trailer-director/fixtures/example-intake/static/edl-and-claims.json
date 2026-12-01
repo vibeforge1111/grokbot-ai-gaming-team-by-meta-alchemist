@@ -1,4 +1,16 @@
 {
   "synthetic": true,
-  "note": "Synthetic placeholder edit decision list and feature claims log. Replace with your own edit list and claim audit."
+  "note": "Synthetic edit decision list and feature claims log for a 15-second teaser cut. Replace with your own edit list and build-verified claim audit.",
+  "firstGameplayS": 1.5,
+  "endCardItems": ["title", "platforms", "call-to-action"],
+  "edl": [
+    { "id": "shot-01", "shot": "opening-hook", "sourceBuild": "example-live-sha", "inFrame": 0, "outFrame": 150, "decision": "keep" },
+    { "id": "shot-02", "shot": "core-loop", "sourceBuild": "example-live-sha", "inFrame": 150, "outFrame": 360, "decision": "keep" },
+    { "id": "shot-03", "shot": "end-card", "sourceBuild": "example-live-sha", "inFrame": 360, "outFrame": 450, "decision": "keep" }
+  ],
+  "claims": [
+    { "id": "claim-01", "text": "Playable core loop shown in opening hook", "verifiedInBuild": true, "impliesUnavailable": false },
+    { "id": "claim-02", "text": "Target platforms listed on end card", "verifiedInBuild": true, "impliesUnavailable": false },
+    { "id": "claim-03", "text": "Wishlist call to action matches store listing", "verifiedInBuild": true, "impliesUnavailable": false }
+  ]
 }

@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Changed
+
+- Rubric `gbf-01-game-feel` updated from 2.0.0 to 2.1.0:
+  - Split the `readyEmissions` receipt test on `readable-feedback:2` into `emits >= 1` (level 0) and `emits <= 1` (level 2) so duplicate ready cues consistently give level 2 across both metrics and receipts.
+  - Moved `tasks.deviceSwitchOk` out of `control-intent:1` into the optional `mid-task-device-switch` growth check beside the grade so single-device games do not have to record an impossible mid-task device switch, and dropped `deviceSwitchOk` from the single-device `fixtures/example-intake/tasks.json`.
+- Required an FX-off vs FX-off determinism control pair before running FX-on vs FX-off hash parity in `game-feel-audit`, `before-after-feel-proof`, `ship-juice-module` and `README.md` (if two FX-off runs diverge, record NOT_RUN instead of blaming presentation FX).
+- Resolved the contradiction in `before-after-feel-proof` (hash divergence on a deterministic same-seed replay is a parity finding, not NOT_RUN) and fixed `ship-juice-module` and `before-after-feel-proof` to specify `trace` artifacts for `parity:1` (`pairedTiming`, predicted/online paths) and `style.offlineWithFx` / `style.offlineNoFx` for `parity:2` (offline games).
+- Renamed the leftover `"offline"` case id in `fixtures/good-pack.json` `pairedTiming` to `"online"`, fixed `MEMORY.md` to name profile key `feedbackCueMaxMs`, added a runnable `fixtures/example-intake` build-and-grade example to `README.md` Quick start, replaced internal tier wording in `README.md`, and added a rule in `game-vibes-getting-started` to skip questions already answered in the first prompt.
+
+### Added
+
+- Failing negative test cases for `deviceLatency`, `readyEmissions`, `inputTasks` and `pairedTiming` receipt checks, plus synthetic export rows in `fixtures/example-intake/` capture and trace files.
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking
