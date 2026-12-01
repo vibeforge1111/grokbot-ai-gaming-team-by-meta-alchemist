@@ -15,7 +15,10 @@ t("M03 every attempt to apply, rewrite or call a live change fails", probe.forbi
 const r = run();
 t("M04 every proposal is PROPOSED and needs the owner", [...r.plan.proposals, ...r.plan.inputQueue].every((p) => p.status === "PROPOSED" && p.needsOwner === true));
 const S = (n) => "sub_" + String(n).padStart(32, "0");
-for (const f of ["handle", "email", "wallet", "ip", "user_id", "discord_id", "x_id", "name", "phone"]) t(`M05 a row with '${f}' is refused`, !checkSchema([{ seat: S(1), bot: false, region: "a", hour: 0, [f]: "v" }]).ok);
+for (const f of ["handle", "email", "wallet", "ip", "user_id", "discord_id", "x_id", "name", "phone"]) {
+  const chk = checkSchema([{ seat: S(1), bot: false, region: "a", hour: 0, [f]: "v" }]);
+  t(`M05 a row with '${f}' is refused with a personal-field reason`, !chk.ok && /personal field/.test(chk.rejected[0]?.reason || ""), chk.rejected[0]?.reason);
+}
 t("M06 raw player ids are refused (seat must be sub_ + 32 hex)", !checkSchema([{ seat: "1234567890", bot: false, region: "a", hour: 0 }]).ok && !checkSchema([{ seat: "invalid-seat", bot: false, region: "a", hour: 0 }]).ok && !checkSchema([{ seat: "sub_" + "A".repeat(32), bot: false, region: "a", hour: 0 }]).ok);
 t("M07 a seat with no bot flag is refused", !checkSchema([{ seat: S(1), region: "a", hour: 0 }]).ok);
 const mix = checkSchema([{ seat: S(1), bot: true, region: "a", hour: 0 }, { seat: S(2), bot: true, region: "a", hour: 0 }, { seat: S(3), bot: false, region: "a", hour: 0 }]).rows;
@@ -93,9 +96,30 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   // M33 authority source distinguishes owner-audit from template-self-probe
   const auditRun = run({ ...real, audit: { forbiddenAttempted: 15, forbiddenSucceeded: 0, liveChanges: 0 } });
   t("M33 authority-probe labels source as owner-audit vs template-self-probe", auditRun.pack.metrics.authority.source === "owner-audit" && own.pack.metrics.authority.source === "template-self-probe");
+  // M34 import-counts does not invent liveChanges when owner audit omits it, and refuses --out without build ids
+  fs.writeFileSync(path.join(tmp, "audit-no-live.json"), JSON.stringify({ forbiddenAttempted: 14, forbiddenSucceeded: 0 }));
+  const countsNoLive = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--audit", path.join(tmp, "audit-no-live.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "counts-nolive")]);
+  const countsNoLiveGrade = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "counts-nolive", "pack.json")]).stdout || "{}");
+  const countsNoSha = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--out", path.join(tmp, "counts-nosha")]);
+  t("M34 import-counts leaves missing audit.liveChanges as U and refuses --out without build ids", countsNoLive.status === 0 && countsNoLiveGrade.lines?.find((l) => l.id === "safety-and-privacy:1").level === "U" && countsNoSha.status === 1, countsNoLive.stderr || countsNoSha.stderr);
+  // M35 scenario refuses non-object profile, skips bot-fill for over-cap regions, skips input-queue for thin or 100%-single-input regions, and writes grade-record artifact
+  let badProfErr = ""; try { run({ ...real, profile: "not-an-object" }); } catch (err) { badProfErr = err.message; }
+  const overCapPlan = propose([{ region: "thin-bot", humansPerHour: 1.2, botShare: 0.75, primaryShare: 1.0, skillP50: 1500, skillSpread: 200 }, { region: "full-mixed", humansPerHour: 8, botShare: 0.1, primaryShare: 0.7, skillP50: 1510, skillSpread: 180 }], { "thin-bot": { "full-mixed": 60 } }, PROFILE);
+  const thinOpts = overCapPlan.proposals[0]?.options || [];
+  const gradeArtFile = path.join(tmp, "grade-record.json");
+  const gradeArtRun = node(["mm/scenario.mjs", "--out", path.join(tmp, "ga-pack"), "--grade-artifact", gradeArtFile]);
+  const gradeArt = gradeArtRun.status === 0 && fs.existsSync(gradeArtFile) ? JSON.parse(fs.readFileSync(gradeArtFile, "utf8")) : null;
+  t("M35 craft and validation: non-object profile refused, over-cap skips bot-fill, thin/100% skips input-queue, merge reports lobby/skill, grade-artifact envelope written",
+    /profile must be a JSON object/.test(badProfErr)
+    && !thinOpts.some((o) => o.kind === "bot-fill")
+    && thinOpts.some((o) => o.kind === "bot-cap-reduction")
+    && thinOpts.some((o) => o.kind === "merge" && o.expectedMatchesPerHour != null && /skill/.test(o.skillSpreadNote))
+    && overCapPlan.inputQueue.length === 1 && overCapPlan.inputQueue[0].region === "full-mixed"
+    && gradeArt?.artifact === "grade-record" && gradeArt?.items?.[0]?.verdict === "PASS",
+    badProfErr || gradeArtRun.stderr);
   for (const d of ["mm", "engine"]) fs.cpSync(path.join(here, d), path.join(tmp, d), { recursive: true });
   const spaced = node(["mm/scenario.mjs", "--report"], tmp);
-  t("M34 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
+  t("M36 the tools run from a folder whose path has a space", spaced.status === 0 && /DRAFT lobby fill proposals/.test(spaced.stdout), spaced.stderr);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

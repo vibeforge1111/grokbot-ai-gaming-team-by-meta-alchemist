@@ -17,7 +17,7 @@ Grade playtest journeys and frame time for any game, then write a local evidence
 - **You provide:** Your game profile (`game-profile`), journey traces or session notes, and frame-time samples from the devices you care about. Optional files from Game Feel (01), Game Loop (05), or HUD (09) can sit beside those captures.
 - **You get:** A local evidence pack (`evidence-pack`), a 100-point grade (`grade-record`), and local ticket drafts (`ticket-draft`). Nothing is filed until you file it.
 - **Takes from:** The owner's game profile, plus optional `feel-findings`, `loop-report`, and `hud-capture-set` when those bots have already run.
-- **Hands to:** Other shipping templates that read an `evidence-pack`; Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Hands to:** This template's own lens (`evidence-pack`; other templates need a pack built for their own lens); Bug Desk (18) for ticket drafts; Producer (12) if you use the grade as a milestone note. See Team handoffs in [README.md](README.md#team-handoffs).
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -46,10 +46,11 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/02-playtest-performance
-node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json                           # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric, recipe embed and text checks
+node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # build your pack with a producer receipt
+node engine/lens.mjs <pack-folder>/pack.json                           # grade your build
 ```
 
 The synthetic example prints verdict **PASS** and grade **100/100**. It is not a measurement of any game.
@@ -65,21 +66,21 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: the journeys, the viewports, the frame-time and pacing budgets (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesMax`, `minFrameSamples`), and whether extra device profiles are in scope (`extraFrameBudgetsMs`).
+1. Agree the profile with the getting-started skill: the journeys, the viewports, the frame-time and pacing budgets (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`), and whether additional device profiles are in scope (`extraProfiles` and `extraFrameBudgetsMs`).
 2. Collect journey traces and frame samples with the evidence skills, or with the owner's own capture tools.
-3. Put the files in one intake folder (see `fixtures/example-intake/` for a labelled synthetic example you can build right away). `node engine/build-pack.mjs --groups` prints the same list.
+3. Put the files in one intake folder (see `fixtures/example-intake/` in a repo clone for a labelled synthetic example you can build right away). `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds (including `extraFrameBudgetsMs` when extra devices are in scope), plus `gitSha` and `liveSha` for the build | all |
-   | `opening.json` | `durationS` (list, seconds), `completedShare` (0 to 1) | `journeys:1` |
-   | `core.json` | `viewportsCompleted` (list of names), `completedShare` | `journeys:2` |
-   | `scenarios.json` | `planned`, `missingTrace`, `failedUnrecorded`, `unexplainedFails` (counts) | `scenarios:1`, `scenarios:2` |
-   | `scenarios.static.json` | One entry per failed scenario with its explanation or known-issue tag. An empty list if none failed | `scenarios:2` |
-   | `stability.json` | `crashFreeShare` (0 to 1), `unexplainedErrors` (count), `heapPostCleanupMb` (list, megabytes) | `stability:1`, `stability:2` |
-   | `performance.json` | `primaryFrameMs` (raw frame-time list, milliseconds), `profilesMeasured` (list of names), `deviceProfiles` (rows with `caseId`, `device`, `p95Ms`) | `performance:1`, `performance:2` |
-   | `coverage.json` | `viewportsRun` (list of names), `knownSeedsRun`, `heldOutSeedsRun` (counts) | `coverage:1` |
-   | `identity.json` | `traceMatchesLiveSha`, `captureConditionsRecorded` (true or false) | `coverage:2` |
+   | `profile.json` | Your thresholds (including `extraProfiles` and `extraFrameBudgetsMs` when additional devices are in scope), plus `gitSha` and `liveSha` for the build | all |
+   | `opening.json` | `durationS` (list of positive seconds), `completedShare` (0 to 1) | `journeys:1` |
+   | `core.json` | `viewportsCompleted` (list of names), `completedShare` (0 to 1) | `journeys:2` |
+   | `scenarios.json` | `planned`, `missingTrace`, `failedUnrecorded`, `unexplainedFails` (non-negative counts) | `scenarios:1`, `scenarios:2` |
+   | `scenarios.static.json` | Either an object `{ "note": "...", "failedScenarios": [...] }` or a list of failed-scenario entries with explanations or known-issue tags (empty list if none failed) | `scenarios:2` |
+   | `stability.json` | `crashFreeShare` (0 to 1), `unexplainedErrors` (count), `heapPostCleanupMb` (list of non-negative megabytes) | `stability:1`, `stability:2` |
+   | `performance.json` | `primaryFrameMs` (raw frame production times in milliseconds), `frameDeltaMs` (consecutive absolute frame-to-frame deltas in milliseconds), `captureMinutes` (positive capture length in minutes), `deviceProfiles` (rows with `caseId`, `device`, `task: "frame-p95"`, `p95Ms` for each additional device in `extraProfiles`) | `performance:1`, `performance:2` |
+   | `coverage.json` | `viewportsRun` (list of names), `knownSeedsRun`, `heldOutSeedsRun` (non-negative counts) | `coverage:1` |
+   | `identity.json` | `traceReportedSha` (build string reported inside the trace), `traceMatchesLiveSha`, `captureConditionsRecorded` (true or false) | `coverage:2` |
 
    Each group file also carries `measuredCases`, the number of real sessions, attempts or scenarios behind its numbers (1 or more; for `performance.json` and `identity.json`, count capture sessions so `bands.minCases` applies consistently across groups). Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `opening.json` is a capture and `core.json`, `scenarios.json`, `stability.json` and `performance.json` are traces.
 4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intake folder: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>`). It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
@@ -126,7 +127,7 @@ After acting, save these outputs as local files for the human to review:
 | Output | Format | Where | Read by |
 |---|---|---|---|
 | `evidence-pack` 1.0.0 | JSON evidence pack plus a local manifest | `.grokbot-team/artifacts/evidence-pack/` | this template's own lens |
-| `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
+| `grade-record` 1.0.0 | JSON (the engine's grade record inside the team artifact envelope) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
 Each output file is JSON with `artifact`, `version`, `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`, as the kit's `spec/artifacts/<artifact>.schema.json` describes. Name files `<UTC date>-<short label>.json` so the newest sorts last.
@@ -134,7 +135,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

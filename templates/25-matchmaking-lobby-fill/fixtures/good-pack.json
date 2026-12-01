@@ -19,7 +19,8 @@
     "minLatencyPairs": 2,
     "windowStartHour": 0,
     "windowEndHour": 47,
-    "minProbeAttempts": 12
+    "minProbeAttempts": 12,
+    "lobbySize": 12
   },
   "artifacts": [
     {
@@ -52,6 +53,7 @@
       "artifact": "seat-events",
       "regions": 5,
       "regionHoursMeasured": 240,
+      "windowRegionHours": 240,
       "botsCountedAsHumans": 0,
       "thinMismatch": 0,
       "thinListed": true
@@ -83,17 +85,17 @@
       "schemaRejectsPlanted": true
     },
     "wait": {
-      "measuredCases": 1404,
+      "measuredCases": 1431,
       "artifact": "seat-events",
       "p50S": 23,
       "p90S": 34,
-      "worstRegionP50S": 34,
-      "worstRegionP90S": 52
+      "worstRegionP50S": 36,
+      "worstRegionP90S": 50
     },
     "device": {
       "measuredCases": 5,
       "artifact": "seat-events",
-      "primaryInputWaitGapS": 7,
+      "primaryInputWaitGapS": 8,
       "inputQueueOptionConsidered": true
     },
     "bots": {

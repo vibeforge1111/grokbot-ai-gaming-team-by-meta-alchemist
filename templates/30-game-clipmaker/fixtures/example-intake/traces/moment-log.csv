@@ -1,0 +1,6 @@
+clipId,source,start,trigger,end,leadInS,tailS,durationS,event
+clip-01,match-a.mp4,312.0,315.0,320.0,3.0,5.0,8.0,round-decider
+clip-02,match-a.mp4,655.5,659.5,667.5,4.0,8.0,12.0,comeback
+clip-03,match-b.mp4,41.0,43.5,51.0,2.5,7.5,10.0,near-miss
+clip-04,match-b.mp4,498.0,501.0,507.0,3.0,6.0,9.0,rare-event
+clip-05,match-c.mp4,120.0,122.0,131.0,2.0,9.0,11.0,funny-mistake

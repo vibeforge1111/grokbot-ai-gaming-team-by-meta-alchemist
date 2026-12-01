@@ -1,0 +1,7 @@
+[
+  { "region": "west", "players": 42 },
+  { "region": "east", "players": 28 },
+  { "region": "central", "players": 19 },
+  { "region": "south", "players": 6 },
+  { "region": "north", "players": 4 }
+]

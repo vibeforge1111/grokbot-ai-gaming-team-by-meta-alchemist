@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.3.0 adds tier-u range guards across counts, GPU timings, memory, diffs, `parityMethod` and `hitchMsThreshold` so negative values or unset definitions read U instead of passing.
+- Added `profile.hitchMsThreshold` for `compile:2`, replaced backend count with `profile.requiredBackends` name coverage on `parity:1`, and added `safety.nanInfFrames` and `safety.precisionArtifacts` checks on `safety:2` to catch NaN/Inf propagation and reduced-precision (`half`/`mediump`) shader bugs.
+- Added a "When to stop" section to `shader-alchemist-lens-engine` and added plain-English definitions of PSO, TDR, WGSL and GLSL to `HOW-TO-USE.md`.
+
+### Fixed
+
+- Resolved the `parity:2` mismatch contradiction by dropping redundant `parity.mismatches`, scoping `parity.maxDiff` to unaccepted views (with `P.parityMethod` checked by the lens), and switching the worked example from brittle `max-channel-diff` to perceptual `flip-mean`.
+- Lowered `budget:1` under-sampled p95 tier from level 3 to level 2 (below pass) and expanded `fixtures/good-pack.json` and `fixtures/example-intake/budget.json` to 120 GPU pass samples (`minGpuSamples: 120`).
+- Labelled `fixtures/example-intake/profile.json` with `"synthetic": true` so built synthetic packs remain labelled synthetic.
+- Updated `HOW-TO-USE.md` to build via `build-pack.mjs` before grading and fixed the `evidence-pack` "Hands to" line across `HOW-TO-USE.md` and the pipeline guide; clarified intake `profile.json` vs bot `profile.json`, repo-clone-only `fixtures/example-intake`, suggested starting thresholds and up-front `single-backend` approval in `shader-alchemist-getting-started`; aligned `PROMPTS.md` with `routines.json`; and replaced "computed gate" jargon in rubric anchors with "lens".
+
 ## [0.3.0] - 2026-12-01
 
 ### Breaking

@@ -34,8 +34,8 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 Three files in `mm/`:
 
-- `fill.mjs` is the engine. It refuses any seat row that is not anonymous (seat keys are the kit's salted subject ids, sub_ plus 32 hex), counts humans and bots per region and hour, finds thin regions, and proposes merges inside the ping cap, labelled bot fill or a peak window. Every proposal is frozen with status PROPOSED and needs the owner.
-- `scenario.mjs` prints a copyable synthetic input file with `--print-input`, writes a pack from your input file with `--out <dir>`, prints the proposal draft with `--report`, or writes a `lobby-fill-proposal` team artifact with `--team-artifact <file.json>`. Without a file it runs the synthetic worked example, which always stays labelled synthetic.
+- `fill.mjs` is the engine. It refuses any seat row that is not anonymous (seat keys are the kit's salted subject ids, sub_ plus 32 hex), counts humans and bots per region and hour, finds thin regions (including declared regions with zero rows), and proposes merges inside the ping cap (with estimated lobby fill and skill spread), labelled bot fill (or bot-cap reduction when already over `maxBotShare`) and a peak window. Dedicated input-queue reviews are proposed only for non-thin mixed regions. Every proposal is frozen with status PROPOSED and needs the owner.
+- `scenario.mjs` prints a copyable synthetic input file with `--print-input`, writes a pack from your input file with `--out <dir>`, prints the proposal draft with `--report`, writes a `lobby-fill-proposal` team artifact with `--team-artifact <file.json>`, or grades a pack and writes the `grade-record` team artifact envelope with `--grade-artifact <file.json>`. Without a file it runs the synthetic worked example, which always stays labelled synthetic.
 - `import-counts.mjs` turns saved aggregate count snapshots (players per server or per queue) into a pack. Counts alone cannot measure fill, bot share, waits or privacy handling, so those lines stay U. An empty snapshot list (`[]`) grades 0/100 at 0 percent coverage (every line U).
 
 ```sh
@@ -44,7 +44,8 @@ node mm/scenario.mjs input.json --report                 # the proposal draft
 node mm/scenario.mjs input.json --out pack-dir           # the pack, its artifact files and a producer receipt
 node engine/lens.mjs pack-dir/pack.json                  # grade it from its folder
 node mm/scenario.mjs input.json --team-artifact draft.json  # write the lobby-fill-proposal team artifact
-node mm/import-counts.mjs snapshots.json --profile profile.json --pack-id <id> --git-sha <sha> --live-sha <sha> --out counts-dir
+node mm/scenario.mjs input.json --out pack-dir --grade-artifact grade-record.json  # grade-record team artifact envelope
+node mm/import-counts.mjs fixtures/snapshots.example.json --profile fixtures/profile.example.json --pack-id synthetic-counts-001 --git-sha synthetic --live-sha synthetic --out counts-dir
 ```
 
 Always write a real pack with `--out` and grade the `pack.json` inside that folder. A pack printed to the screen has no producer receipt, so the engine refuses it. A broken or missing input file prints one line that says what is wrong.
@@ -56,9 +57,9 @@ The input format is in [HOW-TO-USE.md](HOW-TO-USE.md#local-input-and-review-outp
 - `config`: the lobby settings (`botLabelShown`, `botsCountedInPlayerCount`, `lobbyCaptureVerified`). Config alone caps `bot-honesty:1` at level 2 until a lobby capture verifies both (`lobbyCaptureVerified: true`); `botsCountedInPlayerCount: true` blocks with verdict BLOCKED and grade 0. Without `config`, `bot-honesty:1` reads U.
 - `publicCounts`: optional `{ region: { hour: reportedHumans } }` from your public player-count export to measure `botsCountedAsHumans` against real counts.
 
-Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured. Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the observation window. Hours inside the window with no seats count as zero in both the region summary and `oracleThin`, so a silent region cannot read as full or trigger a false `thinMismatch`.
+Set `profile.primaryInput` and `profile.comparisonInput` to your own input or device codes; there are no defaults, and without them the wait gap stays unmeasured. Set `profile.windowStartHour` and `profile.windowEndHour` to the first and last hour of the observation window. Hours inside the window with no seats (and declared regions with zero rows) count as zero in both the region summary and `oracleThin`, while `fill.regionHoursMeasured` counts only region-hours that had at least one observed seat event.
 
-By-construction note: when using the built-in generator (`mm/fill.mjs`) without external `publicCounts` or hand-written proposals, `botsCountedAsHumans`, `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `piiFieldsAccepted` and `rawIdsInOutputs` verify that the tool behaved as written rather than independently measuring your matchmaker.
+By-construction note: when using the built-in generator (`mm/fill.mjs`) without external `publicCounts` or hand-written proposals, `botsCountedAsHumans`, `thinListed`, `overCap`, `unknownPingProposed`, `proposals`, `thinWithAlternatives`, `inputQueueOptionConsidered`, `piiFieldsAccepted` and `rawIdsInOutputs` verify that the tool behaved as written rather than independently measuring your matchmaker.
 
 ## Evidence and grading
 

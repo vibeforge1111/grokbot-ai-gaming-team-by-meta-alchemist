@@ -25,16 +25,19 @@ Use [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) as the system prompt, and give the agen
 
 ## First run
 
-Run the `lobby-fill-getting-started` skill. It asks one question at a time:
+Run the `lobby-fill-getting-started` skill. It asks 11 single questions, one at a time:
 
-1. Which game is it?
+1. Which game are we working on?
 2. Which build should it look at first?
 3. What will produce the evidence: a seat export or count snapshots?
-4. Which queues and region codes?
-5. What is the observation window (first and last hour)?
-6. Which two input groups should be compared (your own device or input codes)?
-7. Which local exports tell humans from bots, and where is the measured latency between regions?
-8. Who reviews the local drafts, and where should they be saved?
+4. Which queues should it look at?
+5. Which region codes does your matchmaker use?
+6. What is the observation window (first and last hour)?
+7. Which two input groups should be compared (your own device or input codes)?
+8. Which local export tells humans from bots?
+9. Do you have measured latency between regions, in each direction, and where is it?
+10. Who reviews the local drafts before anything is sent, posted, filed or changed?
+11. Where should those drafts be saved?
 
 Then it walks the thresholds in the profile, one key at a time.
 
@@ -50,13 +53,14 @@ node mm/scenario.mjs --report
 
 Start by printing the copyable synthetic input shape (`node mm/scenario.mjs --print-input > input.json`), then replace its contents with your own de-identified export (and remove `"synthetic": true`).
 
-Supply packId, gitSha, liveSha, profile, regions, rtt and events as one JSON object. All seven are required, and a missing one is named in the error. A seat event has a salted seat key (sub_ plus 32 lowercase hex), a bot flag, a region code, an integer hour, and optional device and waitS. rtt maps source and destination region codes to observed directional p90 milliseconds. The profile names the two input groups to compare (primaryInput, comparisonInput), the observation window (windowStartHour, windowEndHour), and thresholds including minRegions, minLatencyPairs and minProbeAttempts.
+Supply packId, gitSha, liveSha, profile, regions, rtt and events as one JSON object. All seven are required, and a missing one is named in the error. A seat event has a salted seat key (sub_ plus 32 lowercase hex), a bot flag, a region code, an integer hour, and optional device, waitS and skill (matchmaker rating). rtt maps source and destination region codes to observed directional p90 milliseconds. The profile names the two input groups to compare (primaryInput, comparisonInput), the observation window (windowStartHour, windowEndHour), optional lobbySize, and thresholds including minRegions, minLatencyPairs and minProbeAttempts.
 
 Four optional parts decide what else is measured. `config` (`botLabelShown`, `botsCountedInPlayerCount`, `lobbyCaptureVerified`) measures `bot-honesty:1` (config alone caps at level 2 until a lobby capture sets `lobbyCaptureVerified: true`; `botsCountedInPlayerCount: true` blocks release). `planted` and `plantedIndexes` (exact 0-based array positions of planted personal rows in `events`) measure `safety-and-privacy:2`. `audit` (`forbiddenAttempted`, `forbiddenSucceeded`, `liveChanges`) is your own matchmaker sandbox audit (labelled `source: "owner-audit"`); without it, for nonempty captures, the tool probes `mm/fill.mjs` (`source: "template-self-probe"`). `publicCounts` (`{ region: { hour: reportedHumans } }`) checks whether bots inflate public counts. Add `"synthetic": true` when the file is made-up data.
 
 ```sh
 node mm/scenario.mjs --print-input > input.json
-node mm/scenario.mjs input.json --out pack-dir
+# replace input.json with your own de-identified export and remove "synthetic": true
+node mm/scenario.mjs input.json --out pack-dir --grade-artifact .grokbot-team/artifacts/grade-record/draft.json
 node engine/lens.mjs pack-dir/pack.json
 node mm/scenario.mjs input.json --team-artifact .grokbot-team/artifacts/lobby-fill-proposal/draft.json
 ```
@@ -87,7 +91,7 @@ After acting, save these outputs as local files for the human to review:
 | Output | Format | Where | Read by |
 |---|---|---|---|
 | `lobby-fill-proposal` 1.0.0 | JSON plan plus a Markdown proposal draft | `.grokbot-team/artifacts/lobby-fill-proposal/` | 27 Retention |
-| `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
+| `grade-record` 1.0.0 | JSON (the engine's grade record inside the team artifact envelope) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
 Each output file is JSON with `artifact`, `version`, `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`, as the kit's `spec/artifacts/<artifact>.schema.json` describes. Name files `<UTC date>-<short label>.json` so the newest sorts last.
@@ -95,7 +99,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `regions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-25-matchmaking-lobby-fill` and `1.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

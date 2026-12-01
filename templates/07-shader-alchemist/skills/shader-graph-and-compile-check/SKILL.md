@@ -15,15 +15,15 @@ Use this skill to fill `compile.json` and `variants.json` from owner-supplied co
 
 ## You need
 
-- `prewarmMsMax`, `firstUseHitchesMax`, `requiredVariantsMin`, `variantsMax` and `variantBuildMinutesMax` in `profile.json`. Stop and ask the owner if one is missing.
+- `prewarmMsMax`, `hitchMsThreshold`, `firstUseHitchesMax`, `requiredVariantsMin`, `variantsMax` and `variantBuildMinutesMax` in the intake folder's `profile.json`. Stop and ask the owner if one is missing.
 - The compile log, variant manifest, and pre-warm plus first-use hitch timings from the build being graded.
 
 ## Compile (`compile.json`, a trace)
 
-1. Record `failures`: how many required shaders or materials failed to compile. Must be 0; any failure is a release blocker (verdict BLOCKED, grade 0).
+1. Record `failures`: integer count of required shaders or materials that failed to compile. Must be 0; any failure is a release blocker (verdict BLOCKED, grade 0).
 2. Record `prewarmMs`: how long the pre-warm took, in milliseconds, on the device the owner named (checked against `prewarmMsMax`).
-3. Record `firstUseHitches`: how many frames exceeded the hitch threshold on first use of each required shader during a scripted warm-up/gameplay pass (checked against `firstUseHitchesMax`; failing scores level 0).
-4. Record `measuredCases`: how many shaders or materials the log covers.
+3. Record `firstUseHitches`: integer count of frames that exceeded `profile.hitchMsThreshold` (in milliseconds) on first use of each required shader during a scripted warm-up/gameplay pass (checked against `firstUseHitchesMax`; failing scores level 0).
+4. Record `measuredCases`: integer count of shaders or materials the log covers (1 or more).
 
 ```json
 { "failures": 0, "prewarmMs": 800, "firstUseHitches": 0, "measuredCases": 4 }

@@ -1,10 +1,12 @@
 {
-  "backendsCompared": 2,
-  "maxDiff": [
-    0.005,
-    0.008
+  "backendsCompared": [
+    "webgpu",
+    "webgl2"
   ],
-  "mismatches": 0,
+  "maxDiff": [
+    0.012,
+    0.018
+  ],
   "silentFallbacks": 0,
   "measuredCases": 2
 }

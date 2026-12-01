@@ -1,11 +1,11 @@
-# Playtest and Performance Director: rubric gbf-02-playtest-performance v0.2.0
+# Playtest and Performance Director: rubric gbf-02-playtest-performance v0.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.1.0 to 0.2.0: Added frame pacing checks (p99 budget, hitch count over hitchThresholdMs, profile-driven minFrameSamples) on performance:1; replaced self-reported extraProfilesOverBudget on performance:2 with per-device budget checking via extraFrameBudgetsMs and deviceProfiles; moved hard-coded scenario and sample minimums into profile keys (scenariosMin, minOpeningAttempts, minHeapSessions, openingShareFloor); separated scenarios:1 (trace coverage) from scenarios:2 (unrecorded and unexplained failures); replaced redundant header booleans on coverage:2 with trace-to-liveSha verification and capture-condition recording; added level-0 failure tiers and concrete line-specific anchors for every level. Line ids, weights and passAt are unchanged.
+0.1.0 to 0.2.0: Added frame pacing checks, extraFrameBudgetsMs, profile-driven minimums, trace-to-liveSha verification and concrete anchors. 0.2.0 to 0.3.0: Added tier-u range guards on shares, frame times, pacing deltas, capture minutes, heap values and counts so impossible values read U; normalized hitches on performance:1 to hitches per minute (hitchesPerMinMax with captureMinutes) and added consecutive frame-to-frame pacing delta (frameDeltaMs against pacingDeltaP95MaxMs); replaced self-reported profilesMeasured and primary duplication on performance:2 with coversTasks over extraProfiles and deviceProfiles; updated coverage:2 to record traceReportedSha alongside owner confirmation and capture conditions; raised example minFrameSamples to 1800 (30 s at 60 Hz). Line ids, weights and passAt are unchanged.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Game profile: your-game-profile@1.0.0. Hash: `sha256:ed4e49d7916df5b13bb1f7efd7c6567ce6089ca3b0b867d28432d0782e334ad6`.
+- Game profile: your-game-profile@1.0.0. Hash: `sha256:03b0de3ebf541de30bb19e958c7349440c197b52e719e78a19600de244a56f38`.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -29,7 +29,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Performance | performance:1 | Primary device frame time and pacing stay inside budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line performance:1 |
 | Performance | performance:2 | Additional required device profiles stay inside their budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line performance:2 |
 | Coverage | coverage:1 | Required viewports and seeds were run | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:1 |
-| Coverage | coverage:2 | Captured traces verify the live build and capture conditions | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:2 |
+| Coverage | coverage:2 | Capture conditions and build-match confirmation recorded | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:2 |
 
 ## Level anchors
 
@@ -91,18 +91,18 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: p99 frame time on the primary device exceeded profile frameP99BudgetMs (severe tail spikes).
 - **1**: p95 frame time on the primary device exceeded profile frameP95BudgetMs.
-- **2**: p95 and p99 met budget, but hitches above hitchThresholdMs exceeded profile hitchesMax.
-- **3**: p95, p99 and hitch count met budget, but fewer than profile minFrameSamples frames were captured.
-- **4**: Primary device p95, p99 and hitch count stay inside owner budgets across at least minFrameSamples captured frames.
+- **2**: p95 and p99 met budget, but hitches per minute above hitchThresholdMs exceeded hitchesPerMinMax or p95 consecutive frame delta exceeded pacingDeltaP95MaxMs.
+- **3**: p95, p99, hitches per minute and pacing delta met budget, but fewer than profile minFrameSamples frames were captured.
+- **4**: Primary device p95, p99, hitches per minute and frame-to-frame pacing delta stay inside owner budgets across at least minFrameSamples captured frames.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### performance:2 Additional required device profiles stay inside their budgets
 
-- **0**: At least one required device profile in requiredProfiles was not measured.
-- **1**: All required device profiles were measured, but at least one exceeded its p95 budget in extraFrameBudgetsMs.
-- **2**: Not produced by this computed gate; an over-budget device scores 1 and a missing device scores 0.
-- **3**: Not produced by this computed gate; measuring every required profile inside its extraFrameBudgetsMs cap earns level 4.
-- **4**: Every device profile in requiredProfiles was measured and stayed inside its own p95 budget in extraFrameBudgetsMs.
+- **0**: At least one additional device profile in extraProfiles has no measured frame-p95 row in deviceProfiles.
+- **1**: Every additional device profile in extraProfiles has a measured row, but at least one exceeded its p95 budget in extraFrameBudgetsMs.
+- **2**: Not produced by this computed gate; an over-budget device scores 1 and a missing device row scores 0.
+- **3**: Not produced by this computed gate; measuring every additional profile inside its extraFrameBudgetsMs cap earns level 4.
+- **4**: Every additional device profile in extraProfiles has a measured row in deviceProfiles and stayed inside its own p95 budget in extraFrameBudgetsMs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### coverage:1 Required viewports and seeds were run
@@ -114,11 +114,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: All required viewports, at least knownSeedsMin known seeds and at least heldOutSeedsMin held-out seeds were run.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### coverage:2 Captured traces verify the live build and capture conditions
+### coverage:2 Capture conditions and build-match confirmation recorded
 
-- **0**: Captured traces did not report the same liveSha declared on the pack.
-- **1**: Not produced by this computed gate; mismatched liveSha scores 0 and missing capture conditions score 2.
-- **2**: Traces matched liveSha, but capture conditions (capture length, vsync and power mode) were not recorded.
-- **3**: Not produced by this computed gate; verifying liveSha and recording capture conditions earns level 4.
-- **4**: Captured traces verified the declared liveSha and recorded capture length, vsync state and power mode.
+- **0**: The owner reported that captured traces did not match the declared liveSha (identity.traceMatchesLiveSha is false).
+- **1**: Not produced by this computed gate; mismatched liveSha scores 0 and missing capture conditions score 2 (missing traceReportedSha reads U).
+- **2**: The trace build string was recorded and matched liveSha, but capture conditions (capture length, vsync state and power mode) were not recorded.
+- **3**: Not produced by this computed gate; recording traceReportedSha, confirming it matches liveSha, and recording capture conditions earns level 4.
+- **4**: The trace's reported build string is recorded, the owner confirmed it matches liveSha, and capture length, vsync state and power mode are recorded.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

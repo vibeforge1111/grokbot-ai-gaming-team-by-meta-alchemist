@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Rubric 1.5.0 promotes source-sink flow (`flow.sinkToSourceRatio` inside `profile.sinkToSourceBand`) directly into scored line `progression:1`, adds a configured-odds check (`randomRewards.configuredRate` inside the observed 95 percent Wilson interval) on `loot-access:1`, adds `meta-diversity` growth check (`meta.normalizedEntropy >= profile.minChoiceEntropy`), and adds tier-u non-negative and range guards across counts, shares and rates.
+- Added `simulationRun` receipt tests comparing `estimateDays` against `pack.metrics.progression.stepDaysEstimate`, `highDays` against `row.horizon`, and `repetitions` against `profile.minSimulationRuns`, plus isolated negative fixtures covering every receipt test across all four receipt rules.
+- Shipped a labelled synthetic profile-reduced farming-sim intake folder under `fixtures/example-intake/` (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`, `"synthetic": true`), built and graded inside `tests/test-lens-contract.mjs`.
+
+### Fixed
+
+- Added `engine/build-pack.mjs` and `engine/write-pack.mjs` build steps across `HOW-TO-USE.md`, `README.md` and `economy-director-getting-started`.
+- Replaced vague run-count advice in `monte-carlo-meta-balancer` with `profile.minSimulationRuns` and a 95 percent interval half-width stop rule, and changed `simulation` NOT_RUN guidance to `{"status": "NOT_RUN"}` so drafts validate cleanly against `economy-change-list.schema.json`.
+- Clarified in `README.md` that unscored store growth checks still appear as `U` under `no-store` without affecting coverage or PASS; added level-0 cap note to `README.md:67`; updated `PROMPTS.md` and the weekly routine to cite all four approved profiles and report N/A separately from U; trimmed verbose pre-release migration text from `RUBRIC.json`; removed unused "Focus fire" glossary entry from `combat-timing-auditor`; and guarded `RUBRIC.json` reads in `tests/test-lens-contract.mjs` for portable installs.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

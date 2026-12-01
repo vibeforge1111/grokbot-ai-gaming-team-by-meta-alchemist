@@ -39,10 +39,13 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/06-economy-director
-node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json                           # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric, recipe embed and text checks
+node engine/build-pack.mjs --groups                                    # list the intake files, thresholds and receipts
+node engine/build-pack.mjs fixtures/example-intake --out <pack-dir>    # try the synthetic farming-sim intake
+node engine/build-pack.mjs <intake-folder> --out <pack-dir>            # build your own pack with a producer receipt
+node engine/lens.mjs <pack-dir>/pack.json                              # grade your build
 ```
 
 ## Skills
@@ -57,15 +60,15 @@ node engine/lens.mjs your-pack.json               # your build
 
 ## Rubric
 
-`gbf-06-game-economy-director` v1.4.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-06-game-economy-director` v1.5.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | Needs |
 |---|---|---|---|---|
 | `combat-balance:1` | Time to defeat a target (only with combat) | 10 | trace | combat |
 | `combat-balance:2` | Multi-attacker damage follows the build's rules | 10 | static | combat |
-| `loot-access:1` | Random reward rates reported with intervals | 10 | static | random rewards |
+| `loot-access:1` | Random reward rates reported with intervals and checked against configured odds | 10 | static | random rewards |
 | `loot-access:2` | No unreachable required path | 10 | trace | any game |
-| `progression:1` | Time to the next progression step states its assumptions | 10 | static | any game |
+| `progression:1` | Progression timing and source-sink flow stay inside targets | 10 | static | any game |
 | `progression:2` | Progress consistency across save paths | 10 | trace | two or more save paths |
 | `reward-fairness:1` | Idempotent reward counting | 10 | trace | any game |
 | `reward-fairness:2` | Free and paid paths compared (only if the game sells something) | 10 | static | something for sale |
@@ -109,7 +112,7 @@ After acting, save these outputs as local files for the human to review:
 | Output | Format | Where | Read by |
 |---|---|---|---|
 | `economy-change-list` 1.0.0 | JSON plus a Markdown proposal draft | `.grokbot-team/artifacts/economy-change-list/` | 20 Patch Notes, 22 Live Service, 26 Balance Patch |
-| `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
+| `grade-record` 1.0.0 | JSON (the engine's grade record inside the team artifact envelope) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
 Each output file is JSON with `artifact`, `version`, `producer` (this template's id and version), `createdAt` (UTC), `synthetic` and `items`, as the kit's `spec/artifacts/<artifact>.schema.json` describes. Name files `<UTC date>-<short label>.json` so the newest sorts last.
@@ -117,7 +120,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

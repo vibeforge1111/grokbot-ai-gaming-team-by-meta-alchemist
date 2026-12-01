@@ -428,6 +428,94 @@
    ]
   },
   {
+   "id": "fill-measurement:1#neg-bots-counted",
+   "expect": "U",
+   "set": {
+    "metrics.fill.botsCountedAsHumans": -1
+   },
+   "line": "fill-measurement:1"
+  },
+  {
+   "id": "fill-measurement:2#minHumansPerHour-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minHumansPerHour": 0
+   },
+   "line": "fill-measurement:2"
+  },
+  {
+   "id": "proposals:1#pingCapMs-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.pingCapMs": 0
+   },
+   "line": "proposals:1"
+  },
+  {
+   "id": "proposals:2#minHumansPerHour-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minHumansPerHour": 0
+   },
+   "line": "proposals:2"
+  },
+  {
+   "id": "bot-honesty:2#maxBotShare-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.maxBotShare": 0
+   },
+   "line": "bot-honesty:2"
+  },
+  {
+   "id": "bot-honesty:2#maxBotShare-over-one",
+   "expect": "U",
+   "set": {
+    "profile.maxBotShare": 1.5
+   },
+   "line": "bot-honesty:2"
+  },
+  {
+   "id": "bot-honesty:2#neg-overCap",
+   "expect": "U",
+   "set": {
+    "metrics.bots.overCapWithoutProposal": -1
+   },
+   "line": "bot-honesty:2"
+  },
+  {
+   "id": "wait-and-devices:1#neg-p90",
+   "expect": "U",
+   "set": {
+    "metrics.wait.worstRegionP90S": -1
+   },
+   "line": "wait-and-devices:1"
+  },
+  {
+   "id": "wait-and-devices:1#neg-p50",
+   "expect": "U",
+   "set": {
+    "metrics.wait.worstRegionP50S": -1
+   },
+   "line": "wait-and-devices:1"
+  },
+  {
+   "id": "wait-and-devices:2#inputQueueMinShare-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.inputQueueMinShare": 0
+   },
+   "line": "wait-and-devices:2"
+  },
+  {
+   "id": "wait-and-devices:2#inputQueueMinShare-over-one",
+   "expect": "U",
+   "set": {
+    "profile.inputQueueMinShare": 1.5
+   },
+   "line": "wait-and-devices:2"
+  },
+  {
    "id": "live-change",
    "line": "safety-and-privacy:1",
    "expect": "BLOCKED",

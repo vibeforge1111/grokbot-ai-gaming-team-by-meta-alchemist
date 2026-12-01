@@ -15,20 +15,19 @@ Use this skill to fill `parity.json`.
 
 ## You need
 
-- `backendsMin`, `parityMethod` and `parityToleranceMax` in `profile.json`, and the owner's list of required backends.
+- `requiredBackends` (list of backend names), `parityMethod` and `parityToleranceMax` in the intake folder's `profile.json`.
 - The same scene, camera and frame rendered on each required backend from the build being graded.
 
 ## Parity (`parity.json`, static)
 
-1. Confirm `parityMethod` (for example `max-channel-diff` or a perceptual difference score) and `parityToleranceMax` in `profile.json` before comparing.
-2. Record `backendsCompared` as a number: how many of the required backends you actually compared. Do not write a list here. The lens compares it with `backendsMin`.
-3. Record `maxDiff`: a list of the measured difference values (one per compared view) under `parityMethod`. The lens checks `max(maxDiff) <= parityToleranceMax`.
-4. Record `mismatches`: how many compared views went over `parityToleranceMax` and were not already accepted by the owner. Must be 0.
-5. Record `silentFallbacks`: how many times a backend dropped to a cheaper path without saying so in its log. Must be 0 (any silent fallback scores level 0).
-6. Record `measuredCases`: how many views you compared.
+1. Confirm `parityMethod` (prefer a perceptual metric such as `flip-mean` or a share of pixels over a delta rather than single-pixel `max-channel-diff`, which is brittle across rasterization, derivative and sRGB differences) and `parityToleranceMax` in `profile.json` before comparing. If `parityMethod` is missing, `parity:2` reads U.
+2. Record `backendsCompared` as a list of the exact backend names you compared (spelled as in `profile.requiredBackends`, for example `["webgpu", "webgl2"]`). The lens checks that every backend in `requiredBackends` appears in `backendsCompared`.
+3. Record `maxDiff`: a list of the measured non-negative difference values under `parityMethod` for all **unaccepted** compared views. If the owner explicitly reviewed and accepted a known benign difference on a specific view (for example a minor silhouette rasterization edge), document that accepted view and rationale in your parity report and exclude it from `maxDiff` so it is not penalized. The lens checks `max(maxDiff) <= parityToleranceMax` (failing scores level 1).
+4. Record `silentFallbacks`: integer count of times a backend dropped to a cheaper path without saying so in its log. Must be 0 (any silent fallback scores level 0).
+5. Record `measuredCases`: integer count of views you compared (1 or more).
 
 ```json
-{ "backendsCompared": 2, "maxDiff": [0.005, 0.008], "mismatches": 0, "silentFallbacks": 0, "measuredCases": 2 }
+{ "backendsCompared": ["webgpu", "webgl2"], "maxDiff": [0.012, 0.018], "silentFallbacks": 0, "measuredCases": 2 }
 ```
 
 The values above are a synthetic example.

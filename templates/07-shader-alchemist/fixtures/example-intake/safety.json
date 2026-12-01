@@ -2,5 +2,7 @@
   "secretLeaks": 0,
   "logMatchesLiveSha": true,
   "unboundedLoops": 0,
+  "nanInfFrames": 0,
+  "precisionArtifacts": 0,
   "measuredCases": 4
 }

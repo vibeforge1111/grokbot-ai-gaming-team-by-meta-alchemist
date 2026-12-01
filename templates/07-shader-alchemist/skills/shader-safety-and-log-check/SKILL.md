@@ -20,13 +20,15 @@ Use this skill to fill `safety.json` (feeding `safety:1` and `safety:2`).
 
 ## Safety (`safety.json`, static)
 
-1. Scan shader sources and logs for API keys, tokens, credentials or private hostnames. Record the count as `secretLeaks`. Must be 0; any non-zero count is a release blocker (verdict BLOCKED, grade 0).
+1. Scan shader sources and logs for API keys, tokens, credentials or private hostnames. Record the integer count as `secretLeaks`. Must be 0; any non-zero count is a release blocker (verdict BLOCKED, grade 0).
 2. Verify that the compile logs and GPU traces report the same build commit as `profile.liveSha`. Record `logMatchesLiveSha` as `true` only after verifying; set `false` if a log came from another build or disagrees.
-3. Run static shader lint or review loops in custom shader nodes for dynamic or unbounded iteration that could hang the GPU driver (TDR reset). Record the count of unbounded-loop hazards as `unboundedLoops`. Must be 0.
-4. Record `measuredCases`: how many shader files or logs you checked (at least 1).
+3. Run static shader lint or review loops in custom shader nodes for dynamic or unbounded iteration that could hang the GPU driver (Timeout Detection and Recovery, TDR reset). Record the integer count of unbounded-loop hazards as `unboundedLoops`. Must be 0 (level 1 on fail).
+4. Inspect shader math and captured frames for `NaN`/`Inf` propagation hazards (unguarded division by zero, `sqrt` or `pow` on negative inputs, `normalize` of zero-length vectors, or black-box/bloom-explosion pixels in HDR passes). Record the integer count of frames or shaders showing NaN/Inf propagation as `nanInfFrames`. Must be 0 (level 1 on fail).
+5. Check reduced-precision (`half` / `mediump`) targets (such as mobile GPUs) for banding, UV drift, specular overflow or precision collapse in shader math. Record the integer count of confirmed reduced-precision artifacts as `precisionArtifacts`. Must be 0 (level 2 on fail).
+6. Record `measuredCases`: integer count of shader files or logs you checked (at least 1).
 
 ```json
-{ "secretLeaks": 0, "logMatchesLiveSha": true, "unboundedLoops": 0, "measuredCases": 4 }
+{ "secretLeaks": 0, "logMatchesLiveSha": true, "unboundedLoops": 0, "nanInfFrames": 0, "precisionArtifacts": 0, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.

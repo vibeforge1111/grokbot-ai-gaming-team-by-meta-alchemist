@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.3.0 adds tier-u non-negative range guards across all counts, `detection.clipsWithEarlyHook <= detection.moments`, array length checks (`len(timing.leadInS) == len(timing.durationS)` and `len(timing.tailS) == len(timing.durationS)`), and post-trigger tail grading (`timing.tailS >= tailSMin`).
+- Added the `silent-clips` approved rubric profile (marking `safety:2` N/A and giving `safety:1` 20 points) for teams exporting muted clips without audio.
+- Added optional `trigger` timecodes to `fixtures/clip-list.example.json` (version `0.4.0`) and shipped realistic synthetic evidence files (`traces/moment-log.csv`, `captures/clip-review-01.txt`, `static/rights-notes.md`, `static/safety-audit.md`) inside `fixtures/example-intake/`.
+- Added a "When to stop" section and full `build-pack.mjs` commands to `game-clipmaker-lens-engine`.
+
+### Fixed
+
+- `safety:2` now checks per-clip `safety.loudnessLufs` directly against `profile.loudnessLufsBand`, so omitting `loudnessLufsBand` honestly leaves `safety:2` U; moved `safety.clipListValid` onto `safety:1`.
+- Changed `clarity:1`, `clarity:2` and the `unredacted-player-data` blocker evidence kind from `static` to `capture` so citing reviewed clip captures works as expected, and documented each group's evidence kind across README, HOW-TO-USE and skills.
+- Labelled `fixtures/example-intake/profile.json` with `"synthetic": true` so built synthetic packs remain labelled synthetic.
+- Resolved the redaction-drop rule in `clip-list-safety-and-identity` (also scanning `source` paths), inlined the `clip-list` JSON shape in `peak-moment-and-timecode-pass`, marked `fixtures/example-intake/` repo-clone-only, updated `HOW-TO-USE.md` to build via `build-pack.mjs`, aligned `PROMPTS.md` with `routines.json`, matched `clarity:2` naming in README, and replaced "computed gate" jargon in rubric anchors with "lens".
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
@@ -17,7 +33,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### Changed
 
 - Removed `redactionMissesMax` and `uploads` from `pack.profile` so privacy misses and uploads can never be waived through configuration.
-- Replaced boolean `rights.sourceBuildPresent` with count `rights.clipsWithoutBuild`, replaced redundant header booleans (`identity.json`) on `safety:2`, moved `minClipsForFullScore` and `unwatchableMax` into `pack.profile`, split stacked onboarding questions in `game-clipmaker-getting-started`, updated `fixtures/clip-list.example.json` producer version to `0.3.0`, fixed the circular handoff link in `HOW-TO-USE.md`, and replaced boilerplate level anchors with concrete line-specific anchors.
+- Replaced boolean `rights.sourceBuildPresent` with count `rights.clipsWithoutBuild`, removed the old `identity.json` header booleans from `safety:2`, moved `minClipsForFullScore` and `unwatchableMax` into `pack.profile`, split stacked onboarding questions in `game-clipmaker-getting-started`, updated `fixtures/clip-list.example.json` producer version to `0.3.0`, fixed the circular handoff link in `HOW-TO-USE.md`, and replaced boilerplate level anchors with concrete line-specific anchors.
 
 ## [0.2.0] - 2026-12-01
 

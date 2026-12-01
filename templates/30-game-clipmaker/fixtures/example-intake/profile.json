@@ -1,7 +1,7 @@
 {
   "packId": "synthetic-example-intake",
-  "syntheticExample": true,
-  "note": "Synthetic example intake folder. Replace every value with captures from your own build.",
+  "synthetic": true,
+  "note": "Synthetic example intake folder. Replace every value and evidence file with captures from your own build and remove synthetic: true.",
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
   "momentsMin": 3,
@@ -9,6 +9,7 @@
   "durationSMin": 4,
   "durationSMax": 30,
   "leadInSMin": 2,
+  "tailSMin": 1,
   "minClipsForFullScore": 3,
   "overlapMax": 0,
   "unwatchableMax": 0,

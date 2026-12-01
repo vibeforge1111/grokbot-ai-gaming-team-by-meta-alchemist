@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.3.0 adds tier-u range guards on completion shares, crash-free share, durations, frame times, pacing deltas, capture minutes, heap values and counts so impossible values (such as negative frame times or shares above 1) read U instead of passing.
+- Added consecutive frame-to-frame pacing check (`frameDeltaMs` p95 against `pacingDeltaP95MaxMs`) and normalized hitches on `performance:1` to hitches per minute (`hitchesPerMinMax` with `captureMinutes`).
+- Added `identity.traceReportedSha` on `coverage:2` and renamed the line honestly to "Capture conditions and build-match confirmation recorded".
+- Added a "When to stop" section to `playtest-performance-lens-engine`.
+
+### Fixed
+
+- Replaced self-reported `profilesMeasured` and duplicated `primary` budget on `performance:2` with `coversTasks` over `extraProfiles` and `deviceProfiles`, so omitting a required device row drops `performance:2` to level 0 instead of passing.
+- Expanded `fixtures/good-pack.json` and `fixtures/example-intake/performance.json` to 1,800 synthetic frames (30 s at 60 Hz, `minFrameSamples: 1800`) and labelled `fixtures/example-intake/profile.json` with `"synthetic": true` so built example packs stay synthetic.
+- Defined frame time as frame production time (not display interval), added suggested starting thresholds and up-front `single-device` profile confirmation to `playtest-performance-getting-started`, noted skipping already-answered questions and repo-clone-only `fixtures/example-intake`, updated `HOW-TO-USE.md` to build via `build-pack.mjs` before grading, aligned `PROMPTS.md` with `routines.json`, fixed `scenarios.static.json` shape wording, and fixed `evidence-pack` consumer claims across README, HOW-TO-USE and the pipeline guide.
+
 ## [0.3.0] - 2026-12-01
 
 ### Breaking

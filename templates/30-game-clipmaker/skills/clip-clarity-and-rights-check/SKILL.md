@@ -32,16 +32,16 @@ Other players' names, chat and voice are always on the hide list. That covers na
 3. Scrub each clip for the hide list. Check the first frame, the trigger, the last frame, and every frame where a name plate, a feed, a scoreboard or chat is on screen. Listen for voices that are not the owner's. A clip with anything from the hide list still visible or audible is one redaction miss (`redactionMisses`).
 4. For each clip, find the rights note. It says who owns the recording, whether the clip carries music or voices and who cleared them, and it ends in one status: `owned`, `licensed`, `cleared` or `needs review`. Write that status into the clip's `rights` field in the clip list.
 5. Check that each clip names the build it shows in its `build` field, and count clips that lack a build id (`clipsWithoutBuild`).
-6. Write `clarity.json`: `{ "unwatchable": <step 1>, "safeAreaMisses": <step 2>, "captionMisses": <step 2>, "redactionMisses": <step 3>, "measuredCases": <clips you reviewed> }`.
-7. Write `rights.json`: `{ "missing": <clips with no note, or with needs review>, "clipsWithoutBuild": <step 5>, "measuredCases": <clips you reviewed> }`.
+6. Place the reviewed clip capture (or clip export) under `captures/` and write `clarity.json` (evidence kind `capture`, citing that file's id in `"artifact"`): `{ "artifact": "<capture-id>", "unwatchable": <step 1>, "safeAreaMisses": <step 2>, "captionMisses": <step 2>, "redactionMisses": <step 3>, "measuredCases": <clips you reviewed> }`.
+7. Place the rights notes under `static/` and write `rights.json` (evidence kind `static`, citing that file's id in `"artifact"`): `{ "artifact": "<static-id>", "missing": <clips with no note, or with needs review>, "clipsWithoutBuild": <step 5>, "measuredCases": <clips you reviewed> }`.
 8. Write one local ticket draft per unwatchable clip, safe-area miss, caption miss and redaction miss, with the clip id and the time of the problem.
 
 ## How the lens reads it
 
-- `clarity:1` passes when `unwatchable <= P.unwatchableMax` (level 0 on fail), `safeAreaMisses == 0` (level 1 on fail), and `captionMisses <= P.captionMissesMax` (level 2 on fail).
-- `clarity:2` passes only when `redactionMisses == 0`. Any non-zero count scores 0 and blocks release (verdict BLOCKED, grade 0).
-- `rights:1` passes when `missing <= P.rightsMissingMax` (level 0 on fail).
-- `rights:2` passes when `clipsWithoutBuild == 0` (level 0 on fail).
+- `clarity:1` (evidence kind `capture`) passes when `unwatchable <= P.unwatchableMax` (level 0 on fail), `safeAreaMisses == 0` (level 1 on fail), and `captionMisses <= P.captionMissesMax` (level 2 on fail).
+- `clarity:2` (evidence kind `capture`) passes only when `redactionMisses == 0`. Any non-zero count scores 0 and blocks release (verdict BLOCKED, grade 0).
+- `rights:1` (evidence kind `static`) passes when `missing <= P.rightsMissingMax` (level 0 on fail).
+- `rights:2` (evidence kind `static`) passes when `clipsWithoutBuild == 0` (level 0 on fail).
 
 ## Stop conditions
 

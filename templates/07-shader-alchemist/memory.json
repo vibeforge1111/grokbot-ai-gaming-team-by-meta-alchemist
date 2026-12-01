@@ -33,6 +33,6 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-07-shader-alchemist version 0.3.0, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured. Save outputs (evidence-pack, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT."
+    "content": "TEAM: this is gbf-07-shader-alchemist version 0.4.0, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured. Save outputs (evidence-pack, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT."
   }
 ]

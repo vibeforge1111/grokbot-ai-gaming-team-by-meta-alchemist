@@ -5,7 +5,7 @@
   "slug": "06-economy-director",
   "name": "Game Economy Director",
   "shortName": "Economy",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "shipping",
   "summary": "Model sources and sinks for a currency or reward, compare progression paths, and simulate how balance changes affect player choices.",
   "stage": "Production, Live",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-06-game-economy-director",
-    "version": "1.4.0",
-    "hash": "sha256:f36d81a0c43fd891ad44e07b2015b93c8c9321fc53db296782a0463cf3c7cd2f"
+    "version": "1.5.0",
+    "hash": "sha256:96b8eea9112d2b69973477dc8c9310d5e46c2d2df52086c38699cd6dea55add2"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -64,7 +64,7 @@
     {
       "artifact": "grade-record",
       "version": "1.0.0",
-      "format": "JSON (the engine's grade record)",
+      "format": "JSON (the engine's grade record inside the team artifact envelope)",
       "schema": "spec/artifacts/grade-record.schema.json"
     },
     {

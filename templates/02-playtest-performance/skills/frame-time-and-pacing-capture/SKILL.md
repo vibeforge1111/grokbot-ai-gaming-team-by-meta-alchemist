@@ -17,7 +17,7 @@ This skill does not ship a profiler or GPU sampler. Use a platform sampler, brow
 
 ## You need
 
-- `frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesMax`, `minFrameSamples`, `requiredProfiles`, and `extraFrameBudgetsMs` (when extra devices are in scope) in `profile.json`, plus `heapSlopeMax` and `minHeapSessions` when memory is in scope. Stop and ask the owner if one is missing.
+- `frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`, `extraProfiles`, and `extraFrameBudgetsMs` (when extra devices are in scope) in the intake folder's `profile.json`, plus `heapSlopeMax` and `minHeapSessions` when memory is in scope. Stop and ask the owner if one is missing.
 - Optional team inputs under `.grokbot-team/artifacts/`:
   - `feel-findings`: include the busiest combat, physics or input-heavy moments it flags inside the frame-time capture window.
   - `loop-report`: confirm that the capture covers one full core loop cycle, not an idle menu.
@@ -25,23 +25,27 @@ This skill does not ship a profiler or GPU sampler. Use a platform sampler, brow
 
 ## Frame times and pacing (`performance.json`, a trace)
 
-1. On the primary device, play the core journey, including the busiest moment the owner names. Start sampling after loading has finished, and record capture length, vertical sync state and power mode in your capture notes (checked by `identity.captureConditionsRecorded`).
-2. Record `primaryFrameMs`: the raw list of per-frame times in milliseconds. Do not round them to pass or fail. The lens checks:
-   - `p95(primaryFrameMs) <= frameP95BudgetMs`
-   - `p99(primaryFrameMs) <= frameP99BudgetMs`
-   - `countGt(primaryFrameMs, hitchThresholdMs) <= hitchesMax` (for example hitches longer than 2x the frame budget)
-   - `len(primaryFrameMs) >= minFrameSamples` (a real capture should hold hundreds of frames)
-3. Repeat the capture on every device profile listed in `requiredProfiles`. Record `profilesMeasured`: the list of profile names you measured, spelled as in `requiredProfiles`.
-4. Record `deviceProfiles`: one entry per measured device profile with `caseId` (unique string), `device` (exact profile name from `requiredProfiles`, matching a key in `profile.extraFrameBudgetsMs`), and `p95Ms` (that device's measured 95th percentile frame time in milliseconds). The lens compares each row against `profile.extraFrameBudgetsMs[device]`.
+What frame time means here: **frame production time** (CPU and GPU work to produce the frame, in milliseconds), not the display presentation interval. A 60 fps cap or vsync flattens presentation intervals until frames miss a refresh and hides slow frames; note vsync state and frame-rate caps in your capture notes (`identity.captureConditionsRecorded`).
+
+1. On the primary device, play the core journey, including the busiest moment the owner names. Start sampling after loading has finished, and record capture length (`captureMinutes`), vertical sync state and power mode in your capture notes.
+2. Record `primaryFrameMs`: the raw list of positive per-frame production times in milliseconds (do not round to pass or fail), `captureMinutes` (positive duration of the capture window in minutes), and `frameDeltaMs` (the list of consecutive absolute frame-to-frame deltas `|primaryFrameMs[i] - primaryFrameMs[i-1]|` in milliseconds). The lens checks:
+   - `p99(primaryFrameMs) <= frameP99BudgetMs` (level 0 if exceeded)
+   - `p95(primaryFrameMs) <= frameP95BudgetMs` (level 1 if exceeded)
+   - `ratio(countGt(primaryFrameMs, hitchThresholdMs), captureMinutes) <= hitchesPerMinMax` (hitches per minute, normalized by capture duration; level 2 if exceeded)
+   - `p95(frameDeltaMs) <= pacingDeltaP95MaxMs` (consecutive frame-to-frame pacing delta; level 2 if exceeded)
+   - `len(primaryFrameMs) >= minFrameSamples` (a p99 tail estimate needs well over 100 samples; aim for at least 1,800 frames, about 30 seconds at 60 Hz)
+3. Repeat the capture on every additional device profile listed in `extraProfiles` (do not duplicate `primary` here; `performance:1` already grades the primary device from raw frames).
+4. Record `deviceProfiles`: one row per additional device profile with `caseId` (unique string), `device` (exact profile name from `extraProfiles`, matching a key in `profile.extraFrameBudgetsMs`), `task: "frame-p95"`, and `p95Ms` (that device's measured 95th percentile frame time in milliseconds). The lens checks that every profile in `extraProfiles` has a `frame-p95` row in `deviceProfiles` (`coversTasks`) and compares each `p95Ms` against `profile.extraFrameBudgetsMs[device]`.
 5. Record `measuredCases`: how many capture sessions the numbers come from (for example 3 sessions). Keep this unit consistent with session counts in other groups so `profile.bands.minCases` applies evenly.
 
 ```json
 {
   "primaryFrameMs": [12.0, 12.6, 13.1, 13.8, 14.2],
-  "profilesMeasured": ["primary", "desktop"],
+  "frameDeltaMs": [0.6, 0.5, 0.7, 0.4],
+  "captureMinutes": 0.5,
   "deviceProfiles": [
-    { "caseId": "dev-primary", "device": "primary", "p95Ms": 14.2 },
-    { "caseId": "dev-desktop", "device": "desktop", "p95Ms": 13.5 }
+    { "caseId": "dev-desktop", "device": "desktop", "task": "frame-p95", "p95Ms": 13.5 },
+    { "caseId": "dev-mid-phone", "device": "mid-phone", "task": "frame-p95", "p95Ms": 17.6 }
   ],
   "measuredCases": 3
 }

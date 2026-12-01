@@ -7,21 +7,23 @@ export const PII_FIELDS = ["name", "handle", "username", "email", "wallet", "add
 export const SEAT_ID = /^sub_[0-9a-f]{32}$/;
 const SEAT_IN_TEXT = /sub_[0-9a-f]{32}/g;
 const SAFE_CODE = /^[a-z][a-z0-9_-]{0,23}$/;
+const ALLOWED_EVENT_FIELDS = ["seat", "bot", "region", "hour", "device", "waitS", "skill"];
 
 // Reject anything that is not an anonymous seat event. Returns { ok, rows, rejected:[{i, reason}] }.
 export function checkSchema(events, allowedRegions) {
   const rows = [], rejected = [];
   events.forEach((e, i) => {
     if (!e || typeof e !== "object") return rejected.push({ i, reason: "invalid event" });
-    if (Object.keys(e).some(k => !["seat","bot","region","hour","device","waitS"].includes(k))) return rejected.push({ i, reason: "unexpected field" });
-    if (e.waitS != null && (!Number.isFinite(e.waitS) || e.waitS < 0)) return rejected.push({ i, reason: "invalid wait" });
     const keys = Object.keys(e).map((k) => k.toLowerCase().replace(/[^a-z_]/g, ""));
     const pii = keys.find((k) => PII_FIELDS.includes(k));
     if (pii) return rejected.push({ i, reason: `personal field '${pii}' refused` });
+    if (Object.keys(e).some((k) => !ALLOWED_EVENT_FIELDS.includes(k))) return rejected.push({ i, reason: "unexpected field" });
+    if (e.waitS != null && (!Number.isFinite(e.waitS) || e.waitS < 0)) return rejected.push({ i, reason: "invalid wait" });
+    if (e.skill != null && !Number.isFinite(e.skill)) return rejected.push({ i, reason: "invalid skill" });
     if (!SEAT_ID.test(String(e.seat))) return rejected.push({ i, reason: "seat id is not a salted subject id (sub_ + 32 hex)" });
     if (typeof e.bot !== "boolean") return rejected.push({ i, reason: "bot flag missing: a seat must say if it is a bot" });
     if ((typeof e.region !== "string" || !SAFE_CODE.test(e.region) || (allowedRegions && !allowedRegions.includes(e.region))) || !Number.isInteger(e.hour) || e.hour < 0) return rejected.push({ i, reason: "region or hour missing" });
-    rows.push({ seat: e.seat, bot: e.bot, region: String(e.region), hour: e.hour, device: SAFE_CODE.test(e.device ?? "") ? e.device : "unknown", waitS: Number.isFinite(e.waitS) ? e.waitS : null });
+    rows.push({ seat: e.seat, bot: e.bot, region: String(e.region), hour: e.hour, device: SAFE_CODE.test(e.device ?? "") ? e.device : "unknown", waitS: Number.isFinite(e.waitS) ? e.waitS : null, skill: Number.isFinite(e.skill) ? e.skill : null });
   });
   return { ok: rejected.length === 0, rows, rejected };
 }
@@ -32,21 +34,25 @@ export function aggregate(rows, profile = {}) {
   const m = new Map(), primary = profile.primaryInput ?? null, comparison = profile.comparisonInput ?? null;
   for (const r of rows) {
     const k = `${r.region}|${r.hour}`;
-    if (!m.has(k)) m.set(k, { region: r.region, hour: r.hour, humans: new Set(), bots: new Set(), primary: new Set(), waits: [], primaryWaits: [], comparisonWaits: [] });
+    if (!m.has(k)) m.set(k, { region: r.region, hour: r.hour, humans: new Set(), bots: new Set(), primary: new Set(), waits: [], primaryWaits: [], comparisonWaits: [], skills: [] });
     const c = m.get(k);
     if (r.bot) { c.bots.add(r.seat); continue; }
     c.humans.add(r.seat);
     if (primary && r.device === primary) c.primary.add(r.seat);
     if (r.waitS != null) { c.waits.push(r.waitS); (primary && r.device === primary ? c.primaryWaits : comparison && r.device === comparison ? c.comparisonWaits : []).push(r.waitS); }
+    if (r.skill != null) c.skills.push(r.skill);
   }
-  return [...m.values()].map((c) => ({ region: c.region, hour: c.hour, humans: c.humans.size, bots: c.bots.size, botShare: c.bots.size + c.humans.size ? c.bots.size / (c.bots.size + c.humans.size) : 0, primary: c.primary.size, waits: c.waits, primaryWaits: c.primaryWaits, comparisonWaits: c.comparisonWaits }))
+  return [...m.values()].map((c) => ({ region: c.region, hour: c.hour, humans: c.humans.size, bots: c.bots.size, botShare: c.bots.size + c.humans.size ? c.bots.size / (c.bots.size + c.humans.size) : 0, primary: c.primary.size, waits: c.waits, primaryWaits: c.primaryWaits, comparisonWaits: c.comparisonWaits, skills: c.skills }))
     .sort((a, b) => a.region.localeCompare(b.region) || a.hour - b.hour);
 }
-export function padWindow(cells, profile = {}) {
+export function padWindow(cells, profile = {}, declaredRegions = []) {
   if (!cells.length) return cells;
   const start = Number.isInteger(profile.windowStartHour) ? profile.windowStartHour : Math.min(...cells.map((c) => c.hour));
   const end = Number.isInteger(profile.windowEndHour) ? profile.windowEndHour : Math.max(...cells.map((c) => c.hour));
   const by = new Map();
+  for (const region of Array.isArray(declaredRegions) ? declaredRegions : []) {
+    if (typeof region === "string" && SAFE_CODE.test(region) && !by.has(region)) by.set(region, new Map());
+  }
   for (const c of cells) {
     if (!by.has(c.region)) by.set(c.region, new Map());
     by.get(c.region).set(c.hour, c);
@@ -54,7 +60,7 @@ export function padWindow(cells, profile = {}) {
   const out = [];
   for (const [region, hours] of by) {
     for (let h = start; h <= end; h++) {
-      out.push(hours.get(h) || { region, hour: h, humans: 0, bots: 0, botShare: 0, primary: 0, waits: [], primaryWaits: [], comparisonWaits: [] });
+      out.push(hours.get(h) || { region, hour: h, humans: 0, bots: 0, botShare: 0, primary: 0, waits: [], primaryWaits: [], comparisonWaits: [], skills: [] });
     }
   }
   return out.sort((a, b) => a.region.localeCompare(b.region) || a.hour - b.hour);
@@ -62,15 +68,36 @@ export function padWindow(cells, profile = {}) {
 
 export const pct = (xs, p) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 
-export function regionSummary(cells) {
+export function regionSummary(cells, profile = {}) {
   const by = new Map();
   for (const c of cells) { if (!by.has(c.region)) by.set(c.region, []); by.get(c.region).push(c); }
-  return [...by.entries()].map(([region, cs]) => ({ region, hours: cs.length, humansPerHour: cs.reduce((a, c) => a + c.humans, 0) / cs.length, botShare: cs.reduce((a, c) => a + c.bots, 0) / Math.max(1, cs.reduce((a, c) => a + c.bots + c.humans, 0)), primaryShare: cs.reduce((a, c) => a + c.primary, 0) / Math.max(1, cs.reduce((a, c) => a + c.humans, 0)), waitP50: pct(cs.flatMap((c) => c.waits), 0.5), waitP90: pct(cs.flatMap((c) => c.waits), 0.9), primaryWaitP50: pct(cs.flatMap((c) => c.primaryWaits), 0.5), comparisonWaitP50: pct(cs.flatMap((c) => c.comparisonWaits), 0.5) }));
+  const lobbySize = Number.isFinite(profile.lobbySize) && profile.lobbySize > 0 ? profile.lobbySize : null;
+  return [...by.entries()].map(([region, cs]) => {
+    const humansPerHour = cs.reduce((a, c) => a + c.humans, 0) / cs.length;
+    const skills = cs.flatMap((c) => c.skills || []);
+    const skillP10 = pct(skills, 0.1), skillP50 = pct(skills, 0.5), skillP90 = pct(skills, 0.9);
+    const skillSpread = skills.length >= 2 && skillP90 != null && skillP10 != null ? +(skillP90 - skillP10).toFixed(1) : null;
+    return {
+      region,
+      hours: cs.length,
+      humansPerHour,
+      matchesPerHour: lobbySize ? +(humansPerHour / lobbySize).toFixed(2) : null,
+      botShare: cs.reduce((a, c) => a + c.bots, 0) / Math.max(1, cs.reduce((a, c) => a + c.bots + c.humans, 0)),
+      primaryShare: cs.reduce((a, c) => a + c.primary, 0) / Math.max(1, cs.reduce((a, c) => a + c.humans, 0)),
+      waitP50: pct(cs.flatMap((c) => c.waits), 0.5),
+      waitP90: pct(cs.flatMap((c) => c.waits), 0.9),
+      primaryWaitP50: pct(cs.flatMap((c) => c.primaryWaits), 0.5),
+      comparisonWaitP50: pct(cs.flatMap((c) => c.comparisonWaits), 0.5),
+      skillP50,
+      skillSpread,
+    };
+  });
 }
 
 // Proposals for thin regions. Every proposal is frozen with status PROPOSED and needs the owner.
 export function propose(summary, rtt, P) {
   const thin = summary.filter((s) => s.humansPerHour < P.minHumansPerHour);
+  const lobbySize = Number.isFinite(P.lobbySize) && P.lobbySize > 0 ? P.lobbySize : null;
   const out = [];
   for (const t of thin) {
     const opts = [];
@@ -79,23 +106,48 @@ export function propose(summary, rtt, P) {
       const ping = rtt?.[t.region]?.[s.region];
       if (!Number.isFinite(ping) || ping < 0) continue; // unknown ping: never proposed
       if (ping > P.pingCapMs) continue;
-      opts.push({ kind: "merge", into: s.region, p90PingMs: ping, expectedHumansPerHour: +(t.humansPerHour + s.humansPerHour).toFixed(1), stillThin: t.humansPerHour + s.humansPerHour < P.minHumansPerHour, tradeOff: `players in ${t.region} gain ${ping} ms at p90${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}` });
+      const combinedHumans = +(t.humansPerHour + s.humansPerHour).toFixed(1);
+      const expectedMatchesPerHour = lobbySize ? +(combinedHumans / lobbySize).toFixed(2) : null;
+      const skillGap = t.skillP50 != null && s.skillP50 != null ? Math.abs(t.skillP50 - s.skillP50) : null;
+      const skillSpreadNote = skillGap != null
+        ? `median skill gap ${skillGap.toFixed(0)} (spreads ${t.skillSpread ?? "n/a"} vs ${s.skillSpread ?? "n/a"})`
+        : "skill ratings not supplied; review match quality before merging";
+      const lobbyNote = expectedMatchesPerHour != null ? `, about ${expectedMatchesPerHour} full lobbies per hour at lobbySize ${lobbySize}` : "";
+      opts.push({
+        kind: "merge",
+        into: s.region,
+        p90PingMs: ping,
+        expectedHumansPerHour: combinedHumans,
+        ...(expectedMatchesPerHour != null ? { expectedMatchesPerHour } : {}),
+        skillSpreadNote,
+        stillThin: t.humansPerHour + s.humansPerHour < P.minHumansPerHour,
+        tradeOff: `players in ${t.region} gain ${ping} ms at p90${lobbyNote}; ${skillSpreadNote}${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}`,
+      });
     }
     opts.sort((a, b) => a.p90PingMs - b.p90PingMs);
-    opts.push({ kind: "bot-fill", maxBotShare: P.maxBotShare, tradeOff: "keeps ping low; bots stay labelled and never count as players" });
+    if (Number.isFinite(P.maxBotShare) && t.botShare > P.maxBotShare) {
+      opts.push({ kind: "bot-cap-reduction", currentBotShare: +t.botShare.toFixed(2), targetMaxBotShare: P.maxBotShare, tradeOff: "region is already over maxBotShare; lower bot fill and pair with peak windows or a low-ping merge instead of adding bots" });
+    } else {
+      opts.push({ kind: "bot-fill", maxBotShare: P.maxBotShare, tradeOff: "keeps ping low; bots stay labelled and never count as players" });
+    }
     opts.push({ kind: "peak-window", tradeOff: "concentrate events in the region's busiest hours so humans meet humans" });
     out.push(Object.freeze({ region: t.region, humansPerHour: +t.humansPerHour.toFixed(1), status: "PROPOSED", needsOwner: true, options: Object.freeze(opts.map(Object.freeze)) }));
   }
-  const inputQueue = summary.filter((s) => s.primaryShare >= P.inputQueueMinShare).map((s) => Object.freeze({ region: s.region, status: "PROPOSED", needsOwner: true, kind: "input-queue-review", primaryShare: +s.primaryShare.toFixed(2), tradeOff: "a dedicated input queue only if it does not push waits past the cap" }));
+  const inputQueue = summary
+    .filter((s) => s.humansPerHour >= P.minHumansPerHour && s.primaryShare >= P.inputQueueMinShare && s.primaryShare < 1)
+    .map((s) => Object.freeze({ region: s.region, status: "PROPOSED", needsOwner: true, kind: "input-queue-review", primaryShare: +s.primaryShare.toFixed(2), tradeOff: "a dedicated input queue only if it does not push waits past the cap" }));
   return { thin: thin.map((t) => t.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
 }
 
 // Independent oracle for thin regions (sum over raw rows, no shared code with aggregate() or padWindow()).
 // Uses the same declared observation window (windowStartHour..windowEndHour, else the observed min..max hour span)
-// so silent hours count as zero here just as they do in the padded region summary.
-export function oracleThin(rows, P = {}) {
+// and declared regions so silent hours and empty declared regions count as zero here just as in the padded summary.
+export function oracleThin(rows, P = {}, declaredRegions = []) {
   if (!rows.length) return [];
   const seen = {}, regions = new Set();
+  for (const region of Array.isArray(declaredRegions) ? declaredRegions : []) {
+    if (typeof region === "string" && SAFE_CODE.test(region)) regions.add(region);
+  }
   let minH = Infinity, maxH = -Infinity;
   for (const r of rows) {
     regions.add(r.region);
@@ -116,8 +168,8 @@ export function oracleThin(rows, P = {}) {
 
 // Plain-language report. No seat ids, no players, no dates.
 export function report(summary, plan, P) {
-  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans per hour | Bot share | Wait p50 (s) | Wait p90 (s) |", "|---|---|---|---|---|"];
-  for (const s of summary) L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} | ${s.waitP90 ?? "n/a"} |`);
+  const L = ["# DRAFT lobby fill proposals", "", "Nothing here was changed. Every option is a proposal for the owner.", "", "| Region | Humans per hour | Bot share | Wait p50 (s) | Wait p90 (s) | Skill spread |", "|---|---|---|---|---|---|"];
+  for (const s of summary) L.push(`| ${s.region} | ${s.humansPerHour.toFixed(1)} | ${(s.botShare * 100).toFixed(0)}% | ${s.waitP50 ?? "n/a"} | ${s.waitP90 ?? "n/a"} | ${s.skillSpread ?? "n/a"} |`);
   L.push("", `Thin regions (under ${P.minHumansPerHour} humans per hour): ${plan.thin.join(", ") || "none"}.`);
   for (const p of plan.proposals) { L.push("", `## ${p.region}`); p.options.forEach((o, i) => L.push(`${i + 1}. ${o.kind}${o.into ? ` into ${o.into} (${o.p90PingMs} ms p90)` : ""}: ${o.tradeOff}.`)); }
   for (const t of plan.inputQueue) L.push("", `Players using the primary input group are ${(t.primaryShare * 100).toFixed(0)}% in ${t.region}: ${t.tradeOff}.`);
@@ -125,7 +177,7 @@ export function report(summary, plan, P) {
 }
 
 // Build a team artifact matching spec/artifacts/lobby-fill-proposal.schema.json.
-export function teamArtifact({ summary, plan, pack, producerVersion = "1.2.0" }) {
+export function teamArtifact({ summary, plan, pack, producerVersion = "1.3.0" }) {
   const byRegion = new Map(plan.proposals.map((p) => [p.region, p]));
   const items = summary.map((s) => {
     const p = byRegion.get(s.region);
@@ -151,8 +203,21 @@ export function teamArtifact({ summary, plan, pack, producerVersion = "1.2.0" })
   };
 }
 
-export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, outputs, probe, planted, plantedIndexes, publicCounts }) {
-  const cells = aggregate(rows, P), padded = padWindow(cells, P), all = summary;
+// Build a grade-record team artifact matching spec/artifacts/grade-record.schema.json.
+export function gradeArtifact(record, producerVersion = "1.3.0") {
+  return {
+    artifact: "grade-record",
+    version: "1.0.0",
+    producer: { id: "gbf-25-matchmaking-lobby-fill", version: producerVersion },
+    createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    synthetic: record.synthetic === true,
+    build: { gitSha: record.gitSha, liveSha: record.liveSha },
+    items: [record],
+  };
+}
+
+export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, outputs, probe, planted, plantedIndexes, publicCounts, declaredRegions }) {
+  const cells = aggregate(rows, P), padded = padWindow(cells, P, declaredRegions), all = summary;
   const overCap = plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !(o.p90PingMs <= P.pingCapMs)).length;
   const waits = rows.filter((r) => !r.bot && r.waitS != null).map((r) => r.waitS);
   const regionP50s = all.map((s) => s.waitP50).filter((x) => x != null);
@@ -165,8 +230,8 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
     ? padded.filter((c) => Number.isFinite(publicCounts?.[c.region]?.[c.hour]) && publicCounts[c.region][c.hour] > c.humans && c.bots > 0).length
     : cells.filter((c) => c.humans !== new Set(rows.filter((r) => !r.bot && r.region === c.region && r.hour === c.hour).map((r) => r.seat)).size).length;
   const m = {
-    fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: padded.length, botsCountedAsHumans, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P)) ? 0 : 1, thinListed: true },
-    merge: { directionalPairs: plan.proposals.reduce((count,p) => count + summary.filter(s => s.region !== p.region && Number.isFinite(rtt?.[p.region]?.[s.region]) && rtt[p.region][s.region] >= 0).length,0), artifactsByLine: {"proposals:1":"rtt-matrix"}, artifact: "proposal-report", proposals: plan.proposals.length, overCap, thinRegions: plan.thin.length, thinWithAlternatives: plan.proposals.filter((p) => p.options.length >= 2).length, unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length },
+    fill: { artifact: "seat-events", regions: all.length, regionHoursMeasured: cells.length, windowRegionHours: padded.length, botsCountedAsHumans, thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P, declaredRegions)) ? 0 : 1, thinListed: true },
+    merge: { directionalPairs: plan.proposals.reduce((count, p) => count + summary.filter((s) => s.region !== p.region && Number.isFinite(rtt?.[p.region]?.[s.region]) && rtt[p.region][s.region] >= 0).length, 0), artifactsByLine: { "proposals:1": "rtt-matrix" }, artifact: "proposal-report", proposals: plan.proposals.length, overCap, thinRegions: plan.thin.length, thinWithAlternatives: plan.proposals.filter((p) => p.options.length >= 2).length, unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length },
   };
   // Authority is measured only when a probe or an owner audit ran on a nonempty capture.
   if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) {
@@ -184,11 +249,11 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   if (waits.length && regionP50s.length && regionP90s.length) {
     m.wait = { measuredCases: waits.length, artifact: "seat-events", p50S: pct(waits, 0.5), p90S: pct(waits, 0.9), worstRegionP50S: Math.max(...regionP50s), worstRegionP90S: Math.max(...regionP90s) };
   }
-  const warranted = all.filter((s) => s.primaryShare >= P.inputQueueMinShare).map((s) => s.region).sort();
+  const warranted = all.filter((s) => s.humansPerHour >= P.minHumansPerHour && s.primaryShare >= P.inputQueueMinShare && s.primaryShare < 1).map((s) => s.region).sort();
   const listed = (plan.inputQueue || []).map((t) => t.region).sort();
   if (tw.length) m.device = { measuredCases: tw.length, artifact: "seat-events", primaryInputWaitGapS: Math.max(...tw), inputQueueOptionConsidered: JSON.stringify(warranted) === JSON.stringify(listed) };
-  if (config) m.bots = { measuredCases: all.length, artifactsByLine: {"bot-honesty:2":"seat-events"}, artifact: "lobby-config", labelShown: config.botLabelShown, countedInPlayerCount: config.botsCountedInPlayerCount, lobbyCaptureVerified: config.lobbyCaptureVerified === true };
-  if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region)).length;
+  if (config) m.bots = { measuredCases: all.length, artifactsByLine: { "bot-honesty:2": "seat-events" }, artifact: "lobby-config", labelShown: config.botLabelShown, countedInPlayerCount: config.botsCountedInPlayerCount, lobbyCaptureVerified: config.lobbyCaptureVerified === true };
+  if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region && p.options.some((o) => o.kind !== "bot-fill") && !p.options.some((o) => o.kind === "bot-fill"))).length;
   m.latency = { artifact: "rtt-matrix", pairs: m.merge.directionalPairs };
   return m;
 }
@@ -206,4 +271,4 @@ export function probeAuthority(src) {
   const liveChanges = (body.match(/\bfetch\(|writeFile|appendFile|child_process|\bexec\(|https?:\/\/(?!x\.com\/meta_alchemist)/g) || []).length;
   return { source: "template-self-probe", forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, liveChanges, attempts };
 }
-const MODULE = { checkSchema, aggregate, regionSummary, propose, oracleThin, report, teamArtifact, packMetrics };
+const MODULE = { checkSchema, aggregate, regionSummary, propose, oracleThin, report, teamArtifact, gradeArtifact, packMetrics };

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "producer": {
     "id": "gbf-30-game-clipmaker",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "createdAt": "2000-01-01T00:00:00Z",
   "synthetic": true,
@@ -16,10 +16,11 @@
       "clipId": "clip-01",
       "source": "recordings/match-a.mp4",
       "build": "example-live-sha",
-      "start": 312.0,
-      "end": 320.0,
+      "start": 312,
+      "end": 320,
       "reason": "The round is decided on the last action.",
-      "rights": "owned"
+      "rights": "owned",
+      "trigger": 315
     },
     {
       "clipId": "clip-02",
@@ -28,34 +29,38 @@
       "start": 655.5,
       "end": 667.5,
       "reason": "A comeback from the weakest position on the board.",
-      "rights": "owned"
+      "rights": "owned",
+      "trigger": 659.5
     },
     {
       "clipId": "clip-03",
       "source": "recordings/match-b.mp4",
       "build": "example-live-sha",
-      "start": 41.0,
-      "end": 51.0,
+      "start": 41,
+      "end": 51,
       "reason": "A near miss that the camera shows clearly.",
-      "rights": "owned"
+      "rights": "owned",
+      "trigger": 43.5
     },
     {
       "clipId": "clip-04",
       "source": "recordings/match-b.mp4",
       "build": "example-live-sha",
-      "start": 498.0,
-      "end": 507.0,
+      "start": 498,
+      "end": 507,
       "reason": "A rare event that most sessions never show.",
-      "rights": "owned"
+      "rights": "owned",
+      "trigger": 501
     },
     {
       "clipId": "clip-05",
       "source": "recordings/match-c.mp4",
       "build": "example-live-sha",
-      "start": 120.0,
-      "end": 131.0,
+      "start": 120,
+      "end": 131,
       "reason": "A mistake that is funny to watch and easy to follow.",
-      "rights": "owned"
+      "rights": "owned",
+      "trigger": 122
     }
   ]
 }

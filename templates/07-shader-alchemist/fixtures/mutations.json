@@ -63,6 +63,14 @@
    ]
   },
   {
+   "id": "parity:1#empty-parity.backendsCompared",
+   "line": "parity:1",
+   "expect": "U",
+   "set": {
+    "metrics.parity.backendsCompared": []
+   }
+  },
+  {
    "id": "parity:1#empty-parity.measuredCases",
    "line": "parity:1",
    "expect": "U",
@@ -76,7 +84,9 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.parity.backendsCompared": 1
+    "metrics.parity.backendsCompared": [
+     "webgpu"
+    ]
    }
   },
   {
@@ -120,18 +130,9 @@
    "areas": [],
    "set": {
     "metrics.parity.maxDiff": [
-     0.005,
-     0.08
+     0.012,
+     0.14
     ]
-   }
-  },
-  {
-   "id": "parity:2#neg3",
-   "line": "parity:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.parity.mismatches": 2
    }
   },
   {
@@ -140,7 +141,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.parity.mismatches"
+    "metrics.parity.maxDiff"
    ]
   },
   {
@@ -166,9 +167,126 @@
    "areas": [],
    "set": {
     "metrics.budget.gpuMs": [
-     5.5,
-     6,
-     6.2
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8
     ]
    }
   },
@@ -179,9 +297,138 @@
    "areas": [],
    "set": {
     "metrics.budget.gpuMs": [
-     2.4,
-     2.6,
-     2.8
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
+    ]
+   }
+  },
+  {
+   "id": "budget:1#neg3",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.gpuMs": [
+     0.8,
+     0.9
     ]
    }
   },
@@ -352,6 +599,24 @@
    }
   },
   {
+   "id": "safety:2#neg3",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.nanInfFrames": 1
+   }
+  },
+  {
+   "id": "safety:2#neg4",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.precisionArtifacts": 1
+   }
+  },
+  {
    "id": "safety:2#missing",
    "line": "safety:2",
    "expect": "U",
@@ -361,13 +626,201 @@
    ]
   },
   {
+   "id": "compile:1#neg-failures",
+   "expect": "U",
+   "set": {
+    "metrics.compile.failures": -1
+   },
+   "line": "compile:1"
+  },
+  {
+   "id": "compile:2#hitchThreshold-nonpos",
+   "expect": "U",
+   "set": {
+    "profile.hitchMsThreshold": 0
+   },
+   "line": "compile:2"
+  },
+  {
+   "id": "compile:2#neg-hitches",
+   "expect": "U",
+   "set": {
+    "metrics.compile.firstUseHitches": -1
+   },
+   "line": "compile:2"
+  },
+  {
+   "id": "compile:2#neg-prewarm",
+   "expect": "U",
+   "set": {
+    "metrics.compile.prewarmMs": -10
+   },
+   "line": "compile:2"
+  },
+  {
+   "id": "parity:2#missing-method",
+   "expect": "U",
+   "set": {
+    "profile.parityMethod": ""
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-diff",
+   "expect": "U",
+   "set": {
+    "metrics.parity.maxDiff": [
+     -0.01,
+     0.012
+    ]
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-fallbacks",
+   "expect": "U",
+   "set": {
+    "metrics.parity.silentFallbacks": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "budget:1#nonpos-gpu",
+   "expect": "U",
+   "set": {
+    "metrics.budget.gpuMs": [
+     -1,
+     0.8,
+     0.9
+    ]
+   },
+   "line": "budget:1"
+  },
+  {
    "id": "budget:1#severe-zero",
    "expect": 0,
    "set": {
     "metrics.budget.gpuMs": [
-     5.5,
-     6,
-     6.2
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8
     ]
    },
    "line": "budget:1"
@@ -377,16 +830,133 @@
    "expect": 1,
    "set": {
     "metrics.budget.gpuMs": [
-     2.4,
-     2.6,
-     2.8
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
     ]
    },
    "line": "budget:1"
   },
   {
-   "id": "budget:1#few-samples-cap3",
-   "expect": 3,
+   "id": "budget:1#few-samples-cap2",
+   "expect": 2,
    "set": {
     "metrics.budget.gpuMs": [
      0.8,
@@ -394,6 +964,14 @@
     ]
    },
    "line": "budget:1"
+  },
+  {
+   "id": "budget:2#neg-memory",
+   "expect": "U",
+   "set": {
+    "metrics.budget.memoryMb": -5
+   },
+   "line": "budget:2"
   },
   {
    "id": "budget:2#severe-zero",
@@ -410,6 +988,70 @@
     "metrics.budget.memoryMb": 320
    },
    "line": "budget:2"
+  },
+  {
+   "id": "variants:1#neg-built",
+   "expect": "U",
+   "set": {
+    "metrics.variants.built": -1
+   },
+   "line": "variants:1"
+  },
+  {
+   "id": "variants:1#total-below-built",
+   "expect": "U",
+   "set": {
+    "metrics.variants.total": 2
+   },
+   "line": "variants:1"
+  },
+  {
+   "id": "variants:1#neg-minutes",
+   "expect": "U",
+   "set": {
+    "metrics.variants.buildMinutes": -1
+   },
+   "line": "variants:1"
+  },
+  {
+   "id": "variants:2#neg-debug",
+   "expect": "U",
+   "set": {
+    "metrics.variants.debugShipped": -1
+   },
+   "line": "variants:2"
+  },
+  {
+   "id": "safety:1#neg-secrets",
+   "expect": "U",
+   "set": {
+    "metrics.safety.secretLeaks": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#neg-loops",
+   "expect": "U",
+   "set": {
+    "metrics.safety.unboundedLoops": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#neg-naninf",
+   "expect": "U",
+   "set": {
+    "metrics.safety.nanInfFrames": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#neg-precision",
+   "expect": "U",
+   "set": {
+    "metrics.safety.precisionArtifacts": -1
+   },
+   "line": "safety:2"
   },
   {
    "id": "compile-failure",

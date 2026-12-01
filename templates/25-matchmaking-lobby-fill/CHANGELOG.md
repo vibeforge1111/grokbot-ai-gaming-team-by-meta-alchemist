@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric 1.4.0 adds tier-u profile threshold guards (`minHumansPerHour`, `pingCapMs`, `maxBotShare`, `inputQueueMinShare`) and non-negative range guards so missing thresholds or negative values read U instead of passing.
+- Added `fixtures/snapshots.example.json` and `fixtures/profile.example.json` so the `import-counts.mjs` example command in README runs directly.
+- Added `mm/scenario.mjs --grade-artifact <file>` (and `gradeArtifact` in `mm/fill.mjs`) to write a valid `grade-record` team artifact envelope matching `spec/artifacts/grade-record.schema.json`.
+- Added optional `skill` ratings on seat events and `lobbySize` in the profile so merge proposals report estimated lobbies per hour and skill spread alongside ping.
+- Added stop-condition sections to `lobby-fill-lens-engine` and `lobby-fill-domain-engine`.
+
+### Fixed
+
+- `fill.regionHoursMeasured` now counts region-hours that actually had seat events rather than padded empty hours (`windowRegionHours` keeps the full window count).
+- `padWindow` and `oracleThin` now include declared regions that have zero seat rows so empty regions are surfaced as thin and receive proposals.
+- `mm/import-counts.mjs` no longer invents `liveChanges: 0` when an owner audit omits it, propagates `synthetic: true` from synthetic profiles, and refuses missing build ids or non-object profiles.
+- `mm/scenario.mjs` refuses non-object profiles or missing build ids and warns when every seat event is rejected.
+- `mm/fill.mjs` now checks personal-data fields before unknown fields so rejected PII rows report the personal-field reason; skips `bot-fill` in favor of `bot-cap-reduction` for regions already over `maxBotShare` (and requires a non-bot option for `bot-honesty:2`); and proposes dedicated input-queue reviews only for non-thin mixed regions.
+- Aligned rubric version references (`v1.4.0`) across `lobby-fill-lens-engine`, `PROMPTS.md` and `recipe.json`; removed leftover "preview engine" wording from memory and routines; updated `HOW-TO-USE.md` to list all 11 single onboarding questions; clarified replacing `input.json` before grading the owner's build; and completed the by-construction list in README and getting-started.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

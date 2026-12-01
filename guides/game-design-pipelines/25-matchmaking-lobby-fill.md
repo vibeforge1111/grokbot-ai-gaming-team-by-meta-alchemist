@@ -26,7 +26,7 @@ Template folder: [templates/25-matchmaking-lobby-fill](../../templates/25-matchm
 
 1. **Set up once:** run `lobby-fill-getting-started` and answer its questions one at a time, including the observation window and any bot-labelling rules.
 2. **Capture:** run `lobby-fill-count-snapshots` when only aggregate counts exist, or prepare `input.json` (start from `node mm/scenario.mjs --print-input > input.json`) from your de-identified seat export. Set `windowStartHour` and `windowEndHour` so silent hours inside the window count as zero.
-3. **Review:** run `lobby-fill-bot-honesty-check` and `lobby-fill-weekly-proposals`. Keep proposals as drafts for the queue owner, and write the `lobby-fill-proposal` team artifact with `node mm/scenario.mjs <input.json> --team-artifact <file.json>`.
+3. **Review:** run `lobby-fill-bot-honesty-check` and `lobby-fill-weekly-proposals`. Keep proposals as drafts for the queue owner, and write the `lobby-fill-proposal` and `grade-record` team artifacts with `node mm/scenario.mjs <input.json> --team-artifact <proposal.json> --out <dir> --grade-artifact <grade-record.json>`.
 4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, write it with `node mm/scenario.mjs <input.json> --out <dir>` and run `node engine/lens.mjs <dir>/pack.json`.
 5. **File locally:** you decide what is sent or filed.
 

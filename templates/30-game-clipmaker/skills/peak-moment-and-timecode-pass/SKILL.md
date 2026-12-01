@@ -16,7 +16,7 @@ Use this skill to pick peak moments, write their timecodes, write the clip list,
 ## What you need
 
 - A gameplay recording, or a moment log with times, that the owner supplied. There is no bundled detector or encoder.
-- From the profile: `momentsMin`, `earlyHookMin`, `durationSMin`, `durationSMax`, `leadInSMin`, `minClipsForFullScore`, `overlapMax`.
+- From the profile: `momentsMin`, `earlyHookMin`, `durationSMin`, `durationSMax`, `leadInSMin`, `tailSMin`, `minClipsForFullScore`, `overlapMax`.
 - Optional: a `hud-capture-set` from HUD (09). Use it to know which screen areas carry names, chat or a scoreboard, so you can flag those moments for the clarity check.
 
 ## Words used here
@@ -27,18 +27,27 @@ Use this skill to pick peak moments, write their timecodes, write the clip list,
 ## Steps
 
 1. List candidates. From a moment log, take every event the game marks as decisive (a score change, an elimination, a round end, an objective taken). From a recording with no log, watch it with the owner and note each time they react. Do not add a moment you did not see or read in the log.
-2. For each candidate, write `start` and `end` in seconds and note the lead-in seconds before the trigger (`trigger - start`). Start at least `leadInSMin` seconds (typically 2 to 5 seconds) before the trigger so a viewer who did not see the match understands what is at stake. End 1 to 3 seconds after the result is visible. Keep `end - start` inside `durationSMin` to `durationSMax`.
-3. Rank the list. Put the moment that changed the outcome most first, then the rarer one, then the one that reads most clearly without sound. Write a one-sentence ranking reason per clip (count clips with a written reason as `clipsWithReason`) and count how many clips land a clear visual hook in their opening seconds (`clipsWithEarlyHook`).
+2. For each candidate, write `start`, `trigger` and `end` in seconds. Derive `leadInS = trigger - start` (at least `leadInSMin`, typically 2 to 5 seconds so a viewer understands what is at stake) and `tailS = end - trigger` (at least `tailSMin`, typically 1 to 3 seconds after the result is visible). Keep `end - start` inside `durationSMin` to `durationSMax`.
+3. Rank the list. Put the moment that changed the outcome most first, then the rarer one, then the one that reads most clearly without sound. Write a one-sentence ranking reason per clip (count clips with a written reason as `clipsWithReason`) and count how many clips land a clear visual hook in their opening seconds (`clipsWithEarlyHook`, never exceeding `moments`).
 4. Count overlaps. Two clips overlap when they share a `source` and their time ranges cross (`startA < endB` and `startB < endA`). Count each such pair once.
-5. Write the clip list as a local file under `.grokbot-team/artifacts/clip-list/`, named `<UTC date>-<short label>.json`. Each item has `clipId`, `source`, `build`, `start`, `end`, `reason` and `rights`. Set `rights` to `needs review` until the rights check fills it. The shape is in `fixtures/clip-list.example.json` (synthetic).
-6. Write `detection.json` for the intake folder: `{ "moments": <clips in the list>, "clipsWithReason": <clips with a written ranking reason>, "clipsWithEarlyHook": <clips with a clear opening hook>, "measuredCases": <candidates you reviewed> }`.
-7. Write `timing.json`: `{ "durationS": [<end - start for each clip>], "leadInS": [<trigger - start for each clip>], "overlaps": <pairs from step 4>, "measuredCases": <clips in the list> }`. Both lists have one entry per clip, so their length equals `moments`.
+5. Write the clip list as a local file under `.grokbot-team/artifacts/clip-list/`, named `<UTC date>-<short label>.json`. Each item has `clipId`, `source`, `build`, `start`, `trigger`, `end`, `reason` and `rights`. Set `rights` to `needs review` until the rights check fills it. Shape (synthetic example; a full 5-item example is also in `fixtures/clip-list.example.json` in a repo clone):
+   ```json
+   {
+     "artifact": "clip-list", "version": "1.0.0",
+     "producer": { "id": "gbf-30-game-clipmaker", "version": "0.4.0" },
+     "createdAt": "2000-01-01T00:00:00Z", "synthetic": true,
+     "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+     "items": [{ "clipId": "clip-01", "source": "recordings/match-a.mp4", "build": "example-live-sha", "start": 312.0, "trigger": 315.0, "end": 320.0, "reason": "Round decided on the last action.", "rights": "needs review" }]
+   }
+   ```
+6. Put your moment log under `traces/` (for example `traces/moment-log.csv`) and write `detection.json` (evidence kind `trace`): `{ "artifact": "moment-log", "moments": <clips in the list>, "clipsWithReason": <clips with a written ranking reason>, "clipsWithEarlyHook": <clips with a clear opening hook>, "measuredCases": <candidates you reviewed> }`.
+7. Write `timing.json` (evidence kind `trace`): `{ "artifact": "moment-log", "durationS": [<end - start for each clip>], "leadInS": [<trigger - start for each clip>], "tailS": [<end - trigger for each clip>], "overlaps": <pairs from step 4>, "measuredCases": <clips in the list> }`. All three arrays have one entry per clip, so their lengths equal `moments`.
 
 ## How the lens reads it
 
 - `detection:1` passes when `moments >= P.momentsMin` (level 0 on fail).
-- `detection:2` passes when `clipsWithReason == moments` (level 1 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail).
-- `timing:1` passes when every lead-in is at least `P.leadInSMin` (level 0 on fail), every duration is inside `P.durationSMin` to `P.durationSMax` (level 1 on fail), and level 4 needs at least `P.minClipsForFullScore` timed clips (level 3 otherwise).
+- `detection:2` passes when `clipsWithReason == moments` (level 1 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail). Values below 0 or `clipsWithEarlyHook > moments` read U.
+- `timing:1` passes when every lead-in is at least `P.leadInSMin` (level 0 on fail), every duration is inside `P.durationSMin` to `P.durationSMax` and `leadInS`/`tailS` match `durationS` length (level 1 on fail), every post-trigger tail is at least `P.tailSMin` (level 2 on fail), and level 4 needs at least `P.minClipsForFullScore` timed clips (level 3 otherwise).
 - `timing:2` passes when `overlaps <= P.overlapMax` (level 0 on fail).
 
 These lines count what you listed. They do not prove the list holds the best moments of the match. Say so in the report.

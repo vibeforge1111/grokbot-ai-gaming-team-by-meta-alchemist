@@ -6,7 +6,7 @@ Model sources and sinks for a currency or reward, compare progression paths, and
 
 It works for any game where players earn and spend something: a farming or life sim, a city builder, a card game, a mobile puzzle game with boosters, a turn-based strategy game, a free game with no store at all, and also games with combat. Combat timing, random rewards, multiple save paths and payment checks all have owner-approved not-applicable profiles (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`), so a game without those systems can still reach PASS at 100 percent coverage.
 
-Rubric: `gbf-06-game-economy-director` v1.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Measured payment errors (a failed or duplicate payment granting an item, or a paid item lost) block release with verdict BLOCKED and grade 0 (skipped when `no-store` is approved).
+Rubric: `gbf-06-game-economy-director` v1.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Measured payment errors (a failed or duplicate payment granting an item, or a paid item lost) block release with verdict BLOCKED and grade 0 (skipped when `no-store` is approved).
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -42,7 +42,7 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 | Your game has | Rubric lines | Skill |
 |---|---|---|
-| Anything players earn and spend (every game this template fits) | `loot-access:2`, `progression:1`, `reward-fairness:1`, `entitlement-consistency:2`, growth check `source-sink-flow` | `resource-sources-and-sinks-model`, `monte-carlo-meta-balancer` |
+| Anything players earn and spend (every game this template fits) | `loot-access:2`, `progression:1` (includes source-sink flow), `reward-fairness:1`, `entitlement-consistency:2`, growth check `meta-diversity` | `resource-sources-and-sinks-model`, `monte-carlo-meta-balancer` |
 | Two or more save paths (for example local and cloud) | `progression:2` (N/A under `single-save-path`) | `resource-sources-and-sinks-model`, owner-run storage replay |
 | Random rewards (drops, card packs, chests, random harvests) | `loot-access:1` (N/A under `no-random-rewards`) | `resource-sources-and-sinks-model` |
 | Something sold for real money | `reward-fairness:2`, `entitlement-consistency:1` (N/A under `no-store`), growth checks `store-pricing` and `paid-advantage` | `monte-carlo-meta-balancer`, owner-run store sandbox drills |
@@ -53,10 +53,13 @@ Words used here: a source adds a resource (a harvest, a quest reward), a sink re
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json                           # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric match, recipe embed and text checks
+node engine/build-pack.mjs --groups                                    # list the intake files, thresholds and receipts
+node engine/build-pack.mjs fixtures/example-intake --out <pack-dir>    # try the synthetic farming-sim intake (no-combat, no-store)
+node engine/build-pack.mjs <intake-folder> --out <pack-dir>            # build your own pack with a producer receipt
+node engine/lens.mjs <pack-dir>/pack.json                              # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -64,7 +67,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks (one row per owner-approved test case) have the caps shown in the rubric. All conditions passing gives 4.
+- A failed condition caps the level: zero conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Range guards (tier `u`) read U when a value is outside its possible range. Receipt checks (one row per owner-approved test case) have the caps shown in the rubric. All conditions passing gives 4.
 - Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U. All ten lines in this rubric are computed.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
@@ -78,9 +81,9 @@ For real packs, supply the producer receipt and local artifact files described i
 |---|---|---|---|---|
 | `combat-balance:1` | Time to defeat a target (only with combat) | combat | `timeToDefeat.labelledSimulated`, `timeToDefeat.perAttackP50S`, `timeToDefeat.simVsRecordedMaxDeltaS` | timeToDefeat.labelledSimulated is true (level 0 on failure); min(timeToDefeat.perAttackP50S) >= P.timeToDefeatBandS.0 (hard: level 1); max(timeToDefeat.perAttackP50S) <= P.timeToDefeatBandS.1 (hard: level 1); timeToDefeat.simVsRecordedMaxDeltaS <= P.maxModelDeltaS (needed for level 4 only) |
 | `combat-balance:2` | Multi-attacker damage follows the build's rules | combat | `multiAttacker.examples`, `receipts.modelInputs` | `multiAttackerMaxErr(multiAttacker.examples,P.combatModel) <= P.maxMultiAttackerErrS` (level 0 on failure), approved receipt cases pass |
-| `loot-access:1` | Random reward rates reported with intervals | random rewards | `randomRewards.intervalsReported`, `randomRewards.rare`, `randomRewards.drops` | randomRewards.intervalsReported is true (level 0 on failure); relative 95 percent Wilson width `wilsonWidth(rare, drops) / (rare / drops) <= P.maxRewardRelativeWidth` |
+| `loot-access:1` | Random reward rates reported with intervals and checked against configured odds | random rewards | `randomRewards.intervalsReported`, `randomRewards.rare`, `randomRewards.drops`, `randomRewards.configuredRate` | randomRewards.intervalsReported is true (level 0 on failure); `configuredRate` lies inside the observed 95 percent Wilson interval (level 1 on failure); relative 95 percent Wilson width `wilsonWidth(rare, drops) / (rare / drops) <= P.maxRewardRelativeWidth` |
 | `loot-access:2` | No unreachable required path | any game | `reachability.unreachable` | reachability.unreachable == 0 (level 0 on failure) |
-| `progression:1` | Time to the next progression step states its assumptions | any game | `progression.assumptionsStated`, `progression.stepDaysEstimate`, `receipts.simulationRun` | `len(progression.assumptionsStated) >= P.minAssumptions` (level 0 on failure), `progression.stepDaysEstimate <= P.maxProgressStepDays`, approved receipt cases pass |
+| `progression:1` | Progression timing and source-sink flow stay inside targets | any game | `progression.assumptionsStated`, `progression.stepDaysEstimate`, `flow.sinkToSourceRatio`, `receipts.simulationRun` | `len(progression.assumptionsStated) >= P.minAssumptions` (level 0 on failure), `progression.stepDaysEstimate <= P.maxProgressStepDays`, `flow.sinkToSourceRatio` inside `P.sinkToSourceBand`, approved `simulationRun` receipts match `stepDaysEstimate`, stay inside `horizon` and run at least `P.minSimulationRuns` replicates |
 | `progression:2` | Progress consistency across save paths | two or more save paths | `storage.pathACounts`, `storage.pathBCounts`, `receipts.storageReplay` | `storage.pathACounts == storage.pathBCounts` (level 0 on failure), approved receipt cases pass |
 | `reward-fairness:1` | Idempotent reward counting | any game | `rewards.retriesSimulated`, `rewards.duplicateGrantsByPath` | `rewards.retriesSimulated >= P.minRetries`; `max(rewards.duplicateGrantsByPath) == 0` (level 0 on failure; works with one or many save paths) |
 | `reward-fairness:2` | Free and paid paths compared (only if the game sells something) | something for sale | `freeVsPaid.assumptionsStated`, `freeVsPaid.freeItemsPerPeriod`, `freeVsPaid.paidItemsPerPeriod` | freeVsPaid.assumptionsStated is true (level 0 on failure); ratio(freeVsPaid.freeItemsPerPeriod,freeVsPaid.paidItemsPerPeriod) >= P.minFreeShareOfPaid |
@@ -93,15 +96,15 @@ In plain words: a progression step is any step forward (a level, a farm upgrade,
 
 ## Growth checks (reported beside the grade, not scored)
 
-`source-sink-flow` applies to every game with resources. `store-pricing` and `paid-advantage` apply only to a game that sells something (a game without a store leaves them out).
+Growth checks are reported beside the grade and never change the score or verdict. `meta-diversity` applies to any game with player choices. `store-pricing` and `paid-advantage` apply only to a game that sells something: under `no-store`, leave `storePricing` and `paidEdge` out of your intake folder (the grade record still lists those two unscored checks as `U`, which does not affect coverage or prevent PASS).
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `source-sink-flow` | sources-and-sinks | `flow.sinkToSourceRatio` | `min(flow.sinkToSourceRatio) >= P.sinkToSourceBand.0` and `max(flow.sinkToSourceRatio) <= P.sinkToSourceBand.1` |
+| `meta-diversity` | meta-balance | `meta.normalizedEntropy` | `meta.normalizedEntropy >= P.minChoiceEntropy` (values outside 0 to 1 read U) |
 | `store-pricing` | store-pricing | `storePricing.pricedFromTable`, `storePricing.items`, `storePricing.priceChangesLogged` | storePricing.pricedFromTable == storePricing.items; storePricing.priceChangesLogged is true |
 | `paid-advantage` | paid-advantage | `paidEdge.paidPowerItems`, `paidEdge.reviewedItems`, `paidEdge.paidOfferItems` | paidEdge.paidPowerItems == 0 (hard: level 1 on failure); paidEdge.reviewedItems >= paidEdge.paidOfferItems |
 
-`source-sink-flow`: permanent resource outflow divided by generated inflow per cohort and period stays inside `sinkToSourceBand` (catches both runaway hoards and starvation drains). `store-pricing`: every item for sale takes its price from one price table, and price changes are logged. `paid-advantage`: every paid or pass-only item was reviewed and none gives a gameplay advantage a player who never pays cannot get (for example a stronger weapon, a faster crop or an extra card copy).
+`meta-diversity`: normalized choice entropy (0 to 1) stays at or above `minChoiceEntropy` so one strategy does not dominate the meta. `store-pricing`: every item for sale takes its price from one price table, and price changes are logged. `paid-advantage`: every paid or pass-only item was reviewed and none gives a gameplay advantage a player who never pays cannot get (for example a stronger weapon, a faster crop or an extra card copy).
 
 ## Adapt to your game
 

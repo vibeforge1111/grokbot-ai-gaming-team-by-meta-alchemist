@@ -1,4 +1,5 @@
 {
+  "artifact": "moment-log",
   "moments": 5,
   "clipsWithReason": 5,
   "clipsWithEarlyHook": 4,
