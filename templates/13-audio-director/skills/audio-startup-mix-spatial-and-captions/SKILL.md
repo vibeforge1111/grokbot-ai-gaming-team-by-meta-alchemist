@@ -4,7 +4,7 @@ description: "Measure audio cold load and first-input unlock latency, essential-
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -33,8 +33,12 @@ If `feel-findings` from Game Feel (01) or `dialogue-draft` from NPC and Lore (14
    - Save the trace file under `traces/` and cite its id in `load.artifact`.
 2. **First-input unlock (`gesture` group, `trace` artifact; skip if `no-input-unlock` is approved):**
    - On `profile.audioDevice`, measure the handler time (milliseconds) from the player's first tap, click or key press until the audio context enters the running state across repeated fresh loads.
-   - Record `gesture.device` (must equal `profile.audioDevice`; a wrong device returns U) and `gesture.firstInputHandlerMs` (array of non-negative milliseconds; the engine checks `p95(gesture.firstInputHandlerMs) <= profile.maxFirstInputHandlerMs`).
+   - Record `gesture.device` (must equal `profile.audioDevice`; a wrong device returns U) and `gesture.firstInputHandlerMs` (array of non-negative milliseconds; the engine checks `p95(gesture.firstInputHandlerMs)` against `profile.maxFirstInputHandlerMs` for level 2 and `profile.hardFirstInputHandlerMs` for level 0).
    - Save the trace under `traces/` and cite its id in `gesture.artifact`.
+3. **In-play action-to-sound feedback latency (`latency` group, `trace` artifact, optional `feedback-latency` growth check):**
+   - Confirm `profile.minLatencySamples` (at least 20 samples so p95 is meaningful), `profile.maxActionToSoundMs` (soft budget) and `profile.hardActionToSoundMs` (hard ceiling) with the owner.
+   - On `profile.audioDevice`, trigger gameplay feedback events (such as hit, jump or UI confirm) across at least `profile.minLatencySamples` actions during active play and record the delay in milliseconds from input event to audible output onset in `latency.actionToSoundMs` alongside `latency.device`.
+   - Save the trace under `traces/` and cite its id in `latency.artifact`. The engine checks `p95(latency.actionToSoundMs)` against `profile.maxActionToSoundMs` (level 2) and `profile.hardActionToSoundMs` (level 0), and caps at level 1 if fewer than `profile.minLatencySamples` samples were recorded.
 
 ## 2. Measure essential-cue margin in the busiest mix (`music-and-mix:2`)
 

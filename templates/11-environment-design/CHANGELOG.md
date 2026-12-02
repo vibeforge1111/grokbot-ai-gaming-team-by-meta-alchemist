@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-02
+
+### Added
+
+- Unit test `tests/check-intake.test.mjs` covering valid intake checks, sightline receipt metadata mismatches, `baselineDevice` inside `compareDevices`, self-comparing colour samples, colour metadata mismatches and missing `consistency.pairs` hex pairs.
+- Single-question onboarding steps for approving `profile.cases` (`sightlines` and `colourSamples`) and confirming the scene and target device before the first grade.
+
+### Changed
+
+- Rubric `gbf-11-environment-design` updated to v1.7.0: aligned `camera-occlusion:1` sightlines receipt caps with the line tiers (`rayVisible` mismatch and `cueOccludedFrames` over `profile.maxOccludedCueFrames` cap at level 2; `cueOccludedFrames` over `profile.hardOccludedCueFrames` drops to level 0); moved coverage guards on `visual-navigation:2` (`locationOverlays.statesObserved` covers `profile.overlayStates`) and `environment-consistency:2` (`consistency.devices` covers `profile.devices`) from tier `u` to tier `h` (level 1 measured coverage gap) so missing states or devices never hide measured failures on the same line.
+- Updated worked sightline traces in `fixtures/example-intake/traces/` to continuous per-frame run-length logs at 60 fps (with a 1-frame occlusion run in `sample-sightlines-approach.json`) so the trace supports the reported `cueOccludedFrames` count.
+
+### Fixed
+
+- Added `no-usable-objects` to the approved profile lists in `PROMPTS.md`, `HOW-TO-USE.md` and the README Start here first prompt so every page names all four profiles.
+- Updated `environment-design-getting-started` to reference all seven files embedded in `environment-design-lens-engine` (including `engine/check-intake.mjs`) and note that `fixtures/example-intake/` lives in the repo checkout rather than a skills-only install.
+
 ## [2.4.0] - 2026-12-02
 
 ### Added

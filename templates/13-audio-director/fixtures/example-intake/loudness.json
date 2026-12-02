@@ -1,7 +1,7 @@
 {
   "artifact": "art-loudness",
   "freshRecording": true,
-  "recordingDurationS": 90,
+  "recordingDurationS": 1860,
   "integratedLufs": -15.4,
   "truePeakDb": -2.1,
   "measuredCases": 1

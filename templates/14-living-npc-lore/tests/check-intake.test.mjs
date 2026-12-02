@@ -48,23 +48,39 @@ test("self-declared expected value not in profile.canonKeys fails intake", () =>
   });
 });
 
-test("caseId-to-key map form for profile.intentKeys passes on match and fails on mismatch", () => {
+test("bare list for profile.intentKeys is rejected to prevent cross-case relabelling", () => {
   withCopy((dir) => {
     const profile = JSON.parse(readFileSync(join(dir, "profile.json"), "utf8"));
-    profile.intentKeys = {
-      "intent-1": "point to inlet",
-      "intent-2": "wave to follow",
-      "intent-3": "shake head",
-    };
+    profile.intentKeys = ["point to inlet", "wave to follow", "shake head"];
     writeFileSync(join(dir, "profile.json"), JSON.stringify(profile, null, 2));
-    assert.equal(checkIntake(dir).status, "PASS");
+    const res = checkIntake(dir);
+    assert.equal(res.status, "FAIL");
+    assert.ok(res.issues.some((m) => m.includes("profile.intentKeys") && m.includes("{caseId: key}")));
+  });
+});
 
+test("caseId-to-key map mismatch fails intake", () => {
+  withCopy((dir) => {
+    const profile = JSON.parse(readFileSync(join(dir, "profile.json"), "utf8"));
     profile.intentKeys["intent-2"] = "nod yes";
     writeFileSync(join(dir, "profile.json"), JSON.stringify(profile, null, 2));
     const res = checkIntake(dir);
     assert.equal(res.status, "FAIL");
     assert.ok(res.issues.some((m) => m.includes("intent-2") && m.includes("profile.intentKeys")));
   });
+});
+
+test("stale artifacts.json gitSha, liveSha or scope fails intake", () => {
+  for (const field of ["gitSha", "liveSha", "scope"]) {
+    withCopy((dir) => {
+      const artifacts = JSON.parse(readFileSync(join(dir, "artifacts.json"), "utf8"));
+      artifacts[0][field] = "stale-value";
+      writeFileSync(join(dir, "artifacts.json"), JSON.stringify(artifacts, null, 2));
+      const res = checkIntake(dir);
+      assert.equal(res.status, "FAIL");
+      assert.ok(res.issues.some((m) => m.includes("artifacts.json") && m.includes(field)));
+    });
+  }
 });
 
 test("replay.json with identical sampling seeds fails intake", () => {

@@ -6,7 +6,7 @@ Review placement, sightlines and visual cues so players can identify landmarks a
 
 It works for any view: a 2D side-scroller, a top-down or isometric map, a 3D third-person or first-person world, a race track or a puzzle board. The bot asks how your game is seen and which tool builds the scenes before it suggests any check. A game with no free movement (such as a fixed puzzle board), no usable objects, no location overlays or only one target display class can approve the matching not-applicable profiles (`fixed-board`, `no-usable-objects`, `no-location-overlays`, `single-display`) before scoring so it can still reach PASS.
 
-Rubric: `gbf-11-environment-design` v1.6.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-11-environment-design` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -26,7 +26,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the environment-design-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players see the world as <2D side view, top-down, isometric, 3D third-person or first-person, or a fixed board>, and scenes are built in <engine or level tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-location-overlays`, `fixed-board`, `single-display`).
+Run the environment-design-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players see the world as <2D side view, top-down, isometric, 3D third-person or first-person, or a fixed board>, and scenes are built in <engine or level tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-location-overlays`, `fixed-board`, `no-usable-objects`, `single-display`).
 ```
 
 **Example output.** From this folder (`templates/11-environment-design`):
@@ -69,15 +69,15 @@ For real packs, supply the producer receipt and local artifact files described i
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
 | `visual-navigation:1` | Landmarks readable along routes at the approved display size | computed | `landmarks.landmarksChecked`, `landmarks.decisionPointsChecked`, `landmarks.decisionPointsWithVisibleLandmark`, `landmarks.minOnScreenPx`, `landmarks.device` | `landmarks.minOnScreenPx > 0`, `landmarks.decisionPointsWithVisibleLandmark > 0`, `landmarks.minOnScreenPx >= P.minLandmarkPx`, `ratio(landmarks.decisionPointsWithVisibleLandmark, landmarks.decisionPointsChecked) >= P.minLandmarkRouteVisibility` (wrong `landmarks.device` returns U) |
-| `visual-navigation:2` | Location overlays respect critical gameplay | computed | `locationOverlays.statesObserved`, `locationOverlays.unexpectedOverlays` | `locationOverlays.unexpectedOverlays == 0` (missing `P.overlayStates` returns U) |
+| `visual-navigation:2` | Location overlays respect critical gameplay | computed | `locationOverlays.statesObserved`, `locationOverlays.unexpectedOverlays` | `locationOverlays.unexpectedOverlays == 0` and every state in `P.overlayStates` is observed (unobserved states cap at level 1) |
 | `scene-composition:1` | Bright, dark and crowded states | judged | judgements["scene-composition:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
 | `scene-composition:2` | Prop hierarchy | judged | judgements["scene-composition:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
-| `camera-occlusion:1` | Sightline probe along approved routes | computed | `occlusionProbe.probesRun`, `occlusionProbe.failedProbes`, `receipts.sightlines` | `occlusionProbe.failedProbes <= P.maxFailedProbes` (level 2 up to `P.hardFailedProbes`, level 0 above) and approved case receipts pass at `P.captureFps` |
+| `camera-occlusion:1` | Sightline probe along approved routes | computed | `occlusionProbe.probesRun`, `occlusionProbe.failedProbes`, `receipts.sightlines` | `occlusionProbe.failedProbes <= P.maxFailedProbes` (level 2 up to `P.hardFailedProbes`, level 0 above) and approved case receipts pass at `P.captureFps` (ray mismatch or cue occlusion over `P.maxOccludedCueFrames` caps at level 2; over `P.hardOccludedCueFrames` drops to level 0) |
 | `camera-occlusion:2` | Cues hidden by scenery | computed | `occlusion.routes`, `occlusion.captureFps`, `occlusion.occludedCueFrames` (worst single route) | `occlusion.occludedCueFrames <= P.maxOccludedCueFrames` (level 2 up to `P.hardOccludedCueFrames`, level 0 above; wrong `occlusion.captureFps` returns U) |
 | `traversal-affordance:1` | Usable objects vs decoration readable | judged | judgements["traversal-affordance:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
 | `traversal-affordance:2` | Route readability at player height | judged | judgements["traversal-affordance:2"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing player-height route clip artifacts in the pack |
 | `environment-consistency:1` | Art reference match | judged | judgements["environment-consistency:1"] with capture evidence ids from this pack | a named judge records a level 0 to 4 citing artifacts in the pack |
-| `environment-consistency:2` | Colour consistency across supported devices | computed | `consistency.devices`, `consistency.pairs`, `receipts.colourSamples` | `deltaEMax(consistency.pairs) <= P.maxArtDeltaE` and every `(device, material)` row in `receipts.colourSamples` across `P.compareDevices` x `P.colourMaterials` stays within `P.maxArtDeltaE` (level 2 up to `P.hardArtDeltaE`, level 0 above; missing devices or incomplete matrix returns U) |
+| `environment-consistency:2` | Colour consistency across supported devices | computed | `consistency.devices`, `consistency.pairs`, `receipts.colourSamples` | `deltaEMax(consistency.pairs) <= P.maxArtDeltaE`, `consistency.devices` covers `P.devices` (omitted devices cap at level 1), and every `(device, material)` row in `receipts.colourSamples` across `P.compareDevices` x `P.colourMaterials` stays within `P.maxArtDeltaE` (level 2 up to `P.hardArtDeltaE`, level 0 above; incomplete matrix returns U) |
 
 Growth check (reported beside the grade under `checks`; does not change the 100-point rubric weight):
 

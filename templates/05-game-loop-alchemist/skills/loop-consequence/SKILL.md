@@ -10,7 +10,7 @@ description: "Use when checking whether a core action causes the intended outcom
 
 Check that the core action causes the change the designer intended, and that the tester can say what changed from the game's feedback (a sound, a visual cue, a vibration or a line of text).
 
-Rubric lines this feeds: `consequence:1` (Action produces its intended state) and `consequence:2` (Feedback explains the consequence).
+Rubric lines this feeds: `consequence:1` (Action produces its intended state, all or nothing: any failed scripted transition drops to level 0) and `consequence:2` (Feedback explains the consequence, scored on `profile.bands`).
 
 ## Steps
 

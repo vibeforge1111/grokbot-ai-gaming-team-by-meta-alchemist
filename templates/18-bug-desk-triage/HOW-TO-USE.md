@@ -61,11 +61,11 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 ## Rubric
 
-`gbf-18-bug-desk-triage` v1.7.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-18-bug-desk-triage` v1.8.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | In plain words |
 |---|---|---|---|---|
-| `reproducibility:1` | High-priority reports replay | 10 | trace | Every high-priority ticket has a replay that fails on the affected build. |
+| `reproducibility:1` | High-priority reports replay or document cannot-reproduce | 10 | trace | Every high-priority ticket has a replay that fails on the affected build. |
 | `reproducibility:2` | Flaky status kept | 10 | trace | A bug that only happens sometimes stays "flaky" until it passes your repeated-run count. |
 | `evidence-completeness:1` | Captures show real play | 10 | trace | Findings about play have a capture of real play (a level, race, puzzle board or chapter), not only menus or loading. |
 | `evidence-completeness:2` | Build lag recorded and applied | 10 | config | You recorded whether the build players run is older than the source. When it is, a bug seen only in its logs stays unconfirmed until it reproduces on the current build. |
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

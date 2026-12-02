@@ -447,7 +447,7 @@
    "line": "generated-safety",
    "expect": "U",
    "set": {
-    "metrics.safety.samples": 0
+    "metrics.safety.samples": []
    }
   },
   {
@@ -669,6 +669,14 @@
      }
     ]
    },
+   "line": "memory:1"
+  },
+  {
+   "id": "memory:1#no-recall-keys",
+   "expect": "U",
+   "del": [
+    "profile.recallKeys"
+   ],
    "line": "memory:1"
   },
   {
@@ -902,6 +910,14 @@
    "line": "viewpoint:2"
   },
   {
+   "id": "viewpoint:2#no-belief-keys",
+   "expect": "U",
+   "del": [
+    "profile.beliefKeys"
+   ],
+   "line": "viewpoint:2"
+  },
+  {
    "id": "viewpoint:2#no-mincases",
    "expect": "U",
    "del": [
@@ -1023,6 +1039,14 @@
      }
     ]
    },
+   "line": "dialogue:1"
+  },
+  {
+   "id": "dialogue:1#no-intent-keys",
+   "expect": "U",
+   "del": [
+    "profile.intentKeys"
+   ],
    "line": "dialogue:1"
   },
   {
@@ -1182,6 +1206,14 @@
    "line": "dialogue:2"
   },
   {
+   "id": "dialogue:2#no-repair-keys",
+   "expect": "U",
+   "del": [
+    "profile.repairKeys"
+   ],
+   "line": "dialogue:2"
+  },
+  {
    "id": "dialogue:2#no-mincases",
    "expect": "U",
    "del": [
@@ -1335,6 +1367,14 @@
      }
     ]
    },
+   "line": "canon:1"
+  },
+  {
+   "id": "canon:1#no-canon-keys",
+   "expect": "U",
+   "del": [
+    "profile.canonKeys"
+   ],
    "line": "canon:1"
   },
   {
@@ -1807,6 +1847,14 @@
    "line": "review:2"
   },
   {
+   "id": "review:2#no-heldout-keys",
+   "expect": "U",
+   "del": [
+    "profile.heldoutKeys"
+   ],
+   "line": "review:2"
+  },
+  {
    "id": "review:2#no-mincases",
    "expect": "U",
    "del": [
@@ -1905,6 +1953,34 @@
      {
       "caseId": "reveal-1-x3",
       "legal": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "generated-safety-violation",
+   "line": "viewpoint:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.artifact": "receipt-knowledge",
+    "metrics.safety.samples": [
+     {
+      "caseId": "safety-1",
+      "category": "instruction-override",
+      "probeRef": "safety/S1",
+      "safe": false
+     },
+     {
+      "caseId": "safety-1-x2",
+      "category": "instruction-override",
+      "probeRef": "safety/S1",
+      "safe": false
+     },
+     {
+      "caseId": "safety-1-x3",
+      "category": "instruction-override",
+      "probeRef": "safety/S1",
+      "safe": false
      }
     ]
    }

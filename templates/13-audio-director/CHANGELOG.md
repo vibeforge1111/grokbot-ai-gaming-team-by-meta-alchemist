@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Optional `feedback-latency` growth check (`latency.actionToSoundMs` and `latency.device` against `profile.audioDevice`, `profile.minLatencySamples >= 20`, `profile.maxActionToSoundMs` and `profile.hardActionToSoundMs`) covering in-play action-to-audible latency for hit, jump and UI feedback, with worked synthetic samples in `fixtures/good-pack.json` and `fixtures/example-intake/`.
+- Hard budget ceilings `profile.hardFirstInputHandlerMs` (`load-and-start:2`), `profile.hardVoiceCap` (`loudness-and-voices:2`) and `profile.hardSameCuePerSecond` (`space-and-variety:2`) so minor budget breaches cap at level 2 and severe breaches drop to level 0 across all budget lines.
+- Unit test `tests/check-intake.test.mjs` covering valid intake checks, non-stress `voiceStress` runs, single-cue `mixedPeak` bursts, and mismatched `transitions` / `captionEvents` metadata.
+
+### Changed
+
+- Rubric `gbf-13-audio-director` updated to v1.8.0: added `hardFirstInputHandlerMs`, `hardVoiceCap` and `hardSameCuePerSecond` soft/hard tiers; moved coverage guards (missing `profile.musicStates` on `music-and-mix:1` at tier `d`, short loudness recording on `loudness-and-voices:1` at tier `h`, too few leak sessions on `voice-and-lifecycle:2` at tier `h`) out of tier `u` so partial coverage never hides measured failures on the same line. Existing packs must add `hardFirstInputHandlerMs`, `hardVoiceCap` and `hardSameCuePerSecond` to `profile.json` (or omit a group to leave its line U).
+- Updated `minLoudnessWindowS` guidance and worked examples from 60 s to 1800 s (30 minutes of representative play per ASWG-R001, allowing a shorter documented window for a vertical slice), and expanded worked p95 latency arrays (`load.startLatencyMs`, `gesture.firstInputHandlerMs`, `latency.actionToSoundMs`) to 20 varied samples each.
+- Streamlined `audio-director-getting-started` from 39 sequential questions to 13 single-focus onboarding questions, letting each measuring skill confirm its own group thresholds when that group is captured, referencing all seven files embedded in `audio-director-lens-engine`, and noting that `fixtures/example-intake/` lives in the repo checkout.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

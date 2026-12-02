@@ -10,7 +10,7 @@ A *core loop* is the short cycle a player repeats: act, see what changed, choose
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-05-game-loop-alchemist` v2.4.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-05-game-loop-alchemist` v2.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -80,7 +80,7 @@ For the banded lines (`opening:1` through `agency:1` using `profile.bands`, and 
 - 3 at or above `pass`, below `target`;
 - 4 at or above `target`.
 
-Stopping freely (`agency:2`) is all or nothing: 4 when every measured explicit stop request is honored, and 0 (plus a ticket candidate and the `forced-continuation` release blocker) if even one stop request forced another cycle.
+Scripted state transitions (`consequence:1`) and stopping freely (`agency:2`) are all or nothing: 4 when every measured case passes (across at least `minCases` cases), and 0 if even one case fails (with `agency:2` also drafting a ticket candidate and firing the `forced-continuation` release blocker). `engine/build-pack.mjs` runs `engine/check-intake.mjs` before sealing a pack to refuse stale `gitSha`, `liveSha` or `scope` entries in `artifacts.json` and missing row-binding profile keys (`goalKey`, `stateKey`, `consequenceKey`, `choiceKey`, `cohort`, `window`).
 
 Example (illustrative `replayBands` 0.3, 0.5 and 0.8): 3 of 4 closed replay offers accepted is a share of 0.75, level 3.
 
@@ -94,7 +94,7 @@ Supply timestamped first-session traces, anonymous playtest observations and ret
 |---|---|---|---|---|
 | `opening:1` Opening goal understood | `goal` (capture) | `{caseId, expected, readback}` | Before any hint, ask what the tester is trying to do. Code the answer with `profile.goalKey`. | `expected` equals `profile.goalKey` and `readback` equals `expected` |
 | `opening:2` Time to meaningful action | `action` (trace) | `{caseId, startS, actionS}` | Timestamp the first moment of control and the first meaningful action in the same attempt, in seconds. | `actionS - startS` is at most `profile.actionBudgetS` |
-| `consequence:1` Action produces its intended state | `state` (trace) | `{caseId, expected, actual}` | Write the intended state change (`profile.stateKey`) before the input, then read the resulting state from the same trace. | `expected` equals `profile.stateKey` and `actual` equals `expected` |
+| `consequence:1` Action produces its intended state | `state` (trace) | `{caseId, expected, actual}` | Write the intended state change (`profile.stateKey`) before the input, then read the resulting state from the same trace. | Every row has `expected` equal to `profile.stateKey` and `actual` equal to `expected` (all or nothing; any failed transition drops to level 0) |
 | `consequence:2` Feedback explains the consequence | `feedback` (capture) | `{caseId, expected, readback}` | Right after the cue, ask what changed. Code the answer with `profile.consequenceKey`. | `expected` equals `profile.consequenceKey` and `readback` equals `expected` |
 | `pacing:1` Time between decisions | `beat` (trace) | `{caseId, resolvedS, choiceS}` | Mark when one choice resolved and when the next choice became available, leaving out pauses the owner listed. | `choiceS - resolvedS` is at most `profile.beatBudgetS` |
 | `pacing:2` Time to regain agency | `recovery` (trace) | `{caseId, setbackS, controlS}` | Trigger the approved setback, undo or retry and mark when the next useful input is possible. | `controlS - setbackS` is at most `profile.recoveryBudgetS` |

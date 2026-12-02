@@ -13,7 +13,7 @@
   "captureFps": 60,
   "maxFailedProbes": 0,
   "hardFailedProbes": 5,
-  "maxOccludedCueFrames": 0,
+  "maxOccludedCueFrames": 1,
   "hardOccludedCueFrames": 4,
   "allowedMaterials": [
    "stone",
@@ -180,7 +180,7 @@
    "artifact": "art-occlusion",
    "routes": 6,
    "captureFps": 60,
-   "occludedCueFrames": 0
+   "occludedCueFrames": 1
   },
   "consistency": {
    "artifact": "art-consistency",
@@ -269,7 +269,7 @@
     "captureFps": 60,
     "expectedVisible": true,
     "rayVisible": true,
-    "cueOccludedFrames": 0
+    "cueOccludedFrames": 1
    },
    {
     "id": "exit",

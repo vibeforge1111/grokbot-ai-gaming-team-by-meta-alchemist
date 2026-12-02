@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,7 +16,7 @@ Review placement, sightlines and visual cues so players can identify landmarks a
 
 It works for any view: a 2D side-scroller, a top-down or isometric map, a 3D third-person or first-person world, a race track or a puzzle board. Every example below is one case among several; use only what fits the owner's game.
 
-If the engine files are not on disk yet, write the six files the `environment-design-lens-engine` skill lists, byte for byte, first (Node 18+, no dependencies).
+If the engine files are not on disk yet, write the seven files the `environment-design-lens-engine` skill lists, byte for byte, first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
@@ -34,8 +34,10 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 10. In which moments must those overlays stay out of the way? For example a boss fight, a timed jump, a puzzle's final move, a race's last lap or a dialogue choice. These moments become `overlayStates`.
 11. Does the game ship on more than one display class (for example desktop and phone)? If it ships on only one display class, propose the `single-display` profile (`environment-consistency:2` reads N/A and `environment-consistency:1` takes the pillar's 20 points).
 12. Which values go in your game profile (`pack.profile`)? Go through the keys in the table below one at a time. Each row includes a suggested starting value to help you answer, but suggestions are never automatic defaults: confirm or replace each value, and leave out any key you cannot set yet (a missing threshold reads U).
-13. Who will judge the five visual lines (`scene-composition:1`, `scene-composition:2`, `traversal-affordance:1`, `traversal-affordance:2`, `environment-consistency:1`), for example an art director, a level designer or a small playtest panel? Without a named judge recording `{ level, judge, evidenceIds, note }` in `judgements.json`, those lines read U forever.
-14. Who reviews the local finding drafts?
+13. Which test cases go into `profile.cases` before capture (one `sightlines` case per route, camera and seed unless `fixed-board` applies, and one `colourSamples` case per `compareDevices` x `colourMaterials` pair against `baselineDevice` unless `single-display` applies)?
+14. Which scene and target device will each measuring skill capture?
+15. Who will judge the five visual lines (`scene-composition:1`, `scene-composition:2`, `traversal-affordance:1`, `traversal-affordance:2`, `environment-consistency:1`), for example an art director, a level designer or a small playtest panel? Without a named judge recording `{ level, judge, evidenceIds, note }` in `judgements.json`, those lines read U forever.
+16. Who reviews the local finding drafts?
 
 | Profile key | What it means | Suggested starting value (owner confirms or changes) |
 |---|---|---|
@@ -56,7 +58,7 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An evidence pack (JSON) built with `engine/build-pack.mjs` from an intake folder (an intake `profile.json` holding your game profile thresholds plus build IDs, one `<group>.json` per metric group, `case-receipts.json`, `judgements.json`, and real evidence files under `captures/`, `traces/`, `static/` or `config/`). A valid pack needs `status: "VALID"`, a `liveSha` (the build that was running when you captured; if there is no live deployment yet, use the local commit id and note that it was a local run), a `gitSha` (the source commit), a `packId` and an `artifacts` list. Every metric group names the artifact id it came from. Static `grounding` checks can audit scene files offline as a local pre-build check, while sealing a real pack with `engine/build-pack.mjs` requires at least one `capture` or `trace` artifact alongside it; capture and trace lines stay U until captured from a running build.
+- An evidence pack (JSON) built with `engine/build-pack.mjs` from an intake folder (an intake `profile.json` holding your game profile thresholds plus build IDs, one `<group>.json` per metric group, `case-receipts.json`, `judgements.json`, and real evidence files under `captures/`, `traces/`, `static/` or `config/`). A complete synthetic intake folder (`fixtures/example-intake/`) is included in the repository checkout (not embedded in a skills-only install; run `node engine/build-pack.mjs --groups` in any install to print the required layout). A valid pack needs `status: "VALID"`, a `liveSha` (the build that was running when you captured; if there is no live deployment yet, use the local commit id and note that it was a local run), a `gitSha` (the source commit), a `packId` and an `artifacts` list. Every metric group names the artifact id it came from. Static `grounding` checks can audit scene files offline as a local pre-build check, while sealing a real pack with `engine/build-pack.mjs` requires at least one `capture` or `trace` artifact alongside it; capture and trace lines stay U until captured from a running build.
 - Metric groups this engine reads: `landmarks` (capture), `locationOverlays` (trace; the location overlays), `occlusionProbe` (trace), `occlusion` (capture), `consistency` (capture), and the optional `grounding` growth check (static support-surface audit).
 - Profile thresholds in `pack.profile` (written from your intake `profile.json`). A missing threshold makes its line U, never a default. Keep intake `profile.json` (your inputs to the producer) distinct from the sealed `pack.profile`, and keep case receipts (`case-receipts.json` / `pack.receipts`) distinct from the producer receipt (`producerReceipt`).
 - Judgements for the five visual lines (`scene-composition:1`, `scene-composition:2`, `traversal-affordance:1`, `traversal-affordance:2`, `environment-consistency:1`): `pack.judgements["<line id>"] = { level, judge, evidenceIds, note }`. The judge is a named person or panel, and every evidence id must be a capture in the pack.
@@ -126,7 +128,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `2.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

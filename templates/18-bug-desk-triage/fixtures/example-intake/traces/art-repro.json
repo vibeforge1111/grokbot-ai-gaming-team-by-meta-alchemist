@@ -2,13 +2,16 @@
   "id": "art-repro",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic read-only high-priority intake replay input log. Not from a real game.",
+  "note": "Synthetic read-only high-priority intake replay input log (two reproduced bugs and one honest cannot-reproduce after minReplayAttempts = 3). Not from a real game.",
   "liveSha": "example-live-sha",
   "replays": [
     { "ticket": "B-1", "attempt": 1, "seed": "seed-101", "inputs": ["open-shop", "buy-item", "timeout-retry"], "reproduced": true },
     { "ticket": "B-1", "attempt": 2, "seed": "seed-101", "inputs": ["open-shop", "buy-item", "timeout-retry"], "reproduced": true },
     { "ticket": "B-2", "attempt": 1, "seed": "seed-202", "inputs": ["open-pause", "resize-narrow", "scroll-down"], "reproduced": true },
     { "ticket": "B-2", "attempt": 2, "seed": "seed-202", "inputs": ["open-pause", "resize-narrow", "scroll-down"], "reproduced": true },
+    { "ticket": "B-3", "attempt": 1, "seed": "seed-303", "inputs": ["load-slot-2", "fast-travel", "open-map"], "reproduced": false },
+    { "ticket": "B-3", "attempt": 2, "seed": "seed-304", "inputs": ["load-slot-2", "fast-travel", "open-map"], "reproduced": false },
+    { "ticket": "B-3", "attempt": 3, "seed": "seed-305", "inputs": ["load-slot-2", "fast-travel", "open-map"], "reproduced": false },
     { "ticket": "B-1-control", "attempt": 1, "seed": "seed-101", "inputs": ["open-shop", "buy-item"], "reproduced": false }
   ]
 }

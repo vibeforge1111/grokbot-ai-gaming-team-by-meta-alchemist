@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- `generated-safety-violation` release blocker in `RUBRIC.json` (`viewpoint:1`, `observedFailure(safety.samples, "safe", false)`) so any unsafe generated-NPC probe (`off-character`, `off-rating` or `instruction-override`) blocks release (verdict `BLOCKED`, grade `0`, even below `leakMinCases`), while omitting `metrics.safety` keeps the blocker unmeasured (`CONDITIONAL`).
+- Owner-approved rubric profile `hand-written-dialogue` (`blockersNotApplicable: ["generated-safety-violation"]`) for fixed hand-written dialogue trees with no generative model at runtime.
+- `safety.json` in `fixtures/example-intake/` and `metrics.safety` in `fixtures/good-pack.json`, plus contract tests covering missing safety probes (`CONDITIONAL`), unsafe probes (`BLOCKED` grade `0` even below `leakMinCases`), and `hand-written-dialogue`.
+- Lens-level `nonEmpty` guards for `profile.recallKeys`, `beliefKeys`, `intentKeys`, `repairKeys`, `canonKeys` and `heldoutKeys` (with negative fixtures `#no-*-keys`), so `engine/build-pack.mjs --groups` prints all six keys directly.
+
+### Changed
+
+- Rubric `gbf-14-living-npc-lore` updated to v2.5.0 (lens v2.5.0).
+- Tightened `engine/check-intake.mjs` to require `{caseId: key}` maps for all six expected-key profile fields (rejecting bare lists that allow cross-case relabelling) and to verify `artifacts.json` `gitSha`, `liveSha` and `scope` match intake `profile.json`; converted `fixtures/good-pack.json` and `fixtures/example-intake/profile.json` to `{caseId: key}` maps.
+- Rebuilt `living-npc-lore-lens-engine` skill on lens-kit 1.4.0 (now seven embedded files including `engine/check-intake.mjs`) and updated `living-npc-lore-getting-started` file count and `fixtures/example-intake/` checkout note.
+
+### Fixed
+
+- Replaced remaining "replay seed" wording in `routines.json` and `PROMPTS.md` with "scenario seed-set".
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

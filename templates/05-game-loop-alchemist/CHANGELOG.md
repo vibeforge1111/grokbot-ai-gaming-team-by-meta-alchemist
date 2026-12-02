@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- `engine/check-intake.mjs` and `tests/check-intake.test.mjs` refusing stale `gitSha`, `liveSha` or `scope` entries in `artifacts.json` and missing row-binding profile keys (`goalKey`, `stateKey`, `consequenceKey`, `choiceKey`, `cohort`, `window`) before sealing a pack.
+- Unit test in `tests/evidence.test.mjs` verifying that one failed deterministic state transition out of four drops `consequence:1` to level 0.
+
+### Changed
+
+- Rubric `gbf-05-game-loop-alchemist` updated to v2.5.0 (lens v2.4.0): made `consequence:1` (deterministic scripted state transitions) all or nothing (`equalShare == 1`, tier `zero`) instead of sharing comprehension bands (`profile.bands`) with unaided readbacks, and labelled unreachable level 1 to 3 anchors.
+- Updated `game-loop-alchemist-getting-started` to reference all seven files embedded in `game-loop-alchemist-lens-engine` and note that `fixtures/example-intake/` and `fixtures/session-notes.md` live in the repo checkout.
+
+### Fixed
+
+- Aligned all ten capture and trace receipt files under `fixtures/example-intake/` verbatim with `fixtures/session-notes.md` (matching `p1`, `p2`, `p3` verbatims and removing undocumented pilot rows).
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

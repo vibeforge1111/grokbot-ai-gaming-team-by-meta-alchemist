@@ -1,12 +1,12 @@
-# Game Loop Alchemist: rubric gbf-05-game-loop-alchemist v2.4.0
+# Game Loop Alchemist: rubric gbf-05-game-loop-alchemist v2.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing. 2.1.0 to 2.2.0: Adds separate profile.replayBands (floor, pass, target) for replay:1 and replay:2 so owners can set realistic voluntary-replay targets without lowering comprehension bands; makes agency:2 all-or-nothing (zero tier on any honored: false) so a single forced continuation drops the line to level 0 and drafts a ticket candidate alongside the forced-continuation release blocker; labels unreachable anchors on agency:2. 2.2.0 to 2.3.0: Updates the profile.bands.minCases condition tier from h to u on the nine banded lines so RUBRIC.json matches agency:2, RUBRIC.md and engine behavior. 2.3.0 to 2.4.0: Binds expected keys in goal (opening:1), state (consequence:1), feedback (consequence:2) and choice (agency:1) to profile keys (goalKey, stateKey, consequenceKey, choiceKey) via rowBinding so expected keys cannot be self-declared per row; adds baseline to agency:1 rows and requires expected != baseline via rowBinding.distinct so an alternate choice must differ from the baseline. Ids, weights, thresholds and passAt are unchanged.
+Version 2.0.0 scores the share of observed cases against your profile bands; start a new baseline. 2.0.0 to 2.1.0: Requires profile.bands.minCases on every line (a pack without it reads U instead of scoring a single case as level 4); documents minCases in samplePolicy; adds owner-selected not-applicable profiles no-setback and chart-driven-pacing. 2.1.0 to 2.2.0: Adds separate profile.replayBands (floor, pass, target) for replay:1 and replay:2 so owners can set realistic voluntary-replay targets without lowering comprehension bands; makes agency:2 all-or-nothing (zero tier on any honored: false) so a single forced continuation drops the line to level 0 and drafts a ticket candidate alongside the forced-continuation release blocker; labels unreachable anchors on agency:2. 2.2.0 to 2.3.0: Updates the profile.bands.minCases condition tier from h to u on the nine banded lines so RUBRIC.json matches agency:2, RUBRIC.md and engine behavior. 2.3.0 to 2.4.0: Binds expected keys in goal (opening:1), state (consequence:1), feedback (consequence:2) and choice (agency:1) to profile keys (goalKey, stateKey, consequenceKey, choiceKey) via rowBinding so expected keys cannot be self-declared per row; adds baseline to agency:1 rows and requires expected != baseline via rowBinding.distinct so an alternate choice must differ from the baseline. 2.4.0 to 2.5.0: Makes consequence:1 (deterministic scripted state transition) all or nothing (zero tier on any actual != expected) instead of sharing comprehension bands with unaided readbacks, and adds engine/check-intake.mjs to refuse stale build IDs or scopes in artifacts.json and missing row-binding profile keys on intake. Ids, weights, thresholds and passAt are unchanged.
 
 - Scale: 100 points. Contribution: weight x level / 4.
-- Rubric hash: `sha256:7f6fa03e7b35a6090d740d12937f212a077c352ca4e1873cb88428c580ef5d68` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
-- Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) for opening, consequence, pacing and choice, and against profile.replayBands (floor, pass, target) for replay:1 and replay:2, once each line has at least profile.bands.minCases observed cases. Stopping freely (agency:2) is all or nothing (level 0 on any forced continuation, level 4 when all stops are honored).
+- Rubric hash: `sha256:97fde1f47d6d36adc603115b36330bb5274ff9da44ecc3bceb4e5a1fdef9f433` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Score the share of observed cases meeting each condition against profile.bands (floor, pass, target) for opening, consequence:2, pacing and agency:1, and against profile.replayBands (floor, pass, target) for replay:1 and replay:2, once each line has at least profile.bands.minCases observed cases. Scripted state transitions (consequence:1) and stopping freely (agency:2) are all or nothing (level 0 on any failure, level 4 when all measured cases pass).
 - Open P0s and confirmed release blockers set the grade to 0. Missing observations reduce coverage. Invalid packs have a null grade.
 - Evidence: Timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window.
 
@@ -69,11 +69,11 @@ Every line reads uniquely keyed sample rows from its own receipt and requires pr
 
 ### consequence:1 Action produces its intended state
 
-- **0**: No measured case meets this condition: the observed state matches the profile's expected consequence.
-- **1**: Some cases meet the condition, below the profile floor.
-- **2**: The observed share reaches the floor and falls short of the pass share.
-- **3**: The observed share reaches the pass share and falls short of the target.
-- **4**: At least the target share of cases shows this outcome: the observed state matches the profile's expected consequence.
+- **0**: One or more measured scripted transitions failed to produce the profile's expected state (actual differs from expected).
+- **1**: Partial reliability on scripted state transitions (not emitted by this lens; deterministic state transitions are all or nothing, so gate emits 0 or 4).
+- **2**: Partial reliability on scripted state transitions (not emitted by this lens; deterministic state transitions are all or nothing, so gate emits 0 or 4).
+- **3**: All measured scripted transitions produced the expected state (not emitted by this lens; deterministic state transitions are all or nothing, so gate emits 0 or 4).
+- **4**: Every measured scripted transition produces the profile's expected state across at least profile.bands.minCases cases.
 - **U**: UNMEASURED. The receipt, population, required observation or approved budget is missing, stale or unusable.
 
 ### consequence:2 Feedback explains the consequence

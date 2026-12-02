@@ -2,14 +2,12 @@
   "id": "receipt-action",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic first-session timing trace from first control to first tile placement. Not from real players.",
+  "note": "Synthetic first-session timing trace matching fixtures/session-notes.md#action. Not from real players.",
   "source": "fixtures/session-notes.md#action",
   "clock": "session-timer-s",
   "events": [
     { "caseId": "action-p1", "startS": 3, "actionS": 15, "elapsedS": 12, "input": "place-tile-3-2" },
     { "caseId": "action-p2", "startS": 4, "actionS": 13, "elapsedS": 9, "input": "place-tile-2-2" },
-    { "caseId": "action-p3", "startS": 2, "actionS": 18, "elapsedS": 16, "input": "place-tile-4-1" },
-    { "caseId": "action-pilot-a", "startS": 3, "actionS": 14, "elapsedS": 11, "input": "place-tile-3-1" },
-    { "caseId": "action-pilot-b", "startS": 2.5, "actionS": 12.5, "elapsedS": 10, "input": "place-tile-2-3" }
+    { "caseId": "action-p3", "startS": 2, "actionS": 18, "elapsedS": 16, "input": "place-tile-4-1" }
   ]
 }

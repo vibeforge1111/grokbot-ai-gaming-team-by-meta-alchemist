@@ -331,8 +331,24 @@
       "signature": "route-B-2",
       "attempts": 2,
       "reproduced": true,
+      "outcome": "reproduced",
+      "handled": true,
       "rewind": "art-repro",
       "acceptance": "replay expected route"
+     },
+     {
+      "id": "B-3",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-intakeReplay-B-3",
+      "ticket": "B-3",
+      "signature": "route-B-3",
+      "attempts": 3,
+      "reproduced": false,
+      "outcome": "cannot-reproduce",
+      "handled": true,
+      "routingNote": "Requested save file and exact input log from tester after 3 clean replay attempts on build example-live-sha.",
+      "rewind": "art-repro",
+      "acceptance": "spent minReplayAttempts budget and routed back for extra info"
      }
     ]
    }
@@ -415,10 +431,18 @@
    }
   },
   {
-   "id": "reproducibility:1#not-replayed",
+   "id": "reproducibility:1#bad-min-attempts",
+   "expect": "U",
+   "set": {
+    "profile.minReplayAttempts": 0
+   },
+   "line": "reproducibility:1"
+  },
+  {
+   "id": "reproducibility:1#unhandled",
    "expect": 0,
    "set": {
-    "metrics.repro.highPriority.0.replayed": false
+    "metrics.repro.highPriority.0.handled": false
    },
    "line": "reproducibility:1"
   },
@@ -439,10 +463,10 @@
    "line": "reproducibility:1"
   },
   {
-   "id": "intakeReplay#unreproduced",
+   "id": "intakeReplay#unhandled",
    "expect": 1,
    "set": {
-    "receipts.intakeReplay.0.reproduced": false
+    "receipts.intakeReplay.2.handled": false
    },
    "line": "reproducibility:1"
   },
@@ -642,18 +666,18 @@
    "line": "correct-dedup:1"
   },
   {
-   "id": "correct-dedup:1#duplicate-split",
+   "id": "correct-dedup:1#distinct-merged",
    "expect": 0,
    "set": {
-    "metrics.dedup.sameRootMerged": 1
+    "metrics.dedup.distinctPairsKeptSeparate": 3
    },
    "line": "correct-dedup:1"
   },
   {
-   "id": "correct-dedup:1#distinct-merged",
-   "expect": 1,
+   "id": "correct-dedup:1#duplicate-split",
+   "expect": 2,
    "set": {
-    "metrics.dedup.distinctPairsKeptSeparate": 3
+    "metrics.dedup.sameRootMerged": 1
    },
    "line": "correct-dedup:1"
   },
@@ -702,8 +726,16 @@
    "line": "severity:1"
   },
   {
-   "id": "severity:1#missing-severity",
+   "id": "severity:1#invalid-severity",
    "expect": 2,
+   "set": {
+    "metrics.severity.tickets.0.severity": "S9"
+   },
+   "line": "severity:1"
+  },
+  {
+   "id": "severity:1#missing-severity",
+   "expect": "U",
    "set": {
     "metrics.severity.tickets.0.severity": ""
    },

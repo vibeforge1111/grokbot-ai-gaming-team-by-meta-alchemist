@@ -5,6 +5,7 @@
   "liveSha": "example-live-sha",
   "device": "ci-runner",
   "flakyRunsRequired": 10,
+  "minReplayAttempts": 3,
   "p0Scopes": [
     "payments",
     "entitlements",
@@ -21,6 +22,11 @@
         "id": "B-2",
         "ticket": "B-2",
         "signature": "route-B-2"
+      },
+      {
+        "id": "B-3",
+        "ticket": "B-3",
+        "signature": "route-B-3"
       }
     ],
     "buildLag": [

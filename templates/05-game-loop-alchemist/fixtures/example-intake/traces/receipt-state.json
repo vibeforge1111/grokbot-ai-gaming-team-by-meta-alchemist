@@ -2,13 +2,11 @@
   "id": "receipt-state",
   "kind": "trace",
   "synthetic": true,
-  "note": "Synthetic state-transition trace verifying core action produces intended stateKey. Not from real players.",
+  "note": "Synthetic state-transition trace matching fixtures/session-notes.md#state. Not from real players.",
   "source": "fixtures/session-notes.md#state",
   "transitions": [
     { "caseId": "state-p1", "before": "disconnected", "action": "place a tile", "expected": "connected", "actual": "connected" },
     { "caseId": "state-p2", "before": "disconnected", "action": "place a tile", "expected": "connected", "actual": "connected" },
-    { "caseId": "state-p3", "before": "disconnected", "action": "place a tile", "expected": "connected", "actual": "connected" },
-    { "caseId": "state-pilot-a", "before": "disconnected", "action": "place a tile", "expected": "connected", "actual": "connected" },
-    { "caseId": "state-pilot-b", "before": "disconnected", "action": "place a tile", "expected": "connected", "actual": "connected" }
+    { "caseId": "state-p3", "before": "disconnected", "action": "place a tile", "expected": "connected", "actual": "connected" }
   ]
 }

@@ -3,11 +3,18 @@
   "highPriority": [
     {
       "id": "B-1",
-      "replayed": true
+      "outcome": "reproduced",
+      "handled": true
     },
     {
       "id": "B-2",
-      "replayed": true
+      "outcome": "reproduced",
+      "handled": true
+    },
+    {
+      "id": "B-3",
+      "outcome": "cannot-reproduce",
+      "handled": true
     }
   ]
 }

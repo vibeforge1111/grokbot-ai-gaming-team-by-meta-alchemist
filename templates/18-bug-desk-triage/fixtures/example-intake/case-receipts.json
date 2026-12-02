@@ -8,6 +8,8 @@
       "signature": "route-B-1",
       "attempts": 2,
       "reproduced": true,
+      "outcome": "reproduced",
+      "handled": true,
       "rewind": "art-repro",
       "acceptance": "replay expected route"
     },
@@ -19,8 +21,24 @@
       "signature": "route-B-2",
       "attempts": 2,
       "reproduced": true,
+      "outcome": "reproduced",
+      "handled": true,
       "rewind": "art-repro",
       "acceptance": "replay expected route"
+    },
+    {
+      "id": "B-3",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-intakeReplay-B-3",
+      "ticket": "B-3",
+      "signature": "route-B-3",
+      "attempts": 3,
+      "reproduced": false,
+      "outcome": "cannot-reproduce",
+      "handled": true,
+      "routingNote": "Requested save file and exact input log from tester after 3 clean replay attempts on build example-live-sha.",
+      "rewind": "art-repro",
+      "acceptance": "spent minReplayAttempts budget and routed back for extra info"
     }
   ],
   "buildLag": [

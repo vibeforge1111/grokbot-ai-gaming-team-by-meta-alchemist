@@ -11,7 +11,7 @@
   "captureFps": 60,
   "maxFailedProbes": 0,
   "hardFailedProbes": 5,
-  "maxOccludedCueFrames": 0,
+  "maxOccludedCueFrames": 1,
   "hardOccludedCueFrames": 4,
   "allowedMaterials": [
     "stone",

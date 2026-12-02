@@ -1,6 +1,6 @@
 {
   "intakeReplay": {
-    "count": 2,
+    "count": 3,
     "liveSha": "example-live-sha",
     "artifact": "art-repro",
     "source": "read-only-export"

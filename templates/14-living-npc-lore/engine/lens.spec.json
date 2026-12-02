@@ -1,5 +1,5 @@
 {
-  "lensVersion": "2.4.0",
+  "lensVersion": "2.5.0",
   "lines": {
     "memory:1": {
       "kind": "computed",
@@ -128,6 +128,13 @@
               }
             ]
           }
+        },
+        {
+          "id": "memory:1#no-recall-keys",
+          "expect": "U",
+          "del": [
+            "profile.recallKeys"
+          ]
         },
         {
           "id": "memory:1#no-mincases",
@@ -401,6 +408,13 @@
           }
         },
         {
+          "id": "viewpoint:2#no-belief-keys",
+          "expect": "U",
+          "del": [
+            "profile.beliefKeys"
+          ]
+        },
+        {
           "id": "viewpoint:2#no-mincases",
           "expect": "U",
           "del": [
@@ -536,6 +550,13 @@
               }
             ]
           }
+        },
+        {
+          "id": "dialogue:1#no-intent-keys",
+          "expect": "U",
+          "del": [
+            "profile.intentKeys"
+          ]
         },
         {
           "id": "dialogue:1#no-mincases",
@@ -703,6 +724,13 @@
           }
         },
         {
+          "id": "dialogue:2#no-repair-keys",
+          "expect": "U",
+          "del": [
+            "profile.repairKeys"
+          ]
+        },
+        {
           "id": "dialogue:2#no-mincases",
           "expect": "U",
           "del": [
@@ -866,6 +894,13 @@
               }
             ]
           }
+        },
+        {
+          "id": "canon:1#no-canon-keys",
+          "expect": "U",
+          "del": [
+            "profile.canonKeys"
+          ]
         },
         {
           "id": "canon:1#no-mincases",
@@ -1384,6 +1419,13 @@
               }
             ]
           }
+        },
+        {
+          "id": "review:2#no-heldout-keys",
+          "expect": "U",
+          "del": [
+            "profile.heldoutKeys"
+          ]
         },
         {
           "id": "review:2#no-mincases",
