@@ -1,7 +1,7 @@
 {
  "templateId": "gbf-18-bug-desk-triage",
- "rubricVersion": "1.7.0",
- "rubricHash": "sha256:91f1589feb8c2426e4178f1fdfded1f8bfb8e2dcac0f4fc3c573be566749e481",
+ "rubricVersion": "1.8.0",
+ "rubricHash": "sha256:ffdb1f36e8ecd7edd959ef0a68b0d3810bba8d7922522034f3ce547916e9d5b9",
  "engine": {
   "kit": "1.4.0",
   "lens": "1.4.0"
@@ -20,7 +20,8 @@
    "evidenceIds": [
     "art-repro",
     "sample-intakeReplay-B-1",
-    "sample-intakeReplay-B-2"
+    "sample-intakeReplay-B-2",
+    "sample-intakeReplay-B-3"
    ],
    "findings": [],
    "evidenceMode": "pack-declared"

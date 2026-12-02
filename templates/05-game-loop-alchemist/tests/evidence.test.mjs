@@ -208,3 +208,16 @@ test("profile.replayBands scores replay lines independently of profile.bands", (
   assert.equal(result.lines.find(l => l.id === "replay:1").level, 3);
   assert.equal(result.verdict, "PASS");
 });
+
+test("one failed scripted transition drops consequence:1 to level 0", () => {
+  const pack = fresh();
+  pack.metrics.state.samples = [
+    { caseId: "s-1", expected: "connected", actual: "connected" },
+    { caseId: "s-2", expected: "connected", actual: "connected" },
+    { caseId: "s-3", expected: "connected", actual: "connected" },
+    { caseId: "s-4", expected: "connected", actual: "unchanged" }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.lines.find(l => l.id === "consequence:1").level, 0);
+  assert.equal(result.verdict, "CONDITIONAL");
+});

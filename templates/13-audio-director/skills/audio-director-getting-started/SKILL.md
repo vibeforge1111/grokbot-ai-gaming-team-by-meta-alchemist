@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,51 +16,44 @@ Review sound effects, music transitions and mix levels against your game's feedb
 
 The short name of this template is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware. Browser-only checks apply to browser builds: native or console builds whose audio initializes before player input can approve the `no-input-unlock` profile for `load-and-start:2`, and test the closest native interruption case (another app holding audio focus or an incoming call) for `lifecycle.startBlockedHandled`, naming that case in the report.
 
-If the engine files are not on disk yet, write the six files the `audio-director-lens-engine` skill lists, byte for byte, first (Node 18+, no dependencies).
+If the engine files are not on disk yet, write the seven files the `audio-director-lens-engine` skill lists, byte for byte, first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
-Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. If the owner does not know an answer yet, write "not set" and move on: the lines that need it grade U until it is set.
+Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Keep first-run onboarding short: ask only what the first pack and approved profiles need, and let each measuring skill confirm its own group's thresholds with the owner when that group is captured. If the owner does not know a value yet, write "not set" and move on: lines that need it grade U until set.
 
-1. Which game are we reviewing? Tell me its genre, engine, audio middleware if any, and platforms.
-2. Which build should I grade? A build id or commit is enough.
-3. Where will the evidence come from: a CI run, a test harness or a manual capture?
-4. Which sounds must players never miss? For example a turn starting, an invalid move, a lap completed or low health.
+1. Which game are we reviewing?
+2. Which engine or audio middleware does it use (for example Unity, Unreal, Godot, FMOD, Wwise, Web Audio or a custom mixer)?
+3. Which build should I grade? A build id or commit is enough.
+4. Where will the evidence come from: a CI run, a test harness or a manual capture?
 5. Which is the weakest device you support for audio? (`audioDevice`)
-6. How many sounds may play at once on that device? Suggested starting value (confirm or change, not a default): `32` for mobile/handheld, `64` for desktop/console. (`voiceCap`)
-7. How loud should the game be overall? Loudness is measured in LUFS (loudness units relative to full scale). Suggested starting values (confirm or change, not defaults): about `-16` to `-18` LUFS for phones and handhelds, about `-23` or `-24` LUFS for consoles and TV. (`targetLufs`)
-8. How far may the measured loudness drift from that target, in LU? Suggested starting value (confirm or change): `2` LU. (`lufsTolerance`)
-9. What is the minimum duration (in seconds) of continuous representative gameplay a fresh integrated loudness recording must cover? Suggested starting value (confirm or change): `60` s. (`minLoudnessWindowS`)
-10. What is the passing true-peak ceiling, in dBTP (decibels true peak)? Exceeding it caps `loudness-and-voices:1` at level 2. Suggested starting value (confirm or change): `-1` dBTP. (`maxTruePeakDb`)
-11. What is the severe true-peak ceiling, in dBTP (at or above `maxTruePeakDb`), beyond which `loudness-and-voices:1` drops to level 0? Suggested starting value (confirm or change): `0` dBTP (digital clipping). (`hardTruePeakDb`)
-12. How much audio may load before the first play to pass, in bytes? Exceeding it caps `load-and-start:1` at level 2. Suggested starting value (confirm or change): `6000000` (6 MB) for web/mobile. (`maxColdAudioBytes`)
-13. What is the severe cold audio load ceiling, in bytes (at or above `maxColdAudioBytes`), beyond which `load-and-start:1` drops to level 0? Suggested starting value (confirm or change): `12000000` (12 MB) for web/mobile. (`hardColdAudioBytes`)
-14. How fast must the first sound start, in milliseconds? Suggested starting value (confirm or change): `150` ms. (`maxAudioStartMs`)
-15. Does audio start only after a first player input (such as a browser gesture unlock), or does the native audio engine start before input? If audio starts before input, propose the `no-input-unlock` profile (`load-and-start:2` reads N/A) and skip question 16.
-16. What is the maximum first-input audio unlock handler time (p95, in milliseconds)? Suggested starting value (confirm or change): `50` ms. (`maxFirstInputHandlerMs`)
-17. At the busiest moment, how many decibels must essential sounds stand above the concurrent background bed to pass? Suggested starting value (confirm or change): `6` dB. (`minCueSeparationDb`)
-18. Below what margin (in decibels) is an essential sound considered buried in the mix (level 0)? Suggested starting value (confirm or change): `0` dB. (`hardCueSeparationDb`)
-19. How many times per second may one sound repeat? Suggested starting value (confirm or change): `6` per second. (`maxSameCuePerSecond`)
-20. How many times in a row may the exact same sample play without a variation? Suggested starting value (confirm or change): `1` (no back-to-back identical repeats) or `2`. (`maxIdenticalConsecutive`)
-21. How many repeated full play sessions (levels, races, rounds or in-game days) must the audio node leak test run? Suggested starting value (confirm or change): `10` sessions. (`leakSessions`)
-22. Does the game have music? If not, propose the `no-music` profile and skip to question 28.
-23. Which required music states must be observed in the build? For example `["browse", "build"]` or `["calm", "tense", "win"]`. (`musicStates`)
-24. How far off the scheduled beat (early or late, in milliseconds) may a music transition start? Suggested starting value (confirm or change): `12` ms. (`maxScheduleErrorMs`)
-25. How large an unintended volume error (in decibels relative to each transition case's `expectedGainChangeDb`) is acceptable at a splice? Suggested starting value (confirm or change): `2` dB. (`maxGainJumpDb`)
-26. Does the game duck (lower) music under dialogue or key sound effects? If no, skip question 27 and leave `minDuckDb` and `metrics.ducking` out.
-27. How many decibels should music dip when ducking is triggered? Suggested starting value (confirm or change): `5` dB; used by the optional `music-ducking` growth check. (`minDuckDb`)
-28. Does the game have spoken lines (a narrator, characters, an announcer)? If not, propose the `no-spoken-lines` profile and skip question 29.
-29. How far (early or late, in milliseconds) may a caption drift from its spoken line? Suggested starting value (confirm or change): `80` ms. (`maxCaptionOffsetMs`) If a `dialogue-draft` from NPC and Lore (14) is in the exchange folder, its lines are the list of spoken lines to check captions against.
-30. Does the game place sounds in space, so players can tell where a sound comes from? If not, propose the `no-spatial-audio` profile and skip to question 34.
-31. How many direction choices does each listener trial offer (for example `2` for left/right, `4` for front/back/left/right, or `8` compass bins; must be at least 2)? Suggested starting value (confirm or change): `4`. (`directionChoices`)
-32. What is the passing Wilson lower bound for correct direction answers? It must be strictly above chance (`1 / directionChoices`). Suggested starting value for 4 choices (confirm or change): `0.8`. (`minSpatialDirectionLow`)
-33. Below what Wilson lower bound (still above `1 / directionChoices`) is spatial directionality a severe failure (level 0)? Suggested starting value for 4 choices (confirm or change): `0.55`. (`hardSpatialDirectionLow`)
-34. Does the game use the microphone? If not, skip to question 39 (leave microphone keys and `micFallback` out). If yes, it stays off by default and the player must agree before it turns on; ask questions 35 through 38 one at a time.
-35. What should happen to the microphone stream when the game loses focus (for example `"stop-all-tracks-immediately"`)? (`micFocusLossRule`)
-36. How long (in milliseconds) should the device's quiet-room calibration window run to measure the ambient noise floor? Suggested starting value (confirm or change): `1500` ms. (`micCalibrationWindowMs`)
-37. What smoothing factor (0 to 1) should smooth the RMS meter? Suggested starting value (confirm or change): `0.2`. (`micSmoothingAlpha`)
-38. How many decibels above the device-measured quiet-room noise floor should trigger the microphone action? Suggested starting value (confirm or change): `12` dB. (`micTriggerMarginDb`)
-39. Who reviews the local finding drafts?
+6. Which scenes or busiest gameplay moments should the measuring skills capture?
+7. Which sounds must players never miss? For example a turn starting, an invalid move, a lap completed or low health.
+8. Does audio start only after a first player input (such as a browser gesture unlock), or does the native audio engine start before input? If audio starts before input, propose the `no-input-unlock` profile (`load-and-start:2` reads N/A).
+9. Does the game have music? If not, propose the `no-music` profile (`music-and-mix:1` reads N/A).
+10. Does the game have spoken lines (a narrator, characters or an announcer)? If not, propose the `no-spoken-lines` profile (`voice-and-lifecycle:1` reads N/A).
+11. Does the game place sounds in space so players can tell where a sound comes from? If not, propose the `no-spatial-audio` profile (`space-and-variety:1` reads N/A).
+12. Which approved test cases go into `profile.cases` before capture (the music `transitions`, `voiceStress` burst, `mixedPeak` burst and `captionEvents` spoken lines that apply to your build)?
+13. Who reviews the local finding drafts?
+
+### Profile thresholds confirmed as each group is captured
+
+Do not ask all threshold keys up front in one long interview. Confirm each group's keys one at a time when its measuring skill runs (and leave out optional groups you are not using: `music-ducking`, `feedback-latency`, `optional-microphone-input`). Suggested starting values are illustrative only, never automatic defaults:
+
+| Group / skill | Profile keys | Suggested starting values (owner confirms or changes) |
+|---|---|---|
+| Startup (`load`, `gesture`) | `maxColdAudioBytes`, `hardColdAudioBytes`, `maxAudioStartMs`, `maxFirstInputHandlerMs`, `hardFirstInputHandlerMs` | `6000000` / `12000000` bytes; `150` ms start; `50` / `100` ms unlock (skip unlock if `no-input-unlock`) |
+| Feedback latency (`latency`, optional growth check) | `minLatencySamples`, `maxActionToSoundMs`, `hardActionToSoundMs` | `minLatencySamples: 20` (minimum 20 for p95); `50` ms soft, `100` ms hard on `audioDevice` |
+| Music (`music`, `transitions`; skip if `no-music`) | `musicStates`, `maxScheduleErrorMs`, `maxGainJumpDb` | Your state list (for example `["browse", "build"]`); `12` ms schedule error; `2` dB gain error |
+| Music ducking (`ducking`, optional growth check) | `minDuckDb` | `5` dB (omit if the game does not duck music) |
+| Mix (`mix`) | `minCueSeparationDb`, `hardCueSeparationDb` | `6` dB pass, `0` dB severe floor |
+| Loudness (`loudness`, `mixedPeak`) | `targetLufs`, `lufsTolerance`, `minLoudnessWindowS`, `maxTruePeakDb`, `hardTruePeakDb` | `-16` to `-18` LUFS (mobile) or `-23` to `-24` LUFS (console/TV), `+/- 2` LU; `minLoudnessWindowS: 1800` s (30 minutes of representative play per ASWG-R001, or a shorter documented window for a vertical slice); `-1` dBTP soft, `0` dBTP hard |
+| Voices (`voices`, `voiceStress`) | `voiceCap`, `hardVoiceCap` | `32` soft / `40` hard (mobile/handheld) or `64` / `80` (desktop/console) |
+| Variety (`variety`) | `maxSameCuePerSecond`, `hardSameCuePerSecond`, `maxIdenticalConsecutive` | `6` soft / `12` hard repeats per second; `1` or `2` consecutive identical samples |
+| Spatial (`spatial`; skip if `no-spatial-audio`) | `directionChoices`, `minSpatialDirectionLow`, `hardSpatialDirectionLow` | `4` choices (`>= 2`); Wilson lower bound `0.8` soft, `0.55` hard (both strictly above `1 / directionChoices`) |
+| Captions (`captions`, `captionEvents`; skip if `no-spoken-lines`) | `maxCaptionOffsetMs` | `80` ms early or late (use `dialogue-draft` from NPC and Lore (14) when present) |
+| Lifecycle (`lifecycle`) | `leakSessions` | `10` repeated full play sessions |
+| Optional microphone (`micFallback`, opt-in only) | `micFocusLossRule`, `micCalibrationWindowMs`, `micSmoothingAlpha`, `micTriggerMarginDb` | Ask only if the owner enables `optional-microphone-input`: `"stop-all-tracks-immediately"`, `1500` ms, `0.2`, `12` dB above quiet-room floor |
 
 Write the answers into the game profile (`pack.profile`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers are synthetic examples, never defaults. Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-input-unlock", "no-spoken-lines", "no-spatial-audio"]`.
 
@@ -85,8 +78,8 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An evidence pack (JSON) with `status: "VALID"`, a `gitSha` (the source commit), a `liveSha` (the id of the build that was actually played; if there is no live deployment yet, use the local commit id and note that it was a local run) and a `packId` (all three are required), and an `artifacts` list (the recordings and traces the numbers came from). Every metric group names the artifact id it came from. All ten lines require recordings or traces from a running build on the target device and stay U without one.
-- Metric groups this engine reads: `load` (trace), `gesture` (trace), `music` (capture), `mix` (capture), `loudness` (capture), `voices` (trace), `spatial` (capture), `variety` (capture), `captions` (trace), `lifecycle` (capture), and optionally `micFallback` and `ducking` for the growth checks.
+- An evidence pack (JSON) built with `engine/build-pack.mjs` from an intake folder (`status: "VALID"`, `gitSha`, `liveSha`, `packId` and `artifacts`; if there is no live deployment yet, use the local commit id for `liveSha` and note that it was a local run). A complete synthetic intake folder (`fixtures/example-intake/`) is included in the repository checkout (not embedded in a skills-only install; run `node engine/build-pack.mjs --groups` in any install to print the required layout). Every metric group names the artifact id it came from. All ten lines require recordings or traces from a running build on the target device and stay U without one.
+- Metric groups this engine reads: `load` (trace), `gesture` (trace), `music` (capture), `mix` (capture), `loudness` (capture), `voices` (trace), `spatial` (capture), `variety` (capture), `captions` (trace), `lifecycle` (capture), and optionally `latency`, `micFallback` and `ducking` for the growth checks.
 - Profile thresholds in `pack.profile`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
 
@@ -165,7 +158,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

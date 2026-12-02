@@ -1,0 +1,29 @@
+{
+  "id": "art-latency",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic 20-trigger action-to-audible latency trace on handheld hardware (hit, jump and UI confirm events). Not from a real game.",
+  "device": "handheld",
+  "events": [
+    { "seq": 1, "action": "ui-confirm", "latencyMs": 18 },
+    { "seq": 2, "action": "jump", "latencyMs": 20 },
+    { "seq": 3, "action": "hit-impact", "latencyMs": 21 },
+    { "seq": 4, "action": "ui-confirm", "latencyMs": 22 },
+    { "seq": 5, "action": "jump", "latencyMs": 23 },
+    { "seq": 6, "action": "hit-impact", "latencyMs": 24 },
+    { "seq": 7, "action": "ui-confirm", "latencyMs": 25 },
+    { "seq": 8, "action": "jump", "latencyMs": 26 },
+    { "seq": 9, "action": "hit-impact", "latencyMs": 27 },
+    { "seq": 10, "action": "hit-impact", "latencyMs": 28 },
+    { "seq": 11, "action": "jump", "latencyMs": 29 },
+    { "seq": 12, "action": "ui-confirm", "latencyMs": 30 },
+    { "seq": 13, "action": "hit-impact", "latencyMs": 31 },
+    { "seq": 14, "action": "jump", "latencyMs": 32 },
+    { "seq": 15, "action": "hit-impact", "latencyMs": 33 },
+    { "seq": 16, "action": "hit-impact", "latencyMs": 35 },
+    { "seq": 17, "action": "jump", "latencyMs": 37 },
+    { "seq": 18, "action": "hit-impact", "latencyMs": 39 },
+    { "seq": 19, "action": "hit-impact", "latencyMs": 41 },
+    { "seq": 20, "action": "hit-impact", "latencyMs": 44 }
+  ]
+}

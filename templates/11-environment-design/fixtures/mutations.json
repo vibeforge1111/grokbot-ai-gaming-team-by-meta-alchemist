@@ -361,7 +361,7 @@
   },
   {
    "id": "visual-navigation:2#missing-state",
-   "expect": "U",
+   "expect": 1,
    "set": {
     "metrics.locationOverlays.statesObserved": [
      "boss-fight"
@@ -475,15 +475,23 @@
   },
   {
    "id": "sightlines#hidden-cue",
-   "expect": 1,
+   "expect": 2,
    "set": {
     "receipts.sightlines.0.cueOccludedFrames": 2
    },
    "line": "camera-occlusion:1"
   },
   {
+   "id": "sightlines#hidden-cue-severe",
+   "expect": 0,
+   "set": {
+    "receipts.sightlines.0.cueOccludedFrames": 6
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
    "id": "sightlines#ray-mismatch",
-   "expect": 1,
+   "expect": 2,
    "set": {
     "receipts.sightlines.0.rayVisible": false
    },
@@ -564,7 +572,7 @@
   },
   {
    "id": "environment-consistency:2#missing-device",
-   "expect": "U",
+   "expect": 1,
    "set": {
     "metrics.consistency.devices": [
      "desktop"

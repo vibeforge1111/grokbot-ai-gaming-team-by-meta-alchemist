@@ -12,7 +12,7 @@ Map what the player chooses, what changes, and why the next turn is worth taking
 
 A line with fewer observed cases than `profile.bands.minCases`, or a pack that omits `profile.bands.minCases`, reads U (unmeasured) on every affected line, even if those cases would have passed. Ask the owner to set this number before grading.
 
-If the engine files are not on disk yet, write the six files the `game-loop-alchemist-lens-engine` skill lists, byte for byte, first (Node 18 or later, no dependencies). If you have the template folder on disk, `fixtures/session-notes.md` and `fixtures/rhythm-pack.json` provide a second worked example alongside `fixtures/good-pack.json`.
+If the engine files are not on disk yet, write the seven files the `game-loop-alchemist-lens-engine` skill lists, byte for byte, first (Node 18 or later, no dependencies). If you have the repository checkout on disk (not embedded in a skills-only install), `fixtures/session-notes.md`, `fixtures/rhythm-pack.json` and `fixtures/example-intake/` provide worked examples alongside `fixtures/good-pack.json`.
 
 ## Words used here
 
@@ -20,7 +20,7 @@ If the engine files are not on disk yet, write the six files the `game-loop-alch
 - **Game profile (`pack.profile`):** the owner's settings: the meaningful action, its outcome, the time budgets, the cohort, the observation window, the loop bands (`bands`) and the replay bands (`replayBands`). Thresholds live here, never in the engine.
 - **Case:** one observed opportunity (one tester's opening, one decision beat, one invitation to play again), with an anonymous `caseId`.
 - **Line receipt:** the entry in `pack.artifacts` that names the rubric line, both build ids, the profile scope and the source file for one group of rows (distinct from the pack-level `producerReceipt` written by `engine/build-pack.mjs`).
-- **Bands:** the `floor`, `pass` and `target` shares (between 0 and 1) that the share of passing cases is compared with. `bands` covers opening, consequence, pacing and choice (plus `minCases`, the fewest observed cases a line needs), while `replayBands` sets separate shares for `replay:1` and `replay:2`. Stopping freely (`agency:2`) is all or nothing.
+- **Bands:** the `floor`, `pass` and `target` shares (between 0 and 1) that the share of passing cases is compared with. `bands` covers opening, feedback readback (`consequence:2`), pacing and alternate choice (`agency:1`) plus `minCases` (the fewest observed cases a line needs), while `replayBands` sets separate shares for `replay:1` and `replay:2`. Scripted state transitions (`consequence:1`) and stopping freely (`agency:2`) are all or nothing.
 - **Cohort and observation window:** who is eligible, and the period in which a return to play counts. Replay is only counted after the window closes.
 - **U (UNMEASURED) and NOT_RUN:** U means no usable evidence yet; it earns 0 points and is not a defect. NOT_RUN means a planned capture did not happen.
 
@@ -140,7 +140,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -802,10 +802,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// Playtest Bug Desk and Repro Triage Director lens 1.4.0 for rubric gbf-18-bug-desk-triage v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Playtest Bug Desk and Repro Triage Director lens 1.4.0 for rubric gbf-18-bug-desk-triage v1.8.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.4.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-18-bug-desk-triage","version":"1.7.0","hash":"sha256:91f1589feb8c2426e4178f1fdfded1f8bfb8e2dcac0f4fc3c573be566749e481","sampleFields":{"repro":["highPriority"],"flaky":["reports"],"captures":["playFindings"],"dedup":["distinctPairs","sameRoot","pairs"],"severity":["tickets"],"routing":["auditDefects"],"closure":["closures"],"crashIntake":["received"],"integrationIntake":["reports"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"intakeReplay","description":"Start from a read-only high-priority intake export. Match each case to its replay, signature and observed attempt count. Record verified empty intake as a dated zero-row export with no execution credit.","fields":{"ticket":"text","signature":"text","attempts":"positive","reproduced":"bool","rewind":"artifact:trace","acceptance":"text"},"tests":[["ticket","==","case.ticket",1],["signature","==","case.signature",1],["reproduced","==",true,1]],"members":{"path":"metrics.repro.highPriority","field":"id","caseField":"ticket"},"inventorySource":"trace"}],"id":"reproducibility:1","weight":10,"passAt":3,"evidence":"trace","name":"High-priority reports replay","level4":"Every high-priority report replays from its minimal repro and all approved intakeReplay cases pass on the reviewed build.","level0":"One or more high-priority reports in repro.highPriority failed to replay."},{"id":"reproducibility:2","weight":10,"passAt":3,"evidence":"trace","name":"Flaky status kept","level4":"Every flaky report proposed to leave flaky status in flaky.reports records attempts and reproduced, meets max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts))), and none is called fixed below criterion (open flaky reports stay out of flaky.reports).","level0":"At least one flaky report proposed to leave flaky status in flaky.reports was marked fixed below the repeated-run criterion (checked against max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts))) on intake)."},{"id":"evidence-completeness:1","weight":10,"passAt":3,"evidence":"trace","name":"Captures show real play","level4":"Every finding about play carries a capture of real action sequences; menu-only logs never pass a play finding.","level0":"No finding about play carries a capture of real play (captures.playFindingsWithActionCapture == 0)."},{"receipts":[{"name":"buildLag","description":"Read the source ancestry and deployed commit from a read-only history export. Compare IDs in the same revision namespace. Unrelated histories stay U.","fields":{"source":"text","live":"text","capped":"bool","sourceHistory":"ids","historyArtifact":"artifact:config"},"tests":[["source","==","pack.gitSha",1],["live","==","pack.liveSha",1],["capped","==","row.behind",1],["tip","==","row.source",1]],"derive":{"behind":["ancestorBehind","sourceHistory","live"],"tip":["last","sourceHistory"]}}],"id":"evidence-completeness:2","weight":10,"passAt":3,"evidence":"config","name":"Build lag recorded and applied","level4":"Build lag is recorded from source ancestry and runtime-only findings are capped whenever liveSha is behind gitSha; all approved buildLag cases pass.","level0":"Whether the running build lags the reviewed source was not recorded (liveBehind.recorded is false)."},{"id":"correct-dedup:1","weight":10,"passAt":3,"evidence":"trace","name":"Dedup key and owner confirmation","level4":"Every distinct pair stays separate and every confirmed same-root pair across templates is merged after owner confirmation.","level0":"Confirmed same-root reports from several templates were left unmerged as separate tickets."},{"id":"correct-dedup:2","weight":10,"passAt":3,"evidence":"static","name":"Similarity cutoff is a candidate generator","level4":"Similarity candidates (any method) are confirmed by the owner and zero pairs are auto-merged.","level0":"Distinct bugs with similar text were auto-merged without owner review."},{"id":"severity:1","weight":10,"passAt":3,"evidence":"static","name":"Severity vs confidence","level4":"Every ticket records caseId, valid severity (S0 to S3) and confidence separately, severity.p0ScopesUsed matches every P0 ticket's scope, and P0 priority is restricted to profile.p0Scopes.","level0":"P0 priority was assigned to a scope outside profile.p0Scopes."},{"id":"severity:2","weight":10,"passAt":3,"evidence":"static","name":"Review mistakes kept off the game bug list","level4":"Every review or grading mistake routes to the audit fix list rather than the game bug list.","level0":"No review or grading mistakes were routed to the audit fix list (routing.routedToAuditList == 0)."},{"receipts":[{"name":"closureReview","description":"Use the closure intake export as the expected set. Link the independent verification replay, acceptance test and fixed build.","fields":{"ticket":"text","fixer":"text","verifier":"text","fixedBuild":"text","replay":"artifact:trace","acceptance":"text","passed":"bool"},"tests":[["ticket","==","case.ticket",1],["verifier","!=","row.fixer",1],["fixedBuild","==","pack.liveSha",1],["passed","==",true,0]],"members":{"path":"metrics.closure.closures","field":"ticket","caseField":"ticket"},"inventorySource":"trace"}],"id":"closure-quality:1","weight":10,"passAt":3,"evidence":"trace","name":"Verifier is not the fixer","level4":"Every VERIFIED_FIXED closure has a verifier different from the fixer, raw artifacts kept, and passes all approved closureReview receipts on the reviewed build.","level0":"One or more closures omitted raw verification artifacts (rawArtifacts: false) or failed verification replay (passed: false in closureReview)."},{"id":"closure-quality:2","weight":10,"passAt":3,"evidence":"trace","name":"Artifact mismatch blocks closure","level4":"Every raw artifact or build mismatch blocks closure (mismatch.mismatchClosuresAllowed == 0).","level0":"At least one ticket closed despite a raw artifact or build mismatch."}],"profiles":{"no-flaky-reports":{"reason":"No flaky reports are proposed to leave flaky status on this build (either zero flaky reports exist or all remain open as flaky). Select only after the owner approves it, before scoring.","weights":{"reproducibility:1":20,"reproducibility:2":0}},"no-audit-defects":{"reason":"The reviewed build had zero review or grading mistakes in the intake export. Select only after the owner approves it, before scoring.","weights":{"severity:1":20,"severity:2":0}}}},"lines":{"reproducibility:1":{"kind":"computed","why":"every high-priority report replays","conds":[["countWhereNot(repro.highPriority,'replayed')","==",0,"zero"]],"neg":[],"areas":["qa-automation"],"cases":[{"id":"reproducibility:1#not-replayed","expect":0,"set":{"metrics.repro.highPriority.0.replayed":false}},{"id":"intakeReplay#wrong-ticket","expect":1,"set":{"receipts.intakeReplay.0.ticket":"B-99"}},{"id":"intakeReplay#wrong-signature","expect":1,"set":{"receipts.intakeReplay.0.signature":"route-other"}},{"id":"intakeReplay#unreproduced","expect":1,"set":{"receipts.intakeReplay.0.reproduced":false}},{"id":"intakeReplay#stale-export","expect":"U","set":{"populations.intakeReplay.liveSha":"other"}}]},"reproducibility:2":{"kind":"computed","why":"each flaky report proposed to leave flaky status records attempts and reproduced, meets profile.flakyRunsRequired and the 95% rate-based criterion, and is never marked fixed below criterion","conds":[["minOf(flaky.reports,'attempts')",">=",1,"u"],["minOf(flaky.reports,'reproduced')",">=",1,"u"],["minOf(flaky.reports,'cleanRuns')",">=",0,"u"],["P.flakyRunsRequired",">=",1,"u"],["countWhere(flaky.reports,'fixedBelowCriterion')","==",0,"zero"],["minOf(flaky.reports,'cleanRuns')",">=","P.flakyRunsRequired","h"]],"neg":[],"cases":[{"id":"reproducibility:2#zero-attempts","expect":"U","set":{"metrics.flaky.reports.0.attempts":0}},{"id":"reproducibility:2#zero-reproduced","expect":"U","set":{"metrics.flaky.reports.0.reproduced":0}},{"id":"reproducibility:2#neg-runs","expect":"U","set":{"metrics.flaky.reports.0.cleanRuns":-1}},{"id":"reproducibility:2#zero-req","expect":"U","set":{"profile.flakyRunsRequired":0}},{"id":"reproducibility:2#fixed-below-criterion","expect":0,"set":{"metrics.flaky.reports.0.fixedBelowCriterion":true}},{"id":"reproducibility:2#too-few-runs","expect":1,"set":{"metrics.flaky.reports.1.cleanRuns":4}}]},"evidence-completeness:1":{"kind":"computed","why":"findings about play need a capture of real play, not menu or loading logs","conds":[["captures.playFindingsWithActionCapture",">=",0,"u"],["captures.playFindingsWithActionCapture","<=","captures.playFindings","u"],["captures.playFindingsWithActionCapture",">",0,"zero"],["captures.playFindingsWithActionCapture","==","captures.playFindings","d"]],"neg":[],"cases":[{"id":"evidence-completeness:1#neg-captured","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":-1}},{"id":"evidence-completeness:1#captured-over-total","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":8}},{"id":"evidence-completeness:1#menu-only","expect":0,"set":{"metrics.captures.playFindingsWithActionCapture":0}},{"id":"evidence-completeness:1#partial-captures","expect":2,"set":{"metrics.captures.playFindingsWithActionCapture":3}}]},"evidence-completeness:2":{"kind":"computed","why":"whether the running build is behind the source is recorded and applied to runtime logs","conds":[["liveBehind.recorded","true",null,"zero"]],"neg":[],"cases":[{"id":"evidence-completeness:2#not-recorded","expect":0,"set":{"metrics.liveBehind.recorded":false}},{"id":"buildLag#wrong-source","expect":1,"set":{"receipts.buildLag.0.source":"other-git-sha","receipts.buildLag.0.sourceHistory":["example-live-sha","other-git-sha"]}},{"id":"buildLag#wrong-live","expect":1,"set":{"receipts.buildLag.0.live":"other-live-sha","receipts.buildLag.0.sourceHistory":["other-live-sha","example-git-sha"]}},{"id":"buildLag#wrong-tip","expect":1,"set":{"receipts.buildLag.0.sourceHistory":["example-live-sha","other-tip"]}},{"id":"buildLag#uncapped","expect":1,"set":{"receipts.buildLag.0.capped":false}},{"id":"aligned-build-needs-no-cap","expect":4,"set":{"gitSha":"example-live-sha","receipts.buildLag.0.source":"example-live-sha","receipts.buildLag.0.capped":false,"receipts.buildLag.0.sourceHistory":["example-live-sha"]}},{"id":"unrelated-deployment-history","expect":"U","set":{"receipts.buildLag.0.sourceHistory":["other","example-git-sha"]}}]},"correct-dedup:1":{"kind":"computed","why":"distinct bugs stay separate and confirmed same-root reports are merged","conds":[["dedup.sameRootMerged",">=",0,"u"],["dedup.sameRootMerged","<=","dedup.sameRoot","u"],["dedup.distinctPairsKeptSeparate",">=",0,"u"],["dedup.distinctPairsKeptSeparate","<=","dedup.distinctPairs","u"],["dedup.sameRootMerged","==","dedup.sameRoot","zero"],["dedup.distinctPairsKeptSeparate","==","dedup.distinctPairs","h"]],"neg":[],"cases":[{"id":"correct-dedup:1#neg-merged","expect":"U","set":{"metrics.dedup.sameRootMerged":-1}},{"id":"correct-dedup:1#merged-over-total","expect":"U","set":{"metrics.dedup.sameRootMerged":5}},{"id":"correct-dedup:1#neg-separate","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":-1}},{"id":"correct-dedup:1#separate-over-total","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":7}},{"id":"correct-dedup:1#duplicate-split","expect":0,"set":{"metrics.dedup.sameRootMerged":1}},{"id":"correct-dedup:1#distinct-merged","expect":1,"set":{"metrics.dedup.distinctPairsKeptSeparate":3}}]},"correct-dedup:2":{"kind":"computed","why":"similarity is a candidate generator; nothing is auto-merged without owner confirmation","conds":[["maxSimilarDistinct(dedup.pairs)","==",0,"zero"],["countWhere(dedup.pairs,'autoMerged')","==",0,"d"]],"neg":[],"cases":[{"id":"correct-dedup:2#distinct-auto-merged","expect":0,"set":{"metrics.dedup.pairs":[{"sameRoot":false,"autoMerged":true}]}},{"id":"correct-dedup:2#same-root-auto-merged","expect":2,"set":{"metrics.dedup.pairs":[{"sameRoot":true,"autoMerged":true}]}}]},"severity:1":{"kind":"computed","why":"severity and confidence are recorded separately and P0 priority stays inside profile.p0Scopes","conds":[["extra(severity.p0ScopesUsed,P.p0Scopes)","==",0,"zero"],["ratio(len(severity.p0ScopesUsed),len(severity.tickets))","==","valueShare(severity.tickets,'priority','P0')","h"],["countWhereNot(severity.tickets,'severity')","==",0,"d"],["countWhereNot(severity.tickets,'confidenceRecorded')","==",0,"d"]],"neg":[],"cases":[{"id":"severity:1#disallowed-p0-scope","expect":0,"set":{"metrics.severity.p0ScopesUsed":["ui"]}},{"id":"severity:1#p0-summary-omission","expect":1,"set":{"metrics.severity.tickets.1.priority":"P0"}},{"id":"severity:1#missing-severity","expect":2,"set":{"metrics.severity.tickets.0.severity":""}},{"id":"severity:1#missing-confidence","expect":2,"set":{"metrics.severity.tickets.0.confidenceRecorded":false}}],"miss":"severity.tickets"},"severity:2":{"kind":"computed","why":"review mistakes route to the audit fix list rather than the game bug list","conds":[["routing.routedToAuditList",">=",0,"u"],["routing.routedToAuditList","<=","routing.auditDefects","u"],["routing.routedToAuditList",">",0,"zero"],["routing.routedToAuditList","==","routing.auditDefects","d"]],"neg":[],"cases":[{"id":"severity:2#neg-routed","expect":"U","set":{"metrics.routing.routedToAuditList":-1}},{"id":"severity:2#routed-over-defects","expect":"U","set":{"metrics.routing.routedToAuditList":4}},{"id":"severity:2#audit-filed-as-bug","expect":0,"set":{"metrics.routing.routedToAuditList":0}},{"id":"severity:2#partial-audit-routing","expect":2,"set":{"metrics.routing.routedToAuditList":1}}]},"closure-quality:1":{"kind":"computed","why":"verifier differs from fixer and raw verification artifacts are kept","conds":[["countFieldsEq(closure.closures,'fixer','verifier')","==",0,"h"],["countWhereNot(closure.closures,'rawArtifacts')","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:1#self-verified","expect":1,"set":{"metrics.closure.closures.0.verifier":"fix-role"}},{"id":"closure-quality:1#missing-artifacts","expect":0,"set":{"metrics.closure.closures.0.rawArtifacts":false}},{"id":"closureReview#wrong-ticket","expect":1,"set":{"receipts.closureReview.0.ticket":"B-99"}},{"id":"closureReview#self-verified","expect":1,"set":{"receipts.closureReview.0.verifier":"fix-role"}},{"id":"closureReview#failed-replay","expect":0,"set":{"receipts.closureReview.0.passed":false}},{"id":"closureReview#wrong-build","expect":1,"set":{"receipts.closureReview.0.fixedBuild":"older-build"}},{"id":"closureReview#stale-export","expect":"U","set":{"populations.closureReview.liveSha":"other"}}]},"closure-quality:2":{"kind":"computed","why":"raw artifact mismatch blocks closure","conds":[["mismatch.mismatchClosuresAllowed",">=",0,"u"],["mismatch.mismatchClosuresAllowed","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:2#neg-mismatch","expect":"U","set":{"metrics.mismatch.mismatchClosuresAllowed":-1}},{"id":"closure-quality:2#mismatch-closed","expect":0,"set":{"metrics.mismatch.mismatchClosuresAllowed":1}}]}},"checks":{"p0-response":{"areas":["triage-speed"],"why":"oldest open P0 stays within profile.p0ResponseHours","conds":[["sla.p0OpenHoursMax",">=",0,"u"],["P.p0ResponseHours",">=",0,"u"],["sla.p0OpenHoursMax","<=","P.p0ResponseHours"]],"neg":[{"metrics.sla.p0OpenHoursMax":70}]},"crash-intake":{"areas":["crash-intake"],"why":"every crash report carries a build sha and is triaged inside the agreed window","conds":[["crashIntake.withBuildSha",">=",0,"u"],["crashIntake.withBuildSha","<=","crashIntake.received","u"],["crashIntake.triagedInWindow",">=",0,"u"],["crashIntake.triagedInWindow","<=","crashIntake.received","u"],["crashIntake.withBuildSha","==","crashIntake.received"],["crashIntake.triagedInWindow","==","crashIntake.received"]],"miss":"crashIntake","neg":[{"metrics.crashIntake.withBuildSha":10},{"metrics.crashIntake.triagedInWindow":10}]},"external-integration-intake":{"areas":["external-integration-intake"],"why":"external integration bug reports (store hooks, deep links, platform SDKs) carry a failing sample and reach the integration owner","conds":[["integrationIntake.withSample",">=",0,"u"],["integrationIntake.withSample","<=","integrationIntake.reports","u"],["integrationIntake.withSample","==","integrationIntake.reports"],["integrationIntake.routedToIntegrationOwner","true",null]],"miss":"integrationIntake","neg":[{"metrics.integrationIntake.withSample":1},{"metrics.integrationIntake.routedToIntegrationOwner":false}]}}};
+export const LENS = {"lensVersion":"1.4.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-18-bug-desk-triage","version":"1.8.0","hash":"sha256:ffdb1f36e8ecd7edd959ef0a68b0d3810bba8d7922522034f3ce547916e9d5b9","sampleFields":{"repro":["highPriority"],"flaky":["reports"],"captures":["playFindings"],"dedup":["distinctPairs","sameRoot","pairs"],"severity":["tickets"],"routing":["auditDefects"],"closure":["closures"],"crashIntake":["received"],"integrationIntake":["reports"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"intakeReplay","description":"Start from a read-only high-priority intake export. Match each case to its replay, signature, attempt count, outcome (reproduced or cannot-reproduce) and handled flag (true when reproduced, or when outcome is cannot-reproduce with attempts >= profile.minReplayAttempts and a non-empty routingNote). Record verified empty intake as a dated zero-row export with no execution credit.","fields":{"ticket":"text","signature":"text","attempts":"positive","reproduced":"bool","outcome":"text","handled":"bool","rewind":"artifact:trace","acceptance":"text"},"tests":[["ticket","==","case.ticket",1],["signature","==","case.signature",1],["handled","==",true,1]],"members":{"path":"metrics.repro.highPriority","field":"id","caseField":"ticket"},"inventorySource":"trace"}],"id":"reproducibility:1","weight":10,"passAt":3,"evidence":"trace","name":"High-priority reports replay or document cannot-reproduce","level4":"Every high-priority report either replays from its minimal repro or records cannot-reproduce after at least profile.minReplayAttempts attempts with a routingNote, and all approved intakeReplay cases pass on the reviewed build.","level0":"One or more high-priority reports in repro.highPriority were left unhandled (neither reproduced nor documented cannot-reproduce after profile.minReplayAttempts attempts)."},{"id":"reproducibility:2","weight":10,"passAt":3,"evidence":"trace","name":"Flaky status kept","level4":"Every flaky report proposed to leave flaky status in flaky.reports records attempts, reproduced and boolean fixedBelowCriterion, meets max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - p_low))) from the 95% Wilson lower bound p_low, and none is called fixed below criterion (open flaky reports stay out of flaky.reports).","level0":"At least one flaky report proposed to leave flaky status in flaky.reports was marked fixed below the repeated-run criterion (enforced on intake using the 95% Wilson lower bound p_low of reproduced/attempts: max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - p_low))))."},{"id":"evidence-completeness:1","weight":10,"passAt":3,"evidence":"trace","name":"Captures show real play","level4":"Every finding about play carries a capture of real action sequences; menu-only logs never pass a play finding.","level0":"No finding about play carries a capture of real play (captures.playFindingsWithActionCapture == 0)."},{"receipts":[{"name":"buildLag","description":"Read the source ancestry and deployed commit from a read-only history export. Compare IDs in the same revision namespace. Unrelated histories stay U.","fields":{"source":"text","live":"text","capped":"bool","sourceHistory":"ids","historyArtifact":"artifact:config"},"tests":[["source","==","pack.gitSha",1],["live","==","pack.liveSha",1],["capped","==","row.behind",1],["tip","==","row.source",1]],"derive":{"behind":["ancestorBehind","sourceHistory","live"],"tip":["last","sourceHistory"]}}],"id":"evidence-completeness:2","weight":10,"passAt":3,"evidence":"config","name":"Build lag recorded and applied","level4":"Build lag is recorded from source ancestry and runtime-only findings are capped whenever liveSha is behind gitSha; all approved buildLag cases pass.","level0":"Whether the running build lags the reviewed source was not recorded (liveBehind.recorded is false)."},{"id":"correct-dedup:1","weight":10,"passAt":3,"evidence":"trace","name":"Dedup key and owner confirmation","level4":"Every distinct pair stays separate and every confirmed same-root pair across templates is merged after owner confirmation.","level0":"One or more distinct bugs with similar messages were falsely merged together instead of kept separate, hiding a live bug."},{"id":"correct-dedup:2","weight":10,"passAt":3,"evidence":"static","name":"Similarity cutoff is a candidate generator","level4":"Similarity candidates (any method) are confirmed by the owner and zero pairs are auto-merged.","level0":"Distinct bugs with similar text were auto-merged without owner review."},{"id":"severity:1","weight":10,"passAt":3,"evidence":"static","name":"Severity vs confidence","level4":"Every ticket records caseId, valid severity (S0 to S3) and confidence separately, severity.p0ScopesUsed matches every P0 ticket's scope, and P0 priority is restricted to profile.p0Scopes.","level0":"P0 priority was assigned to a scope outside profile.p0Scopes."},{"id":"severity:2","weight":10,"passAt":3,"evidence":"static","name":"Review mistakes kept off the game bug list","level4":"Every review or grading mistake routes to the audit fix list rather than the game bug list.","level0":"No review or grading mistakes were routed to the audit fix list (routing.routedToAuditList == 0)."},{"receipts":[{"name":"closureReview","description":"Use the closure intake export as the expected set. Link the independent verification replay, acceptance test and fixed build.","fields":{"ticket":"text","fixer":"text","verifier":"text","fixedBuild":"text","replay":"artifact:trace","acceptance":"text","passed":"bool"},"tests":[["ticket","==","case.ticket",1],["verifier","!=","row.fixer",1],["fixedBuild","==","pack.liveSha",1],["passed","==",true,0]],"members":{"path":"metrics.closure.closures","field":"ticket","caseField":"ticket"},"inventorySource":"trace"}],"id":"closure-quality:1","weight":10,"passAt":3,"evidence":"trace","name":"Verifier is not the fixer","level4":"Every VERIFIED_FIXED closure has a verifier different from the fixer, raw artifacts kept, and passes all approved closureReview receipts on the reviewed build.","level0":"One or more closures omitted raw verification artifacts (rawArtifacts: false) or failed verification replay (passed: false in closureReview)."},{"id":"closure-quality:2","weight":10,"passAt":3,"evidence":"trace","name":"Artifact mismatch blocks closure","level4":"Every raw artifact or build mismatch blocks closure (mismatch.mismatchClosuresAllowed == 0).","level0":"At least one ticket closed despite a raw artifact or build mismatch."}],"profiles":{"no-flaky-reports":{"reason":"No flaky reports are proposed to leave flaky status on this build (either zero flaky reports exist or all remain open as flaky). Select only after the owner approves it, before scoring.","weights":{"reproducibility:1":20,"reproducibility:2":0}},"no-audit-defects":{"reason":"The reviewed build had zero review or grading mistakes in the intake export. Select only after the owner approves it, before scoring.","weights":{"severity:1":20,"severity:2":0}}}},"lines":{"reproducibility:1":{"kind":"computed","why":"every high-priority report replays or records honest cannot-reproduce after profile.minReplayAttempts attempts","conds":[["P.minReplayAttempts",">=",1,"u"],["countWhereNot(repro.highPriority,'handled')","==",0,"zero"]],"neg":[],"areas":["qa-automation"],"cases":[{"id":"reproducibility:1#bad-min-attempts","expect":"U","set":{"profile.minReplayAttempts":0}},{"id":"reproducibility:1#unhandled","expect":0,"set":{"metrics.repro.highPriority.0.handled":false}},{"id":"intakeReplay#wrong-ticket","expect":1,"set":{"receipts.intakeReplay.0.ticket":"B-99"}},{"id":"intakeReplay#wrong-signature","expect":1,"set":{"receipts.intakeReplay.0.signature":"route-other"}},{"id":"intakeReplay#unhandled","expect":1,"set":{"receipts.intakeReplay.2.handled":false}},{"id":"intakeReplay#stale-export","expect":"U","set":{"populations.intakeReplay.liveSha":"other"}}]},"reproducibility:2":{"kind":"computed","why":"each flaky report proposed to leave flaky status records attempts and reproduced, meets profile.flakyRunsRequired and the 95% rate-based criterion, and is never marked fixed below criterion","conds":[["minOf(flaky.reports,'attempts')",">=",1,"u"],["minOf(flaky.reports,'reproduced')",">=",1,"u"],["minOf(flaky.reports,'cleanRuns')",">=",0,"u"],["P.flakyRunsRequired",">=",1,"u"],["countWhere(flaky.reports,'fixedBelowCriterion')","==",0,"zero"],["minOf(flaky.reports,'cleanRuns')",">=","P.flakyRunsRequired","h"]],"neg":[],"cases":[{"id":"reproducibility:2#zero-attempts","expect":"U","set":{"metrics.flaky.reports.0.attempts":0}},{"id":"reproducibility:2#zero-reproduced","expect":"U","set":{"metrics.flaky.reports.0.reproduced":0}},{"id":"reproducibility:2#neg-runs","expect":"U","set":{"metrics.flaky.reports.0.cleanRuns":-1}},{"id":"reproducibility:2#zero-req","expect":"U","set":{"profile.flakyRunsRequired":0}},{"id":"reproducibility:2#fixed-below-criterion","expect":0,"set":{"metrics.flaky.reports.0.fixedBelowCriterion":true}},{"id":"reproducibility:2#too-few-runs","expect":1,"set":{"metrics.flaky.reports.1.cleanRuns":4}}]},"evidence-completeness:1":{"kind":"computed","why":"findings about play need a capture of real play, not menu or loading logs","conds":[["captures.playFindingsWithActionCapture",">=",0,"u"],["captures.playFindingsWithActionCapture","<=","captures.playFindings","u"],["captures.playFindingsWithActionCapture",">",0,"zero"],["captures.playFindingsWithActionCapture","==","captures.playFindings","d"]],"neg":[],"cases":[{"id":"evidence-completeness:1#neg-captured","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":-1}},{"id":"evidence-completeness:1#captured-over-total","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":8}},{"id":"evidence-completeness:1#menu-only","expect":0,"set":{"metrics.captures.playFindingsWithActionCapture":0}},{"id":"evidence-completeness:1#partial-captures","expect":2,"set":{"metrics.captures.playFindingsWithActionCapture":3}}]},"evidence-completeness:2":{"kind":"computed","why":"whether the running build is behind the source is recorded and applied to runtime logs","conds":[["liveBehind.recorded","true",null,"zero"]],"neg":[],"cases":[{"id":"evidence-completeness:2#not-recorded","expect":0,"set":{"metrics.liveBehind.recorded":false}},{"id":"buildLag#wrong-source","expect":1,"set":{"receipts.buildLag.0.source":"other-git-sha","receipts.buildLag.0.sourceHistory":["example-live-sha","other-git-sha"]}},{"id":"buildLag#wrong-live","expect":1,"set":{"receipts.buildLag.0.live":"other-live-sha","receipts.buildLag.0.sourceHistory":["other-live-sha","example-git-sha"]}},{"id":"buildLag#wrong-tip","expect":1,"set":{"receipts.buildLag.0.sourceHistory":["example-live-sha","other-tip"]}},{"id":"buildLag#uncapped","expect":1,"set":{"receipts.buildLag.0.capped":false}},{"id":"aligned-build-needs-no-cap","expect":4,"set":{"gitSha":"example-live-sha","receipts.buildLag.0.source":"example-live-sha","receipts.buildLag.0.capped":false,"receipts.buildLag.0.sourceHistory":["example-live-sha"]}},{"id":"unrelated-deployment-history","expect":"U","set":{"receipts.buildLag.0.sourceHistory":["other","example-git-sha"]}}]},"correct-dedup:1":{"kind":"computed","why":"distinct bugs stay separate (level 0 on false merge) and confirmed same-root reports are merged (level 2 if left split)","conds":[["dedup.sameRootMerged",">=",0,"u"],["dedup.sameRootMerged","<=","dedup.sameRoot","u"],["dedup.distinctPairsKeptSeparate",">=",0,"u"],["dedup.distinctPairsKeptSeparate","<=","dedup.distinctPairs","u"],["dedup.distinctPairsKeptSeparate","==","dedup.distinctPairs","zero"],["dedup.sameRootMerged","==","dedup.sameRoot","d"]],"neg":[],"cases":[{"id":"correct-dedup:1#neg-merged","expect":"U","set":{"metrics.dedup.sameRootMerged":-1}},{"id":"correct-dedup:1#merged-over-total","expect":"U","set":{"metrics.dedup.sameRootMerged":5}},{"id":"correct-dedup:1#neg-separate","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":-1}},{"id":"correct-dedup:1#separate-over-total","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":7}},{"id":"correct-dedup:1#distinct-merged","expect":0,"set":{"metrics.dedup.distinctPairsKeptSeparate":3}},{"id":"correct-dedup:1#duplicate-split","expect":2,"set":{"metrics.dedup.sameRootMerged":1}}]},"correct-dedup:2":{"kind":"computed","why":"similarity is a candidate generator; nothing is auto-merged without owner confirmation","conds":[["maxSimilarDistinct(dedup.pairs)","==",0,"zero"],["countWhere(dedup.pairs,'autoMerged')","==",0,"d"]],"neg":[],"cases":[{"id":"correct-dedup:2#distinct-auto-merged","expect":0,"set":{"metrics.dedup.pairs":[{"sameRoot":false,"autoMerged":true}]}},{"id":"correct-dedup:2#same-root-auto-merged","expect":2,"set":{"metrics.dedup.pairs":[{"sameRoot":true,"autoMerged":true}]}}]},"severity:1":{"kind":"computed","why":"severity (S0 to S3) and confidence are recorded separately and P0 priority stays inside profile.p0Scopes","conds":[["extra(severity.p0ScopesUsed,P.p0Scopes)","==",0,"zero"],["ratio(len(severity.p0ScopesUsed),len(severity.tickets))","==","valueShare(severity.tickets,'priority','P0')","h"],["absdiff(diff(diff(diff(1,valueShare(severity.tickets,'severity','S0')),valueShare(severity.tickets,'severity','S1')),valueShare(severity.tickets,'severity','S2')),valueShare(severity.tickets,'severity','S3'))","<=",0.000001,"d","every ticket severity must be S0, S1, S2 or S3"],["countWhereNot(severity.tickets,'confidenceRecorded')","==",0,"d"]],"neg":[],"cases":[{"id":"severity:1#disallowed-p0-scope","expect":0,"set":{"metrics.severity.p0ScopesUsed":["ui"]}},{"id":"severity:1#p0-summary-omission","expect":1,"set":{"metrics.severity.tickets.1.priority":"P0"}},{"id":"severity:1#invalid-severity","expect":2,"set":{"metrics.severity.tickets.0.severity":"S9"}},{"id":"severity:1#missing-severity","expect":"U","set":{"metrics.severity.tickets.0.severity":""}},{"id":"severity:1#missing-confidence","expect":2,"set":{"metrics.severity.tickets.0.confidenceRecorded":false}}],"miss":"severity.tickets"},"severity:2":{"kind":"computed","why":"review mistakes route to the audit fix list rather than the game bug list","conds":[["routing.routedToAuditList",">=",0,"u"],["routing.routedToAuditList","<=","routing.auditDefects","u"],["routing.routedToAuditList",">",0,"zero"],["routing.routedToAuditList","==","routing.auditDefects","d"]],"neg":[],"cases":[{"id":"severity:2#neg-routed","expect":"U","set":{"metrics.routing.routedToAuditList":-1}},{"id":"severity:2#routed-over-defects","expect":"U","set":{"metrics.routing.routedToAuditList":4}},{"id":"severity:2#audit-filed-as-bug","expect":0,"set":{"metrics.routing.routedToAuditList":0}},{"id":"severity:2#partial-audit-routing","expect":2,"set":{"metrics.routing.routedToAuditList":1}}]},"closure-quality:1":{"kind":"computed","why":"verifier differs from fixer and raw verification artifacts are kept","conds":[["countFieldsEq(closure.closures,'fixer','verifier')","==",0,"h"],["countWhereNot(closure.closures,'rawArtifacts')","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:1#self-verified","expect":1,"set":{"metrics.closure.closures.0.verifier":"fix-role"}},{"id":"closure-quality:1#missing-artifacts","expect":0,"set":{"metrics.closure.closures.0.rawArtifacts":false}},{"id":"closureReview#wrong-ticket","expect":1,"set":{"receipts.closureReview.0.ticket":"B-99"}},{"id":"closureReview#self-verified","expect":1,"set":{"receipts.closureReview.0.verifier":"fix-role"}},{"id":"closureReview#failed-replay","expect":0,"set":{"receipts.closureReview.0.passed":false}},{"id":"closureReview#wrong-build","expect":1,"set":{"receipts.closureReview.0.fixedBuild":"older-build"}},{"id":"closureReview#stale-export","expect":"U","set":{"populations.closureReview.liveSha":"other"}}]},"closure-quality:2":{"kind":"computed","why":"raw artifact mismatch blocks closure","conds":[["mismatch.mismatchClosuresAllowed",">=",0,"u"],["mismatch.mismatchClosuresAllowed","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:2#neg-mismatch","expect":"U","set":{"metrics.mismatch.mismatchClosuresAllowed":-1}},{"id":"closure-quality:2#mismatch-closed","expect":0,"set":{"metrics.mismatch.mismatchClosuresAllowed":1}}]}},"checks":{"p0-response":{"areas":["triage-speed"],"why":"oldest open P0 stays within profile.p0ResponseHours","conds":[["sla.p0OpenHoursMax",">=",0,"u"],["P.p0ResponseHours",">=",0,"u"],["sla.p0OpenHoursMax","<=","P.p0ResponseHours"]],"neg":[{"metrics.sla.p0OpenHoursMax":70}]},"crash-intake":{"areas":["crash-intake"],"why":"every crash report carries a build sha and is triaged inside the agreed window","conds":[["crashIntake.withBuildSha",">=",0,"u"],["crashIntake.withBuildSha","<=","crashIntake.received","u"],["crashIntake.triagedInWindow",">=",0,"u"],["crashIntake.triagedInWindow","<=","crashIntake.received","u"],["crashIntake.withBuildSha","==","crashIntake.received"],["crashIntake.triagedInWindow","==","crashIntake.received"]],"miss":"crashIntake","neg":[{"metrics.crashIntake.withBuildSha":10},{"metrics.crashIntake.triagedInWindow":10}]},"external-integration-intake":{"areas":["external-integration-intake"],"why":"external integration bug reports (store hooks, deep links, platform SDKs) carry a failing sample and reach the integration owner","conds":[["integrationIntake.withSample",">=",0,"u"],["integrationIntake.withSample","<=","integrationIntake.reports","u"],["integrationIntake.withSample","==","integrationIntake.reports"],["integrationIntake.routedToIntegrationOwner","true",null]],"miss":"integrationIntake","neg":[{"metrics.integrationIntake.withSample":1},{"metrics.integrationIntake.routedToIntegrationOwner":false}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1424,13 +1424,15 @@ This template's own intake checks. `engine/build-pack.mjs` runs them before it b
 // Intake checks for Playtest Bug Desk and Repro Triage Director (gbf-18-bug-desk-triage). Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Runs automatically from engine/build-pack.mjs before sealing a pack. Enforces:
 // 1. severity.tickets carry valid S0 to S3 severities and severity.p0ScopesUsed matches the exact scopes of priority P0 tickets.
-// 2. flaky.reports carry attempts and reproduced and satisfy the 95% rate-based criterion max(flakyRunsRequired, ceil(ln(0.05) / ln(1 - p))).
-// 3. Receipt metadata (ticket, signature, source, live, fixedBuild) matches profile.cases and build SHAs on intake.
+// 2. flaky.reports carry attempts, reproduced and boolean fixedBelowCriterion, and satisfy the 95% Wilson lower-bound criterion max(flakyRunsRequired, ceil(ln(0.05) / ln(1 - p_low))).
+// 3. intakeReplay and repro.highPriority honour honest cannot-reproduce rules (attempts >= profile.minReplayAttempts and non-empty routingNote) and match ticket/signature/build metadata.
 import fs from "node:fs";
 import path from "node:path";
+import { wilson } from "./lens-kit.mjs";
 
 const VALID_SEVERITIES = new Set(["S0", "S1", "S2", "S3"]);
 const VALID_PRIORITIES = new Set(["P0", "P1", "P2", "P3"]);
+const VALID_OUTCOMES = new Set(["reproduced", "cannot-reproduce", "unhandled"]);
 
 function readOptionalJson(file) {
   if (!fs.existsSync(file)) return null;
@@ -1438,15 +1440,19 @@ function readOptionalJson(file) {
   catch { return null; }
 }
 
+// Conservative 95% confidence clean-run count using the 95% Wilson lower bound of the observed failure rate.
 export function requiredFlakyCleanRuns(flakyRunsRequired, attempts, reproduced) {
-  const p = reproduced / attempts;
-  if (p >= 1) return flakyRunsRequired;
-  return Math.max(flakyRunsRequired, Math.ceil(Math.log(0.05) / Math.log(1 - p)));
+  const bounds = wilson(reproduced, attempts);
+  if (!bounds) return flakyRunsRequired;
+  const low = bounds[0];
+  if (!(low > 0) || low >= 1) return flakyRunsRequired;
+  return Math.max(flakyRunsRequired, Math.ceil(Math.log(0.05) / Math.log(1 - low)));
 }
 
 export function checkIntake(dir) {
   const issues = [];
   const profile = readOptionalJson(path.join(dir, "profile.json"));
+  const repro = readOptionalJson(path.join(dir, "repro.json"));
   const severity = readOptionalJson(path.join(dir, "severity.json"));
   const flaky = readOptionalJson(path.join(dir, "flaky.json"));
   const receipts = readOptionalJson(path.join(dir, "case-receipts.json"));
@@ -1479,7 +1485,7 @@ export function checkIntake(dir) {
     }
   }
 
-  // 2. Enforce rate-based 95% confidence flaky exit criterion on flaky.reports.
+  // 2. Enforce 95% Wilson lower-bound flaky exit criterion and require boolean fixedBelowCriterion on every row.
   if (Array.isArray(flaky?.reports)) {
     const floor = Number.isSafeInteger(profile.flakyRunsRequired) && profile.flakyRunsRequired >= 1 ? profile.flakyRunsRequired : null;
     for (const row of flaky.reports) {
@@ -1492,24 +1498,59 @@ export function checkIntake(dir) {
         issues.push(`flaky.reports/${label}: reproduced (${row?.reproduced}) must be between 1 and attempts (${row.attempts}).`);
         continue;
       }
+      if (typeof row?.fixedBelowCriterion !== "boolean") {
+        issues.push(`flaky.reports/${label}: fixedBelowCriterion must be true or false (cannot be omitted).`);
+        continue;
+      }
       if (floor !== null && Number.isSafeInteger(row?.cleanRuns) && row.cleanRuns >= 0) {
         const needed = requiredFlakyCleanRuns(floor, row.attempts, row.reproduced);
-        if (row.cleanRuns < needed && row.fixedBelowCriterion === false) {
-          issues.push(`flaky.reports/${label}: reproduced ${row.reproduced}/${row.attempts} requires at least ${needed} clean runs for 95% confidence (got ${row.cleanRuns}), so fixedBelowCriterion cannot be false.`);
+        if (row.cleanRuns < needed && row.fixedBelowCriterion !== true) {
+          const [low] = wilson(row.reproduced, row.attempts);
+          issues.push(`flaky.reports/${label}: reproduced ${row.reproduced}/${row.attempts} (95% Wilson lower bound ${low.toFixed(3)}) requires at least ${needed} clean runs for 95% confidence (got ${row.cleanRuns}), so fixedBelowCriterion must be true.`);
         }
       }
     }
   }
 
-  // 3. Refuse mismatched receipt case/build metadata on intake so bad receipts do not become triage defects.
-  if (Array.isArray(receipts?.intakeReplay) && Array.isArray(profile.cases?.intakeReplay)) {
-    const cases = new Map(profile.cases.intakeReplay.map((c) => [c?.id, c]));
+  // 3. Enforce honest cannot-reproduce rules and receipt metadata parity.
+  const minAttempts = Number.isSafeInteger(profile.minReplayAttempts) && profile.minReplayAttempts >= 1 ? profile.minReplayAttempts : null;
+  if (Array.isArray(receipts?.intakeReplay)) {
+    const cases = Array.isArray(profile.cases?.intakeReplay) ? new Map(profile.cases.intakeReplay.map((c) => [c?.id, c])) : new Map();
+    const reproById = Array.isArray(repro?.highPriority) ? new Map(repro.highPriority.map((r) => [r?.id, r])) : new Map();
     for (const row of receipts.intakeReplay) {
       const target = cases.get(row?.id);
-      if (!target) continue;
-      for (const field of ["ticket", "signature"]) {
-        if (row[field] !== undefined && target[field] !== undefined && row[field] !== target[field]) {
-          issues.push(`intakeReplay/${row.id}: ${field} (${JSON.stringify(row[field])}) does not match profile.cases.intakeReplay (${JSON.stringify(target[field])}).`);
+      if (target) {
+        for (const field of ["ticket", "signature"]) {
+          if (row[field] !== undefined && target[field] !== undefined && row[field] !== target[field]) {
+            issues.push(`intakeReplay/${row.id}: ${field} (${JSON.stringify(row[field])}) does not match profile.cases.intakeReplay (${JSON.stringify(target[field])}).`);
+          }
+        }
+      }
+      if (!VALID_OUTCOMES.has(row?.outcome)) {
+        issues.push(`intakeReplay/${row?.id}: outcome (${JSON.stringify(row?.outcome)}) must be "reproduced", "cannot-reproduce" or "unhandled".`);
+      } else if (row.outcome === "reproduced") {
+        if (row.reproduced !== true) issues.push(`intakeReplay/${row.id}: outcome "reproduced" requires reproduced: true.`);
+        if (row.handled !== true) issues.push(`intakeReplay/${row.id}: outcome "reproduced" requires handled: true.`);
+      } else if (row.outcome === "cannot-reproduce") {
+        if (row.reproduced !== false) issues.push(`intakeReplay/${row.id}: outcome "cannot-reproduce" requires reproduced: false.`);
+        if (row.handled === true) {
+          if (minAttempts !== null && (!Number.isSafeInteger(row.attempts) || row.attempts < minAttempts)) {
+            issues.push(`intakeReplay/${row.id}: cannot-reproduce needs at least profile.minReplayAttempts (${minAttempts}) attempts to be handled (got ${row.attempts}).`);
+          }
+          if (typeof row.routingNote !== "string" || !row.routingNote.trim()) {
+            issues.push(`intakeReplay/${row.id}: cannot-reproduce needs a non-empty routingNote explaining what extra info was requested.`);
+          }
+        }
+      } else if (row.outcome === "unhandled" && row.handled === true) {
+        issues.push(`intakeReplay/${row.id}: outcome "unhandled" cannot set handled: true.`);
+      }
+      const member = reproById.get(row?.ticket);
+      if (member) {
+        if (typeof member.handled === "boolean" && typeof row.handled === "boolean" && member.handled !== row.handled) {
+          issues.push(`repro.highPriority/${member.id}: handled (${member.handled}) disagrees with intakeReplay/${row.id} (${row.handled}).`);
+        }
+        if (member.outcome !== undefined && row.outcome !== undefined && member.outcome !== row.outcome) {
+          issues.push(`repro.highPriority/${member.id}: outcome (${JSON.stringify(member.outcome)}) disagrees with intakeReplay/${row.id} (${JSON.stringify(row.outcome)}).`);
         }
       }
     }
@@ -1553,6 +1594,7 @@ export function checkIntake(dir) {
  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "flakyRunsRequired": 10,
+  "minReplayAttempts": 3,
   "p0Scopes": [
    "payments",
    "entitlements",
@@ -1569,6 +1611,11 @@ export function checkIntake(dir) {
      "id": "B-2",
      "ticket": "B-2",
      "signature": "route-B-2"
+    },
+    {
+     "id": "B-3",
+     "ticket": "B-3",
+     "signature": "route-B-3"
     }
    ],
    "buildLag": [
@@ -1681,6 +1728,12 @@ export function checkIntake(dir) {
    "sha256": null
   },
   {
+   "id": "sample-intakeReplay-B-3",
+   "kind": "trace",
+   "path": "receipts/intakeReplay/B-3.json",
+   "sha256": null
+  },
+  {
    "id": "sample-buildLag-running",
    "kind": "config",
    "path": "receipts/buildLag/running.json",
@@ -1705,11 +1758,18 @@ export function checkIntake(dir) {
    "highPriority": [
     {
      "id": "B-1",
-     "replayed": true
+     "outcome": "reproduced",
+     "handled": true
     },
     {
      "id": "B-2",
-     "replayed": true
+     "outcome": "reproduced",
+     "handled": true
+    },
+    {
+     "id": "B-3",
+     "outcome": "cannot-reproduce",
+     "handled": true
     }
    ]
   },
@@ -1720,21 +1780,21 @@ export function checkIntake(dir) {
      "id": "FLK-1",
      "attempts": 10,
      "reproduced": 4,
-     "cleanRuns": 10,
+     "cleanRuns": 18,
      "fixedBelowCriterion": false
     },
     {
      "id": "FLK-2",
      "attempts": 10,
      "reproduced": 3,
-     "cleanRuns": 12,
+     "cleanRuns": 28,
      "fixedBelowCriterion": false
     },
     {
      "id": "FLK-3",
      "attempts": 20,
      "reproduced": 5,
-     "cleanRuns": 11,
+     "cleanRuns": 28,
      "fixedBelowCriterion": false
     }
    ]
@@ -1894,6 +1954,8 @@ export function checkIntake(dir) {
     "signature": "route-B-1",
     "attempts": 2,
     "reproduced": true,
+    "outcome": "reproduced",
+    "handled": true,
     "rewind": "art-repro",
     "acceptance": "replay expected route"
    },
@@ -1905,8 +1967,24 @@ export function checkIntake(dir) {
     "signature": "route-B-2",
     "attempts": 2,
     "reproduced": true,
+    "outcome": "reproduced",
+    "handled": true,
     "rewind": "art-repro",
     "acceptance": "replay expected route"
+   },
+   {
+    "id": "B-3",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-intakeReplay-B-3",
+    "ticket": "B-3",
+    "signature": "route-B-3",
+    "attempts": 3,
+    "reproduced": false,
+    "outcome": "cannot-reproduce",
+    "handled": true,
+    "routingNote": "Requested save file and exact input log from tester after 3 clean replay attempts on build example-live-sha.",
+    "rewind": "art-repro",
+    "acceptance": "spent minReplayAttempts budget and routed back for extra info"
    }
   ],
   "buildLag": [
@@ -1953,7 +2031,7 @@ export function checkIntake(dir) {
  },
  "populations": {
   "intakeReplay": {
-   "count": 2,
+   "count": 3,
    "liveSha": "example-live-sha",
    "artifact": "art-repro",
    "source": "read-only-export"

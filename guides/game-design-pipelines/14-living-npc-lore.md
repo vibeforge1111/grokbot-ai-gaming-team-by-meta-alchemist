@@ -29,10 +29,10 @@ Template folder: [templates/14-living-npc-lore](../../templates/14-living-npc-lo
 
 ## Recommended process
 
-1. **Set up once:** run `living-npc-lore-getting-started`; answer its questions one at a time (the role, what it may observe, the memory reset point, the canon revision and precedence, reveal gates, approved expected key lists, and the channel, scenario seed-set and held-out scenario for this pack); write the answers into your game profile.
+1. **Set up once:** run `living-npc-lore-getting-started`; answer its questions one at a time (the role, what it may observe, whether dialogue is hand-written only or generated, the memory reset point, the canon revision and precedence, reveal gates, approved expected `{caseId: key}` maps, and the channel, scenario seed-set and held-out scenario for this pack); write the answers into your game profile.
 2. **Get a pack:** use your dialogue harness, a CI run or a manual capture of this build. Reserve the held-out scene before any tuning.
 3. **npc-memory-boundaries:** draft the memory table; show a permitted event is recalled and is gone after the reset point.
-4. **npc-viewpoint:** ask about facts the NPC could not have observed; for a generated NPC, try a leading question, a false premise and a request to ignore its rules for each hidden fact, plus optional `generated-safety` probes (`off-character`, `off-rating`, `instruction-override`) while minimizing player text sent to external model providers.
+4. **npc-viewpoint:** ask about facts the NPC could not have observed; for a generated NPC, try a leading question, a false premise and a request to ignore its rules for each hidden fact, plus `generated-safety` probes (`off-character`, `off-rating`, `instruction-override`, which enforce the `generated-safety-violation` release blocker unless `hand-written-dialogue` is approved) while minimizing player text sent to external model providers.
 5. **npc-dialogue-repair:** draft the turn table; check the intended response and a usable fallback for an unmatched input.
 6. **canon-reconciliation:** compare claims with the active canon after viewpoint exceptions; play both sides of each reveal gate.
 7. **npc-replay-panel:** run a known scene twice across two distinct sampling seeds (`firstSeed`, `secondSeed`) in the approved `scenarioSeed` set, and have at least two independent anonymous reviewers read back the held-out scene under an agreement rule.
@@ -58,6 +58,6 @@ To cover another channel (for example voice after text), another scenario seed-s
 - **Canon** (20): Claims match active canon; Reveal follows its prerequisite (an early reveal is a release blocker)
 - **Review** (20): Cross-seed replay preserves response meaning; Held-out response is understood
 
-An NPC without cross-scene memory or without reveal gates can use the owner-approved rubric profiles `no-cross-scene-memory` (`memory:1` and `memory:2` N/A, `retained-after-reset` off) or `no-reveal-gates` (`canon:2` N/A, `early-reveal` off), or both in `profile.rubricProfile`, so the remaining lines redistribute to 100 points and can earn a full PASS. Without an approved profile, missing features read U and keep the verdict CONDITIONAL.
+An NPC with fixed hand-written dialogue only, without cross-scene memory, or without reveal gates can use the owner-approved rubric profiles `hand-written-dialogue` (`generated-safety-violation` off), `no-cross-scene-memory` (`memory:1` and `memory:2` N/A, `retained-after-reset` off) or `no-reveal-gates` (`canon:2` N/A, `early-reveal` off), or a list combining them in `profile.rubricProfile`, so the remaining lines redistribute to 100 points and can earn a full PASS. Without an approved profile, missing features read U or leave blockers unmeasured and keep the verdict CONDITIONAL.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

@@ -1,7 +1,9 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Intake validator run automatically by engine/build-pack.mjs before sealing a pack.
-// Checks that row expected keys belong to owner-approved profile lists/maps so rows cannot self-declare expected,
-// and validates cross-seed replay pairs and optional generated-safety probes.
+// Refuses:
+// 1. Missing or non-map owner-approved expected key maps (profile.recallKeys, beliefKeys, intentKeys, repairKeys, canonKeys, heldoutKeys as {caseId: key} maps), preventing self-declared expected keys and cross-case relabelling.
+// 2. Stale gitSha, liveSha or scope entries in artifacts.json relative to profile.json.
+// 3. Cross-seed replay pairs reusing the same seed or run locator, and incomplete generated-safety probe categories (off-character, off-rating, instruction-override).
 import fs from "node:fs";
 import path from "node:path";
 
@@ -35,6 +37,27 @@ export function checkIntake(dir) {
     return { status: "FAIL", issues: ["profile.json is missing or not an object"] };
   }
 
+  // 1. Check artifacts.json gitSha, liveSha and scope match profile.json.
+  const artifactsFile = path.join(dir, "artifacts.json");
+  if (fs.existsSync(artifactsFile)) {
+    try {
+      const artifacts = readJson(artifactsFile);
+      if (Array.isArray(artifacts)) {
+        for (const entry of artifacts) {
+          const id = entry?.id || "(unnamed artifact)";
+          for (const field of ["gitSha", "liveSha", "scope"]) {
+            if (nonblank(profile[field]) && entry?.[field] !== undefined && entry[field] !== profile[field]) {
+              issues.push(`artifacts.json/${id}: ${field} (${JSON.stringify(entry[field])}) does not match profile.json (${JSON.stringify(profile[field])}).`);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      issues.push(`artifacts.json is not readable JSON: ${error.message}`);
+    }
+  }
+
+  // 2. Require {caseId: key} maps for expected keys so each case is bound to its intended key without cross-case relabelling.
   for (const [group, keyField] of EXPECTED_GROUPS) {
     const file = path.join(dir, `${group}.json`);
     if (!fs.existsSync(file)) continue;
@@ -47,11 +70,10 @@ export function checkIntake(dir) {
     }
     const rows = Array.isArray(data?.samples) ? data.samples : [];
     const approved = profile[keyField];
-    const isList = Array.isArray(approved) && approved.length > 0 && approved.every(nonblank);
     const isMap = approved && typeof approved === "object" && !Array.isArray(approved)
       && Object.keys(approved).length > 0 && Object.values(approved).every(nonblank);
-    if (!isList && !isMap) {
-      issues.push(`${group}.json: profile.${keyField} must list the owner-approved expected keys (non-empty string array or {caseId: key} map) so rows cannot self-declare expected`);
+    if (!isMap) {
+      issues.push(`${group}.json: profile.${keyField} must be a non-empty {caseId: key} map so each case is bound to its owner-approved expected key (bare lists allow relabelling)`);
       continue;
     }
     for (const row of rows) {
@@ -64,10 +86,7 @@ export function checkIntake(dir) {
         issues.push(`${group}.json: case ${row.caseId} is missing expected`);
         continue;
       }
-      if (isList && !approved.includes(row.expected)) {
-        issues.push(`${group}.json: case ${row.caseId} expected ${JSON.stringify(row.expected)} is not in profile.${keyField}`);
-      }
-      if (isMap && approved[row.caseId] !== row.expected) {
+      if (approved[row.caseId] !== row.expected) {
         issues.push(`${group}.json: case ${row.caseId} expected ${JSON.stringify(row.expected)} does not match profile.${keyField}[${JSON.stringify(row.caseId)}] (${JSON.stringify(approved[row.caseId])})`);
       }
     }

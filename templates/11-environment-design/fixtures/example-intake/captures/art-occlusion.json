@@ -5,7 +5,7 @@
   "note": "Synthetic per-route cue occlusion capture summary at 60 fps. Not from a real game.",
   "captureFps": 60,
   "routes": [
-    { "route": "approach", "cue": "next-ledge", "framesChecked": 240, "occludedCueFrames": 0 },
+    { "route": "approach", "cue": "next-ledge", "framesChecked": 240, "occludedCueFrames": 1 },
     { "route": "plaza-east", "cue": "door-frame", "framesChecked": 180, "occludedCueFrames": 0 },
     { "route": "market-lane", "cue": "interact-crate", "framesChecked": 210, "occludedCueFrames": 0 },
     { "route": "alley-shortcut", "cue": "climb-wall", "framesChecked": 150, "occludedCueFrames": 0 },

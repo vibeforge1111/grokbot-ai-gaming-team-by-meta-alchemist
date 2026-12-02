@@ -1,0 +1,17 @@
+{
+  "id": "sample-intakeReplay-B-3",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic replay trace showing 3 clean attempts for B-3 leading to an honest cannot-reproduce routing note. Not from a real game.",
+  "ticket": "B-3",
+  "signature": "route-B-3",
+  "liveSha": "example-live-sha",
+  "attempts": 3,
+  "outcome": "cannot-reproduce",
+  "routingNote": "Requested save file and exact input log from tester after 3 clean replay attempts on build example-live-sha.",
+  "steps": [
+    { "attempt": 1, "seed": "seed-303", "inputs": ["load-slot-2", "fast-travel", "open-map"], "reproduced": false },
+    { "attempt": 2, "seed": "seed-304", "inputs": ["load-slot-2", "fast-travel", "open-map"], "reproduced": false },
+    { "attempt": 3, "seed": "seed-305", "inputs": ["load-slot-2", "fast-travel", "open-map"], "reproduced": false }
+  ]
+}

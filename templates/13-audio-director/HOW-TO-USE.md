@@ -61,7 +61,7 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 ## Rubric
 
-`gbf-13-audio-director` v1.7.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-13-audio-director` v1.8.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -82,7 +82,7 @@ node engine/lens.mjs <dir>/pack.json                # your build
 - How many sounds may play at once on the weakest device, and how much audio may load before the first play.
 - If sounds are placed in space: how sure the direction test must be (`minSpatialDirectionLow`, for example 0.8).
 - Which rubric profiles apply (`no-input-unlock`, `no-music`, `no-spoken-lines`, `no-spatial-audio`), approved before scoring and set as `rubricProfile` in the game profile.
-- Whether the game uses sidechain music ducking (`music-ducking` growth check) or the microphone (`mic-fallback` growth check). Microphone stays off by default, and players must agree before it turns on.
+- Whether the game tracks in-play action-to-sound feedback latency (`feedback-latency` growth check), sidechain music ducking (`music-ducking` growth check) or optional microphone input (`mic-fallback` growth check). Microphone stays off by default, and players must agree before it turns on.
 
 ## Known limits
 
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

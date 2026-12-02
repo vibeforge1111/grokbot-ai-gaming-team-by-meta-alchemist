@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-18-bug-desk-triage v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -14,7 +14,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Turn playtest observations into reproducible issues, group duplicate reports and verify fixes against the affected build. This works for any genre: a bug is a bug whether it shows up in a puzzle board, a race, a story choice or a save file.
 
-If the engine files are not on disk yet, write the six files the `bug-desk-triage-lens-engine` skill lists, byte for byte, first (Node 18+, no dependencies).
+If the engine files are not on disk yet, write the seven files the `bug-desk-triage-lens-engine` skill lists, byte for byte, first (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -35,10 +35,13 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 3. "Where will the evidence come from: a CI run, a manual playtest capture or an export from your tracker?"
 4. "Which kinds of bug may be given P0 stop-and-fix-now priority for your game? Suggested starting values (confirm or change, not defaults): `payments`, `entitlements` and `saved-state` for an online game with purchases, or `saved-state` and `crash-on-start` for a single-player offline game." Store the answer as `p0Scopes` in the profile.
 5. "How many hours may a P0 stay open before it counts as overdue? Suggested starting value (confirm or change, not a default): `24` hours." Store the answer as `p0ResponseHours`. Without it the `p0-response` check reads U.
-6. "When a bug only happens some of the time, what minimum floor of clean runs in a row should each flaky report pass before it can leave flaky status? Suggested starting floor (confirm or change, not a default): `10` runs, and when the measured failure rate `p = reproduced / attempts` is known, require at least `ceil(ln(0.05) / ln(1 - p))` clean runs (for 95% confidence: about 29 runs at 10% failure rate, 59 at 5%) using this floor as the minimum." Store the floor as `flakyRunsRequired`. If no flaky reports are proposed to leave flaky status on this build (either zero flaky reports exist or all stay open as flaky), ask the owner to approve the `no-flaky-reports` profile before scoring (`reproducibility:2` reads N/A and `reproducibility:1` takes 20 points).
-7. "Which issue tracker do you use (GitHub, GitLab, Jira, Linear, a spreadsheet or plain files)?"
-8. "Can you provide a read-only `tracker-export` of open and recently closed tickets (with fixer, verifier, severity, scope and confidence where you track them)?" If the export shows zero review or grading mistakes for this build, ask the owner to approve the `no-audit-defects` profile before scoring (`severity:2` reads N/A and `severity:1` takes 20 points).
-9. "Who should review my local ticket drafts before anything is filed?"
+6. "How many replay attempts must the desk run on a high-priority report before recording an honest `cannot-reproduce` outcome with a `routingNote` asking for more information? Suggested starting value (confirm or change, not a default): `3` attempts." Store the answer as `minReplayAttempts`.
+7. "When a bug only happens some of the time, what minimum floor of clean runs in a row should each flaky report pass before it can leave flaky status? Suggested starting floor (confirm or change, not a default): `10` runs, and when `attempts` and `reproduced` are known, require at least `ceil(ln(0.05) / ln(1 - p_low))` clean runs using the 95% Wilson lower bound `p_low` (the conservative lowest true failure rate consistent with the sample; for example 17 runs at 4/10, 27 runs at 3/10) with this floor as the minimum." Store the floor as `flakyRunsRequired`. If no flaky reports are proposed to leave flaky status on this build (either zero flaky reports exist or all stay open as flaky), ask the owner to approve the `no-flaky-reports` profile before scoring (`reproducibility:2` reads N/A and `reproducibility:1` takes 20 points).
+8. "Which issue tracker do you use (GitHub, GitLab, Jira, Linear, a spreadsheet or plain files)?"
+9. "Can you provide a read-only `tracker-export` of open and recently closed tickets (with fixer, verifier, severity, scope and confidence where you track them)?" If the export shows zero review or grading mistakes for this build, ask the owner to approve the `no-audit-defects` profile before scoring (`severity:2` reads N/A and `severity:1` takes 20 points).
+10. "Which approved case lists go into `profile.cases` before capture (`intakeReplay` high-priority tickets, `buildLag`, and `closureReview` closures)?"
+11. "Which target device and play scenes should the repro and capture skills run against?"
+12. "Who should review my local ticket drafts before anything is filed?"
 
 Read any selected profiles (`no-flaky-reports`, `no-audit-defects`) back to the owner and, once approved, set `"rubricProfile": [...]` in `pack.profile` before scoring. Name active profiles next to the grade.
 
@@ -46,17 +49,17 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An evidence pack (JSON) built with `engine/build-pack.mjs` from an intake folder (an intake `profile.json` holding your game profile thresholds and build IDs, one `<group>.json` per metric group, `case-receipts.json`, `populations.json`, and evidence files under `traces/`, `static/` and `config/`). A valid pack needs `status: "VALID"`, a `liveSha` (if there is no live deployment yet, use the local build or commit id you tested and note that it was a local run), a `gitSha`, a `packId` and an `artifacts` list. Keep intake `profile.json` distinct from `pack.profile`, and keep case receipts (`case-receipts.json` / `pack.receipts`) distinct from the producer receipt (`producerReceipt`). Static triage checks (`correct-dedup:2`, `severity:1`, `severity:2`) can be prepared offline from tracker exports as a local pre-build review, while sealing a real pack with `engine/build-pack.mjs` requires at least one `trace` or `capture` artifact alongside them; replay, action-capture and closure verification lines require a running build and stay U until captured.
+- An evidence pack (JSON) built with `engine/build-pack.mjs` from an intake folder (an intake `profile.json` holding your game profile thresholds and build IDs, one `<group>.json` per metric group, `case-receipts.json`, `populations.json`, and evidence files under `traces/`, `static/` and `config/`). A complete synthetic intake folder (`fixtures/example-intake/`) is included in the repository checkout (not embedded in a skills-only install; run `node engine/build-pack.mjs --groups` in any install to print the required layout). A valid pack needs `status: "VALID"`, a `liveSha` (if there is no live deployment yet, use the local build or commit id you tested and note that it was a local run), a `gitSha`, a `packId` and an `artifacts` list. Keep intake `profile.json` distinct from `pack.profile`, and keep case receipts (`case-receipts.json` / `pack.receipts`) distinct from the producer receipt (`producerReceipt`). Static triage checks (`correct-dedup:2`, `severity:1`, `severity:2`) can be prepared offline from tracker exports as a local pre-build review, while sealing a real pack with `engine/build-pack.mjs` requires at least one `trace` or `capture` artifact alongside them; replay, action-capture and closure verification lines require a running build and stay U until captured.
 - A `populations.json` file in your intake folder (written to `pack.populations`) with read-only tracker export records for `intakeReplay` (required by `reproducibility:1`) and `closureReview` (required by `closure-quality:1`). Each record has four fields: `count` (integer matching the number of approved cases), `liveSha` (matching the pack), `artifact` (the trace artifact id of the read-only export) and `source` (`"read-only-export"`).
 - Optional team artifacts under `.grokbot-team/artifacts/`: `tracker-export` (read-only export of open and closed tickets), `ticket-draft` (findings from other templates), `incident-report` (from Live Service 22) and `support-case-draft` (from Support Desk 23). Any missing optional artifact is skipped with an `"ASSUMPTION: no <artifact> available"` note.
-- Profile values in `pack.profile`: `p0Scopes`, `p0ResponseHours`, `flakyRunsRequired` and the approved `cases`. A missing threshold makes its line U, never a default.
+- Profile values in `pack.profile`: `p0Scopes`, `p0ResponseHours`, `minReplayAttempts`, `flakyRunsRequired` and the approved `cases`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
 
 Metric groups this engine reads, and the skill that fills each one:
 
 | Group | Evidence type | What it holds | Skill |
 |---|---|---|---|
-| `repro` | trace | high-priority tickets and whether each replays | `minimal-repro-builder` |
+| `repro` | trace | high-priority tickets (`id`, `outcome`, `handled`) showing each was reproduced or documented `cannot-reproduce` after `minReplayAttempts` attempts | `minimal-repro-builder` |
 | `flaky` | trace | per-report rows `flaky.reports` for flaky reports proposed to leave flaky status (`id`, `attempts`, `reproduced`, `cleanRuns`, `fixedBelowCriterion`) | `minimal-repro-builder` |
 | `captures` | trace | findings about play, and how many have a capture of the actual action | `minimal-repro-builder` |
 | `liveBehind` | config | `measuredCases` and whether you checked if the live build is behind the source (`recorded`) | `issue-draft-and-fix-verification` |
@@ -134,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-18-bug-desk-triage` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

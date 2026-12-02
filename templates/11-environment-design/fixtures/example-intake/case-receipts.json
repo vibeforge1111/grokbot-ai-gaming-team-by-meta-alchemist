@@ -11,7 +11,7 @@
       "captureFps": 60,
       "expectedVisible": true,
       "rayVisible": true,
-      "cueOccludedFrames": 0
+      "cueOccludedFrames": 1
     },
     {
       "id": "exit",

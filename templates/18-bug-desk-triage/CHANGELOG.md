@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Honest `cannot-reproduce` handling on `reproducibility:1`: a high-priority report that spends at least `profile.minReplayAttempts` replay attempts without reproducing and records a non-empty `routingNote` asking for extra information counts as `handled: true` (enforced on intake by `engine/check-intake.mjs`, with worked synthetic case `B-3` in `fixtures/good-pack.json` and `fixtures/example-intake/`).
+- Lens-level `S0` to `S3` severity validation directly inside `severity:1` (tier `d`) alongside `engine/check-intake.mjs`, so invalid labels like `S9` fail even without intake hooks.
+- Five new unit checks in `tests/check-intake.test.mjs` covering omitted `fixedBelowCriterion`, Wilson lower-bound counts, under-budget `cannot-reproduce`, missing `routingNote` and `repro.highPriority` vs `intakeReplay` parity.
+
+### Changed
+
+- Rubric `gbf-18-bug-desk-triage` updated to v1.8.0: swapped `correct-dedup:1` condition tiers so falsely merging distinct bugs drops to level 0 (tier `zero`) while leaving a confirmed same-root duplicate unmerged caps at level 2 (tier `d`), matching `correct-dedup:2`; switched `requiredFlakyCleanRuns` in `engine/check-intake.mjs` from the point estimate `reproduced / attempts` to the 95% Wilson lower bound (`wilson(reproduced, attempts)[0]`) and required boolean `fixedBelowCriterion` on every `flaky.reports` row so omitting it can never bypass the check. Existing packs must add `minReplayAttempts` to `profile.json`, `outcome` and `handled` to `repro.highPriority` and `receipts.intakeReplay`, and boolean `fixedBelowCriterion` plus Wilson-bound `cleanRuns` to `flaky.reports`.
+
+### Fixed
+
+- Closed the `fixedBelowCriterion` omission bypass in `engine/check-intake.mjs`.
+- Updated `PROMPTS.md` setup notes from stale share-link wording to `external-integration-intake`.
+- Updated `bug-desk-triage-getting-started` to reference all seven files embedded in `bug-desk-triage-lens-engine`, note that `fixtures/example-intake/` lives in the repo checkout, and ask single-focus questions for `minReplayAttempts`, `profile.cases` and target device/scenes.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

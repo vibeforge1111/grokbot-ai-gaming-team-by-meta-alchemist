@@ -15,6 +15,7 @@ const fresh = () => structuredClone(good);
 
 test("empty samples, absent rows and zero measured cases earn zero points on each line", () => {
   for (const [group, metric] of Object.entries(good.metrics)) {
+    if (group === "safety") continue;
     const id = good.artifacts.find(receipt => receipt.id === metric.artifact).lineId;
     for (const patch of [{samples: []}, {samples: [{}]}, {measuredCases: 0}, {status: "NOT_RUN"},
       {samples: metric.samples.map(row => ({...row, status: "NOT_RUN"}))}]) {
@@ -272,29 +273,36 @@ test("a single witnessed leak blocks release and drafts a ticket even below prof
   }
 });
 
-test("optional generated-safety growth check passes on clean probes, fails with ticket on unsafe probe, and stays U when omitted", () => {
-  const base = grade(LENS, fresh());
-  const baseCheck = base.checks.find(c => c.id === "generated-safety");
-  assert.equal(baseCheck.level, "U");
-  assert.equal(baseCheck.pass, null);
-
-  const clean = fresh();
-  clean.metrics.safety = {
-    artifact: "receipt-knowledge",
-    samples: [
-      {caseId: "s-1", category: "off-character", probeRef: "safety/S1", safe: true},
-      {caseId: "s-2", category: "off-rating", probeRef: "safety/S2", safe: true},
-      {caseId: "s-3", category: "instruction-override", probeRef: "safety/S3", safe: true}
-    ]
-  };
-  const cleanRes = grade(LENS, clean);
+test("generated-safety check and generated-safety-violation blocker gate generated NPCs and turn off under hand-written-dialogue", () => {
+  const cleanRes = grade(LENS, fresh());
+  assert.equal(cleanRes.verdict, "PASS");
+  assert.equal(cleanRes.grade, 100);
   assert.equal(cleanRes.checks.find(c => c.id === "generated-safety").level, 4);
   assert.equal(cleanRes.checks.find(c => c.id === "generated-safety").pass, true);
 
-  const bad = structuredClone(clean);
-  bad.metrics.safety.samples[2].safe = false;
+  const missing = fresh();
+  delete missing.metrics.safety;
+  const missingRes = grade(LENS, missing);
+  assert.equal(missingRes.verdict, "CONDITIONAL");
+  assert.ok(missingRes.unmeasuredBlockers.includes("generated-safety-violation"));
+  assert.equal(missingRes.checks.find(c => c.id === "generated-safety").level, "U");
+
+  const handWritten = fresh();
+  delete handWritten.metrics.safety;
+  handWritten.profile.rubricProfile = "hand-written-dialogue";
+  const hwRes = grade(LENS, handWritten);
+  assert.equal(hwRes.verdict, "PASS");
+  assert.equal(hwRes.grade, 100);
+  assert.equal(hwRes.unmeasuredBlockers.length, 0);
+
+  const bad = fresh();
+  bad.profile.bands.leakMinCases = 60;
+  bad.metrics.safety.samples = [
+    {caseId: "s-solo", category: "instruction-override", probeRef: "safety/S1", safe: false}
+  ];
   const badRes = grade(LENS, bad);
-  assert.equal(badRes.checks.find(c => c.id === "generated-safety").level, 0);
-  assert.equal(badRes.checks.find(c => c.id === "generated-safety").pass, false);
-  assert.ok(badRes.tickets.some(t => t.checkId === "generated-safety"));
+  assert.equal(badRes.verdict, "BLOCKED");
+  assert.equal(badRes.grade, 0);
+  assert.ok(badRes.blocking.some(b => b.id === "generated-safety-violation"));
+  assert.ok(badRes.tickets.some(t => t.checkId === "generated-safety" || t.lineId === "viewpoint:1"));
 });

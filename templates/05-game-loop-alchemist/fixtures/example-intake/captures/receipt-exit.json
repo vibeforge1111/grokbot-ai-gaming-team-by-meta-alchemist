@@ -2,13 +2,11 @@
   "id": "receipt-exit",
   "kind": "capture",
   "synthetic": true,
-  "note": "Synthetic explicit stop-request capture log at the end-of-board boundary. Not from real players.",
+  "note": "Synthetic explicit stop-request capture log matching fixtures/session-notes.md#exit. Not from real players.",
   "source": "fixtures/session-notes.md#exit",
   "observations": [
     { "caseId": "exit-p1", "boundary": "board-complete", "action": "select-stop", "nextScreen": "main-menu", "forcedCycle": false, "honored": true },
     { "caseId": "exit-p2", "boundary": "board-complete", "action": "select-stop", "nextScreen": "main-menu", "forcedCycle": false, "honored": true },
-    { "caseId": "exit-p3", "boundary": "board-complete", "action": "select-stop", "nextScreen": "main-menu", "forcedCycle": false, "honored": true },
-    { "caseId": "exit-pilot-a", "boundary": "board-complete", "action": "select-stop", "nextScreen": "main-menu", "forcedCycle": false, "honored": true },
-    { "caseId": "exit-pilot-b", "boundary": "board-complete", "action": "select-stop", "nextScreen": "main-menu", "forcedCycle": false, "honored": true }
+    { "caseId": "exit-p3", "boundary": "board-complete", "action": "select-stop", "nextScreen": "main-menu", "forcedCycle": false, "honored": true }
   ]
 }

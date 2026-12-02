@@ -7,6 +7,7 @@
  "note": "Synthetic manual issue review. Other metrics illustrate the Bug Desk fixture.",
  "profile": {
   "flakyRunsRequired": 10,
+  "minReplayAttempts": 3,
   "p0Scopes": [
    "saved-state",
    "crash"
@@ -22,6 +23,11 @@
      "id": "B-2",
      "ticket": "B-2",
      "signature": "route-B-2"
+    },
+    {
+     "id": "B-3",
+     "ticket": "B-3",
+     "signature": "route-B-3"
     }
    ],
    "buildLag": [
@@ -130,6 +136,12 @@
    "sha256": null
   },
   {
+   "id": "sample-intakeReplay-B-3",
+   "kind": "trace",
+   "path": "receipts/intakeReplay/B-3.json",
+   "sha256": null
+  },
+  {
    "id": "sample-buildLag-running",
    "kind": "config",
    "path": "receipts/buildLag/running.json",
@@ -154,11 +166,18 @@
    "highPriority": [
     {
      "id": "B-1",
-     "replayed": true
+     "outcome": "reproduced",
+     "handled": true
     },
     {
      "id": "B-2",
-     "replayed": true
+     "outcome": "reproduced",
+     "handled": true
+    },
+    {
+     "id": "B-3",
+     "outcome": "cannot-reproduce",
+     "handled": true
     }
    ]
   },
@@ -169,21 +188,21 @@
      "id": "FLK-1",
      "attempts": 10,
      "reproduced": 4,
-     "cleanRuns": 10,
+     "cleanRuns": 18,
      "fixedBelowCriterion": false
     },
     {
      "id": "FLK-2",
      "attempts": 10,
      "reproduced": 3,
-     "cleanRuns": 12,
+     "cleanRuns": 28,
      "fixedBelowCriterion": false
     },
     {
      "id": "FLK-3",
      "attempts": 20,
      "reproduced": 5,
-     "cleanRuns": 11,
+     "cleanRuns": 28,
      "fixedBelowCriterion": false
     }
    ]
@@ -337,6 +356,8 @@
     "signature": "route-B-1",
     "attempts": 2,
     "reproduced": true,
+    "outcome": "reproduced",
+    "handled": true,
     "rewind": "art-repro",
     "acceptance": "replay expected route"
    },
@@ -348,8 +369,24 @@
     "signature": "route-B-2",
     "attempts": 2,
     "reproduced": true,
+    "outcome": "reproduced",
+    "handled": true,
     "rewind": "art-repro",
     "acceptance": "replay expected route"
+   },
+   {
+    "id": "B-3",
+    "liveSha": "pp-030-live",
+    "artifact": "sample-intakeReplay-B-3",
+    "ticket": "B-3",
+    "signature": "route-B-3",
+    "attempts": 3,
+    "reproduced": false,
+    "outcome": "cannot-reproduce",
+    "handled": true,
+    "routingNote": "Requested save file and exact input log from tester after 3 clean replay attempts on build example-live-sha.",
+    "rewind": "art-repro",
+    "acceptance": "spent minReplayAttempts budget and routed back for extra info"
    }
   ],
   "buildLag": [
@@ -384,7 +421,7 @@
  },
  "populations": {
   "intakeReplay": {
-   "count": 2,
+   "count": 3,
    "liveSha": "pp-030-live",
    "artifact": "art-repro",
    "source": "read-only-export"

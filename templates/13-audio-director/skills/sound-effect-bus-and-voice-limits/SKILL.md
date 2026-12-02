@@ -4,7 +4,7 @@ description: "Route recorded or generated sound effects through a mixer bus in y
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-13-audio-director v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -39,7 +39,7 @@ Name each cue after what happened in the game, not after the sound file. Keep pr
 | Turn-based strategy | Unit selected, move confirmed, turn starts |
 | 3D arena game | Footstep, ability ready, hit, low health |
 
-Load or cache cues that play often before they are needed. Set a retrigger limit per cue, a back-to-back identical sample cap and a total voice cap (`voiceCap`, plus any per-bus limits you keep in your own audio settings) from profiling, and write the profile limits (`voiceCap`, `maxSameCuePerSecond`, `maxIdenticalConsecutive`).
+Load or cache cues that play often before they are needed. Set a soft and hard retrigger limit per cue (`maxSameCuePerSecond`, `hardSameCuePerSecond`), a back-to-back identical sample cap (`maxIdenticalConsecutive`), and a soft and hard total voice cap (`voiceCap`, `hardVoiceCap`, plus any per-bus limits you keep in your own audio settings) from profiling, and confirm them with the owner before grading.
 
 ## 3. Protect the cues that matter
 
@@ -50,7 +50,7 @@ Mark the cues a player must hear (a turn starting, an invalid move, low health) 
 Trigger a dense burst of cues beyond the cap while essential gameplay cues are playing and record:
 
 - peak active voices, stolen non-essential voices and essential cues stolen (`voices.peakVoices` and the `voiceStress` receipt rows with `essentialStolen == 0`, for `loudness-and-voices:2`),
-- loudness and true peak of a fresh, continuous representative gameplay recording lasting at least `profile.minLoudnessWindowS` seconds (covering idle, movement and active play), metered with the shipping EBU R128 meter and saved with the meter settings (`loudness.measuredCases`, `loudness.freshRecording`, `loudness.recordingDurationS`, `loudness.integratedLufs`, `loudness.truePeakDb` and the `mixedPeak` rows, for `loudness-and-voices:1`),
+- loudness and true peak of a fresh, continuous representative gameplay recording lasting at least `profile.minLoudnessWindowS` seconds (recommended 1800 s / 30 minutes per ASWG-R001 game loudness guidance, or a shorter documented window for a vertical slice, covering idle, movement and active play), metered with the shipping EBU R128 meter and saved with the meter settings (`loudness.measuredCases`, `loudness.freshRecording`, `loudness.recordingDurationS`, `loudness.integratedLufs`, `loudness.truePeakDb` and the `mixedPeak` rows, for `loudness-and-voices:1`),
 - the most times one cue played in a second and the longest run of back-to-back identical samples (`variety.measuredCases`, `variety.sameCuePerSecondMax`, `variety.maxIdenticalConsecutive`, for `space-and-variety:2`),
 - mute, pause, focus loss, resume and teardown, and how many voices or nodes are left after at least `profile.leakSessions` repeated full play sessions (`lifecycle.sessionsTested`, `lifecycle.measuredCases` and the `lifecycle` flags and leak count, for `voice-and-lifecycle:2`).
 
