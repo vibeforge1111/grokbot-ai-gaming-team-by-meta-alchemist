@@ -1,10 +1,10 @@
 {
  "templateId": "gbf-09-hud-ui-designer",
- "rubricVersion": "2.1.0",
- "rubricHash": "sha256:1a00fefb4f63e2042b506f62837b1452b789f006737165b16cd80f442f45d77a",
+ "rubricVersion": "2.2.0",
+ "rubricHash": "sha256:97abec8f4e8a8849037404a4dd0b9c94c399998d7fbb5f34058e8fff16dc8d72",
  "engine": {
   "kit": "1.4.0",
-  "lens": "2.1.0"
+  "lens": "2.2.0"
  },
  "evidenceNote": "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review.",
  "packId": "pixel-pantry-09-0.3.1",
@@ -74,7 +74,11 @@
     "sample-actionBounds-keyboard-select-desktop-1280",
     "sample-actionBounds-pad-select-desktop-1280",
     "sample-actionBounds-keyboard-dismiss-desktop-1280",
-    "sample-actionBounds-pad-dismiss-desktop-1280"
+    "sample-actionBounds-pad-dismiss-desktop-1280",
+    "sample-actionBounds-keyboard-select-desktop-1920",
+    "sample-actionBounds-pad-select-desktop-1920",
+    "sample-actionBounds-keyboard-dismiss-desktop-1920",
+    "sample-actionBounds-pad-dismiss-desktop-1920"
    ],
    "findings": [],
    "evidenceMode": "pack-declared"

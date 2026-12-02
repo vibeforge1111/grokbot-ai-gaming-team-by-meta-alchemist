@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v2.1.0). This skill writes the engine that computes the grade; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the lens kit can check artifact bytes and the producer receipt.
@@ -822,11 +822,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "2.0.0",
+  "lensVersion": "2.1.0",
   "rubric": {
     "id": "gbf-27-retention-cohort-analytics",
-    "version": "2.0.0",
-    "hash": "sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42",
+    "version": "2.1.0",
+    "hash": "sha256:11267962515bb278691df367fbaf9b7577dcb5268eb9297c66d3af74cd30cab6",
     "sampleFields": {
       "privacy": [
         "rowsSupplied"
@@ -949,8 +949,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Cohort maturity and window hygiene",
-        "level4": "No player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
-        "level0": "Not emitted by this automated line; counting any immature player caps at level 1."
+        "level4": "No session falls on or after today and no player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
+        "level0": "Not emitted by this automated line; unfinished-day sessions or counting any immature player caps at level 1."
       },
       {
         "id": "confidence:1",
@@ -2384,8 +2384,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-27-retention-cohort-analytics",
-  "version": "2.0.0",
-  "migration": "1.3.0 to 2.0.0: replaces self-test-only checks on privacy-in:1, correctness:1, correctness:2 and confidence:1 with export-data quality checks: privacy-in:1 requires real supplied rows (sampleFields.privacy = [\"rowsSupplied\"]), zero refused personal/raw-id rows (privacy.refusedPersonalOrRawId == 0) and refused share within profile.maxRefusedShare; correctness:1 renames math.oracleMismatches to math.recountMismatches and adds calendar-day completeness (math.missingDayGaps <= profile.maxMissingDayGaps); correctness:2 adds mature D7 cohort floor (math.matureD7Cohorts >= profile.minMatureD7Cohorts) and left-censored first-cohort check (math.leftCensoredCohorts == 0); confidence:1 adds pooled Wilson interval precision (conf.maxPooledWilsonWidth <= profile.maxWilsonWidth); retention:1 and retention:2 mark rates UNMEASURED when refusedShare exceeds profile.maxRefusedShare; renames reporting:1 to Read-only reporting boundary and prefixes release blocker ids into blocker reasons.",
+  "version": "2.1.0",
+  "migration": "2.0.0 to 2.1.0: correctness:2 math.immatureCounted now also counts unfinished-day session rows (day >= today) directly from the supplied export so real exports with a mis-set today or partial-day events fail at level 1, while the per-cohort denominator recount stays a bundled-engine regression guard (and validates external cohort tables). Existing valid packs with all event days < today grade identically.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2492,11 +2492,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Not emitted by this automated line; counting any immature player caps at level 1.",
-        "1": "At least one player was counted in a D1, D7 or D30 denominator before that day had fully passed (math.immatureCounted > 0).",
-        "2": "No immature player was counted, but fewer cohorts have matured past D7 than profile.minMatureD7Cohorts or a left-censored first cohort mixes returning veterans with new players (math.leftCensoredCohorts > 0).",
-        "3": "Not emitted by this automated line; zero immature players counted, at least profile.minMatureD7Cohorts mature D7 cohorts and zero left-censored cohorts gives level 4.",
-        "4": "No player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
+        "0": "Not emitted by this automated line; unfinished-day sessions or counting any immature player caps at level 1.",
+        "1": "The export contains unfinished-day session rows (day >= today) or a cohort denominator counted a player before that return day had fully passed (math.immatureCounted > 0).",
+        "2": "No immature days were counted, but fewer cohorts have matured past D7 than profile.minMatureD7Cohorts or a left-censored first cohort mixes returning veterans with new players (math.leftCensoredCohorts > 0).",
+        "3": "Not emitted by this automated line; zero immature days counted, at least profile.minMatureD7Cohorts mature D7 cohorts and zero left-censored cohorts gives level 4.",
+        "4": "No session falls on or after today and no player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2722,7 +2722,7 @@ export function writeEvidencePack(directory, pack, meta) {
       }
     }
   ],
-  "hash": "sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42",
+  "hash": "sha256:11267962515bb278691df367fbaf9b7577dcb5268eb9297c66d3af74cd30cab6",
   "profiles": {
     "no-segments": {
       "reason": "The game ships on one platform or mode with no approved segment codes to compare. Select only after the owner approves it, before scoring.",

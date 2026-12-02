@@ -22,6 +22,7 @@
   "minLatencySamples": 20,
   "heldInputMaxDeltaPct": 5,
   "feedbackCueMaxMs": 50,
+  "secondCueMinDevices": 3,
   "targetingErrorUnit": "deg",
   "targetingErrorP95Max": 2,
   "assistParityTolerance": 0.05,
@@ -366,7 +367,7 @@
     true,
     true
    ],
-   "audioByDevice": [
+   "secondCueByDevice": [
     true,
     true,
     true

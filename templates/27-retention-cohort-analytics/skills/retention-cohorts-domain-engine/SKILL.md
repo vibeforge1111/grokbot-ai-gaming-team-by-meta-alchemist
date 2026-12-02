@@ -172,6 +172,9 @@ export function report(cs, pool, segs, P, opts = {}) {
     const sharePct = ((opts.rowsRefused / opts.rowsSupplied) * 100).toFixed(1);
     L.push("", `Warning: ${opts.rowsRefused} of ${opts.rowsSupplied} supplied rows (${sharePct}%) were refused by the schema check and excluded from retention. Refused rows may bias D1, D7 and D30; fix the export before acting on these rates.`);
   }
+  if (opts.unfinishedDayRows > 0) {
+    L.push("", `Warning: ${opts.unfinishedDayRows} accepted session row(s) fall on or after today (day >= ${opts.today}). Set today to the first unfinished day after all exported sessions.`);
+  }
   if (opts.leftCensoredCohorts > 0) {
     L.push("", `Warning: export starts on day ${opts.exportStartDay} without firstPlayDay or edge-cohort exclusion. The first cohort mixes returning veterans with new players.`);
   } else if (opts.edgeExcluded > 0) {
@@ -191,7 +194,7 @@ export function report(cs, pool, segs, P, opts = {}) {
 
 // Build a schema-compliant cohort-report team artifact (spec/artifacts/cohort-report.schema.json).
 // Never includes player ids; cells under profile.minCellSize are emitted with suppressed: true and rate: 0.
-export function cohortReportArtifact(cs, segs, P, { version = "2.0.0", synthetic = false, gitSha, liveSha } = {}) {
+export function cohortReportArtifact(cs, segs, P, { version = "2.2.0", synthetic = false, gitSha, liveSha } = {}) {
   const items = [];
   for (const c of cs) {
     const label = `week-${c.start}`;
@@ -237,14 +240,30 @@ export function packMetrics({ events, rows, rejected, planted, plantedRejected, 
   const personal = (e) => e && typeof e === "object" && Object.keys(e).some((k) => PII_FIELDS.includes(k.toLowerCase().replace(/[^a-z_]/g, "")));
   const rates = cs.flatMap((c) => DAYS.map((d) => c[`d${d}`])).filter((r) => r.n > 0);
   const mism = DAYS.filter((d) => pool[`d${d}`].k !== orc[`d${d}`].k || pool[`d${d}`].n !== orc[`d${d}`].n).length;
-  // Audit each cohort row's denominator independently against players in that cohort whose day d has fully passed.
+  // Count unfinished-day session rows (day >= today) from raw events directly, plus a per-cohort denominator
+  // regression guard (catches external cohort tables or engine bugs that count a player before first + d < today).
   const pf = playerFirstDays(rows, { exportStartDay, excludeEdgeCohort, width });
+  const unfinishedDayRows = rows.filter((r) => r.day >= today).length;
+  const rawMinDay = new Map(), rawExplicit = new Map();
+  for (const r of rows) {
+    if (!rawMinDay.has(r.player) || r.day < rawMinDay.get(r.player)) rawMinDay.set(r.player, r.day);
+    if (r.firstPlayDay !== undefined && (!rawExplicit.has(r.player) || r.firstPlayDay < rawExplicit.get(r.player))) rawExplicit.set(r.player, r.firstPlayDay);
+  }
+  const edgeLimit = exportStartDay > 0 ? Math.floor(exportStartDay / width) * width + width : 0;
   const byCohort = new Map();
-  for (const f of pf.first.values()) { const s = Math.floor(f / width) * width; if (!byCohort.has(s)) byCohort.set(s, []); byCohort.get(s).push(f); }
-  const immature = cs.reduce((sum, c) => {
+  for (const [p, mDay] of rawMinDay) {
+    let f;
+    if (rawExplicit.has(p)) { f = rawExplicit.get(p); if (exportStartDay > 0 && f < exportStartDay) continue; }
+    else { f = mDay; if (exportStartDay > 0 && excludeEdgeCohort && f < edgeLimit) continue; }
+    const s = Math.floor(f / width) * width;
+    if (!byCohort.has(s)) byCohort.set(s, []);
+    byCohort.get(s).push(f);
+  }
+  const immatureDenom = cs.reduce((sum, c) => {
     const starts = byCohort.get(c.start) || [];
     return sum + DAYS.reduce((a, d) => a + Math.max(0, c[`d${d}`].n - starts.filter((f) => f + d < today).length), 0);
   }, 0);
+  const immature = unfinishedDayRows + immatureDenom;
   const matureD7Cohorts = cs.filter((c) => c.d7.n >= P.minCellSize).length;
   // Calendar-day completeness: days between first observed day and today - 1 with zero sessions.
   const observedDays = new Set(rows.map((r) => r.day));
@@ -334,6 +353,10 @@ export function checkInput(input) {
   if (input.exportStartDay !== undefined && (!Number.isInteger(input.exportStartDay) || input.exportStartDay < 0)) throw new Error('"exportStartDay" must be a non-negative whole day number when set');
   return input;
 }
+const TEMPLATE_VERSION = (() => {
+  try { return JSON.parse(fs.readFileSync(new URL("../template.json", import.meta.url), "utf8")).version || "2.2.0"; }
+  catch { return "2.2.0"; }
+})();
 const ENGINE_SOURCE = () => fs.readFileSync(new URL("./cohorts.mjs", import.meta.url), "utf8");
 export function run(input) {
   const { events, today } = input ? checkInput(input) : build();
@@ -349,6 +372,8 @@ export function run(input) {
     synthetic: isSynthetic,
     rowsSupplied: events.length,
     rowsRefused: rejected.length,
+    unfinishedDayRows: rows.filter((r) => r.day >= today).length,
+    today,
     exportStartDay: windowOpts.exportStartDay,
     leftCensoredCohorts: pf.leftCensoredCohorts,
     edgeExcluded: pf.edgeExcluded,
@@ -374,7 +399,7 @@ function main(argv) {
   const r = run(input);
   const pack = { packId: input ? input.packId : "synthetic-cohorts-001", status: "VALID", synthetic: input ? input.synthetic === true : true, ...(input ? {} : { note: "Synthetic worked example generated by cohorts/scenario.mjs (2,400 made-up players over 70 days); not a measurement of a real game." }), gitSha: input ? input.gitSha : "synthetic", liveSha: input ? input.liveSha : "synthetic", profile: input ? input.profile : PROFILE,
     artifacts: [
-      { id: "events", kind: "trace", path: "artifacts/events.json", body: input ? { rowsSupplied: input.events.length, rowsAccepted: r.rows.length, rowsRefused: r.rejected.length, uniquePlayers: r.metrics.data.players, daysCovered: r.metrics.data.daysCovered, acceptedRowsSha256: `sha256:${digest(r.rows)}` } : { events: "synthetic" } },
+      { id: "events", kind: "trace", path: "artifacts/events.json", body: input ? { rowsSupplied: input.events.length, rowsAccepted: r.rows.length, rowsRefused: r.rejected.length, uniquePlayers: r.metrics.data?.players ?? 0, daysCovered: r.metrics.data?.daysCovered ?? 0, acceptedRowsSha256: `sha256:${digest(r.rows)}` } : { events: "synthetic" } },
       { id: "schema-check", kind: "trace", path: "artifacts/schema-check.json", body: { rowsSupplied: input ? input.events.length : r.metrics.privacy.rowsSupplied, rowsRefused: r.rejected.length, rejected: r.rejected, plantedRows: PLANTED.length, plantedRejected: r.plantedCheck.rejected.length } },
       { id: "cohort-table", kind: "trace", path: "artifacts/cohort-table.json", body: r.cs },
       { id: "interval-table", kind: "static", path: "artifacts/interval-table.json", body: r.pool },
@@ -387,7 +412,7 @@ function main(argv) {
   const out = argv.includes("--out") ? argv[argv.indexOf("--out") + 1] : undefined;
   if (argv.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (cohortOut) {
-    const artifact = cohortReportArtifact(r.cs, r.segs, pack.profile, { synthetic: pack.synthetic, gitSha: pack.gitSha, liveSha: pack.liveSha });
+    const artifact = cohortReportArtifact(r.cs, r.segs, pack.profile, { version: TEMPLATE_VERSION, synthetic: pack.synthetic, gitSha: pack.gitSha, liveSha: pack.liveSha });
     fs.mkdirSync(path.dirname(path.resolve(cohortOut)), { recursive: true });
     fs.writeFileSync(cohortOut, JSON.stringify(artifact, null, 2) + "\n");
     if (!wantReport && !out) { console.log(JSON.stringify({ written: cohortOut, items: artifact.items.length }, null, 2)); return; }
@@ -563,10 +588,14 @@ if (!fs.existsSync(bundledSample)) {
   fs.writeFileSync(fallbackSample, JSON.stringify({ synthetic: true, packId: "synthetic-fallback", gitSha: "synthetic", liveSha: "synthetic", today: 49, profile: PROFILE, events: synthEvents }));
 }
 const samplePath = fs.existsSync(bundledSample) ? bundledSample : fallbackSample;
+const expectedProducerVersion = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(here, "template.json"), "utf8")).version || "2.2.0"; }
+  catch { return "2.2.0"; }
+})();
 const crRun = cli(["cohorts/scenario.mjs", samplePath, "--cohort-report", reportArtifactPath]);
 const crText = crRun.status === 0 ? fs.readFileSync(reportArtifactPath, "utf8") : "";
 const crJson = crRun.status === 0 ? JSON.parse(crText) : null;
-t("R32 --cohort-report writes a schema-compliant team artifact with no player ids and small cohorts suppressed", crRun.status === 0 && crJson.artifact === "cohort-report" && crJson.version === "1.0.0" && Array.isArray(crJson.items) && crJson.items.length > 0 && !/sub_[0-9a-f]{32}/.test(crText) && crJson.items.some((x) => x.suppressed === true && x.rate === 0) && crJson.items.some((x) => x.suppressed === false && Array.isArray(x.interval)), crRun.stderr);
+t("R32 --cohort-report writes a schema-compliant team artifact with current template version, no player ids and small cohorts suppressed", crRun.status === 0 && crJson.artifact === "cohort-report" && crJson.version === "1.0.0" && crJson.producer?.version === expectedProducerVersion && Array.isArray(crJson.items) && crJson.items.length > 0 && !/sub_[0-9a-f]{32}/.test(crText) && crJson.items.some((x) => x.suppressed === true && x.rate === 0) && crJson.items.some((x) => x.suppressed === false && Array.isArray(x.interval)), crRun.stderr);
 const inflatedCs = structuredClone(r.cs);
 inflatedCs[inflatedCs.length - 1].d30.n += 5;
 const immatureCheck = packMetrics({ events: [], rows: r.rows, rejected: [], planted: PLANTED.length, plantedRejected: PLANTED.length, cs: inflatedCs, pool: pooled(inflatedCs), segs: r.segs, orc: r.orc, rep: r.rep, P: PROFILE, probe: r.probe, individualExports: 0, today: 70 });
@@ -607,6 +636,27 @@ fs.symlinkSync(here, linkDir, "dir");
 const symScenario = spawnSync(process.execPath, [path.join(linkDir, "cohorts", "scenario.mjs"), "--report"], { cwd: linkDir, encoding: "utf8" });
 const symProbe = spawnSync(process.execPath, [path.join(linkDir, "cohorts", "probe-only.mjs"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "abc1234", "--live-sha", "abc1234", "--out", path.join(tmp, "sym-probe")], { cwd: linkDir, encoding: "utf8" });
 t("R40 scenario.mjs and probe-only.mjs run through a symlinked template path", symScenario.status === 0 && symScenario.stdout.includes("# DRAFT retention by first-play week") && symProbe.status === 0 && fs.existsSync(path.join(tmp, "sym-probe", "pack.json")), `${symScenario.stderr}\n${symProbe.stderr}`.trim());
+// Zero-accepted-row exports (empty events and 100%-refused raw-id exports) must never crash scenario.mjs.
+const emptyIn = path.join(tmp, "empty.json");
+const emptyOut = path.join(tmp, "empty-pack");
+const emptyCr = path.join(tmp, "empty-cr.json");
+fs.writeFileSync(emptyIn, JSON.stringify({ packId: "test-empty", gitSha: "abc1234", liveSha: "abc1234", today: 45, profile: PROFILE, events: [] }));
+const emptyRun = cli(["cohorts/scenario.mjs", emptyIn, "--out", emptyOut, "--report", "--cohort-report", emptyCr]);
+const emptyGrade = emptyRun.status === 0 ? lensOn(emptyOut) : {};
+const emptyCrJson = emptyRun.status === 0 ? JSON.parse(fs.readFileSync(emptyCr, "utf8")) : null;
+t("R41 empty events export runs cleanly through scenario.mjs (--out, --report, --cohort-report) and grades all 10 lines U", emptyRun.status === 0 && emptyRun.stdout.includes("# DRAFT retention by first-play week") && Array.isArray(emptyCrJson?.items) && emptyCrJson.items.length === 0 && emptyGrade.grade === 0 && emptyGrade.coverage === 0 && emptyGrade.lines?.every((l) => l.level === "U"), emptyRun.stderr);
+const allRefusedIn = path.join(tmp, "all-refused.json");
+const allRefusedOut = path.join(tmp, "all-refused-pack");
+const allRefusedCr = path.join(tmp, "all-refused-cr.json");
+fs.writeFileSync(allRefusedIn, JSON.stringify({ packId: "test-all-refused", gitSha: "abc1234", liveSha: "abc1234", today: 45, profile: PROFILE, events: Array.from({ length: 20 }, (_, i) => ({ player: `raw-player-${i}`, day: i })) }));
+const allRefusedRun = cli(["cohorts/scenario.mjs", allRefusedIn, "--out", allRefusedOut, "--report", "--cohort-report", allRefusedCr]);
+const allRefusedGrade = allRefusedRun.status === 0 ? lensOn(allRefusedOut) : {};
+const allRefusedCrJson = allRefusedRun.status === 0 ? JSON.parse(fs.readFileSync(allRefusedCr, "utf8")) : null;
+t("R42 100%-refused raw-id export runs cleanly through scenario.mjs, flags privacy-in:1 at level 2 and leaves the rest U", allRefusedRun.status === 0 && /Warning: 20 of 20 supplied rows/.test(allRefusedRun.stdout) && Array.isArray(allRefusedCrJson?.items) && allRefusedCrJson.items.length === 0 && allRefusedGrade.lines?.find((l) => l.id === "privacy-in:1")?.level === 2 && allRefusedGrade.lines?.filter((l) => l.id !== "privacy-in:1").every((l) => l.level === "U"), allRefusedRun.stderr);
+// Unfinished-day rows (day >= today) in a real export fail correctness:2 at level 1 and warn in the report.
+const futureRun = run({ ...real, today: 45, events: [...realEvents, { player: S(1), day: 45, segment: "segment-a" }, { player: S(2), day: 46, segment: "segment-b" }] });
+const futureGrade = grade(LENS, { packId: "future-day", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "cohort-table", kind: "trace" }], metrics: futureRun.metrics });
+t("R43 unfinished-day session rows (day >= today) increment math.immatureCounted, warn in report and drop correctness:2 to level 1", futureRun.metrics.math.immatureCounted === 2 && /fall on or after today/.test(futureRun.rep) && futureGrade.lines.find((l) => l.id === "correctness:2").level === 1);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-27 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

@@ -8,6 +8,7 @@
  "profile": {
   "viewports": [
    "desktop-1280",
+   "desktop-1920",
    "phone-portrait",
    "phone-landscape"
   ],
@@ -128,6 +129,30 @@
      "control": "dismiss",
      "input": "pad",
      "viewport": "desktop-1280"
+    },
+    {
+     "id": "keyboard-select-desktop-1920",
+     "control": "select",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-select-desktop-1920",
+     "control": "select",
+     "input": "pad",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "keyboard-dismiss-desktop-1920",
+     "control": "dismiss",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-dismiss-desktop-1920",
+     "control": "dismiss",
+     "input": "pad",
+     "viewport": "desktop-1920"
     }
    ]
   },
@@ -145,7 +170,8 @@
    "pad"
   ],
   "navViewports": [
-   "desktop-1280"
+   "desktop-1280",
+   "desktop-1920"
   ]
  },
  "artifacts": [
@@ -316,6 +342,30 @@
    "kind": "capture",
    "path": "receipts/actionBounds/pad-dismiss-desktop-1280.json",
    "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-select-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-select-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-select-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-select-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-dismiss-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-dismiss-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-dismiss-desktop-1920.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -329,6 +379,7 @@
    ],
    "viewports": [
     "desktop-1280",
+    "desktop-1920",
     "phone-portrait",
     "phone-landscape"
    ],
@@ -338,7 +389,7 @@
    "artifact": "art-strings",
    "inventoryComplete": true,
    "hardcodedStrings": 0,
-   "measuredCases": 1
+   "measuredCases": 4
   },
   "contrast": {
    "artifact": "art-contrast",
@@ -388,13 +439,13 @@
    "artifact": "art-text",
    "minSizeLargeViewport": 14,
    "minSizeSmallViewport": 14.5,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "orientation": {
    "artifact": "art-orientation",
    "clippedEssential": 0,
    "obscuredEssential": 0,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "uiCost": {
    "artifact": "art-uiCost",
@@ -425,12 +476,12 @@
    "artifact": "art-expansion",
    "factorTested": 1.4,
    "overflowingLayouts": 0,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "hudChrome": {
    "artifact": "art-hudChrome",
    "screenCoverPctMaxDuringPlay": 14,
-   "measuredCases": 1
+   "measuredCases": 4
   },
   "hierarchy": {
    "artifact": "art-hierarchy",
@@ -617,6 +668,70 @@
     "bottom": 72,
     "viewportWidth": 1280,
     "viewportHeight": 720,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-select-desktop-1920",
+    "liveSha": "pp-030-live",
+    "artifact": "sample-actionBounds-keyboard-select-desktop-1920",
+    "control": "select",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-select-desktop-1920",
+    "liveSha": "pp-030-live",
+    "artifact": "sample-actionBounds-pad-select-desktop-1920",
+    "control": "select",
+    "input": "pad",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-dismiss-desktop-1920",
+    "liveSha": "pp-030-live",
+    "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+    "control": "dismiss",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-dismiss-desktop-1920",
+    "liveSha": "pp-030-live",
+    "artifact": "sample-actionBounds-pad-dismiss-desktop-1920",
+    "control": "dismiss",
+    "input": "pad",
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
     "reached": true,
     "focusReturned": true
    }

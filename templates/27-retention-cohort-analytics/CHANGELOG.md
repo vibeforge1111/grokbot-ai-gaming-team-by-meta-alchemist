@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
+### Fixed
+
+- Fixed `cohorts/scenario.mjs` crashing with a TypeError on zero-accepted-row exports (empty `events: []` or 100%-refused raw-id/personal-field exports) across `--out`, `--report` and `--cohort-report` by defaulting `uniquePlayers` and `daysCovered` to `0` when `metrics.data` is absent (`R41`, `R42`).
+- Fixed `cohortReportArtifact()` and `cohorts/scenario.mjs` so `--cohort-report` emits the current template version (`2.2.0`, read from `template.json` when present) instead of stale `2.0.0` (`R32`).
+
+### Changed
+
+- Rubric `gbf-27-retention-cohort-analytics` updated from 2.0.0 to 2.1.0: `correctness:2` `math.immatureCounted` now also counts unfinished-day session rows (`day >= today`) directly from the supplied export (and warns in the report), so real exports with partial-day data or a mis-set `today` fail at level 1 while the per-cohort denominator check remains a bundled-engine regression guard (`R43`).
+- Updated `README.md` to state the real-grade session export prerequisite (salted `sub_` ids via `node engine/team-memory.mjs hash` with `GROKBOT_TEAM_SALT` and whole day numbers) right at the top and broke the dense Domain tools paragraph into short plain-English bullets explaining left-censoring, Wilson intervals and independent recount.
+- Updated `skills/retention-cohorts-getting-started/SKILL.md` to list all embedded engine files, remove the duplicate profile walkthrough (making section 2 a reference table only), reword the description away from copying synthetic numbers, and split the stacked export-pipeline audit question into three single questions.
+- Updated the `skills/retention-cohorts-lens-engine/SKILL.md` audit banner to state that the skill writes the engine that computes the grade and never adds points.
+
 ## [2.1.0] - 2026-12-02
 
 ### Changed

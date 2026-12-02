@@ -802,10 +802,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// HUD and Game UI Designer lens 2.1.0 for rubric gbf-09-hud-ui-designer v2.1.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// HUD and Game UI Designer lens 2.2.0 for rubric gbf-09-hud-ui-designer v2.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"2.1.0","rubric":{"id":"gbf-09-hud-ui-designer","version":"2.1.0","hash":"sha256:1a00fefb4f63e2042b506f62837b1452b789f006737165b16cd80f442f45d77a","sampleFields":{"priority":["statesCaptured"],"contrast":["pairs"],"cvd":["paletteA"],"focus":["hudActions"],"touch":["targetPx"],"uiCost":["uiMs"],"retryInput":["runs"]},"releaseBlockers":[],"lines":[{"id":"information-priority:1","weight":10,"passAt":3,"evidence":"capture","name":"Captures of required game states","level4":"Essential information is visible in every state and viewport listed in the game profile.","level0":"Essential information is hidden in a capture (priority.essentialMissing > 0)."},{"id":"information-priority:2","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Every player-facing string is in the string inventory with zero hard-coded UI strings, keeping copy reviewable and ready for translation.","level0":"No complete string inventory exists (strings.inventoryComplete is false)."},{"receipts":[{"name":"elementContrast","description":"Sample composited foreground and background for each element and required state. Approve the minimum separately for text, graphics and focus indicators.","fields":{"element":"text","state":"text","foreground":"color","background":"color"},"tests":[["element","==","case.element",1],["state","==","case.state",1],["ratio",">=","case.minimum",2]],"derive":{"ratio":["contrast","foreground","background"]},"axes":{"element":"profile.contrastElements","state":"profile.states"}}],"id":"readable-combat-states:1","weight":10,"passAt":3,"evidence":"capture","name":"Contrast from pack screenshots","level4":"Contrast is sampled from pack screenshots over real scenes and every pair and approved elementContrast case meets its profile minimum.","level0":"Contrast was taken from declared theme colours or a mock scene instead of real pack screenshots (contrast.source)."},{"id":"readable-combat-states:2","weight":10,"passAt":3,"evidence":"capture","name":"Colour distinction and greyscale survival","level4":"Required information survives greyscale and the tested HUD palette (cvd.paletteA) meets profile.minCvdDeltaE across simulated protan, deutan and tritan views.","level0":"Essential game state relies on colour alone and fails in greyscale (cvd.infoSurvivesGreyscale is false)."},{"receipts":[{"name":"actionBounds","description":"Record the control, navigation input (keyboard or gamepad) and navigation viewport for every approved combination in profile.navInputs and profile.navViewports. Touch targets are measured under operability:2. Capture focus return after a dialog and the final on-screen bounds.","fields":{"control":"text","input":"text","viewport":"text","left":"count","top":"count","right":"positive","bottom":"positive","viewportWidth":"positive","viewportHeight":"positive","reached":"bool","focusReturned":"bool"},"tests":[["control","==","case.control",1],["input","==","case.input",1],["viewport","==","case.viewport",1],["right",">","row.left",1],["bottom",">","row.top",1],["right","<=","row.viewportWidth",1],["bottom","<=","row.viewportHeight",1],["reached","==",true,1],["focusReturned","==",true,1]],"axes":{"control":"profile.hudControls","input":"profile.navInputs","viewport":"profile.navViewports"}}],"id":"operability:1","weight":10,"passAt":3,"evidence":"capture","name":"Focus and navigation with keyboard or gamepad","level4":"Focus stays visible and returns after dialogs; every navigation input in profile.navInputs reaches every HUD action on every viewport in profile.navViewports, and all approved actionBounds cases pass.","level0":"Focus indicator is invisible during navigation (focus.focusVisible is false)."},{"id":"operability:2","weight":10,"passAt":3,"evidence":"capture","name":"Touch targets and spacing","level4":"Every measured touch target meets profile.minTouchTarget and adjacent touch targets keep at least profile.minTouchSpacing edge-to-edge separation in the profile's declared size unit on every supported touch device.","level0":"Not emitted by this automated line; any target smaller than profile.minTouchTarget or edge-to-edge gap below profile.minTouchSpacing gives level 2."},{"id":"responsive-behaviour:1","weight":10,"passAt":3,"evidence":"capture","name":"Minimum rendered font size","level4":"Rendered font size (em box, not cap height) on both large and small layouts meets profile.minTextSize in the profile's declared size unit.","level0":"Not emitted by this automated line; failing large-layout font size gives level 1 and failing small-layout font size gives level 2."},{"id":"responsive-behaviour:2","weight":10,"passAt":3,"evidence":"capture","name":"Supported orientations and aspect ratios","level4":"No essential HUD element or action is clipped or obscured in any orientation or aspect ratio the profile lists.","level0":"An essential HUD element or action is clipped in a supported orientation or aspect ratio (orientation.clippedEssential > 0)."},{"id":"measured-ui-cost:1","weight":10,"passAt":3,"evidence":"trace","name":"UI frame cost","level4":"Measured UI p95 frame time stays within profile.uiBudgetMs across at least profile.minUiFrames frames from one busy-moment trace on the weakest supported device.","level0":"Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2."},{"id":"measured-ui-cost:2","weight":10,"passAt":3,"evidence":"capture","name":"Text expansion","level4":"Layouts are tested at or above profile.pseudoLocExpansion with zero overflowing or truncated essential text.","level0":"Pseudo-localized text expansion overflows or truncates essential text (expansion.overflowingLayouts > 0)."}],"profiles":{"no-touch":{"reason":"No supported device uses touch. Select only after the owner approves it, before scoring.","weights":{"operability:1":20,"operability:2":0}},"touch-only":{"reason":"Every supported device is touch only, with no keyboard or gamepad navigation. Select only after the owner approves it, before scoring.","weights":{"operability:1":0,"operability:2":20}},"fixed-orientation":{"reason":"The game runs in one orientation and aspect ratio only. Select only after the owner approves it, before scoring.","weights":{"responsive-behaviour:1":20,"responsive-behaviour:2":0}},"single-language":{"reason":"The release ships one language, so text expansion is not tested and UI frame cost takes the UI cost and text expansion pillar's 20 points. Select only after the owner approves it, before scoring.","weights":{"measured-ui-cost:1":20,"measured-ui-cost:2":0}},"no-text":{"reason":"The game has no player-facing text, so string inventory, minimum rendered text size and text expansion do not apply. Select only after the owner approves it, before scoring.","weights":{"information-priority:1":20,"information-priority:2":0,"responsive-behaviour:1":0,"responsive-behaviour:2":20,"measured-ui-cost:1":20,"measured-ui-cost:2":0}}}},"lines":{"information-priority:1":{"kind":"computed","why":"essential information visible across the configured states and viewports","conds":[["priority.statesCaptured","covers","P.states","h"],["priority.viewports","covers","P.viewports","d"],["priority.essentialMissing","==",0,"zero"],["priority.essentialMissing",">=",0,"u"]],"neg":[{"metrics.priority.essentialMissing":2},{"metrics.priority.statesCaptured":["busiest-moment","inventory"]},{"metrics.priority.viewports":["desktop-1280"]}],"cases":[{"id":"information-priority:1#neg-essentialMissing","expect":"U","set":{"metrics.priority.essentialMissing":-1}}]},"information-priority:2":{"kind":"computed","why":"complete string inventory with no hard-coded player-facing strings","conds":[["strings.inventoryComplete","true",null,"zero"],["strings.hardcodedStrings","==",0,"d"],["strings.hardcodedStrings",">=",0,"u"]],"neg":[{"metrics.strings.inventoryComplete":false},{"metrics.strings.hardcodedStrings":7}],"areas":["string-inventory"],"cases":[{"id":"information-priority:2#neg-hardcodedStrings","expect":"U","set":{"metrics.strings.hardcodedStrings":-1}}]},"readable-combat-states:1":{"kind":"computed","why":"WCAG contrast over pack screenshots; contrast.source must be pack-screenshots","conds":[["contrast.source","==","\"pack-screenshots\"","zero"],["contrastMin(contrast.pairs)",">=","P.minContrast","d"]],"miss":"contrast.pairs","neg":[{"metrics.contrast.pairs":[["#9a9a9a","#7a7a7a"]]},{"metrics.contrast.source":"synthetic-matrix"}],"areas":["hud-accessibility"],"cases":[{"id":"elementContrast#low-contrast","expect":2,"set":{"receipts.elementContrast.0.foreground":"#222222"}},{"id":"elementContrast#wrong-element","expect":1,"set":{"receipts.elementContrast.0.element":"graphic","receipts.elementContrast.4.element":"text"}},{"id":"elementContrast#wrong-state","expect":1,"set":{"receipts.elementContrast.0.state":"fail-state","receipts.elementContrast.1.state":"busiest-moment"}}]},"readable-combat-states:2":{"kind":"computed","why":"Machado protan, deutan and tritan CVD minimum deltaE on the tested HUD palette, plus greyscale legibility","conds":[["cvdMinDeltaE(cvd.paletteA)",">=","P.minCvdDeltaE","h"],["cvd.infoSurvivesGreyscale","true",null,"zero"]],"neg":[{"metrics.cvd.paletteA":["#cc6666","#669966","#1565c0"]},{"metrics.cvd.infoSurvivesGreyscale":false}]},"operability:1":{"kind":"computed","why":"focus stays visible and returns after dialogs; every supported navigation input reaches every HUD action","conds":[["focus.focusVisible","true",null,"zero"],["focus.focusReturnsAfterDialog","true",null,"d"],["focus.navReachableActions","==","focus.hudActions","h"],["focus.navReachableActions",">=",0,"u"],["focus.navReachableActions","<=","focus.hudActions","u"]],"neg":[{"metrics.focus.focusVisible":false},{"metrics.focus.focusReturnsAfterDialog":false},{"metrics.focus.navReachableActions":1}],"areas":["hud-accessibility"],"cases":[{"id":"actionBounds#keyboard-dialog","expect":1,"set":{"receipts.actionBounds.0.focusReturned":false}},{"id":"actionBounds#outside-viewport","expect":1,"set":{"receipts.actionBounds.0.right":1400}},{"id":"actionBounds#below-viewport","expect":1,"set":{"receipts.actionBounds.0.bottom":800}},{"id":"actionBounds#inverted-x","expect":1,"set":{"receipts.actionBounds.0.left":720,"receipts.actionBounds.0.right":560}},{"id":"actionBounds#inverted-y","expect":1,"set":{"receipts.actionBounds.0.top":676,"receipts.actionBounds.0.bottom":620}},{"id":"actionBounds#unreached","expect":1,"set":{"receipts.actionBounds.0.reached":false}},{"id":"actionBounds#wrong-control","expect":1,"set":{"receipts.actionBounds.0.control":"dismiss","receipts.actionBounds.2.control":"select"}},{"id":"actionBounds#wrong-input","expect":1,"set":{"receipts.actionBounds.0.input":"pad","receipts.actionBounds.1.input":"keyboard"}},{"id":"operability:1#neg-reachable","expect":"U","set":{"metrics.focus.navReachableActions":-1}},{"id":"operability:1#reachable-gt-total","expect":"U","set":{"metrics.focus.navReachableActions":3}}]},"operability:2":{"kind":"computed","why":"every touch target meets the agreed size and edge-to-edge spacing in the profile","conds":[["min(touch.targetPx)",">=","P.minTouchTarget","d"],["touch.minSpacing",">=","P.minTouchSpacing","d"],["min(touch.targetPx)",">",0,"u"],["P.minTouchSpacing",">=",0,"u"]],"neg":[{"metrics.touch.targetPx":[48,30,44]},{"metrics.touch.minSpacing":4}],"cases":[{"id":"operability:2#zero-target","expect":"U","set":{"metrics.touch.targetPx":[48,0,44]}},{"id":"operability:2#neg-spacing-budget","expect":"U","set":{"profile.minTouchSpacing":-1}}]},"responsive-behaviour:1":{"kind":"computed","why":"no rendered font size (em box) falls below the profile floor on large or small layouts","conds":[["text.minSizeLargeViewport",">=","P.minTextSize","h"],["text.minSizeSmallViewport",">=","P.minTextSize","d"],["text.minSizeLargeViewport",">",0,"u"],["text.minSizeSmallViewport",">",0,"u"]],"neg":[{"metrics.text.minSizeLargeViewport":10},{"metrics.text.minSizeSmallViewport":10}],"cases":[{"id":"responsive-behaviour:1#zero-large-text","expect":"U","set":{"metrics.text.minSizeLargeViewport":0}},{"id":"responsive-behaviour:1#zero-small-text","expect":"U","set":{"metrics.text.minSizeSmallViewport":0}}]},"responsive-behaviour:2":{"kind":"computed","why":"no clipped or obscured essential action in any supported orientation or aspect ratio","conds":[["orientation.clippedEssential","==",0,"zero"],["orientation.obscuredEssential","==",0,"d"],["orientation.clippedEssential",">=",0,"u"],["orientation.obscuredEssential",">=",0,"u"]],"neg":[{"metrics.orientation.clippedEssential":1},{"metrics.orientation.obscuredEssential":1}],"cases":[{"id":"responsive-behaviour:2#neg-clipped","expect":"U","set":{"metrics.orientation.clippedEssential":-1}},{"id":"responsive-behaviour:2#neg-obscured","expect":"U","set":{"metrics.orientation.obscuredEssential":-1}}]},"measured-ui-cost:1":{"kind":"computed","why":"UI p95 frame time stays within the profile allocation across at least profile.minUiFrames frames","conds":[["p95(uiCost.uiMs)","<=","P.uiBudgetMs","d"],["min(uiCost.uiMs)",">=",0,"u"],["len(uiCost.uiMs)",">=","P.minUiFrames","u"],["P.minUiFrames",">=",1,"u"]],"neg":[{"metrics.uiCost.uiMs":[1.5,1.6,1.7,1.8,1.9,2,2,2.1,2.1,2.2,2.2,2.3,2.3,2.4,2.5,2.6,2.8,3,3.1,3.3]}],"cases":[{"id":"measured-ui-cost:1#neg-uiMs","expect":"U","set":{"metrics.uiCost.uiMs":[-0.5,0.8,1.1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}},{"id":"measured-ui-cost:1#too-few-frames","expect":"U","set":{"metrics.uiCost.uiMs":[0.6,0.8,1.1,1.3,1.5]}},{"id":"measured-ui-cost:1#zero-min-frames","expect":"U","set":{"profile.minUiFrames":0}}]},"measured-ui-cost:2":{"kind":"computed","why":"layouts survive pseudo-localized text expansion","conds":[["expansion.factorTested",">=","P.pseudoLocExpansion","d"],["expansion.overflowingLayouts","==",0,"zero"],["expansion.factorTested",">",0,"u"],["expansion.overflowingLayouts",">=",0,"u"]],"neg":[{"metrics.expansion.factorTested":1.1},{"metrics.expansion.overflowingLayouts":3}],"cases":[{"id":"measured-ui-cost:2#zero-factor","expect":"U","set":{"metrics.expansion.factorTested":0}},{"id":"measured-ui-cost:2#neg-overflow","expect":"U","set":{"metrics.expansion.overflowingLayouts":-1}}]}},"checks":{"hud-chrome-coverage":{"areas":["hud-clarity"],"why":"HUD coverage stays within the approved viewport budget","conds":[["hudChrome.screenCoverPctMaxDuringPlay","<=","P.maxHudCoverPct","d"],["hudChrome.screenCoverPctMaxDuringPlay",">=",0,"u"],["hudChrome.screenCoverPctMaxDuringPlay","<=",100,"u"]],"neg":[{"metrics.hudChrome.screenCoverPctMaxDuringPlay":31}]},"hud-hierarchy":{"areas":["hud-clarity"],"why":"timed glance test confirms players spot the primary HUD items first","conds":[["hierarchy.glancePassRate",">=","P.minGlancePassRate","d"],["hierarchy.glancePassRate",">=",0,"u"],["hierarchy.glancePassRate","<=",1,"u"]],"neg":[{"metrics.hierarchy.glancePassRate":0.55}]},"optional-retry":{"kind":"computed","areas":["navigation"],"why":"For projects with a retry action, compare a no-input capture and one explicit retry gesture.","conds":[["retryInput.withoutGesture","==",0,"h"],["retryInput.afterGesture","==",1,"h"],["retryInput.withoutGesture",">=",0,"u"],["retryInput.afterGesture",">=",0,"u"]],"neg":[{"metrics.retryInput.withoutGesture":1},{"metrics.retryInput.afterGesture":2}]},"secondary-palette-cvd":{"areas":["hud-accessibility"],"why":"For projects with a second or alternate HUD palette, verify Machado CVD minimum deltaE on cvd.paletteB","conds":[["cvdMinDeltaE(cvd.paletteB)",">=","P.minCvdDeltaE","d"]],"neg":[{"metrics.cvd.paletteB":["#cc6666","#669966","#3949ab"]}]}}};
+export const LENS = {"lensVersion":"2.2.0","rubric":{"id":"gbf-09-hud-ui-designer","version":"2.2.0","hash":"sha256:97abec8f4e8a8849037404a4dd0b9c94c399998d7fbb5f34058e8fff16dc8d72","sampleFields":{"priority":["statesCaptured"],"contrast":["pairs"],"cvd":["paletteA"],"focus":["hudActions"],"touch":["targetPx"],"uiCost":["uiMs"],"retryInput":["runs"]},"releaseBlockers":[],"lines":[{"id":"information-priority:1","weight":10,"passAt":3,"evidence":"capture","name":"Captures of required game states","level4":"Essential information is visible in every state and viewport listed in the game profile.","level0":"Essential information is hidden in a capture (priority.essentialMissing > 0)."},{"id":"information-priority:2","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Every player-facing string is in the string inventory with zero hard-coded UI strings, keeping copy reviewable and ready for translation.","level0":"No complete string inventory exists (strings.inventoryComplete is false)."},{"receipts":[{"name":"elementContrast","description":"Sample composited foreground and background for each element and required state. Approve the minimum separately for text, graphics and focus indicators.","fields":{"element":"text","state":"text","foreground":"color","background":"color"},"tests":[["element","==","case.element",1],["state","==","case.state",1],["ratio",">=","case.minimum",2]],"derive":{"ratio":["contrast","foreground","background"]},"axes":{"element":"profile.contrastElements","state":"profile.states"}}],"id":"readable-combat-states:1","weight":10,"passAt":3,"evidence":"capture","name":"Contrast from pack screenshots","level4":"Contrast is sampled from pack screenshots over real scenes and every pair and approved elementContrast case meets its profile minimum.","level0":"Contrast was taken from declared theme colours or a mock scene instead of real pack screenshots (contrast.source)."},{"id":"readable-combat-states:2","weight":10,"passAt":3,"evidence":"capture","name":"Colour distinction and greyscale survival","level4":"Required information survives greyscale and the tested HUD palette (cvd.paletteA) meets profile.minCvdDeltaE across simulated protan, deutan and tritan views.","level0":"Essential game state relies on colour alone and fails in greyscale (cvd.infoSurvivesGreyscale is false)."},{"receipts":[{"name":"actionBounds","description":"Record the control, navigation input (keyboard or gamepad) and navigation viewport for every approved combination in profile.navInputs and profile.navViewports. Touch targets are measured under operability:2. Capture focus return after a dialog and the final on-screen bounds.","fields":{"control":"text","input":"text","viewport":"text","left":"count","top":"count","right":"positive","bottom":"positive","viewportWidth":"positive","viewportHeight":"positive","reached":"bool","focusReturned":"bool"},"tests":[["control","==","case.control",1],["input","==","case.input",1],["viewport","==","case.viewport",1],["right",">","row.left",1],["bottom",">","row.top",1],["right","<=","row.viewportWidth",1],["bottom","<=","row.viewportHeight",1],["reached","==",true,1],["focusReturned","==",true,1]],"axes":{"control":"profile.hudControls","input":"profile.navInputs","viewport":"profile.navViewports"}}],"id":"operability:1","weight":10,"passAt":3,"evidence":"capture","name":"Focus and navigation with keyboard or gamepad","level4":"Focus stays visible and returns after dialogs; every navigation input in profile.navInputs reaches every HUD action on every viewport in profile.navViewports, and all approved actionBounds cases pass.","level0":"Focus indicator is invisible during navigation (focus.focusVisible is false)."},{"id":"operability:2","weight":10,"passAt":3,"evidence":"capture","name":"Touch targets and spacing","level4":"Every measured touch target meets profile.minTouchTarget and adjacent touch targets keep at least profile.minTouchSpacing edge-to-edge separation in the profile's declared size unit on every supported touch device.","level0":"Not emitted by this automated line; any target smaller than profile.minTouchTarget or edge-to-edge gap below profile.minTouchSpacing gives level 2."},{"id":"responsive-behaviour:1","weight":10,"passAt":3,"evidence":"capture","name":"Minimum rendered font size","level4":"Rendered font size (em box, not cap height) on both large and small layouts meets profile.minTextSize in the profile's declared size unit.","level0":"Not emitted by this automated line; failing large-layout font size gives level 1 and failing small-layout font size gives level 2."},{"id":"responsive-behaviour:2","weight":10,"passAt":3,"evidence":"capture","name":"Supported orientations and aspect ratios","level4":"No essential HUD element or action is clipped or obscured in any orientation or aspect ratio the profile lists.","level0":"An essential HUD element or action is clipped in a supported orientation or aspect ratio (orientation.clippedEssential > 0)."},{"id":"measured-ui-cost:1","weight":10,"passAt":3,"evidence":"trace","name":"UI frame cost","level4":"Measured UI p95 frame time stays within profile.uiBudgetMs across at least profile.minUiFrames frames from one busy-moment trace on the weakest supported device.","level0":"Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2."},{"id":"measured-ui-cost:2","weight":10,"passAt":3,"evidence":"capture","name":"Text expansion","level4":"Layouts are tested at or above profile.pseudoLocExpansion with zero overflowing or truncated essential text.","level0":"Pseudo-localized text expansion overflows or truncates essential text (expansion.overflowingLayouts > 0)."}],"profiles":{"no-touch":{"reason":"No supported device uses touch. Select only after the owner approves it, before scoring.","weights":{"operability:1":20,"operability:2":0}},"touch-only":{"reason":"Every supported device is touch only, with no keyboard or gamepad navigation. Select only after the owner approves it, before scoring.","weights":{"operability:1":0,"operability:2":20}},"fixed-orientation":{"reason":"The game runs in one orientation and aspect ratio only. Select only after the owner approves it, before scoring.","weights":{"responsive-behaviour:1":20,"responsive-behaviour:2":0}},"single-language":{"reason":"The release ships one language, so text expansion is not tested and UI frame cost takes the UI cost and text expansion pillar's 20 points. Select only after the owner approves it, before scoring.","weights":{"measured-ui-cost:1":20,"measured-ui-cost:2":0}},"no-text":{"reason":"The game has no player-facing text, so string inventory, minimum rendered text size and text expansion do not apply. Select only after the owner approves it, before scoring.","weights":{"information-priority:1":20,"information-priority:2":0,"responsive-behaviour:1":0,"responsive-behaviour:2":20,"measured-ui-cost:1":20,"measured-ui-cost:2":0}}}},"lines":{"information-priority:1":{"kind":"computed","why":"essential information visible across the configured states and viewports","conds":[["priority.statesCaptured","covers","P.states","h"],["priority.viewports","covers","P.viewports","d"],["priority.essentialMissing","==",0,"zero"],["priority.essentialMissing",">=",0,"u"]],"neg":[{"metrics.priority.essentialMissing":2},{"metrics.priority.statesCaptured":["busiest-moment","inventory"]},{"metrics.priority.viewports":["desktop-1280"]}],"cases":[{"id":"information-priority:1#neg-essentialMissing","expect":"U","set":{"metrics.priority.essentialMissing":-1}}]},"information-priority:2":{"kind":"computed","why":"complete string inventory with no hard-coded player-facing strings","conds":[["strings.inventoryComplete","true",null,"zero"],["strings.hardcodedStrings","==",0,"d"],["strings.hardcodedStrings",">=",0,"u"]],"neg":[{"metrics.strings.inventoryComplete":false},{"metrics.strings.hardcodedStrings":7}],"areas":["string-inventory"],"cases":[{"id":"information-priority:2#neg-hardcodedStrings","expect":"U","set":{"metrics.strings.hardcodedStrings":-1}}]},"readable-combat-states:1":{"kind":"computed","why":"WCAG contrast over pack screenshots; contrast.source must be pack-screenshots","conds":[["contrast.source","==","\"pack-screenshots\"","zero"],["contrastMin(contrast.pairs)",">=","P.minContrast","d"]],"miss":"contrast.pairs","neg":[{"metrics.contrast.pairs":[["#9a9a9a","#7a7a7a"]]},{"metrics.contrast.source":"synthetic-matrix"}],"areas":["hud-accessibility"],"cases":[{"id":"elementContrast#low-contrast","expect":2,"set":{"receipts.elementContrast.0.foreground":"#222222"}},{"id":"elementContrast#wrong-element","expect":1,"set":{"receipts.elementContrast.0.element":"graphic","receipts.elementContrast.4.element":"text"}},{"id":"elementContrast#wrong-state","expect":1,"set":{"receipts.elementContrast.0.state":"fail-state","receipts.elementContrast.1.state":"busiest-moment"}}]},"readable-combat-states:2":{"kind":"computed","why":"Machado protan, deutan and tritan CVD minimum deltaE on the tested HUD palette, plus greyscale legibility","conds":[["cvdMinDeltaE(cvd.paletteA)",">=","P.minCvdDeltaE","h"],["cvd.infoSurvivesGreyscale","true",null,"zero"]],"neg":[{"metrics.cvd.paletteA":["#cc6666","#669966","#1565c0"]},{"metrics.cvd.infoSurvivesGreyscale":false}]},"operability:1":{"kind":"computed","why":"focus stays visible and returns after dialogs; every supported navigation input reaches every HUD action","conds":[["focus.focusVisible","true",null,"zero"],["focus.focusReturnsAfterDialog","true",null,"d"],["focus.navReachableActions","==","focus.hudActions","h"],["focus.navReachableActions",">=",0,"u"],["focus.navReachableActions","<=","focus.hudActions","u"]],"neg":[{"metrics.focus.focusVisible":false},{"metrics.focus.focusReturnsAfterDialog":false},{"metrics.focus.navReachableActions":1}],"areas":["hud-accessibility"],"cases":[{"id":"actionBounds#keyboard-dialog","expect":1,"set":{"receipts.actionBounds.0.focusReturned":false}},{"id":"actionBounds#outside-viewport","expect":1,"set":{"receipts.actionBounds.0.right":1400}},{"id":"actionBounds#below-viewport","expect":1,"set":{"receipts.actionBounds.0.bottom":800}},{"id":"actionBounds#inverted-x","expect":1,"set":{"receipts.actionBounds.0.left":720,"receipts.actionBounds.0.right":560}},{"id":"actionBounds#inverted-y","expect":1,"set":{"receipts.actionBounds.0.top":676,"receipts.actionBounds.0.bottom":620}},{"id":"actionBounds#unreached","expect":1,"set":{"receipts.actionBounds.0.reached":false}},{"id":"actionBounds#wrong-control","expect":1,"set":{"receipts.actionBounds.0.control":"dismiss","receipts.actionBounds.2.control":"select"}},{"id":"actionBounds#wrong-input","expect":1,"set":{"receipts.actionBounds.0.input":"pad","receipts.actionBounds.1.input":"keyboard"}},{"id":"actionBounds#wrong-viewport","expect":1,"set":{"receipts.actionBounds.0.viewport":"desktop-1920","receipts.actionBounds.4.viewport":"desktop-1280"}},{"id":"operability:1#neg-reachable","expect":"U","set":{"metrics.focus.navReachableActions":-1}},{"id":"operability:1#reachable-gt-total","expect":"U","set":{"metrics.focus.navReachableActions":3}}]},"operability:2":{"kind":"computed","why":"every touch target meets the agreed size and edge-to-edge spacing in the profile","conds":[["min(touch.targetPx)",">=","P.minTouchTarget","d"],["touch.minSpacing",">=","P.minTouchSpacing","d"],["min(touch.targetPx)",">",0,"u"],["P.minTouchSpacing",">=",0,"u"],["P.sizeUnit","in","[\"dp\",\"pt\",\"px\"]","u"]],"neg":[{"metrics.touch.targetPx":[48,30,44]},{"metrics.touch.minSpacing":4}],"cases":[{"id":"operability:2#zero-target","expect":"U","set":{"metrics.touch.targetPx":[48,0,44]}},{"id":"operability:2#neg-spacing-budget","expect":"U","set":{"profile.minTouchSpacing":-1}},{"id":"operability:2#bad-sizeUnit","expect":"U","set":{"profile.sizeUnit":"cm"}}]},"responsive-behaviour:1":{"kind":"computed","why":"no rendered font size (em box) falls below the profile floor on large or small layouts","conds":[["text.minSizeLargeViewport",">=","P.minTextSize","h"],["text.minSizeSmallViewport",">=","P.minTextSize","d"],["text.minSizeLargeViewport",">",0,"u"],["text.minSizeSmallViewport",">",0,"u"],["P.sizeUnit","in","[\"dp\",\"pt\",\"px\"]","u"]],"neg":[{"metrics.text.minSizeLargeViewport":10},{"metrics.text.minSizeSmallViewport":10}],"cases":[{"id":"responsive-behaviour:1#zero-large-text","expect":"U","set":{"metrics.text.minSizeLargeViewport":0}},{"id":"responsive-behaviour:1#zero-small-text","expect":"U","set":{"metrics.text.minSizeSmallViewport":0}},{"id":"responsive-behaviour:1#bad-sizeUnit","expect":"U","set":{"profile.sizeUnit":"cm"}}]},"responsive-behaviour:2":{"kind":"computed","why":"no clipped or obscured essential action in any supported orientation or aspect ratio","conds":[["orientation.clippedEssential","==",0,"zero"],["orientation.obscuredEssential","==",0,"d"],["orientation.clippedEssential",">=",0,"u"],["orientation.obscuredEssential",">=",0,"u"]],"neg":[{"metrics.orientation.clippedEssential":1},{"metrics.orientation.obscuredEssential":1}],"cases":[{"id":"responsive-behaviour:2#neg-clipped","expect":"U","set":{"metrics.orientation.clippedEssential":-1}},{"id":"responsive-behaviour:2#neg-obscured","expect":"U","set":{"metrics.orientation.obscuredEssential":-1}}]},"measured-ui-cost:1":{"kind":"computed","why":"UI p95 frame time stays within the profile allocation across at least profile.minUiFrames frames","conds":[["p95(uiCost.uiMs)","<=","P.uiBudgetMs","d"],["min(uiCost.uiMs)",">=",0,"u"],["len(uiCost.uiMs)",">=","P.minUiFrames","u"],["P.minUiFrames",">=",1,"u"]],"neg":[{"metrics.uiCost.uiMs":[1.5,1.6,1.7,1.8,1.9,2,2,2.1,2.1,2.2,2.2,2.3,2.3,2.4,2.5,2.6,2.8,3,3.1,3.3]}],"cases":[{"id":"measured-ui-cost:1#neg-uiMs","expect":"U","set":{"metrics.uiCost.uiMs":[-0.5,0.8,1.1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}},{"id":"measured-ui-cost:1#too-few-frames","expect":"U","set":{"metrics.uiCost.uiMs":[0.6,0.8,1.1,1.3,1.5]}},{"id":"measured-ui-cost:1#zero-min-frames","expect":"U","set":{"profile.minUiFrames":0}}]},"measured-ui-cost:2":{"kind":"computed","why":"layouts survive pseudo-localized text expansion","conds":[["expansion.factorTested",">=","P.pseudoLocExpansion","d"],["expansion.overflowingLayouts","==",0,"zero"],["expansion.factorTested",">",0,"u"],["expansion.overflowingLayouts",">=",0,"u"]],"neg":[{"metrics.expansion.factorTested":1.1},{"metrics.expansion.overflowingLayouts":3}],"cases":[{"id":"measured-ui-cost:2#zero-factor","expect":"U","set":{"metrics.expansion.factorTested":0}},{"id":"measured-ui-cost:2#neg-overflow","expect":"U","set":{"metrics.expansion.overflowingLayouts":-1}}]}},"checks":{"hud-chrome-coverage":{"areas":["hud-clarity"],"why":"HUD coverage stays within the approved viewport budget","conds":[["hudChrome.screenCoverPctMaxDuringPlay","<=","P.maxHudCoverPct","d"],["hudChrome.screenCoverPctMaxDuringPlay",">=",0,"u"],["hudChrome.screenCoverPctMaxDuringPlay","<=",100,"u"]],"neg":[{"metrics.hudChrome.screenCoverPctMaxDuringPlay":31}]},"hud-hierarchy":{"areas":["hud-clarity"],"why":"timed glance test confirms players spot the primary HUD items first","conds":[["hierarchy.glancePassRate",">=","P.minGlancePassRate","d"],["hierarchy.glancePassRate",">=",0,"u"],["hierarchy.glancePassRate","<=",1,"u"]],"neg":[{"metrics.hierarchy.glancePassRate":0.55}]},"optional-retry":{"kind":"computed","areas":["navigation"],"why":"For projects with a retry action, compare a no-input capture and one explicit retry gesture.","conds":[["retryInput.withoutGesture","==",0,"h"],["retryInput.afterGesture","==",1,"h"],["retryInput.withoutGesture",">=",0,"u"],["retryInput.afterGesture",">=",0,"u"]],"neg":[{"metrics.retryInput.withoutGesture":1},{"metrics.retryInput.afterGesture":2}]},"secondary-palette-cvd":{"areas":["hud-accessibility"],"why":"For projects with a second or alternate HUD palette, verify Machado CVD minimum deltaE on cvd.paletteB","conds":[["cvdMinDeltaE(cvd.paletteB)",">=","P.minCvdDeltaE","d"]],"neg":[{"metrics.cvd.paletteB":["#cc6666","#669966","#3949ab"]}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1425,10 +1425,11 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
  "gitSha": "example-git-sha",
  "liveSha": "example-live-sha",
  "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Models a cross-platform game with keyboard and gamepad on desktop (1280x720) and touch on phone. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "note": "Synthetic worked example for engine tests and onboarding. Models a cross-platform game with keyboard and gamepad on desktop (1280x720 and 1920x1080) and touch on phone. Text, orientation and expansion record measuredCases: 16 across all 4 states x 4 viewports. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "viewports": [
    "desktop-1280",
+   "desktop-1920",
    "phone-portrait",
    "phone-landscape"
   ],
@@ -1549,6 +1550,30 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
      "control": "dismiss",
      "input": "pad",
      "viewport": "desktop-1280"
+    },
+    {
+     "id": "keyboard-select-desktop-1920",
+     "control": "select",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-select-desktop-1920",
+     "control": "select",
+     "input": "pad",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "keyboard-dismiss-desktop-1920",
+     "control": "dismiss",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-dismiss-desktop-1920",
+     "control": "dismiss",
+     "input": "pad",
+     "viewport": "desktop-1920"
     }
    ]
   },
@@ -1566,7 +1591,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "pad"
   ],
   "navViewports": [
-   "desktop-1280"
+   "desktop-1280",
+   "desktop-1920"
   ]
  },
  "artifacts": [
@@ -1737,6 +1763,30 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "kind": "capture",
    "path": "receipts/actionBounds/pad-dismiss-desktop-1280.json",
    "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-select-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-select-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-select-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-select-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-dismiss-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-dismiss-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-dismiss-desktop-1920.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -1750,6 +1800,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    ],
    "viewports": [
     "desktop-1280",
+    "desktop-1920",
     "phone-portrait",
     "phone-landscape"
    ],
@@ -1759,7 +1810,7 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "artifact": "art-strings",
    "inventoryComplete": true,
    "hardcodedStrings": 0,
-   "measuredCases": 1
+   "measuredCases": 4
   },
   "contrast": {
    "artifact": "art-contrast",
@@ -1823,13 +1874,13 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "artifact": "art-text",
    "minSizeLargeViewport": 14,
    "minSizeSmallViewport": 14.5,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "orientation": {
    "artifact": "art-orientation",
    "clippedEssential": 0,
    "obscuredEssential": 0,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "uiCost": {
    "artifact": "art-uiCost",
@@ -1860,12 +1911,12 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
    "artifact": "art-expansion",
    "factorTested": 1.4,
    "overflowingLayouts": 0,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "hudChrome": {
    "artifact": "art-hudChrome",
    "screenCoverPctMaxDuringPlay": 14,
-   "measuredCases": 1
+   "measuredCases": 4
   },
   "hierarchy": {
    "artifact": "art-hierarchy",
@@ -2052,6 +2103,70 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "bottom": 72,
     "viewportWidth": 1280,
     "viewportHeight": 720,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-select-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-keyboard-select-desktop-1920",
+    "control": "select",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-select-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-pad-select-desktop-1920",
+    "control": "select",
+    "input": "pad",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-dismiss-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+    "control": "dismiss",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-dismiss-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-pad-dismiss-desktop-1920",
+    "control": "dismiss",
+    "input": "pad",
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
     "reached": true,
     "focusReturned": true
    }

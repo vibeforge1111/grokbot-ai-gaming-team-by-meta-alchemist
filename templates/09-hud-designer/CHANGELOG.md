@@ -6,7 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
-- The audit contract memory fact names the current rubric version (2.1.0).
+## [2.2.0] - 2026-12-02
+
+### Changed
+
+- Rubric `gbf-09-hud-ui-designer` updated from 2.1.0 to 2.2.0: `operability:2` and `responsive-behaviour:1` now enforce `profile.sizeUnit` in `["dp", "pt", "px"]` as a tier-u range guard so missing or unknown size units grade U instead of comparing raw numbers with no declared unit.
+- Updated `MEMORY.md` (via `recipe.json`) to cite rubric v2.2.0 and align both the audit contract and onboarding facts with single-palette `cvd.paletteA` plus optional `cvd.paletteB`.
+- Updated `fixtures/good-pack.json` to include a second desktop navigation viewport (`desktop-1920`) with matching `actionBounds` cases and receipts, and set realistic `measuredCases` totals (`16` for text, orientation and expansion across 4 states x 4 viewports; `4` for strings and HUD chrome). Updated `fixtures/example-intake/text.json` to `measuredCases: 4`.
+- Updated `hud-designer-getting-started` to list all six embedded engine files, split stacked onboarding questions (`sizeUnit`/`referenceHeightPx`, `cvd.paletteA`/`cvd.paletteB`, weakest device/busy scene), and note that `fixtures/example-intake/` lives in the repository clone rather than a skills-only install.
+- Updated `event-cues-and-recaps` and `first-30s-onboarding-and-friction-killer` to name the required `retryInput.runs` population field for `optional-retry`.
+
+### Added
+
+- Failing negative test cases for invalid `profile.sizeUnit` on `operability:2` and `responsive-behaviour:1`, and for `actionBounds#wrong-viewport` on `operability:1`.
 
 ## [2.1.0] - 2026-12-02
 

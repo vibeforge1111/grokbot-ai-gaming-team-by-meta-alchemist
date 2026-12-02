@@ -60,7 +60,7 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 ## Rubric
 
-`gbf-01-game-feel` v2.1.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-01-game-feel` v3.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -77,7 +77,7 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 ## Decisions only you make
 
-- Which input devices are captured (`inputDevices`), the p95 end-to-end response budget for each device (`cases.deviceLatency[].maxP95Ms`), how many repeat runs (`latencyRunIds`) and samples per run (`minLatencySamples`) count for p95, and how soon after an action takes effect the first confirmation cue must appear (`feedbackCueMaxMs`).
+- Which input devices are captured (`inputDevices`), the p95 end-to-end response budget for each device (`cases.deviceLatency[].maxP95Ms`), how many repeat runs (`latencyRunIds`) and samples per run (`minLatencySamples`) count for p95, how soon after an action takes effect the first confirmation cue must appear (`feedbackCueMaxMs`), and how many devices in `inputDevices` must deliver an audio or haptic second cue (`secondCueMinDevices`, all devices by default or `0` for an explicitly visual-only or muted build).
 - If players aim, select or steer toward targets: which devices are evaluated (`targetingDevices`), the error unit (`targetingErrorUnit`: `deg`, `px`, `dp`, `pt`, `tiles` or `pct`), the acceptable p95 error (`targetingErrorP95Max`), and how close measured hit outcomes (`hitRates`) must stay across those controls (`assistParityTolerance`).
 - Which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`), approved before scoring and set as `rubricProfile` in the game profile.
 - Which style effects are in the game on purpose (hitstop, a freeze of a few frames on impact; screen shake; platformer moves such as coyote time; or `["none"]` when zero style effects are contracted). This written list is the design contract; contracted effects and offline FX simulation parity are verified under `parity:2`, and contracted simulation-time effects stay on in both runs of any paired replay.
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

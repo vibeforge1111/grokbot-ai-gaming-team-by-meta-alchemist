@@ -6,7 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
-- The audit contract memory fact names the current rubric version (2.1.0).
+## [3.0.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-01-game-feel` updated from 2.1.0 to 3.0.0: renamed `hitFeedback.audioByDevice` to `hitFeedback.secondCueByDevice` (accepting audio or haptic confirmation cues per device) and added `profile.secondCueMinDevices` (owner sets `len(inputDevices)` when every device ships audio or haptics, or `0` for an explicitly visual-only or muted-by-default build). Older packs must rename `hitFeedback.audioByDevice` to `hitFeedback.secondCueByDevice` and add `profile.secondCueMinDevices`.
+- Changed list-length mismatch checks on `hitFeedback.visualByDevice`, `hitFeedback.secondCueByDevice` and `targeting.hitRates` from level 1 failures to tier-u range guards so partial lists grade U (0 points) instead of scoring above missing evidence.
+
+### Changed
+
+- Fixed `MEMORY.md` (via `recipe.json`) so the audit contract cites rubric v3.0.0 and the onboarding fact names profile key `feedbackCueMaxMs` (instead of metric key `hitFeedback.cueLatencyMs`) plus `secondCueMinDevices`.
+- Updated `game-vibes-getting-started` to list all six embedded engine files, split stacked onboarding questions (actions vs first cues; contracted effects vs simulation-time effects), drop the duplicate `targetingDevices` tag, ask for `secondCueMinDevices` and the test scene, and note that `fixtures/example-intake/` lives in the repository clone rather than a skills-only install.
+- Made `fixtures/example-intake/` internally consistent for an offline 2D keyboard platformer by approving `no-aiming` (removing `targeting.json` and the cursor-select capture row) and varying latency samples between runs.
+
+### Added
+
+- Failing negative test cases for `profile.secondCueMinDevices` bounds and list-length range guards on `readable-feedback:1` and `control-intent:2`.
 
 ## [2.1.0] - 2026-12-02
 

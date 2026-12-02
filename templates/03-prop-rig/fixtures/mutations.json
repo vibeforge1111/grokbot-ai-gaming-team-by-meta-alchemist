@@ -280,11 +280,26 @@
    "areas": [],
    "set": {
     "metrics.probe.msPerFrame": [
+     0.24,
+     0.26,
+     0.28,
+     0.29,
      0.3,
+     0.31,
+     0.32,
+     0.33,
+     0.34,
+     0.35,
+     0.36,
+     0.37,
+     0.38,
+     0.39,
      0.4,
-     0.5,
+     0.41,
+     0.42,
+     0.44,
      0.45,
-     0.38
+     0.5
     ]
    }
   },
@@ -353,10 +368,25 @@
    ],
    "set": {
     "metrics.scene.frameMs": [
+     10.8,
+     11.2,
+     11.5,
+     11.8,
      12.1,
+     12.3,
+     12.5,
+     12.7,
+     12.9,
+     13.1,
      13.4,
+     13.6,
+     13.9,
      14.2,
+     14.5,
+     14.8,
      15,
+     15.3,
+     15.7,
      16.1
     ]
    }
@@ -1032,8 +1062,25 @@
    "set": {
     "metrics.probe.msPerFrame": [
      -0.05,
+     0.08,
+     0.09,
      0.1,
-     0.12
+     0.1,
+     0.11,
+     0.11,
+     0.12,
+     0.12,
+     0.13,
+     0.13,
+     0.14,
+     0.14,
+     0.15,
+     0.15,
+     0.16,
+     0.16,
+     0.17,
+     0.18,
+     0.19
     ]
    },
    "line": "collider-agreement:2"
@@ -1047,13 +1094,52 @@
    "line": "collider-agreement:2"
   },
   {
+   "id": "probe#too-few-frames",
+   "expect": "U",
+   "set": {
+    "metrics.probe.msPerFrame": [
+     0.08,
+     0.1,
+     0.12,
+     0.09,
+     0.11
+    ]
+   },
+   "line": "collider-agreement:2"
+  },
+  {
+   "id": "probe#zero-min-frames",
+   "expect": "U",
+   "set": {
+    "profile.minFrames": 0
+   },
+   "line": "collider-agreement:2"
+  },
+  {
    "id": "scene#neg-frameMs",
    "expect": "U",
    "set": {
     "metrics.scene.frameMs": [
      -1,
+     7.5,
+     7.8,
+     8.1,
      8.2,
-     9.1
+     8.4,
+     8.6,
+     8.8,
+     8.9,
+     9.1,
+     9.2,
+     9.3,
+     9.5,
+     9.6,
+     9.7,
+     9.9,
+     10,
+     10.1,
+     10.2,
+     10.3
     ]
    },
    "line": "scene-budget:1"
@@ -1063,6 +1149,28 @@
    "expect": "U",
    "set": {
     "metrics.scene.drawCalls": -10
+   },
+   "line": "scene-budget:1"
+  },
+  {
+   "id": "scene#too-few-frames",
+   "expect": "U",
+   "set": {
+    "metrics.scene.frameMs": [
+     7.5,
+     8.2,
+     9.1,
+     9.9,
+     10.3
+    ]
+   },
+   "line": "scene-budget:1"
+  },
+  {
+   "id": "scene#zero-min-frames",
+   "expect": "U",
+   "set": {
+    "profile.minFrames": 0
    },
    "line": "scene-budget:1"
   },

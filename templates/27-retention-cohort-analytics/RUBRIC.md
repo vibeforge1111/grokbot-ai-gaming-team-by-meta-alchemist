@@ -1,11 +1,11 @@
-# Retention and Cohort Analytics: rubric gbf-27-retention-cohort-analytics v2.0.0
+# Retention and Cohort Analytics: rubric gbf-27-retention-cohort-analytics v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.3.0 to 2.0.0: replaces self-test-only checks on privacy-in:1, correctness:1, correctness:2 and confidence:1 with export-data quality checks: privacy-in:1 requires real supplied rows (sampleFields.privacy = ["rowsSupplied"]), zero refused personal/raw-id rows (privacy.refusedPersonalOrRawId == 0) and refused share within profile.maxRefusedShare; correctness:1 renames math.oracleMismatches to math.recountMismatches and adds calendar-day completeness (math.missingDayGaps <= profile.maxMissingDayGaps); correctness:2 adds mature D7 cohort floor (math.matureD7Cohorts >= profile.minMatureD7Cohorts) and left-censored first-cohort check (math.leftCensoredCohorts == 0); confidence:1 adds pooled Wilson interval precision (conf.maxPooledWilsonWidth <= profile.maxWilsonWidth); retention:1 and retention:2 mark rates UNMEASURED when refusedShare exceeds profile.maxRefusedShare; renames reporting:1 to Read-only reporting boundary and prefixes release blocker ids into blocker reasons.
+2.0.0 to 2.1.0: correctness:2 math.immatureCounted now also counts unfinished-day session rows (day >= today) directly from the supplied export so real exports with a mis-set today or partial-day events fail at level 1, while the per-cohort denominator recount stays a bundled-engine regression guard (and validates external cohort tables). Existing valid packs with all event days < today grade identically.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:11267962515bb278691df367fbaf9b7577dcb5268eb9297c66d3af74cd30cab6` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - 0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured privacy release blocker blocks release with grade 0.
 
@@ -78,11 +78,11 @@ Each metric group needs a nonempty population: these fields must be a positive c
 
 ### correctness:2 Cohort maturity and window hygiene
 
-- **0**: Not emitted by this automated line; counting any immature player caps at level 1.
-- **1**: At least one player was counted in a D1, D7 or D30 denominator before that day had fully passed (math.immatureCounted > 0).
-- **2**: No immature player was counted, but fewer cohorts have matured past D7 than profile.minMatureD7Cohorts or a left-censored first cohort mixes returning veterans with new players (math.leftCensoredCohorts > 0).
-- **3**: Not emitted by this automated line; zero immature players counted, at least profile.minMatureD7Cohorts mature D7 cohorts and zero left-censored cohorts gives level 4.
-- **4**: No player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.
+- **0**: Not emitted by this automated line; unfinished-day sessions or counting any immature player caps at level 1.
+- **1**: The export contains unfinished-day session rows (day >= today) or a cohort denominator counted a player before that return day had fully passed (math.immatureCounted > 0).
+- **2**: No immature days were counted, but fewer cohorts have matured past D7 than profile.minMatureD7Cohorts or a left-censored first cohort mixes returning veterans with new players (math.leftCensoredCohorts > 0).
+- **3**: Not emitted by this automated line; zero immature days counted, at least profile.minMatureD7Cohorts mature D7 cohorts and zero left-censored cohorts gives level 4.
+- **4**: No session falls on or after today and no player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### confidence:1 Wilson intervals and precision

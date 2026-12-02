@@ -5,7 +5,7 @@
   "slug": "01-game-feel",
   "name": "Game Feel Director",
   "shortName": "Game Feel",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.",
   "stage": "Prototype, Polish",
@@ -30,8 +30,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-01-game-feel",
-    "version": "2.1.0",
-    "hash": "sha256:49ea08f34a3904dbcb08a996e50b9353023071adbd233d88701c1acd4529202d"
+    "version": "3.0.0",
+    "hash": "sha256:1c3cce68a5e6aa851830f8f2a4b0283a51839cd2d63f89164675b54a688155cb"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

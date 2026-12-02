@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-director v3.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-10-trailer-director v3.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -14,7 +14,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `trailer-director-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `trailer-director-lens-engine` skill first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
@@ -30,18 +30,20 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 8. Does your game log its own events (such as level complete, puzzle solved, lap record or story choice), or should we pick moments by hand while watching?
 9. Which delivery formats do you need (for example wide 16:9 `wide` for store pages and vertical 9:16 `vertical` for short-video apps; add square 1:1 or portrait 4:5 only if you will post to them)? Each format becomes an entry in `deliveryCuts`, `cases.decodedCuts` and `cases.cutLoudness`, and every non-wide crop goes into `cropCuts` and `cases.cropChecks`.
 10. If you deliver wide format only with no cropped cut, do you approve the `wide-only` profile so `composition:1` reads N/A?
-11. What is the maximum length in seconds for each delivery cut you listed (for example `90` s for `wide` and `60` s for `vertical`), plus the overall longest cut ceiling `maxLengthS`? Suggested starting values to confirm: `90` s wide, `60` s vertical. (`cases.decodedCuts[].maxLengthS`, `maxLengthS`)
-12. What integrated loudness target (in LUFS) and tolerance (+/- LU) apply to each delivery cut? Suggested starting values to confirm: `-14` LUFS with `1` LU tolerance. (`targetLufs`, `lufsTolerance`, and per-cut `cases.cutLoudness[].targetLufs`, `cases.cutLoudness[].lufsTolerance`)
-13. What maximum true peak (in dBTP) applies to each delivery cut? Suggested starting value to confirm: `-1` dBTP. (`maxTruePeakDb` and per-cut `cases.cutLoudness[].maxTruePeakDb`)
-14. Does the cut use any music tracks? If it contains no music at all, approve the `no-music` profile so the `unlicensed-music` release blocker does not apply; otherwise every track must have written rights clearance.
-15. How far may sound drift from picture before it looks wrong (in milliseconds)? Suggested starting value to confirm: `45` ms. (`maxAvSyncMs`)
-16. Does the cut have speech, narration or essential non-visual audio cues to caption? If none at all, approve the `no-captions-needed` profile so `accessible-delivery:1` reads N/A.
-17. If `no-captions-needed` is not active, what share of speech cues must decoded captions match (0 to 1)? Suggested starting value to confirm: `0.95`. (`minCaptionMatch`)
-18. If `no-captions-needed` is not active, what is the maximum allowed timing offset (in milliseconds, early or late) between speech and decoded captions? Suggested starting value to confirm: `150` ms. (`cases.captionAlignment[].maxOffsetMs`)
-19. Which parts of each exported file should the final redaction review cover? Suggested starting list to confirm: `["picture", "audio", "captions", "title", "filename", "metadata"]`. (`reviewChannels`)
-20. Can the footage show anything private (player names, chat, desktop notifications, internal overlays or unreleased content)? Any confirmed unredacted sensitive item blocks release.
-21. Who will watch the main wide cut and record the `readable-story:2` judgement in `judgements.json` (`{ "readable-story:2": { "level": 0..4, "judge": "<name>", "evidenceIds": ["<capture-id>"], "note": "..." } }`)? Without a named reviewer's entry, `readable-story:2` stays U.
-22. Who reviews the redaction report and local finding drafts?
+11. What is the maximum length in seconds for each delivery cut you listed? Suggested starting values to confirm: `90` s for `wide` and `60` s for `vertical`. (`cases.decodedCuts[].maxLengthS`)
+12. What is the overall maximum length ceiling in seconds across all cuts? Suggested starting value to confirm: `90` s. (`maxLengthS`)
+13. What integrated loudness target (in LUFS) applies to each delivery cut? Suggested starting value to confirm: `-14` LUFS. (`targetLufs` and per-cut `cases.cutLoudness[].targetLufs`)
+14. What loudness tolerance (in +/- LU) applies around that target? Suggested starting value to confirm: `1` LU. (`lufsTolerance` and per-cut `cases.cutLoudness[].lufsTolerance`)
+15. What maximum true peak (in dBTP) applies to each delivery cut? Suggested starting value to confirm: `-1` dBTP. (`maxTruePeakDb` and per-cut `cases.cutLoudness[].maxTruePeakDb`)
+16. Does the cut use any music tracks? If it contains no music at all, approve the `no-music` profile so the `unlicensed-music` release blocker does not apply; otherwise every track must have written rights clearance.
+17. How far may sound drift from picture before it looks wrong (in milliseconds)? Suggested starting value to confirm: `45` ms. (`maxAvSyncMs`)
+18. Does the cut have speech, narration or essential non-visual audio cues to caption? If none at all, approve the `no-captions-needed` profile so `accessible-delivery:1` reads N/A.
+19. If `no-captions-needed` is not active, what share of speech cues must decoded captions match (0 to 1)? Suggested starting value to confirm: `0.95`. (`minCaptionMatch`)
+20. If `no-captions-needed` is not active, what is the maximum allowed timing offset (in milliseconds, early or late) between speech and decoded captions? Suggested starting value to confirm: `150` ms. (`cases.captionAlignment[].maxOffsetMs`)
+21. Which parts of each exported file should the final redaction review cover? Suggested starting list to confirm: `["picture", "audio", "captions", "title", "filename", "metadata"]`. (`reviewChannels`)
+22. Can the footage show anything private (player names, chat, desktop notifications, internal overlays or unreleased content)? Any confirmed unredacted sensitive item blocks release.
+23. Who will watch the main wide cut and record the `readable-story:2` judgement in `judgements.json` (`{ "readable-story:2": { "level": 0..4, "judge": "<name>", "evidenceIds": ["<capture-id>"], "note": "..." } }`)? Without a named reviewer's entry, `readable-story:2` stays U.
+24. Who reviews the redaction report and local finding drafts?
 
 Read any selected rubric profiles back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["wide-only"]`.
 
@@ -57,7 +59,7 @@ Before grading a real pack, match its build and profile to what the owner approv
 
 ## 2. What you provide
 
-Put your evidence in an intake folder and build the pack with `node engine/build-pack.mjs` (never copy and edit `fixtures/good-pack.json` by hand, because a real pack needs a producer receipt and SHA-256 digests). See `fixtures/example-intake/` for a small synthetic intake folder layout and run `node engine/build-pack.mjs --groups` to list every expected file.
+Put your evidence in an intake folder and build the pack with `node engine/build-pack.mjs` (never copy and edit `fixtures/good-pack.json` by hand, because a real pack needs a producer receipt and SHA-256 digests). Run `node engine/build-pack.mjs --groups` to list every expected file; in a full repository clone, `fixtures/example-intake/` shows a small synthetic intake folder layout (it is not embedded in a skills-only install).
 
 - **Intake `profile.json`**: holds your game profile thresholds (`maxHookS`, `endCardItems`, `deliveryCuts`, `cropCuts`, `cases`, `rubricProfile` if any) alongside build metadata (`liveSha`, `gitSha`, `packId`, all three required). `build-pack.mjs` copies the thresholds into `pack.profile` inside the built pack. A missing threshold makes its line U, never a default.
 - **Metric group files** (`<group>.json`): `shots` (capture), `claims` (static), `edl` (static), `cropFraming` (capture), `redaction` (capture), `exports` (capture), `safeAreas` (capture), `captions` (capture), `sound` (capture), `licensing` (static; enforced as a release blocker unless `no-music` is approved), plus optional growth check `recovery` (accepts capture or static).
@@ -135,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-10-trailer-director` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-10-trailer-director` and `3.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

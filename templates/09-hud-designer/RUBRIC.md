@@ -1,11 +1,13 @@
-# HUD and Game UI Designer: rubric gbf-09-hud-ui-designer v2.1.0
+# HUD and Game UI Designer: rubric gbf-09-hud-ui-designer v2.2.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-2.0.0 to 2.1.0: readable-combat-states:2 now scores colour-blind separation on the tested HUD palette (cvd.paletteA) plus greyscale survival so single-palette games can measure the line without a second theme; an optional second HUD palette (cvd.paletteB) is checked by the secondary-palette-cvd growth check beside the grade.
+2.1.0 to 2.2.0: operability:2 and responsive-behaviour:1 now enforce profile.sizeUnit in ["dp", "pt", "px"] as a tier-u range guard so missing or unknown size units grade U instead of comparing raw numbers with no declared unit; existing packs with a valid sizeUnit grade identically.
+
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:1a00fefb4f63e2042b506f62837b1452b789f006737165b16cd80f442f45d77a` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:97abec8f4e8a8849037404a4dd0b9c94c399998d7fbb5f34058e8fff16dc8d72` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Screen captures, input checks and UI timing traces from the profiled build and devices.
@@ -125,7 +127,7 @@ Cover every combination of control from profile.hudControls, input from profile.
 - **2**: At least one measured touch target in touch.targetPx is smaller than profile.minTouchTarget, or the smallest edge-to-edge gap between adjacent targets (touch.minSpacing; negative when targets overlap) is below profile.minTouchSpacing in the profile's declared size unit.
 - **3**: Not emitted by this automated line; meeting both profile.minTouchTarget and profile.minTouchSpacing gives level 4.
 - **4**: Every measured touch target meets profile.minTouchTarget and adjacent touch targets keep at least profile.minTouchSpacing edge-to-edge separation in the profile's declared size unit on every supported touch device.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or profile.sizeUnit unset or outside dp, pt, px. Earns 0 points, never filed as a defect.
 
 ### responsive-behaviour:1 Minimum rendered font size
 
@@ -134,7 +136,7 @@ Cover every combination of control from profile.hudControls, input from profile.
 - **2**: Large-layout font size passes, but smallest rendered font size (em box, not cap height) on the small layout (text.minSizeSmallViewport) falls below profile.minTextSize.
 - **3**: Not emitted by this automated line; meeting profile.minTextSize on both layouts gives level 4.
 - **4**: Rendered font size (em box, not cap height) on both large and small layouts meets profile.minTextSize in the profile's declared size unit.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or profile.sizeUnit unset or outside dp, pt, px. Earns 0 points, never filed as a defect.
 
 ### responsive-behaviour:2 Supported orientations and aspect ratios
 

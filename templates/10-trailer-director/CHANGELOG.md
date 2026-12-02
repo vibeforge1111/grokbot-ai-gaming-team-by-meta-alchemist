@@ -6,7 +6,14 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
-- The audit contract memory fact names the current rubric version (3.0.0).
+## [3.1.0] - 2026-12-02
+
+### Changed
+
+- Rubric `gbf-10-trailer-director` updated from 3.0.0 to 3.1.0: rewrote the `accessible-delivery:1` level 0, 1 and 2 anchors into clear, grammatical plain English (no logic or threshold changes).
+- Updated `MEMORY.md` (via `recipe.json`), `HOW-TO-USE.md` and `PROMPTS.md` to cite rubric v3.1.0 and specify that the human story review (`readable-story:2`) covers the main wide cut rather than every format.
+- Updated `trailer-director-getting-started` to list all six embedded engine files, split the stacked cut-length and loudness-target/tolerance questions into single questions, and note that `fixtures/example-intake/` lives in the repository clone rather than a skills-only install.
+- Updated `multi-aspect-smart-framing-exporter` handback summary to name both `cropChecks` and `decodedCuts` receipts.
 
 ## [3.0.0] - 2026-12-02
 

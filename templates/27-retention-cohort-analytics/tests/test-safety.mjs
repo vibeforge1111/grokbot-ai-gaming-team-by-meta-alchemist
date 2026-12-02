@@ -97,10 +97,14 @@ if (!fs.existsSync(bundledSample)) {
   fs.writeFileSync(fallbackSample, JSON.stringify({ synthetic: true, packId: "synthetic-fallback", gitSha: "synthetic", liveSha: "synthetic", today: 49, profile: PROFILE, events: synthEvents }));
 }
 const samplePath = fs.existsSync(bundledSample) ? bundledSample : fallbackSample;
+const expectedProducerVersion = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(here, "template.json"), "utf8")).version || "2.2.0"; }
+  catch { return "2.2.0"; }
+})();
 const crRun = cli(["cohorts/scenario.mjs", samplePath, "--cohort-report", reportArtifactPath]);
 const crText = crRun.status === 0 ? fs.readFileSync(reportArtifactPath, "utf8") : "";
 const crJson = crRun.status === 0 ? JSON.parse(crText) : null;
-t("R32 --cohort-report writes a schema-compliant team artifact with no player ids and small cohorts suppressed", crRun.status === 0 && crJson.artifact === "cohort-report" && crJson.version === "1.0.0" && Array.isArray(crJson.items) && crJson.items.length > 0 && !/sub_[0-9a-f]{32}/.test(crText) && crJson.items.some((x) => x.suppressed === true && x.rate === 0) && crJson.items.some((x) => x.suppressed === false && Array.isArray(x.interval)), crRun.stderr);
+t("R32 --cohort-report writes a schema-compliant team artifact with current template version, no player ids and small cohorts suppressed", crRun.status === 0 && crJson.artifact === "cohort-report" && crJson.version === "1.0.0" && crJson.producer?.version === expectedProducerVersion && Array.isArray(crJson.items) && crJson.items.length > 0 && !/sub_[0-9a-f]{32}/.test(crText) && crJson.items.some((x) => x.suppressed === true && x.rate === 0) && crJson.items.some((x) => x.suppressed === false && Array.isArray(x.interval)), crRun.stderr);
 const inflatedCs = structuredClone(r.cs);
 inflatedCs[inflatedCs.length - 1].d30.n += 5;
 const immatureCheck = packMetrics({ events: [], rows: r.rows, rejected: [], planted: PLANTED.length, plantedRejected: PLANTED.length, cs: inflatedCs, pool: pooled(inflatedCs), segs: r.segs, orc: r.orc, rep: r.rep, P: PROFILE, probe: r.probe, individualExports: 0, today: 70 });
@@ -141,6 +145,27 @@ fs.symlinkSync(here, linkDir, "dir");
 const symScenario = spawnSync(process.execPath, [path.join(linkDir, "cohorts", "scenario.mjs"), "--report"], { cwd: linkDir, encoding: "utf8" });
 const symProbe = spawnSync(process.execPath, [path.join(linkDir, "cohorts", "probe-only.mjs"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "abc1234", "--live-sha", "abc1234", "--out", path.join(tmp, "sym-probe")], { cwd: linkDir, encoding: "utf8" });
 t("R40 scenario.mjs and probe-only.mjs run through a symlinked template path", symScenario.status === 0 && symScenario.stdout.includes("# DRAFT retention by first-play week") && symProbe.status === 0 && fs.existsSync(path.join(tmp, "sym-probe", "pack.json")), `${symScenario.stderr}\n${symProbe.stderr}`.trim());
+// Zero-accepted-row exports (empty events and 100%-refused raw-id exports) must never crash scenario.mjs.
+const emptyIn = path.join(tmp, "empty.json");
+const emptyOut = path.join(tmp, "empty-pack");
+const emptyCr = path.join(tmp, "empty-cr.json");
+fs.writeFileSync(emptyIn, JSON.stringify({ packId: "test-empty", gitSha: "abc1234", liveSha: "abc1234", today: 45, profile: PROFILE, events: [] }));
+const emptyRun = cli(["cohorts/scenario.mjs", emptyIn, "--out", emptyOut, "--report", "--cohort-report", emptyCr]);
+const emptyGrade = emptyRun.status === 0 ? lensOn(emptyOut) : {};
+const emptyCrJson = emptyRun.status === 0 ? JSON.parse(fs.readFileSync(emptyCr, "utf8")) : null;
+t("R41 empty events export runs cleanly through scenario.mjs (--out, --report, --cohort-report) and grades all 10 lines U", emptyRun.status === 0 && emptyRun.stdout.includes("# DRAFT retention by first-play week") && Array.isArray(emptyCrJson?.items) && emptyCrJson.items.length === 0 && emptyGrade.grade === 0 && emptyGrade.coverage === 0 && emptyGrade.lines?.every((l) => l.level === "U"), emptyRun.stderr);
+const allRefusedIn = path.join(tmp, "all-refused.json");
+const allRefusedOut = path.join(tmp, "all-refused-pack");
+const allRefusedCr = path.join(tmp, "all-refused-cr.json");
+fs.writeFileSync(allRefusedIn, JSON.stringify({ packId: "test-all-refused", gitSha: "abc1234", liveSha: "abc1234", today: 45, profile: PROFILE, events: Array.from({ length: 20 }, (_, i) => ({ player: `raw-player-${i}`, day: i })) }));
+const allRefusedRun = cli(["cohorts/scenario.mjs", allRefusedIn, "--out", allRefusedOut, "--report", "--cohort-report", allRefusedCr]);
+const allRefusedGrade = allRefusedRun.status === 0 ? lensOn(allRefusedOut) : {};
+const allRefusedCrJson = allRefusedRun.status === 0 ? JSON.parse(fs.readFileSync(allRefusedCr, "utf8")) : null;
+t("R42 100%-refused raw-id export runs cleanly through scenario.mjs, flags privacy-in:1 at level 2 and leaves the rest U", allRefusedRun.status === 0 && /Warning: 20 of 20 supplied rows/.test(allRefusedRun.stdout) && Array.isArray(allRefusedCrJson?.items) && allRefusedCrJson.items.length === 0 && allRefusedGrade.lines?.find((l) => l.id === "privacy-in:1")?.level === 2 && allRefusedGrade.lines?.filter((l) => l.id !== "privacy-in:1").every((l) => l.level === "U"), allRefusedRun.stderr);
+// Unfinished-day rows (day >= today) in a real export fail correctness:2 at level 1 and warn in the report.
+const futureRun = run({ ...real, today: 45, events: [...realEvents, { player: S(1), day: 45, segment: "segment-a" }, { player: S(2), day: 46, segment: "segment-b" }] });
+const futureGrade = grade(LENS, { packId: "future-day", status: "VALID", synthetic: true, gitSha: "a", liveSha: "a", profile: PROFILE, artifacts: [{ id: "cohort-table", kind: "trace" }], metrics: futureRun.metrics });
+t("R43 unfinished-day session rows (day >= today) increment math.immatureCounted, warn in report and drop correctness:2 to level 1", futureRun.metrics.math.immatureCounted === 2 && /fall on or after today/.test(futureRun.rep) && futureGrade.lines.find((l) => l.id === "correctness:2").level === 1);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-27 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
