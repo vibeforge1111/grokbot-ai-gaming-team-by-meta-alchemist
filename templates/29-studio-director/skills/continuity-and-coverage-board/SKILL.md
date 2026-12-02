@@ -23,10 +23,10 @@ Use this skill to write the shot board and to fill `continuity.json`, `coverage.
 
 - **Beat:** one thing the viewer must see or learn, such as "the player lights the lantern" or "the gate unlocks".
 - **Coverage:** every required beat has at least one planned shot or still, and every row names its capture source, clip id or still file.
-- **Unmotivated continuity break:** between two neighbouring shots in the same scene, something that should stay consistent changes with no story reason. Check:
-  1. Character: outfit, held item, damage or dirt, which hand is used.
-  2. Place and time: time of day, weather, lighting, or set dressing changes mid scene.
-  3. Game state on screen: health, score, inventory or HUD mode jumps between shots.
+- **Unmotivated continuity break:** between two neighbouring shots in the same scene, or across scene boundaries in story order, something that should stay consistent changes with no story reason. Check:
+  1. Character: outfit, held item, damage or dirt, which hand is used (carrying forward across scenes unless a story beat changes them).
+  2. Place and time: time of day, weather, lighting, or set dressing changes mid scene, or time-of-day progression reverses across scenes without a logged time-skip exception.
+  3. Game state and persistent props on screen: health, score, inventory, HUD mode, or a prop state established in an earlier scene (for example a lit lantern staying lit in later scenes) resets without a story reason.
   4. Build: shots come from different builds and the art or UI visibly differs.
 - **Screen-direction or eyeline break (`staging:1`):** a character who faced right suddenly faces left because the camera crossed the 180-degree axis without motivation, or two talking characters do not match eyelines.
 
@@ -34,14 +34,14 @@ Use this skill to write the shot board and to fill `continuity.json`, `coverage.
 
 1. Write the board as a table with one row per planned shot or still: `Shot ID`, `Beat`, `Scene`, `Shot size` (wide, medium, close, insert or card), `Characters`, `Location`, `Time of day`, `Screen direction`, `Source` (capture id, clip id or still file) and `Seconds`. Use only shots the owner listed or agreed to. Never invent a beat or a source.
 2. Check coverage:
-   - List `beatsCovered`: every required story beat id from `profile.requiredBeats` that has at least one planned row on the board (unique names from `profile.requiredBeats` only; extra or duplicate entries make `coverage:1` read U).
+   - List `beatsCovered`: every required story beat id from `profile.requiredBeats` that has at least one planned row on the board (unique names; duplicate entries make `coverage:1` read U, while extra bonus beat labels are ignored and never hide missing required beats).
    - Count `rows`: total planned rows on the board (must be 1 or more).
    - Count `rowsWithoutSource`: board rows that lack a named source or capture plan.
    - Count `beatsWithSingleShotSize`: required story beats that only have one shot size planned (0 to the length of `profile.requiredBeats`; for example only Wide with no Medium/Close/Insert cut-in).
-3. Check continuity across neighbouring shot pairs in each scene:
-   - Count `breaks`: unmotivated character, location, time, game-state or build breaks.
-   - List `compared`: every item from `profile.checklist` (characters, locations and props) that was actually verified across neighbouring cuts (unique names from `profile.checklist` only; extra or duplicate entries make `continuity:2` read U).
-   - Count `axisAndEyelineBreaks`: unmotivated 180-degree screen-direction flips and eyeline mismatches.
+3. Check continuity in two passes:
+   - **Within-scene pass:** compare neighbouring shot pairs inside each scene for character, location, time of day, game state, build, and unmotivated 180-degree screen-direction flips or eyeline mismatches (`axisAndEyelineBreaks`).
+   - **Scene-to-scene pass:** walk every item on `profile.checklist` in story order across scene boundaries (tracking persistent prop state such as a lit lantern, character wardrobe or damage, and time-of-day progression from one scene to the next). Add any unmotivated cross-scene state reset or contradiction to `breaks`, and log intentional time skips as `exception` items in the work plan.
+   - List `compared`: every item from `profile.checklist` (characters, locations and props) that was actually verified across both passes (unique names; duplicate entries make `continuity:2` read U, while extra labels are ignored and never inflate coverage or hide skipped checklist items).
 4. Write `continuity.json`: `{ "breaks": <count>, "compared": [<verified profile.checklist items>], "measuredCases": <shot pairs compared> }`.
 5. Write `coverage.json`: `{ "beatsCovered": [<covered profile.requiredBeats ids>], "rows": <total board rows>, "rowsWithoutSource": <count>, "measuredCases": <required beats checked> }`.
 6. Write `staging.json`: `{ "axisAndEyelineBreaks": <count>, "beatsWithSingleShotSize": <count>, "measuredCases": <shot pairs compared> }`.
@@ -63,5 +63,5 @@ The shot board, `continuity.json`, `coverage.json`, `staging.json`, and local ti
 ## Stop conditions
 
 - No shot list and no beat list: stop. The lines read U. Do not write a board from a description of the game.
-- A scene has one shot only: there is no pair to compare. Do not count it in `measuredCases`.
+- A scene has one shot only: there is no within-scene pair to count in `measuredCases`, though persistent checklist items are still checked in the scene-to-scene pass.
 - The owner accepts a deliberate cut on purpose (a motivated jump cut or time skip): record it as an `exception` item in the work plan (with the reason in `summary`) and do NOT count it in `continuity.breaks` or `staging.axisAndEyelineBreaks`. Keep those counts strictly for unmotivated breaks.

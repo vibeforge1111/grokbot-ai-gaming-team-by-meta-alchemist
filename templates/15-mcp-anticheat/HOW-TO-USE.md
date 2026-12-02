@@ -59,7 +59,7 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 ## Rubric
 
-`gbf-15-mcp-anticheat-director` v2.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-15-mcp-anticheat-director` v2.1.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | Profile if not applicable |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
@@ -129,5 +129,5 @@ Shared memory:
 
 - Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 - Missing evidence grades U (unmeasured), never a made-up number. Worked examples are labelled synthetic.
-- Defensive only: tests run on your own local or staging server with your written go-ahead, never against live players, live servers or other games. Unauthorized testing (`authority.authorizedLocal: false`) triggers a release blocker (BLOCKED, grade 0). The bot never writes cheats and never bans, mutes or contacts a player. Player identifiers stay out of reports.
+- Defensive only: tests run on your own local or staging server with your written go-ahead, never against live players, live servers or other games. `engine/check-intake.mjs` refuses to build any intake without `authority.authorizedLocal: true`, and `unauthorized-test` acts as a safety backstop (BLOCKED, grade 0) on pre-built packs. The bot never writes cheats and never bans, mutes or contacts a player. Player identifiers stay out of reports.
 - Thresholds live in your game profile (`pack.profile`), never inside the engine.

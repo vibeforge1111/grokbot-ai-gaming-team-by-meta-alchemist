@@ -1,11 +1,11 @@
-# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.5.0
+# Multiplayer Netcode and Bot-Swarm Director: rubric gbf-04-netcode-swarm v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.5.0: split authority:1 into observed required events (eventsObserved) and client-decided count (clientDecidedCount) so an unobserved event reads U instead of level 0; replaced sync.desyncRate with sync.stateDisagreements (rate computed as stateDisagreements divided by stateChecks); split severeMultiplier into predictionSevereMultiplier, soakSevereMultiplier and tickSevereMultiplier; kept swarm:1 (server or host simulation tick budget) active under peer-to-peer so all eight active lines carry equal 12.5 weight.
+0.6.0: changed authority:1 unobserved required events from U to level 2 so missing an event never hides client-decided events or accepted spoofed claims; replaced prediction.bufferUnderruns and profile.bufferUnderrunsMax with per-minute rates prediction.bufferUnderrunsPerMinute and profile.bufferUnderrunsPerMinMax so session length does not skew prediction:2; added prediction.correctionDistanceByProfile and engine/check-intake.mjs so per-condition p95 values in profileP95s are computed and verified from raw samples instead of hand-copied.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:36743c71f7771d8ac48f6f432960f96a595273186e20203ff15dd635a146c6d3` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:8612fd4998ccfa840399b67e6abb184cf4e4dcc6bf005f8e90554afe67866068` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -31,7 +31,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
 | Prediction | prediction:1 | Prediction corrections stay inside the owner budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line prediction:1 |
-| Prediction | prediction:2 | Interpolation stays within overshoot and buffer-underrun budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line prediction:2 |
+| Prediction | prediction:2 | Interpolation stays within overshoot and buffer-underrun rate budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line prediction:2 |
 | Authority | authority:1 | Required events are server-owned and spoofed claims are rejected | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line authority:1 |
 | Authority | authority:2 | No valuable event is trusted from the client alone | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line authority:2 |
 | Sync | sync:1 | Desync rate stays inside the soak budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line sync:1 |
@@ -52,23 +52,23 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Overall and per-profile p95 correction distance (or rollback depth) and corrections per minute stay inside budget across at least minCorrectionSamples covering every approved network condition.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### prediction:2 Interpolation stays within overshoot and buffer-underrun budgets
+### prediction:2 Interpolation stays within overshoot and buffer-underrun rate budgets
 
 - **0**: Interpolation overshoots the confirmed pose past the profile maximum.
-- **1**: Not emitted by this lens: overshoot failures score 0 and buffer-underrun failures score 2.
-- **2**: Interpolation overshoot stays within the limit, but interpolation buffer underruns exceeded the profile maximum.
-- **3**: Not emitted by this lens: passing both overshoot and buffer-underrun checks scores 4.
-- **4**: Interpolation overshoot and buffer underruns both stay at or below their profile maximums.
+- **1**: Not emitted by this lens: overshoot failures score 0 and buffer-underrun rate failures score 2.
+- **2**: Interpolation overshoot stays within the limit, but interpolation buffer underruns per minute exceeded the profile maximum.
+- **3**: Not emitted by this lens: passing both overshoot and buffer-underrun rate checks scores 4.
+- **4**: Interpolation overshoot and buffer underruns per minute both stay at or below their profile maximums.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### authority:1 Required events are server-owned and spoofed claims are rejected
 
 - **0**: One or more required event types in the profile were decided by a client instead of the server.
 - **1**: All observed required events are server-owned in normal play, but at least one spoofed client claim was accepted.
-- **2**: All observed required events are server-owned in normal play, but zero spoofed client claims were tested.
-- **3**: Not emitted by this lens: passing all three authority checks scores 4.
+- **2**: All observed required events are server-owned and all tested spoofed claims were rejected, but at least one required event type was not observed in the trace or zero spoofed claims were tested.
+- **3**: Not emitted by this lens: passing all authority checks scores 4.
 - **4**: Every required event type in the profile was observed as server-owned and every tested spoofed client claim was rejected.
-- **U**: UNMEASURED: required evidence missing, stale, wrong build, or a required event type did not appear in the trace. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### authority:2 No valuable event is trusted from the client alone
 

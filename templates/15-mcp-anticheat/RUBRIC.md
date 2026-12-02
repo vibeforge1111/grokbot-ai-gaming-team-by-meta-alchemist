@@ -1,11 +1,11 @@
-# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v2.0.0
+# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.6.0 to 2.0.0: required flood.submittedPerSecond > maxMsgsPerSecond and flood.connectionsSubmittedPerSecond > maxConnectionsPerSecond on exposure-and-abuse:2 so a flood test that never exceeded the rate limit reads U instead of passing; required joins.duplicateJoinsAttempted >= 1 and joins.reconnectsTested >= 1 on recovery-and-detection:1 so untested duplicate-join or reconnect paths read U; split sceneParity in the scene-parity growth check into sceneClient and sceneServer so both export artifact ids are verified against pack.artifacts.
+2.0.0 to 2.1.0: changed exposure-and-abuse:2 submitted-rate guards and recovery-and-detection:1 attempt-count guards from U to level 2 so under-sized flood or join tests never hide malformed crashes or reconnect state leaks behind U; added engine/check-intake.mjs so unauthorized intakes (authorizedLocal !== true) are refused before building or grading; clarified that flood message rates are per connection (one player); and added swapped-label level-1 receipt fixtures on cadence-and-timing:1 and parity:1.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:4d11e6bed49617fe52fe083f39f3a6059956cc94b0895a53946784c279280993` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:821e0f14e6440fd58079eb1fba722ec8b23bb799b66945394dd164f28b2b6730` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 - Evidence: Server decision logs and synthetic fixtures support the fairness review. Record the confidence and evidence for each finding.
@@ -160,20 +160,20 @@ Compute `deltaPct` using `absdiff(strengthPct, expectedPct)`.
 ### exposure-and-abuse:2 Flooding, malformed packets, connection abuse
 
 - **0**: One or more malformed messages crashed or wedged the server.
-- **1**: Not emitted by this lens: malformed crashes score 0 and rate-limit overruns score 2.
-- **2**: Malformed messages caused zero crashes, but peak accepted messages or connections per second exceeded the owner limits.
-- **3**: Not emitted by this lens: surviving malformed packets within the message and connection rate limits scores 4.
-- **4**: Under submitted message and connection rates that exceed the profile limits, malformed messages cause zero crashes and accepted message and connection rates stay at or below the profile maximums.
-- **U**: UNMEASURED: required evidence missing, stale, wrong build, or submitted message or connection rate did not exceed the profile limit. Earns 0 points, never filed as a defect.
+- **1**: Not emitted by this lens: malformed crashes score 0 and rate-limit overruns or under-sized flood tests score 2.
+- **2**: Malformed messages caused zero crashes, but peak accepted messages per connection or connections per second exceeded the owner limits, or submitted rates did not exceed the limits to exercise the limiters.
+- **3**: Not emitted by this lens: surviving malformed packets within the per-connection message and connection rate limits scores 4.
+- **4**: Under submitted per-connection message and connection rates that exceed the profile limits, malformed messages cause zero crashes and accepted rates stay at or below the profile maximums.
+- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### recovery-and-detection:1 Reconnect and duplicate-join handling
 
 - **0**: A duplicate join on the same account was accepted into the session.
-- **1**: Not emitted by this lens: duplicate joins score 0 and reconnect state leaks score 2.
-- **2**: Duplicate joins were blocked, but reconnecting leaked or duplicated session state.
-- **3**: Not emitted by this lens: clean duplicate-join and reconnect handling scores 4.
+- **1**: Not emitted by this lens: duplicate joins score 0 and reconnect leaks or untested join paths score 2.
+- **2**: Duplicate joins were blocked, but reconnecting leaked or duplicated session state, or zero duplicate-join or reconnect attempts were tested.
+- **3**: Not emitted by this lens: clean duplicate-join and reconnect handling across tested paths scores 4.
 - **4**: Tested duplicate joins are rejected and tested reconnects preserve state without leaks or duplication.
-- **U**: UNMEASURED: required evidence missing, stale, wrong build, or zero duplicate-join or reconnect attempts were tested. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### recovery-and-detection:2 Automatic detection meets its error budgets
 

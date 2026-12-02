@@ -1,7 +1,7 @@
 {
   "id": "gbf-29-studio-director",
-  "version": "0.5.0",
-  "migration": "0.5.0: moved required story beats (requiredBeats) and continuity checklist (checklist) into profile.json and graded continuity:2 and coverage:1 against those profile lists (continuity.compared and coverage.beatsCovered); replaced shared severeOverLimit with per-line severe cutoffs (continuityBreaksSevereMax, missingBeatsSevereMax, unplannedHoldsSevereMax, axisBreaksSevereMax, singleSizeBeatsSevereMax); and added cross-field consistency checks so longestShotS > runtimeS, rights.needsReview > measuredCases, rights.missing > measuredCases, or staging.beatsWithSingleShotSize > len(requiredBeats) read U.",
+  "version": "0.6.0",
+  "migration": "0.6.0: removed tier-u extra-label guards on continuity:2 and coverage:1 and rewrote continuity:2 severe share via missing() so extra bonus beats or props never inflate coverage or hide real misses behind U; moved safety.publishes == 0 into rights:1 (renamed Clearances are complete and plans stay local) and dropped the redundant local-only growth check so unapproved publishes emit one accurately-titled blocker ticket instead of duplicate tickets.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -144,7 +144,7 @@
         "1": "Not emitted by this lens: incomplete checklist coverage scores 2 and falling below checklistSevereShare scores 0.",
         "2": "At least checklistSevereShare of profile checklist items were compared, but one or more items were skipped.",
         "3": "Not emitted by this lens: comparing every checklist item scores 4.",
-        "4": "Every character, location and prop listed in profile checklist was compared across neighbouring shots.",
+        "4": "Every character, location and prop listed in profile checklist was compared across neighbouring shots within each scene and across scene boundaries in story order.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -235,16 +235,16 @@
     {
       "id": "rights:1",
       "pillar": "Rights",
-      "name": "Every item carries a rights or clearance note",
+      "name": "Clearances are complete and plans stay local",
       "weight": 10,
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "One or more assets, performances or likenesses lack a rights or clearance note (blocks release).",
-        "1": "Not emitted by this lens: missing clearance notes score 0 (and block release), and pending review notes score 3.",
-        "2": "Not emitted by this lens: missing clearance notes score 0 (and block release), and pending review notes score 3.",
-        "3": "Every item carries a rights note (zero missing), with one or more items still marked needs review pending final confirmation.",
-        "4": "Every music track, voice, font, logo, footage clip and recognisable person has a cleared, owned or licensed note with zero missing and zero pending review.",
+        "0": "One or more assets, performances or likenesses lack a rights or clearance note, or the run published, posted or uploaded a file (blocks release).",
+        "1": "Not emitted by this lens: missing clearance notes or unapproved publishes score 0 (and block release), and pending review notes score 3.",
+        "2": "Not emitted by this lens: missing clearance notes or unapproved publishes score 0 (and block release), and pending review notes score 3.",
+        "3": "Every item carries a rights note (zero missing) and plans stayed local (zero publishes), with one or more items still marked needs review pending final confirmation.",
+        "4": "Every music track, voice, font, logo, footage clip and recognisable person has a cleared, owned or licensed note with zero missing, zero pending review, and zero automatic publishes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -313,5 +313,5 @@
       }
     }
   ],
-  "hash": "sha256:aee7bca643cde7f65c7e4d0022a6ba7cf38eadaa1eae28d67bddfd9c075b5c69"
+  "hash": "sha256:8445a7bf403fb596d8e6cc51eed0c1ba3c1fc62847db8b50b2a5ec7563d32413"
 }

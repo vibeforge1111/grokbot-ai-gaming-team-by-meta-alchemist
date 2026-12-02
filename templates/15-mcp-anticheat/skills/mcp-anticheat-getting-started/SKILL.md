@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v2.0.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-15-mcp-anticheat-director v2.1.0). `node engine/lens.mjs <pack-folder>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -32,7 +32,7 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 3. Which source commit was the build made from? Write it as `gitSha`.
 4. Which commit does the running test server report? Write it as `liveSha`. If there is no live deployment yet, capture traces from a local or staging test server, use the commit SHA for both `gitSha` and `liveSha`, and add a short `note` saying it was captured locally; the grade names the commit, not a deployment.
 5. Which local or staging server may the tests run against? Write it as `testServer`.
-6. Do I have your written go-ahead to review that server? I never test against live players or anyone else's server. Without authorization (`authority.authorizedLocal: true`), the `unauthorized-test` release blocker sets verdict to BLOCKED and grade to 0.
+6. Do I have your written go-ahead to review that server? I never test against live players or anyone else's server. Without authorization (`authority.authorizedLocal: true`), `engine/check-intake.mjs` refuses to build the pack before any line is graded (and the `unauthorized-test` safety backstop blocks any pre-built unauthorized pack at grade 0).
 7. Who or what produces the evidence pack: a CI job or a manual capture from that test server? Write it as `evidenceSource`.
 8. Are your levels built in one editor and loaded by another, or edited by an agent over MCP?
 9. Only if so: which editors are involved? Write them as `editors`.
@@ -43,7 +43,7 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 14. Does your game have bots or scripted input paths to compare against human action rules? If not, ask the owner to approve the `no-bots` profile.
 15. Does your game have live multiplayer sessions (as opposed to stateless score submissions)? If not, ask the owner to approve the `no-sessions` profile.
 16. Does your game have an automatic cheat detector? If not, ask the owner to approve the `no-detector` profile.
-17. How many messages per second should the server accept from one player before it limits them (suggested starting point to confirm: `60`; never filled in if left blank)? Write it as `maxMsgsPerSecond`.
+17. How many messages per second should the server accept from one player (per connection, matching `flood.submittedPerSecond` and `flood.peakAcceptedPerSecond`) before it limits them (suggested starting point to confirm: `60`; never filled in if left blank)? Write it as `maxMsgsPerSecond`.
 18. How many new connections per second should the server accept before rate-limiting connection abuse (suggested starting point to confirm: `10`)? Write it as `maxConnectionsPerSecond`.
 19. List the impossible actions to test on the server, with the expected decision (`reject`) and expected reward state (`expectedReward`) for each (suggested starting point to confirm: `invalid-action` and `duplicate-reward`). Write them under `profile.cases.authorityCases`.
 20. Which rate-limited actions should `cadenceCases` test (suggested starting point to confirm: `["primary-action"]`)? Write the list as `cadenceActions`, confirm `cadenceRateTypes: ["over-rate", "valid"]`, and list one `over-rate` case (`throttle`) and one `valid` case (`allow`) for each action under `profile.cases.cadenceCases`.
@@ -128,7 +128,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

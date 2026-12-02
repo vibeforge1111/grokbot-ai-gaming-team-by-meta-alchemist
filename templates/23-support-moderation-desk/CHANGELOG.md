@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Added
+
+- Optional `profile.officialDomains` allowlist in `support/drafts.mjs` (`containsSensitive`, `revision`, `draft`) and `support/build-pack.mjs` so the studio's own help links are allowed in KB entries while external links, lookalikes, secret words and personal identifiers stay blocked.
+- Imminent-harm escalation guidance (threats to life, self-harm and child-safety reports routed to the owner's written emergency procedure, legally required reporting and unmodified evidence preservation) in `support/drafts.mjs`, `support-desk-ticket-intake`, `support-desk-scam-moderation` and `support-desk-getting-started`.
+- `cheatReport` and `subject` input options in `draft()` so moderation cheat reports can be created cleanly without mutating the frozen draft object.
+
+### Changed
+
+- Rubric `gbf-23-support-moderation-desk` bumped to 2.1.0: changed zero `draftCases` on `moderation-safety:2` and zero `draftedCases` on `cases-and-drafts:1` from U to level 2 so missing draft probes never hide broken pause, unrefused actions or outbound calls; added a positive `protectedCases` check on `moderation-safety:2` (level 1 when zero); and removed "missing" from the `privacy:2` level 2 anchor so it matches the engine.
+- `support/build-pack.mjs` now requires at least one `protected: true` probe in `actions.json` before emitting `protectedActions` or `protectedSecondReview` (so zero protected-role probes never score 4), and refuses `--out` when personal identifiers are detected so nothing unredacted is copied into the pack folder.
+- Updated `HOW-TO-USE.md` Option B to lead with the paste steps, broke the long builder paragraph in `README.md` into a short plain-English list, updated `support-desk-lens-engine` banner wording, and bumped `toTeamArtifact` default `producerVersion` and all skill and prompt version references to 2.1.0.
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking

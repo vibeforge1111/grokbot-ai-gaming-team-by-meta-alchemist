@@ -63,7 +63,7 @@ The synthetic example prints verdict **PASS** and grade **100/100**. Inspect `fi
 | [`studio-director-getting-started`](skills/studio-director-getting-started/SKILL.md) | First run with a new owner: agree the game profile and optional rubric profiles (`stills-only`, `no-credits`) one question at a time, then run the first grade. | all (setup) |
 | [`continuity-and-coverage-board`](skills/continuity-and-coverage-board/SKILL.md) | You have a shot or stills list and continuity notes, or you need to check required story beats and camera staging. | `continuity:1`, `continuity:2`, `coverage:1`, `coverage:2`, `staging:1`, `staging:2` |
 | [`runtime-and-rights-check`](skills/runtime-and-rights-check/SKILL.md) | You have a planned runtime, timeline holds, rights/clearance notes and credits plan. | `pace:1`, `pace:2`, `rights:1`, `rights:2` |
-| [`studio-export-plan-and-safety`](skills/studio-export-plan-and-safety/SKILL.md) | You are writing the local work plan and export plan, optional export manifest, and confirming zero automatic publishes. | `local-only` growth check, `unapproved-publish` blocker |
+| [`studio-export-plan-and-safety`](skills/studio-export-plan-and-safety/SKILL.md) | You are writing the local work plan and export plan, optional export manifest, and confirming zero automatic publishes. | `rights:1` (`unapproved-publish` blocker) |
 | [`studio-director-lens-engine`](skills/studio-director-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
 
 ## First real pack
@@ -82,7 +82,7 @@ A real pack must be built this way. A hand-made copy of `fixtures/good-pack.json
 Two failures set verdict to **BLOCKED** and grade to **0** regardless of other lines:
 
 - `missing-clearance` (`rights:1`): one or more assets, performances or likenesses lack a rights or clearance note (`rights.missing > 0`).
-- `unapproved-publish` (anchored on `rights:1`, which never becomes N/A under any approved profile): the run published, posted or uploaded a file instead of keeping plans local (`safety.publishes > 0`).
+- `unapproved-publish` (`rights:1`, which never becomes N/A under any approved profile): the run published, posted or uploaded a file instead of keeping plans local (`safety.publishes > 0`).
 
 ## Decisions only you make
 
@@ -95,13 +95,12 @@ Two failures set verdict to **BLOCKED** and grade to **0** regardless of other l
 ## Words used here
 
 - **Beat:** one thing the viewer must see or learn.
-- **Continuity break:** between two neighbouring shots in one scene, an unmotivated change in character, location, game state or build. Intentional cuts accepted by the owner are recorded as work-plan exceptions, not breaks.
-- **Continuity checklist (`checklist`):** all characters, locations and props listed in `profile.json` that the owner wants compared across neighbouring shots in a scene.
+- **Continuity break:** between two neighbouring shots in one scene, or across scene boundaries in story order, an unmotivated change in character, location, persistent prop state, game state or build. Intentional cuts accepted by the owner are recorded as work-plan exceptions, not breaks.
+- **Continuity checklist (`checklist`):** all characters, locations and props listed in `profile.json` that the owner wants compared across neighbouring shots within each scene and across scene boundaries in story order.
 - **Screen-direction or eyeline break:** an unmotivated 180-degree camera axis flip or mismatched character eyeline across a cut.
 - **Coverage:** whether every required story beat has at least one sourced shot or still.
 - **Unplanned hold:** a stretch of the timeline with no shot, still or card assigned, or black/frozen picture the plan does not call for.
 - **Export plan:** a local list of shots or stills to export, with names and target formats. It lives in the work plan. Nothing is exported or uploaded until a person does it.
-- **Growth check:** an advisory check printed beside the grade record (here `local-only`) that reports a condition without changing the 100-point rubric score.
 - **P0:** a release-stopping defect that blocks shipping while unresolved.
 - **U:** unmeasured. The line earns 0 points and is not a defect.
 
@@ -133,7 +132,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

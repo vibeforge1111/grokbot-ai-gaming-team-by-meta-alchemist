@@ -1,7 +1,7 @@
 {
   "id": "gbf-04-netcode-swarm",
-  "version": "0.5.0",
-  "migration": "0.5.0: split authority:1 into observed required events (eventsObserved) and client-decided count (clientDecidedCount) so an unobserved event reads U instead of level 0; replaced sync.desyncRate with sync.stateDisagreements (rate computed as stateDisagreements divided by stateChecks); split severeMultiplier into predictionSevereMultiplier, soakSevereMultiplier and tickSevereMultiplier; kept swarm:1 (server or host simulation tick budget) active under peer-to-peer so all eight active lines carry equal 12.5 weight.",
+  "version": "0.6.0",
+  "migration": "0.6.0: changed authority:1 unobserved required events from U to level 2 so missing an event never hides client-decided events or accepted spoofed claims; replaced prediction.bufferUnderruns and profile.bufferUnderrunsMax with per-minute rates prediction.bufferUnderrunsPerMinute and profile.bufferUnderrunsPerMinMax so session length does not skew prediction:2; added prediction.correctionDistanceByProfile and engine/check-intake.mjs so per-condition p95 values in profileP95s are computed and verified from raw samples instead of hand-copied.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -180,16 +180,16 @@
     {
       "id": "prediction:2",
       "pillar": "Prediction",
-      "name": "Interpolation stays within overshoot and buffer-underrun budgets",
+      "name": "Interpolation stays within overshoot and buffer-underrun rate budgets",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
         "0": "Interpolation overshoots the confirmed pose past the profile maximum.",
-        "1": "Not emitted by this lens: overshoot failures score 0 and buffer-underrun failures score 2.",
-        "2": "Interpolation overshoot stays within the limit, but interpolation buffer underruns exceeded the profile maximum.",
-        "3": "Not emitted by this lens: passing both overshoot and buffer-underrun checks scores 4.",
-        "4": "Interpolation overshoot and buffer underruns both stay at or below their profile maximums.",
+        "1": "Not emitted by this lens: overshoot failures score 0 and buffer-underrun rate failures score 2.",
+        "2": "Interpolation overshoot stays within the limit, but interpolation buffer underruns per minute exceeded the profile maximum.",
+        "3": "Not emitted by this lens: passing both overshoot and buffer-underrun rate checks scores 4.",
+        "4": "Interpolation overshoot and buffer underruns per minute both stay at or below their profile maximums.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -207,10 +207,10 @@
       "anchors": {
         "0": "One or more required event types in the profile were decided by a client instead of the server.",
         "1": "All observed required events are server-owned in normal play, but at least one spoofed client claim was accepted.",
-        "2": "All observed required events are server-owned in normal play, but zero spoofed client claims were tested.",
-        "3": "Not emitted by this lens: passing all three authority checks scores 4.",
+        "2": "All observed required events are server-owned and all tested spoofed claims were rejected, but at least one required event type was not observed in the trace or zero spoofed claims were tested.",
+        "3": "Not emitted by this lens: passing all authority checks scores 4.",
         "4": "Every required event type in the profile was observed as server-owned and every tested spoofed client claim was rejected.",
-        "U": "UNMEASURED: required evidence missing, stale, wrong build, or a required event type did not appear in the trace. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -358,5 +358,5 @@
       }
     }
   ],
-  "hash": "sha256:36743c71f7771d8ac48f6f432960f96a595273186e20203ff15dd635a146c6d3"
+  "hash": "sha256:8612fd4998ccfa840399b67e6abb184cf4e4dcc6bf005f8e90554afe67866068"
 }

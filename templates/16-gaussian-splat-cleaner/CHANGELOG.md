@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-16-gaussian-splat-cleaner` bumped to 0.6.0: moved `continuity:2` `sourceDigests` into its own `lineage` metric group (`lineage.json`, evidence type `config`) so source digests come from a cleaned-file lineage metadata header artifact under `config/` verified by `engine/check-intake.mjs` rather than a typed duplicate of `profile.sourceDigests`.
+
+### Added
+
+- `engine/check-intake.mjs` (embedded in `splat-cleaner-lens-engine` and run automatically by `engine/build-pack.mjs`) to verify `lineage.sourceDigests` against the `config/` lineage header and verify `cleanup.perViewDrops` against `preCleanupFidelity` minus `heldOutFidelity`, with `--write` to sync both automatically, plus `tests/test-check-intake.mjs`.
+- Labelled synthetic failing worked example at `fixtures/example-failing-intake/` showing residual floaters, localized over-cleaning on a single held-out view, and a seam break.
+
+### Changed
+
+- Replaced idealized uniform `-0.1` drops and `1111...` placeholder digest in `fixtures/example-intake/` and `fixtures/good-pack.json` with varied per-view gains and small thin-structure losses plus a real SHA-256 digest of a synthetic capture label and `config/cleaned-lineage.json`.
+- Updated `splat-cleaner-getting-started` to ask for the owner's `severityScale` and reserve `P0` strictly for the two release blockers (`source-overwrite` and `pii-leak`).
+- Updated `HOW-TO-USE.md` and the pipeline guide to drop Economy (06) from the splat change-list prose handoff (noting the generated team table lists all generic `change-list` readers) and to build real packs from an intake folder instead of stamping a ready pack.
+
+### Fixed
+
+- Updated the `splat-cleaner-lens-engine` banner to say it writes the engine that computes the grade.
+
 ## [0.6.0] - 2026-12-02
 
 ### Breaking

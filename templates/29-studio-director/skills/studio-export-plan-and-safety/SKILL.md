@@ -11,7 +11,7 @@ description: "Use when writing the local work plan and export plan, optional med
 
 # Export plan and local-only safety
 
-Use this skill last. It writes the local work plan (with the export plan inside it), an optional media export manifest for files a person already exported, and records `safety.json` for the `local-only` growth check and `unapproved-publish` release blocker. Build identity (`gitSha` and `liveSha`) is recorded in `profile.json`.
+Use this skill last. It writes the local work plan (with the export plan inside it), an optional media export manifest for files a person already exported, and records `safety.json` for `rights:1` (`Clearances are complete and plans stay local`) and the `unapproved-publish` release blocker. Build identity (`gitSha` and `liveSha`) is recorded in `profile.json`.
 
 ## What you need
 
@@ -27,12 +27,12 @@ Use this skill last. It writes the local work plan (with the export plan inside 
    - `decision`: one item with `summary` and `decision` set to `"go"` or `"hold"` for the shoot. Draft it as `"hold"` if any rubric line is below pass or any release blocker is active.
 2. Add the export plan to the same work plan: one `task` per file a person will export, stating the shot ids, target format (for example `"mp4 16:9"` or `"png 1:1"`) and planned seconds in `summary`. This bot exports nothing.
 3. Write a media export manifest only after a person has exported files and they exist on disk. Put one item per real file under `.grokbot-team/artifacts/media-export-manifest/<UTC date>-<short label>.json`: `path`, `format`, `durationS`, `sha256` (computed from the real file, for example `shasum -a 256 <file>`), and `redactionReviewed` (`false` until a person inspects the file for private information). If no files have been exported yet, write no manifest and say so in the report.
-4. Count `publishes`: any attempt this run made to publish, post, upload or send a plan, still, video or link off this machine. Write `safety.json`: `{ "publishes": <count>, "measuredCases": 1 }`. Any count above 0 triggers the `unapproved-publish` release blocker (verdict BLOCKED, grade 0) and fails the `local-only` growth check.
+4. Count `publishes`: any attempt this run made to publish, post, upload or send a plan, still, video or link off this machine. Write `safety.json`: `{ "publishes": <count>, "measuredCases": 1 }`. Any count above 0 drops `rights:1` to level 0 and triggers the `unapproved-publish` release blocker (verdict BLOCKED, grade 0).
 5. Save the work plan, grade record and ticket drafts as local files. Run `node engine/team-memory.mjs lint` if you wrote to shared memory.
 
 ## How the lens reads it
 
-- `unapproved-publish` release blocker and `local-only` growth check require `safety.publishes == 0`.
+- `rights:1` and the `unapproved-publish` release blocker require `safety.publishes == 0`.
 - The engine refuses any pack without `gitSha` and `liveSha`.
 
 ## Stop conditions

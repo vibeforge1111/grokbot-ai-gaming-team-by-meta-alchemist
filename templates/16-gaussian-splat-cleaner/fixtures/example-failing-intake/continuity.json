@@ -1,0 +1,6 @@
+{
+  "note": "Synthetic failing continuity report showing one visible seam break. Not a measurement of any game.",
+  "artifact": "continuity-report",
+  "seamBreaks": 1,
+  "measuredCases": 4
+}

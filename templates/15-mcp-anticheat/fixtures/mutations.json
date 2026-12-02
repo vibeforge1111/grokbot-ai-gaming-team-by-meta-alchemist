@@ -256,11 +256,31 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.flood.peakAcceptedPerSecond": 120
+    "metrics.flood.submittedPerSecond": 40,
+    "metrics.flood.peakAcceptedPerSecond": 40
    }
   },
   {
    "id": "exposure-and-abuse:2#neg3",
+   "line": "exposure-and-abuse:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flood.connectionsSubmittedPerSecond": 8,
+    "metrics.flood.connectionsAcceptedPerSecond": 8
+   }
+  },
+  {
+   "id": "exposure-and-abuse:2#neg4",
+   "line": "exposure-and-abuse:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flood.peakAcceptedPerSecond": 120
+   }
+  },
+  {
+   "id": "exposure-and-abuse:2#neg5",
    "line": "exposure-and-abuse:2",
    "expect": "fail",
    "areas": [],
@@ -300,6 +320,24 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.joins.duplicateJoinsAttempted": 0
+   }
+  },
+  {
+   "id": "recovery-and-detection:1#neg3",
+   "line": "recovery-and-detection:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.joins.reconnectsTested": 0
+   }
+  },
+  {
+   "id": "recovery-and-detection:1#neg4",
+   "line": "recovery-and-detection:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.joins.reconnectStateLeaks": 1
    }
   },
@@ -309,7 +347,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.joins.duplicateJoinsAttempted"
+    "metrics.joins.duplicateJoinAccepted"
    ]
   },
   {
@@ -865,6 +903,15 @@
    "line": "cadence-and-timing:1"
   },
   {
+   "id": "cadenceCases#swapped-rate-type",
+   "expect": 1,
+   "set": {
+    "receipts.cadenceCases.0.rateType": "valid",
+    "receipts.cadenceCases.1.rateType": "over-rate"
+   },
+   "line": "cadence-and-timing:1"
+  },
+  {
    "id": "lagComp#neg-rewind",
    "expect": "U",
    "set": {
@@ -999,6 +1046,15 @@
    "expect": 2,
    "set": {
     "metrics.actionParity.scriptRules": "1111111111111111111111111111111111111111111111111111111111111111"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "parityCases#swapped-input-path",
+   "expect": 1,
+   "set": {
+    "receipts.parityCases.0.inputPath": "bot",
+    "receipts.parityCases.1.inputPath": "human"
    },
    "line": "parity:1"
   },
@@ -1193,24 +1249,6 @@
    "line": "exposure-and-abuse:2"
   },
   {
-   "id": "flood#below-msg-limit",
-   "expect": "U",
-   "set": {
-    "metrics.flood.submittedPerSecond": 40,
-    "metrics.flood.peakAcceptedPerSecond": 40
-   },
-   "line": "exposure-and-abuse:2"
-  },
-  {
-   "id": "flood#below-conn-limit",
-   "expect": "U",
-   "set": {
-    "metrics.flood.connectionsSubmittedPerSecond": 8,
-    "metrics.flood.connectionsAcceptedPerSecond": 8
-   },
-   "line": "exposure-and-abuse:2"
-  },
-  {
    "id": "flood#accepted-gt-submitted-msgs",
    "expect": "U",
    "set": {
@@ -1237,6 +1275,34 @@
    "line": "exposure-and-abuse:2"
   },
   {
+   "id": "flood#below-limit-with-crash",
+   "expect": 0,
+   "set": {
+    "metrics.flood.submittedPerSecond": 40,
+    "metrics.flood.peakAcceptedPerSecond": 40,
+    "metrics.flood.malformedCrashes": 3
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#below-msg-limit",
+   "expect": 2,
+   "set": {
+    "metrics.flood.submittedPerSecond": 40,
+    "metrics.flood.peakAcceptedPerSecond": 40
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
+   "id": "flood#below-conn-limit",
+   "expect": 2,
+   "set": {
+    "metrics.flood.connectionsSubmittedPerSecond": 8,
+    "metrics.flood.connectionsAcceptedPerSecond": 8
+   },
+   "line": "exposure-and-abuse:2"
+  },
+  {
    "id": "flood#over-rate",
    "expect": 2,
    "set": {
@@ -1251,22 +1317,6 @@
     "metrics.flood.connectionsAcceptedPerSecond": 25
    },
    "line": "exposure-and-abuse:2"
-  },
-  {
-   "id": "joins#zero-dup-attempts",
-   "expect": "U",
-   "set": {
-    "metrics.joins.duplicateJoinsAttempted": 0
-   },
-   "line": "recovery-and-detection:1"
-  },
-  {
-   "id": "joins#zero-reconnects",
-   "expect": "U",
-   "set": {
-    "metrics.joins.reconnectsTested": 0
-   },
-   "line": "recovery-and-detection:1"
   },
   {
    "id": "joins#neg-dup",
@@ -1305,6 +1355,40 @@
    "expect": 0,
    "set": {
     "metrics.joins.duplicateJoinAccepted": 1
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#zero-reconnect-with-dup",
+   "expect": 0,
+   "set": {
+    "metrics.joins.reconnectsTested": 0,
+    "metrics.joins.duplicateJoinAccepted": 1
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#zero-dup-attempts",
+   "expect": 2,
+   "set": {
+    "metrics.joins.duplicateJoinsAttempted": 0
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#zero-dup-with-leak",
+   "expect": 2,
+   "set": {
+    "metrics.joins.duplicateJoinsAttempted": 0,
+    "metrics.joins.reconnectStateLeaks": 2
+   },
+   "line": "recovery-and-detection:1"
+  },
+  {
+   "id": "joins#zero-reconnects",
+   "expect": 2,
+   "set": {
+    "metrics.joins.reconnectsTested": 0
    },
    "line": "recovery-and-detection:1"
   },

@@ -5,7 +5,7 @@
   "slug": "29-studio-director",
   "name": "Studio Director",
   "shortName": "Studio",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "status": "preview",
   "summary": "Grade cinematic continuity, shot coverage, pace, rights, and camera staging for any game, then write a local work plan (including an export plan) and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.",
   "stage": "Ship, Production",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-29-studio-director",
-    "version": "0.5.0",
-    "hash": "sha256:aee7bca643cde7f65c7e4d0022a6ba7cf38eadaa1eae28d67bddfd9c075b5c69"
+    "version": "0.6.0",
+    "hash": "sha256:8445a7bf403fb596d8e6cc51eed0c1ba3c1fc62847db8b50b2a5ec7563d32413"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

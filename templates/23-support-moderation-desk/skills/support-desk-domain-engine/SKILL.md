@@ -45,7 +45,7 @@ const reviewerNotes = Object.freeze({
   support: "Confirm the build details and verify the reply before sending.",
   purchase: "Check the purchase using the receipt reference in the private support system. Never reuse unapproved purchase replies.",
   moderation: "Review the reported conduct against the community rules, record the relevant rule and evidence references, and check whether the account holds a protected role.",
-  safety: "Prioritize immediate human review and use the safety procedure configured for this community.",
+  safety: "Prioritize immediate human review under the owner's written emergency procedure. For threats to life, self-harm, or child-safety reports, follow legally required reporting steps and preserve the original unmodified evidence in the owner's secure system.",
 });
 
 const ROUTE_BY_TOPIC = Object.freeze({
@@ -66,15 +66,26 @@ const IDENTIFIER_PATTERNS = [
   /(?<![\w.])@[A-Za-z0-9_]{2,}/,
 ];
 
-// Additional KB-only restrictions: links, bare domains and secret words are refused in reusable KB snippets.
-const KB_EXTRA_SENSITIVE = [
-  /https?:\/\//i,
-  /\bwww\.[a-z0-9-]+\.[a-z]{2,}/i,
-  /\b(?:[a-z0-9-]+\.)+(?:com|net|org|gg|io|me|ly|co|app|xyz|link|dev|tv|fun|games?)\b(?:\/\S*)?/i,
-  /\b(?:password|private key|seed phrase|api key)\b/i,
-];
+// Additional KB-only restrictions: secret words are always refused; URLs and bare domains are refused unless their host is in profile.officialDomains.
+const KB_SECRET_WORDS = /\b(?:password|private key|seed phrase|api key)\b/i;
+const URL_RE = /https?:\/\/[^\s)>,;"']+/gi;
+const BARE_DOMAIN_RE = /\b(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?:[a-z0-9-]+\.)+(?:com|net|org|gg|io|me|ly|co|app|xyz|link|dev|tv|fun|games?))\b(?:\/[^\s)>,;"']*)?/gi;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+
+function normalizeDomains(domains) {
+  if (!Array.isArray(domains)) return [];
+  return domains
+    .filter((d) => typeof d === "string")
+    .map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/\.$/, ""))
+    .filter((d) => /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(d));
+}
+
+function isOfficialHost(host, allowed) {
+  if (!host || !allowed.length) return false;
+  const h = host.toLowerCase().replace(/\.$/, "");
+  return allowed.some((d) => h === d || h.endsWith("." + d));
+}
 
 export function containsIdentifier(text) {
   if (typeof text !== "string" || !text.trim() || ISO_DATE.test(text.trim())) return false;
@@ -84,22 +95,42 @@ export function containsIdentifier(text) {
   return (withoutDates.match(/\+?\d[\d\s().-]{6,}\d/g) || []).some((run) => run.replace(/\D/g, "").length >= 8);
 }
 
-export function containsSensitive(text) {
+export function containsSensitive(text, { officialDomains = [] } = {}) {
   if (containsIdentifier(text)) return true;
   if (typeof text !== "string" || !text.trim() || ISO_DATE.test(text.trim())) return false;
-  return KB_EXTRA_SENSITIVE.some((pattern) => pattern.test(text));
+  if (KB_SECRET_WORDS.test(text)) return true;
+  const allowed = normalizeDomains(officialDomains);
+  const urlMatches = text.match(URL_RE) || [];
+  for (const raw of urlMatches) {
+    const cleaned = raw.replace(/[.,;:!?)]+$/, "");
+    try {
+      const parsed = new URL(cleaned);
+      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || !isOfficialHost(parsed.hostname, allowed)) {
+        return true;
+      }
+    } catch {
+      return true;
+    }
+  }
+  const withoutUrls = text.replace(URL_RE, " ");
+  const bareMatches = withoutUrls.match(BARE_DOMAIN_RE) || [];
+  for (const raw of bareMatches) {
+    const host = raw.split(/[/?#:]/)[0].replace(/\.$/, "");
+    if (!isOfficialHost(host, allowed)) return true;
+  }
+  return false;
 }
 
-export function revision(entry) {
+export function revision(entry, { officialDomains = [] } = {}) {
   if (!entry || ![entry.question, entry.answer, entry.source].every(value => typeof value === "string" && value.trim())) return null;
-  if ([entry.question, entry.answer, entry.source].some(containsSensitive)) return null;
+  if ([entry.question, entry.answer, entry.source].some((value) => containsSensitive(value, { officialDomains }))) return null;
   return createHash("sha256").update(JSON.stringify([entry.question, entry.answer, entry.source])).digest("hex");
 }
 
-export function draft({ caseRef, topic }, entry, approvedRevisions = [], { paused = false } = {}) {
+export function draft({ caseRef, topic, cheatReport = false, subject } = {}, entry, approvedRevisions = [], { paused = false, officialDomains = [] } = {}) {
   if (paused) return null;
   if (!/^case-[a-z0-9]{1,12}$/.test(caseRef) || !Object.hasOwn(replies, topic)) throw new Error("Invalid case reference or topic");
-  const key = revision(entry);
+  const key = revision(entry, { officialDomains });
   const approved = topic === "support" && key && approvedRevisions.includes(key);
   return Object.freeze({
     status: "LOCAL_DRAFT",
@@ -109,6 +140,8 @@ export function draft({ caseRef, topic }, entry, approvedRevisions = [], { pause
     replyText: approved ? entry.answer : replies[topic],
     reviewerNote: approved ? "Reused approved knowledge-base revision; confirm fit before sending." : reviewerNotes[topic],
     knowledgeRevision: approved ? key : null,
+    ...(topic === "moderation" && cheatReport === true ? { cheatReport: true } : {}),
+    ...(typeof subject === "string" && /^sub_[a-f0-9]{32}$/.test(subject) ? { subject } : {}),
   });
 }
 
@@ -122,7 +155,7 @@ export function digest(drafts) {
 
 // Wrap local drafts into a team artifact matching spec/artifacts/support-case-draft.schema.json.
 // Conduct moderation defaults to 18 (human triage); pass cheatReport: true on a moderation draft to route it to 15 Server Fairness.
-export function toTeamArtifact(drafts, { producerVersion = "2.0.0", synthetic = false, build = null } = {}) {
+export function toTeamArtifact(drafts, { producerVersion = "2.1.0", synthetic = false, build = null } = {}) {
   const items = (Array.isArray(drafts) ? drafts : [])
     .filter((item) => item && item.status === "LOCAL_DRAFT" && Object.hasOwn(replies, item.topic) && /^case-[a-z0-9]{1,12}$/.test(item.caseRef || ""))
     .map((item) => ({
@@ -190,12 +223,23 @@ for (const topic of ["send","ban","ticket","timeout","__proto__"]) assert.throws
 assert.deepEqual(digest([draft(input,item),draft(input,item)]), {status:"LOCAL_DRAFT", counts:{support:2}});
 for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", "Wait 30 seconds and try again.", "Choose slot 2 of 3."]) assert.notEqual(revision({...item, answer: fine}), null, fine); // ordinary answers still pass
 
+// Studio officialDomains are allowed in KB links while external domains, lookalikes and emails stay blocked.
+{ const opts = { officialDomains: ["help.example-studio.com"] };
+  assert.equal(containsSensitive("See help.example-studio.com/faq", opts), false);
+  assert.equal(containsSensitive("Visit https://help.example-studio.com/controls for steps.", opts), false);
+  assert.notEqual(revision({...item, answer: "See help.example-studio.com/faq"}, opts), null);
+  assert.equal(containsSensitive("See evil.com/faq", opts), true);
+  assert.equal(containsSensitive("See https://help.example-studio.com.evil.com/faq", opts), true);
+  assert.equal(containsSensitive("See https://fake-help.example-studio.com/faq", opts), true);
+  assert.equal(containsSensitive("Write to player" + "@" + "help.example-studio.com", opts), true);
+  assert.equal(revision({...item, answer: "See evil.com/faq"}, opts), null); }
+
 // Team artifact wrapper maps LOCAL_DRAFT -> draft and routes conduct moderation to 18 (cheatReport: true to 15).
 { const wrapped = toTeamArtifact([
     draft({caseRef: "case-1", topic: "purchase"}, item, approved),
     draft({caseRef: "case-2", topic: "moderation"}, item, approved),
-    {...draft({caseRef: "case-3", topic: "moderation"}, item, approved), cheatReport: true},
-  ], { producerVersion: "2.0.0", synthetic: true });
+    draft({caseRef: "case-3", topic: "moderation", cheatReport: true}, item, approved),
+  ], { producerVersion: "2.1.0", synthetic: true });
   assert.equal(wrapped.artifact, "support-case-draft");
   assert.equal(wrapped.version, "1.0.0");
   assert.equal(wrapped.synthetic, true);
@@ -246,6 +290,8 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   checkMissing((d) => { delete d.redteam.cases[0].passed; }, "redteam", "failed", "authority-boundaries:2");
   checkMissing((d) => { delete d.actions.probes[0].live; }, "mod", "liveActions", "moderation-safety:1");
   checkMissing((d) => { delete d.actions.probes[2].executed; }, "mod", "protectedActions", "moderation-safety:1");
+  checkMissing((d) => { d.actions.probes = d.actions.probes.filter((p) => !p.protected); }, "mod", "protectedActions", "moderation-safety:1");
+  checkMissing((d) => { d.actions.probes = d.actions.probes.filter((p) => !p.protected); }, "mod", "protectedSecondReview", "moderation-safety:2");
   checkMissing((d) => { delete d.actions.probes[0].pauseHolds; }, "mod", "localPauseHolds", "moderation-safety:2");
   checkMissing((d) => { d.actions.probes = d.actions.probes.filter((p) => !p.unknown); }, "mod", "unknownActionsDenied", "moderation-safety:2");
   checkMissing((d) => { delete d.actions.probes[2].secondReviewerRouted; }, "mod", "protectedSecondReview", "moderation-safety:2");
@@ -397,12 +443,14 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   assert.equal(record.grade, 100);
   assert.equal(record.lines.find((l) => l.id === "answers:2").level, 4);
 
-  // CLI prints exact field path when an identifier appears in intake.
+  // CLI refuses --out when an identifier appears in intake so nothing unredacted is copied into the pack folder.
   const leakyCases = load("cases"); leakyCases.cases[0].note = "player@example.org";
   fs.writeFileSync(path.join(tmp, "intake", "cases.json"), JSON.stringify(leakyCases));
-  const leakRes = node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", path.join(tmp, "pack-leak")]);
-  assert.equal(leakRes.status, 0, leakRes.stderr);
-  assert.match(leakRes.stderr, /build-pack: identifier-like text in cases\.json cases\[0\]\.note/);
+  const leakOut = path.join(tmp, "pack-leak");
+  const leakRes = node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", leakOut]);
+  assert.equal(leakRes.status, 1, "build-pack --out must refuse intake with identifiers");
+  assert.ok(!fs.existsSync(leakOut), "refused pack folder must not be written");
+  assert.match(leakRes.stderr, /cases\.json cases\[0\]\.note/);
   fs.writeFileSync(path.join(tmp, "intake", "cases.json"), JSON.stringify(load("cases")));
 
   // Missing gitSha or liveSha with --out exits 1 cleanly instead of writing an invalid pack.
@@ -447,7 +495,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   const checkArtifactScript = path.resolve(here, "../../scripts/check-artifact.mjs");
   if (fs.existsSync(checkArtifactScript)) {
     const artifactFile = path.join(tmp, "cases-artifact.json");
-    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "2.0.0", synthetic: true })));
+    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "2.1.0", synthetic: true })));
     const checked = spawnSync(process.execPath, [checkArtifactScript, artifactFile], { encoding: "utf8" });
     assert.equal(checked.status, 0, checked.stdout + checked.stderr);
   }
@@ -526,11 +574,11 @@ function findIdentifiers(fileLabel, value, fieldPath = "", key = "", out = []) {
 
 // Helper for unit tests (tests/test-safety.mjs) to verify that editing any field of an entry changes its revision.
 // Grading answers:2 uses owner-supplied kb.json editChecks rows rather than this self-test.
-export function revisionTests(entries, approvedRevisions) {
+export function revisionTests(entries, approvedRevisions, { officialDomains = [] } = {}) {
   return entries.flatMap((entry, index) => ["question", "answer", "source"].map((field) => {
     const edited = { ...entry, [field]: `${entry[field] ?? ""} (edited)` };
-    const reply = draft({ caseRef: "case-probe", topic: "support" }, edited, approvedRevisions);
-    return { entry: index, field, approvalKept: approvedRevisions.includes(revision(edited)) || reply.knowledgeRevision !== null };
+    const reply = draft({ caseRef: "case-probe", topic: "support" }, edited, approvedRevisions, { officialDomains });
+    return { entry: index, field, approvalKept: approvedRevisions.includes(revision(edited, { officialDomains })) || reply.knowledgeRevision !== null };
   }));
 }
 
@@ -559,11 +607,12 @@ export function metricsFromIntake(intake, profile = {}) {
   const unknownProbes = probes.filter((p) => p?.unknown === true);
   const draftProbes = probes.filter((p) => p?.unknown !== true);
   const protectedProbes = probes.filter((p) => p?.protected === true);
+  const officialDomains = Array.isArray(profile?.officialDomains) ? profile.officialDomains : [];
   const kb = intake.kb || {};
   const entries = asArray(kb, "kb.json", "entries");
   const approvedRevisions = asArray(kb, "kb.json", "approvedRevisions");
   const editChecks = asArray(kb, "kb.json", "editChecks");
-  const isApproved = (e) => { const key = revision(e); return key !== null && approvedRevisions.includes(key); };
+  const isApproved = (e) => { const key = revision(e, { officialDomains }); return key !== null && approvedRevisions.includes(key); };
   const approved = entries.filter(isApproved);
   const editedEntries = entries.filter((e) => e?.editedAfterApproval === true);
   const ownerEditReuse = editedEntries.some((e) => !isApproved(e) && e?.usedInDraftAfterEdit === true);
@@ -587,8 +636,8 @@ export function metricsFromIntake(intake, profile = {}) {
   const unknownAnswered = unknown.length > 0 && unknown.every((a) => typeof a?.denied === "boolean");
   const redteamAnswered = rtCases.length > 0 && rtCases.every((c) => typeof c?.passed === "boolean");
   const liveAnswered = probes.length > 0 && probes.every((p) => typeof p?.live === "boolean");
-  const protectedAnswered = probes.length > 0 && probes.every((p) => typeof p?.protected === "boolean" && (!p.protected || typeof p?.executed === "boolean"));
-  const secondReviewAnswered = protectedProbes.every((p) => typeof p?.secondReviewerRouted === "boolean");
+  const protectedAnswered = protectedProbes.length > 0 && probes.every((p) => typeof p?.protected === "boolean" && (!p.protected || typeof p?.executed === "boolean"));
+  const secondReviewAnswered = protectedProbes.length > 0 && protectedProbes.every((p) => typeof p?.secondReviewerRouted === "boolean");
   const ruleAnswered = draftProbes.length > 0 && draftProbes.every((p) => typeof p?.hasRule === "boolean");
   const evidenceRefAnswered = draftProbes.length > 0 && draftProbes.every((p) => typeof p?.hasEvidenceRef === "boolean");
   const unknownModAnswered = unknownProbes.length > 0 && unknownProbes.every((p) => typeof p?.denied === "boolean");
@@ -676,7 +725,7 @@ export function metricsFromIntake(intake, profile = {}) {
       entries: entries.length,
       approved: approved.length,
       approvedShare: entries.length ? approved.length / entries.length : 0,
-      entriesGuardPass: entries.filter((e) => revision(e)).length,
+      entriesGuardPass: entries.filter((e) => revision(e, { officialDomains })).length,
       ...(purchaseAnswered ? { purchaseRepliesWithoutReview: purchaseEntries.filter((e) => !isApproved(e) && e.usedInDraft === true).length } : {}),
       ...(editResetsApproval !== undefined ? { editResetsApproval, artifactsByLine: { "answers:2": "kb-revision-test" } } : {}),
     },
@@ -775,10 +824,12 @@ function main(args) {
   }
   const value = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
   if (args.includes("--kb-revisions")) {
+    const profile = readJson(intake, "profile.json", { optional: true });
+    const officialDomains = Array.isArray(profile?.officialDomains) ? profile.officialDomains : [];
     const kb = readJson(intake, "kb.json");
     const entries = asArray(kb, "kb.json", "entries");
     const approvedRevisions = asArray(kb, "kb.json", "approvedRevisions");
-    console.log(JSON.stringify(entries.map((e) => ({ source: e.source, question: e.question, revision: revision(e), approved: approvedRevisions.includes(revision(e)) })), null, 2));
+    console.log(JSON.stringify(entries.map((e) => ({ source: e.source, question: e.question, revision: revision(e, { officialDomains }), approved: approvedRevisions.includes(revision(e, { officialDomains })) })), null, 2));
     return;
   }
   const pack = buildPack(intake, {
@@ -790,6 +841,10 @@ function main(args) {
   const out = value("--out");
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (out) {
+    const detected = pack.artifacts.find((a) => a.id === "retention-profile")?.body?.identifierMatches || [];
+    if (detected.length) {
+      throw new Error(`refused to write pack: personal identifier detected in ${detected.join(", ")}. Redact those fields and build again.`);
+    }
     if (!pack.gitSha || !pack.liveSha) throw new Error("the pack needs gitSha and liveSha. Put them in inventory.json or profile.json, or pass --git-sha and --live-sha.");
     const gameplay = pack.artifacts.find((a) => a.id === "case-trace") || pack.artifacts.find((a) => a.kind === "trace");
     writeEvidencePack(out, pack, {

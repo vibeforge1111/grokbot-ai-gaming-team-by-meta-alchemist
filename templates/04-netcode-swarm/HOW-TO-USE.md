@@ -73,18 +73,19 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your thresholds (`predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax`, `bufferUnderrunsMax`, `serverOwnedEvents`, `desyncRateMax`, `desyncSevereMax`, `minStateChecks`, `soakMinutesMin`, `serverTickBudgetMs`, `serverTickP99MaxMs`, `connectionsMin`, `botScenariosMin`, `predictionSevereMultiplier`, `soakSevereMultiplier`, `tickSevereMultiplier`, `minCorrectionSamples`, `minTickSamples`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
-   | `prediction.json` | `artifact`, `correctionDistance` (list, world units or rollback frames), `profileP95s` (list, per-profile p95), `correctionsPerMinute`, `profilesTested` (list), `maxOvershoot`, `bufferUnderruns`, `measuredCases` | `prediction:1`, `prediction:2` |
+   | `profile.json` | Your thresholds (`predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `interpolationOvershootMax`, `bufferUnderrunsPerMinMax`, `serverOwnedEvents`, `desyncRateMax`, `desyncSevereMax`, `minStateChecks`, `soakMinutesMin`, `serverTickBudgetMs`, `serverTickP99MaxMs`, `connectionsMin`, `botScenariosMin`, `predictionSevereMultiplier`, `soakSevereMultiplier`, `tickSevereMultiplier`, `minCorrectionSamples`, `minTickSamples`), optional `rubricProfile`, plus `gitSha` and `liveSha` for the build | all |
+   | `prediction.json` | `artifact`, `correctionDistanceByProfile` (per-condition lists), `correctionDistance` (combined list, world units or rollback frames), `profileP95s` (list, verified against `correctionDistanceByProfile` by `engine/check-intake.mjs`), `correctionsPerMinute`, `profilesTested` (list), `maxOvershoot`, `bufferUnderrunsPerMinute`, `measuredCases` | `prediction:1`, `prediction:2` |
    | `authority.json` | `artifact`, `eventsObserved` (list of required events observed in the trace), `clientDecidedCount`, `spoofedClaimsTested`, `spoofedClaimsRejected`, `clientTrustedValuables`, `measuredCases` | `authority:1`, `authority:2` |
    | `sync.json` | `artifact`, `stateDisagreements` (count of disagreeing state checks), `stateChecks` (positive integer population), `soakMinutes` | `sync:1`, `sync:2` |
    | `swarm.json` | `artifact`, `serverTickMs` (list, milliseconds under load), `peakConnections`, `scenariosCompleted`, `botsCountedAsPlayers`, `botsFlagged` (boolean), `measuredCases` | `swarm:1`, `swarm:2` |
    | `safety.json` | `artifact`, `piiLeaks`, `liveWrites`, `measuredCases` | `safety:1`, `safety:2` |
 
-   Place raw session traces and soak logs under `traces/` and scan reports under `static/`, and cite each file id (filename without extension) in `artifact`. Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `prediction.json`, `authority.json`, `sync.json` and `swarm.json` are traces.
-4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
-5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+   Place raw session traces and soak logs under `traces/` and scan reports under `static/`, and cite each file id (filename without extension) in `artifact`. Leave out a file you have no evidence for. Its lines read U. The receipt needs at least one capture or trace file. Here `prediction.json`, `authority.json`, `sync.json` and `swarm.json` must each cite a raw trace file under `traces/` in `"artifact"`.
+4. Optional helper: run `node engine/check-intake.mjs <intake-folder> --write` to compute `profileP95s` and `correctionDistance` directly from `correctionDistanceByProfile`.
+5. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It runs `engine/check-intake.mjs`, copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+6. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
 
-If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+Always build a real pack from an intake folder so `engine/check-intake.mjs` verifies per-condition p95s and the producer writes the receipt (a ready real pack cannot be stamped when intake checks are present, and a real pack with no receipt grades INVALID). Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
 ## Release blockers
 
@@ -97,7 +98,7 @@ Three safety failures set verdict to **BLOCKED** and grade to **0** regardless o
 ## Decisions only you make
 
 - Which `rubricProfile` applies (`lockstep`, `rollback`, `peer-to-peer`, `no-bot-swarm`, or a combination).
-- The prediction correction distance (or rollback depth) budget, correction rate limit, network conditions to sample, interpolation overshoot limit, and buffer-underrun limit.
+- The prediction correction distance (or rollback depth) budget, correction rate limit, network conditions to sample, interpolation overshoot limit, and buffer-underrun rate limit.
 - Which event types the server must own (`serverOwnedEvents`).
 - Soak length and acceptable desync rate.
 - Server tick budget under bot-swarm load, minimum peak bot connections, and how many scripted bot scenarios must complete. Bots are always flagged and never counted as players.
@@ -142,7 +143,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

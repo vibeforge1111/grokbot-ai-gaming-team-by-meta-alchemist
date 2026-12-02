@@ -1,11 +1,11 @@
-# Gaussian Splat Cleaner: rubric gbf-16-gaussian-splat-cleaner v0.5.0
+# Gaussian Splat Cleaner: rubric gbf-16-gaussian-splat-cleaner v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.5.0: added perViewDrops and profile key fidelityViewDropMax on cleanup:2 so localized over-cleaning in a single held-out view is caught even when mean fidelity drop stays within fidelityDropMax, with a consistency check tying perViewDrops to preCleanupFidelity minus heldOutFidelity.
+0.6.0: moved continuity:2 sourceDigests into its own lineage metric group (lineage.json, evidence type config) so source capture digests come from a cleaned-file lineage header artifact under config/ verified by engine/check-intake.mjs rather than a typed duplicate of profile.sourceDigests; engine/check-intake.mjs also verifies cleanup.perViewDrops against preCleanupFidelity minus heldOutFidelity.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:72b4aac89c95195b60ecf0cb07aa94b9f2ef9dd60dc1815fd06c1e13a023fa60` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:b9c8f29ef154db9cda2d8a16fb2def0792e6d6957c3955a8a12d52645f3be4fe` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade.
 
@@ -29,7 +29,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Cleanup | cleanup:1 | Remaining floaters stay within limit and cleaner removes planted floaters | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:1 |
 | Cleanup | cleanup:2 | Held-out view fidelity stays above minimum without over-cleaning drop | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line cleanup:2 |
 | Continuity | continuity:1 | Seam or surface breaks stay within the owner limit | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:1 |
-| Continuity | continuity:2 | The cleaned file records valid 64-hex SHA-256 source capture digests | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line continuity:2 |
+| Continuity | continuity:2 | The cleaned file's lineage header records valid 64-hex SHA-256 source capture digests | 10 | 3 | config | node tests/lens-negative-fixtures.mjs --line continuity:2 |
 | Budget | budget:1 | Splat count stays inside the owner budget | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line budget:1 |
 | Budget | budget:2 | Memory footprint and viewer frame time stay inside target budgets | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line budget:2 |
 | Navigation | navigation:1 | Walkable holes in the proxy stay within the owner limit | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line navigation:1 |
@@ -66,14 +66,14 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Seam or surface breaks stay at or below seamBreaksMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### continuity:2 The cleaned file records valid 64-hex SHA-256 source capture digests
+### continuity:2 The cleaned file's lineage header records valid 64-hex SHA-256 source capture digests
 
-- **0**: The cleaned file's recorded 64-hex SHA-256 sourceDigests do not match the source capture digests in the profile.
+- **0**: The cleaned file's config lineage header sourceDigests do not match the source capture digests in the profile.
 - **1**: Not emitted by this lens: mismatched source digests score 0.
 - **2**: Not emitted by this lens: mismatched source digests score 0.
-- **3**: Not emitted by this lens: matching valid 64-hex source digests scores 4.
-- **4**: Every recorded source capture digest is a valid 64-hex SHA-256 and matches profile sourceDigests.
-- **U**: UNMEASURED: required evidence missing, stale, non-SHA-256 or wrong build. Earns 0 points, never filed as a defect.
+- **3**: Not emitted by this lens: matching valid 64-hex source digests from a config lineage header scores 4.
+- **4**: Every source capture digest read from the cleaned file's config lineage header is a valid 64-hex SHA-256 and matches profile sourceDigests.
+- **U**: UNMEASURED: required evidence missing, stale, non-SHA-256, missing config lineage header, or wrong build. Earns 0 points, never filed as a defect.
 
 ### budget:1 Splat count stays inside the owner budget
 

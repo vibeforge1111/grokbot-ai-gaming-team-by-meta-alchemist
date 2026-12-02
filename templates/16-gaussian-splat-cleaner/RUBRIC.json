@@ -1,7 +1,7 @@
 {
   "id": "gbf-16-gaussian-splat-cleaner",
-  "version": "0.5.0",
-  "migration": "0.5.0: added perViewDrops and profile key fidelityViewDropMax on cleanup:2 so localized over-cleaning in a single held-out view is caught even when mean fidelity drop stays within fidelityDropMax, with a consistency check tying perViewDrops to preCleanupFidelity minus heldOutFidelity.",
+  "version": "0.6.0",
+  "migration": "0.6.0: moved continuity:2 sourceDigests into its own lineage metric group (lineage.json, evidence type config) so source capture digests come from a cleaned-file lineage header artifact under config/ verified by engine/check-intake.mjs rather than a typed duplicate of profile.sourceDigests; engine/check-intake.mjs also verifies cleanup.perViewDrops against preCleanupFidelity minus heldOutFidelity.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -157,17 +157,17 @@
     {
       "id": "continuity:2",
       "pillar": "Continuity",
-      "name": "The cleaned file records valid 64-hex SHA-256 source capture digests",
+      "name": "The cleaned file's lineage header records valid 64-hex SHA-256 source capture digests",
       "weight": 10,
       "passAt": 3,
-      "evidence": "static",
+      "evidence": "config",
       "anchors": {
-        "0": "The cleaned file's recorded 64-hex SHA-256 sourceDigests do not match the source capture digests in the profile.",
+        "0": "The cleaned file's config lineage header sourceDigests do not match the source capture digests in the profile.",
         "1": "Not emitted by this lens: mismatched source digests score 0.",
         "2": "Not emitted by this lens: mismatched source digests score 0.",
-        "3": "Not emitted by this lens: matching valid 64-hex source digests scores 4.",
-        "4": "Every recorded source capture digest is a valid 64-hex SHA-256 and matches profile sourceDigests.",
-        "U": "UNMEASURED: required evidence missing, stale, non-SHA-256 or wrong build. Earns 0 points, never filed as a defect."
+        "3": "Not emitted by this lens: matching valid 64-hex source digests from a config lineage header scores 4.",
+        "4": "Every source capture digest read from the cleaned file's config lineage header is a valid 64-hex SHA-256 and matches profile sourceDigests.",
+        "U": "UNMEASURED: required evidence missing, stale, non-SHA-256, missing config lineage header, or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -295,5 +295,5 @@
       }
     }
   ],
-  "hash": "sha256:72b4aac89c95195b60ecf0cb07aa94b9f2ef9dd60dc1815fd06c1e13a023fa60"
+  "hash": "sha256:b9c8f29ef154db9cda2d8a16fb2def0792e6d6957c3955a8a12d52645f3be4fe"
 }

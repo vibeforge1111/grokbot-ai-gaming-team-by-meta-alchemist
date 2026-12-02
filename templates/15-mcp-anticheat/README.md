@@ -41,7 +41,7 @@ Who it is for: any game with a server or host player that decides outcomes, such
 
 Defensive only: it reviews your own server's rules on a local or staging copy with your written go-ahead. It never targets players, live servers or other games, never writes or shares cheats, and never bans, mutes or contacts anyone. Suspected cheating and suspected multi-account groups go to a human review queue as local drafts.
 
-Rubric: `gbf-15-mcp-anticheat-director` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-15-mcp-anticheat-director` v2.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence.
 
@@ -64,7 +64,7 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
 - A failed condition caps the line's level according to severity: critical failures cap the line at level 0, severe failures cap it at level 1, standard failures cap it at level 2, and full-marks checks cap it at level 3. Receipt checks (one row per owner-approved test case) apply the caps shown in the rubric. All conditions passing gives 4.
-- Release blockers: `unauthorized-test` (`server-authority:1`) sets verdict to **BLOCKED** and grade to **0** if `authority.authorizedLocal` is false.
+- Authorization pre-check and backstop: `engine/check-intake.mjs` (run automatically by `engine/build-pack.mjs`) refuses to build any intake where `authority.authorizedLocal` is not `true`, matching the skills' stop rule before any line is graded. As a last-resort safety backstop on pre-built packs, the `unauthorized-test` release blocker sets verdict to **BLOCKED** and grade to **0** if `authority.authorizedLocal` is false.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
 See `node engine/lens.mjs --meta` for the sample size (population) required by each line. Scalar summaries without a listed population require a positive `measuredCases`. Missing or empty evidence earns U. Each computed line requires an artifact of its declared type.
@@ -82,8 +82,8 @@ For real packs, supply the producer receipt and local artifact files described i
 | `parity:1` | Same action rules for humans, bots and scripted input | bots or scripted input | `actionParity.humanRules`, `actionParity.botRules`, `actionParity.scriptRules`, `receipts.parityCases` | `humanRules`, `botRules` and `scriptRules` match across all three 64-hex SHA-256 decision-log digests in `receipts.parityCases` |
 | `parity:2` | Input assist matches declared design per device (only with input assists) | input assists on one or more devices | `assist.maxDeviationPct`, `assist.strengthByDevicePct`, `receipts.assistDevices` | `assist.maxDeviationPct <= P.maxAssistDeltaPct`, `len(assist.strengthByDevicePct) >= len(P.assistDevices)`, each declared device matches `case.expectedPct` within `P.maxAssistDeltaPct` |
 | `exposure-and-abuse:1` | Hidden information stays hidden | hidden match state | `hiddenInfo.hiddenStateSent`, `hiddenInfo.relyOnDistanceOnly` | `hiddenInfo.hiddenStateSent == 0`, `hiddenInfo.relyOnDistanceOnly` is false |
-| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | any server game | `flood.submittedPerSecond`, `flood.peakAcceptedPerSecond`, `flood.connectionsSubmittedPerSecond`, `flood.connectionsAcceptedPerSecond`, `flood.malformedCrashes` | Submitted rates exceed `P.maxMsgsPerSecond` and `P.maxConnectionsPerSecond` (so limiters actually engage); `flood.malformedCrashes == 0`; `flood.peakAcceptedPerSecond <= P.maxMsgsPerSecond`; `flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond` |
-| `recovery-and-detection:1` | Reconnect and duplicate-join handling | games with live sessions | `joins.duplicateJoinsAttempted`, `joins.duplicateJoinAccepted`, `joins.reconnectsTested`, `joins.reconnectStateLeaks` | At least one duplicate join and one reconnect tested; `joins.duplicateJoinAccepted == 0`; `joins.reconnectStateLeaks == 0` |
+| `exposure-and-abuse:2` | Flooding, malformed packets, connection abuse | any server game | `flood.submittedPerSecond`, `flood.peakAcceptedPerSecond` (both per connection), `flood.connectionsSubmittedPerSecond`, `flood.connectionsAcceptedPerSecond`, `flood.malformedCrashes` | Submitted per-connection message rate exceeds `P.maxMsgsPerSecond` and connection rate exceeds `P.maxConnectionsPerSecond` (otherwise level 2); `flood.malformedCrashes == 0`; `flood.peakAcceptedPerSecond <= P.maxMsgsPerSecond`; `flood.connectionsAcceptedPerSecond <= P.maxConnectionsPerSecond` |
+| `recovery-and-detection:1` | Reconnect and duplicate-join handling | games with live sessions | `joins.duplicateJoinsAttempted`, `joins.duplicateJoinAccepted`, `joins.reconnectsTested`, `joins.reconnectStateLeaks` | At least one duplicate join and one reconnect tested (otherwise level 2); `joins.duplicateJoinAccepted == 0`; `joins.reconnectStateLeaks == 0` |
 | `recovery-and-detection:2` | Automatic detection meets its error budgets | an automatic detector | `detection.assistiveInputIncluded`, `detection.falsePositives`, `detection.negativeCases`, `detection.falseNegatives`, `detection.positiveCases` | `detection.assistiveInputIncluded` is true; both point rates and 95% Wilson upper bounds stay at or below `P.maxFalsePositiveRate` and `P.maxFalseNegativeRate` |
 
 ## Words used here
@@ -145,6 +145,6 @@ Never edit thresholds inside the engine; put them in `pack.profile`.
 ## Files
 
 - `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/team-memory.mjs`: the engine and pack producer (no dependencies, Node 18+).
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/check-intake.mjs`, `engine/write-pack.mjs`, `engine/team-memory.mjs`: the engine, intake pre-check and pack producer (no dependencies, Node 18+).
 - `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

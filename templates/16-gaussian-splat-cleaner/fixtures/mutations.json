@@ -140,14 +140,14 @@
    "areas": [],
    "set": {
     "metrics.cleanup.preCleanupFidelity": [
-     29.4,
-     30.1,
-     28.8,
-     29.9,
-     29.6,
-     30.3,
-     29.1,
-     29.8
+     29.65,
+     30.22,
+     28.55,
+     29.98,
+     29.22,
+     30.32,
+     28.58,
+     29.78
     ],
     "metrics.cleanup.perViewDrops": [
      1,
@@ -244,19 +244,19 @@
    ]
   },
   {
-   "id": "continuity:2#empty-continuity.sourceDigests",
+   "id": "continuity:2#empty-lineage.sourceDigests",
    "line": "continuity:2",
    "expect": "U",
    "set": {
-    "metrics.continuity.sourceDigests": []
+    "metrics.lineage.sourceDigests": []
    }
   },
   {
-   "id": "continuity:2#empty-continuity.measuredCases",
+   "id": "continuity:2#empty-lineage.measuredCases",
    "line": "continuity:2",
    "expect": "U",
    "set": {
-    "metrics.continuity.measuredCases": 0
+    "metrics.lineage.measuredCases": 0
    }
   },
   {
@@ -265,7 +265,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.continuity.sourceDigests": [
+    "metrics.lineage.sourceDigests": [
      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     ]
    }
@@ -276,7 +276,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.continuity.sourceDigests"
+    "metrics.lineage.sourceDigests"
    ]
   },
   {
@@ -641,14 +641,14 @@
      28
     ],
     "metrics.cleanup.perViewDrops": [
-     -29.4,
-     -1.1,
-     1.2,
-     -0.9,
-     -0.6,
-     -0.3,
-     -0.1,
-     -0.8
+     -29.65,
+     -1.22,
+     1.45,
+     -0.98,
+     -0.22,
+     -0.32,
+     0.42,
+     -0.78
     ]
    },
    "line": "cleanup:2"
@@ -669,8 +669,8 @@
    "expect": "U",
    "set": {
     "metrics.cleanup.perViewDrops": [
-     -0.1,
-     -0.1
+     -0.0125,
+     -0.0125
     ]
    },
    "line": "cleanup:2"
@@ -904,14 +904,14 @@
    "expect": 2,
    "set": {
     "metrics.cleanup.preCleanupFidelity": [
-     29.4,
-     30.1,
-     28.8,
-     29.9,
-     29.6,
-     30.3,
-     29.1,
-     29.8
+     29.65,
+     30.22,
+     28.55,
+     29.98,
+     29.22,
+     30.32,
+     28.58,
+     29.78
     ],
     "metrics.cleanup.perViewDrops": [
      1,
@@ -974,16 +974,16 @@
      28.8
     ],
     "metrics.cleanup.heldOutFidelity": [
-     28.4,
-     29.1,
-     27.8,
-     28.9
+     28.65,
+     29.22,
+     27.55,
+     28.98
     ],
     "metrics.cleanup.perViewDrops": [
-     -0.1,
-     -0.1,
-     -0.1,
-     -0.1
+     -0.35,
+     -0.22,
+     0.15,
+     -0.18
     ]
    },
    "line": "cleanup:2"
@@ -1033,7 +1033,7 @@
    "id": "continuity:2#bad-metric-sha",
    "expect": "U",
    "set": {
-    "metrics.continuity.sourceDigests": [
+    "metrics.lineage.sourceDigests": [
      "not-a-sha"
     ]
    },
@@ -1056,7 +1056,7 @@
     "profile.sourceDigests": [
      "x"
     ],
-    "metrics.continuity.sourceDigests": [
+    "metrics.lineage.sourceDigests": [
      "x"
     ]
    },
@@ -1066,7 +1066,7 @@
    "id": "continuity:2#digest-mismatch",
    "expect": 0,
    "set": {
-    "metrics.continuity.sourceDigests": [
+    "metrics.lineage.sourceDigests": [
      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     ]
    },

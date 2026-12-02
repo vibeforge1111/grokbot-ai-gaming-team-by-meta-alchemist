@@ -15,7 +15,7 @@ Use this skill to fill `prediction.json` and `authority.json` from owner-supplie
 
 ## You need
 
-- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `predictionSevereMultiplier`, `minCorrectionSamples` (unless `lockstep` profile is active), `interpolationOvershootMax` and `bufferUnderrunsMax` (unless `lockstep` or `rollback` profile is active), and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
+- From `profile.json`: `predictionErrorMax`, `correctionsPerMinMax`, `networkProfiles`, `predictionSevereMultiplier`, `minCorrectionSamples` (unless `lockstep` profile is active), `interpolationOvershootMax` and `bufferUnderrunsPerMinMax` (unless `lockstep` or `rollback` profile is active), and `serverOwnedEvents` (unless `peer-to-peer` profile is active). Stop and ask the owner if a needed threshold is missing.
 - A raw session trace file placed in `traces/` inside the intake folder (for example `traces/session-01.csv`) from the build being graded (`gitSha` and `liveSha`), with predicted versus confirmed state for the same ticks under every approved network condition.
 - Optional team input: newest file in `.grokbot-team/artifacts/fairness-findings/` from Server Fairness (15). If present, inspect its flagged server-authority gaps. For any flagged event type not yet in `profile.serverOwnedEvents`, propose adding it to `profile.serverOwnedEvents` and get the owner's approval before grading, so `authority:1` enforces it. If absent, start the report with `ASSUMPTION: no fairness-findings available` and continue using `profile.json` alone.
 
@@ -24,12 +24,12 @@ Use this skill to fill `prediction.json` and `authority.json` from owner-supplie
 Skip this section if `rubricProfile` includes `lockstep`.
 
 1. Put the raw trace file under `traces/` (for example `traces/session-01.csv`) and set `"artifact": "session-01"` (the filename without extension) in `prediction.json`.
-2. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's chosen unit (meters, centimeters, pixels, or rollback frames under `rollback`), as one entry in `correctionDistance` (a list of non-negative numbers). Keep raw samples. The lens checks p95 against `predictionErrorMax` and `predictionSevereMultiplier`, and requires at least `minCorrectionSamples` entries for full marks.
-3. Compute the p95 correction distance separately for each network condition in `profilesTested` and record that list as `profileP95s` (same length and order as `profilesTested`). Checking the worst single-condition p95 ensures LAN samples cannot mask poor-network spikes.
+2. For each sampled tick where a prediction correction or rollback occurred, record the distance between the predicted state and the confirmed state for that same tick, in the owner's chosen unit (meters, centimeters, pixels, or rollback frames under `rollback`), grouped by network condition in `correctionDistanceByProfile` (an object mapping each name in `profilesTested` to its list of non-negative distances). Keep raw samples.
+3. Run `node engine/check-intake.mjs <intake-folder> --write` (or populate `profileP95s` and `correctionDistance` directly from `correctionDistanceByProfile`). `engine/build-pack.mjs` runs `engine/check-intake.mjs` automatically and refuses the intake if `profileP95s` or `correctionDistance` disagrees with the raw per-profile lists. Checking the worst single-condition p95 ensures LAN samples cannot mask poor-network spikes, and the lens checks overall and per-profile p95 against `predictionErrorMax` and `predictionSevereMultiplier` (requiring at least `minCorrectionSamples` entries for full marks).
 4. Record `correctionsPerMinute`: the non-negative rate of prediction corrections or rollbacks per minute during the captured session.
-5. Record `profilesTested`: the list of network condition labels covered in the trace (matching names in `profile.networkProfiles`).
+5. Record `profilesTested`: the list of network condition labels covered in the trace (matching names in `profile.networkProfiles` and keys in `correctionDistanceByProfile`).
 6. If `rubricProfile` does not include `rollback`, record `maxOvershoot`: the largest non-negative distance entity interpolation traveled past the confirmed pose, in the same world unit as `interpolationOvershootMax` (0 means no overshoot).
-7. If `rubricProfile` does not include `rollback`, record `bufferUnderruns`: the non-negative count of ticks where the interpolation buffer ran empty and forced extrapolation or a stall during the capture (checked against `bufferUnderrunsMax`).
+7. If `rubricProfile` does not include `rollback`, record `bufferUnderrunsPerMinute`: the non-negative rate of ticks per minute where the interpolation buffer ran empty and forced extrapolation or a stall during the capture (checked against `bufferUnderrunsPerMinMax`).
 8. Record `measuredCases`: how many correction samples or network runs the summary came from (1 or more).
 
 ```json
@@ -40,11 +40,16 @@ Skip this section if `rubricProfile` includes `lockstep`.
     0.05, 0.06, 0.07, 0.08, 0.06, 0.07, 0.08,
     0.09, 0.11, 0.12, 0.10, 0.12, 0.11
   ],
+  "correctionDistanceByProfile": {
+    "lan-10ms": [0.02, 0.03, 0.04, 0.03, 0.04, 0.03, 0.02],
+    "wan-60ms-1pct-loss": [0.05, 0.06, 0.07, 0.08, 0.06, 0.07, 0.08],
+    "poor-150ms-3pct-loss": [0.09, 0.11, 0.12, 0.10, 0.12, 0.11]
+  },
   "profileP95s": [0.04, 0.08, 0.12],
   "correctionsPerMinute": 2,
   "profilesTested": ["lan-10ms", "wan-60ms-1pct-loss", "poor-150ms-3pct-loss"],
   "maxOvershoot": 0,
-  "bufferUnderruns": 0,
+  "bufferUnderrunsPerMinute": 0,
   "measuredCases": 20
 }
 ```
@@ -57,7 +62,7 @@ Skip this section if `rubricProfile` includes `peer-to-peer`.
 
 1. Cite the raw session trace file under `traces/` in `"artifact"` (for example `"session-01"`).
 2. For every event type in the owner-approved `profile.serverOwnedEvents` (including any events added after reviewing `fairness-findings`), inspect the trace to see whether that event occurred and whether the server decided the outcome.
-3. Record `eventsObserved`: the list of required event types from `serverOwnedEvents` that appeared in the trace (whether server-owned or client-decided). If a required event type never occurred in the trace, omit it from `eventsObserved`; `authority:1` will read U rather than falsely scoring a level-0 defect.
+3. Record `eventsObserved`: the list of required event types from `serverOwnedEvents` that appeared in the trace (whether server-owned or client-decided). If a required event type never occurred in the trace, omit it from `eventsObserved`; `authority:1` drops to level 2 as a coverage gap while still scoring any client-decided event (level 0) or accepted spoofed claim (level 1).
 4. Record `clientDecidedCount`: how many of those observed required event types were decided by a client instead of the server (0 to the number of `eventsObserved`). Any count above 0 drops `authority:1` to level 0.
 5. Record `spoofedClaimsTested`: how many tampered or spoofed client event claims were sent in a test build against the server (0 or more).
 6. Record `spoofedClaimsRejected`: how many of those spoofed claims the server rejected (0 to `spoofedClaimsTested`). Rejected can never exceed tested; if a log reports `spoofedClaimsRejected > spoofedClaimsTested`, leave the counts out or let the engine mark `authority:1` U until the log is corrected.

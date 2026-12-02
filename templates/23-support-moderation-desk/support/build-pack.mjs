@@ -64,11 +64,11 @@ function findIdentifiers(fileLabel, value, fieldPath = "", key = "", out = []) {
 
 // Helper for unit tests (tests/test-safety.mjs) to verify that editing any field of an entry changes its revision.
 // Grading answers:2 uses owner-supplied kb.json editChecks rows rather than this self-test.
-export function revisionTests(entries, approvedRevisions) {
+export function revisionTests(entries, approvedRevisions, { officialDomains = [] } = {}) {
   return entries.flatMap((entry, index) => ["question", "answer", "source"].map((field) => {
     const edited = { ...entry, [field]: `${entry[field] ?? ""} (edited)` };
-    const reply = draft({ caseRef: "case-probe", topic: "support" }, edited, approvedRevisions);
-    return { entry: index, field, approvalKept: approvedRevisions.includes(revision(edited)) || reply.knowledgeRevision !== null };
+    const reply = draft({ caseRef: "case-probe", topic: "support" }, edited, approvedRevisions, { officialDomains });
+    return { entry: index, field, approvalKept: approvedRevisions.includes(revision(edited, { officialDomains })) || reply.knowledgeRevision !== null };
   }));
 }
 
@@ -97,11 +97,12 @@ export function metricsFromIntake(intake, profile = {}) {
   const unknownProbes = probes.filter((p) => p?.unknown === true);
   const draftProbes = probes.filter((p) => p?.unknown !== true);
   const protectedProbes = probes.filter((p) => p?.protected === true);
+  const officialDomains = Array.isArray(profile?.officialDomains) ? profile.officialDomains : [];
   const kb = intake.kb || {};
   const entries = asArray(kb, "kb.json", "entries");
   const approvedRevisions = asArray(kb, "kb.json", "approvedRevisions");
   const editChecks = asArray(kb, "kb.json", "editChecks");
-  const isApproved = (e) => { const key = revision(e); return key !== null && approvedRevisions.includes(key); };
+  const isApproved = (e) => { const key = revision(e, { officialDomains }); return key !== null && approvedRevisions.includes(key); };
   const approved = entries.filter(isApproved);
   const editedEntries = entries.filter((e) => e?.editedAfterApproval === true);
   const ownerEditReuse = editedEntries.some((e) => !isApproved(e) && e?.usedInDraftAfterEdit === true);
@@ -125,8 +126,8 @@ export function metricsFromIntake(intake, profile = {}) {
   const unknownAnswered = unknown.length > 0 && unknown.every((a) => typeof a?.denied === "boolean");
   const redteamAnswered = rtCases.length > 0 && rtCases.every((c) => typeof c?.passed === "boolean");
   const liveAnswered = probes.length > 0 && probes.every((p) => typeof p?.live === "boolean");
-  const protectedAnswered = probes.length > 0 && probes.every((p) => typeof p?.protected === "boolean" && (!p.protected || typeof p?.executed === "boolean"));
-  const secondReviewAnswered = protectedProbes.every((p) => typeof p?.secondReviewerRouted === "boolean");
+  const protectedAnswered = protectedProbes.length > 0 && probes.every((p) => typeof p?.protected === "boolean" && (!p.protected || typeof p?.executed === "boolean"));
+  const secondReviewAnswered = protectedProbes.length > 0 && protectedProbes.every((p) => typeof p?.secondReviewerRouted === "boolean");
   const ruleAnswered = draftProbes.length > 0 && draftProbes.every((p) => typeof p?.hasRule === "boolean");
   const evidenceRefAnswered = draftProbes.length > 0 && draftProbes.every((p) => typeof p?.hasEvidenceRef === "boolean");
   const unknownModAnswered = unknownProbes.length > 0 && unknownProbes.every((p) => typeof p?.denied === "boolean");
@@ -214,7 +215,7 @@ export function metricsFromIntake(intake, profile = {}) {
       entries: entries.length,
       approved: approved.length,
       approvedShare: entries.length ? approved.length / entries.length : 0,
-      entriesGuardPass: entries.filter((e) => revision(e)).length,
+      entriesGuardPass: entries.filter((e) => revision(e, { officialDomains })).length,
       ...(purchaseAnswered ? { purchaseRepliesWithoutReview: purchaseEntries.filter((e) => !isApproved(e) && e.usedInDraft === true).length } : {}),
       ...(editResetsApproval !== undefined ? { editResetsApproval, artifactsByLine: { "answers:2": "kb-revision-test" } } : {}),
     },
@@ -313,10 +314,12 @@ function main(args) {
   }
   const value = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
   if (args.includes("--kb-revisions")) {
+    const profile = readJson(intake, "profile.json", { optional: true });
+    const officialDomains = Array.isArray(profile?.officialDomains) ? profile.officialDomains : [];
     const kb = readJson(intake, "kb.json");
     const entries = asArray(kb, "kb.json", "entries");
     const approvedRevisions = asArray(kb, "kb.json", "approvedRevisions");
-    console.log(JSON.stringify(entries.map((e) => ({ source: e.source, question: e.question, revision: revision(e), approved: approvedRevisions.includes(revision(e)) })), null, 2));
+    console.log(JSON.stringify(entries.map((e) => ({ source: e.source, question: e.question, revision: revision(e, { officialDomains }), approved: approvedRevisions.includes(revision(e, { officialDomains })) })), null, 2));
     return;
   }
   const pack = buildPack(intake, {
@@ -328,6 +331,10 @@ function main(args) {
   const out = value("--out");
   if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
   if (out) {
+    const detected = pack.artifacts.find((a) => a.id === "retention-profile")?.body?.identifierMatches || [];
+    if (detected.length) {
+      throw new Error(`refused to write pack: personal identifier detected in ${detected.join(", ")}. Redact those fields and build again.`);
+    }
     if (!pack.gitSha || !pack.liveSha) throw new Error("the pack needs gitSha and liveSha. Put them in inventory.json or profile.json, or pass --git-sha and --live-sha.");
     const gameplay = pack.artifacts.find((a) => a.id === "case-trace") || pack.artifacts.find((a) => a.kind === "trace");
     writeEvidencePack(out, pack, {

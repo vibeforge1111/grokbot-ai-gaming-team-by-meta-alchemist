@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-29-studio-director` bumped to 0.6.0: removed tier-u extra-label guards on `continuity:2` and `coverage:1` and rewrote `continuity:2` severe share via `missing()` so extra bonus beats or props never inflate coverage or hide real misses behind U; moved `safety.publishes == 0` into `rights:1` (renamed "Clearances are complete and plans stay local") and dropped the redundant `local-only` growth check so unapproved publishes emit one accurately-titled blocker ticket instead of duplicate tickets.
+
+### Changed
+
+- Added a scene-to-scene continuity pass in story order over `profile.checklist` items in `continuity-and-coverage-board`, `HOW-TO-USE.md` and `fixtures/board.example.md` (tracking persistent prop state such as the lit lantern, wardrobe and time-of-day progression across scene boundaries).
+
+### Fixed
+
+- Updated the `studio-director-lens-engine` banner to say it writes the engine that computes the grade.
+
 ## [0.6.0] - 2026-12-02
 
 ### Breaking

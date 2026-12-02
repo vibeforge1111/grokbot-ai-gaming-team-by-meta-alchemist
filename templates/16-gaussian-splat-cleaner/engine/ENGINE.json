@@ -12,7 +12,8 @@
     "engine/lens-kit.mjs",
     "engine/lens.mjs",
     "engine/team-memory.mjs",
-    "engine/write-pack.mjs"
+    "engine/write-pack.mjs",
+    "engine/check-intake.mjs"
   ],
   "domain": [
     "engine/build-pack.mjs",
@@ -24,6 +25,7 @@
     "fixtures/good-pack.json",
     "fixtures/mutations.json",
     "tests/test-lens-contract.mjs",
-    "tests/lens-negative-fixtures.mjs"
+    "tests/lens-negative-fixtures.mjs",
+    "tests/test-check-intake.mjs"
   ]
 }

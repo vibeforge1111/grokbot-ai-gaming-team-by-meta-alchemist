@@ -5,7 +5,7 @@
   "slug": "15-mcp-anticheat",
   "name": "Server Fairness & Anti-Cheat Guard",
   "shortName": "Server Fairness",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "status": "shipping",
   "summary": "For games with a server, compare scene data across engines and review whether the server enforces your game's rules fairly.",
   "stage": "Production, Live",
@@ -28,16 +28,12 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-15-mcp-anticheat-director",
-    "version": "2.0.0",
-    "hash": "sha256:4d11e6bed49617fe52fe083f39f3a6059956cc94b0895a53946784c279280993"
+    "version": "2.1.0",
+    "hash": "sha256:821e0f14e6440fd58079eb1fba722ec8b23bb799b66945394dd164f28b2b6730"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
-  },
-  "handoffs": {
-    "takesFrom": "Network QA and player reports.",
-    "handsTo": "Bug Desk (local ticket drafts), Live Service Trust (enforcement policy)."
   },
   "teamSpec": "1.0.0",
   "compat": {

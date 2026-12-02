@@ -1,8 +1,6 @@
 {
   "note": "Synthetic example continuity report. Not a measurement of any game.",
+  "artifact": "continuity-report",
   "seamBreaks": 0,
-  "measuredCases": 4,
-  "sourceDigests": [
-    "1111111111111111111111111111111111111111111111111111111111111111"
-  ]
+  "measuredCases": 4
 }

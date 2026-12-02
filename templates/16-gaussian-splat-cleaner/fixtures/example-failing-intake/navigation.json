@@ -1,0 +1,8 @@
+{
+  "artifact": "navigation-trace",
+  "note": "Synthetic navigation report with 19 of 20 walk tests passing (level 3). Not a measurement of any game.",
+  "holes": 0,
+  "walkTestsRun": 20,
+  "walkTestsPassed": 19,
+  "measuredCases": 20
+}

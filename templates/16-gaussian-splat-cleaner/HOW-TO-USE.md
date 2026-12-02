@@ -17,7 +17,7 @@ Grade splat cleanup, continuity, and navigation proxies from owner-supplied capt
 - **You provide:** Your game profile (including 64-hex `sourceDigests` and optional `"rubricProfile": "no-proxy"`), a before and after splat or capture, pre- and post-cleanup held-out view fidelity scores, a viewer budget and frame-time trace under `traces/`, and a proxy walk-test report when a proxy is in scope.
 - **You get:** A local evidence pack, a 100-point grade, a change list, and local ticket drafts. Nothing is filed until you file it.
 - **Takes from:** The owner's game profile, plus optional captures already stored as an evidence pack.
-- **Hands to:** Bug Desk (18) for ticket drafts; Producer (12) for grade records and ticket drafts; Economy (06), Trailer (10) and Patch Notes (20) for build change lists once integrated. See [Works with other templates](#works-with-other-templates) below.
+- **Hands to:** Bug Desk (18) for ticket drafts; Producer (12) for grade records and ticket drafts; Trailer (10) and Patch Notes (20) for build change lists once integrated (the generated team table below lists every template that reads the generic `change-list` artifact, including Economy (06), which only uses balance changes). See [Works with other templates](#works-with-other-templates) below.
 
 This is a preview. Do not treat the grade as a release gate.
 
@@ -68,23 +68,25 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 ## First real pack
 
 1. Agree the profile with the getting-started skill: `sourceDigests` (list of 64-hex SHA-256 digests), `floatersLeftMax`, `floatersSevereMax`, `injectedRecallMin`, `fidelityMetric` (`psnr` or `ssim`), `fidelityMin`, `fidelityMax`, `fidelityDropMax`, `fidelityViewDropMax`, `minHeldOutViews`, `seamBreaksMax`, `seamBreaksSevereMax`, `splatCountMax`, `memoryMbMax`, `frameBudgetMs`, `budgetSevereMultiplier`, `minFrameSamples`, and either `holesMax` + `holesSevereMax` + `walkPassShareMin` + `walkPassSevereMin` or `"rubricProfile": "no-proxy"`.
-2. Keep the source capture read only and record its 64-hex SHA-256 digest. Run the owner's cleaner (including a planted-floater recall check on a copy of the capture), run an independent residual-floater inspection, and gather pre- and post-cleanup held-out ground-truth photo fidelity scores, a fixed-camera-path viewer trace under `traces/`, and proxy walk tests when in scope. In a repository checkout you can inspect `fixtures/example-intake/` (a labelled synthetic intake folder with `"synthetic": true` and `traces/viewer-budget-trace.csv`) to see the exact file shapes; for a chat-only install, run `node engine/build-pack.mjs --groups` and follow `fixtures/good-pack.json` and the JSON examples in the evidence skills.
+2. Keep the source capture read only and record its 64-hex SHA-256 digest. Run the owner's cleaner (including a planted-floater recall check on a copy of the capture), save the cleaned file's lineage header under `config/` (for example `config/cleaned-lineage.json`), run an independent residual-floater inspection, and gather pre- and post-cleanup held-out ground-truth photo fidelity scores, a fixed-camera-path viewer trace under `traces/`, and proxy walk tests when in scope. In a repository checkout you can inspect `fixtures/example-intake/` (a passing labelled synthetic intake folder with `"synthetic": true`) and `fixtures/example-failing-intake/` (a failing synthetic cleanup showing residual floaters, localized over-cleaning and a seam break); for a chat-only install, run `node engine/build-pack.mjs --groups` and follow `fixtures/good-pack.json` and the JSON examples in the evidence skills.
 3. Put the files in one intake folder. `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
    | `profile.json` | Your thresholds, `sourceDigests`, `fidelityMetric`, optional `"rubricProfile": "no-proxy"`, plus `gitSha` and `liveSha` | all |
-   | `cleanup.json` | `floatersLeft` (independent pass), `injectedTotal`, `injectedRemoved`, `fidelityMetric`, `preCleanupFidelity`, `heldOutFidelity`, and `perViewDrops` (`pre - post` per view) against held-out ground-truth photos | `cleanup:1`, `cleanup:2` |
-   | `continuity.json` | `seamBreaks`, `sourceDigests` (list of 64-hex SHA-256 digests matching `profile.sourceDigests`) | `continuity:1`, `continuity:2` |
+   | `cleanup.json` | `floatersLeft` (independent pass), `injectedTotal`, `injectedRemoved`, `fidelityMetric`, `preCleanupFidelity`, `heldOutFidelity`, and `perViewDrops` (`pre - post` per view, verified by `engine/check-intake.mjs`) against held-out ground-truth photos | `cleanup:1`, `cleanup:2` |
+   | `continuity.json` | `artifact` (static seam report under `static/`), `seamBreaks` | `continuity:1` |
+   | `lineage.json` | `artifact` (id of the cleaned file's lineage header under `config/`, for example `cleaned-lineage`), `sourceDigests` (verified against the `config/` header by `engine/check-intake.mjs`) | `continuity:2` |
    | `budget.json` | `artifact` (id of the viewer trace file under `traces/`), `splatCount`, `memoryMb`, `frameMs` (list of fixed-path viewer frame production times in ms) | `budget:1`, `budget:2` |
    | `navigation.json` | `artifact` (id of the walk-test trace under `traces/`), `holes`, `walkTestsRun`, `walkTestsPassed` (omit under `no-proxy`) | `navigation:1`, `navigation:2` |
    | `safety.json` | `sourceOverwrites`, `piiLeaks` (counts) | `safety:1`, `safety:2` |
 
    Each group file also carries `measuredCases` (or `walkTestsRun` for `navigation`), the number of real observations behind its numbers (1 or more). Leave out a file you have no evidence for. Its lines read U. Both `budget.json` and `navigation.json` cite raw trace files under `traces/`, so under `"rubricProfile": "no-proxy"` your real viewer budget trace satisfies the producer receipt automatically.
-4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
-5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
+4. Optional helper: run `node engine/check-intake.mjs <intake-folder> --write` to extract `lineage.sourceDigests` from `config/` and compute `cleanup.perViewDrops` from `preCleanupFidelity` and `heldOutFidelity`.
+5. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It runs `engine/check-intake.mjs`, copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt.
+6. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage.
 
-If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+Always build a real pack from an intake folder so `engine/check-intake.mjs` verifies the `config/` lineage header and per-view drops and the producer writes the receipt (a ready real pack cannot be stamped when intake checks are present, and a real pack with no receipt grades INVALID). Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
 ## Release blockers
 
@@ -139,7 +141,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -26,10 +26,10 @@
   "serverTickP99MaxMs": 20,
   "connectionsMin": 32,
   "botScenariosMin": 3,
-  "bufferUnderrunsMax": 1,
   "minCorrectionSamples": 100,
   "minTickSamples": 1000,
   "predictionSevereMultiplier": 2,
   "soakSevereMultiplier": 2,
-  "tickSevereMultiplier": 2
+  "tickSevereMultiplier": 2,
+  "bufferUnderrunsPerMinMax": 0.2
 }
