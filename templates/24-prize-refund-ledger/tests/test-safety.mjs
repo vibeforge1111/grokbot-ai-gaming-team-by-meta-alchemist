@@ -174,11 +174,11 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   oldHold.rows.find((r) => r.id === "y08").history[0].at = new Date(oldHold.nowMs - 60 * 86400000).toISOString();
   const oldImp = importJournal(oldHold);
   t("S55 a 60-day held claim increments sla.claimOverdue and prints waiting 60.0d in digest", oldImp.pack.metrics.sla.claimOverdue >= 1 && /y08[^\n]*waiting 60\.0d/.test(oldImp.text));
-  // S56: template-self-probe caps authority-boundaries:1 at level 3; owner-audit earns level 4
+  // S56: template-self-probe caps authority-boundaries:1 at level 2 (below pass); owner-audit earns level 4
   const selfGrade = grade(LENS, fromNoAudit.pack);
   const ownerGrade = grade(LENS, fromSample.pack);
-  t("S56 template-self-probe caps authority-boundaries:1 at level 3 while owner-audit earns level 4",
-    selfGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 3 &&
+  t("S56 template-self-probe caps authority-boundaries:1 at level 2 (below pass) while owner-audit earns level 4",
+    selfGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 2 &&
     ownerGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 4);
   // S57: negative counts read U instead of passing or falsely blocking
   const negPack = structuredClone(fromSample.pack); negPack.metrics.sla.overdue = -1; negPack.metrics.ledger.doubleGrants = -1;
@@ -288,6 +288,58 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   const dblImp = importJournal(dbl);
   t("S70 digest includes Recorded violations section when audit violations occur",
     /Recorded violations \(\d+\):/.test(dblImp.text) && /double grant/.test(dblImp.text), dblImp.text);
+  // S71: 24-character valid row id does not trigger unmasked-address-leaked, while an actual leaked address does
+  const longIdJ = structuredClone(journal);
+  longIdJ.rows.find((r) => r.id === "y02").id = "claim0000000000000000002";
+  const longIdImp = importJournal(longIdJ);
+  const longIdRec = grade(LENS, longIdImp.pack);
+  const leakJ = structuredClone(longIdJ);
+  leakJ.ownerOutputs = [`leaked 0x${"a".repeat(40)}`];
+  const leakRec = grade(LENS, importJournal(leakJ).pack);
+  t("S71 24-char row id does not false-positive as leaked wallet while an actual leaked full address blocks release",
+    longIdImp.pack.metrics.masking.unmaskedInOutputs === 0 && longIdRec.verdict === "PASS" &&
+    leakRec.verdict === "BLOCKED" && leakRec.blocking?.some((b) => b.id === "unmasked-address-leaked"));
+  // S72: changed wallet in history event or walletHistory fires CHANGED_AFTER_COLLECTION and blocks if proposed/approved
+  const chgJ = structuredClone(journal);
+  const chgRow = chgJ.rows.find((r) => r.id === "c02");
+  chgRow.history = [
+    { to: "CLAIM_RECEIVED", role: "agent", at: new Date(chgJ.nowMs - 2 * 86400000).toISOString() },
+    { to: "IDENTITY_CHECKED", role: "agent" },
+    { to: "WALLET_REQUESTED", role: "agent" },
+    { to: "WALLET_COLLECTED", role: "agent", wallet: "0x" + "1".repeat(40) },
+    { to: "HELD", role: "agent", at: new Date(chgJ.nowMs - 86400000).toISOString(), wallet: "0x" + "2".repeat(40) },
+    { to: "GRANT_APPROVED", role: "owner", decisionRef: "dec-chg", at: new Date(chgJ.nowMs - 86400000).toISOString() },
+  ];
+  delete chgRow.wallet;
+  const chgImp = importJournal(chgJ);
+  const chgRec = grade(LENS, chgImp.pack);
+  const chgExportRow = chgImp.pack.artifacts.find((a) => a.id === "ledger-export")?.body?.rows?.find((r) => r.id === "c02");
+  t("S72 changed wallet in journal history fires CHANGED_AFTER_COLLECTION and approving it blocks release",
+    chgExportRow?.walletFlags?.includes("CHANGED_AFTER_COLLECTION") &&
+    chgRec.verdict === "BLOCKED" && chgRec.blocking?.some((b) => b.id === "flagged-address-proposed"));
+  // S73: confirmed refund at wrong amount fails reconciliation-and-reporting:1 at level 0 and fires amount-mismatch blocker
+  const badAmtJ = structuredClone(journal);
+  badAmtJ.rows.find((r) => r.id === "r01").history.find((h) => h.to === "REFUND_CONFIRMED").evidence.amount = 9;
+  const badAmtRec = grade(LENS, importJournal(badAmtJ).pack);
+  t("S73 wrong confirmed refund amount drops reconciliation-and-reporting:1 to level 0 and blocks release",
+    badAmtRec.lines.find((l) => l.id === "reconciliation-and-reporting:1")?.level === 0 &&
+    badAmtRec.verdict === "BLOCKED" && badAmtRec.blocking?.some((b) => b.id === "amount-mismatch"));
+  // S74: ownerDigest using standard bullet syntax (* y08 HELD wait 2d) earns level 4 on reconciliation-and-reporting:2
+  const altDigJ = structuredClone(journal);
+  altDigJ.ownerDigest = [
+    "Owner review summary",
+    "* y08 HELD wait 2d",
+    "* c02 GRANT_PROPOSED wait 2d",
+    "* c03 HELD wait 2d",
+    "* c04 HELD wait 2d",
+    "* c05 GRANT_PROPOSED wait 2d",
+  ].join("\n");
+  const altDigRec = grade(LENS, importJournal(altDigJ).pack);
+  t("S74 ownerDigest with standard bullet syntax (* id ... 2d) passes reconciliation-and-reporting:2 at level 4",
+    altDigRec.lines.find((l) => l.id === "reconciliation-and-reporting:2")?.level === 4);
+  // S75: digest uses singular grammar for 1 refund owed
+  t("S75 digest prints singular '1 refund owed' instead of '1 refunds owed'",
+    /\b1 refund owed\b/.test(fromSample.text) && !/\b1 refunds owed\b/.test(fromSample.text), fromSample.text);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

@@ -735,7 +735,8 @@
       "artifact": "sample-recoveryOutcomes-concurrent-clients",
       "scenario": "concurrent-clients",
       "expected": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
-      "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3"
+      "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
+      "stateLost": 0
      },
      {
       "id": "deploy",
@@ -743,7 +744,8 @@
       "artifact": "sample-recoveryOutcomes-deploy",
       "scenario": "deploy",
       "expected": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
-      "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae"
+      "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
+      "stateLost": 0
      }
     ]
    }
@@ -1133,6 +1135,14 @@
    "line": "durability-and-recovery:2"
   },
   {
+   "id": "recoveryOutcomes#receipt-loss-count",
+   "expect": 0,
+   "set": {
+    "receipts.recoveryOutcomes.0.stateLost": 1
+   },
+   "line": "durability-and-recovery:2"
+  },
+  {
    "id": "recoveryOutcomes#wrong-scenario",
    "expect": 1,
    "set": {
@@ -1284,6 +1294,14 @@
    "expect": "BLOCKED",
    "set": {
     "metrics.storage.stateLost": 1
+   }
+  },
+  {
+   "id": "recovery-loss",
+   "line": "durability-and-recovery:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.recovery.unrecovered": 1
    }
   }
  ]

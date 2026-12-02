@@ -54,19 +54,19 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 
 | What you supply in the journal | Without it | With it |
 |---|---|---|
-| `audit` (your own sandbox authority test against the game's pipeline) | Nonempty journals probe `ledger.mjs` locally and cap `authority-boundaries:1` at level 3 (empty journals read U) | Full measurement on `authority-boundaries:1` (up to level 4) |
+| `audit` (your own sandbox authority test against the game's pipeline) | Nonempty journals probe `ledger.mjs` locally and cap `authority-boundaries:1` at level 2 (below pass; empty journals read U) | Full measurement on `authority-boundaries:1` (up to level 4) |
 | `ownerOutputs` (your own payout draft or adapter text to scan for leaks) | Scans only bundled importer outputs and caps `wallet-safety:2` at level 3 | Scans your own outputs too and unlocks level 4 on `wallet-safety:2` |
 | `ownerDigest` (your own masked review digest written to `artifacts/digest.md`) | Grades the bundled template digest and caps `reconciliation-and-reporting:2` at level 3 | Grades and stores your digest and unlocks level 4 on `reconciliation-and-reporting:2` |
 | `profile.excludedKeys` (salted `sub_` ids, or `[]` if none) | `eligibility:1` reads U (unmeasured) | `eligibility:1` measures exclusions and double grants |
 | `deadlineMs` (or `profile.noDeliveryWindow: true` for evergreen programs) | `delivery:1` and `reconciliation-and-reporting:2` cap at level 2 | Full deadline or evergreen-program coverage (up to level 4) |
 
-Optional `amount` and `currency` fields on rows and confirmation receipts are checked by the `amount-reconciliation` growth check when both are present (U when absent); always reconcile final money totals in your payment provider's own records.
+Optional `amount` and `currency` fields on rows and confirmation receipts are scored on `reconciliation-and-reporting:1` (`recon.amountMismatches == 0`, with the `amount-mismatch` release blocker firing BLOCKED at grade 0 when a confirmed receipt disagrees with the row) and also reported by the `amount-reconciliation` growth check when monetary rows are present (U when absent); always reconcile final money totals in your payment provider's own records.
 
 A program that grants only in-game entitlements (a chapter unlock, a tournament entry) can set `profile.rubricProfile` to `account-only`; the two payout address lines then weigh 0, read N/A, and the two address release blockers do not apply.
 
 ## Evidence and grading
 
-A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Confirmed release blockers (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`) set verdict BLOCKED and grade 0. The worked example is synthetic.
+A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Confirmed release blockers (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`, `amount-mismatch`) set verdict BLOCKED and grade 0. The worked example is synthetic.
 
 | Rubric line | Observations |
 |---|---|
@@ -78,7 +78,7 @@ A grade describes the evidence supplied by the pack writer. For each group provi
 | wallet-safety:2 | masking.source, masking.unmaskedInOutputs, ops.digestHasFullAddress |
 | delivery:1 | sla.claimOverdue, sla.deadlineSet, sla.maxWaitDays, sla.overdue |
 | delivery:2 | refunds.owed, refunds.overdue |
-| reconciliation-and-reporting:1 | recon.confirmedReportedOnly, recon.mismatches, recon.snapshotPresent, recon.unrecorded |
+| reconciliation-and-reporting:1 | recon.amountMismatches, recon.confirmedReportedOnly, recon.mismatches, recon.snapshotPresent, recon.unrecorded |
 | reconciliation-and-reporting:2 | ops.actionableListed, ops.actionableTotal, ops.ageShown, ops.deadlineAlert, ops.digestBuilt, ops.source |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.

@@ -550,7 +550,8 @@
     "artifact": "sample-recoveryOutcomes-crash",
     "scenario": "crash",
     "expected": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5",
-    "recovered": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5"
+    "recovered": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5",
+    "stateLost": 0
    },
    {
     "id": "concurrent-clients",
@@ -558,7 +559,8 @@
     "artifact": "sample-recoveryOutcomes-concurrent-clients",
     "scenario": "concurrent-clients",
     "expected": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
-    "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3"
+    "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
+    "stateLost": 0
    },
    {
     "id": "deploy",
@@ -566,7 +568,8 @@
     "artifact": "sample-recoveryOutcomes-deploy",
     "scenario": "deploy",
     "expected": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
-    "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae"
+    "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
+    "stateLost": 0
    }
   ],
   "runningBuild": [

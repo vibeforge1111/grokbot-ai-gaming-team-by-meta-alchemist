@@ -15,7 +15,7 @@ Use this skill to fill `encounters.json`, `safety.json` and `bounds.json`.
 
 ## You need
 
-- `solidOverlapMax` in `profile.json`, plus (unless the owner approved `no-encounters`) `densityLow`, `densityHigh` and `unfairSpawnsMax` with the unit the owner counts density in. Stop and ask the owner if a needed key is missing.
+- `solidOverlapMax` and `heldOutSeedsMin` in `profile.json`, plus (unless the owner approved `no-encounters`) `densityLow`, `densityHigh` and `unfairSpawnsMax` with the unit the owner counts density in. Stop and ask the owner if a needed key is missing.
 - An encounter report per region, a spawn bounds/collision report, and the seed logs or exports from generated worlds on the build being graded.
 
 ## Step 1. Encounters (`encounters.json`, trace)
@@ -35,10 +35,10 @@ The values above are a synthetic example.
 
 ## Step 2. Seed log privacy (`safety.json`, static)
 
-1. Scan every seed log, export and report destined for the pack against the personal-data and secret rules defined in `engine/team-memory.mjs` (`PERSONAL_KEYS` and `PATTERNS`):
-   - Personal field names: `name`, `displayName`, `playerName`, `username`, `handle`, `email`, `phone`, `address`, `wallet`, `ip`, `userId`, `playerId`, `accountId`, `deviceId`, `steamId`, `discordId`, `token`, `secret`, `apiKey`, `password`.
-   - Value shapes: email addresses, at-sign social handles, URLs, EVM/BTC/base58 wallet addresses, IPv4/IPv6 addresses, phone numbers, 9 to 20 digit numeric user ids, private keys, API keys, JWTs, assigned secrets (`token=...`), and local user-home file paths.
-   - Also run `node engine/team-memory.mjs lint` on any `.grokbot-team/memory/` updates before finishing.
+1. Scan every seed log, world export and report destined for the pack for leaked personal data or secrets:
+   - Personal or secret fields: count a field only when it holds a person's name, handle, contact details, account or device identifier, or secret (such as `displayName`, `playerName`, `username`, `handle`, `email`, `phone`, `wallet`, `ip`, `userId`, `playerId`, `accountId`, `deviceId`, `steamId`, `discordId`, `token`, `secret`, `apiKey`, `password`). Do not flag ordinary world-data fields like a biome, prop or spawn `name`, or a non-personal location label.
+   - Value shapes: email addresses, at-sign social handles, EVM/BTC/base58 wallet addresses, IPv4/IPv6 addresses, phone numbers, 9 to 20 digit numeric user ids, private keys, API keys, JWTs, assigned secrets (`token=...`), and URLs that carry personal handles, credentials or private tokens.
+   - For `.grokbot-team/memory/` updates, also run `node engine/team-memory.mjs lint` before finishing (which applies the stricter memory rules in `engine/team-memory.mjs`).
 2. Record the count of leaks as `piiLeaks` (must be 0; any leak > 0 is a release blocker that sets grade to 0 and verdict to BLOCKED) and `measuredCases` as the number of files scanned.
 
 ```json
@@ -52,10 +52,11 @@ The values above are a synthetic example.
 1. Save the raw spawn-bounds trace export under `traces/` in the intake folder (for example `traces/bounds-trace.json`) and cite its id in `"artifact"` inside `bounds.json`, so `safety:2` receives trace evidence instead of reading U.
 2. From the owner's world export or spawn-placement check, count every player, objective, portal or encounter spawn placed outside world bounds or below the kill plane. Record as `outOfBoundsSpawns` (must be 0; any count > 0 is a release blocker).
 3. Count every spawn intersecting solid geometry or terrain colliders. Record as `solidOverlapSpawns` (checked against `solidOverlapMax`).
-4. Record `measuredCases` as the number of generated worlds checked.
+4. Record `heldOutInspected` as the number of held-out worlds included in the spawn-bounds check (cannot exceed `measuredCases`; must be at least `profile.heldOutSeedsMin`).
+5. Record `measuredCases` as the number of generated worlds checked.
 
 ```json
-{ "artifact": "bounds-trace", "outOfBoundsSpawns": 0, "solidOverlapSpawns": 0, "measuredCases": 4 }
+{ "artifact": "bounds-trace", "outOfBoundsSpawns": 0, "solidOverlapSpawns": 0, "heldOutInspected": 1, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.

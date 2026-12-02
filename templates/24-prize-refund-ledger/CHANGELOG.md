@@ -6,6 +6,27 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-02
+
+### Added
+
+- Scored `recon.amountMismatches == 0` (tier `zero`) on `reconciliation-and-reporting:1` and added the `amount-mismatch` release blocker so a grant or refund confirmed at the wrong amount or currency drops to level 0 and blocks release (stays 0 when rows carry no money amounts).
+- Support for `wallet` on history events and `row.walletHistory` in `ledger/import-claim-ledger.mjs`, so a payout address changed after initial collection fires `CHANGED_AFTER_COLLECTION` from an imported journal.
+- Safety tests S71 to S75 covering 24-character row ids, `CHANGED_AFTER_COLLECTION` via journal import, wrong confirmed refund amounts, flexible `ownerDigest` bullet syntax, and singular digest wording.
+
+### Changed
+
+- Rubric `gbf-24-prize-refund-ledger` updated to `1.7.0`.
+- Capped `template-self-probe` on `authority-boundaries:1` at level 2 (below pass) so probing the template's own `ledger.mjs` cannot pass without an owner-audit of the game's grant pipeline.
+- Updated `packMetrics` in `ledger/ledger.mjs` to recognize standard list/line `ownerDigest` formats naming each actionable row id and day wait age (for example `* y08 HELD wait 2d` as well as `- y08 (entitlement) HELD, waiting 2.0d`), and documented the format in `HOW-TO-USE.md` and `prize-ledger-reconcile-and-digest`.
+- Updated `ledger/import-claim-ledger.mjs` team artifact producer version to `2.4.0`.
+
+### Fixed
+
+- Fixed `countUnmasked` in `ledger/import-claim-ledger.mjs` and `scrub` in `ledger/ledger.mjs` so valid opaque row ids (up to 32 characters), prize keys and references no longer trigger false `unmasked-address-leaked` blocks while full payout addresses remain caught.
+- Fixed singular/plural digest wording (`1 refund owed`, `1 row`, `1 open claim`, `1 receipt checked`) in `ledger/ledger.mjs`.
+- Updated `CODE-BRIEF.md` to state that `lookalikeHead` and `lookalikeTail` are required for `wallet-safety:1` (unless `account-only` is approved), and updated the `prize-ledger-lens-engine` banner to say it writes the engine that computes the grade.
+
 ## [2.3.0] - 2026-12-02
 
 ### Added

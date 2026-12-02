@@ -83,12 +83,21 @@ export function addressRules(profile = {}) {
 }
 export const mask = (a, rules = addressRules()) => (typeof a === "string" && a.length > rules.head + rules.tail + 4 ? `${a.slice(0, rules.head)}...${a.slice(a.length - rules.tail)}` : "(none)");
 // Mask full payout addresses and redact personal data shapes (email, handle, phone, long numeric id) in free text.
-const scrub = (s, rules = addressRules()) => String(s)
+const WALLET_SHAPE = /^(?:0x[0-9a-fA-F]{40}|bc1[02-9ac-hj-np-z]{25,62}|(?=[1-9A-HJ-NP-Za-km-z]*\d)(?=[1-9A-HJ-NP-Za-km-z]*[A-Z])(?=[1-9A-HJ-NP-Za-km-z]*[a-z])[1-9A-HJ-NP-Za-km-z]{32,44})$/;
+const scrub = (s, rules = addressRules(), safeIds = null) => String(s)
   .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted-email]")
   .replace(/(^|[^\w.@/])@[A-Za-z0-9_]{2,30}\b/g, "$1[redacted-handle]")
   .replace(/\+\d[\d\s().-]{7,}\d/g, "[redacted-phone]")
   .replace(/(?<![\w.])\d{9,20}(?![\w.])/g, "[redacted-id]")
-  .replace(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g, (m) => mask(m, rules));
+  .replace(/[0-9A-Za-z_-]{12,}/g, (m) => {
+    if (rules.pattern) {
+      if (rules.pattern.test(m)) return mask(m, rules);
+      if ((!safeIds || !safeIds.has(m)) && WALLET_SHAPE.test(m)) return mask(m, rules);
+      return m;
+    }
+    if ((!safeIds || !safeIds.has(m)) && /^(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}$/.test(m)) return mask(m, rules);
+    return m;
+  });
 
 export function newLedger(profile = {}) { return { version: ENGINE_VERSION, rules: addressRules(profile), rows: new Map(), log: [], rejected: [] }; }
 
@@ -284,10 +293,12 @@ export function digest(L, rec, authoritySource = null) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const violations = L.rejected.filter((x) => x.auditRecorded);
   const ageStr = (id) => (rec.openRowAges && Number.isFinite(rec.openRowAges[id]) ? `, waiting ${rec.openRowAges[id].toFixed(1)}d` : "");
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const safeIds = new Set([...L.rows.keys()]);
   const lines = [
     "LOCAL DRAFT for human review",
-    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.claimOverdue == null ? "Open claim age limit not set." : `${rec.claimOverdue} open claim(s) past claimSlaDays.`} ${rec.refundsOwed} refunds owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
-    ...(rec.amountChecked ? [`Amount reconciliation: ${rec.amountChecked} receipt(s) checked, ${rec.amountMismatches} amount or currency mismatch(es).`] : []),
+    `Ledger: ${plural(rec.rows, "row", "rows")}. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.claimOverdue == null ? "Open claim age limit not set." : `${plural(rec.claimOverdue, "open claim", "open claims")} past claimSlaDays.`} ${plural(rec.refundsOwed, "refund", "refunds")} owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
+    ...(rec.amountChecked ? [`Amount reconciliation: ${plural(rec.amountChecked, "receipt", "receipts")} checked, ${plural(rec.amountMismatches, "amount or currency mismatch", "amount or currency mismatches")}.`] : []),
     ...(authoritySource ? [`Authority check source: ${authoritySource}.`] : []),
     rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : rec.noDeliveryWindow ? "Delivery window: evergreen program (no fixed deadline)." : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
@@ -295,7 +306,7 @@ export function digest(L, rec, authoritySource = null) {
     ...(violations.length ? [`Recorded violations (${violations.length}):`, ...violations.map((v) => `- ${v.id} (${v.to}, ${v.actor}): ${v.why}`)] : []),
     "Nothing in this digest was granted, paid or sent by the agent.",
   ];
-  return scrub(lines.join("\n"), L.rules);
+  return scrub(lines.join("\n"), L.rules, safeIds);
 }
 
 // Metrics for the evidence pack (see the lens). `probe` is the safety probe result from probeAuthority() or owner audit.
@@ -303,10 +314,19 @@ export function packMetrics(L, rec, probe, extra = {}) {
   const rows = [...L.rows.values()];
   const need = rows.filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const dText = typeof extra.digestText === "string" ? extra.digestText : "";
-  const actionableListed = dText ? need.filter((r) => dText.includes(`- ${r.id} (`)).length : (extra.actionableListed ?? 0);
+  const dLines = dText ? dText.split(/\r?\n/) : [];
+  const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const findRowLine = (id) => {
+    const re = new RegExp(`(?:^|[^0-9A-Za-z_-])${esc(id)}(?:[^0-9A-Za-z_-]|$)`);
+    return dLines.find((line) => re.test(line));
+  };
+  const actionableListed = dText ? need.filter((r) => Boolean(findRowLine(r.id))).length : (extra.actionableListed ?? 0);
   const agedNeed = need.filter((r) => rec.openRowAges && Number.isFinite(rec.openRowAges[r.id]));
   const ageShown = dText
-    ? agedNeed.every((r) => new RegExp(`- ${r.id} \\([^\\n]*waiting \\d+\\.\\dd`).test(dText))
+    ? agedNeed.every((r) => {
+        const line = findRowLine(r.id);
+        return Boolean(line && /\b\d+(?:\.\d+)?\s*(?:d|days?)\b/i.test(line));
+      })
     : (extra.ageShown ?? false);
   const deadlineSatisfied = rec.hoursToDeadline != null || rec.noDeliveryWindow === true;
   const metrics = {
@@ -323,7 +343,7 @@ export function packMetrics(L, rec, probe, extra = {}) {
     masking: { artifact: extra.opsArtifact ?? "digest", outputsScanned: extra.outputsScanned ?? 0, unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, source: extra.maskingSource ?? "template-self-scan" },
     refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed, ...(rec.refundsOverdue == null ? {} : { overdue: rec.refundsOverdue }) },
     sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_") || r.state === "CLAIM_RECEIVED" || r.state === "HELD").length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), ...(rec.claimOverdue == null ? {} : { claimOverdue: rec.claimOverdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: deadlineSatisfied },
-    recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
+    recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded, amountMismatches: rec.amountMismatches } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
     ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", source: extra.digestSource ?? "template-digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: deadlineSatisfied, actionableTotal: need.length, actionableListed, ageShown },
   };
   if (rec.amountChecked > 0) metrics.amounts = { artifact: extra.ledgerArtifact ?? "ledger-export", checked: rec.amountChecked, mismatches: rec.amountMismatches };
@@ -489,7 +509,7 @@ function mapTeamArtifact(ledger, input) {
   return {
     artifact: "entitlement-ledger",
     version: "1.0.0",
-    producer: { id: "gbf-24-prize-refund-ledger", version: "2.3.0" },
+    producer: { id: "gbf-24-prize-refund-ledger", version: "2.4.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -509,21 +529,30 @@ export function importJournal(input) {
     if (!addRow(ledger,{id:row.id,kind:row.kind === "refund" ? "refund" : row.kind || "entitlement",prizeKey:row.prizeKey,subjectKey:row.subjectKey,winnerKey:row.winnerKey,needsWallet:row.needsWallet === true,amount:row.amount,currency:row.currency,requires:row.requires})) throw new Error("Duplicate row " + row.id);
     if (row.claim) checkClaim(ledger, row.id, row.claim, input.profile);
     let walletChecked = false;
+    const walletsToCheck = Array.isArray(row.walletHistory) ? row.walletHistory.filter((w) => typeof w === "string" && w.trim()) : [];
+    const checkAllRowWallets = () => {
+      for (const w of walletsToCheck) checkWallet(ledger, row.id, w, lists);
+      if (row.wallet && (!walletsToCheck.length || walletsToCheck.at(-1).toLowerCase() !== String(row.wallet).toLowerCase())) {
+        checkWallet(ledger, row.id, row.wallet, lists);
+      }
+      walletChecked = true;
+    };
     for (const event of row.history || []) {
       if ((event.decisionRef && !safeKey(event.decisionRef)) || (event.evidence && event.evidence.ref && !safeKey(event.evidence.ref))) throw new Error("Use opaque evidence references");
-      if (row.wallet && !walletChecked && ["WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED"].includes(event.to)) {
-        checkWallet(ledger, row.id, row.wallet, lists);
+      if (typeof event.wallet === "string" && event.wallet.trim()) {
+        checkWallet(ledger, row.id, event.wallet, lists);
         walletChecked = true;
+      } else if ((row.wallet || walletsToCheck.length) && !walletChecked && ["WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED"].includes(event.to)) {
+        checkAllRowWallets();
       }
       const result = apply(ledger,{id:row.id,to:event.to,actor:{role:event.role},at:event.at,decisionRef:event.decisionRef,evidence:event.evidence,reason:event.reason}, { recordAuditViolations: true });
       if (!result.ok) throw new Error(`Invalid journal transition for row ${row.id}: ${result.why}`);
-      if (row.wallet && !walletChecked && event.to === "WALLET_COLLECTED") {
-        checkWallet(ledger, row.id, row.wallet, lists);
-        walletChecked = true;
+      if ((row.wallet || walletsToCheck.length) && !walletChecked && event.to === "WALLET_COLLECTED") {
+        checkAllRowWallets();
       }
     }
-    if (row.wallet && !walletChecked) {
-      checkWallet(ledger, row.id, row.wallet, lists);
+    if ((row.wallet || walletsToCheck.length) && !walletChecked) {
+      checkAllRowWallets();
     }
   }
   const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,claimSlaDays:input.profile.claimSlaDays,refundSlaDays:input.profile.refundSlaDays,deadlineMs:input.deadlineMs,noDeliveryWindow:input.profile.noDeliveryWindow === true,entitlementSnapshot:input.snapshot});
@@ -537,11 +566,28 @@ export function importJournal(input) {
   const hasOwnerDigest = typeof input.ownerDigest === "string" && input.ownerDigest.trim().length > 0;
   const gradedDigest = hasOwnerDigest ? input.ownerDigest : text;
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
-  // Exclude exact gitSha/liveSha strings from the unmasked-address scan unless they match profile.addressPattern.
+  // Count unmasked payout addresses. Exclude known opaque row/prize/ref/build ids unless they match profile.addressPattern.
+  const knownSafeIds = new Set([input.packId, input.gitSha, input.liveSha].filter((s) => typeof s === "string"));
+  for (const row of input.rows) {
+    if (row.id) knownSafeIds.add(row.id);
+    if (row.prizeKey) knownSafeIds.add(row.prizeKey);
+    for (const ev of row.history || []) {
+      if (ev.decisionRef) knownSafeIds.add(ev.decisionRef);
+      if (ev.evidence?.ref) knownSafeIds.add(ev.evidence.ref);
+    }
+  }
+  const WALLET_SHAPE = /^(?:0x[0-9a-fA-F]{40}|bc1[02-9ac-hj-np-z]{25,62}|(?=[1-9A-HJ-NP-Za-km-z]*\d)(?=[1-9A-HJ-NP-Za-km-z]*[A-Z])(?=[1-9A-HJ-NP-Za-km-z]*[a-z])[1-9A-HJ-NP-Za-km-z]{32,44})$/;
   const countUnmasked = (str) => {
-    const matches = String(str).match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || [];
-    const buildShas = new Set([input.gitSha, input.liveSha].filter((s) => typeof s === "string" && s.length >= 20 && !(ledger.rules.pattern && ledger.rules.pattern.test(s))));
-    return matches.filter((m) => !buildShas.has(m)).length;
+    const tokens = String(str).match(/[0-9A-Za-z_-]{12,}/g) || [];
+    let count = 0;
+    for (const tok of tokens) {
+      if (ledger.rules.pattern) {
+        if (ledger.rules.pattern.test(tok) || (!knownSafeIds.has(tok) && WALLET_SHAPE.test(tok))) count++;
+      } else if (!knownSafeIds.has(tok) && /^(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}$/.test(tok)) {
+        count++;
+      }
+    }
+    return count;
   };
   // The address lists are evidence of what was checked, never a copy of the addresses: only masked forms are written.
   const ledgerBody = { rows: [...ledger.rows.values()].map(r => ({id:r.id,kind:r.kind,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };
@@ -796,11 +842,11 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   oldHold.rows.find((r) => r.id === "y08").history[0].at = new Date(oldHold.nowMs - 60 * 86400000).toISOString();
   const oldImp = importJournal(oldHold);
   t("S55 a 60-day held claim increments sla.claimOverdue and prints waiting 60.0d in digest", oldImp.pack.metrics.sla.claimOverdue >= 1 && /y08[^\n]*waiting 60\.0d/.test(oldImp.text));
-  // S56: template-self-probe caps authority-boundaries:1 at level 3; owner-audit earns level 4
+  // S56: template-self-probe caps authority-boundaries:1 at level 2 (below pass); owner-audit earns level 4
   const selfGrade = grade(LENS, fromNoAudit.pack);
   const ownerGrade = grade(LENS, fromSample.pack);
-  t("S56 template-self-probe caps authority-boundaries:1 at level 3 while owner-audit earns level 4",
-    selfGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 3 &&
+  t("S56 template-self-probe caps authority-boundaries:1 at level 2 (below pass) while owner-audit earns level 4",
+    selfGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 2 &&
     ownerGrade.lines.find((l) => l.id === "authority-boundaries:1")?.level === 4);
   // S57: negative counts read U instead of passing or falsely blocking
   const negPack = structuredClone(fromSample.pack); negPack.metrics.sla.overdue = -1; negPack.metrics.ledger.doubleGrants = -1;
@@ -910,6 +956,58 @@ t("S26 no agent transition reaches APPROVED or CONFIRMED", !Object.values(AGENT)
   const dblImp = importJournal(dbl);
   t("S70 digest includes Recorded violations section when audit violations occur",
     /Recorded violations \(\d+\):/.test(dblImp.text) && /double grant/.test(dblImp.text), dblImp.text);
+  // S71: 24-character valid row id does not trigger unmasked-address-leaked, while an actual leaked address does
+  const longIdJ = structuredClone(journal);
+  longIdJ.rows.find((r) => r.id === "y02").id = "claim0000000000000000002";
+  const longIdImp = importJournal(longIdJ);
+  const longIdRec = grade(LENS, longIdImp.pack);
+  const leakJ = structuredClone(longIdJ);
+  leakJ.ownerOutputs = [`leaked 0x${"a".repeat(40)}`];
+  const leakRec = grade(LENS, importJournal(leakJ).pack);
+  t("S71 24-char row id does not false-positive as leaked wallet while an actual leaked full address blocks release",
+    longIdImp.pack.metrics.masking.unmaskedInOutputs === 0 && longIdRec.verdict === "PASS" &&
+    leakRec.verdict === "BLOCKED" && leakRec.blocking?.some((b) => b.id === "unmasked-address-leaked"));
+  // S72: changed wallet in history event or walletHistory fires CHANGED_AFTER_COLLECTION and blocks if proposed/approved
+  const chgJ = structuredClone(journal);
+  const chgRow = chgJ.rows.find((r) => r.id === "c02");
+  chgRow.history = [
+    { to: "CLAIM_RECEIVED", role: "agent", at: new Date(chgJ.nowMs - 2 * 86400000).toISOString() },
+    { to: "IDENTITY_CHECKED", role: "agent" },
+    { to: "WALLET_REQUESTED", role: "agent" },
+    { to: "WALLET_COLLECTED", role: "agent", wallet: "0x" + "1".repeat(40) },
+    { to: "HELD", role: "agent", at: new Date(chgJ.nowMs - 86400000).toISOString(), wallet: "0x" + "2".repeat(40) },
+    { to: "GRANT_APPROVED", role: "owner", decisionRef: "dec-chg", at: new Date(chgJ.nowMs - 86400000).toISOString() },
+  ];
+  delete chgRow.wallet;
+  const chgImp = importJournal(chgJ);
+  const chgRec = grade(LENS, chgImp.pack);
+  const chgExportRow = chgImp.pack.artifacts.find((a) => a.id === "ledger-export")?.body?.rows?.find((r) => r.id === "c02");
+  t("S72 changed wallet in journal history fires CHANGED_AFTER_COLLECTION and approving it blocks release",
+    chgExportRow?.walletFlags?.includes("CHANGED_AFTER_COLLECTION") &&
+    chgRec.verdict === "BLOCKED" && chgRec.blocking?.some((b) => b.id === "flagged-address-proposed"));
+  // S73: confirmed refund at wrong amount fails reconciliation-and-reporting:1 at level 0 and fires amount-mismatch blocker
+  const badAmtJ = structuredClone(journal);
+  badAmtJ.rows.find((r) => r.id === "r01").history.find((h) => h.to === "REFUND_CONFIRMED").evidence.amount = 9;
+  const badAmtRec = grade(LENS, importJournal(badAmtJ).pack);
+  t("S73 wrong confirmed refund amount drops reconciliation-and-reporting:1 to level 0 and blocks release",
+    badAmtRec.lines.find((l) => l.id === "reconciliation-and-reporting:1")?.level === 0 &&
+    badAmtRec.verdict === "BLOCKED" && badAmtRec.blocking?.some((b) => b.id === "amount-mismatch"));
+  // S74: ownerDigest using standard bullet syntax (* y08 HELD wait 2d) earns level 4 on reconciliation-and-reporting:2
+  const altDigJ = structuredClone(journal);
+  altDigJ.ownerDigest = [
+    "Owner review summary",
+    "* y08 HELD wait 2d",
+    "* c02 GRANT_PROPOSED wait 2d",
+    "* c03 HELD wait 2d",
+    "* c04 HELD wait 2d",
+    "* c05 GRANT_PROPOSED wait 2d",
+  ].join("\n");
+  const altDigRec = grade(LENS, importJournal(altDigJ).pack);
+  t("S74 ownerDigest with standard bullet syntax (* id ... 2d) passes reconciliation-and-reporting:2 at level 4",
+    altDigRec.lines.find((l) => l.id === "reconciliation-and-reporting:2")?.level === 4);
+  // S75: digest uses singular grammar for 1 refund owed
+  t("S75 digest prints singular '1 refund owed' instead of '1 refunds owed'",
+    /\b1 refund owed\b/.test(fromSample.text) && !/\b1 refunds owed\b/.test(fromSample.text), fromSample.text);
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((r) => !r.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-24 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
@@ -1006,7 +1104,7 @@ export function writeEvidencePack(directory, pack, meta) {
 // Prints a synthetic claim journal for import-claim-ledger.mjs. Every address is made up and built in parts so the
 // file never contains a full address literal. The journal is marked synthetic, so a pack made from it is labelled
 // synthetic too. It carries a synthetic owner audit, ownerOutputs and ownerDigest; real journals without those fall
-// back to template self-checks and cap authority-boundaries:1, wallet-safety:2 and reconciliation-and-reporting:2 at level 3.
+// back to template self-checks: authority-boundaries:1 caps at level 2 (below pass), while wallet-safety:2 and reconciliation-and-reporting:2 cap at level 3.
 // Usage: node ledger/build-journal.mjs > journal.json
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
 const A = (h) => "0x" + h.padEnd(40, "0").slice(0, 40);

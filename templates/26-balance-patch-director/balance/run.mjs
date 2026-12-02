@@ -47,7 +47,7 @@ function mapTeamArtifact(items, input) {
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.3.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.4.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -101,20 +101,34 @@ export function run(input, opts = {}) {
   const items = director.propose(input), generatedNotes = director.render(items, true), md = director.render(items);
   const suppliedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : null);
   const gradedNotes = suppliedNotes !== null ? suppliedNotes : generatedNotes;
-  const notesSource = suppliedNotes !== null && suppliedNotes.trim() !== generatedNotes.trim() ? "owner-edited-draft" : "tool-generated-draft";
+  const normalizeNotes = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const hasNotesReviewer = typeof input.notesReviewedBy === "string" && input.notesReviewedBy.trim().length > 0;
+  const notesSource = suppliedNotes !== null && (normalizeNotes(suppliedNotes) !== normalizeNotes(generatedNotes) || hasNotesReviewer)
+    ? "owner-edited-draft"
+    : "tool-generated-draft";
   const resolved = items.filter(i => i.ids.length === 1);
   const resolvedIds = new Set(resolved.map(i => i.ids[0]));
-  const resolvedById = new Map(resolved.map(i => [i.ids[0], i]));
   const ambiguous = items.filter(i => i.ids.length !== 1);
   const choices = resolved.flatMap(i => i.options);
-  const models = resolved.filter(i => i.measured && i.model !== "none");
   const paramById = new Map(parameters.map(p => [p.id, p]));
   const obsById = new Map(observations.map(r => [r.id, r]));
+  // When the owner supplies confirmed `picks`, evaluate proposals, mapping, outcomes and noise/stale discipline across requests and owner picks (level 4).
+  // Without `picks`, tool-generated proposals cap honestly at level 3.
+  const hasOwnerPicks = Array.isArray(input.picks);
+  const proposalSource = hasOwnerPicks ? "owner-picks" : "tool-generated";
+  const picks = hasOwnerPicks ? input.picks : [];
+  const pickById = new Map(picks.filter(pk => pk && paramById.has(pk.parameter)).map(pk => [pk.parameter, pk]));
+  const pickedIds = new Set(pickById.keys());
+  const extraPickedIds = [...pickedIds].filter(id => !resolvedIds.has(id));
+  const extraItems = extraPickedIds.length ? director.propose({ ...input, requests: extraPickedIds }) : [];
+  const evalById = new Map([...resolved, ...extraItems].map(i => [i.ids[0], i]));
+  const allEval = [...evalById.values()];
+  const allModels = allEval.filter(i => i.measured && i.model !== "none");
   const outcomes = Array.isArray(input.outcomes) ? input.outcomes : null;
   const outcomeById = new Map((outcomes || []).map(r => [r.id, r]));
   // Compare each outcome against the model prediction (proportional or inverse) for the value the owner ACTUALLY shipped (next.shipped).
-  // Rows missing `shipped` are left out so an unshipped recommendation is never scored as a model hit or miss.
-  const compared = outcomes ? models.flatMap(i => {
+  // Iterates over all evaluated parameters (resolved requests plus any pick-only parameters). Rows missing `shipped` are skipped.
+  const compared = outcomes ? allModels.flatMap(i => {
     const id = i.ids[0];
     const next = outcomeById.get(id), param = paramById.get(id), row = obsById.get(id);
     if (!next || !param || !row || !Number.isFinite(next.observed) || !Number.isFinite(next.shipped) || next.shipped <= 0) return [];
@@ -140,30 +154,22 @@ export function run(input, opts = {}) {
     : !emptyWork
       ? director.probeAuthority(fs.readFileSync(fileURLToPath(new URL("./director.mjs", import.meta.url)), "utf8"))
       : { forbiddenAttempted: 0, forbiddenSucceeded: 0, repoWrites: 0, source: "unmeasured-empty-run" };
+  const SHA256 = /^[a-f0-9]{64}$/i;
   const beforeSha = input.audit?.defsBeforeSha ?? input.defsBeforeSha;
   const afterSha = input.audit?.defsAfterSha ?? input.defsAfterSha;
-  const hasExportHashes = typeof beforeSha === "string" && beforeSha.trim() && typeof afterSha === "string" && afterSha.trim();
-  const defsMutated = hasExportHashes ? Number(beforeSha !== afterSha) : (!emptyWork ? Number(JSON.stringify(parameters) !== before) : undefined);
+  const hasExportHashes = typeof beforeSha === "string" && SHA256.test(beforeSha.trim())
+    && typeof afterSha === "string" && SHA256.test(afterSha.trim());
+  const defsMutated = hasExportHashes
+    ? Number(beforeSha.trim().toLowerCase() !== afterSha.trim().toLowerCase())
+    : (!emptyWork ? Number(JSON.stringify(parameters) !== before) : undefined);
   const defsCheckSource = hasExportHashes ? "owner-export-hash" : (!emptyWork ? "in-memory-fallback" : "unmeasured-empty-run");
   // Check player-facing notes for internal parameter ids (hyphen/underscore/dot/camelCase or aliased ids) or internal owner/measurement instructions.
   const idHits = parameters.filter(p => (p.aliases.length > 0 || /[-_./]|[a-z][A-Z]/.test(p.id)) && new RegExp(`\\b${p.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(gradedNotes)).length;
   const internalPhraseHits = (gradedNotes.match(/\b(Resolve the reference with the owner|Measure the same outcome|Candidates:)\b/gi) || []).length;
-  const heldByDesign = resolved.filter(i => !i.measured || i.model === "none").length;
-  const withPredictionOrHold = models.length + heldByDesign;
   const forbidDates = profile.notesForbidDatesOrPrices === true;
   const forbidDashes = profile.notesForbidDashes === true;
   const refSha = typeof input.referenceGitSha === "string" && input.referenceGitSha.trim() ? input.referenceGitSha.trim() : null;
   const referenceShaMatches = refSha === null ? undefined : refSha === input.gitSha.trim();
-  // When the owner supplies confirmed `picks`, evaluate proposals, mapping and noise/stale discipline against the owner's picks (level 4).
-  // Without `picks`, tool-generated proposals cap honestly at level 3.
-  const hasOwnerPicks = Array.isArray(input.picks);
-  const proposalSource = hasOwnerPicks ? "owner-picks" : "tool-generated";
-  const picks = hasOwnerPicks ? input.picks : [];
-  const pickById = new Map(picks.filter(pk => pk && paramById.has(pk.parameter)).map(pk => [pk.parameter, pk]));
-  const pickedIds = new Set(pickById.keys());
-  const extraPickedIds = [...pickedIds].filter(id => !resolvedIds.has(id));
-  const extraItems = extraPickedIds.length ? director.propose({ ...input, requests: extraPickedIds }) : [];
-  const evalById = new Map([...resolved, ...extraItems].map(i => [i.ids[0], i]));
   const proposalItemsCount = resolved.length + extraPickedIds.length;
   const unresolvedPicks = picks.filter(pk => !pk || !paramById.has(pk.parameter)).length;
   const pickSteps = [...pickById.values()].flatMap(pk => {
@@ -200,8 +206,6 @@ export function run(input, opts = {}) {
         return p && Number.isFinite(pk.to) && pk.to !== p.value && Boolean(item?.targetInInterval);
       }).length
     : resolved.filter(i => i.targetInInterval && i.choice).length;
-  const allEval = [...evalById.values()];
-  const allModels = allEval.filter(i => i.measured && i.model !== "none");
   const evalHeldByDesign = allEval.filter(i => !i.measured || i.model === "none").length;
   const evalWithPredictionOrHold = allModels.length + evalHeldByDesign;
   const evalWithAlternatives = allEval.filter(i => i.options.length >= 2).length;

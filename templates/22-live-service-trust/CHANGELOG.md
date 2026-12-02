@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-02
+
+### Added
+
+- Receipt-level save-loss blocker (`stateLost` count field with `blockOn: ["stateLost"]`) on `recoveryOutcomes` and pack-level `recovery-loss` release blocker (`recovery.unrecovered <= 0`) on `durability-and-recovery:2`, so losing acknowledged progress during a crash or interruption blocks release just like storage loss.
+- Compact labelled synthetic minimal offline intake example inside `live-service-trust-getting-started` for skills-only installs, plus an explicit note that `fixtures/example-intake/` lives in the repository.
+
+### Changed
+
+- Rubric `gbf-22-live-service-trust` updated to `1.7.0`. Existing `1.6.0` packs must add `stateLost` to `recoveryOutcomes` rows.
+- Defined `expected` and `recovered` save digests in `persistence-fault-injection`, `live-service-trust-getting-started` and `RUBRIC.json` as SHA-256 digests of canonical progress exports (normalised player state with volatile fields dropped, and the owner's expected post-migration canonical export for `migration` cases).
+- Updated `no-live-service` to mark the full Operations pillar (`operations:1` and `operations:2`) N/A so offline games under `["no-store", "no-accounts", "no-live-service"]` score 50 points on save durability and crash recovery (25 per line) instead of weighing build-id bookkeeping twice as much as each save line; pack `gitSha`, `liveSha` and per-receipt `liveSha` checks still enforce build identity.
+- Updated `file-to-shared-ledger` to draft engine-emitted ticket candidates on `U` lines when a complete receipt row or measured condition failed (citing the engine's note), while still never filing unmeasured lines with no measured failure.
+
+### Fixed
+
+- Added `no-restorable-items` consistently to all profile lists in `README.md`, `PROMPTS.md`, `MEMORY.md` and `live-service-trust-getting-started`, and aligned `MEMORY.md` metric grouping with `README.md` (`privacy` and `rights` for every game; `storage` and `recovery` for every game that saves; `live` and `ops` for a running service).
+- Fixed the `check-artifact.mjs` relative path in `rights-privacy-and-safety-review` to show `node ../../scripts/check-artifact.mjs` from the template folder, and synced `fixtures/example-trust-records.json` producer version to `2.4.0`.
+
 ## [2.3.0] - 2026-12-02
 
 ### Added

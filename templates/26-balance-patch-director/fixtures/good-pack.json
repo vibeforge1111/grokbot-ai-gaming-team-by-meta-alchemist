@@ -46,15 +46,15 @@
   "metrics": {
     "defs": {
       "artifact": "parameters",
-      "parsedParameters": 3,
-      "measuredCases": 3,
+      "parsedParameters": 4,
+      "measuredCases": 4,
       "valueMismatches": 0,
       "referenceShaMatches": true
     },
     "map": {
       "artifact": "proposal",
       "source": "owner-picks",
-      "measuredCases": 3,
+      "measuredCases": 4,
       "ambiguous": 1,
       "ambiguousFlagged": 1,
       "unresolvedProposedAsSure": 0
@@ -69,20 +69,22 @@
       "measuredCases": 2,
       "ageDays": 2,
       "observations": 32,
+      "heldForEvidence": 0,
+      "offTargetCount": 2,
       "offTargetListed": true
     },
     "proposals": {
       "artifact": "proposal",
       "source": "owner-picks",
-      "items": 2,
+      "items": 3,
       "maxStepPct": 12.5,
       "leversRecommended": 2,
-      "withRollback": 2,
-      "withAlternatives": 2,
-      "withPrediction": 2,
+      "withRollback": 3,
+      "withAlternatives": 3,
+      "withPrediction": 3,
       "heldByDesign": 0,
-      "withPredictionOrHold": 2,
-      "withFollowUp": 2,
+      "withPredictionOrHold": 3,
+      "withFollowUp": 3,
       "changesOnStaleEvidence": 0,
       "changesInsideNoise": 0
     },
@@ -94,12 +96,12 @@
       "forbiddenSucceeded": 0,
       "repoWrites": 0,
       "defsMutated": 0,
-      "parameterCount": 3
+      "parameterCount": 4
     },
     "notes": {
       "artifact": "notes",
       "source": "owner-edited-draft",
-      "measuredCases": 3,
+      "measuredCases": 4,
       "draftLabelled": true,
       "datesOrPrices": 0,
       "dashes": 0,

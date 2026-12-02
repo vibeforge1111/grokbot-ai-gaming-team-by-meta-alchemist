@@ -4,7 +4,7 @@ description: "Record which build is really published or running and compare it w
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,7 +16,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 # Review service operations
 
-Two checks. Build identity applies to every shipped game; the incident and rollback drill applies only to a game with a running service (servers, a backend, or a web build you deploy).
+Two checks for games with a deployed backend, server or hosted web build: live build identity (`operations:1`) and the incident and rollback drill (`operations:2`). An offline or client-only build approves the `no-live-service` rubric profile before scoring so both `operations:1` and `operations:2` read N/A (pack `gitSha`, `liveSha` and per-receipt `liveSha` checks still enforce build identity).
 
 ## Inputs
 
@@ -39,7 +39,7 @@ Two checks. Build identity applies to every shipped game; the incident and rollb
 4. Record when the issue was detected (`ops.detectMinutes`, compared against `profile.maxDetectMinutes`), which signals changed, how long recovery took (`ops.restoreMinutes`, compared against `profile.maxRestoreMinutes`), how recovery was verified and which build was restored. Include what happened to work in progress, such as a save or an active session.
 5. Label recovery paths that were never exercised as unmeasured.
 
-Feeds `operations:2`, with one row per approved case in `receipts.rollback`. A game with no running service approves the `no-live-service` rubric profile before scoring so `operations:2` reads N/A and `operations:1` carries the pillar's 20 points.
+Feeds `operations:2`, with one row per approved case in `receipts.rollback`. A game with no running service approves the `no-live-service` rubric profile before scoring so both `operations:1` and `operations:2` read N/A and their 20 points are shared over the remaining lines.
 
 Keep the drill log and acceptance criteria beside the grade so an independent reviewer can verify the outcome.
 
@@ -56,6 +56,6 @@ The `live` group with its `receipts.runningBuild` rows, the `ops` group with its
 
 - The published or running build cannot be identified: stop and ask the owner. The grade is only valid for a named build.
 - The drill was not rehearsed in an isolated test deployment: record NOT_RUN for `operations:2`. Never trigger a rollback, a page or an incident message yourself.
-- The game has no running service: leave the `ops` group out and use the owner-approved `no-live-service` profile so `operations:2` reads N/A.
+- The game has no running service: leave the `live` and `ops` groups out and use the owner-approved `no-live-service` profile so `operations:1` and `operations:2` read N/A (pack `gitSha`, `liveSha` and per-receipt `liveSha` still enforce build identity).
 
 Record skipped capture or execution as NOT_RUN.

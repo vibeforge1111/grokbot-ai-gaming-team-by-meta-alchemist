@@ -4,7 +4,7 @@ description: "Use when shortlisting streamers and creators to contact: fit with 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-20-streamer-hype-director v1.9.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `maxCaptureOverheadMs` in your game profile; if target devices need separate budgets, grade one pack per device.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -14,6 +14,12 @@ description: "Use when shortlisting streamers and creators to contact: fit with 
 # Creator shortlist
 
 Find creators whose viewers would enjoy your game, record why, and draft outreach for the owner to send. This works the same for a single-player game, a co-op game or a competitive one.
+
+## Inputs
+
+- Owner-approved `profile.json` (`gitSha`, `liveSha`), the owner's brand and age safety rules, and starting creator/community leads.
+- Optional `.grokbot-team/artifacts/store-asset-manifest/` from Store Page (19) for the press kit link.
+- Opened, dated public creator pages or recent videos inspected during this run (never numbers from memory).
 
 ## Method
 1. Fit: the creator already plays games like yours, on the platforms you support. Open at least one recent video or stream as evidence (note a second recent video in your local source note when available). Examples of fit:
@@ -34,11 +40,13 @@ Find creators whose viewers would enjoy your game, record why, and draft outreac
 
 The owner edits and sends it. The agent never sends.
 
-## What this fills in the pack
-- `creatorLog` for scored line `player-safety:2`:
+## Output
+
+- `creatorLog.json` for scored line `player-safety:2` (strict booleans on `sourceOpened`, `reviewed`, `disclosureRequired` and `disclosureMissing` are verified by `engine/check-intake.mjs` before sealing a pack):
   - `choices`: one entry per shortlist decision with `observedOn`, `sourceRef`, `reason`, `sourceOpened` (true), `reviewed` (true), `disclosureRequired` (explicit boolean: true for paid offers or free keys, false for press-kit-only outreach) and `disclosureMissing` (explicit boolean: true if `disclosureRequired` is true and the draft omits disclosure wording, false otherwise; omitting either flag makes the line read U).
   - `brandSafetyChecked`: count of shortlisted creators checked against the owner's brand and age rules (must equal `len(choices)`).
   - `outreachAutoSent`: count of messages sent automatically without human delivery (must be 0; > 0 is a release blocker).
+- Local shortlist JSON at `.grokbot-team/artifacts/creator-shortlist/<UTC date>-shortlist.json` matching `spec/artifacts/creator-shortlist.schema.json`, plus local outreach drafts waiting for human review.
 
 ## Pitfalls
 - Follower counts are not reach; prefer recent average views when they are visible.

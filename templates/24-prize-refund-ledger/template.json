@@ -4,7 +4,7 @@
   "slug": "24-prize-refund-ledger",
   "name": "Prize, Refund and Entitlement Ledger",
   "shortName": "Ledger",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "status": "shipping",
   "summary": "Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest.",
   "stage": "Player operations",
@@ -32,8 +32,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.6.0",
-    "hash": "sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e"
+    "version": "1.7.0",
+    "hash": "sha256:e9544cdcde13123c068a8cd8f5d531e2d0f0748dd1ed645d9ea3aaf06eeaf3eb"
   },
   "engine": {
     "cmd": [

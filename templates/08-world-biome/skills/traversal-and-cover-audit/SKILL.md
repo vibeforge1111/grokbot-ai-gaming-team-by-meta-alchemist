@@ -15,7 +15,7 @@ Use this skill to fill `layout.json` and `traversal.json`, and to write the layo
 
 ## You need
 
-- `requiredBiomes`, `biomeGapsMax`, `unwalkableTrapsMax`, and (unless `no-cover` is approved) `coverGapsMax` and (unless `no-streaming` is approved) `streamBudgetMsMax` and `minStreamSamples` in `profile.json`. Stop and ask the owner if a needed key is missing.
+- `requiredBiomes`, `heldOutSeedsMin`, `biomeGapsMax`, `unwalkableTrapsMax`, and (unless `no-cover` is approved) `coverGapsMax` and (unless `no-streaming` is approved) `streamBudgetMsMax` and `minStreamSamples` in `profile.json`. Stop and ask the owner if a needed key is missing.
 - The owner's definitions of a biome gap (adjacency, transition width or minimum area), a cover or sightline gap (unless `no-cover` is approved), and a walkable route (capsule size, climb/jump rules, or navmesh connectivity).
 - A navmesh or flood-fill reachability report, a biome and cover report, and chunk streaming timings from generated worlds on the build being graded.
 
@@ -27,12 +27,13 @@ Look for the newest `layout-brief` file in `.grokbot-team/artifacts/layout-brief
 
 1. Record `biomesFound`: the list of biome or region ids actually generated across the inspected worlds. The lens checks `missing(layout.biomesFound, P.requiredBiomes) == 0`.
 2. Check each inspected world individually against `profile.requiredBiomes`, and record `worldsMissingRequired`: how many inspected worlds missed one or more required biomes (cannot exceed `measuredCases`; must be 0). This prevents a union across seeds from hiding a world that dropped a required biome.
-3. Record `biomeGaps`: how many biome coverage, adjacency or transition gaps matching the owner's biome-gap definition were found across the inspected worlds (checked against `biomeGapsMax`).
-4. Unless the owner approved the `no-cover` profile, record `coverGaps`: how many cover or sightline gaps matching the owner's cover-gap definition were found (checked against `coverGapsMax`).
-5. Record `measuredCases`: how many generated worlds you checked.
+3. Record `heldOutInspected`: how many held-out worlds were included among the inspected worlds (cannot exceed `measuredCases`; must be at least `profile.heldOutSeedsMin` so held-out seeds are actually checked, not only exported).
+4. Record `biomeGaps`: how many biome coverage, adjacency or transition gaps matching the owner's biome-gap definition were found across the inspected worlds (checked against `biomeGapsMax`).
+5. Unless the owner approved the `no-cover` profile, record `coverGaps`: how many cover or sightline gaps matching the owner's cover-gap definition were found (checked against `coverGapsMax`).
+6. Record `measuredCases`: how many generated worlds you checked.
 
 ```json
-{ "biomesFound": ["forest", "coast", "highlands"], "worldsMissingRequired": 0, "biomeGaps": 0, "coverGaps": 0, "measuredCases": 3 }
+{ "biomesFound": ["forest", "coast", "highlands"], "worldsMissingRequired": 0, "heldOutInspected": 1, "biomeGaps": 0, "coverGaps": 0, "measuredCases": 4 }
 ```
 
 The values above are a synthetic example.
@@ -61,7 +62,7 @@ Write a layout brief JSON to `.grokbot-team/artifacts/layout-brief/<UTC date>-wo
 - `landmarks`: what players use to find their way.
 - `assetRequests`: props or tiles the region still needs.
 
-Set `synthetic` to true for worked examples and false for real runs. Validate with `node scripts/check-artifact.mjs <file>` when the kit repo is present.
+Set `synthetic` to true for worked examples and false for real runs. Validate with `node ../../scripts/check-artifact.mjs <file>` from the template folder (or `node scripts/check-artifact.mjs <file>` from the repo root) when the kit repo is present.
 
 ## Output
 

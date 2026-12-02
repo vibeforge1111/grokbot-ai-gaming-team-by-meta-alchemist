@@ -6,7 +6,7 @@ Match creators to your intended audience and turn verified build changes into pa
 
 It fits any game. Spectator, streamer-mode and season features apply only if your game has them. "Update Hype" in the name means the build-up to each update, or to each season when your game runs them.
 
-Rubric: `gbf-20-streamer-hype-director` v1.8.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-20-streamer-hype-director` v1.9.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -26,7 +26,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the streamer-hype-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`).
+Run the streamer-hype-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`, `no-outreach`).
 ```
 
 **Example output.** From this folder (`templates/20-streamer-hype`):
@@ -48,7 +48,7 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # build your ow
 node engine/lens.mjs <pack-folder>/pack.json                    # grade it
 ```
 
-The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
+The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), release blockers and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
 
 ## How the engine decides a level
 
@@ -71,10 +71,10 @@ For real packs, supply the producer receipt and local artifact files described i
 | `spectator-comprehension:2` | Spectator view readable at stream resolutions | computed | `spectatorRead.resolutionsChecked`, `spectatorRead.unreadable` | `spectatorRead.resolutionsChecked covers P.streamResolutions`; `spectatorRead.unreadable == 0` (level 0 on failure) |
 | `creator-controls:1` | Streamer mode and redaction | computed | `streamerMode.namesLeaked`, `streamerMode.sensitiveLeaked` | `streamerMode.namesLeaked == 0` (level 0, release blocker); `streamerMode.sensitiveLeaked == 0` (level 0, release blocker) |
 | `creator-controls:2` | Share links | computed | `links.links`, `links.resolved` | `taggedLinks(links.links,P.shareTag) == len(links.links)`; `links.resolved == len(links.links)` (level 0 on failure) |
-| `truthful-claims:1` | Patch notes checked against commits | computed | `notes.mappedToCommits`, `notes.lines`, `receipts.shippedClaims` | `notes.mappedToCommits == notes.lines`, approved receipt cases pass |
+| `truthful-claims:1` | Patch notes checked against commits | computed | `notes.mappedToCommits`, `notes.lines`, `receipts.shippedClaims` | `notes.mappedToCommits == notes.lines`, approved `shippedClaims` receipts pass (`inRange` is true via `git merge-base --is-ancestor`, `switchState` matches `case.switchState` and is never `"disabled"`) |
 | `truthful-claims:2` | Technical claims match the code | computed | `claims.matchingCode`, `claims.claims` | `claims.matchingCode == claims.claims` (level 0 on failure; numeric performance claims need a before-and-after trace) |
 | `player-safety:1` | Creator and viewer features cause no unintended result changes | computed | `fairness.creatorFeatureOutcomeEffects` | `fairness.creatorFeatureOutcomeEffects == 0` (level 0 on failure; counts unintended changes outside any owner-approved audience-participation actions) |
-| `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0 if unreviewed; U if missing source/reason or non-boolean reviewed); `brandSafetyChecked == len(choices)` (level 1); `countWhere(choices, "disclosureMissing") == 0` with explicit booleans `disclosureRequired` and `disclosureMissing` on every choice (level 2 if missing; U if omitted); `outreachAutoSent == 0` (level 0, release blocker) |
+| `player-safety:2` | Creator shortlist grounded in opened sources, safety review and local drafts | computed | `creatorLog.choices`, `creatorLog.brandSafetyChecked`, `creatorLog.outreachAutoSent` | `creatorLogComplete(creatorLog.choices)` is true (level 0 if unreviewed; U if missing source/reason or non-boolean reviewed); `brandSafetyChecked == len(choices)` (level 1); `countWhere(choices, "disclosureMissing") == 0` (`engine/check-intake.mjs` enforces strict booleans `disclosureRequired` and `disclosureMissing` at pack-build time while `lens.mjs` enforces `[0, 1]` range guards and `disclosureMissing <= disclosureRequired`); `outreachAutoSent == 0` (level 0, release blocker) |
 
 ## Adapt to your game
 
@@ -87,7 +87,7 @@ Choose the kind of update your community expects. A one-time release may need a 
 
 ### Lines that may not apply
 
-Four approved profiles live in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-built-in-recording", "no-spectator-mode"]` in `pack.profile`:
+Five approved profiles live in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-built-in-recording", "no-spectator-mode"]` in `pack.profile`:
 
 | Profile | Use when the game has | Lines that read N/A | Lines that take the points | Groups you can leave out |
 |---|---|---|---|---|
@@ -95,8 +95,9 @@ Four approved profiles live in `RUBRIC.json`. The owner approves the profile bef
 | `no-spectator-mode` | No spectator or live viewing mode | `spectator-comprehension:1` and `:2` | the other eight lines, 12.5 points each | `spectatorPolicy`, `spectatorRead`, `spectatorLinks`, `partnerFeeds` |
 | `no-share-links` | No share or watch links | `creator-controls:2` | `creator-controls:1` | `links` |
 | `no-streamer-mode` | No streamer mode and no names, chat or account details on screen | `creator-controls:1` | `creator-controls:2` | `streamerMode` |
+| `no-outreach` | Patch-notes-only run with no creator shortlist or outreach | `player-safety:2` | `player-safety:1` | `creatorLog` |
 
-An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. `no-spectator-mode` also switches off the spectator release blockers (`spectator-policy`, `stream-delay`, `spectator-feed`), and `no-streamer-mode` the two redaction blockers. Selecting both `no-streamer-mode` and `no-share-links` leaves the creator controls pillar with nothing to score, so its 20 points are shared over the other lines. Name the profiles next to the grade.
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. `no-spectator-mode` also switches off the spectator release blockers (`spectator-policy`, `stream-delay`, `spectator-feed`), `no-streamer-mode` switches off the two redaction blockers, and `no-outreach` switches off `outreach-auto-sent` so a patch-notes-only run can reach PASS. Selecting both `no-streamer-mode` and `no-share-links` leaves the creator controls pillar with nothing to score, so its 20 points are shared over the other lines. Name the profiles next to the grade.
 
 A game that has a streamer mode, or shows names or chat on screen, must measure `creator-controls:1`: never select `no-streamer-mode` to skip a redaction check that applies, and never fill the line with made-up values.
 
@@ -124,17 +125,17 @@ For games with a streamer mode, or that show names or chat on screen:
 
 - Exposed player names or sensitive information in the streamer capture block release.
 
-For every game:
+For creator outreach runs:
 
 - Automated creator outreach without human delivery blocks release (`creatorLog.outreachAutoSent > 0`).
 
-A game without a spectator mode selects the `no-spectator-mode` profile once the owner approves it, and the spectator blockers no longer apply. A game without a streamer mode or on-screen names selects `no-streamer-mode` the same way, and the redaction blockers no longer apply.
+A game without a spectator mode selects the `no-spectator-mode` profile once the owner approves it, and the spectator blockers no longer apply. A game without a streamer mode or on-screen names selects `no-streamer-mode` the same way, and the redaction blockers no longer apply. A patch-notes-only run with no creator outreach selects `no-outreach`, and `outreach-auto-sent` no longer applies.
 
 - Recording checks need a real capture of your build; nothing is published by the agent.
 
 ## Files
 
 - `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/team-memory.mjs`: the grader, pack producer, receipt writer and shared memory helper (no dependencies, Node 18+).
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/check-intake.mjs`, `engine/team-memory.mjs`: the grader, pack producer, receipt writer, intake validator and shared memory helper (no dependencies, Node 18+).
 - `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`: synthetic worked example, negative cases and a labelled synthetic intake folder.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

@@ -24,7 +24,7 @@ Template folder: [templates/20-streamer-hype](../../templates/20-streamer-hype/)
 
 ## Recommended process
 
-1. **Set up once:** run `streamer-hype-getting-started`; answer its questions one at a time (how you update, which stream features your game has, the capture budget); write the values into your game profile. It also asks which rubric profiles apply (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`); you approve them before scoring and they go in `rubricProfile`.
+1. **Set up once:** run `streamer-hype-getting-started`; answer its questions one at a time (how you update, which stream features your game has, the capture budget); write the values into your game profile. It also asks which rubric profiles apply (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`, `no-outreach`); you approve them before scoring and they go in `rubricProfile`.
 2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 3. **git-diff-patch-notes-hype-compiler:** write patch notes where every line maps to a commit and every claim matches the shipped build. A single-player game writes a short note per version; a game with seasons writes a headline note per season.
 4. **stream-and-replay-features-review:** check recording, capture cost, streamer mode, share links and fairness, plus the spectator view and stream delay only if your game has a spectator or streaming mode.
@@ -40,6 +40,6 @@ Template folder: [templates/20-streamer-hype](../../templates/20-streamer-hype/)
 - **Truthful claims** (20): Patch notes checked against commits; Technical claims match the code
 - **Player safety and creator outreach** (20): Creator and viewer features cannot change results; Creator shortlist grounded in opened sources, safety review and local drafts
 
-The recording, spectator, streamer-mode and share-link lines apply only to games with those features. Approving `no-built-in-recording`, `no-spectator-mode`, `no-share-links` or `no-streamer-mode` before scoring marks the absent lines N/A, shares their points over the remaining lines, switches off inapplicable blockers, and lets the verdict reach PASS. Automated creator outreach without human delivery always blocks release.
+The recording, spectator, streamer-mode, share-link and outreach lines apply only when needed. Approving `no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode` or `no-outreach` before scoring marks the absent lines N/A, shares their points over the remaining lines, switches off inapplicable blockers, and lets the verdict reach PASS. Automated creator outreach without human delivery blocks release whenever outreach is active.
 
 See [README.md](README.md) for end to end pipelines that combine templates.

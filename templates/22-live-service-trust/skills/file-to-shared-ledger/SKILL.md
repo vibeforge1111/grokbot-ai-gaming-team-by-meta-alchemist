@@ -4,7 +4,7 @@ description: "Use when turning a confirmed save, recovery, payment, privacy or s
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-22-live-service-trust v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -39,7 +39,7 @@ Local ticket drafts (or proposed updates to existing tickets) saved under `.grok
 ## Stop
 
 - No `tracker-export` is available: write `ASSUMPTION: no tracker-export available`, draft new local tickets only, and note that duplicate matching against existing tracker items did not run.
-- A line is UNMEASURED (`U`) or NOT_RUN: do not file a ticket draft for it; list it as unmeasured in the report instead.
+- A line is UNMEASURED (`U`) or NOT_RUN with no measured finding in `tickets`: do not file a ticket draft for it; list it as unmeasured in the report instead. When the engine emits a ticket candidate on a `U` line because a complete receipt row or measured condition failed (citing that the failure was measured on an incomplete line), draft that local ticket and include the engine's note.
 - Evidence contains unredacted player or payment identifiers: stop and ask for a redacted copy before referencing it in a draft.
 
 Record skipped capture or execution as NOT_RUN.

@@ -13,12 +13,14 @@
       {
         "id": "save-fix",
         "claim": "Fixed a save that would not load after chapter 3.",
-        "commit": "sample-change-save"
+        "commit": "sample-change-save",
+        "switchState": "not-flagged"
       },
       {
         "id": "subtitle-size",
         "claim": "Added a subtitle size option.",
-        "commit": "sample-change-subtitles"
+        "commit": "sample-change-subtitles",
+        "switchState": "enabled"
       }
     ]
   }

@@ -102,11 +102,15 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const leakyPack = run(leaky).pack;
   assert.equal(leakyPack.metrics.notes.source, "owner-edited-draft");
   assert.ok(leakyPack.metrics.notes.internalLeaks >= 1);
-  // External defs hash mismatch flags defsMutated and blocks release.
+  // External defs hash mismatch flags defsMutated and blocks release; non-SHA strings fall back to in-memory-fallback (level 3).
+  const shaA = "a".repeat(64), shaB = "b".repeat(64);
   const mutatedDefs = structuredClone(real);
-  mutatedDefs.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-a", defsAfterSha: "sha-b" };
+  mutatedDefs.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: shaA, defsAfterSha: shaB };
   assert.equal(run(mutatedDefs).pack.metrics.authority.defsMutated, 1);
   assert.equal(run(mutatedDefs).pack.metrics.authority.defsCheckSource, "owner-export-hash");
+  const fakeSha = structuredClone(real);
+  fakeSha.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "x", defsAfterSha: "x" };
+  assert.equal(run(fakeSha).pack.metrics.authority.defsCheckSource, "in-memory-fallback");
   // Empty run with no requests, no observations and no audit leaves authority:1 and authority:2 unmeasured (U).
   const emptyRun = structuredClone(real); emptyRun.requests = []; emptyRun.observations = []; emptyRun.outcomes = [];
   const emptyPack = run(emptyRun).pack;
@@ -145,9 +149,9 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(level(record, "patch-notes:1"), 3);
   assert.equal(level(record, "patch-notes:2"), 3);
   assert.equal(level(record, "evidence:1"), 4);
-  // With an owner audit, export hashes, owner picks and --notes-file, all ten lines reach level 4.
+  // With an owner audit, SHA-256 export hashes, owner picks and --notes-file, all ten lines reach level 4.
   const fullOwner = structuredClone(real);
-  fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-1", defsAfterSha: "sha-1" };
+  fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: shaA, defsAfterSha: shaA };
   fullOwner.picks = structuredClone(original.picks);
   fs.writeFileSync(path.join(tmp, "owner.json"), JSON.stringify(fullOwner));
   fs.writeFileSync(path.join(tmp, "clean-notes.md"), "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns. Season ends " + ["2026", "12", "15"].join("-") + ".\n");
@@ -219,7 +223,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.3.0");
+  assert.equal(artifact.producer.version, "2.4.0");
   assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp && it.status === "proposed"));
   const confirmedOut = path.join(tmp, "balance-patch-confirmed.json");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--team-artifact", confirmedOut]).status, 0);
@@ -280,7 +284,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(run(hugeStep).pack.metrics.proposals.maxStepPct, 50);
   const badRollback = structuredClone(fullOwner);
   badRollback.picks = [{ parameter: "turn-budget", to: 7, rollback: 99, followUp: "Check next build." }];
-  assert.equal(run(badRollback).pack.metrics.proposals.withRollback, 1);
+  assert.equal(run(badRollback).pack.metrics.proposals.withRollback, 2);
   const noisePick = structuredClone(noiseInput);
   noisePick.picks = [{ parameter: "smg-dmg", to: 12, rollback: 11, followUp: "Check win rate." }];
   assert.equal(run(noisePick).pack.metrics.proposals.changesInsideNoise, 1);
@@ -288,32 +292,61 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   stalePick.observations[0].ageDays = 30;
   stalePick.picks = [{ parameter: "turn-budget", to: 7, rollback: 8, followUp: "Check turns." }];
   assert.equal(run(stalePick).pack.metrics.proposals.changesOnStaleEvidence, 1);
-  // Passing the unedited generated draft to --notes-file stays tool-generated-draft (level 3), never level 4.
+  // Passing the unedited generated draft (or only punctuation/whitespace changes) to --notes-file stays tool-generated-draft (level 3).
+  // Supplying notesReviewedBy with the reviewed draft or making a substantive edit earns owner-edited-draft (level 4).
   const uneditedNotes = run(fullOwner).notes;
   fs.writeFileSync(path.join(tmp, "unedited-notes.md"), uneditedNotes);
+  fs.writeFileSync(path.join(tmp, "punct-notes.md"), uneditedNotes + " ...\n");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "unedited-notes.md"), "--out", path.join(tmp, "unedited-pack")]).status, 0);
   const uneditedPack = JSON.parse(fs.readFileSync(path.join(tmp, "unedited-pack", "pack.json"), "utf8"));
   assert.equal(uneditedPack.metrics.notes.source, "tool-generated-draft");
   const uneditedRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "unedited-pack", "pack.json")]).stdout);
   assert.equal(level(uneditedRecord, "patch-notes:1"), 3);
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "punct-notes.md"), "--out", path.join(tmp, "punct-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "punct-pack", "pack.json")]).stdout), "patch-notes:1"), 3);
+  const reviewedOwner = structuredClone(fullOwner); reviewedOwner.notesReviewedBy = "release-lead";
+  fs.writeFileSync(path.join(tmp, "reviewed.json"), JSON.stringify(reviewedOwner));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "reviewed.json"), "--notes-file", path.join(tmp, "unedited-notes.md"), "--out", path.join(tmp, "reviewed-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "reviewed-pack", "pack.json")]).stdout), "patch-notes:1"), 4);
+  // Non-SHA export hash strings ("x") fall back to in-memory-fallback (level 3 on authority:2).
+  fs.writeFileSync(path.join(tmp, "fake-sha.json"), JSON.stringify(fakeSha));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "fake-sha.json"), "--out", path.join(tmp, "fake-sha-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "fake-sha-pack", "pack.json")]).stdout), "authority:2"), 3);
+  // Worked example runs the 95% Wilson confidence-interval hold on boss-armor, and holds always state why.
+  assert.equal(r.items[3].ids[0], "boss-armor");
+  assert.equal(r.items[3].heldInNoise, true);
+  assert.equal(r.items[3].choice, 0);
+  assert.match(r.md, /Hold the current value \(target lies inside the 95% confidence interval\)\./);
+  const staleHold = structuredClone(real); staleHold.observations[0].ageDays = 30;
+  assert.match(run(staleHold).md, /Hold the current value \(observation is stale \(30d > maxTelemetryAgeDays 5d\)\)\./);
+  const thinHold = structuredClone(real); thinHold.observations[0].cases = 5;
+  assert.match(run(thinHold).md, /Hold the current value \(sample too small \(5 < minObservations 20\)\)\./);
   // Invalid picks[].to (<= 0 or non-finite) fails with a clear error naming the parameter and field.
   for (const badTo of [-5, 0, "abc"]) {
     const badPickTo = structuredClone(fullOwner);
     badPickTo.picks = [{ parameter: "turn-budget", to: badTo, rollback: 8, followUp: "Check." }];
     assert.throws(() => run(badPickTo), /pick.*"turn-budget".*to/);
   }
-  // Pick-only parameter absent from requests still passes proposals:2 at level 4.
+  // Pick-only parameter absent from requests still passes proposals:2 at level 4 AND is checked in post-release outcomes (evidence:1).
   const pickOnly = structuredClone(fullOwner);
   pickOnly.requests = ["round length"];
   pickOnly.observations.push({ id: "harvest-cycle", cases: 40, ageDays: 1, observed: 22, target: 18 });
   pickOnly.picks = [
     { parameter: "turn-budget", to: 7, rollback: 8, followUp: "Measure average turns." },
-    { parameter: "harvest-cycle", to: 21, rollback: 24, followUp: "Measure harvest rate." },
+    { parameter: "harvest-cycle", to: 90, rollback: 100, followUp: "Measure harvest rate." },
+  ];
+  pickOnly.outcomes = [
+    { id: "turn-budget", shipped: 7, observed: 9.05 },
+    { id: "harvest-cycle", shipped: 90, observed: 20.0 },
   ];
   fs.writeFileSync(path.join(tmp, "pick-only.json"), JSON.stringify(pickOnly));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "pick-only.json"), "--out", path.join(tmp, "pick-only-pack")]).status, 0);
+  const pickOnlyPack = JSON.parse(fs.readFileSync(path.join(tmp, "pick-only-pack", "pack.json"), "utf8"));
+  assert.equal(pickOnlyPack.metrics.math.itemsComputed, 2);
+  assert.equal(pickOnlyPack.metrics.math.oracleMismatches, 0);
   const pickOnlyRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pick-only-pack", "pack.json")]).stdout);
   assert.equal(level(pickOnlyRecord, "proposals:2"), 4);
+  assert.equal(level(pickOnlyRecord, "evidence:1"), 4);
   // Held thin-sample observation does not penalize evidence:2 (stays level 4); picking it fails evidence:2.
   fs.writeFileSync(path.join(tmp, "held-thin.json"), JSON.stringify(heldThin));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "held-thin.json"), "--out", path.join(tmp, "held-thin-pack")]).status, 0);

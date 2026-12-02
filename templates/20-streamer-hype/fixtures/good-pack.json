@@ -35,22 +35,26 @@
     {
      "id": "replay",
      "claim": "replay",
-     "commit": "sample-change-replay"
+     "commit": "sample-change-replay",
+     "switchState": "enabled"
     },
     {
      "id": "overlay",
      "claim": "overlay",
-     "commit": "sample-change-overlay"
+     "commit": "sample-change-overlay",
+     "switchState": "enabled"
     },
     {
      "id": "audio-mix",
      "claim": "audio-mix",
-     "commit": "sample-change-audio"
+     "commit": "sample-change-audio",
+     "switchState": "not-flagged"
     },
     {
      "id": "save-fix",
      "claim": "save-fix",
-     "commit": "sample-change-save"
+     "commit": "sample-change-save",
+     "switchState": "not-flagged"
     }
    ]
   }
@@ -444,7 +448,8 @@
     "artifact": "sample-shippedClaims-replay",
     "claim": "replay",
     "commit": "sample-change-replay",
-    "switchEnabled": true,
+    "inRange": true,
+    "switchState": "enabled",
     "buildReceipt": "claim-capture-replay"
    },
    {
@@ -453,7 +458,8 @@
     "artifact": "sample-shippedClaims-overlay",
     "claim": "overlay",
     "commit": "sample-change-overlay",
-    "switchEnabled": true,
+    "inRange": true,
+    "switchState": "enabled",
     "buildReceipt": "claim-capture-overlay"
    },
    {
@@ -462,7 +468,8 @@
     "artifact": "sample-shippedClaims-audio-mix",
     "claim": "audio-mix",
     "commit": "sample-change-audio",
-    "switchEnabled": true,
+    "inRange": true,
+    "switchState": "not-flagged",
     "buildReceipt": "claim-capture-audio-mix"
    },
    {
@@ -471,7 +478,8 @@
     "artifact": "sample-shippedClaims-save-fix",
     "claim": "save-fix",
     "commit": "sample-change-save",
-    "switchEnabled": true,
+    "inRange": true,
+    "switchState": "not-flagged",
     "buildReceipt": "claim-capture-save-fix"
    }
   ]

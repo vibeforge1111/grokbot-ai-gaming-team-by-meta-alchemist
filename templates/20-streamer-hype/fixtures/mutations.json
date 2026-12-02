@@ -563,7 +563,8 @@
       "artifact": "sample-shippedClaims-overlay",
       "claim": "overlay",
       "commit": "sample-change-overlay",
-      "switchEnabled": true,
+      "inRange": true,
+      "switchState": "enabled",
       "buildReceipt": "claim-capture-overlay"
      },
      {
@@ -572,7 +573,8 @@
       "artifact": "sample-shippedClaims-audio-mix",
       "claim": "audio-mix",
       "commit": "sample-change-audio",
-      "switchEnabled": true,
+      "inRange": true,
+      "switchState": "not-flagged",
       "buildReceipt": "claim-capture-audio-mix"
      },
      {
@@ -581,7 +583,8 @@
       "artifact": "sample-shippedClaims-save-fix",
       "claim": "save-fix",
       "commit": "sample-change-save",
-      "switchEnabled": true,
+      "inRange": true,
+      "switchState": "not-flagged",
       "buildReceipt": "claim-capture-save-fix"
      }
     ]
@@ -961,10 +964,26 @@
    "line": "truthful-claims:1"
   },
   {
+   "id": "shippedClaims#not-in-range",
+   "expect": 0,
+   "set": {
+    "receipts.shippedClaims.0.inRange": false
+   },
+   "line": "truthful-claims:1"
+  },
+  {
    "id": "shippedClaims#disabled",
    "expect": 0,
    "set": {
-    "receipts.shippedClaims.0.switchEnabled": false
+    "receipts.shippedClaims.0.switchState": "disabled"
+   },
+   "line": "truthful-claims:1"
+  },
+  {
+   "id": "shippedClaims#wrong-switch-state",
+   "expect": 1,
+   "set": {
+    "receipts.shippedClaims.0.switchState": "not-flagged"
    },
    "line": "truthful-claims:1"
   },

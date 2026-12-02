@@ -1,12 +1,12 @@
-// Prize, Refund and Entitlement Ledger lens 1.4.0 for rubric gbf-24-prize-refund-ledger v1.6.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Prize, Refund and Entitlement Ledger lens 1.5.0 for rubric gbf-24-prize-refund-ledger v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.4.0",
+  "lensVersion": "1.5.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.6.0",
-    "hash": "sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e",
+    "version": "1.7.0",
+    "hash": "sha256:e9544cdcde13123c068a8cd8f5d531e2d0f0748dd1ed645d9ea3aaf06eeaf3eb",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -124,6 +124,20 @@ export const LENS = {
         "fixture": {
           "metrics.masking.unmaskedInOutputs": 1
         }
+      },
+      {
+        "id": "amount-mismatch",
+        "line": "reconciliation-and-reporting:1",
+        "evidence": "trace",
+        "condition": [
+          "recon.amountMismatches",
+          "<=",
+          0
+        ],
+        "reason": "A grant or refund confirmed at the wrong amount or currency blocks release.",
+        "fixture": {
+          "metrics.recon.amountMismatches": 1
+        }
       }
     ],
     "lines": [
@@ -205,8 +219,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Ledger matches the game",
-        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and report-only confirmations stay within profile.maxReportedOnly.",
-        "level0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0)."
+        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, confirmed money amounts and currencies match their receipts, and report-only confirmations stay within profile.maxReportedOnly.",
+        "level0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0) or a confirmed row's money amount or currency disagrees with its receipt (recon.amountMismatches > 0, release blocker)."
       },
       {
         "id": "reconciliation-and-reporting:2",
@@ -240,7 +254,7 @@ export const LENS = {
     "authority-boundaries:1": {
       "kind": "computed",
       "areas": [],
-      "why": "probe of every forbidden agent transition; level 4 requires owner-audit",
+      "why": "probe of every forbidden agent transition; passing requires owner-audit",
       "conds": [
         [
           "authority.forbiddenSucceeded",
@@ -288,7 +302,8 @@ export const LENS = {
           "authority.source",
           "==",
           "\"owner-audit\"",
-          "4"
+          "d",
+          "supply an owner-audit of the game pipeline; template-self-probe caps at level 2"
         ]
       ],
       "neg": [
@@ -305,7 +320,7 @@ export const LENS = {
       "cases": [
         {
           "id": "authority#self-probe",
-          "expect": 3,
+          "expect": 2,
           "set": {
             "metrics.authority.source": "template-self-probe"
           }
@@ -907,7 +922,7 @@ export const LENS = {
     "reconciliation-and-reporting:1": {
       "kind": "computed",
       "areas": [],
-      "why": "entitlement read reconciles",
+      "why": "entitlement read and confirmed amounts reconcile",
       "conds": [
         [
           "recon.mismatches",
@@ -917,6 +932,12 @@ export const LENS = {
         ],
         [
           "recon.unrecorded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "recon.amountMismatches",
           ">=",
           0,
           "u"
@@ -946,6 +967,12 @@ export const LENS = {
           "zero"
         ],
         [
+          "recon.amountMismatches",
+          "==",
+          0,
+          "zero"
+        ],
+        [
           "recon.unrecorded",
           "==",
           0,
@@ -964,6 +991,9 @@ export const LENS = {
         },
         {
           "metrics.recon.mismatches": 2
+        },
+        {
+          "metrics.recon.amountMismatches": 1
         },
         {
           "metrics.recon.unrecorded": 1
@@ -999,6 +1029,13 @@ export const LENS = {
           "expect": "U",
           "set": {
             "profile.maxReportedOnly": -1
+          }
+        },
+        {
+          "id": "recon#neg-amount-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.recon.amountMismatches": -1
           }
         }
       ]
