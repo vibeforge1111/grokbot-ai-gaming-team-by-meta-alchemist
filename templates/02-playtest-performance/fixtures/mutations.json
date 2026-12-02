@@ -5989,18 +5989,8 @@
       "caseId": "dev-mid-phone",
       "device": "mid-phone",
       "task": "frame-p95",
-      "frameMs": [
-       16.66,
-       16.93,
-       17.17,
-       17.38,
-       17.52,
-       17.6,
-       17.61,
-       17.01,
-       16.92,
-       16.82
-      ],
+      "trace": "mid-phone-frames",
+      "sampleCount": 300,
       "p95Ms": 18.4
      }
     ]
@@ -6017,31 +6007,16 @@
       "caseId": "dev-desktop",
       "device": "desktop",
       "task": "frame-p95",
-      "frameMs": [
-       21.5,
-       22,
-       22.5,
-       22.1,
-       21.9
-      ],
+      "trace": "desktop-frames",
+      "sampleCount": 300,
       "p95Ms": 22.5
      },
      {
       "caseId": "dev-mid-phone",
       "device": "mid-phone",
       "task": "frame-p95",
-      "frameMs": [
-       16.66,
-       16.93,
-       17.17,
-       17.38,
-       17.52,
-       17.6,
-       17.61,
-       17.01,
-       16.92,
-       16.82
-      ],
+      "trace": "mid-phone-frames",
+      "sampleCount": 300,
       "p95Ms": 18.4
      }
     ]
@@ -6256,6 +6231,14 @@
    "line": "scenarios:2"
   },
   {
+   "id": "stability:1#min-sessions-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minStabilitySessions": 0
+   },
+   "line": "stability:1"
+  },
+  {
    "id": "stability:1#share-negative",
    "expect": "U",
    "set": {
@@ -6276,6 +6259,14 @@
    "expect": "U",
    "set": {
     "metrics.stability.unexplainedErrors": -1
+   },
+   "line": "stability:1"
+  },
+  {
+   "id": "stability:1#few-sessions-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.stability.measuredCases": 10
    },
    "line": "stability:1"
   },
@@ -6305,6 +6296,30 @@
     ]
    },
    "line": "stability:2"
+  },
+  {
+   "id": "performance:1#missing-primary-device",
+   "expect": "U",
+   "set": {
+    "profile.primaryDevice": ""
+   },
+   "line": "performance:1"
+  },
+  {
+   "id": "performance:1#nonpos-refresh",
+   "expect": "U",
+   "set": {
+    "profile.refreshHz": 0
+   },
+   "line": "performance:1"
+  },
+  {
+   "id": "performance:1#nonpos-min-frames",
+   "expect": "U",
+   "set": {
+    "profile.minFrameSamples": 0
+   },
+   "line": "performance:1"
   },
   {
    "id": "performance:1#nonpos-frame",
@@ -11997,7 +12012,15 @@
    "line": "performance:1"
   },
   {
-   "id": "performance:2#missing-raw-frames",
+   "id": "performance:2#min-extra-samples-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minExtraFrameSamples": 0
+   },
+   "line": "performance:2"
+  },
+  {
+   "id": "performance:2#missing-trace-ref",
    "expect": "U",
    "set": {
     "metrics.performance.deviceProfiles": [
@@ -12005,24 +12028,65 @@
       "caseId": "dev-desktop",
       "device": "desktop",
       "task": "frame-p95",
+      "sampleCount": 300,
       "p95Ms": 13.8
      },
      {
       "caseId": "dev-mid-phone",
       "device": "mid-phone",
       "task": "frame-p95",
-      "frameMs": [
-       16.66,
-       16.93,
-       17.17,
-       17.38,
-       17.52,
-       17.6,
-       17.61,
-       17.01,
-       16.92,
-       16.82
-      ],
+      "trace": "mid-phone-frames",
+      "sampleCount": 300,
+      "p95Ms": 17.6
+     }
+    ]
+   },
+   "line": "performance:2"
+  },
+  {
+   "id": "performance:2#zero-sample-count",
+   "expect": "U",
+   "set": {
+    "metrics.performance.deviceProfiles": [
+     {
+      "caseId": "dev-desktop",
+      "device": "desktop",
+      "task": "frame-p95",
+      "trace": "desktop-frames",
+      "sampleCount": 0,
+      "p95Ms": 13.8
+     },
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "trace": "mid-phone-frames",
+      "sampleCount": 300,
+      "p95Ms": 17.6
+     }
+    ]
+   },
+   "line": "performance:2"
+  },
+  {
+   "id": "performance:2#nonpos-p95",
+   "expect": "U",
+   "set": {
+    "metrics.performance.deviceProfiles": [
+     {
+      "caseId": "dev-desktop",
+      "device": "desktop",
+      "task": "frame-p95",
+      "trace": "desktop-frames",
+      "sampleCount": 300,
+      "p95Ms": 0
+     },
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "trace": "mid-phone-frames",
+      "sampleCount": 300,
       "p95Ms": 17.6
      }
     ]
@@ -12038,19 +12102,34 @@
       "caseId": "dev-mid-phone",
       "device": "mid-phone",
       "task": "frame-p95",
-      "frameMs": [
-       16.66,
-       16.93,
-       17.17,
-       17.38,
-       17.52,
-       17.6,
-       17.61,
-       17.01,
-       16.92,
-       16.82
-      ],
+      "trace": "mid-phone-frames",
+      "sampleCount": 300,
       "p95Ms": 18.4
+     }
+    ]
+   },
+   "line": "performance:2"
+  },
+  {
+   "id": "performance:2#few-extra-frames-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.performance.deviceProfiles": [
+     {
+      "caseId": "dev-desktop",
+      "device": "desktop",
+      "task": "frame-p95",
+      "trace": "desktop-frames",
+      "sampleCount": 60,
+      "p95Ms": 13.8
+     },
+     {
+      "caseId": "dev-mid-phone",
+      "device": "mid-phone",
+      "task": "frame-p95",
+      "trace": "mid-phone-frames",
+      "sampleCount": 300,
+      "p95Ms": 17.6
      }
     ]
    },

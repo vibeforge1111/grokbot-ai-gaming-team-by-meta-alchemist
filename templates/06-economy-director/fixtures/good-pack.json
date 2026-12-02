@@ -241,7 +241,10 @@
    "drops": 20000,
    "rare": 1000,
    "intervalsReported": true,
-   "configuredRate": 0.05
+   "configuredRate": 0.05,
+   "tiersChecked": 1,
+   "adjustedLow": 0.047064,
+   "adjustedHigh": 0.053108
   },
   "reachability": {
    "artifact": "art-reachability",
@@ -262,6 +265,7 @@
      "source": "assumed"
     }
    ],
+   "measuredAssumptions": 1,
    "stepDaysEstimate": 22
   },
   "storage": {

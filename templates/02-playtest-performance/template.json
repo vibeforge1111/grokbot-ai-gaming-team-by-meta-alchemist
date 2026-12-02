@@ -5,7 +5,7 @@
   "slug": "02-playtest-performance",
   "name": "Playtest and Performance Director",
   "shortName": "Playtest",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "status": "preview",
   "summary": "Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts.",
   "stage": "Playtest",
@@ -28,8 +28,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-02-playtest-performance",
-    "version": "0.5.0",
-    "hash": "sha256:360e12f50f7427d4f32ff7af0e3ddc8b524ad3231054fbf47ddd323c97d40dff"
+    "version": "0.6.0",
+    "hash": "sha256:10edc1e46464c656caa6cbab83889a1b02f3aa9f1641b6d00e09ba800a179fc7"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

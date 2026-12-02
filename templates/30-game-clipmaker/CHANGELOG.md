@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- Wired `engine/check-intake.mjs` (self-contained, embedded in `game-clipmaker-lens-engine` and referenced by `LENS.intakeCheck`) into `engine/build-pack.mjs`, so every pack build verifies `<intake>/clip-list.json` against `detection.json`, `timing.json`, `rights.json` and `safety.json` and refuses mismatches automatically.
+- Rubric 0.6.0 caps `detection:1` at level 3 unless `detection.independentLabelVerified` is true (verified against a second reviewer's independently labelled moment list), adds `P.momentsMin >= 1` and `detection.clipsWithReason <= detection.moments` tier-u range guards, promotes missing ranking reasons (`detection:2`) and true-peak clipping (`safety:2`) to tier `zero` so total failures score 0, and moves array-length alignment checks on `timing:1` and `safety:2` to tier `u` so partial readings read U instead of outscoring missing evidence.
+
+### Changed
+
+- Standardized `measuredCases` to clips in the list across all five metric groups (`peak-moment-and-timecode-pass` and `check-clips.mjs --write`).
+- Updated `clip-list-safety-and-identity` to run `check-clips.mjs --write` after `safety.json` is written, defined `missing` explicitly in `clip-clarity-and-rights-check` step 4, added `P.hookWindowS > 0` to `peak-moment-and-timecode-pass` lens summary, named `check-intake.mjs` and `check-clips.mjs` in `HOW-TO-USE.md` Option C, updated `fixtures/example-intake/static/safety-audit.md` to say "Short-term (3s max) loudness" with true-peak range, and bumped `fixtures/clip-list.example.json` producer version to `0.7.0`.
+
+### Fixed
+
+- Fixed `checkClipList` to fail when `safety.playerNamesInMetadata` is omitted or non-integer (preventing omitted fields from passing past PII hits), to fail when `--write` updates 0 group files, to reject `null`/non-object JSON cleanly, and to reject bare or flag-prefixed `--intake` with exit 2.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added

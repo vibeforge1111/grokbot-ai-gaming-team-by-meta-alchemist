@@ -42,8 +42,8 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 
 - The opening and core journeys, in plain language for this game.
 - The required viewports and minimum planned scenario count (`scenariosMin`).
-- The present-interval and pacing budgets on the primary device (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`). For a vsynced 60 Hz display, `MsBetweenPresents` scatters slightly around 16.67 ms, so add about 1 ms of vsync/compositor headroom (suggested starting value: 17.7 ms for 60 Hz; use 16.67 ms only when measuring pre-present production time). Frame time means per-frame present intervals (such as PresentMon `MsBetweenPresents` or browser `requestAnimationFrame` intervals), not CPU/GPU production time alone. Do not assume a 90 fps target.
-- Whether additional device profiles are in scope. If only one device is in scope, approve the `single-device` rubric profile and set `"rubricProfile": "single-device"` in `profile.json`; otherwise list the additional device names in `extraProfiles` and each profile's p95 limit in `extraFrameBudgetsMs` (each extra device row must include raw present intervals in `frameMs`, and `engine/build-pack.mjs` verifies `p95Ms`, consecutive `frameDeltaMs`, and `traceReportedSha` automatically via `engine/check-intake.mjs`).
+- The primary device (`primaryDevice`), its display refresh rate (`refreshHz`), minimum crash-free stability sessions (`minStabilitySessions`), and present-interval and pacing budgets on the primary device (`frameP95BudgetMs`, `frameP99BudgetMs`, `hitchThresholdMs`, `hitchesPerMinMax`, `pacingDeltaP95MaxMs`, `minFrameSamples`). For a vsynced 60 Hz display, `MsBetweenPresents` scatters slightly around 16.67 ms, so add about 1 ms of vsync/compositor headroom (suggested starting value: 17.7 ms for 60 Hz; use 16.67 ms only when measuring pre-present production time). Set `hitchThresholdMs` off the vsync boundary (for example 25 ms, 1.5x refresh, to count every single missed vblank, or 41.7 ms, 2.5x refresh, to count only multi-frame stalls). Frame time means per-frame present intervals (such as PresentMon `MsBetweenPresents` or browser `requestAnimationFrame` intervals), not CPU/GPU production time alone. Do not assume a 90 fps target.
+- Whether additional device profiles are in scope. If only one device is in scope, approve the `single-device` rubric profile and set `"rubricProfile": "single-device"` in `profile.json`; otherwise list the additional device names in `extraProfiles`, each profile's p95 limit in `extraFrameBudgetsMs`, and the minimum extra-device frame count in `minExtraFrameSamples` (each extra device row names its raw CSV in `trace` under `traces/` with derived `sampleCount` and `p95Ms`, and `engine/build-pack.mjs` verifies them alongside consecutive `frameDeltaMs` and `traceReportedSha` automatically via `engine/check-intake.mjs`).
 - How many observed sessions a group needs (`profile.bands.minCases`). A group with fewer `measuredCases` than that number reads U. Never raise a count to get past it.
 - Who reviews the local ticket drafts.
 
@@ -60,7 +60,7 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | `hud-capture-set` | consumes | optional | HUD (09) | Continue without it. Capture the screen side of a journey yourself if you need it |
 | `evidence-pack` | produces | optional | This template's own lens | Other templates need a pack built for their own lens |
 | `grade-record` | produces | required | Producer (12), the owner | Nothing to compare next week; run the engine again |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only |
+| `ticket-draft` | produces | optional | Producer (12), Bug Desk (18), then the human files it | Findings stay in the report only |
 
 This is a preview. Do not treat the grade as a release gate.
 

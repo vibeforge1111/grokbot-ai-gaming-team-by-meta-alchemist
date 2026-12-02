@@ -145,28 +145,6 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.timing.leadInS": [
-     3
-    ]
-   }
-  },
-  {
-   "id": "timing:1#neg5",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.timing.tailS": [
-     2
-    ]
-   }
-  },
-  {
-   "id": "timing:1#neg6",
-   "line": "timing:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
     "metrics.timing.tailS": [
      0.2,
      3,
@@ -416,24 +394,17 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.safety.loudnessLufs": [
-     -14
+    "metrics.safety.truePeakDbtp": [
+     -1.4,
+     -1.2,
+     -1.8,
+     -1.5,
+     0.2
     ]
    }
   },
   {
    "id": "safety:2#neg2",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.truePeakDbtp": [
-     -1.2
-    ]
-   }
-  },
-  {
-   "id": "safety:2#neg3",
    "line": "safety:2",
    "expect": "fail",
    "areas": [],
@@ -448,7 +419,7 @@
    }
   },
   {
-   "id": "safety:2#neg4",
+   "id": "safety:2#neg3",
    "line": "safety:2",
    "expect": "fail",
    "areas": [],
@@ -463,21 +434,6 @@
    }
   },
   {
-   "id": "safety:2#neg5",
-   "line": "safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.safety.truePeakDbtp": [
-     -1.4,
-     -1.2,
-     -1.8,
-     -1.5,
-     0.2
-    ]
-   }
-  },
-  {
    "id": "safety:2#missing",
    "line": "safety:2",
    "expect": "U",
@@ -487,10 +443,26 @@
    ]
   },
   {
+   "id": "detection:1#momentsMin-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.momentsMin": 0
+   },
+   "line": "detection:1"
+  },
+  {
    "id": "detection:1#neg-moments",
    "expect": "U",
    "set": {
     "metrics.detection.moments": -1
+   },
+   "line": "detection:1"
+  },
+  {
+   "id": "detection:1#solo-review-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.detection.independentLabelVerified": false
    },
    "line": "detection:1"
   },
@@ -511,6 +483,14 @@
    "line": "detection:2"
   },
   {
+   "id": "detection:2#reasons-over-moments",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithReason": 9
+   },
+   "line": "detection:2"
+  },
+  {
    "id": "detection:2#neg-hook",
    "expect": "U",
    "set": {
@@ -523,6 +503,14 @@
    "expect": "U",
    "set": {
     "metrics.detection.clipsWithEarlyHook": 9
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#missing-reason-zero",
+   "expect": 0,
+   "set": {
+    "metrics.detection.clipsWithReason": 0
    },
    "line": "detection:2"
   },
@@ -564,6 +552,26 @@
      3,
      3,
      3
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#leadin-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.timing.leadInS": [
+     3
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#tail-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.timing.tailS": [
+     2
     ]
    },
    "line": "timing:1"
@@ -729,6 +737,46 @@
    "expect": "U",
    "set": {
     "profile.truePeakDbtpMax": 1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#partial-loudness-u",
+   "expect": "U",
+   "set": {
+    "metrics.safety.loudnessLufs": [
+     -14.2,
+     -13.8,
+     -14.5,
+     -15
+    ]
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#partial-truePeak-u",
+   "expect": "U",
+   "set": {
+    "metrics.safety.truePeakDbtp": [
+     -1.4,
+     -1.2,
+     -1.8,
+     -1.5
+    ]
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#clipping-zero",
+   "expect": 0,
+   "set": {
+    "metrics.safety.truePeakDbtp": [
+     -1.4,
+     -1.2,
+     -1.8,
+     -1.5,
+     3.5
+    ]
    },
    "line": "safety:2"
   },

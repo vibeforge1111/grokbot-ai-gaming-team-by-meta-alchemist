@@ -19,7 +19,7 @@
   "minHeapSessions": 5,
   "frameP95BudgetMs": 17.7,
   "frameP99BudgetMs": 25,
-  "hitchThresholdMs": 33.34,
+  "hitchThresholdMs": 25,
   "hitchesPerMinMax": 2,
   "pacingDeltaP95MaxMs": 3,
   "minFrameSamples": 1800,
@@ -34,5 +34,9 @@
   "knownSeedsMin": 3,
   "heldOutSeedsMin": 1,
   "openingJourney": "Launch build, press Play, and reach first controllable moment in the starter arena.",
-  "coreJourney": "Complete one full synthetic round from spawn through combat encounter to reward screen."
+  "coreJourney": "Complete one full synthetic round from spawn through combat encounter to reward screen.",
+  "primaryDevice": "primary-desktop",
+  "refreshHz": 60,
+  "minStabilitySessions": 100,
+  "minExtraFrameSamples": 300
 }

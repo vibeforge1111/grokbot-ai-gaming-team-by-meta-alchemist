@@ -52,10 +52,12 @@ If `engine/check-intake.mjs` is not on disk yet, write it byte for byte from the
 <!-- embed engine/check-intake.mjs -->
 ```js
 #!/usr/bin/env node
-// Local intake pre-check for TSL and WebGPU Shader Alchemist. Node 18+, no dependencies.
+// Local intake pre-check and GPU CSV helper for TSL and WebGPU Shader Alchemist. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Scans every evidence file in an intake folder for secret patterns and checks logReportedSha against liveSha.
+// Scans every evidence file in an intake folder for secret patterns, verifies logReportedSha against liveSha,
+// checks parity.maxDiff length against measuredCases, and verifies budget.gpuMs matches traces/<artifact>.csv.
 // Usage: node engine/check-intake.mjs <intake-dir>
+//        node engine/check-intake.mjs --write-budget <intake-dir>
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +70,7 @@ const SECRET_PATTERNS = [
 ];
 
 const EVIDENCE_DIRS = ["traces", "captures", "static", "config"];
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 function walkFiles(dir) {
   const out = [];
@@ -81,9 +84,88 @@ function walkFiles(dir) {
   return out;
 }
 
-function readJson(file) {
-  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+function readJsonObject(file) {
+  let parsed;
+  try { parsed = JSON.parse(fs.readFileSync(file, "utf8")); }
   catch (err) { throw new Error(`${file} is not readable JSON: ${err.message}`); }
+  if (!isPlainObject(parsed)) {
+    throw new Error(`${file} must contain a JSON object`);
+  }
+  return parsed;
+}
+
+export function parseGpuCsv(csvText) {
+  const lines = csvText.split(/\r?\n/);
+  const meta = {};
+  const dataLines = [];
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (trimmed.startsWith("#")) {
+      const mSess = trimmed.match(/\bsessions\s*=\s*(\d+)\b/i);
+      if (mSess) meta.measuredCases = Number(mSess[1]);
+      const mMem = trimmed.match(/\bmemory_mb\s*=\s*(\d+(?:\.\d+)?)\b/i);
+      if (mMem) meta.memoryMb = Number(mMem[1]);
+      continue;
+    }
+    dataLines.push(trimmed);
+  }
+  if (!dataLines.length) throw new Error("GPU CSV trace contains no data rows");
+  const firstCols = dataLines[0].split(",").map((s) => s.trim());
+  const firstIsHeader = firstCols.some((c) => !Number.isFinite(Number(c)) || c === "");
+  let colIdx = firstCols.length - 1;
+  let start = 0;
+  if (firstIsHeader) {
+    const found = firstCols.findIndex((c) => /^(gpu_?ms|gpu_?time_?ms|pass_?ms|frame_?ms|time_?ms|ms)$/i.test(c));
+    colIdx = found >= 0 ? found : firstCols.length - 1;
+    start = 1;
+  }
+  const values = [];
+  for (let i = start; i < dataLines.length; i += 1) {
+    const cols = dataLines[i].split(",").map((s) => s.trim());
+    if (colIdx >= cols.length) throw new Error(`GPU CSV row ${i + 1} is missing column ${colIdx + 1}`);
+    const v = Number(cols[colIdx]);
+    if (!Number.isFinite(v)) throw new Error(`GPU CSV row ${i + 1} has non-numeric GPU time "${cols[colIdx]}"`);
+    values.push(v);
+  }
+  if (!values.length) throw new Error("GPU CSV trace contains no GPU timing samples");
+  return { gpuMs: values, meta };
+}
+
+function findGpuCsvPath(intakeDir, artifactId) {
+  if (typeof artifactId !== "string" || !artifactId.trim()) return null;
+  const tracesDir = path.join(intakeDir, "traces");
+  if (!fs.existsSync(tracesDir)) return null;
+  const direct = artifactId.endsWith(".csv") ? path.join(tracesDir, artifactId) : path.join(tracesDir, `${artifactId}.csv`);
+  if (fs.existsSync(direct) && fs.statSync(direct).isFile()) return direct;
+  return null;
+}
+
+export function deriveBudgetFromCsv(intakeDir) {
+  const budgetPath = path.join(intakeDir, "budget.json");
+  const existing = fs.existsSync(budgetPath) ? readJsonObject(budgetPath) : {};
+  let artifactId = typeof existing.artifact === "string" && existing.artifact.trim() ? existing.artifact.trim() : null;
+  let csvPath = findGpuCsvPath(intakeDir, artifactId);
+  if (!csvPath) {
+    const csvs = walkFiles(path.join(intakeDir, "traces")).filter((f) => f.endsWith(".csv"));
+    if (csvs.length === 1) {
+      csvPath = csvs[0];
+      artifactId = path.basename(csvPath, ".csv");
+    }
+  }
+  if (!csvPath) {
+    throw new Error(`no GPU CSV trace found under ${path.join(intakeDir, "traces")} (cite its id in budget.json "artifact" or place one .csv under traces/)`);
+  }
+  const { gpuMs, meta } = parseGpuCsv(fs.readFileSync(csvPath, "utf8"));
+  const next = {
+    ...existing,
+    artifact: artifactId,
+    gpuMs,
+    ...(existing.memoryMb !== undefined ? { memoryMb: existing.memoryMb } : (meta.memoryMb !== undefined ? { memoryMb: meta.memoryMb } : {})),
+    ...(existing.measuredCases !== undefined ? { measuredCases: existing.measuredCases } : (meta.measuredCases !== undefined ? { measuredCases: meta.measuredCases } : {})),
+  };
+  fs.writeFileSync(budgetPath, JSON.stringify(next, null, 2) + "\n");
+  return { status: "PASS", budgetPath, trace: path.relative(intakeDir, csvPath), samples: gpuMs.length };
 }
 
 export function checkIntake(intakeDir) {
@@ -92,7 +174,7 @@ export function checkIntake(intakeDir) {
   }
   const profilePath = path.join(intakeDir, "profile.json");
   if (!fs.existsSync(profilePath)) throw new Error(`no profile.json in ${intakeDir}`);
-  const profile = readJson(profilePath);
+  const profile = readJsonObject(profilePath);
   const issues = [];
   const secretHits = [];
   const files = [
@@ -117,7 +199,7 @@ export function checkIntake(intakeDir) {
   let shaCheck = "skipped";
   const safetyPath = path.join(intakeDir, "safety.json");
   if (fs.existsSync(safetyPath)) {
-    const safety = readJson(safetyPath);
+    const safety = readJsonObject(safetyPath);
     if (typeof safety.logReportedSha === "string" && safety.logReportedSha.trim()) {
       const matches = safety.logReportedSha.trim() === String(profile.liveSha || "").trim();
       shaCheck = matches ? "match" : "mismatch";
@@ -131,25 +213,74 @@ export function checkIntake(intakeDir) {
   }
   const parityPath = path.join(intakeDir, "parity.json");
   if (fs.existsSync(parityPath)) {
-    const parity = readJson(parityPath);
+    const parity = readJsonObject(parityPath);
     if (Array.isArray(parity.maxDiff) && Number.isSafeInteger(parity.measuredCases) && parity.maxDiff.length !== parity.measuredCases) {
       issues.push(`parity.json maxDiff length (${parity.maxDiff.length}) must equal measuredCases (${parity.measuredCases}): record the real measured diff for every compared view.`);
     }
   }
-  return { status: issues.length ? "FAIL" : "PASS", filesScanned: files.length, secretHits, shaCheck, issues };
+  let gpuCsvCheck = "skipped";
+  const budgetPath = path.join(intakeDir, "budget.json");
+  if (fs.existsSync(budgetPath)) {
+    const budget = readJsonObject(budgetPath);
+    const csvPath = findGpuCsvPath(intakeDir, budget.artifact);
+    if (csvPath) {
+      try {
+        const { gpuMs: csvGpuMs } = parseGpuCsv(fs.readFileSync(csvPath, "utf8"));
+        if (!Array.isArray(budget.gpuMs)) {
+          gpuCsvCheck = "mismatch";
+          issues.push(`budget.json gpuMs must be an array matching traces/${path.basename(csvPath)} (${csvGpuMs.length} samples); run node engine/check-intake.mjs --write-budget <intake-dir>.`);
+        } else if (budget.gpuMs.length !== csvGpuMs.length) {
+          gpuCsvCheck = "mismatch";
+          issues.push(`budget.json gpuMs length (${budget.gpuMs.length}) disagrees with traces/${path.basename(csvPath)} (${csvGpuMs.length} samples); run node engine/check-intake.mjs --write-budget <intake-dir>.`);
+        } else {
+          const badIdx = csvGpuMs.findIndex((v, i) => typeof budget.gpuMs[i] !== "number" || Math.abs(budget.gpuMs[i] - v) > 1e-4);
+          if (badIdx >= 0) {
+            gpuCsvCheck = "mismatch";
+            issues.push(`budget.json gpuMs[${badIdx}] (${budget.gpuMs[badIdx]}) disagrees with traces/${path.basename(csvPath)} (${csvGpuMs[badIdx]}); run node engine/check-intake.mjs --write-budget <intake-dir>.`);
+          } else {
+            gpuCsvCheck = "match";
+          }
+        }
+      } catch (err) {
+        gpuCsvCheck = "error";
+        issues.push(`traces/${path.basename(csvPath)}: ${err.message}`);
+      }
+    }
+  }
+  return { status: issues.length ? "FAIL" : "PASS", filesScanned: files.length, secretHits, shaCheck, gpuCsvCheck, issues };
 }
 
 const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
 if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
-  const dir = process.argv[2];
-  if (!dir || dir.startsWith("-")) {
-    console.error("usage: node engine/check-intake.mjs <intake-dir>");
+  const args = process.argv.slice(2);
+  let writeBudget = false;
+  let dir = null;
+  for (const a of args) {
+    if (a === "--write-budget") writeBudget = true;
+    else if (a.startsWith("-")) {
+      console.error(`check-intake: unknown option ${a}`);
+      console.error("usage: node engine/check-intake.mjs [--write-budget] <intake-dir>");
+      process.exit(2);
+    } else if (!dir) dir = a;
+    else {
+      console.error(`check-intake: unexpected argument ${a}`);
+      console.error("usage: node engine/check-intake.mjs [--write-budget] <intake-dir>");
+      process.exit(2);
+    }
+  }
+  if (!dir) {
+    console.error("usage: node engine/check-intake.mjs [--write-budget] <intake-dir>");
     process.exit(2);
   }
   try {
-    const res = checkIntake(dir);
-    console.log(JSON.stringify(res, null, 2));
-    if (res.status !== "PASS") process.exit(1);
+    if (writeBudget) {
+      const derived = deriveBudgetFromCsv(dir);
+      console.log(JSON.stringify(derived, null, 2));
+    } else {
+      const res = checkIntake(dir);
+      console.log(JSON.stringify(res, null, 2));
+      if (res.status !== "PASS") process.exit(1);
+    }
   } catch (err) {
     console.error(`check-intake: ${err.message}`);
     process.exit(1);

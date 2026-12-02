@@ -15,7 +15,7 @@ Use this skill to fill `compile.json` and `variants.json` from owner-supplied co
 
 ## You need
 
-- `requiredBackends`, `prewarmMsMax`, `hitchMsThreshold`, `firstUseHitchesMax`, `requiredVariantsMin`, `variantsMax` and `variantBuildMinutesMax` in the intake folder's `profile.json`. Stop and ask the owner if one is missing.
+- `requiredBackends`, `budgetDevice`, `prewarmMsMax`, `hitchMsThreshold`, `firstUseHitchesMax`, `requiredVariantsMin`, `variantsMax` and `variantBuildMinutesMax` in the intake folder's `profile.json`. Stop and ask the owner if one is missing.
 - The compile log covering every required backend translation (for example both WGSL for `webgpu` and GLSL for `webgl2`), variant manifest, and pre-warm plus first-use hitch timings from the build being graded.
 
 ## Compile (`compile.json`, a trace)
@@ -59,6 +59,8 @@ The values above are a synthetic example.
   "measuredCases": 4
 }
 ```
+
+The values above are a synthetic example.
 
 ## Output
 

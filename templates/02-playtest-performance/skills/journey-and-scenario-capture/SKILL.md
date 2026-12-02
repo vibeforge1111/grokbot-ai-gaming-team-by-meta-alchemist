@@ -17,7 +17,7 @@ This skill does not ship a Playwright runner or any other driver. Use a runner t
 
 ## You need
 
-- The journey descriptions, scenario list, and `openingBudgetS`, `openingShareMin`, `openingShareFloor`, `minOpeningAttempts`, `coreShareMin`, `scenariosMin`, `requiredViewports`, `crashFreeMin`, `knownSeedsMin` and `heldOutSeedsMin` in `profile.json`. Stop and ask the owner if one is missing.
+- The journey descriptions, scenario list, and `openingBudgetS`, `openingShareMin`, `openingShareFloor`, `minOpeningAttempts`, `coreShareMin`, `scenariosMin`, `requiredViewports`, `crashFreeMin`, `minStabilitySessions`, `knownSeedsMin` and `heldOutSeedsMin` in `profile.json`. Stop and ask the owner if one is missing.
 - The build being graded, running where you can reach it.
 - Optional team inputs under `.grokbot-team/artifacts/`:
   - `loop-report`: use its core loop steps to draft the opening journey, core journey and planned scenarios for the owner to confirm.
@@ -65,7 +65,7 @@ The values above are a synthetic example.
 1. Save the stability session trace under `traces/` (for example `traces/stability-sessions.txt`) and set `"artifact": "stability-sessions"` in `stability.json`. Without a cited file under `traces/`, `stability:1` and `stability:2` read U.
 2. Record `crashFreeShare`: sessions with no crash divided by sessions run (checked against `crashFreeMin`).
 3. Record `unexplainedErrors`: errors in the console or log that nobody has explained. Must be 0.
-4. Record `measuredCases`: how many sessions you ran. The `heapPostCleanupMb` list in this file comes from the `frame-time-and-pacing-capture` skill.
+4. Record `measuredCases`: how many sessions you ran (compared against `profile.minStabilitySessions`; fewer sessions cap `stability:1` at level 3). The `heapPostCleanupMb` list in this file comes from the `frame-time-and-pacing-capture` skill.
 
 ## Coverage and trace verification (`coverage.json` and `identity.json`, static)
 

@@ -16,6 +16,8 @@
   "gpuP95MsMax": 2,
   "gpuP95SevereMsMax": 4,
   "minGpuSamples": 120,
+  "budgetDevice": "mid-range laptop iGPU (synthetic)",
+  "budgetScene": "courtyard-noon (synthetic)",
   "memoryMbMax": 256,
   "memoryMbSevereMax": 512,
   "requiredVariantsMin": 4,

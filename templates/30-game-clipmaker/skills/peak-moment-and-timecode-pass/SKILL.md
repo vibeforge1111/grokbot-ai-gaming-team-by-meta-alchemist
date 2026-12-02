@@ -34,20 +34,20 @@ Use this skill to pick peak moments, write their timecodes, write the clip list,
    ```json
    {
      "artifact": "clip-list", "version": "1.0.0",
-     "producer": { "id": "gbf-30-game-clipmaker", "version": "0.6.0" },
+     "producer": { "id": "gbf-30-game-clipmaker", "version": "0.7.0" },
      "createdAt": "2000-01-01T00:00:00Z", "synthetic": true,
      "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
      "items": [{ "clipId": "clip-01", "source": "recordings/match-a.mp4", "build": "example-live-sha", "start": 312.0, "trigger": 315.0, "end": 320.0, "reason": "Round decided on the last action.", "rights": "needs review" }]
    }
    ```
-6. Put your moment log under `traces/` (for example `traces/moment-log.csv`) and write `detection.json` (evidence kind `trace`): `{ "artifact": "moment-log", "moments": <clips in the list>, "clipsWithReason": <clips with a written ranking reason>, "clipsWithEarlyHook": <clips with a clear opening hook>, "measuredCases": <candidates you reviewed> }`.
-7. Write `timing.json` (evidence kind `trace`): `{ "artifact": "moment-log", "durationS": [<end - start for each clip>], "leadInS": [<trigger - start for each clip>], "tailS": [<end - trigger for each clip>], "overlaps": <pairs from step 4>, "measuredCases": <clips in the list> }`. All three arrays have one entry per clip, so their lengths equal `moments`.
+6. Put your moment log under `traces/` (for example `traces/moment-log.csv`) and write `detection.json` (evidence kind `trace`): `{ "artifact": "moment-log", "moments": <clips in the list>, "clipsWithReason": <clips with a written ranking reason>, "clipsWithEarlyHook": <clips with a clear opening hook>, "independentLabelVerified": <true only if verified against a second reviewer's independently labelled moment list, else false>, "measuredCases": <clips in the list> }`.
+7. Write `timing.json` (evidence kind `trace`): `{ "artifact": "moment-log", "durationS": [<end - start for each clip>], "leadInS": [<trigger - start for each clip>], "tailS": [<end - trigger for each clip>], "overlaps": <pairs from step 4>, "measuredCases": <clips in the list> }`. All three arrays have one entry per clip, so their lengths equal `moments`, and every group uses the same `measuredCases` unit (clips in the list).
 
 ## How the lens reads it
 
-- `detection:1` passes when `moments >= P.momentsMin` (level 0 on fail).
-- `detection:2` passes when `clipsWithReason == moments` (level 1 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail). Values below 0 or `clipsWithEarlyHook > moments` read U.
-- `timing:1` passes when every lead-in is at least `P.leadInSMin` (level 0 on fail), every duration is inside `P.durationSMin` to `P.durationSMax` and `leadInS`/`tailS` match `durationS` length (level 1 on fail), every post-trigger tail is at least `P.tailSMin` (level 2 on fail), and level 4 needs at least `P.minClipsForFullScore` timed clips (level 3 otherwise).
+- `detection:1` passes when `P.momentsMin >= 1` and `moments >= P.momentsMin` (level 0 on fail), and caps at level 3 unless `independentLabelVerified` is true (verified against an independently labelled moment list).
+- `detection:2` passes when `P.hookWindowS > 0`, `clipsWithReason == moments` (level 0 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail). Values below 0, `clipsWithReason > moments`, or `clipsWithEarlyHook > moments` read U.
+- `timing:1` passes when every lead-in is at least `P.leadInSMin` (level 0 on fail), every duration is inside `P.durationSMin` to `P.durationSMax` (level 1 on fail; mismatched `leadInS`/`tailS` length reads U), every post-trigger tail is at least `P.tailSMin` (level 2 on fail), and level 4 needs at least `P.minClipsForFullScore` timed clips (level 3 otherwise).
 - `timing:2` passes when `overlaps <= P.overlapMax` (level 0 on fail).
 
 These lines count what you listed. They do not prove the list holds the best moments of the match. Say so in the report.

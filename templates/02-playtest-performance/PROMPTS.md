@@ -14,7 +14,7 @@ Decisions the bot will ask you about, one question at a time:
 
 - The opening and core journeys, and the share of attempts that must finish.
 - The required viewports.
-- The frame-time budget on the primary device. 16.67 ms is a common 60 Hz starting point. Do not assume a frame rate.
+- The primary device, its display refresh rate, and its present-interval budget. 17.7 ms is a common 60 Hz starting point (16.67 ms refresh plus ~1 ms vsync headroom). Do not assume a frame rate.
 - Whether a second device profile is in scope.
 - How many observed cases a group needs (`minCases`).
 - Where local drafts go and who reviews them.

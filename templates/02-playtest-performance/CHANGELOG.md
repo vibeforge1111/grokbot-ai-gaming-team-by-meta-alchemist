@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.6.0 adds `profile.minStabilitySessions` (tier-4 sample floor with `>= 1` tier-u guard on `stability:1`), `profile.primaryDevice` and `profile.refreshHz` (tier-u guards on `performance:1`), and `profile.minExtraFrameSamples` (tier-4 sample floor on `performance:2`).
+- Added extra-device `sampleCount` and `p95Ms` range guards on `performance:2` so missing, zero, negative or non-numeric values read U instead of passing.
+
+### Changed
+
+- Replaced required inline `frameMs` arrays on `performance:2` `deviceProfiles` rows with `trace` (raw CSV base name under `traces/`), derived `sampleCount` and derived `p95Ms`, keeping large real captures compact while `engine/check-intake.mjs` verifies both values against the raw CSV before packing.
+- Made `engine/check-intake.mjs` self-contained (zero import of `prepare-intake.mjs`) so skills-only installs run every intake check cleanly from `playtest-performance-lens-engine`.
+- Updated suggested `hitchThresholdMs` from `33.34` ms (on a 60 Hz vsync boundary) to `25` ms (1.5x refresh interval) and expanded synthetic extra-device CSVs to 300 frames (5 s at 60 Hz).
+- Updated `HOW-TO-USE.md` to remove the stamp route for real packs (the producer now refuses stamping when intake checks exist), name `prepare-intake.mjs` and `check-intake.mjs` under Option C, update `PROMPTS.md` to `17.7` ms, add standalone `stability.json` `artifact`/`measuredCases` guidance to `frame-time-and-pacing-capture`, add `Producer (12)` on `ticket-draft` in `README.md`, and fix `capture_length_s=27.2` in `fixtures/example-failing-intake/static/identity-check.txt`.
+
+### Fixed
+
+- Rejected `null` or non-object JSON files cleanly in `engine/check-intake.mjs` and `engine/prepare-intake.mjs`, and rejected bare or flag-prefixed `--trace` arguments with exit 2.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added

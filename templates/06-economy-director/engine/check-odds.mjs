@@ -4,16 +4,25 @@
 // Verifies every tier in a drop/chest/pack table with Bonferroni multiple-comparison control
 // (family-wise alpha 0.05 across all tiers) and relative 95% Wilson width against maxRewardRelativeWidth
 // (supplied via --max-rel-width or --profile <profile.json>; never a silent default), and emits the
-// worst failing tier (or rarest tier) in the shape randomRewards.json expects.
-// Usage: node engine/check-odds.mjs <drop-table.json> (--max-rel-width <n> | --profile <profile.json>) [--out <randomRewards.json>]
+// worst failing tier (or rarest tier) with tiersChecked, adjustedLow and adjustedHigh for randomRewards.json.
+// Usage: node engine/check-odds.mjs <drop-table.json> (--max-rel-width <n> | --profile <profile.json>) [--artifact <id>] [--out <randomRewards.json>]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { wilson } from "./lens-kit.mjs";
 
+const floor6 = (x) => Math.max(0, Math.floor(x * 1e6) / 1e6);
+const ceil6 = (x) => Math.min(1, Math.ceil(x * 1e6) / 1e6);
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
 function readJson(file) {
-  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  let parsed;
+  try { parsed = JSON.parse(fs.readFileSync(file, "utf8")); }
   catch (err) { throw new Error(`${file} is not readable JSON: ${err.message}`); }
+  if (parsed === null || typeof parsed !== "object") {
+    throw new Error(`${file} must contain a JSON object or array`);
+  }
+  return parsed;
 }
 
 // Acklam's inverse standard normal CDF for upper-tail probability p in (0, 0.5).
@@ -44,7 +53,8 @@ export function checkOddsTable(table, maxRelWidth, { familyWiseAlpha = 0.05 } = 
   const z = tiers.length === 1 ? 1.96 : zForTwoSidedAlpha(perTierAlpha);
   const results = [];
   for (const row of tiers) {
-    const name = String(row?.tier || "").trim();
+    if (!isPlainObject(row)) throw new Error("every tier row must be a JSON object");
+    const name = String(row.tier || "").trim();
     if (!name) throw new Error("every tier row needs a non-empty tier name");
     const { configuredRate, rare, drops } = row;
     if (!Number.isFinite(configuredRate) || configuredRate <= 0 || configuredRate > 1) throw new Error(`${name}: configuredRate must be in (0, 1]`);
@@ -52,9 +62,11 @@ export function checkOddsTable(table, maxRelWidth, { familyWiseAlpha = 0.05 } = 
     if (!Number.isSafeInteger(rare) || rare < 0 || rare > drops) throw new Error(`${name}: rare must be an integer in 0..drops`);
     const [low95, high95] = wilson(rare, drops, 1.96);
     const [lowAdj, highAdj] = wilson(rare, drops, z);
+    const adjustedLow = floor6(lowAdj);
+    const adjustedHigh = ceil6(highAdj);
     const width95 = high95 - low95;
     const relWidth = width95 / configuredRate;
-    const containsConfigured = configuredRate >= lowAdj && configuredRate <= highAdj;
+    const containsConfigured = configuredRate >= adjustedLow && configuredRate <= adjustedHigh;
     const widthOk = relWidth <= maxRelWidth;
     const pass = containsConfigured && widthOk;
     results.push({
@@ -63,8 +75,8 @@ export function checkOddsTable(table, maxRelWidth, { familyWiseAlpha = 0.05 } = 
       observedRate: Number((rare / drops).toFixed(6)),
       rare,
       drops,
-      wilson95: [Number(low95.toFixed(6)), Number(high95.toFixed(6))],
-      wilsonAdjusted: [Number(lowAdj.toFixed(6)), Number(highAdj.toFixed(6))],
+      wilson95: [floor6(low95), ceil6(high95)],
+      wilsonAdjusted: [adjustedLow, adjustedHigh],
       relativeWidth: Number(relWidth.toFixed(4)),
       containsConfigured,
       widthOk,
@@ -95,39 +107,71 @@ export function checkOddsTable(table, maxRelWidth, { familyWiseAlpha = 0.05 } = 
       rare: worst.rare,
       configuredRate: worst.configuredRate,
       intervalsReported: true,
+      tiersChecked: results.length,
+      adjustedLow: worst.wilsonAdjusted[0],
+      adjustedHigh: worst.wilsonAdjusted[1],
     },
     results,
   };
 }
 
+function parseArgs(argv) {
+  const opts = { file: null, maxRelWidth: null, profile: null, out: null, artifact: null };
+  const valueFlags = new Set(["--max-rel-width", "--profile", "--out", "--artifact"]);
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (valueFlags.has(arg)) {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("-")) throw new Error(`${arg} requires a value`);
+      if (arg === "--max-rel-width") opts.maxRelWidth = next;
+      else if (arg === "--profile") opts.profile = next;
+      else if (arg === "--out") opts.out = next;
+      else if (arg === "--artifact") opts.artifact = next;
+      i += 1;
+    } else if (arg.startsWith("-")) {
+      throw new Error(`unknown option: ${arg}`);
+    } else if (!opts.file) {
+      opts.file = arg;
+    } else {
+      throw new Error(`unexpected argument: ${arg}`);
+    }
+  }
+  return opts;
+}
+
 const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
 if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
-  const args = process.argv.slice(2);
-  const val = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
-  const file = args.find((a, i) => !a.startsWith("-") && !["--max-rel-width", "--profile", "--out"].includes(args[i - 1]));
-  if (!file) {
-    console.error("usage: node engine/check-odds.mjs <drop-table.json> (--max-rel-width <n> | --profile <profile.json>) [--out <randomRewards.json>]");
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    console.error(`check-odds: ${err.message}`);
+    console.error("usage: node engine/check-odds.mjs <drop-table.json> (--max-rel-width <n> | --profile <profile.json>) [--artifact <id>] [--out <randomRewards.json>]");
+    process.exit(2);
+  }
+  if (!opts.file) {
+    console.error("usage: node engine/check-odds.mjs <drop-table.json> (--max-rel-width <n> | --profile <profile.json>) [--artifact <id>] [--out <randomRewards.json>]");
     process.exit(2);
   }
   try {
-    let maxRel = val("--max-rel-width") !== null ? Number(val("--max-rel-width")) : undefined;
+    let maxRel = opts.maxRelWidth !== null ? Number(opts.maxRelWidth) : undefined;
     if (maxRel === undefined) {
-      const profileArg = val("--profile");
-      const siblingProfile = path.join(path.dirname(path.resolve(file)), "profile.json");
-      const profileFile = profileArg || (fs.existsSync(siblingProfile) ? siblingProfile : null);
+      const siblingProfile = path.join(path.dirname(path.resolve(opts.file)), "profile.json");
+      const profileFile = opts.profile || (fs.existsSync(siblingProfile) ? siblingProfile : null);
       if (profileFile) {
         const prof = readJson(profileFile);
-        maxRel = prof?.maxRewardRelativeWidth;
+        if (!isPlainObject(prof)) throw new Error(`${profileFile} must contain a JSON object`);
+        maxRel = prof.maxRewardRelativeWidth;
       }
     }
     if (maxRel === undefined) {
       throw new Error("missing maxRewardRelativeWidth: pass --max-rel-width <n> or --profile <profile.json> (no silent default)");
     }
-    const res = checkOddsTable(readJson(file), maxRel);
-    const out = val("--out");
-    if (out) {
+    const res = checkOddsTable(readJson(opts.file), maxRel);
+    if (opts.out) {
       const { tier: _t, ...packFields } = res.selectedForPack;
-      fs.writeFileSync(out, JSON.stringify(packFields, null, 2) + "\n");
+      const outObj = opts.artifact ? { artifact: opts.artifact, ...packFields } : packFields;
+      fs.writeFileSync(opts.out, JSON.stringify(outObj, null, 2) + "\n");
     }
     console.log(JSON.stringify(res, null, 2));
     if (res.status !== "PASS") process.exit(1);

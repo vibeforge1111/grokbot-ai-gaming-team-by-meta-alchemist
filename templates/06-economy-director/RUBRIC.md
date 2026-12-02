@@ -1,13 +1,13 @@
-# Game Economy Director: rubric gbf-06-game-economy-director v1.7.0
+# Game Economy Director: rubric gbf-06-game-economy-director v1.8.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.4.0 to 1.5.0: Promoted source-sink flow into progression:1; added configured-odds Wilson check on loot-access:1; added simulationRun receipt checks; added range guards; added meta-diversity growth check. 1.5.0 to 1.6.0: Added discrepancy count field with blockOn and blockReason to entitlementDrills receipts so a drill quantity disagreement blocks release with verdict BLOCKED and grade 0; divided loot-access:1 Wilson interval width by configuredRate (instead of observed rare/drops) so a broken 0%-drop table fails at level 1 instead of dividing by zero to U; required each progression:1 assumption in assumptionsStated to carry name, value and source (measured or assumed) rather than bare strings; clarified simulationRun lowDays/highDays as the 95 percent confidence interval of the median completion time. 1.6.0 to 1.7.0: Added profile.savePaths and required len(rewards.duplicateGrantsByPath) == profile.savePaths on reward-fairness:1 so every supported save path is checked; renamed boolean freeVsPaid.assumptionsStated to freeVsPaid.assumptionsWritten on reward-fairness:2 to avoid sharing a field name with the progression.assumptionsStated list. Earlier version history is in CHANGELOG.md. Line ids, weights and passAt are unchanged.
+1.4.0 to 1.5.0: Promoted source-sink flow into progression:1; added configured-odds Wilson check on loot-access:1; added simulationRun receipt checks; added range guards; added meta-diversity growth check. 1.5.0 to 1.6.0: Added a discrepancy count field to entitlementDrills receipts so any drill quantity disagreement blocks release with verdict BLOCKED and grade 0; divided loot-access:1 Wilson interval width by configuredRate (instead of observed rare/drops) so a broken 0%-drop table fails at level 1 instead of dividing by zero to U; required each progression:1 assumption in assumptionsStated to carry name, value and source (measured or assumed) rather than bare strings; clarified simulationRun lowDays/highDays as the 95 percent confidence interval of the median completion time. 1.6.0 to 1.7.0: Added profile.savePaths and required len(rewards.duplicateGrantsByPath) == profile.savePaths on reward-fairness:1 so every supported save path is checked; renamed boolean freeVsPaid.assumptionsStated to freeVsPaid.assumptionsWritten on reward-fairness:2 to avoid sharing a field name with the progression.assumptionsStated list. 1.7.0 to 1.8.0: Aligned loot-access:1 with engine/check-odds.mjs Bonferroni multiple-comparison control via randomRewards.tiersChecked, adjustedLow and adjustedHigh (verified against the drop table by engine/check-intake.mjs); added progression.measuredAssumptions on progression:1 so all-assumed progression models cap at level 3 instead of scoring level 4; added a non-negative range guard on paidEdge.paidPowerItems. Earlier version history is in CHANGELOG.md. Line ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:b49ab517fd33a7bda214a826541fa8d6ad49c95b4a9c1cd2b23260d91e8b9705` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:50dd583143c593824e0f05bbe335461ebfa4495e7554cce66e15c22ddba11cbd` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured payment release blocker sets verdict to BLOCKED and grade to 0.
 - Evidence: Resource definitions, session logs, simulated distributions and reconciliation tests from your game.
@@ -85,10 +85,10 @@ Match each case in `profile.cases.modelInputs` with one row in `receipts.modelIn
 ### loot-access:1 Random reward rates reported with intervals and checked against configured odds
 
 - **0**: Random reward rates are claimed without 95 percent probability intervals.
-- **1**: Intervals are reported, but the configured or disclosed drop rate falls outside the observed 95 percent Wilson interval.
+- **1**: Intervals are reported, but the configured or disclosed drop rate falls outside the observed Bonferroni-adjusted 95 percent Wilson interval [adjustedLow, adjustedHigh] across tiersChecked tiers (equal to the standard 95 percent Wilson interval when tiersChecked is 1).
 - **2**: Configured odds match the observed interval, but the 95 percent Wilson width relative to configuredRate exceeds maxRewardRelativeWidth (sample too small for the rare drop rate).
 - **3**: Not emitted by this lens; matching configured odds within maxRewardRelativeWidth earns level 4.
-- **4**: Reward rates are reported with 95 percent probability intervals whose relative width stays within maxRewardRelativeWidth and whose interval contains randomRewards.configuredRate.
+- **4**: Reward rates are reported with 95 percent probability intervals whose relative width stays within maxRewardRelativeWidth and whose Bonferroni-adjusted interval [adjustedLow, adjustedHigh] contains randomRewards.configuredRate.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### loot-access:2 No unreachable required path
@@ -105,8 +105,8 @@ Match each case in `profile.cases.modelInputs` with one row in `receipts.modelIn
 - **0**: Completion time estimate states fewer sourced assumptions (each with name, value and source) than profile minAssumptions.
 - **1**: An approved simulationRun receipt has an inverted range, disagrees with progression.stepDaysEstimate, or exceeds its horizon.
 - **2**: Estimated days exceed maxProgressStepDays, simulation repetitions fall below minSimulationRuns, or flow.sinkToSourceRatio falls outside sinkToSourceBand.
-- **3**: Not emitted by this lens; stated assumptions, on-target timing, balanced source-sink flow and passing simulationRun receipts earn level 4.
-- **4**: Estimates state at least minAssumptions sourced assumptions (name, value, source), stay within maxProgressStepDays, flow.sinkToSourceRatio stays inside sinkToSourceBand, and every approved simulationRun receipt passes with at least minSimulationRuns runs.
+- **3**: Assumptions, target days, source-sink flow and simulationRun receipts pass, but none of the listed assumptions is measured (progression.measuredAssumptions is 0).
+- **4**: Estimates state at least minAssumptions sourced assumptions (name, value, source) with at least one measured, stay within maxProgressStepDays, flow.sinkToSourceRatio stays inside sinkToSourceBand, and every approved simulationRun receipt passes with at least minSimulationRuns runs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Save the seeded cohort, action schedule, horizon and model inputs with replicate count and the 95 percent confidence interval of the median completion time (lowDays, estimateDays, highDays).

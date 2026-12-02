@@ -14,7 +14,7 @@ if (rub) {
 } else notes.push("RUBRIC.json not present (portable install): rubric file match NOT_RUN");
 // A folder written from the lens-engine skill alone has no recipe.json or README.md. Those checks are then NOT_RUN.
 const recipe = fs.existsSync(u("../recipe.json")) ? JSON.parse(read("../recipe.json")) : null, skills = recipe ? recipe.skills.map((s) => s.content).join("\n") : "";
-if (recipe) { for (const f of ["../engine/lens-kit.mjs", "../engine/lens.mjs"]) ok(skills.includes(read(f).trim()), `recipe embeds ${f.slice(3)} byte for byte`); }
+if (recipe) { for (const f of ["../engine/lens-kit.mjs", "../engine/lens.mjs", "../engine/check-intake.mjs"]) ok(skills.includes(read(f).trim()), `recipe embeds ${f.slice(3)} byte for byte`); }
 else notes.push("recipe.json not present (portable install): the recipe embed check is NOT_RUN");
 const shared = u("../../../shared/lens-kit/lens-kit.mjs");
 if (fs.existsSync(shared)) ok(fs.readFileSync(shared, "utf8") === read("../engine/lens-kit.mjs"), "vendored lens-kit.mjs equals the shared copy"); else notes.push("shared lens-kit not present (portable install): drift check NOT_RUN");
@@ -30,6 +30,12 @@ if (fs.existsSync(exampleIntake) && fs.existsSync(u("../engine/build-pack.mjs"))
   const built = buildPack(fileURLToPath(exampleIntake));
   const exRec = grade(LENS, built);
   ok(built.synthetic === true && exRec.synthetic === true && exRec.verdict === "PASS" && exRec.grade === 100 && exRec.coverage === 1, "synthetic example-intake builds as synthetic and grades PASS 100");
+  const storeIntake = u("../fixtures/example-store-intake");
+  if (fs.existsSync(storeIntake)) {
+    const storeBuilt = buildPack(fileURLToPath(storeIntake));
+    const storeRec = grade(LENS, storeBuilt);
+    ok(storeBuilt.synthetic === true && storeRec.synthetic === true && storeRec.verdict === "PASS" && storeRec.grade === 100 && storeRec.coverage === 1, "synthetic example-store-intake builds as synthetic and grades PASS 100");
+  }
 } else notes.push("fixtures/example-intake not present (portable install): example-intake build check NOT_RUN");
 if (recipe && fs.existsSync(u("../README.md")) && fs.existsSync(u("../RUBRIC.md"))) {
   const pub = [read("../README.md"), read("../RUBRIC.md"), recipe.profile.description, skills, recipe.memory.map((m) => m.content).join("\n")].join("\n");

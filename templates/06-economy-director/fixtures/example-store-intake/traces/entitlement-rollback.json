@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "note": "Synthetic sandbox interrupted/rollback drill.",
+  "buildLiveSha": "example-live-sha",
+  "caseId": "rollback",
+  "isolated": true,
+  "expected": 0,
+  "observed": 0,
+  "discrepancy": 0
+}

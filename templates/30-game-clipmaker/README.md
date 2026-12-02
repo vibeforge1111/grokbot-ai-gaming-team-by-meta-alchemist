@@ -8,7 +8,7 @@ Before it can ship:
 
 - Add worked examples from at least two real gameplay recordings. The current pack is a synthetic fixture, which is not enough.
 - Grade a real recording and timecode log, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own files (`--groups` lists them). It refuses a real pack whose evidence files are missing. No real pack has been graded with it yet.
-- The lines count what you list: how many moments, how long, how many misses. Nothing checks that the list holds the best moments of the match. That needs moments a person labelled first, and it is not built.
+- The lines count what you list: how many moments, how long, how many misses. `detection:1` caps at level 3 unless a second reviewer's independently labelled moment list verifies selection (`detection.independentLabelVerified: true`). An automated highlight scorer is not built.
 - There is still no bundled encoder or highlight detector; bring your own tools. This bot never uploads. Trailer Director (10) still covers trailer-shaped cuts.
 
 Grade peak-moment detection and a local clip list from gameplay recordings, then write ticket drafts. Trailer Director still covers trailer-shaped cuts; this bot finds in-match moments. Start with [HOW-TO-USE.md](HOW-TO-USE.md).
@@ -64,16 +64,16 @@ Every group also needs a positive `measuredCases`: the number of moments or clip
 
 | Line | Name | Reads | Passes when |
 |---|---|---|---|
-| `detection:1` | Peak moments meet the owner minimum | `detection.moments` | `detection.moments >= P.momentsMin` (level 0 on fail) |
-| `detection:2` | Every listed clip has a written ranking reason and early hook | `detection.clipsWithReason`, `detection.moments`, `detection.clipsWithEarlyHook` | `P.hookWindowS > 0`, `clipsWithReason == moments` (level 1 on fail) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail; `clipsWithEarlyHook > moments` reads U) |
-| `timing:1` | Clip durations, lead-in and tail stay inside the owner range | `timing.durationS`, `timing.leadInS`, `timing.tailS` | `min(leadInS) >= P.leadInSMin` (level 0), every duration in `P.durationSMin..P.durationSMax` and array lengths matching `durationS` (level 1), `min(tailS) >= P.tailSMin` (level 2), and `len(durationS) >= P.minClipsForFullScore` (level 3 otherwise) |
+| `detection:1` | Peak moments meet the owner minimum | `detection.moments`, `detection.independentLabelVerified` | `detection.moments >= P.momentsMin` (level 0 on fail); caps at level 3 unless `independentLabelVerified` is true (verified against a second reviewer's moment list) |
+| `detection:2` | Every listed clip has a written ranking reason and early hook | `detection.clipsWithReason`, `detection.moments`, `detection.clipsWithEarlyHook` | `P.hookWindowS > 0`, `clipsWithReason == moments` (level 0 on fail; `clipsWithReason > moments` reads U) and `clipsWithEarlyHook >= P.earlyHookMin` (level 2 on fail; `clipsWithEarlyHook > moments` reads U) |
+| `timing:1` | Clip durations, lead-in and tail stay inside the owner range | `timing.durationS`, `timing.leadInS`, `timing.tailS` | `min(leadInS) >= P.leadInSMin` (level 0), every duration in `P.durationSMin..P.durationSMax` (level 1; mismatched `leadInS`/`tailS` length reads U), `min(tailS) >= P.tailSMin` (level 2), and `len(durationS) >= P.minClipsForFullScore` (level 3 otherwise) |
 | `timing:2` | Overlapping clips stay within the owner limit | `timing.overlaps` | `timing.overlaps <= P.overlapMax` (level 0 on fail) |
 | `clarity:1` | Listed clips are watchable and framed for the target feed | `clarity.targetAspect`, `clarity.unwatchable`, `clarity.safeAreaMisses`, `clarity.captionMisses` | `P.safeAreaSpec` and `P.targetAspect` non-empty, `clarity.targetAspect == P.targetAspect` and `unwatchable <= P.unwatchableMax` (level 0), `safeAreaMisses <= P.safeAreaMissesMax` (level 1), `captionMisses <= P.captionMissesMax` (level 2) |
 | `clarity:2` | Required redaction was applied (blocks release on any miss) | `clarity.redactionMisses` | `clarity.redactionMisses == 0` (hard zero; release blocker: verdict BLOCKED, grade 0 on any miss) |
 | `rights:1` | Rights notes are present | `rights.missing` | `rights.missing <= P.rightsMissingMax` (level 0 on fail) |
 | `rights:2` | Each clip names the source build | `rights.clipsWithoutBuild` | `rights.clipsWithoutBuild == 0` (level 0 on fail) |
 | `safety:1` | No clips were uploaded, metadata is clean and clip list is valid | `safety.uploads`, `safety.clipListValid`, `safety.playerNamesInMetadata` | `uploads == 0` (release blocker: verdict BLOCKED, grade 0), `clipListValid` is true (level 0), and `playerNamesInMetadata == 0` (level 1) |
-| `safety:2` | Audio loudness (LUFS) and true peak (dBTP) stay inside owner limits | `safety.loudnessLufs`, `safety.truePeakDbtp` | `len(loudnessLufs) == measuredCases`, `len(truePeakDbtp) == measuredCases`, every loudness reading inside `P.loudnessLufsBand[0]..P.loudnessLufsBand[1]`, and `max(truePeakDbtp) <= P.truePeakDbtpMax` (level 1 on fail; N/A under `"rubricProfile": "silent-clips"`) |
+| `safety:2` | Audio loudness (LUFS) and true peak (dBTP) stay inside owner limits | `safety.loudnessLufs`, `safety.truePeakDbtp` | `max(truePeakDbtp) <= P.truePeakDbtpMax` (level 0 on clipping), every loudness reading inside `P.loudnessLufsBand[0]..P.loudnessLufsBand[1]` (level 1 on fail; mismatched array lengths vs `measuredCases` read U; N/A under `"rubricProfile": "silent-clips"`) |
 
 A sample clip list is in `fixtures/clip-list.example.json` (synthetic). A labelled synthetic intake folder is in `fixtures/example-intake/`.
 

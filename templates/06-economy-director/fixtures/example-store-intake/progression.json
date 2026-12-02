@@ -1,0 +1,17 @@
+{
+  "artifact": "sim-cohort-log",
+  "assumptionsStated": [
+    {
+      "name": "daily-matches",
+      "value": "4 matches/day",
+      "source": "measured"
+    },
+    {
+      "name": "win-rate",
+      "value": "50%",
+      "source": "assumed"
+    }
+  ],
+  "measuredAssumptions": 1,
+  "stepDaysEstimate": 15
+}

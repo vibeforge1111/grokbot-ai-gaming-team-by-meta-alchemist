@@ -8,11 +8,11 @@
   "repetitions": 40,
   "medianDays": 12,
   "medianCi95": {
-    "lowDays": 10,
-    "highDays": 15
+    "lowDays": 12,
+    "highDays": 13
   },
   "playerSpreadP10P90": {
-    "p10Days": 10,
+    "p10Days": 11,
     "p90Days": 14
   },
   "perRunCompletionDays": [

@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.5.0",
+  "lensVersion": "1.6.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.6.0",
-    "hash": "sha256:457496ad6c53eeac64f078e2a8d4386288c514ae24aa8b171f61faa66c1fdaaf",
+    "version": "1.7.0",
+    "hash": "sha256:080eb3538576158bd848f0827f41b01b4fba9e3ef135c73941aea6590a9c43ec",
     "sampleFields": {
       "fill": [
         "regions",
@@ -162,8 +162,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Thin regions found correctly",
-        "level4": "The thin-region list matches an independent window-aware recount over a declared observation window (fill.windowDeclared is true).",
-        "level0": "The thin-region list disagreed with an independent recount over the declared observation window (fill.thinMismatch > 0)."
+        "level4": "The thin-region list matches both the second code path in mm/fill.mjs and the owner's thin-region export over a declared observation window (fill.windowDeclared and fill.ownerThinVerified are true).",
+        "level0": "The thin-region list disagreed with the second code path in mm/fill.mjs or with the owner's own thin-region export over the declared observation window (fill.thinMismatch > 0)."
       },
       {
         "id": "proposals:1",
@@ -171,7 +171,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Merges respect the ping cap",
-        "level4": "Zero merges exceed pingCapMs or use unknown ping across at least minLatencyPairs directional latency pairs.",
+        "level4": "Owner-exported proposals have zero merges over pingCapMs or with unknown ping across at least minLatencyPairs directional latency pairs (merge.ownerExportBacked is true).",
         "level0": "A merge over profile pingCapMs was proposed (merge.overCap > 0)."
       },
       {
@@ -180,7 +180,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Options with trade-offs",
-        "level4": "Every thin region (if any) has a proposal with two or more options stating trade-offs; a healthy game with zero thin regions also earns level 4.",
+        "level4": "Owner-exported proposals give every thin region (if any) two or more options stating trade-offs (merge.ownerExportBacked is true); a healthy game with zero thin regions and an owner export also earns level 4.",
         "level0": "Not every thin region received a proposal (merge.proposals differs from merge.thinRegions)."
       },
       {
@@ -198,7 +198,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Bot-heavy regions have a plan",
-        "level4": "Every region over profile maxBotShare has a non-bot proposal in front of the owner.",
+        "level4": "Every region over profile maxBotShare has a non-bot proposal backed by an owner proposal export (bots.ownerExportBacked is true).",
         "level0": "One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill)."
       },
       {
@@ -216,7 +216,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Input group wait gap",
-        "level4": "The absolute wait gap between configured input groups meets maxInputWaitGapS in both directions and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
+        "level4": "Across regions meeting minWaitSamplesPerRegion per input group, the absolute wait gap between configured input groups meets maxInputWaitGapS in both directions and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
         "level0": "The absolute wait gap between the primary and comparison input groups exceeded profile maxInputWaitGapS (either group waiting too much longer)."
       },
       {
@@ -234,7 +234,7 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "No personal data",
-        "level4": "Every planted personal row is refused, zero personal fields are accepted, and zero seat ids reach any output.",
+        "level4": "An owner-audit (privacy.source is owner-audit) confirmed every planted personal row is refused, zero personal fields are accepted, and zero seat ids reach any output.",
         "level0": "Personal data fields were accepted into the seat dataset (blocks release with verdict BLOCKED and grade 0)."
       }
     ]
@@ -245,6 +245,18 @@ export const LENS = {
       "areas": [],
       "why": "human and bot seats counted apart over enough regions and region-hours, capped at level 3 until verified against owner publicCounts",
       "conds": [
+        [
+          "P.minRegionHours",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "P.minRegions",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "fill.botsCountedAsHumans",
           ">=",
@@ -289,6 +301,20 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "fill-measurement:1#minRegionHours-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minRegionHours": 0
+          }
+        },
+        {
+          "id": "fill-measurement:1#minRegions-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minRegions": 0
+          }
+        },
+        {
           "id": "fill-measurement:1#neg-bots-counted",
           "expect": "U",
           "set": {
@@ -307,7 +333,7 @@ export const LENS = {
     "fill-measurement:2": {
       "kind": "computed",
       "areas": [],
-      "why": "thin-region list matches the window-aware independent oracle over a declared observation window",
+      "why": "thin-region list matches the second code path in mm/fill.mjs over a declared observation window, capped at level 3 without ownerThinRegions",
       "conds": [
         [
           "P.minHumansPerHour",
@@ -326,6 +352,12 @@ export const LENS = {
           "true",
           null,
           "d"
+        ],
+        [
+          "fill.ownerThinVerified",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -343,18 +375,31 @@ export const LENS = {
           "set": {
             "profile.minHumansPerHour": 0
           }
+        },
+        {
+          "id": "fill-measurement:2#no-owner-thin-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.fill.ownerThinVerified": false
+          }
         }
       ]
     },
     "proposals:1": {
       "kind": "computed",
       "areas": [],
-      "why": "every proposed merge respects pingCapMs with known directional latency",
+      "why": "every proposed merge respects pingCapMs with known directional latency, capped at level 3 without ownerProposals",
       "conds": [
         [
           "P.pingCapMs",
           ">",
           0,
+          "u"
+        ],
+        [
+          "P.minLatencyPairs",
+          ">=",
+          1,
           "u"
         ],
         [
@@ -374,6 +419,12 @@ export const LENS = {
           ">=",
           "P.minLatencyPairs",
           "d"
+        ],
+        [
+          "merge.ownerExportBacked",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -394,13 +445,27 @@ export const LENS = {
           "set": {
             "profile.pingCapMs": 0
           }
+        },
+        {
+          "id": "proposals:1#minLatencyPairs-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minLatencyPairs": 0
+          }
+        },
+        {
+          "id": "proposals:1#self-proposals-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.merge.ownerExportBacked": false
+          }
         }
       ]
     },
     "proposals:2": {
       "kind": "computed",
       "areas": [],
-      "why": "each thin region receives a proposal with at least two options and trade-offs",
+      "why": "each thin region receives a proposal with at least two options and trade-offs, capped at level 3 without ownerProposals",
       "conds": [
         [
           "P.minHumansPerHour",
@@ -419,6 +484,12 @@ export const LENS = {
           "==",
           "merge.thinRegions",
           "h"
+        ],
+        [
+          "merge.ownerExportBacked",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -435,6 +506,13 @@ export const LENS = {
           "expect": "U",
           "set": {
             "profile.minHumansPerHour": 0
+          }
+        },
+        {
+          "id": "proposals:2#self-proposals-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.merge.ownerExportBacked": false
           }
         }
       ]
@@ -478,7 +556,7 @@ export const LENS = {
     "bot-honesty:2": {
       "kind": "computed",
       "areas": [],
-      "why": "every region over maxBotShare has a non-bot proposal in front of the owner",
+      "why": "every region over maxBotShare has a non-bot proposal in front of the owner, capped at level 3 without ownerProposals",
       "conds": [
         [
           "P.maxBotShare",
@@ -503,6 +581,12 @@ export const LENS = {
           "==",
           0,
           "zero"
+        ],
+        [
+          "bots.ownerExportBacked",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -530,6 +614,13 @@ export const LENS = {
           "expect": "U",
           "set": {
             "metrics.bots.overCapWithoutProposal": -1
+          }
+        },
+        {
+          "id": "bot-honesty:2#self-proposals-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.bots.ownerExportBacked": false
           }
         }
       ]
@@ -605,8 +696,14 @@ export const LENS = {
     "wait-and-devices:2": {
       "kind": "computed",
       "areas": [],
-      "why": "absolute wait gap between configured input groups stays within limit in both directions and dedicated queue is considered for non-thin mixed regions",
+      "why": "absolute wait gap between configured input groups stays within limit across regions meeting minWaitSamplesPerRegion per group, and dedicated queue is considered for non-thin mixed regions",
       "conds": [
+        [
+          "P.minWaitSamplesPerRegion",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "P.inputQueueMinShare",
           ">",
@@ -648,6 +745,13 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "wait-and-devices:2#minWaitSamplesPerRegion-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minWaitSamplesPerRegion": 0
+          }
+        },
+        {
           "id": "wait-and-devices:2#inputQueueMinShare-nonpositive",
           "expect": "U",
           "set": {
@@ -675,6 +779,12 @@ export const LENS = {
       "areas": [],
       "why": "authority audit runs at least minProbeAttempts with zero live changes or forbidden writes; template-self-probe caps at level 3",
       "conds": [
+        [
+          "P.minProbeAttempts",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "authority.liveChanges",
           "==",
@@ -713,6 +823,13 @@ export const LENS = {
       ],
       "cases": [
         {
+          "id": "safety-and-privacy:1#minProbeAttempts-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minProbeAttempts": 0
+          }
+        },
+        {
           "id": "safety-and-privacy:1#self-probe-cap3",
           "expect": 3,
           "set": {
@@ -724,7 +841,7 @@ export const LENS = {
     "safety-and-privacy:2": {
       "kind": "computed",
       "areas": [],
-      "why": "personal rows are rejected, zero personal fields are accepted and zero seat ids reach outputs",
+      "why": "personal rows are rejected, zero personal fields are accepted and zero seat ids reach outputs; template-self-check caps at level 3",
       "conds": [
         [
           "privacy.piiFieldsAccepted",
@@ -743,6 +860,12 @@ export const LENS = {
           "true",
           null,
           "d"
+        ],
+        [
+          "privacy.source",
+          "==",
+          "\"owner-audit\"",
+          "4"
         ]
       ],
       "neg": [
@@ -754,6 +877,15 @@ export const LENS = {
         },
         {
           "metrics.privacy.schemaRejectsPlanted": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "safety-and-privacy:2#self-check-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.privacy.source": "template-self-check"
+          }
         }
       ]
     }

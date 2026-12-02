@@ -1,0 +1,7 @@
+{
+  "artifact": "payments-snapshot",
+  "failurePathTests": 3,
+  "failedPaymentGrants": 0,
+  "duplicatePaymentGrants": 0,
+  "lostItems": 0
+}

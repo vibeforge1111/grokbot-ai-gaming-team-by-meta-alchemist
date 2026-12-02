@@ -65,6 +65,7 @@
    "botsCountedAsHumans": 0,
    "publicCountsVerified": true,
    "thinMismatch": 0,
+   "ownerThinVerified": true,
    "windowDeclared": true
   },
   "merge": {
@@ -74,6 +75,7 @@
     "proposals:1": "rtt-matrix"
    },
    "artifact": "proposal-report",
+   "ownerExportBacked": true,
    "proposals": 3,
    "totalProposals": 3,
    "overCap": 0,
@@ -91,6 +93,7 @@
   "privacy": {
    "measuredCases": 4,
    "artifact": "privacy-probe",
+   "source": "owner-audit",
    "piiFieldsAccepted": 0,
    "rawIdsInOutputs": 0,
    "schemaRejectsPlanted": true
@@ -108,7 +111,8 @@
    "measuredCases": 5,
    "artifact": "seat-events",
    "primaryInputWaitGapS": 12,
-   "inputQueueOptionConsidered": true
+   "inputQueueOptionConsidered": true,
+   "regionsSkippedLowInputWaitSample": 0
   },
   "bots": {
    "measuredCases": 5,
@@ -119,6 +123,7 @@
    "labelShown": true,
    "countedInPlayerCount": false,
    "lobbyCaptureVerified": true,
+   "ownerExportBacked": true,
    "overCapWithoutProposal": 0
   },
   "latency": {

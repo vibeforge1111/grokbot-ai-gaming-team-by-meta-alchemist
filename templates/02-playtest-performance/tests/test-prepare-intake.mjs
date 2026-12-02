@@ -45,17 +45,17 @@ try {
   const badDeltaPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), workDelta, "--out", path.join(tmp, "bad-delta-pack")], { encoding: "utf8" });
   ok(badDeltaPack.status === 1 && /frameDeltaMs/.test(badDeltaPack.stderr), "build-pack refuses tampered frameDeltaMs: " + badDeltaPack.stderr);
 
-  // Extra device row with only hand-typed p95Ms (no raw frameMs) must be refused by build-pack.mjs
+  // Extra device row with only hand-typed p95Ms (no trace or frameMs) must be refused by build-pack.mjs
   const workDev = path.join(tmp, "intake-dev");
   fs.cpSync(example, workDev, { recursive: true });
   const pDevPath = path.join(workDev, "performance.json");
   const pDev = JSON.parse(fs.readFileSync(pDevPath, "utf8"));
-  pDev.deviceProfiles = [{ caseId: "dev-desktop", device: "desktop", task: "frame-p95", p95Ms: 13.8 }];
+  pDev.deviceProfiles = [{ caseId: "dev-desktop", device: "desktop", task: "frame-p95", p95Ms: 13.65, sampleCount: 300 }];
   fs.writeFileSync(pDevPath, JSON.stringify(pDev, null, 2));
   const badDevPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), workDev, "--out", path.join(tmp, "bad-dev-pack")], { encoding: "utf8" });
-  ok(badDevPack.status === 1 && /frameMs/.test(badDevPack.stderr), "build-pack refuses extra device without raw frameMs: " + badDevPack.stderr);
+  ok(badDevPack.status === 1 && /must name a raw CSV trace/.test(badDevPack.stderr), "build-pack refuses extra device without raw trace or frameMs: " + badDevPack.stderr);
 
-  // Extra device row with mismatched p95Ms vs raw frameMs must be refused by build-pack.mjs
+  // Extra device row with mismatched p95Ms vs raw trace CSV must be refused by build-pack.mjs
   const workDevMismatch = path.join(tmp, "intake-dev-mismatch");
   fs.cpSync(example, workDevMismatch, { recursive: true });
   const pDevMPath = path.join(workDevMismatch, "performance.json");
@@ -63,7 +63,35 @@ try {
   pDevM.deviceProfiles[0].p95Ms = 5.0;
   fs.writeFileSync(pDevMPath, JSON.stringify(pDevM, null, 2));
   const badDevMPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), workDevMismatch, "--out", path.join(tmp, "bad-dev-m-pack")], { encoding: "utf8" });
-  ok(badDevMPack.status === 1 && /does not match p95\(frameMs\)/.test(badDevMPack.stderr), "build-pack refuses extra device whose p95Ms disagrees with frameMs: " + badDevMPack.stderr);
+  ok(badDevMPack.status === 1 && /does not match p95 of raw frames/.test(badDevMPack.stderr), "build-pack refuses extra device whose p95Ms disagrees with raw trace: " + badDevMPack.stderr);
+
+  // Extra device row with mismatched sampleCount vs raw trace CSV must be refused by build-pack.mjs
+  const workDevCount = path.join(tmp, "intake-dev-count");
+  fs.cpSync(example, workDevCount, { recursive: true });
+  const pDevCPath = path.join(workDevCount, "performance.json");
+  const pDevC = JSON.parse(fs.readFileSync(pDevCPath, "utf8"));
+  pDevC.deviceProfiles[0].sampleCount = 999;
+  fs.writeFileSync(pDevCPath, JSON.stringify(pDevC, null, 2));
+  const badDevCPack = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), workDevCount, "--out", path.join(tmp, "bad-dev-c-pack")], { encoding: "utf8" });
+  ok(badDevCPack.status === 1 && /sampleCount/.test(badDevCPack.stderr), "build-pack refuses extra device whose sampleCount disagrees with raw trace: " + badDevCPack.stderr);
+
+  // null JSON in profile.json gives a clean one-line error, not a raw TypeError; bare --trace exits 2
+  const workNull = path.join(tmp, "intake-null");
+  fs.mkdirSync(workNull, { recursive: true });
+  fs.writeFileSync(path.join(workNull, "profile.json"), "null\n");
+  const nullRun = spawnSync(process.execPath, [path.join(root, "engine", "check-intake.mjs"), workNull], { encoding: "utf8" });
+  ok(nullRun.status === 1 && /must contain a JSON object/.test(nullRun.stderr) && !/TypeError/.test(nullRun.stderr), "check-intake rejects null JSON cleanly: " + nullRun.stderr);
+  const bareTrace = spawnSync(process.execPath, [path.join(root, "engine", "prepare-intake.mjs"), example, "--trace"], { encoding: "utf8" });
+  ok(bareTrace.status === 2 && /--trace needs a CSV file path/.test(bareTrace.stderr), "prepare-intake rejects bare --trace with exit 2: " + bareTrace.stderr);
+
+  // Real pack stamp mode is refused because intake checks are required
+  const stampDir = path.join(tmp, "stamp-real");
+  fs.mkdirSync(stampDir, { recursive: true });
+  const goodCopy = JSON.parse(fs.readFileSync(path.join(root, "fixtures", "good-pack.json"), "utf8"));
+  goodCopy.synthetic = false;
+  fs.writeFileSync(path.join(stampDir, "pack.json"), JSON.stringify(goodCopy, null, 2));
+  const stampRes = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), path.join(stampDir, "pack.json"), "--out", path.join(tmp, "stamped-out")], { encoding: "utf8" });
+  ok(stampRes.status === 1 && /cannot be stamped/.test(stampRes.stderr), "build-pack refuses stamping a real pack: " + stampRes.stderr);
 
   const failPackDir = path.join(tmp, "fail-pack");
   const b = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), failingExample, "--out", failPackDir], { encoding: "utf8" });
