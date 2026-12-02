@@ -5,7 +5,7 @@
   "slug": "04-netcode-swarm",
   "name": "Multiplayer Netcode and Bot-Swarm Director",
   "shortName": "Netcode",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "status": "preview",
   "summary": "Grade prediction, authority, desync, and bot-swarm load for any multiplayer game, then write a local evidence pack and ticket drafts.",
   "stage": "Production, Playtest",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-04-netcode-swarm",
-    "version": "0.5.0",
-    "hash": "sha256:36743c71f7771d8ac48f6f432960f96a595273186e20203ff15dd635a146c6d3"
+    "version": "0.6.0",
+    "hash": "sha256:8612fd4998ccfa840399b67e6abb184cf4e4dcc6bf005f8e90554afe67866068"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

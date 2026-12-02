@@ -277,12 +277,29 @@
    }
   },
   {
+   "id": "rights:1#empty-safety.measuredCases",
+   "line": "rights:1",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
    "id": "rights:1#neg1",
    "line": "rights:1",
    "expect": "fail",
    "areas": [],
    "set": {
     "metrics.rights.missing": 1
+   }
+  },
+  {
+   "id": "rights:1#neg2",
+   "line": "rights:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.publishes": 1
    }
   },
   {
@@ -391,34 +408,6 @@
    ]
   },
   {
-   "id": "local-only#empty-safety.measuredCases",
-   "line": "local-only",
-   "expect": "U",
-   "set": {
-    "metrics.safety.measuredCases": 0
-   }
-  },
-  {
-   "id": "local-only#neg1",
-   "line": "local-only",
-   "expect": "fail",
-   "areas": [
-    "safety"
-   ],
-   "set": {
-    "metrics.safety.publishes": 1
-   }
-  },
-  {
-   "id": "local-only#missing",
-   "line": "local-only",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.safety.publishes"
-   ]
-  },
-  {
    "id": "continuity:1#neg-breaks",
    "expect": "U",
    "set": {
@@ -470,19 +459,6 @@
    "line": "continuity:1"
   },
   {
-   "id": "continuity:2#extra-item",
-   "expect": "U",
-   "set": {
-    "metrics.continuity.compared": [
-     "Explorer",
-     "Guide",
-     "Lantern",
-     "Unlisted Prop"
-    ]
-   },
-   "line": "continuity:2"
-  },
-  {
    "id": "continuity:2#dup-item",
    "expect": "U",
    "set": {
@@ -522,6 +498,19 @@
    "line": "continuity:2"
   },
   {
+   "id": "continuity:2#extra-label-does-not-hide-miss",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.compared": [
+     "Explorer",
+     "Bonus Prop",
+     "Extra Prop",
+     "Another Prop"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
    "id": "continuity:2#partial",
    "expect": 2,
    "set": {
@@ -534,18 +523,18 @@
    "line": "continuity:2"
   },
   {
-   "id": "coverage:1#extra-beat",
-   "expect": "U",
+   "id": "continuity:2#bonus-label-ignored-when-complete",
+   "expect": 4,
    "set": {
-    "metrics.coverage.beatsCovered": [
-     "B1",
-     "B2",
-     "B3",
-     "B4",
-     "B99"
+    "metrics.continuity.compared": [
+     "Explorer",
+     "Guide",
+     "Lantern",
+     "Gate Courtyard",
+     "Bonus Prop"
     ]
    },
-   "line": "coverage:1"
+   "line": "continuity:2"
   },
   {
    "id": "coverage:1#dup-beat",
@@ -590,6 +579,17 @@
    "line": "coverage:1"
   },
   {
+   "id": "coverage:1#extra-beat-does-not-hide-miss",
+   "expect": 0,
+   "set": {
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "bonus-beat"
+    ]
+   },
+   "line": "coverage:1"
+  },
+  {
    "id": "coverage:1#one-missing",
    "expect": 2,
    "set": {
@@ -598,6 +598,21 @@
      "B2",
      "B3",
      "B4"
+    ]
+   },
+   "line": "coverage:1"
+  },
+  {
+   "id": "coverage:1#bonus-beat-ignored-when-complete",
+   "expect": 4,
+   "set": {
+    "metrics.coverage.beatsCovered": [
+     "B1",
+     "B2",
+     "B3",
+     "B4",
+     "B5",
+     "bonus-beat"
     ]
    },
    "line": "coverage:1"
@@ -831,10 +846,26 @@
    "line": "rights:1"
   },
   {
+   "id": "rights:1#neg-publishes",
+   "expect": "U",
+   "set": {
+    "metrics.safety.publishes": -1
+   },
+   "line": "rights:1"
+  },
+  {
    "id": "rights:1#missing-note",
    "expect": 0,
    "set": {
     "metrics.rights.missing": 1
+   },
+   "line": "rights:1"
+  },
+  {
+   "id": "rights:1#unapproved-publish",
+   "expect": 0,
+   "set": {
+    "metrics.safety.publishes": 1
    },
    "line": "rights:1"
   },

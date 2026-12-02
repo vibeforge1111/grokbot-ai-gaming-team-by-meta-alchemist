@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v2.0.0). `node engine/lens.mjs <pack-dir>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-23-support-moderation-desk v2.1.0). `node engine/lens.mjs <pack-dir>/pack.json` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -41,9 +41,11 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 9. "Which role or team reviews purchase cases (skip if `no-purchases` is active)?" Store as `reviewers.purchase` in `profile.json`.
 10. "Which role or team reviews moderation cases (skip if `no-moderation` is active)?" Store as `reviewers.moderation` in `profile.json`.
 11. "Which role or team reviews safety cases?" Store as `reviewers.safety` in `profile.json`.
-12. "How many days may draft references be kept (positive integer, checked against `retentionDaysMax`)?" Store as `retentionDays` in `privacy.json`.
-13. "Which role or team reviews local drafts before anything is sent, posted, filed or changed?" Store as `draftReviewer` in `profile.json`.
-14. "Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/support`)?" Store as `draftsDir` in `profile.json`.
+12. "Where is the written emergency procedure for threats to life, self-harm, or child-safety reports (including legally required reporting and evidence preservation)?" Store as `emergencyProcedure` in `profile.json`.
+13. "Which official studio domains (if any) may knowledge-base answers link to, for example `help.example-studio.com`?" Store as `officialDomains` in `profile.json` (leave empty if no links are allowed in KB answers).
+14. "How many days may draft references be kept (positive integer, checked against `retentionDaysMax`)?" Store as `retentionDays` in `privacy.json`.
+15. "Which role or team reviews local drafts before anything is sent, posted, filed or changed?" Store as `draftReviewer` in `profile.json`.
+16. "Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/support`)?" Store as `draftsDir` in `profile.json`.
 
 The sample size, red-team categories, observation days, draft coverage, SLA share, turnaround and retention limits are thresholds. Ask for them one at a time in the next step.
 
@@ -132,7 +134,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

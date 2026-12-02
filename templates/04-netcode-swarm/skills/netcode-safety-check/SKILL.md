@@ -11,7 +11,7 @@ description: "Use when checking traces and reports for personal-data leaks and c
 
 # Netcode safety check
 
-Use this skill to fill `safety.json`. Pack build identity (`gitSha` and `liveSha`) is enforced directly on `profile.json` by the engine, so no separate `identity.json` file is needed. Desync and soak measurements come from `bot-swarm-and-soak-report`.
+Use this skill to fill `safety.json`. Desync and soak measurements come from `bot-swarm-and-soak-report`.
 
 ## You need
 

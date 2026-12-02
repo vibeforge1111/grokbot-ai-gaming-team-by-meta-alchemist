@@ -43,8 +43,9 @@ Ask one question, wait for the answer, then ask the next. Skip any question the 
 24. Only if a walkable proxy is in scope: above how many walkable holes should `navigation:1` drop to level 0 (at least `holesMax`; suggested starting point to confirm: `2`)? Write it as `holesSevereMax`.
 25. Only if a walkable proxy is in scope: what minimum share of proxy walk tests must pass (between 0 and 1; suggested starting point to confirm: `0.95` for 95 percent)? Write it as `walkPassShareMin`.
 26. Only if a walkable proxy is in scope: below what walk-test pass share should `navigation:2` drop to level 0 (between 0 and `walkPassShareMin`; suggested starting point to confirm: `0.5`)? Write it as `walkPassSevereMin`.
-27. Which role or team reviews the local finding drafts (use a role or team label, never a personal name)? Write it as `reviewer`.
-28. Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/splat-cleaner`)? Write it as `draftsDir`.
+27. Which severity scale should local ticket drafts use (suggested starting point to confirm: `P0` reserved for the two release blockers `source-overwrite` and `pii-leak`, `P1` for non-blocking level 0 and level 1 failures, `P2` for level 2 failures)? Write it as `severityScale`.
+28. Which role or team reviews the local finding drafts (use a role or team label, never a personal name)? Write it as `reviewer`.
+29. Which repo-relative folder should hold the local drafts (never a local machine path; suggested starting point: `.grokbot-team/drafts/splat-cleaner`)? Write it as `draftsDir`.
 
 Read `profile.json` and any selected `rubricProfile` back to the owner before moving on.
 
@@ -56,7 +57,8 @@ The evidence skills fill one file per metric group. `node engine/build-pack.mjs 
 |---|---|---|
 | `profile.json` | this skill | all (thresholds, `sourceDigests`, `fidelityMetric`, `rubricProfile`, `gitSha`, `liveSha`) |
 | `cleanup.json` | `floater-and-seam-cleanup-review` | `cleanup:1`, `cleanup:2` |
-| `continuity.json` | `floater-and-seam-cleanup-review` | `continuity:1`, `continuity:2` |
+| `continuity.json` | `floater-and-seam-cleanup-review` | `continuity:1` |
+| `lineage.json` | `floater-and-seam-cleanup-review` (cites cleaned-asset lineage header under `config/`) | `continuity:2` |
 | `budget.json` | `splat-proxy-and-budget-check` (cites viewer trace under `traces/`) | `budget:1`, `budget:2` |
 | `navigation.json` | `splat-proxy-and-budget-check` (cites walk-test trace under `traces/`) | `navigation:1`, `navigation:2` (omit under `no-proxy`) |
 | `safety.json` | `splat-source-safety` | `safety:1`, `safety:2` |
@@ -73,7 +75,7 @@ node engine/build-pack.mjs <intake-folder> --out <pack-folder>   # your files, w
 node engine/lens.mjs <pack-folder>/pack.json                     # your build
 ```
 
-In a repository checkout you can inspect `fixtures/example-intake/` (a labelled synthetic intake folder with `"synthetic": true` and `traces/viewer-budget-trace.csv`) to see the exact file shapes before building your own. For a chat-only install without the repository folder, run `node engine/build-pack.mjs --groups` and follow `fixtures/good-pack.json` and the JSON examples in the evidence skills.
+In a repository checkout you can inspect `fixtures/example-intake/` (a passing labelled synthetic intake folder with `"synthetic": true`, `config/cleaned-lineage.json`, and `traces/viewer-budget-trace.csv`) and `fixtures/example-failing-intake/` (a failing synthetic cleanup showing residual floaters, localized over-cleaning and a seam break) before building your own. For a chat-only install without the repository folder, run `node engine/build-pack.mjs --groups` and follow `fixtures/good-pack.json` and the JSON examples in the evidence skills.
 
 The synthetic example prints verdict PASS and grade 100/100. It is not a measurement of any game. The producer refuses a real pack whose evidence files are missing, and a real pack without a receipt grades INVALID.
 
@@ -84,7 +86,7 @@ Lead with verdict, grade, coverage, interval and any `rubricProfile` used. Call 
 Write the local finding summary in `<draftsDir>/<UTC date>-splat-report.md` and save one local ticket draft per measured finding in `.grokbot-team/artifacts/ticket-draft/<UTC date>-splat-findings.json` (and copy it under `<draftsDir>/`) matching `spec/artifacts/ticket-draft.schema.json`. Map each engine `tickets` entry (`lineId`, `level`, `finding`, `evidenceIds`) to the schema item fields:
 
 - `title`: plain summary from `finding`
-- `severity`: `"P0"` for a release blocker or level 0, `"P1"` for level 1, `"P2"` for level 2
+- `severity`: follow the owner's `profile.severityScale` (defaulting only when agreed: `"P0"` reserved strictly for the two release blockers `source-overwrite` and `pii-leak`, `"P1"` for non-blocking level 0 and level 1 failures, `"P2"` for level 2 failures)
 - `confidence`: `"confirmed"`
 - `sourceTemplate`: `"gbf-16-gaussian-splat-cleaner"`
 - `evidenceIds`: the finding's `evidenceIds` list
@@ -123,7 +125,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -6,6 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Breaking
+
+- Rubric `gbf-04-netcode-swarm` bumped to 0.6.0: changed `authority:1` unobserved required events from U to level 2 so missing an event type never hides client-decided events or accepted spoofed claims; replaced `prediction.bufferUnderruns` and `profile.bufferUnderrunsMax` with per-minute rates (`prediction.bufferUnderrunsPerMinute` and `profile.bufferUnderrunsPerMinMax`) so capture duration does not skew `prediction:2`; added `prediction.correctionDistanceByProfile` so per-condition p95 values in `profileP95s` are computed and verified from raw samples instead of hand-copied.
+
+### Added
+
+- `engine/check-intake.mjs` (embedded in `netcode-swarm-lens-engine` and run automatically by `engine/build-pack.mjs`) to verify `prediction.profileP95s` and `prediction.correctionDistance` against `prediction.correctionDistanceByProfile`, with `--write` to compute them automatically, plus `tests/test-check-intake.mjs`.
+
+### Changed
+
+- Updated `netcode-swarm-getting-started` with a rollback-specific suggestion for `correctionsPerMinMax` and the per-minute buffer-underrun rate question (`bufferUnderrunsPerMinMax`).
+- Updated `HOW-TO-USE.md` to clarify that group files must cite raw trace files under `traces/` in `"artifact"` and to build real packs from an intake folder instead of stamping a ready pack.
+
+### Fixed
+
+- Removed the leftover `identity.json` reference in `netcode-safety-check` and updated the `netcode-swarm-lens-engine` banner to say it writes the engine that computes the grade.
+
 ## [0.6.0] - 2026-12-02
 
 ### Breaking

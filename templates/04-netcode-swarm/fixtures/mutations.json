@@ -119,7 +119,14 @@
     ],
     "metrics.prediction.profileP95s": [
      0.04
-    ]
+    ],
+    "metrics.prediction.correctionDistanceByProfile": {
+     "lan-10ms": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    }
    }
   },
   {
@@ -154,7 +161,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.prediction.bufferUnderruns": 2
+    "metrics.prediction.bufferUnderrunsPerMinute": 0.5
    }
   },
   {
@@ -202,6 +209,19 @@
   },
   {
    "id": "authority:1#neg3",
+   "line": "authority:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.eventsObserved": [
+     "hit-confirm",
+     "damage",
+     "inventory-grant"
+    ]
+   }
+  },
+  {
+   "id": "authority:1#neg4",
    "line": "authority:1",
    "expect": "fail",
    "areas": [],
@@ -598,6 +618,19 @@
    "line": "prediction:1"
   },
   {
+   "id": "prediction:1#by-profile-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.prediction.correctionDistanceByProfile": {
+     "lan-10ms": [
+      0.02,
+      0.04
+     ]
+    }
+   },
+   "line": "prediction:1"
+  },
+  {
    "id": "prediction:1#severe-distance",
    "expect": 0,
    "set": {
@@ -668,19 +701,6 @@
    "line": "prediction:1"
   },
   {
-   "id": "prediction:1#missing-network-profile",
-   "expect": 2,
-   "set": {
-    "metrics.prediction.profilesTested": [
-     "lan-10ms"
-    ],
-    "metrics.prediction.profileP95s": [
-     0.04
-    ]
-   },
-   "line": "prediction:1"
-  },
-  {
    "id": "prediction:1#small-sample",
    "expect": 3,
    "set": {
@@ -689,6 +709,26 @@
      0.06,
      0.08
     ]
+   },
+   "line": "prediction:1"
+  },
+  {
+   "id": "prediction:1#missing-network-profile",
+   "expect": 2,
+   "set": {
+    "metrics.prediction.profilesTested": [
+     "lan-10ms"
+    ],
+    "metrics.prediction.profileP95s": [
+     0.04
+    ],
+    "metrics.prediction.correctionDistanceByProfile": {
+     "lan-10ms": [
+      0.02,
+      0.03,
+      0.04
+     ]
+    }
    },
    "line": "prediction:1"
   },
@@ -704,7 +744,7 @@
    "id": "prediction:2#neg-underruns",
    "expect": "U",
    "set": {
-    "metrics.prediction.bufferUnderruns": -1
+    "metrics.prediction.bufferUnderrunsPerMinute": -0.1
    },
    "line": "prediction:2"
   },
@@ -720,7 +760,7 @@
    "id": "prediction:2#neg-underruns-max",
    "expect": "U",
    "set": {
-    "profile.bufferUnderrunsMax": -1
+    "profile.bufferUnderrunsPerMinMax": -0.1
    },
    "line": "prediction:2"
   },
@@ -736,7 +776,7 @@
    "id": "prediction:2#underrun",
    "expect": 2,
    "set": {
-    "metrics.prediction.bufferUnderruns": 2
+    "metrics.prediction.bufferUnderrunsPerMinute": 0.5
    },
    "line": "prediction:2"
   },
@@ -744,21 +784,9 @@
    "id": "prediction:2#within-underrun-budget",
    "expect": 4,
    "set": {
-    "metrics.prediction.bufferUnderruns": 1
+    "metrics.prediction.bufferUnderrunsPerMinute": 0.2
    },
    "line": "prediction:2"
-  },
-  {
-   "id": "authority:1#unobserved-event",
-   "expect": "U",
-   "set": {
-    "metrics.authority.eventsObserved": [
-     "hit-confirm",
-     "damage",
-     "inventory-grant"
-    ]
-   },
-   "line": "authority:1"
   },
   {
    "id": "authority:1#neg-client-decided",
@@ -805,6 +833,44 @@
    "expect": 1,
    "set": {
     "metrics.authority.spoofedClaimsRejected": 3
+   },
+   "line": "authority:1"
+  },
+  {
+   "id": "authority:1#unobserved-event",
+   "expect": 2,
+   "set": {
+    "metrics.authority.eventsObserved": [
+     "hit-confirm",
+     "damage",
+     "inventory-grant"
+    ]
+   },
+   "line": "authority:1"
+  },
+  {
+   "id": "authority:1#unobserved-with-spoof",
+   "expect": 1,
+   "set": {
+    "metrics.authority.eventsObserved": [
+     "hit-confirm",
+     "damage",
+     "inventory-grant"
+    ],
+    "metrics.authority.spoofedClaimsRejected": 3
+   },
+   "line": "authority:1"
+  },
+  {
+   "id": "authority:1#unobserved-with-client-decided",
+   "expect": 0,
+   "set": {
+    "metrics.authority.eventsObserved": [
+     "hit-confirm",
+     "damage",
+     "inventory-grant"
+    ],
+    "metrics.authority.clientDecidedCount": 1
    },
    "line": "authority:1"
   },

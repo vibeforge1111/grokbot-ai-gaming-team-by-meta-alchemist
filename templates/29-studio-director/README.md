@@ -66,12 +66,12 @@ Population fields required: `coverage` requires `rows`; every other group (`cont
 | `coverage:2` | Every planned shot or still names its source | `coverage.rows`, `coverage.rowsWithoutSource` | `coverage.rowsWithoutSource == 0` (up to `P.unsourcedSevereShare` of `rows` scores 2; above scores 0) |
 | `pace:1` | Planned runtime stays inside the owner range | `pace.runtimeS` (seconds) | `P.runtimeSMin <= pace.runtimeS <= P.runtimeSMax` (within `P.runtimeSevereShare` out of range scores 2; beyond scores 0; `stills-only` marks N/A) |
 | `pace:2` | Unplanned holds and shot-length rhythm stay within owner limits | `pace.unplannedHolds`, `pace.longestShotS` (seconds) | `pace.unplannedHolds <= P.unplannedHoldsMax` (exceeding `P.unplannedHoldsSevereMax` scores 0) and `pace.longestShotS <= P.maxShotS` (and `<= pace.runtimeS`; `stills-only` marks N/A) |
-| `rights:1` | Every item carries a rights or clearance note | `rights.missing`, `rights.needsReview` | `rights.missing == 0` (release blocker if > 0); `rights.needsReview == 0` for level 4 (pending review items cap at level 3; neither may exceed `rights.measuredCases`) |
+| `rights:1` | Clearances are complete and plans stay local | `rights.missing`, `rights.needsReview`, `safety.publishes` | `rights.missing == 0` (`missing-clearance` blocker if > 0) and `safety.publishes == 0` (`unapproved-publish` blocker if > 0); `rights.needsReview == 0` for level 4 (pending review items cap at level 3; neither rights count may exceed `rights.measuredCases`) |
 | `rights:2` | A credits pass is planned on the board | `rights.creditsRows` | `rights.creditsRows >= 1` (`no-credits` marks N/A) |
 | `staging:1` | Screen direction and eyelines hold across cuts | `staging.axisAndEyelineBreaks` | `staging.axisAndEyelineBreaks <= P.axisBreaksMax` (exceeding `P.axisBreaksSevereMax` scores 0) |
 | `staging:2` | Required beats have cut-ready shot variety | `staging.beatsWithSingleShotSize` | `staging.beatsWithSingleShotSize <= P.singleSizeBeatsMax` (0 scores 4; within limit scores 3; up to `P.singleSizeBeatsSevereMax` scores 2; beyond scores 0) |
 
-Growth check `local-only` and release blocker `unapproved-publish` (anchored on `rights:1`, which never becomes N/A under any approved profile) require `safety.publishes == 0`. Release blocker `missing-clearance` requires `rights.missing == 0`. Approved profiles: `stills-only` (marks `pace:1` and `pace:2` N/A) and `no-credits` (marks `rights:2` N/A).
+Both release blockers (`missing-clearance` for `rights.missing > 0` and `unapproved-publish` for `safety.publishes > 0`) live on `rights:1`, which never becomes N/A under any approved profile. Approved profiles: `stills-only` (marks `pace:1` and `pace:2` N/A) and `no-credits` (marks `rights:2` N/A).
 
 Every metric group here is a static note, so a real intake folder also needs one reference file under `captures/` (for example `captures/storyboard-frames.json`) so the producer receipt has a capture artifact.
 

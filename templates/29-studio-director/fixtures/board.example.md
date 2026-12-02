@@ -18,5 +18,5 @@
 
 ## Synthetic continuity and rights summary
 
-- **Checklist items compared (4 of 4):** Explorer (outfit, held Lantern), Guide (coat, eyeline), Lantern (lit after S04), Gate Courtyard (motivated jump cut in Scene 1 between S02 and S03, recorded as a work-plan exception rather than an unmotivated break).
+- **Checklist items compared (4 of 4, within-scene and scene-to-scene):** Explorer (outfit and held Lantern carried from Scene 1 through Scene 3), Guide (coat and eyelines consistent across Scenes 1 to 3), Lantern (lit in S04 and stays lit across Scenes 2 and 3 in S05 through S08), Gate Courtyard (motivated jump cut in Scene 1 between S02 and S03, recorded as a work-plan exception rather than an unmotivated break; dusk-to-night progression from Scene 1 to Scene 2 holds through Scene 4).
 - **Clearance notes verified (4 of 4):** `music-theme-01` (licensed), `sfx-gate-01` (owned), `font-display-01` (licensed), `logo-game-01` (owned). Zero items missing clearance.

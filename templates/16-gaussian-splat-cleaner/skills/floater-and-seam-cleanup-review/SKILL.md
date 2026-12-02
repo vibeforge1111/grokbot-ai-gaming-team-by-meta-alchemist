@@ -11,7 +11,7 @@ description: "Use when reviewing a before and after splat cleanup for remaining 
 
 # Floater and seam cleanup review
 
-Use this skill to fill `cleanup.json` and `continuity.json` from a before and after pair the owner supplies, and to write the local change list. This skill does not edit the splat itself.
+Use this skill to fill `cleanup.json`, `continuity.json`, and `lineage.json` from a before and after pair the owner supplies, and to write the local change list. This skill does not edit the splat itself.
 
 ## You need
 
@@ -32,8 +32,8 @@ Use this skill to fill `cleanup.json` and `continuity.json` from a before and af
   "injectedRemoved": 20,
   "fidelityMetric": "psnr",
   "preCleanupFidelity": [28.3, 29.0, 27.7, 28.8, 28.5, 29.2, 28.0, 28.7],
-  "heldOutFidelity": [28.4, 29.1, 27.8, 28.9, 28.6, 29.3, 28.1, 28.8],
-  "perViewDrops": [-0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1],
+  "heldOutFidelity": [28.65, 29.22, 27.55, 28.98, 28.22, 29.32, 27.58, 28.78],
+  "perViewDrops": [-0.35, -0.22, 0.15, -0.18, 0.28, -0.12, 0.42, -0.08],
   "measuredCases": 8
 }
 ```
@@ -42,15 +42,29 @@ The values above are a synthetic example.
 
 ## Continuity (`continuity.json`, static)
 
-1. Record `seamBreaks`: how many visible seams or surface breaks remain after cleanup (0 or more).
-2. Record `sourceDigests`: the list of 64-character lowercase hexadecimal SHA-256 digests of the untouched source capture files recorded in the cleaned asset's lineage metadata. Any entry that is not 64 hex characters makes `continuity:2` read U. The lens compares `sourceDigests` directly against `profile.sourceDigests`.
+1. Save the seam inspection report under `static/` (for example `static/continuity-report.json`) and cite it in `"artifact"`.
+2. Record `seamBreaks`: how many visible seams or surface breaks remain after cleanup (0 or more).
 3. Record `measuredCases`: how many seams or regions were inspected (1 or more).
 
 ```json
 {
+  "artifact": "continuity-report",
   "seamBreaks": 0,
-  "sourceDigests": ["1111111111111111111111111111111111111111111111111111111111111111"],
   "measuredCases": 4
+}
+```
+
+## Source lineage (`lineage.json`, config)
+
+1. Save the cleaned splat file's lineage metadata header under `config/` (for example `config/cleaned-lineage.json`, containing its `sourceDigests` array) and cite it in `"artifact"`.
+2. Extract `sourceDigests` directly from that `config/` lineage header (or run `node engine/check-intake.mjs <intake-folder> --write` to read it from `config/`). `engine/build-pack.mjs` runs `engine/check-intake.mjs` automatically and refuses the intake if `lineage.sourceDigests` disagrees with the `config/` lineage header, so lineage cannot be faked by retyping `profile.sourceDigests`. Any entry that is not 64 hex characters makes `continuity:2` read U, and the lens compares `lineage.sourceDigests` against `profile.sourceDigests`.
+3. Record `measuredCases`: how many cleaned files had their lineage header checked (1 or more).
+
+```json
+{
+  "artifact": "cleaned-lineage",
+  "sourceDigests": ["5ee2aad68c0a5b67a64763fd918ee7e5e4db9125ea880428fb21ceaa6ad75463"],
+  "measuredCases": 1
 }
 ```
 
@@ -62,7 +76,7 @@ When the cleaned capture is integrated into a game build, write a local change l
 
 ## Output
 
-- `cleanup.json` and `continuity.json` for the intake folder.
+- `cleanup.json`, `continuity.json`, and `lineage.json` for the intake folder.
 - Local `change-list` file (when integrated into a build) and one local ticket draft per measured finding (mapped to `spec/artifacts/ticket-draft.schema.json` as shown in `splat-cleaner-getting-started`).
 
 ## Stop when

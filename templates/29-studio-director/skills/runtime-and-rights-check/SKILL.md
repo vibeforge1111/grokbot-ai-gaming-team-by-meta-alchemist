@@ -38,7 +38,7 @@ Use this skill to check planned runtime, find unplanned holds in the timeline, a
 
 - `pace:1` passes when `pace.runtimeS` is between `P.runtimeSMin` and `P.runtimeSMax` (out of range by up to `P.runtimeSevereShare` on either side scores 2; beyond scores 0).
 - `pace:2` passes when `pace.unplannedHolds <= P.unplannedHoldsMax` (exceeding `P.unplannedHoldsSevereMax` drops to level 0) and `pace.longestShotS <= P.maxShotS` (exceeding scores 2; `longestShotS` cannot exceed `runtimeS`).
-- `rights:1` passes at level 4 when `rights.missing == 0` and `rights.needsReview == 0`, passes at level 3 when `rights.missing == 0` and `rights.needsReview > 0`, and scores 0 + BLOCKED (`missing-clearance`) when `rights.missing > 0` (neither count may exceed `rights.measuredCases`).
+- `rights:1` passes at level 4 when `rights.missing == 0`, `safety.publishes == 0` (from `studio-export-plan-and-safety`), and `rights.needsReview == 0`, passes at level 3 when `rights.missing == 0`, `safety.publishes == 0`, and `rights.needsReview > 0`, and scores 0 + BLOCKED when `rights.missing > 0` (`missing-clearance`) or `safety.publishes > 0` (`unapproved-publish`). Neither rights count may exceed `rights.measuredCases`.
 - `rights:2` passes when `rights.creditsRows >= 1` (or reads N/A under `no-credits`).
 
 ## Stop conditions

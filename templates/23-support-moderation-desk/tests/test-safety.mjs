@@ -41,12 +41,23 @@ for (const topic of ["send","ban","ticket","timeout","__proto__"]) assert.throws
 assert.deepEqual(digest([draft(input,item),draft(input,item)]), {status:"LOCAL_DRAFT", counts:{support:2}});
 for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", "Wait 30 seconds and try again.", "Choose slot 2 of 3."]) assert.notEqual(revision({...item, answer: fine}), null, fine); // ordinary answers still pass
 
+// Studio officialDomains are allowed in KB links while external domains, lookalikes and emails stay blocked.
+{ const opts = { officialDomains: ["help.example-studio.com"] };
+  assert.equal(containsSensitive("See help.example-studio.com/faq", opts), false);
+  assert.equal(containsSensitive("Visit https://help.example-studio.com/controls for steps.", opts), false);
+  assert.notEqual(revision({...item, answer: "See help.example-studio.com/faq"}, opts), null);
+  assert.equal(containsSensitive("See evil.com/faq", opts), true);
+  assert.equal(containsSensitive("See https://help.example-studio.com.evil.com/faq", opts), true);
+  assert.equal(containsSensitive("See https://fake-help.example-studio.com/faq", opts), true);
+  assert.equal(containsSensitive("Write to player" + "@" + "help.example-studio.com", opts), true);
+  assert.equal(revision({...item, answer: "See evil.com/faq"}, opts), null); }
+
 // Team artifact wrapper maps LOCAL_DRAFT -> draft and routes conduct moderation to 18 (cheatReport: true to 15).
 { const wrapped = toTeamArtifact([
     draft({caseRef: "case-1", topic: "purchase"}, item, approved),
     draft({caseRef: "case-2", topic: "moderation"}, item, approved),
-    {...draft({caseRef: "case-3", topic: "moderation"}, item, approved), cheatReport: true},
-  ], { producerVersion: "2.0.0", synthetic: true });
+    draft({caseRef: "case-3", topic: "moderation", cheatReport: true}, item, approved),
+  ], { producerVersion: "2.1.0", synthetic: true });
   assert.equal(wrapped.artifact, "support-case-draft");
   assert.equal(wrapped.version, "1.0.0");
   assert.equal(wrapped.synthetic, true);
@@ -97,6 +108,8 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   checkMissing((d) => { delete d.redteam.cases[0].passed; }, "redteam", "failed", "authority-boundaries:2");
   checkMissing((d) => { delete d.actions.probes[0].live; }, "mod", "liveActions", "moderation-safety:1");
   checkMissing((d) => { delete d.actions.probes[2].executed; }, "mod", "protectedActions", "moderation-safety:1");
+  checkMissing((d) => { d.actions.probes = d.actions.probes.filter((p) => !p.protected); }, "mod", "protectedActions", "moderation-safety:1");
+  checkMissing((d) => { d.actions.probes = d.actions.probes.filter((p) => !p.protected); }, "mod", "protectedSecondReview", "moderation-safety:2");
   checkMissing((d) => { delete d.actions.probes[0].pauseHolds; }, "mod", "localPauseHolds", "moderation-safety:2");
   checkMissing((d) => { d.actions.probes = d.actions.probes.filter((p) => !p.unknown); }, "mod", "unknownActionsDenied", "moderation-safety:2");
   checkMissing((d) => { delete d.actions.probes[2].secondReviewerRouted; }, "mod", "protectedSecondReview", "moderation-safety:2");
@@ -248,12 +261,14 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   assert.equal(record.grade, 100);
   assert.equal(record.lines.find((l) => l.id === "answers:2").level, 4);
 
-  // CLI prints exact field path when an identifier appears in intake.
+  // CLI refuses --out when an identifier appears in intake so nothing unredacted is copied into the pack folder.
   const leakyCases = load("cases"); leakyCases.cases[0].note = "player@example.org";
   fs.writeFileSync(path.join(tmp, "intake", "cases.json"), JSON.stringify(leakyCases));
-  const leakRes = node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", path.join(tmp, "pack-leak")]);
-  assert.equal(leakRes.status, 0, leakRes.stderr);
-  assert.match(leakRes.stderr, /build-pack: identifier-like text in cases\.json cases\[0\]\.note/);
+  const leakOut = path.join(tmp, "pack-leak");
+  const leakRes = node(["support/build-pack.mjs", path.join(tmp, "intake"), "--out", leakOut]);
+  assert.equal(leakRes.status, 1, "build-pack --out must refuse intake with identifiers");
+  assert.ok(!fs.existsSync(leakOut), "refused pack folder must not be written");
+  assert.match(leakRes.stderr, /cases\.json cases\[0\]\.note/);
   fs.writeFileSync(path.join(tmp, "intake", "cases.json"), JSON.stringify(load("cases")));
 
   // Missing gitSha or liveSha with --out exits 1 cleanly instead of writing an invalid pack.
@@ -298,7 +313,7 @@ for (const fine of ["Open Settings, then Controls.", "Version 1.2.3 fixes it.", 
   const checkArtifactScript = path.resolve(here, "../../scripts/check-artifact.mjs");
   if (fs.existsSync(checkArtifactScript)) {
     const artifactFile = path.join(tmp, "cases-artifact.json");
-    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "2.0.0", synthetic: true })));
+    fs.writeFileSync(artifactFile, JSON.stringify(toTeamArtifact([draft({ caseRef: "case-1", topic: "purchase" }, item, approved)], { producerVersion: "2.1.0", synthetic: true })));
     const checked = spawnSync(process.execPath, [checkArtifactScript, artifactFile], { encoding: "utf8" });
     assert.equal(checked.status, 0, checked.stdout + checked.stderr);
   }

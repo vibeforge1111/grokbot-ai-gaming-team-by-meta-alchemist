@@ -1,0 +1,10 @@
+{
+  "note": "Synthetic seam inspection report. Not a measurement of any game.",
+  "inspectedRegions": [
+    "courtyard-arch",
+    "north-stairs",
+    "balcony-rail",
+    "south-gate"
+  ],
+  "seamBreaks": 0
+}

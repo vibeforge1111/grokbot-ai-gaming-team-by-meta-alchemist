@@ -5,7 +5,7 @@
   "slug": "16-gaussian-splat-cleaner",
   "name": "Gaussian Splat Cleaner",
   "shortName": "Splat Cleaner",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "status": "preview",
   "summary": "Grade splat cleanup, continuity, and navigation proxies from owner-supplied captures, then write a local evidence pack and ticket drafts.",
   "stage": "Production",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-16-gaussian-splat-cleaner",
-    "version": "0.5.0",
-    "hash": "sha256:72b4aac89c95195b60ecf0cb07aa94b9f2ef9dd60dc1815fd06c1e13a023fa60"
+    "version": "0.6.0",
+    "hash": "sha256:b9c8f29ef154db9cda2d8a16fb2def0792e6d6957c3955a8a12d52645f3be4fe"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",

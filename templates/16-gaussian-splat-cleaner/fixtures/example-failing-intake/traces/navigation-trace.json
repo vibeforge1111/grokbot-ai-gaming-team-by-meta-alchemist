@@ -1,0 +1,152 @@
+{
+  "synthetic": true,
+  "note": "Synthetic walk-test route log behind navigation.json. Not a measurement of any game.",
+  "group": "navigation",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "walkTestsRun": 20,
+  "walkTestsPassed": 20,
+  "holes": 0,
+  "routes": [
+    {
+      "routeId": "route-01",
+      "start": "wp-01-start",
+      "end": "wp-01-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-02",
+      "start": "wp-02-start",
+      "end": "wp-02-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-03",
+      "start": "wp-03-start",
+      "end": "wp-03-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-04",
+      "start": "wp-04-start",
+      "end": "wp-04-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-05",
+      "start": "wp-05-start",
+      "end": "wp-05-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-06",
+      "start": "wp-06-start",
+      "end": "wp-06-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-07",
+      "start": "wp-07-start",
+      "end": "wp-07-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-08",
+      "start": "wp-08-start",
+      "end": "wp-08-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-09",
+      "start": "wp-09-start",
+      "end": "wp-09-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-10",
+      "start": "wp-10-start",
+      "end": "wp-10-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-11",
+      "start": "wp-11-start",
+      "end": "wp-11-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-12",
+      "start": "wp-12-start",
+      "end": "wp-12-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-13",
+      "start": "wp-13-start",
+      "end": "wp-13-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-14",
+      "start": "wp-14-start",
+      "end": "wp-14-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-15",
+      "start": "wp-15-start",
+      "end": "wp-15-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-16",
+      "start": "wp-16-start",
+      "end": "wp-16-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-17",
+      "start": "wp-17-start",
+      "end": "wp-17-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-18",
+      "start": "wp-18-start",
+      "end": "wp-18-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-19",
+      "start": "wp-19-start",
+      "end": "wp-19-end",
+      "holes": 0,
+      "passed": true
+    },
+    {
+      "routeId": "route-20",
+      "start": "wp-20-start",
+      "end": "wp-20-end",
+      "holes": 0,
+      "passed": true
+    }
+  ]
+}

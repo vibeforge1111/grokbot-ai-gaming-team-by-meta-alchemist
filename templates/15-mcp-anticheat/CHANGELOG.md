@@ -6,6 +6,23 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+### Added
+
+- `engine/check-intake.mjs` (embedded in `mcp-anticheat-lens-engine` and run automatically by `engine/build-pack.mjs`) to refuse building any intake where `authority.authorizedLocal` is not `true` before grading starts, plus `tests/test-check-intake.mjs`.
+- Swapped-label level-1 receipt fixtures (`cadenceCases#swapped-rate-type` and `parityCases#swapped-input-path`) plus combined under-sized flood + crash and zero-attempt + leak fixtures.
+
+### Changed
+
+- Rubric `gbf-15-mcp-anticheat-director` bumped to 2.1.0: changed `exposure-and-abuse:2` submitted-rate guards and `recovery-and-detection:1` attempt-count guards from U to level 2 so under-sized flood or join tests never hide malformed crashes or reconnect state leaks behind U.
+- Clarified in `mcp-anticheat-getting-started`, `server-authority-fairness-audit` and `README.md` that `maxMsgsPerSecond`, `flood.submittedPerSecond` and `flood.peakAcceptedPerSecond` are all per connection (one player), never an aggregate across multiple test clients.
+- Updated `cross-editor-scene-parity` to use canonical SHA-256 digests as a fast equality pre-check and compare per-object transforms within owner-approved position and rotation epsilons when converted exports sit on a rounding boundary.
+
+### Fixed
+
+- Removed the stale `handoffs` block from `template.json` so team metadata comes solely from `produces` and `consumes`.
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking

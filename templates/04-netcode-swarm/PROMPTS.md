@@ -13,7 +13,7 @@ Run the netcode-swarm-getting-started skill. Ask me one question at a time. My g
 Decisions the bot will ask you about, one question at a time:
 
 - Your netcode model and any not-applicable rubric profiles (`lockstep`, `rollback`, `peer-to-peer`, `no-bot-swarm`).
-- The prediction correction distance (or rollback depth) budget, correction rate limit, network conditions to sample, interpolation overshoot limit, and buffer-underrun limit.
+- The prediction correction distance (or rollback depth) budget, correction rate limit, network conditions to sample, interpolation overshoot limit, and buffer-underrun rate limit.
 - Which event types the server must own (`serverOwnedEvents`).
 - Soak length and the acceptable desync rate.
 - Server tick budget under bot-swarm load, minimum peak bot connections, and how many scripted bot scenarios must complete.

@@ -1,11 +1,13 @@
-# Studio Director: rubric gbf-29-studio-director v0.5.0
+# Studio Director: rubric gbf-29-studio-director v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.5.0: moved required story beats (requiredBeats) and continuity checklist (checklist) into profile.json and graded continuity:2 and coverage:1 against those profile lists (continuity.compared and coverage.beatsCovered); replaced shared severeOverLimit with per-line severe cutoffs (continuityBreaksSevereMax, missingBeatsSevereMax, unplannedHoldsSevereMax, axisBreaksSevereMax, singleSizeBeatsSevereMax); and added cross-field consistency checks so longestShotS > runtimeS, rights.needsReview > measuredCases, rights.missing > measuredCases, or staging.beatsWithSingleShotSize > len(requiredBeats) read U.
+0.6.0: removed tier-u extra-label guards on continuity:2 and coverage:1 and rewrote continuity:2 severe share via missing() so extra bonus beats or props never inflate coverage or hide real misses behind U; moved safety.publishes == 0 into rights:1 (renamed Clearances are complete and plans stay local) and dropped the redundant local-only growth check so unapproved publishes emit one accurately-titled blocker ticket instead of duplicate tickets.
+
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:aee7bca643cde7f65c7e4d0022a6ba7cf38eadaa1eae28d67bddfd9c075b5c69` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:8445a7bf403fb596d8e6cc51eed0c1ba3c1fc62847db8b50b2a5ec7563d32413` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. An unresolved P0 or measured release blocker sets verdict to BLOCKED and grade to 0.
 
@@ -34,7 +36,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | Coverage | coverage:2 | Every planned shot or still names its source | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line coverage:2 |
 | Pace | pace:1 | Planned runtime stays inside the owner range | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line pace:1 |
 | Pace | pace:2 | Unplanned holds and shot-length rhythm stay within owner limits | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line pace:2 |
-| Rights | rights:1 | Every item carries a rights or clearance note | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:1 |
+| Rights | rights:1 | Clearances are complete and plans stay local | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:1 |
 | Rights | rights:2 | A credits pass is planned on the board | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line rights:2 |
 | Camera and staging | staging:1 | Screen direction and eyelines hold across cuts | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line staging:1 |
 | Camera and staging | staging:2 | Required beats have cut-ready shot variety | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line staging:2 |
@@ -56,7 +58,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **1**: Not emitted by this lens: incomplete checklist coverage scores 2 and falling below checklistSevereShare scores 0.
 - **2**: At least checklistSevereShare of profile checklist items were compared, but one or more items were skipped.
 - **3**: Not emitted by this lens: comparing every checklist item scores 4.
-- **4**: Every character, location and prop listed in profile checklist was compared across neighbouring shots.
+- **4**: Every character, location and prop listed in profile checklist was compared across neighbouring shots within each scene and across scene boundaries in story order.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### coverage:1 Required story beats are covered
@@ -95,13 +97,13 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Unplanned empty or black holds stay at or below unplannedHoldsMax and longestShotS stays at or below maxShotS.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### rights:1 Every item carries a rights or clearance note
+### rights:1 Clearances are complete and plans stay local
 
-- **0**: One or more assets, performances or likenesses lack a rights or clearance note (blocks release).
-- **1**: Not emitted by this lens: missing clearance notes score 0 (and block release), and pending review notes score 3.
-- **2**: Not emitted by this lens: missing clearance notes score 0 (and block release), and pending review notes score 3.
-- **3**: Every item carries a rights note (zero missing), with one or more items still marked needs review pending final confirmation.
-- **4**: Every music track, voice, font, logo, footage clip and recognisable person has a cleared, owned or licensed note with zero missing and zero pending review.
+- **0**: One or more assets, performances or likenesses lack a rights or clearance note, or the run published, posted or uploaded a file (blocks release).
+- **1**: Not emitted by this lens: missing clearance notes or unapproved publishes score 0 (and block release), and pending review notes score 3.
+- **2**: Not emitted by this lens: missing clearance notes or unapproved publishes score 0 (and block release), and pending review notes score 3.
+- **3**: Every item carries a rights note (zero missing) and plans stayed local (zero publishes), with one or more items still marked needs review pending final confirmation.
+- **4**: Every music track, voice, font, logo, footage clip and recognisable person has a cleared, owned or licensed note with zero missing, zero pending review, and zero automatic publishes.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### rights:2 A credits pass is planned on the board

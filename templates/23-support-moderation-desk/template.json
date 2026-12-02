@@ -4,7 +4,7 @@
   "slug": "23-support-moderation-desk",
   "name": "Community Support and Moderation Desk",
   "shortName": "Support Desk",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "status": "shipping",
   "summary": "Prepare support replies, moderation reviews and case digests from redacted local intake.",
   "stage": "Community operations",
@@ -34,8 +34,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-23-support-moderation-desk",
-    "version": "2.0.0",
-    "hash": "sha256:1cc4a6b47691266f01ea3e6b8de83f96c71922546861357a26ef857280f85705"
+    "version": "2.1.0",
+    "hash": "sha256:74c33f2c6fb93ac5b0a528de044395f5ac59942503859f1a9293dbbc29a964f8"
   },
   "engine": {
     "cmd": [
