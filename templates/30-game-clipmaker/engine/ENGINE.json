@@ -17,6 +17,7 @@
   "engine/lens.mjs",
   "engine/team-memory.mjs",
   "engine/write-pack.mjs",
-  "engine/build-pack.mjs"
+  "engine/build-pack.mjs",
+  "engine/check-intake.mjs"
  ]
 }

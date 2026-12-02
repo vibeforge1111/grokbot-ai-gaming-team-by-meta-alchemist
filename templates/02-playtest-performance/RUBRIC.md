@@ -1,15 +1,15 @@
-# Playtest and Performance Director: rubric gbf-02-playtest-performance v0.5.0
+# Playtest and Performance Director: rubric gbf-02-playtest-performance v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.1.0 to 0.2.0: Added frame pacing checks, extraFrameBudgetsMs, profile-driven minimums, trace-to-liveSha verification and concrete anchors. 0.2.0 to 0.3.0: Added range guards on shares, frame times, pacing deltas, capture minutes, heap values and counts so impossible values read U; normalized hitches on performance:1 to hitches per minute (hitchesPerMinMax with captureMinutes) and added consecutive frame-to-frame pacing delta (frameDeltaMs against pacingDeltaP95MaxMs); replaced self-reported profilesMeasured and primary duplication on performance:2 with coversTasks over extraProfiles and deviceProfiles; updated coverage:2 to record traceReportedSha alongside owner confirmation and capture conditions; raised example minFrameSamples to 1800 (30 s at 60 Hz). 0.3.0 to 0.4.0: Redefined performance:1 primaryFrameMs as per-frame present intervals, derived capture length directly from sum(primaryFrameMs) / 60000 (removing self-reported captureMinutes), and added a range guard requiring len(frameDeltaMs) == len(primaryFrameMs) - 1; added crash-free-below-budget (stability:1) and wrong-build-trace (coverage:2) release blockers; added profile.openingJourney and profile.coreJourney nonEmpty guards on journeys:1 and journeys:2; replaced computed-gate anchor wording with plain lens wording. 0.4.0 to 0.5.0: Required raw present-interval arrays (frameMs) on every performance.deviceProfiles row on performance:2 (so hand-typed p95Ms values without raw intervals read U) and added automatic engine/check-intake.mjs verification in build-pack.mjs to enforce traceReportedSha against liveSha, exact consecutive frameDeltaMs values, and derived extra-device p95Ms values before packing. Line ids, weights and passAt are unchanged.
+0.1.0 to 0.2.0: Added frame pacing checks, extraFrameBudgetsMs, profile-driven minimums, trace-to-liveSha verification and concrete anchors. 0.2.0 to 0.3.0: Added range guards on shares, frame times, pacing deltas, capture minutes, heap values and counts so impossible values read U; normalized hitches on performance:1 to hitches per minute (hitchesPerMinMax with captureMinutes) and added consecutive frame-to-frame pacing delta (frameDeltaMs against pacingDeltaP95MaxMs); replaced self-reported profilesMeasured and primary duplication on performance:2 with coversTasks over extraProfiles and deviceProfiles; updated coverage:2 to record traceReportedSha alongside owner confirmation and capture conditions; raised example minFrameSamples to 1800 (30 s at 60 Hz). 0.3.0 to 0.4.0: Redefined performance:1 primaryFrameMs as per-frame present intervals, derived capture length directly from sum(primaryFrameMs) / 60000 (removing self-reported captureMinutes), and added a range guard requiring len(frameDeltaMs) == len(primaryFrameMs) - 1; added crash-free-below-budget (stability:1) and wrong-build-trace (coverage:2) release blockers; added profile.openingJourney and profile.coreJourney nonEmpty guards on journeys:1 and journeys:2; replaced computed-gate anchor wording with plain lens wording. 0.4.0 to 0.5.0: Required raw present-interval arrays (frameMs) on every performance.deviceProfiles row on performance:2 and added automatic engine/check-intake.mjs verification in build-pack.mjs to enforce traceReportedSha against liveSha, exact consecutive frameDeltaMs values, and derived extra-device p95Ms values before packing. 0.5.0 to 0.6.0: Added profile.minStabilitySessions (tier-4 sample floor with >= 1 tier-u guard on stability:1); added profile.primaryDevice (nonEmpty) and profile.refreshHz (> 0) tier-u guards on performance:1; replaced inline frameMs arrays on performance:2 deviceProfiles rows with trace (CSV name under traces/), sampleCount (with >= 1 tier-u guard and tier-4 floor profile.minExtraFrameSamples) and derived p95Ms (> 0 tier-u guard), verified against raw CSV traces by engine/check-intake.mjs so large real captures stay compact; moved suggested hitchThresholdMs from 33.34 ms to 25 ms (1.5x refresh interval). Line ids, weights and passAt are unchanged.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:360e12f50f7427d4f32ff7af0e3ddc8b524ad3231054fbf47ddd323c97d40dff` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:10edc1e46464c656caa6cbab83889a1b02f3aa9f1641b6d00e09ba800a179fc7` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
-- Report the verdict and coverage beside the grade. When building a pack with engine/build-pack.mjs, engine/check-intake.mjs refuses mismatched traceReportedSha claims, tampered pacing deltas, and extra-device rows lacking raw frameMs. In the lens, a crash-free share below crashFreeMin or identity.traceMatchesLiveSha set to false sets verdict to BLOCKED and grade to 0.
+- Report the verdict and coverage beside the grade. When building a pack with engine/build-pack.mjs, engine/check-intake.mjs refuses mismatched traceReportedSha claims, tampered pacing deltas, and extra-device rows whose trace, sampleCount or p95Ms disagrees with raw CSV captures. In the lens, a crash-free share below crashFreeMin or identity.traceMatchesLiveSha set to false sets verdict to BLOCKED and grade to 0.
 
 ## Approved profiles
 
@@ -80,9 +80,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: Crash-free session share fell below profile crashFreeMin (blocks release with verdict BLOCKED and grade 0).
 - **1**: Crash-free share met budget, but one or more console or log errors have no explanation.
-- **2**: Not emitted by this lens; unexplained errors score 1 and crashes below crashFreeMin score 0.
-- **3**: Not emitted by this lens; meeting crashFreeMin with zero unexplained errors earns level 4.
-- **4**: Crash-free share meets profile crashFreeMin and every recorded error has an explanation.
+- **2**: Not emitted by this lens; unexplained errors score 1, crashes below crashFreeMin score 0, and fewer than minStabilitySessions sessions score 3.
+- **3**: Crash-free share met budget with zero unexplained errors, but fewer than profile minStabilitySessions sessions were measured.
+- **4**: Crash-free share meets profile crashFreeMin with zero unexplained errors across at least minStabilitySessions sessions.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### stability:2 Repeated sessions do not grow memory past the slope budget
@@ -107,9 +107,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: At least one additional device profile in extraProfiles has no measured frame-p95 row in deviceProfiles.
 - **1**: Every additional device profile in extraProfiles has a measured row, but at least one exceeded its p95 budget in extraFrameBudgetsMs.
-- **2**: Not emitted by this lens; an over-budget device scores 1 and a missing device row scores 0.
-- **3**: Not emitted by this lens; measuring every additional profile from raw present intervals inside its extraFrameBudgetsMs cap earns level 4.
-- **4**: Every additional device profile in extraProfiles has a measured row in deviceProfiles backed by raw present intervals (frameMs) and stayed inside its own p95 budget in extraFrameBudgetsMs.
+- **2**: Not emitted by this lens; an over-budget device scores 1, a missing device row scores 0, and fewer than minExtraFrameSamples frames score 3.
+- **3**: Every additional device profile stayed inside its p95 budget from a named trace, but at least one had fewer than profile minExtraFrameSamples frames.
+- **4**: Every additional device profile in extraProfiles has a measured row in deviceProfiles backed by a named raw trace with at least minExtraFrameSamples frames and stayed inside its own p95 budget in extraFrameBudgetsMs.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### coverage:1 Required viewports and seeds were run

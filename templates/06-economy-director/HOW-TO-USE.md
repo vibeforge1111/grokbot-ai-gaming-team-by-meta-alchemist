@@ -33,19 +33,20 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
 
-Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/` and `fixtures/` into your repo so the agent can run the engine. See [INSTALL.md](../../INSTALL.md).
+Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/` (including `engine/check-intake.mjs`, embedded in `economy-director-lens-engine`, and `engine/check-odds.mjs`, embedded in `resource-sources-and-sinks-model`) and `fixtures/` into your repo so the agent can run the engine. See [INSTALL.md](../../INSTALL.md).
 
 ## First grade in two minutes
 
 ```
 cd templates/06-economy-director
-node engine/lens.mjs fixtures/good-pack.json                           # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                                      # rubric, recipe embed and text checks
-node engine/build-pack.mjs --groups                                    # list the intake files, thresholds and receipts
-node engine/build-pack.mjs fixtures/example-intake --out <pack-dir>    # try the synthetic farming-sim intake
-node engine/build-pack.mjs <intake-folder> --out <pack-dir>            # build your own pack with a producer receipt
-node engine/lens.mjs <pack-dir>/pack.json                              # grade your build
+node engine/lens.mjs fixtures/good-pack.json                                 # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                        # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                            # rubric, recipe embed and text checks
+node engine/build-pack.mjs --groups                                          # list the intake files, thresholds and receipts
+node engine/build-pack.mjs fixtures/example-intake --out <pack-dir>          # try the synthetic farming-sim intake (all four N/A profiles)
+node engine/build-pack.mjs fixtures/example-store-intake --out <pack-dir>    # try the synthetic card-store intake (no-combat only: store, 3-tier drops, 2 save paths)
+node engine/build-pack.mjs <intake-folder> --out <pack-dir>                  # build your own pack with a producer receipt
+node engine/lens.mjs <pack-dir>/pack.json                                    # grade your build
 ```
 
 ## Skills
@@ -60,7 +61,7 @@ node engine/lens.mjs <pack-dir>/pack.json                              # grade y
 
 ## Rubric
 
-`gbf-06-game-economy-director` v1.7.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
+`gbf-06-game-economy-director` v1.8.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md).
 
 | Line | Name | Weight | Evidence | Needs |
 |---|---|---|---|---|
@@ -120,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

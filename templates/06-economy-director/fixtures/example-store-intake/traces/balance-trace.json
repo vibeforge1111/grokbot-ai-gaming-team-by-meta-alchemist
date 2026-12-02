@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "note": "Synthetic displayed-vs-authoritative dust balance reconciliation trace across 30 operations.",
+  "buildLiveSha": "example-live-sha",
+  "operations": 30,
+  "mismatches": 0
+}

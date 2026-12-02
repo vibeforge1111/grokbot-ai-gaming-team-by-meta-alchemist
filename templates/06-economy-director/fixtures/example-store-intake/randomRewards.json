@@ -1,0 +1,10 @@
+{
+  "artifact": "drop-table",
+  "drops": 20000,
+  "rare": 1062,
+  "configuredRate": 0.05,
+  "intervalsReported": true,
+  "tiersChecked": 3,
+  "adjustedLow": 0.04943,
+  "adjustedHigh": 0.057026
+}

@@ -1,0 +1,30 @@
+{
+  "synthetic": true,
+  "note": "Synthetic card-pack source and sink definitions. Not a real game.",
+  "buildLiveSha": "example-live-sha",
+  "currency": "dust",
+  "sources": [
+    {
+      "id": "daily-match-win",
+      "trigger": "match-win",
+      "amount": 80
+    },
+    {
+      "id": "duplicate-card-dust",
+      "trigger": "pack-open-duplicate",
+      "amount": 45
+    }
+  ],
+  "sinks": [
+    {
+      "id": "craft-rare-card",
+      "trigger": "deck-builder",
+      "amount": 400
+    },
+    {
+      "id": "draft-entry-fee",
+      "trigger": "draft-mode",
+      "amount": 150
+    }
+  ]
+}

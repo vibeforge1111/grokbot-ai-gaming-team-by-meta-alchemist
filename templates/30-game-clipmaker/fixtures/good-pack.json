@@ -65,7 +65,8 @@
       "moments": 5,
       "clipsWithReason": 5,
       "clipsWithEarlyHook": 4,
-      "measuredCases": 5
+      "measuredCases": 5,
+      "independentLabelVerified": true
     },
     "timing": {
       "artifact": "art-timing",

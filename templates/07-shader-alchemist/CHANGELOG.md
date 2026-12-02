@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- Rubric 0.6.0 adds `profile.budgetDevice` and `profile.budgetScene` guards on `budget:1` so GPU timing grades always capture the target hardware and benchmark scene, with single numbered onboarding questions in `shader-alchemist-getting-started`.
+- `engine/check-intake.mjs` now verifies `budget.gpuMs` against `traces/<artifact>.csv` (refusing hand-copied drift) and supports `--write-budget <intake-dir>` to derive `budget.gpuMs` directly from the profiler CSV export.
+
+### Changed
+
+- Removed the stamp-mode route for real packs from `HOW-TO-USE.md` (`engine/build-pack.mjs` refuses stamping real packs when `engine/check-intake.mjs` is present so secret scanning and log verification cannot be bypassed), named `engine/check-intake.mjs` in Option C, and refreshed `MEMORY.md` and `recipe.json` to version 0.7.0.
+
+### Fixed
+
+- Validated every parsed JSON file in `engine/check-intake.mjs` as a non-null plain object so `null` `profile.json` or `safety.json` is refused cleanly instead of passing silently or throwing a raw TypeError.
+- Added the synthetic-example label below the `variants.json` example in `skills/shader-graph-and-compile-check/SKILL.md`.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added

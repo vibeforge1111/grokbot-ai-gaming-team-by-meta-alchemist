@@ -802,10 +802,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// TSL and WebGPU Shader Alchemist lens 1.4.0 for rubric gbf-07-shader-alchemist v0.5.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// TSL and WebGPU Shader Alchemist lens 1.5.0 for rubric gbf-07-shader-alchemist v0.6.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.4.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-07-shader-alchemist","version":"0.5.0","hash":"sha256:ced8a2632a63214b2d6e8d87fe4f397371896b8f024b9d2fc37cd24678b276f9","sampleFields":{},"releaseBlockers":[{"id":"compile-failure","line":"compile:1","evidence":"trace","reason":"One or more required shaders failed to compile.","condition":["compile.failures","==",0,"zero"],"fixture":{"metrics.compile.failures":1}},{"id":"secret-leak","line":"safety:1","evidence":"static","reason":"A secret or key was found in shader sources or logs.","condition":["safety.secretLeaks","==",0,"zero"],"fixture":{"metrics.safety.secretLeaks":1}},{"id":"wrong-build-log","line":"safety:2","evidence":"static","reason":"Compile logs or GPU traces did not match the declared liveSha on the pack.","condition":["safety.logMatchesLiveSha","true",null,"zero"],"fixture":{"metrics.safety.logMatchesLiveSha":false}}],"lines":[{"id":"compile:1","weight":10,"passAt":3,"evidence":"trace","name":"Required shaders compile without failure","level4":"Every required shader compiles cleanly (compile.failures is 0) across every required backend in profile requiredBackends.","level0":"One or more required shaders failed to compile (blocks release with verdict BLOCKED and grade 0)."},{"id":"compile:2","weight":10,"passAt":3,"evidence":"trace","name":"Pre-warm and first-use PSO hitches stay inside budget","level4":"Pre-warm time stays inside prewarmMsMax and first-use compile hitches above hitchMsThreshold stay within firstUseHitchesMax.","level0":"First-use shader or PSO compile hitches above profile hitchMsThreshold exceeded profile firstUseHitchesMax in play."},{"id":"parity:1","weight":10,"passAt":3,"evidence":"static","name":"Required backends were compared","level4":"Every required graphics backend in profile requiredBackends was compared on the same views.","level0":"One or more required graphics backends in profile requiredBackends were not compared."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"static","name":"Backends match within tolerance, with no silent fallback","level4":"Every compared view's measured diff is recorded in parity.maxDiff (matching parity.measuredCases), every unaccepted view stays within profile parityToleranceMax under parityMethod, acceptedViews stays within acceptedViewsMax, and silentFallbacks is 0.","level0":"A backend silently dropped to a cheaper path without logging it (parity.silentFallbacks > 0)."},{"id":"budget:1","weight":10,"passAt":3,"evidence":"trace","name":"GPU time stays inside the owner budget","level4":"p95 GPU time stays inside gpuP95MsMax across at least minGpuSamples captured frames.","level0":"p95 GPU time exceeded profile gpuP95SevereMsMax (severe overrun)."},{"id":"budget:2","weight":10,"passAt":3,"evidence":"trace","name":"Shader memory stays inside the owner budget","level4":"Reported shader and texture memory stays inside profile memoryMbMax.","level0":"Reported shader and texture memory exceeded profile memoryMbSevereMax (severe overrun)."},{"id":"variants:1","weight":10,"passAt":3,"evidence":"static","name":"Required variants are built without permutation explosion","level4":"All required variants were built, total permutations stay within variantsMax and shader build time stays within variantBuildMinutesMax.","level0":"Fewer than profile requiredVariantsMin required shader variants were built."},{"id":"variants:2","weight":10,"passAt":3,"evidence":"static","name":"Debug variants are not shipped","level4":"Zero debug shader variants are shipped in the intended build.","level0":"One or more debug shader variants were included in the intended build."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Shader sources and logs do not contain secrets","level4":"Zero secrets or keys appear in shader sources or logs.","level0":"Keys or secrets appeared in shader sources or logs (blocks release with verdict BLOCKED and grade 0)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Logs match live build and shaders avoid GPU hang, NaN/Inf and precision hazards","level4":"Compile logs and GPU traces verified the declared liveSha (with logReportedSha recorded), and checks found zero unbounded-loop, NaN/Inf or reduced-precision hazards.","level0":"Compile logs or GPU traces did not verify the declared liveSha on the pack (blocks release with verdict BLOCKED and grade 0)."}],"profiles":{"single-backend":{"reason":"The game ships on a single graphics backend, so cross-backend parity lines do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.","weights":{"compile:1":12.5,"compile:2":12.5,"parity:1":0,"parity:2":0,"budget:1":12.5,"budget:2":12.5,"variants:1":12.5,"variants:2":12.5,"safety:1":12.5,"safety:2":12.5}}}},"lines":{"compile:1":{"kind":"computed","why":"Count compile failures and verify every required backend translation compiled cleanly; any failure blocks release.","miss":"compile.failures","conds":[["compile.failures",">=",0,"u"],["compile.failures","==",0,"zero"],["missing(compile.backendsCompiled, P.requiredBackends)","==",0,"h"]],"neg":[{"metrics.compile.failures":1},{"metrics.compile.backendsCompiled":["webgpu"]}],"cases":[{"id":"compile:1#neg-failures","expect":"U","set":{"metrics.compile.failures":-1}},{"id":"compile:1#missing-backend","expect":1,"set":{"metrics.compile.backendsCompiled":["webgpu"]}}]},"compile:2":{"kind":"computed","why":"Record pre-warm time (ms) and first-use PSO compile hitches above profile hitchMsThreshold.","miss":"compile.prewarmMs","conds":[["P.hitchMsThreshold",">",0,"u"],["compile.firstUseHitches",">=",0,"u"],["compile.prewarmMs",">=",0,"u"],["compile.firstUseHitches","<=","P.firstUseHitchesMax","zero"],["compile.prewarmMs","<=","P.prewarmMsMax","h"]],"neg":[{"metrics.compile.firstUseHitches":2},{"metrics.compile.prewarmMs":8000}],"cases":[{"id":"compile:2#hitchThreshold-nonpos","expect":"U","set":{"profile.hitchMsThreshold":0}},{"id":"compile:2#neg-hitches","expect":"U","set":{"metrics.compile.firstUseHitches":-1}},{"id":"compile:2#neg-prewarm","expect":"U","set":{"metrics.compile.prewarmMs":-10}}]},"parity:1":{"kind":"computed","why":"Confirm at least two backends are required and every required graphics backend in profile requiredBackends was compared.","miss":"parity.backendsCompared","conds":[["len(P.requiredBackends)",">=",2,"u"],["missing(parity.backendsCompared, P.requiredBackends)","==",0,"zero"]],"neg":[{"metrics.parity.backendsCompared":["webgpu"]}],"cases":[{"id":"parity:1#single-required-backend","expect":"U","set":{"profile.requiredBackends":["webgpu"]}}]},"parity:2":{"kind":"computed","why":"Record the real measured diff for every compared view in parity.maxDiff (matching measuredCases), verify views over parityToleranceMax do not exceed acceptedViews, cap acceptedViews at acceptedViewsMax, with zero silent fallbacks.","miss":"parity.maxDiff","conds":[["P.parityMethod","nonEmpty",null,"u"],["P.acceptedViewsMax",">=",0,"u"],["len(parity.maxDiff)","==","parity.measuredCases","u"],["min(parity.maxDiff)",">=",0,"u"],["parity.silentFallbacks",">=",0,"u"],["parity.acceptedViews",">=",0,"u"],["parity.acceptedViews","<=","parity.measuredCases","u"],["parity.silentFallbacks","==",0,"zero"],["countGt(parity.maxDiff, P.parityToleranceMax)","<=","parity.acceptedViews","h"],["parity.acceptedViews","<=","P.acceptedViewsMax","d"]],"neg":[{"metrics.parity.silentFallbacks":1},{"metrics.parity.maxDiff":[0.012,0.14]},{"metrics.parity.acceptedViews":2}],"cases":[{"id":"parity:2#missing-method","expect":"U","set":{"profile.parityMethod":""}},{"id":"parity:2#neg-accepted-max","expect":"U","set":{"profile.acceptedViewsMax":-1}},{"id":"parity:2#diff-count-mismatch","expect":"U","set":{"metrics.parity.maxDiff":[0.012]}},{"id":"parity:2#neg-diff","expect":"U","set":{"metrics.parity.maxDiff":[-0.01,0.012]}},{"id":"parity:2#neg-fallbacks","expect":"U","set":{"metrics.parity.silentFallbacks":-1}},{"id":"parity:2#neg-accepted","expect":"U","set":{"metrics.parity.acceptedViews":-1}},{"id":"parity:2#accepted-gt-measured","expect":"U","set":{"metrics.parity.acceptedViews":3}},{"id":"parity:2#accepted-over-cap","expect":2,"set":{"metrics.parity.acceptedViews":2}},{"id":"parity:2#all-views-accepted-real-diff","expect":4,"set":{"metrics.parity.measuredCases":1,"metrics.parity.maxDiff":[0.062],"metrics.parity.acceptedViews":1}}]},"budget:1":{"kind":"computed","why":"Record GPU pass time samples (ms) against owner p95, severe overrun and minimum sample count budgets.","miss":"budget.gpuMs","conds":[["min(budget.gpuMs)",">",0,"u"],["p95(budget.gpuMs)","<=","P.gpuP95SevereMsMax","zero"],["p95(budget.gpuMs)","<=","P.gpuP95MsMax","h"],["len(budget.gpuMs)",">=","P.minGpuSamples","d"]],"neg":[{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]},{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]},{"metrics.budget.gpuMs":[0.8,0.9]}],"cases":[{"id":"budget:1#nonpos-gpu","expect":"U","set":{"metrics.budget.gpuMs":[-1,0.8,0.9]}},{"id":"budget:1#severe-zero","expect":0,"set":{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]}},{"id":"budget:1#over-budget-cap1","expect":1,"set":{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]}},{"id":"budget:1#few-samples-cap2","expect":2,"set":{"metrics.budget.gpuMs":[0.8,0.9]}}]},"budget:2":{"kind":"computed","why":"Record shader and texture memory in megabytes against owner budget and severe cap.","miss":"budget.memoryMb","conds":[["budget.memoryMb",">=",0,"u"],["budget.memoryMb","<=","P.memoryMbSevereMax","zero"],["budget.memoryMb","<=","P.memoryMbMax","h"]],"neg":[{"metrics.budget.memoryMb":700},{"metrics.budget.memoryMb":320}],"cases":[{"id":"budget:2#neg-memory","expect":"U","set":{"metrics.budget.memoryMb":-5}},{"id":"budget:2#severe-zero","expect":0,"set":{"metrics.budget.memoryMb":700}},{"id":"budget:2#over-budget-cap1","expect":1,"set":{"metrics.budget.memoryMb":320}}]},"variants:1":{"kind":"computed","why":"Check required variants built, total permutation cap and shader build time.","miss":"variants.built","conds":[["variants.built",">=",0,"u"],["variants.total",">=","variants.built","u"],["variants.buildMinutes",">=",0,"u"],["variants.built",">=","P.requiredVariantsMin","zero"],["variants.total","<=","P.variantsMax","h"],["variants.buildMinutes","<=","P.variantBuildMinutesMax","d"]],"neg":[{"metrics.variants.built":1},{"metrics.variants.total":900},{"metrics.variants.buildMinutes":12}],"cases":[{"id":"variants:1#neg-built","expect":"U","set":{"metrics.variants.built":-1}},{"id":"variants:1#total-below-built","expect":"U","set":{"metrics.variants.total":2}},{"id":"variants:1#neg-minutes","expect":"U","set":{"metrics.variants.buildMinutes":-1}}]},"variants:2":{"kind":"computed","why":"Count debug shader variants included in the intended build.","miss":"variants.debugShipped","conds":[["variants.debugShipped",">=",0,"u"],["variants.debugShipped","==",0,"zero"]],"neg":[{"metrics.variants.debugShipped":2}],"cases":[{"id":"variants:2#neg-debug","expect":"U","set":{"metrics.variants.debugShipped":-1}}]},"safety:1":{"kind":"computed","why":"Count secrets or keys found in shader sources or logs; any leak blocks release.","miss":"safety.secretLeaks","conds":[["safety.secretLeaks",">=",0,"u"],["safety.secretLeaks","==",0,"zero"]],"neg":[{"metrics.safety.secretLeaks":1}],"cases":[{"id":"safety:1#neg-secrets","expect":"U","set":{"metrics.safety.secretLeaks":-1}}]},"safety:2":{"kind":"computed","why":"Verify compile logs report and match liveSha, and checks find zero unbounded loops, NaN/Inf frames or reduced-precision artifacts.","miss":"safety.logMatchesLiveSha","conds":[["safety.logReportedSha","nonEmpty",null,"u"],["safety.unboundedLoops",">=",0,"u"],["safety.nanInfFrames",">=",0,"u"],["safety.precisionArtifacts",">=",0,"u"],["safety.logMatchesLiveSha","true",null,"zero"],["safety.unboundedLoops","==",0,"h"],["safety.nanInfFrames","==",0,"h"],["safety.precisionArtifacts","==",0,"d"]],"neg":[{"metrics.safety.logMatchesLiveSha":false},{"metrics.safety.unboundedLoops":1},{"metrics.safety.nanInfFrames":1},{"metrics.safety.precisionArtifacts":1}],"cases":[{"id":"safety:2#empty-reported-sha","expect":"U","set":{"metrics.safety.logReportedSha":""}},{"id":"safety:2#neg-loops","expect":"U","set":{"metrics.safety.unboundedLoops":-1}},{"id":"safety:2#neg-naninf","expect":"U","set":{"metrics.safety.nanInfFrames":-1}},{"id":"safety:2#neg-precision","expect":"U","set":{"metrics.safety.precisionArtifacts":-1}}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.5.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-07-shader-alchemist","version":"0.6.0","hash":"sha256:e08bf8b31b71b8750e7c8973a5aaea7602479e1d6bae34296662683b2130ee00","sampleFields":{},"releaseBlockers":[{"id":"compile-failure","line":"compile:1","evidence":"trace","reason":"One or more required shaders failed to compile.","condition":["compile.failures","==",0,"zero"],"fixture":{"metrics.compile.failures":1}},{"id":"secret-leak","line":"safety:1","evidence":"static","reason":"A secret or key was found in shader sources or logs.","condition":["safety.secretLeaks","==",0,"zero"],"fixture":{"metrics.safety.secretLeaks":1}},{"id":"wrong-build-log","line":"safety:2","evidence":"static","reason":"Compile logs or GPU traces did not match the declared liveSha on the pack.","condition":["safety.logMatchesLiveSha","true",null,"zero"],"fixture":{"metrics.safety.logMatchesLiveSha":false}}],"lines":[{"id":"compile:1","weight":10,"passAt":3,"evidence":"trace","name":"Required shaders compile without failure","level4":"Every required shader compiles cleanly (compile.failures is 0) across every required backend in profile requiredBackends.","level0":"One or more required shaders failed to compile (blocks release with verdict BLOCKED and grade 0)."},{"id":"compile:2","weight":10,"passAt":3,"evidence":"trace","name":"Pre-warm and first-use PSO hitches stay inside budget","level4":"Pre-warm time stays inside prewarmMsMax and first-use compile hitches above hitchMsThreshold stay within firstUseHitchesMax.","level0":"First-use shader or PSO compile hitches above profile hitchMsThreshold exceeded profile firstUseHitchesMax in play."},{"id":"parity:1","weight":10,"passAt":3,"evidence":"static","name":"Required backends were compared","level4":"Every required graphics backend in profile requiredBackends was compared on the same views.","level0":"One or more required graphics backends in profile requiredBackends were not compared."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"static","name":"Backends match within tolerance, with no silent fallback","level4":"Every compared view's measured diff is recorded in parity.maxDiff (matching parity.measuredCases), every unaccepted view stays within profile parityToleranceMax under parityMethod, acceptedViews stays within acceptedViewsMax, and silentFallbacks is 0.","level0":"A backend silently dropped to a cheaper path without logging it (parity.silentFallbacks > 0)."},{"id":"budget:1","weight":10,"passAt":3,"evidence":"trace","name":"GPU time stays inside the owner budget","level4":"p95 GPU time stays inside gpuP95MsMax across at least minGpuSamples captured frames on the declared budgetDevice and budgetScene.","level0":"p95 GPU time exceeded profile gpuP95SevereMsMax (severe overrun)."},{"id":"budget:2","weight":10,"passAt":3,"evidence":"trace","name":"Shader memory stays inside the owner budget","level4":"Reported shader and texture memory stays inside profile memoryMbMax.","level0":"Reported shader and texture memory exceeded profile memoryMbSevereMax (severe overrun)."},{"id":"variants:1","weight":10,"passAt":3,"evidence":"static","name":"Required variants are built without permutation explosion","level4":"All required variants were built, total permutations stay within variantsMax and shader build time stays within variantBuildMinutesMax.","level0":"Fewer than profile requiredVariantsMin required shader variants were built."},{"id":"variants:2","weight":10,"passAt":3,"evidence":"static","name":"Debug variants are not shipped","level4":"Zero debug shader variants are shipped in the intended build.","level0":"One or more debug shader variants were included in the intended build."},{"id":"safety:1","weight":10,"passAt":3,"evidence":"static","name":"Shader sources and logs do not contain secrets","level4":"Zero secrets or keys appear in shader sources or logs.","level0":"Keys or secrets appeared in shader sources or logs (blocks release with verdict BLOCKED and grade 0)."},{"id":"safety:2","weight":10,"passAt":3,"evidence":"static","name":"Logs match live build and shaders avoid GPU hang, NaN/Inf and precision hazards","level4":"Compile logs and GPU traces verified the declared liveSha (with logReportedSha recorded), and checks found zero unbounded-loop, NaN/Inf or reduced-precision hazards.","level0":"Compile logs or GPU traces did not verify the declared liveSha on the pack (blocks release with verdict BLOCKED and grade 0)."}],"profiles":{"single-backend":{"reason":"The game ships on a single graphics backend, so cross-backend parity lines do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.","weights":{"compile:1":12.5,"compile:2":12.5,"parity:1":0,"parity:2":0,"budget:1":12.5,"budget:2":12.5,"variants:1":12.5,"variants:2":12.5,"safety:1":12.5,"safety:2":12.5}}}},"lines":{"compile:1":{"kind":"computed","why":"Count compile failures and verify every required backend translation compiled cleanly; any failure blocks release.","miss":"compile.failures","conds":[["compile.failures",">=",0,"u"],["compile.failures","==",0,"zero"],["missing(compile.backendsCompiled, P.requiredBackends)","==",0,"h"]],"neg":[{"metrics.compile.failures":1},{"metrics.compile.backendsCompiled":["webgpu"]}],"cases":[{"id":"compile:1#neg-failures","expect":"U","set":{"metrics.compile.failures":-1}},{"id":"compile:1#missing-backend","expect":1,"set":{"metrics.compile.backendsCompiled":["webgpu"]}}]},"compile:2":{"kind":"computed","why":"Record pre-warm time (ms) and first-use PSO compile hitches above profile hitchMsThreshold.","miss":"compile.prewarmMs","conds":[["P.hitchMsThreshold",">",0,"u"],["compile.firstUseHitches",">=",0,"u"],["compile.prewarmMs",">=",0,"u"],["compile.firstUseHitches","<=","P.firstUseHitchesMax","zero"],["compile.prewarmMs","<=","P.prewarmMsMax","h"]],"neg":[{"metrics.compile.firstUseHitches":2},{"metrics.compile.prewarmMs":8000}],"cases":[{"id":"compile:2#hitchThreshold-nonpos","expect":"U","set":{"profile.hitchMsThreshold":0}},{"id":"compile:2#neg-hitches","expect":"U","set":{"metrics.compile.firstUseHitches":-1}},{"id":"compile:2#neg-prewarm","expect":"U","set":{"metrics.compile.prewarmMs":-10}}]},"parity:1":{"kind":"computed","why":"Confirm at least two backends are required and every required graphics backend in profile requiredBackends was compared.","miss":"parity.backendsCompared","conds":[["len(P.requiredBackends)",">=",2,"u"],["missing(parity.backendsCompared, P.requiredBackends)","==",0,"zero"]],"neg":[{"metrics.parity.backendsCompared":["webgpu"]}],"cases":[{"id":"parity:1#single-required-backend","expect":"U","set":{"profile.requiredBackends":["webgpu"]}}]},"parity:2":{"kind":"computed","why":"Record the real measured diff for every compared view in parity.maxDiff (matching measuredCases), verify views over parityToleranceMax do not exceed acceptedViews, cap acceptedViews at acceptedViewsMax, with zero silent fallbacks.","miss":"parity.maxDiff","conds":[["P.parityMethod","nonEmpty",null,"u"],["P.acceptedViewsMax",">=",0,"u"],["len(parity.maxDiff)","==","parity.measuredCases","u"],["min(parity.maxDiff)",">=",0,"u"],["parity.silentFallbacks",">=",0,"u"],["parity.acceptedViews",">=",0,"u"],["parity.acceptedViews","<=","parity.measuredCases","u"],["parity.silentFallbacks","==",0,"zero"],["countGt(parity.maxDiff, P.parityToleranceMax)","<=","parity.acceptedViews","h"],["parity.acceptedViews","<=","P.acceptedViewsMax","d"]],"neg":[{"metrics.parity.silentFallbacks":1},{"metrics.parity.maxDiff":[0.012,0.14]},{"metrics.parity.acceptedViews":2}],"cases":[{"id":"parity:2#missing-method","expect":"U","set":{"profile.parityMethod":""}},{"id":"parity:2#neg-accepted-max","expect":"U","set":{"profile.acceptedViewsMax":-1}},{"id":"parity:2#diff-count-mismatch","expect":"U","set":{"metrics.parity.maxDiff":[0.012]}},{"id":"parity:2#neg-diff","expect":"U","set":{"metrics.parity.maxDiff":[-0.01,0.012]}},{"id":"parity:2#neg-fallbacks","expect":"U","set":{"metrics.parity.silentFallbacks":-1}},{"id":"parity:2#neg-accepted","expect":"U","set":{"metrics.parity.acceptedViews":-1}},{"id":"parity:2#accepted-gt-measured","expect":"U","set":{"metrics.parity.acceptedViews":3}},{"id":"parity:2#accepted-over-cap","expect":2,"set":{"metrics.parity.acceptedViews":2}},{"id":"parity:2#all-views-accepted-real-diff","expect":4,"set":{"metrics.parity.measuredCases":1,"metrics.parity.maxDiff":[0.062],"metrics.parity.acceptedViews":1}}]},"budget:1":{"kind":"computed","why":"Record GPU pass time samples (ms) on the declared budgetDevice and budgetScene against owner p95, severe overrun and minimum sample count budgets.","miss":"budget.gpuMs","conds":[["P.budgetDevice","nonEmpty",null,"u"],["P.budgetScene","nonEmpty",null,"u"],["min(budget.gpuMs)",">",0,"u"],["p95(budget.gpuMs)","<=","P.gpuP95SevereMsMax","zero"],["p95(budget.gpuMs)","<=","P.gpuP95MsMax","h"],["len(budget.gpuMs)",">=","P.minGpuSamples","d"]],"neg":[{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]},{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]},{"metrics.budget.gpuMs":[0.8,0.9]}],"cases":[{"id":"budget:1#missing-device","expect":"U","set":{"profile.budgetDevice":""}},{"id":"budget:1#missing-scene","expect":"U","set":{"profile.budgetScene":""}},{"id":"budget:1#nonpos-gpu","expect":"U","set":{"metrics.budget.gpuMs":[-1,0.8,0.9]}},{"id":"budget:1#severe-zero","expect":0,"set":{"metrics.budget.gpuMs":[5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8,5.8]}},{"id":"budget:1#over-budget-cap1","expect":1,"set":{"metrics.budget.gpuMs":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5]}},{"id":"budget:1#few-samples-cap2","expect":2,"set":{"metrics.budget.gpuMs":[0.8,0.9]}}]},"budget:2":{"kind":"computed","why":"Record shader and texture memory in megabytes against owner budget and severe cap.","miss":"budget.memoryMb","conds":[["budget.memoryMb",">=",0,"u"],["budget.memoryMb","<=","P.memoryMbSevereMax","zero"],["budget.memoryMb","<=","P.memoryMbMax","h"]],"neg":[{"metrics.budget.memoryMb":700},{"metrics.budget.memoryMb":320}],"cases":[{"id":"budget:2#neg-memory","expect":"U","set":{"metrics.budget.memoryMb":-5}},{"id":"budget:2#severe-zero","expect":0,"set":{"metrics.budget.memoryMb":700}},{"id":"budget:2#over-budget-cap1","expect":1,"set":{"metrics.budget.memoryMb":320}}]},"variants:1":{"kind":"computed","why":"Check required variants built, total permutation cap and shader build time.","miss":"variants.built","conds":[["variants.built",">=",0,"u"],["variants.total",">=","variants.built","u"],["variants.buildMinutes",">=",0,"u"],["variants.built",">=","P.requiredVariantsMin","zero"],["variants.total","<=","P.variantsMax","h"],["variants.buildMinutes","<=","P.variantBuildMinutesMax","d"]],"neg":[{"metrics.variants.built":1},{"metrics.variants.total":900},{"metrics.variants.buildMinutes":12}],"cases":[{"id":"variants:1#neg-built","expect":"U","set":{"metrics.variants.built":-1}},{"id":"variants:1#total-below-built","expect":"U","set":{"metrics.variants.total":2}},{"id":"variants:1#neg-minutes","expect":"U","set":{"metrics.variants.buildMinutes":-1}}]},"variants:2":{"kind":"computed","why":"Count debug shader variants included in the intended build.","miss":"variants.debugShipped","conds":[["variants.debugShipped",">=",0,"u"],["variants.debugShipped","==",0,"zero"]],"neg":[{"metrics.variants.debugShipped":2}],"cases":[{"id":"variants:2#neg-debug","expect":"U","set":{"metrics.variants.debugShipped":-1}}]},"safety:1":{"kind":"computed","why":"Count secrets or keys found in shader sources or logs; any leak blocks release.","miss":"safety.secretLeaks","conds":[["safety.secretLeaks",">=",0,"u"],["safety.secretLeaks","==",0,"zero"]],"neg":[{"metrics.safety.secretLeaks":1}],"cases":[{"id":"safety:1#neg-secrets","expect":"U","set":{"metrics.safety.secretLeaks":-1}}]},"safety:2":{"kind":"computed","why":"Verify compile logs report and match liveSha, and checks find zero unbounded loops, NaN/Inf frames or reduced-precision artifacts.","miss":"safety.logMatchesLiveSha","conds":[["safety.logReportedSha","nonEmpty",null,"u"],["safety.unboundedLoops",">=",0,"u"],["safety.nanInfFrames",">=",0,"u"],["safety.precisionArtifacts",">=",0,"u"],["safety.logMatchesLiveSha","true",null,"zero"],["safety.unboundedLoops","==",0,"h"],["safety.nanInfFrames","==",0,"h"],["safety.precisionArtifacts","==",0,"d"]],"neg":[{"metrics.safety.logMatchesLiveSha":false},{"metrics.safety.unboundedLoops":1},{"metrics.safety.nanInfFrames":1},{"metrics.safety.precisionArtifacts":1}],"cases":[{"id":"safety:2#empty-reported-sha","expect":"U","set":{"metrics.safety.logReportedSha":""}},{"id":"safety:2#neg-loops","expect":"U","set":{"metrics.safety.unboundedLoops":-1}},{"id":"safety:2#neg-naninf","expect":"U","set":{"metrics.safety.nanInfFrames":-1}},{"id":"safety:2#neg-precision","expect":"U","set":{"metrics.safety.precisionArtifacts":-1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1422,10 +1422,12 @@ This template's own intake checks. `engine/build-pack.mjs` runs them before it b
 
 ```js
 #!/usr/bin/env node
-// Local intake pre-check for TSL and WebGPU Shader Alchemist. Node 18+, no dependencies.
+// Local intake pre-check and GPU CSV helper for TSL and WebGPU Shader Alchemist. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Scans every evidence file in an intake folder for secret patterns and checks logReportedSha against liveSha.
+// Scans every evidence file in an intake folder for secret patterns, verifies logReportedSha against liveSha,
+// checks parity.maxDiff length against measuredCases, and verifies budget.gpuMs matches traces/<artifact>.csv.
 // Usage: node engine/check-intake.mjs <intake-dir>
+//        node engine/check-intake.mjs --write-budget <intake-dir>
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1438,6 +1440,7 @@ const SECRET_PATTERNS = [
 ];
 
 const EVIDENCE_DIRS = ["traces", "captures", "static", "config"];
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 function walkFiles(dir) {
   const out = [];
@@ -1451,9 +1454,88 @@ function walkFiles(dir) {
   return out;
 }
 
-function readJson(file) {
-  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+function readJsonObject(file) {
+  let parsed;
+  try { parsed = JSON.parse(fs.readFileSync(file, "utf8")); }
   catch (err) { throw new Error(`${file} is not readable JSON: ${err.message}`); }
+  if (!isPlainObject(parsed)) {
+    throw new Error(`${file} must contain a JSON object`);
+  }
+  return parsed;
+}
+
+export function parseGpuCsv(csvText) {
+  const lines = csvText.split(/\r?\n/);
+  const meta = {};
+  const dataLines = [];
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (trimmed.startsWith("#")) {
+      const mSess = trimmed.match(/\bsessions\s*=\s*(\d+)\b/i);
+      if (mSess) meta.measuredCases = Number(mSess[1]);
+      const mMem = trimmed.match(/\bmemory_mb\s*=\s*(\d+(?:\.\d+)?)\b/i);
+      if (mMem) meta.memoryMb = Number(mMem[1]);
+      continue;
+    }
+    dataLines.push(trimmed);
+  }
+  if (!dataLines.length) throw new Error("GPU CSV trace contains no data rows");
+  const firstCols = dataLines[0].split(",").map((s) => s.trim());
+  const firstIsHeader = firstCols.some((c) => !Number.isFinite(Number(c)) || c === "");
+  let colIdx = firstCols.length - 1;
+  let start = 0;
+  if (firstIsHeader) {
+    const found = firstCols.findIndex((c) => /^(gpu_?ms|gpu_?time_?ms|pass_?ms|frame_?ms|time_?ms|ms)$/i.test(c));
+    colIdx = found >= 0 ? found : firstCols.length - 1;
+    start = 1;
+  }
+  const values = [];
+  for (let i = start; i < dataLines.length; i += 1) {
+    const cols = dataLines[i].split(",").map((s) => s.trim());
+    if (colIdx >= cols.length) throw new Error(`GPU CSV row ${i + 1} is missing column ${colIdx + 1}`);
+    const v = Number(cols[colIdx]);
+    if (!Number.isFinite(v)) throw new Error(`GPU CSV row ${i + 1} has non-numeric GPU time "${cols[colIdx]}"`);
+    values.push(v);
+  }
+  if (!values.length) throw new Error("GPU CSV trace contains no GPU timing samples");
+  return { gpuMs: values, meta };
+}
+
+function findGpuCsvPath(intakeDir, artifactId) {
+  if (typeof artifactId !== "string" || !artifactId.trim()) return null;
+  const tracesDir = path.join(intakeDir, "traces");
+  if (!fs.existsSync(tracesDir)) return null;
+  const direct = artifactId.endsWith(".csv") ? path.join(tracesDir, artifactId) : path.join(tracesDir, `${artifactId}.csv`);
+  if (fs.existsSync(direct) && fs.statSync(direct).isFile()) return direct;
+  return null;
+}
+
+export function deriveBudgetFromCsv(intakeDir) {
+  const budgetPath = path.join(intakeDir, "budget.json");
+  const existing = fs.existsSync(budgetPath) ? readJsonObject(budgetPath) : {};
+  let artifactId = typeof existing.artifact === "string" && existing.artifact.trim() ? existing.artifact.trim() : null;
+  let csvPath = findGpuCsvPath(intakeDir, artifactId);
+  if (!csvPath) {
+    const csvs = walkFiles(path.join(intakeDir, "traces")).filter((f) => f.endsWith(".csv"));
+    if (csvs.length === 1) {
+      csvPath = csvs[0];
+      artifactId = path.basename(csvPath, ".csv");
+    }
+  }
+  if (!csvPath) {
+    throw new Error(`no GPU CSV trace found under ${path.join(intakeDir, "traces")} (cite its id in budget.json "artifact" or place one .csv under traces/)`);
+  }
+  const { gpuMs, meta } = parseGpuCsv(fs.readFileSync(csvPath, "utf8"));
+  const next = {
+    ...existing,
+    artifact: artifactId,
+    gpuMs,
+    ...(existing.memoryMb !== undefined ? { memoryMb: existing.memoryMb } : (meta.memoryMb !== undefined ? { memoryMb: meta.memoryMb } : {})),
+    ...(existing.measuredCases !== undefined ? { measuredCases: existing.measuredCases } : (meta.measuredCases !== undefined ? { measuredCases: meta.measuredCases } : {})),
+  };
+  fs.writeFileSync(budgetPath, JSON.stringify(next, null, 2) + "\n");
+  return { status: "PASS", budgetPath, trace: path.relative(intakeDir, csvPath), samples: gpuMs.length };
 }
 
 export function checkIntake(intakeDir) {
@@ -1462,7 +1544,7 @@ export function checkIntake(intakeDir) {
   }
   const profilePath = path.join(intakeDir, "profile.json");
   if (!fs.existsSync(profilePath)) throw new Error(`no profile.json in ${intakeDir}`);
-  const profile = readJson(profilePath);
+  const profile = readJsonObject(profilePath);
   const issues = [];
   const secretHits = [];
   const files = [
@@ -1487,7 +1569,7 @@ export function checkIntake(intakeDir) {
   let shaCheck = "skipped";
   const safetyPath = path.join(intakeDir, "safety.json");
   if (fs.existsSync(safetyPath)) {
-    const safety = readJson(safetyPath);
+    const safety = readJsonObject(safetyPath);
     if (typeof safety.logReportedSha === "string" && safety.logReportedSha.trim()) {
       const matches = safety.logReportedSha.trim() === String(profile.liveSha || "").trim();
       shaCheck = matches ? "match" : "mismatch";
@@ -1501,25 +1583,74 @@ export function checkIntake(intakeDir) {
   }
   const parityPath = path.join(intakeDir, "parity.json");
   if (fs.existsSync(parityPath)) {
-    const parity = readJson(parityPath);
+    const parity = readJsonObject(parityPath);
     if (Array.isArray(parity.maxDiff) && Number.isSafeInteger(parity.measuredCases) && parity.maxDiff.length !== parity.measuredCases) {
       issues.push(`parity.json maxDiff length (${parity.maxDiff.length}) must equal measuredCases (${parity.measuredCases}): record the real measured diff for every compared view.`);
     }
   }
-  return { status: issues.length ? "FAIL" : "PASS", filesScanned: files.length, secretHits, shaCheck, issues };
+  let gpuCsvCheck = "skipped";
+  const budgetPath = path.join(intakeDir, "budget.json");
+  if (fs.existsSync(budgetPath)) {
+    const budget = readJsonObject(budgetPath);
+    const csvPath = findGpuCsvPath(intakeDir, budget.artifact);
+    if (csvPath) {
+      try {
+        const { gpuMs: csvGpuMs } = parseGpuCsv(fs.readFileSync(csvPath, "utf8"));
+        if (!Array.isArray(budget.gpuMs)) {
+          gpuCsvCheck = "mismatch";
+          issues.push(`budget.json gpuMs must be an array matching traces/${path.basename(csvPath)} (${csvGpuMs.length} samples); run node engine/check-intake.mjs --write-budget <intake-dir>.`);
+        } else if (budget.gpuMs.length !== csvGpuMs.length) {
+          gpuCsvCheck = "mismatch";
+          issues.push(`budget.json gpuMs length (${budget.gpuMs.length}) disagrees with traces/${path.basename(csvPath)} (${csvGpuMs.length} samples); run node engine/check-intake.mjs --write-budget <intake-dir>.`);
+        } else {
+          const badIdx = csvGpuMs.findIndex((v, i) => typeof budget.gpuMs[i] !== "number" || Math.abs(budget.gpuMs[i] - v) > 1e-4);
+          if (badIdx >= 0) {
+            gpuCsvCheck = "mismatch";
+            issues.push(`budget.json gpuMs[${badIdx}] (${budget.gpuMs[badIdx]}) disagrees with traces/${path.basename(csvPath)} (${csvGpuMs[badIdx]}); run node engine/check-intake.mjs --write-budget <intake-dir>.`);
+          } else {
+            gpuCsvCheck = "match";
+          }
+        }
+      } catch (err) {
+        gpuCsvCheck = "error";
+        issues.push(`traces/${path.basename(csvPath)}: ${err.message}`);
+      }
+    }
+  }
+  return { status: issues.length ? "FAIL" : "PASS", filesScanned: files.length, secretHits, shaCheck, gpuCsvCheck, issues };
 }
 
 const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
 if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
-  const dir = process.argv[2];
-  if (!dir || dir.startsWith("-")) {
-    console.error("usage: node engine/check-intake.mjs <intake-dir>");
+  const args = process.argv.slice(2);
+  let writeBudget = false;
+  let dir = null;
+  for (const a of args) {
+    if (a === "--write-budget") writeBudget = true;
+    else if (a.startsWith("-")) {
+      console.error(`check-intake: unknown option ${a}`);
+      console.error("usage: node engine/check-intake.mjs [--write-budget] <intake-dir>");
+      process.exit(2);
+    } else if (!dir) dir = a;
+    else {
+      console.error(`check-intake: unexpected argument ${a}`);
+      console.error("usage: node engine/check-intake.mjs [--write-budget] <intake-dir>");
+      process.exit(2);
+    }
+  }
+  if (!dir) {
+    console.error("usage: node engine/check-intake.mjs [--write-budget] <intake-dir>");
     process.exit(2);
   }
   try {
-    const res = checkIntake(dir);
-    console.log(JSON.stringify(res, null, 2));
-    if (res.status !== "PASS") process.exit(1);
+    if (writeBudget) {
+      const derived = deriveBudgetFromCsv(dir);
+      console.log(JSON.stringify(derived, null, 2));
+    } else {
+      const res = checkIntake(dir);
+      console.log(JSON.stringify(res, null, 2));
+      if (res.status !== "PASS") process.exit(1);
+    }
   } catch (err) {
     console.error(`check-intake: ${err.message}`);
     process.exit(1);
@@ -1550,6 +1681,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
     "gpuP95MsMax": 2,
     "gpuP95SevereMsMax": 4,
     "minGpuSamples": 120,
+    "budgetDevice": "mid-range laptop iGPU (synthetic)",
+    "budgetScene": "courtyard-noon (synthetic)",
     "memoryMbMax": 256,
     "memoryMbSevereMax": 512,
     "requiredVariantsMin": 4,

@@ -6,7 +6,7 @@ Model sources and sinks for a currency or reward, compare progression paths, and
 
 It works for any game where players earn and spend something: a farming or life sim, a city builder, a card game, a mobile puzzle game with boosters, a turn-based strategy game, a free game with no store at all, and also games with combat. Combat timing, random rewards, multiple save paths and payment checks all have owner-approved not-applicable profiles (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`), so a game without those systems can still reach PASS at 100 percent coverage.
 
-Rubric: `gbf-06-game-economy-director` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Measured payment errors (a failed or duplicate payment granting an item, a paid item lost, or an `entitlementDrills` receipt with non-zero `discrepancy`) block release with verdict BLOCKED and grade 0 (skipped when `no-store` is approved).
+Rubric: `gbf-06-game-economy-director` v1.8.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Measured payment errors (a failed or duplicate payment granting an item, a paid item lost, or an `entitlementDrills` receipt with non-zero `discrepancy`) block release with verdict BLOCKED and grade 0 (skipped when `no-store` is approved).
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -48,18 +48,19 @@ The synthetic worked example prints a long record. Near the end it shows verdict
 | Something sold for real money | `reward-fairness:2`, `entitlement-consistency:1` (N/A under `no-store`), growth checks `store-pricing` and `paid-advantage` | `monte-carlo-meta-balancer`, owner-run store sandbox drills |
 | Combat | `combat-balance:1`, `combat-balance:2` (N/A under `no-combat`) | `combat-timing-auditor` |
 
-Words used here: a source adds a resource (a harvest, a quest reward), a sink removes it (an upgrade, upkeep, a crafting cost). An entitlement is something a player owns or has unlocked. Idempotent reward counting means a claim that is retried still grants the reward exactly once. The authoritative balance is the value in the save or on the server, as opposed to the number shown on screen.
+Words used here: a source adds a resource (a harvest, a quest reward), a sink removes it (an upgrade, upkeep, a crafting cost). An entitlement is something a player owns or has unlocked. Idempotent reward counting means a claim that is retried still grants the reward exactly once. The authoritative balance is the value in the save or on the server, as opposed to the number shown on screen. A Wilson interval is the 95 percent range of true drop rates consistent with the observed wins and total rolls, chosen because it stays accurate even for rare or zero drops. The relative 95 percent Wilson width divides that interval's width by the configured drop rate so you can tell whether enough rolls were observed to judge a rare tier. Bonferroni correction widens each tier's interval when you test many drop tiers at once so a fair multi-tier table does not fail one tier purely by chance.
 
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json                           # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                                      # rubric match, recipe embed and text checks
-node engine/build-pack.mjs --groups                                    # list the intake files, thresholds and receipts
-node engine/build-pack.mjs fixtures/example-intake --out <pack-dir>    # try the synthetic farming-sim intake (no-combat, no-store)
-node engine/build-pack.mjs <intake-folder> --out <pack-dir>            # build your own pack with a producer receipt
-node engine/lens.mjs <pack-dir>/pack.json                              # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json                                 # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs                                        # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                            # rubric match, recipe embed and text checks
+node engine/build-pack.mjs --groups                                          # list the intake files, thresholds and receipts
+node engine/build-pack.mjs fixtures/example-intake --out <pack-dir>          # try the synthetic farming-sim intake (no-combat, no-store, no-random-rewards, single-save-path)
+node engine/build-pack.mjs fixtures/example-store-intake --out <pack-dir>    # try the synthetic card-store intake (no-combat only: store, 3-tier drops, 2 save paths)
+node engine/build-pack.mjs <intake-folder> --out <pack-dir>                  # build your own pack with a producer receipt
+node engine/lens.mjs <pack-dir>/pack.json                                    # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -81,9 +82,9 @@ For real packs, supply the producer receipt and local artifact files described i
 |---|---|---|---|---|
 | `combat-balance:1` | Time to defeat a target (only with combat) | combat | `timeToDefeat.labelledSimulated`, `timeToDefeat.perAttackP50S`, `timeToDefeat.simVsRecordedMaxDeltaS` | timeToDefeat.labelledSimulated is true (level 0 on failure); min(timeToDefeat.perAttackP50S) >= P.timeToDefeatBandS.0 (hard: level 1); max(timeToDefeat.perAttackP50S) <= P.timeToDefeatBandS.1 (hard: level 1); timeToDefeat.simVsRecordedMaxDeltaS <= P.maxModelDeltaS (needed for level 4 only) |
 | `combat-balance:2` | Multi-attacker damage follows the build's rules | combat | `multiAttacker.examples`, `receipts.modelInputs` | `multiAttackerMaxErr(multiAttacker.examples,P.combatModel) <= P.maxMultiAttackerErrS` (level 0 on failure), approved receipt cases pass |
-| `loot-access:1` | Random reward rates reported with intervals and checked against configured odds | random rewards | `randomRewards.intervalsReported`, `randomRewards.rare`, `randomRewards.drops`, `randomRewards.configuredRate` | randomRewards.intervalsReported is true (level 0 on failure); `configuredRate` lies inside the observed 95 percent Wilson interval (level 1 on failure); relative 95 percent Wilson width `wilsonWidth(rare, drops) / configuredRate <= P.maxRewardRelativeWidth` (use `engine/check-odds.mjs` for multi-tier drop tables) |
+| `loot-access:1` | Random reward rates reported with intervals and checked against configured odds | random rewards | `randomRewards.intervalsReported`, `randomRewards.rare`, `randomRewards.drops`, `randomRewards.configuredRate`, `randomRewards.tiersChecked`, `randomRewards.adjustedLow`, `randomRewards.adjustedHigh` | randomRewards.intervalsReported is true (level 0 on failure); `configuredRate` lies inside the Bonferroni-adjusted 95 percent Wilson interval `[adjustedLow, adjustedHigh]` across `tiersChecked` tiers (level 1 on failure; verified by `engine/check-intake.mjs`); relative 95 percent Wilson width `wilsonWidth(rare, drops) / configuredRate <= P.maxRewardRelativeWidth` (use `engine/check-odds.mjs` for multi-tier drop tables) |
 | `loot-access:2` | No unreachable required path | any game | `reachability.unreachable` | reachability.unreachable == 0 (level 0 on failure) |
-| `progression:1` | Progression timing and source-sink flow stay inside targets | any game | `progression.assumptionsStated`, `progression.stepDaysEstimate`, `flow.sinkToSourceRatio`, `receipts.simulationRun` | at least `P.minAssumptions` sourced assumptions `{ name, value, source }` (level 0 on failure), `progression.stepDaysEstimate <= P.maxProgressStepDays`, `flow.sinkToSourceRatio` inside `P.sinkToSourceBand`, approved `simulationRun` receipts match `stepDaysEstimate`, stay inside `horizon` and run at least `P.minSimulationRuns` replicates |
+| `progression:1` | Progression timing and source-sink flow stay inside targets | any game | `progression.assumptionsStated`, `progression.measuredAssumptions`, `progression.stepDaysEstimate`, `flow.sinkToSourceRatio`, `receipts.simulationRun` | at least `P.minAssumptions` sourced assumptions `{ name, value, source }` (level 0 on failure), `progression.stepDaysEstimate <= P.maxProgressStepDays`, `flow.sinkToSourceRatio` inside `P.sinkToSourceBand`, approved `simulationRun` receipts match `stepDaysEstimate`, stay inside `horizon` and run at least `P.minSimulationRuns` replicates; `progression.measuredAssumptions >= 1` is required for level 4 (all-assumed models cap at level 3) |
 | `progression:2` | Progress consistency across save paths | two or more save paths | `storage.pathACounts`, `storage.pathBCounts`, `receipts.storageReplay` | `storage.pathACounts == storage.pathBCounts` (level 0 on failure), approved receipt cases pass |
 | `reward-fairness:1` | Idempotent reward counting | any game | `rewards.retriesSimulated`, `rewards.duplicateGrantsByPath` | `len(rewards.duplicateGrantsByPath) == P.savePaths` (mismatched count reads U); `rewards.retriesSimulated >= P.minRetries`; `max(rewards.duplicateGrantsByPath) == 0` (level 0 on failure) |
 | `reward-fairness:2` | Free and paid paths compared (only if the game sells something) | something for sale | `freeVsPaid.assumptionsWritten`, `freeVsPaid.freeItemsPerPeriod`, `freeVsPaid.paidItemsPerPeriod` | freeVsPaid.assumptionsWritten is true (level 0 on failure); ratio(freeVsPaid.freeItemsPerPeriod,freeVsPaid.paidItemsPerPeriod) >= P.minFreeShareOfPaid |
@@ -148,7 +149,10 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
+- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine, producer and intake checker source so a new owner gets them without this folder.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`: the grading engine (no dependencies, Node 18+).
+- `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/check-intake.mjs`: the pack producer, writer and intake verifier (checks Bonferroni Wilson bounds, entitlement drill discrepancies, measured assumption counts and trace consistency).
+- `engine/check-odds.mjs`, `engine/team-memory.mjs`: multi-tier drop-table checker (embedded in `resource-sources-and-sinks-model`) and append-only shared team memory helper.
 - `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `fixtures/example-intake/`, `fixtures/example-store-intake/`: synthetic intake examples (farming sim using all four N/A profiles, and card-pack store game using `no-combat` only with 3-tier drops, two save paths and sandbox entitlement drills).
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

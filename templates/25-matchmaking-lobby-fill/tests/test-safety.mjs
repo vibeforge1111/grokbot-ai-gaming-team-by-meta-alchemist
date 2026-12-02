@@ -126,7 +126,7 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   const symScenario = node([path.join(symDir, "mm", "scenario.mjs"), "--report"]);
   const symCounts = node([path.join(symDir, "mm", "import-counts.mjs"), path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "sym-counts")]);
   t("M37 symlinked absolute paths run scenario.mjs and import-counts.mjs with output", symScenario.status === 0 && /DRAFT lobby fill proposals/.test(symScenario.stdout) && symCounts.status === 0 && fs.existsSync(path.join(tmp, "sym-counts", "pack.json")), symScenario.stderr || symCounts.stderr);
-  // M38 non-thin region over maxBotShare gets a bot-cap-reduction proposal and passes bot-honesty:2
+  // M38 non-thin region over maxBotShare gets a bot-cap-reduction proposal and passes bot-honesty:2 (L3 without ownerProposals, L4 with ownerProposals)
   const { grade } = await import("../engine/lens-kit.mjs");
   const { LENS } = await import("../engine/lens.mjs");
   const nonThinBotRows = [];
@@ -137,8 +137,8 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   }
   const nonThinRun = run({ packId: "non-thin-bots", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: nonThinBotRows, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
   const nonThinGrade = grade(LENS, nonThinRun.pack);
-  t("M38 non-thin region over maxBotShare receives bot-cap-reduction proposal in report and passes bot-honesty:2", nonThinRun.plan.proposals.some((p) => p.region === "west" && p.options.some((o) => o.kind === "bot-cap-reduction")) && /## west \(over-bot-cap\)/.test(nonThinRun.rep) && nonThinGrade.lines.find((l) => l.id === "bot-honesty:2").level === 4);
-  // M39 healthy game with 0 thin regions grades PASS (not CONDITIONAL 80) and counts all directional RTT pairs
+  t("M38 non-thin region over maxBotShare receives bot-cap-reduction proposal and caps bot-honesty:2 at L3 without ownerProposals", nonThinRun.plan.proposals.some((p) => p.region === "west" && p.options.some((o) => o.kind === "bot-cap-reduction")) && /## west \(over-bot-cap\)/.test(nonThinRun.rep) && nonThinGrade.lines.find((l) => l.id === "bot-honesty:2").level === 3);
+  // M39 healthy game with 0 thin regions grades PASS 100 when backed by owner exports and counts all directional RTT pairs
   const healthyRows = [];
   const healthyPublic = { west: {}, east: {} };
   for (let h = 0; h < 24; h++) {
@@ -149,9 +149,9 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
     for (let i = 4; i < 8; i++) healthyRows.push({ seat: S(50000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-b", waitS: 10 });
   }
   const plantedRow = { seat: S(1), bot: false, region: "west", hour: 0, email: "redacted-placeholder" };
-  const healthyRun = run({ packId: "healthy-zero-thin", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const healthyRun = run({ packId: "healthy-zero-thin", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, ownerThinRegions: [], ownerProposals: [], privacyAudit: { measuredCases: 1, piiFieldsAccepted: 0, rawIdsInOutputs: 0, schemaRejectsPlanted: true }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
   const healthyGrade = grade(LENS, healthyRun.pack);
-  t("M39 healthy game with 0 thin regions grades PASS 100 and counts all directional RTT pairs", healthyRun.pack.metrics.merge.thinRegions === 0 && healthyRun.pack.metrics.latency.pairs === 2 && healthyGrade.verdict === "PASS" && healthyGrade.grade === 100, JSON.stringify({ v: healthyGrade.verdict, g: healthyGrade.grade, pairs: healthyRun.pack.metrics.latency.pairs }));
+  t("M39 healthy game with 0 thin regions grades PASS 100 with owner exports and counts all directional RTT pairs", healthyRun.pack.metrics.merge.thinRegions === 0 && healthyRun.pack.metrics.latency.pairs === 2 && healthyGrade.verdict === "PASS" && healthyGrade.grade === 100, JSON.stringify({ v: healthyGrade.verdict, g: healthyGrade.grade, pairs: healthyRun.pack.metrics.latency.pairs }));
   // M40 comparison input group waiting 70 s longer fails wait-and-devices:2 at level 0 (two-sided gap)
   const gapRows = healthyRows.map((row) => row.device === "input-b" ? { ...row, waitS: 82 } : row);
   const gapRun = run({ packId: "comparison-gap", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: gapRows });
@@ -159,7 +159,7 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   t("M40 comparison group waiting 70s longer fails wait-and-devices:2 at level 0 (two-sided gap)", gapRun.pack.metrics.device.primaryInputWaitGapS >= 70 && gapGrade.lines.find((l) => l.id === "wait-and-devices:2").level === 0);
   // M41 no-bots, single-input, single-region profiles let a single-region bot-free single-input game reach PASS
   const soloRows = healthyRows.filter((row) => row.region === "west").map((row) => ({ ...row, device: "input-a" }));
-  const soloRun = run({ packId: "solo-profiles", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, minRegions: 1, windowStartHour: 0, windowEndHour: 23, rubricProfile: ["no-bots", "single-input", "single-region"] }, regions: ["west"], rtt: { west: {} }, events: [...soloRows, plantedRow], planted: 1, plantedIndexes: [soloRows.length], publicCounts: { west: healthyPublic.west }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 } });
+  const soloRun = run({ packId: "solo-profiles", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, minRegions: 1, windowStartHour: 0, windowEndHour: 23, rubricProfile: ["no-bots", "single-input", "single-region"] }, regions: ["west"], rtt: { west: {} }, events: [...soloRows, plantedRow], planted: 1, plantedIndexes: [soloRows.length], publicCounts: { west: healthyPublic.west }, ownerThinRegions: [], privacyAudit: { measuredCases: 1, piiFieldsAccepted: 0, rawIdsInOutputs: 0, schemaRejectsPlanted: true }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 } });
   const soloGrade = grade(LENS, soloRun.pack);
   t("M41 combined no-bots, single-input and single-region profiles reach PASS 100 with N/A lines", soloGrade.verdict === "PASS" && soloGrade.grade === 100 && ["proposals:1", "proposals:2", "bot-honesty:1", "bot-honesty:2", "wait-and-devices:2"].every((id) => soloGrade.lines.find((l) => l.id === id).level === "NA"), JSON.stringify({ v: soloGrade.verdict, g: soloGrade.grade }));
   // M42 --team-artifact supports optional --change-day and --mode for Retention (27) handoff and includes input-queue-review
@@ -181,17 +181,24 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   // M44 missing pingCapMs proposes zero merges instead of merging at any latency
   const noCapPlan = propose([{ region: "a", humansPerHour: 1, botShare: 0, primaryShare: 0 }, { region: "b", humansPerHour: 9, botShare: 0, primaryShare: 0 }], { a: { b: 175 } }, { minHumansPerHour: 4, maxBotShare: 0.6, inputQueueMinShare: 0.6 });
   t("M44 missing pingCapMs proposes zero merges", noCapPlan.proposals[0].options.every((o) => o.kind !== "merge"));
-  // M45 tiny region below minWaitSamplesPerRegion is skipped from worst-region waits and reported as unmeasured
-  const tinyWaitRows = [...healthyRows, { seat: S(999992), bot: false, region: "tiny", hour: 0, device: "input-a", waitS: 200 }];
+  // M45 tiny region below minWaitSamplesPerRegion is skipped from worst-region waits AND input-group wait gap
+  const tinyWaitRows = [...healthyRows,
+    { seat: S(999992), bot: false, region: "tiny", hour: 0, device: "input-a", waitS: 200 },
+    { seat: S(999993), bot: false, region: "tiny", hour: 0, device: "input-b", waitS: 10 },
+  ];
   const tinyWaitRun = run({ packId: "tiny-wait", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23, minWaitSamplesPerRegion: 20 }, regions: ["west", "east", "tiny"], rtt: { west: { east: 40 }, east: { west: 40 }, tiny: { west: 60 } }, events: tinyWaitRows });
   const tinyWaitGrade = grade(LENS, tinyWaitRun.pack);
   const allTooSmallRun = run({ packId: "all-too-small", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23, minWaitSamplesPerRegion: 999 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: healthyRows });
-  t("M45 regions below minWaitSamplesPerRegion are skipped from worst-region waits and shown as low-sample",
+  t("M45 regions below minWaitSamplesPerRegion are skipped from worst-region waits and input-group wait gaps",
     tinyWaitRun.pack.metrics.wait.worstRegionP90S < 200
     && tinyWaitRun.pack.metrics.wait.regionsSkippedLowWaitSample === 1
+    && tinyWaitRun.pack.metrics.device.primaryInputWaitGapS <= 15
+    && tinyWaitRun.pack.metrics.device.regionsSkippedLowInputWaitSample === 1
     && tinyWaitGrade.lines.find((l) => l.id === "wait-and-devices:1").level === 4
-    && /n\/a \(1 samples\)/.test(tinyWaitRun.rep)
-    && allTooSmallRun.pack.metrics.wait === undefined);
+    && tinyWaitGrade.lines.find((l) => l.id === "wait-and-devices:2").level === 4
+    && /n\/a \(2 samples\)/.test(tinyWaitRun.rep)
+    && allTooSmallRun.pack.metrics.wait === undefined
+    && allTooSmallRun.pack.metrics.device === undefined);
   // M46 maxShareHoursBelowFloor flags central (thin-hours) and agrees with oracleThin
   t("M46 maxShareHoursBelowFloor flags thin-hours regions and oracleThin agrees",
     r.plan.thin.includes("central")
@@ -200,6 +207,37 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   // M47 PII-like shapes in --mode or --change-day are refused
   const badMode = node(["mm/scenario.mjs", "--team-artifact", artFile2, "--mode", "owner@example.com"]);
   t("M47 --mode with email or handle shape is refused", badMode.status === 1 && /must not contain email/.test(badMode.stderr), badMode.stderr);
+  // M48 self-checked lines cap at L3 without owner exports, and owner exports catch real matchmaker failures
+  const selfCheckedRun = run({ packId: "self-checked", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const selfCheckedGrade = grade(LENS, selfCheckedRun.pack);
+  const badOwnerRun = run({ packId: "bad-owner-export", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: healthyRows, ownerThinRegions: ["west"], ownerProposals: [{ region: "west", options: [{ kind: "merge", into: "east", p90PingMs: 250, tradeOff: "high ping" }] }] });
+  const badOwnerGrade = grade(LENS, badOwnerRun.pack);
+  t("M48 self-checked lines cap at L3 without owner exports; failing owner exports score L0",
+    ["fill-measurement:2", "proposals:1", "proposals:2", "bot-honesty:2", "safety-and-privacy:2"].every((id) => selfCheckedGrade.lines.find((l) => l.id === id).level === 3)
+    && badOwnerGrade.lines.find((l) => l.id === "fill-measurement:2").level === 0
+    && badOwnerGrade.lines.find((l) => l.id === "proposals:1").level === 0);
+  // M49 case-insensitive region/device codes, explicit invalid device rejection, and optional queue filtering
+  const upperChk = checkSchema([
+    { seat: S(1), bot: false, region: "NA", hour: 0, device: "PC", waitS: 10, queue: "Ranked" },
+    { seat: S(2), bot: false, region: "NA", hour: 0, device: "bad device!", waitS: 10 },
+  ], ["NA"]);
+  const noBotsPlan = propose([{ region: "a", humansPerHour: 1, botShare: 0, primaryShare: 0 }, { region: "b", humansPerHour: 9, botShare: 0, primaryShare: 0 }], { a: { b: 50 } }, { ...PROFILE, rubricProfile: "no-bots" });
+  t("M49 uppercase codes normalize cleanly, invalid device is rejected, queue field works, and no-bots skips bot-fill",
+    upperChk.rows.length === 1 && upperChk.rows[0].region === "na" && upperChk.rows[0].device === "pc" && upperChk.rows[0].queue === "ranked"
+    && upperChk.rejected.length === 1 && /invalid device code/.test(upperChk.rejected[0].reason)
+    && noBotsPlan.proposals[0].options.every((o) => o.kind !== "bot-fill") && noBotsPlan.proposals[0].options.length >= 2);
+  // M50 CLI flags reject missing/--prefixed values and run() rejects invalid optional types & inverted window
+  const flagBad1 = node(["mm/scenario.mjs", "--out", "--report"]);
+  const flagBad2 = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--out"]);
+  const flagBad3 = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile"]);
+  let badAuditErr = "", badWindowErr = "";
+  try { run({ ...real, audit: "bad" }); } catch (err) { badAuditErr = err.message; }
+  try { run({ ...real, profile: { ...PROFILE, windowStartHour: 10, windowEndHour: 5 } }); } catch (err) { badWindowErr = err.message; }
+  t("M50 bare/--prefixed CLI flags, non-object optional fields, and inverted windows are rejected",
+    flagBad1.status === 1 && !fs.existsSync(path.join(here, "--report"))
+    && flagBad2.status === 1 && flagBad3.status === 1
+    && /audit must be a JSON object/.test(badAuditErr)
+    && /windowEndHour must be greater than or equal/.test(badWindowErr));
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

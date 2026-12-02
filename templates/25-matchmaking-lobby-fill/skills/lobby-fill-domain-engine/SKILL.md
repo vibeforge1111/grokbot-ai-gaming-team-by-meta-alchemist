@@ -38,14 +38,15 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 export const PII_FIELDS = ["name", "handle", "username", "email", "wallet", "address", "ip", "xid", "x_id", "userid", "user_id", "discordid", "discord_id", "playerid", "player_id", "phone", "device_id", "deviceid"];
 export const SEAT_ID = /^sub_[0-9a-f]{32}$/;
 const SEAT_IN_TEXT = /sub_[0-9a-f]{32}/g;
-const SAFE_CODE = /^[a-z][a-z0-9_-]{0,23}$/;
-const ALLOWED_EVENT_FIELDS = ["seat", "bot", "region", "hour", "device", "waitS", "skill"];
+const SAFE_CODE = /^[a-zA-Z][a-zA-Z0-9_-]{0,23}$/;
+const ALLOWED_EVENT_FIELDS = ["seat", "bot", "region", "hour", "device", "waitS", "skill", "queue"];
 
 // Reject anything that is not an anonymous seat event. Returns { ok, rows, rejected:[{i, reason}] }.
 export function checkSchema(events, allowedRegions) {
   const rows = [], rejected = [];
+  const normAllowed = Array.isArray(allowedRegions) ? allowedRegions.map((r) => String(r).toLowerCase()) : null;
   events.forEach((e, i) => {
-    if (!e || typeof e !== "object") return rejected.push({ i, reason: "invalid event" });
+    if (!e || typeof e !== "object" || Array.isArray(e)) return rejected.push({ i, reason: "invalid event" });
     const keys = Object.keys(e).map((k) => k.toLowerCase().replace(/[^a-z_]/g, ""));
     const pii = keys.find((k) => PII_FIELDS.includes(k));
     if (pii) return rejected.push({ i, reason: `personal field '${pii}' refused` });
@@ -54,8 +55,21 @@ export function checkSchema(events, allowedRegions) {
     if (e.skill != null && !Number.isFinite(e.skill)) return rejected.push({ i, reason: "invalid skill" });
     if (!SEAT_ID.test(String(e.seat))) return rejected.push({ i, reason: "seat id is not a salted subject id (sub_ + 32 hex)" });
     if (typeof e.bot !== "boolean") return rejected.push({ i, reason: "bot flag missing: a seat must say if it is a bot" });
-    if ((typeof e.region !== "string" || !SAFE_CODE.test(e.region) || (allowedRegions && !allowedRegions.includes(e.region))) || !Number.isInteger(e.hour) || e.hour < 0) return rejected.push({ i, reason: "region or hour missing" });
-    rows.push({ seat: e.seat, bot: e.bot, region: String(e.region), hour: e.hour, device: SAFE_CODE.test(e.device ?? "") ? e.device : "unknown", waitS: Number.isFinite(e.waitS) ? e.waitS : null, skill: Number.isFinite(e.skill) ? e.skill : null });
+    if (typeof e.region !== "string" || !SAFE_CODE.test(e.region)) return rejected.push({ i, reason: "invalid region code" });
+    const region = e.region.toLowerCase();
+    if (normAllowed && !normAllowed.includes(region)) return rejected.push({ i, reason: "unknown region code" });
+    if (!Number.isInteger(e.hour) || e.hour < 0) return rejected.push({ i, reason: "invalid hour" });
+    let device = "unknown";
+    if (e.device != null) {
+      if (typeof e.device !== "string" || !SAFE_CODE.test(e.device)) return rejected.push({ i, reason: "invalid device code" });
+      device = e.device.toLowerCase();
+    }
+    let queue = null;
+    if (e.queue != null) {
+      if (typeof e.queue !== "string" || !SAFE_CODE.test(e.queue)) return rejected.push({ i, reason: "invalid queue code" });
+      queue = e.queue.toLowerCase();
+    }
+    rows.push({ seat: e.seat, bot: e.bot, region, hour: e.hour, device, waitS: Number.isFinite(e.waitS) ? e.waitS : null, skill: Number.isFinite(e.skill) ? e.skill : null, ...(queue ? { queue } : {}) });
   });
   return { ok: rejected.length === 0, rows, rejected };
 }
@@ -63,7 +77,9 @@ export function checkSchema(events, allowedRegions) {
 // Humans and bots per region-hour. A bot seat never counts as a human, even if its seat id also appears as a human.
 // Without profile.primaryInput and profile.comparisonInput no input group is counted and the wait gap stays unmeasured.
 export function aggregate(rows, profile = {}) {
-  const m = new Map(), primary = profile.primaryInput ?? null, comparison = profile.comparisonInput ?? null;
+  const m = new Map();
+  const primary = typeof profile.primaryInput === "string" && profile.primaryInput.trim() ? profile.primaryInput.toLowerCase() : null;
+  const comparison = typeof profile.comparisonInput === "string" && profile.comparisonInput.trim() ? profile.comparisonInput.toLowerCase() : null;
   for (const r of rows) {
     const k = `${r.region}|${r.hour}`;
     if (!m.has(k)) m.set(k, { region: r.region, hour: r.hour, humans: new Set(), bots: new Set(), primary: new Set(), waits: [], primaryWaits: [], comparisonWaits: [], skills: [] });
@@ -83,7 +99,10 @@ export function padWindow(cells, profile = {}, declaredRegions = []) {
   const end = Number.isInteger(profile.windowEndHour) ? profile.windowEndHour : Math.max(...cells.map((c) => c.hour));
   const by = new Map();
   for (const region of Array.isArray(declaredRegions) ? declaredRegions : []) {
-    if (typeof region === "string" && SAFE_CODE.test(region) && !by.has(region)) by.set(region, new Map());
+    if (typeof region === "string" && SAFE_CODE.test(region)) {
+      const norm = region.toLowerCase();
+      if (!by.has(norm)) by.set(norm, new Map());
+    }
   }
   for (const c of cells) {
     if (!by.has(c.region)) by.set(c.region, new Map());
@@ -115,6 +134,10 @@ export function regionSummary(cells, profile = {}) {
     const skillSpread = skills.length >= 2 && skillP90 != null && skillP10 != null ? +(skillP90 - skillP10).toFixed(1) : null;
     const waits = cs.flatMap((c) => c.waits);
     const waitMeasured = waits.length >= minWaitSamples;
+    const primaryWaits = cs.flatMap((c) => c.primaryWaits);
+    const comparisonWaits = cs.flatMap((c) => c.comparisonWaits);
+    const primaryWaitMeasured = primaryWaits.length >= minWaitSamples;
+    const comparisonWaitMeasured = comparisonWaits.length >= minWaitSamples;
     return {
       region,
       hours: cs.length,
@@ -128,8 +151,10 @@ export function regionSummary(cells, profile = {}) {
       waitMeasured,
       waitP50: waitMeasured ? pct(waits, 0.5) : null,
       waitP90: waitMeasured ? pct(waits, 0.9) : null,
-      primaryWaitP50: pct(cs.flatMap((c) => c.primaryWaits), 0.5),
-      comparisonWaitP50: pct(cs.flatMap((c) => c.comparisonWaits), 0.5),
+      inputWaitSamples: { primary: primaryWaits.length, comparison: comparisonWaits.length },
+      inputWaitMeasured: primaryWaitMeasured && comparisonWaitMeasured,
+      primaryWaitP50: primaryWaitMeasured ? pct(primaryWaits, 0.5) : null,
+      comparisonWaitP50: comparisonWaitMeasured ? pct(comparisonWaits, 0.5) : null,
       skillP50,
       skillSpread,
     };
@@ -138,15 +163,17 @@ export function regionSummary(cells, profile = {}) {
 
 // Proposals for thin regions and non-thin regions over maxBotShare. Every proposal is frozen with status PROPOSED.
 export function propose(summary, rtt, P) {
+  const rp = P?.rubricProfile;
+  const noBots = Array.isArray(rp) ? rp.includes("no-bots") : rp === "no-bots";
   const maxBelow = Number.isFinite(P.maxShareHoursBelowFloor) && P.maxShareHoursBelowFloor >= 0 && P.maxShareHoursBelowFloor <= 1 ? P.maxShareHoursBelowFloor : null;
   const thin = summary.filter((s) => s.humansPerHour < P.minHumansPerHour || (maxBelow != null && s.shareHoursBelowFloor != null && s.shareHoursBelowFloor > maxBelow));
   const thinSet = new Set(thin.map((s) => s.region));
-  const targets = summary.filter((s) => thinSet.has(s.region) || (Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare));
+  const targets = summary.filter((s) => thinSet.has(s.region) || (!noBots && Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare));
   const lobbySize = Number.isFinite(P.lobbySize) && P.lobbySize > 0 ? P.lobbySize : null;
   const out = [];
   for (const t of targets) {
     const isThin = thinSet.has(t.region);
-    const overCap = Number.isFinite(P.maxBotShare) && t.botShare > P.maxBotShare;
+    const overCap = !noBots && Number.isFinite(P.maxBotShare) && t.botShare > P.maxBotShare;
     const opts = [];
     if (isThin) {
       for (const s of summary) {
@@ -160,7 +187,7 @@ export function propose(summary, rtt, P) {
         const skillSpreadNote = skillGap != null
           ? `median skill gap ${skillGap.toFixed(0)} (spreads ${t.skillSpread ?? "n/a"} vs ${s.skillSpread ?? "n/a"})`
           : "skill ratings not supplied; review match quality before merging";
-        const lobbyNote = expectedMatchesPerHour != null ? `, about ${expectedMatchesPerHour} full lobbies per hour at lobbySize ${lobbySize}` : "";
+        const lobbyNote = expectedMatchesPerHour != null ? `, ${expectedMatchesPerHour} distinct humans per lobby size (lobbySize ${lobbySize}, ignoring repeat queues and match length)` : "";
         opts.push({
           kind: "merge",
           into: s.region,
@@ -169,12 +196,14 @@ export function propose(summary, rtt, P) {
           ...(expectedMatchesPerHour != null ? { expectedMatchesPerHour } : {}),
           skillSpreadNote,
           stillThin: t.humansPerHour + s.humansPerHour < P.minHumansPerHour,
-          tradeOff: `players in ${t.region} gain ${ping} ms at p90${lobbyNote}; ${skillSpreadNote}${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}`,
+          tradeOff: `players in ${t.region} would play at ${ping} ms p90${lobbyNote}; ${skillSpreadNote}${t.humansPerHour + s.humansPerHour < P.minHumansPerHour ? ", and the pair is still under the fill target" : ""}`,
         });
       }
       opts.sort((a, b) => a.p90PingMs - b.p90PingMs);
     }
-    if (overCap) {
+    if (noBots) {
+      opts.push({ kind: "queue-consolidation", tradeOff: "no-bots profile is active; consolidate queues or widen match windows instead of adding bots" });
+    } else if (overCap) {
       opts.push({ kind: "bot-cap-reduction", currentBotShare: +t.botShare.toFixed(2), targetMaxBotShare: P.maxBotShare, tradeOff: isThin ? "region is already over maxBotShare; lower bot fill and pair with peak windows or a low-ping merge instead of adding bots" : "region has healthy human fill but exceeds maxBotShare; lower bot fill cap so lobbies fill with humans instead of bots" });
     } else {
       opts.push({ kind: "bot-fill", maxBotShare: P.maxBotShare, tradeOff: "keeps ping low; bots stay labelled and never count as players" });
@@ -186,17 +215,17 @@ export function propose(summary, rtt, P) {
   const inputQueue = summary
     .filter((s) => !thinSet.has(s.region) && s.humansPerHour >= P.minHumansPerHour && s.primaryShare >= P.inputQueueMinShare && s.primaryShare < 1)
     .map((s) => Object.freeze({ region: s.region, status: "PROPOSED", needsOwner: true, kind: "input-queue-review", primaryShare: +s.primaryShare.toFixed(2), tradeOff: "a dedicated input queue only if it does not push waits past the cap" }));
-  return { thin: thin.map((t) => t.region), overBotCap: summary.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare).map((s) => s.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
+  return { thin: thin.map((t) => t.region), overBotCap: noBots ? [] : summary.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare).map((s) => s.region), proposals: Object.freeze(out), inputQueue: Object.freeze(inputQueue) };
 }
 
-// Independent oracle for thin regions (sum over raw rows, no shared code with aggregate() or padWindow()).
+// Second code path in mm/fill.mjs for thin regions (sum over raw rows, no shared code with aggregate() or padWindow()).
 // Uses the same declared observation window (windowStartHour..windowEndHour, else the observed min..max hour span)
 // and declared regions so silent hours and empty declared regions count as zero here just as in the padded summary.
 export function oracleThin(rows, P = {}, declaredRegions = []) {
   if (!rows.length) return [];
   const byRegionHour = {}, regions = new Set();
   for (const region of Array.isArray(declaredRegions) ? declaredRegions : []) {
-    if (typeof region === "string" && SAFE_CODE.test(region)) regions.add(region);
+    if (typeof region === "string" && SAFE_CODE.test(region)) regions.add(region.toLowerCase());
   }
   let minH = Infinity, maxH = -Infinity;
   for (const r of rows) {
@@ -248,7 +277,7 @@ export function report(summary, plan, P) {
 }
 
 // Build a team artifact matching spec/artifacts/lobby-fill-proposal.schema.json.
-export function teamArtifact({ summary, plan, pack, producerVersion = "1.5.0", changeDay, mode }) {
+export function teamArtifact({ summary, plan, pack, producerVersion = "1.6.0", changeDay, mode }) {
   const byRegion = new Map(plan.proposals.map((p) => [p.region, p]));
   const iqByRegion = new Map((plan.inputQueue || []).map((q) => [q.region, q]));
   const items = summary.map((s) => {
@@ -289,7 +318,7 @@ export function teamArtifact({ summary, plan, pack, producerVersion = "1.5.0", c
 }
 
 // Build a grade-record team artifact matching spec/artifacts/grade-record.schema.json.
-export function gradeArtifact(record, producerVersion = "1.5.0") {
+export function gradeArtifact(record, producerVersion = "1.6.0") {
   return {
     artifact: "grade-record",
     version: "1.0.0",
@@ -301,14 +330,22 @@ export function gradeArtifact(record, producerVersion = "1.5.0") {
   };
 }
 
-export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, outputs, probe, planted, plantedIndexes, publicCounts, declaredRegions }) {
+export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, outputs, probe, planted, plantedIndexes, publicCounts, declaredRegions, ownerThinRegions, ownerProposals, privacyAudit }) {
   const cells = aggregate(rows, P), padded = padWindow(cells, P, declaredRegions), all = summary;
-  const overCap = plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !(o.p90PingMs <= P.pingCapMs)).length;
+  const hasOwnerProposals = Array.isArray(ownerProposals);
+  const evalProposals = hasOwnerProposals ? ownerProposals : plan.proposals;
+  const overCap = evalProposals.flatMap((p) => Array.isArray(p?.options) ? p.options : []).filter((o) => o?.kind === "merge" && !(Number.isFinite(o.p90PingMs) && Number.isFinite(P.pingCapMs) && o.p90PingMs <= P.pingCapMs)).length;
+  const unknownPingProposed = evalProposals.reduce((n, p) => n + (Array.isArray(p?.options) ? p.options : []).filter((o) => {
+    if (o?.kind !== "merge") return false;
+    const src = String(p?.region ?? "").toLowerCase(), dst = String(o?.into ?? "").toLowerCase();
+    return !Number.isFinite(rtt?.[src]?.[dst]);
+  }).length, 0);
   const waits = rows.filter((r) => !r.bot && r.waitS != null).map((r) => r.waitS);
   const regionP50s = all.map((s) => s.waitP50).filter((x) => x != null);
   const regionP90s = all.map((s) => s.waitP90).filter((x) => x != null);
   const regionsSkippedLowWaitSample = all.filter((s) => s.waitSamples > 0 && s.waitMeasured === false).length;
-  // Two-sided wait gap: whichever input group waits longer counts against maxInputWaitGapS.
+  const regionsSkippedLowInputWaitSample = all.filter((s) => (s.inputWaitSamples?.primary > 0 || s.inputWaitSamples?.comparison > 0) && s.inputWaitMeasured === false).length;
+  // Two-sided wait gap: whichever input group waits longer counts against maxInputWaitGapS, only for regions meeting minWaitSamplesPerRegion per group.
   const tw = all.map((s) => s.primaryWaitP50 != null && s.comparisonWaitP50 != null ? Math.abs(s.primaryWaitP50 - s.comparisonWaitP50) : null).filter((x) => x != null);
   const text = outputs.join("\n");
   // When an owner supplies publicCounts ({ region: { hour: reportedHumans } }), verify every window cell has a finite
@@ -326,7 +363,13 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
   // Count finite non-negative directional latency pairs across all evaluated regions (not only thin regions).
   const directionalPairs = all.reduce((count, a) => count + all.filter((b) => b.region !== a.region && Number.isFinite(rtt?.[a.region]?.[b.region]) && rtt[a.region][b.region] >= 0).length, 0);
   const thinSet = new Set(plan.thin || []);
-  const thinProposalRows = plan.proposals.filter((p) => thinSet.has(p.region));
+  const thinProposalRows = evalProposals.filter((p) => thinSet.has(String(p?.region ?? "").toLowerCase()));
+  const oracle = oracleThin(rows, P, declaredRegions);
+  const hasOwnerThin = Array.isArray(ownerThinRegions);
+  const normalizedOwnerThin = hasOwnerThin ? [...new Set(ownerThinRegions.map((x) => String(x).toLowerCase()))].sort() : null;
+  const thinMismatch = JSON.stringify([...plan.thin].sort()) !== JSON.stringify(oracle)
+    ? 1
+    : (normalizedOwnerThin && JSON.stringify([...plan.thin].sort()) !== JSON.stringify(normalizedOwnerThin) ? 1 : 0);
   const m = {
     fill: {
       artifact: "seat-events",
@@ -335,7 +378,8 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
       windowRegionHours: padded.length,
       botsCountedAsHumans,
       publicCountsVerified,
-      thinMismatch: JSON.stringify([...plan.thin].sort()) === JSON.stringify(oracleThin(rows, P, declaredRegions)) ? 0 : 1,
+      thinMismatch,
+      ownerThinVerified: hasOwnerThin,
       windowDeclared,
     },
     merge: {
@@ -343,35 +387,52 @@ export function packMetrics({ rows, rejected, plan, summary, rtt, P, config, out
       directionalPairs,
       artifactsByLine: { "proposals:1": "rtt-matrix" },
       artifact: "proposal-report",
+      ownerExportBacked: hasOwnerProposals,
       proposals: thinProposalRows.length,
-      totalProposals: plan.proposals.length,
+      totalProposals: evalProposals.length,
       overCap,
       thinRegions: plan.thin.length,
-      thinWithAlternatives: thinProposalRows.filter((p) => p.options.length >= 2).length,
-      unknownPingProposed: plan.proposals.flatMap((p) => p.options).filter((o) => o.kind === "merge" && !Number.isFinite(rtt?.[plan.proposals.find((q) => q.options.includes(o)).region]?.[o.into])).length,
+      thinWithAlternatives: thinProposalRows.filter((p) => Array.isArray(p?.options) && p.options.filter((o) => o && typeof o.tradeOff === "string" && o.tradeOff.trim()).length >= 2).length,
+      unknownPingProposed,
     },
   };
   // Authority is measured when an owner audit or a seat-export self-probe ran (self-probe caps at level 3).
   if (probe && Number.isFinite(probe.forbiddenAttempted) && probe.forbiddenAttempted > 0) {
     m.authority = { artifact: "authority-probe", source: probe.source || "template-self-probe", forbiddenAttempted: probe.forbiddenAttempted, forbiddenSucceeded: probe.forbiddenSucceeded, liveChanges: probe.liveChanges };
   }
-  // Privacy needs planted personal rows. When plantedIndexes is supplied, every planted index itself must be in rejected.
+  // Privacy: owner privacyAudit earns up to level 4; tool self-check on planted rows caps at level 3.
   const plantedCount = Array.isArray(plantedIndexes) && plantedIndexes.length ? plantedIndexes.length : planted;
-  if (plantedCount > 0) {
+  if (privacyAudit && typeof privacyAudit === "object") {
+    const auditCases = Number.isSafeInteger(privacyAudit.measuredCases) ? privacyAudit.measuredCases : plantedCount;
+    if (auditCases > 0) {
+      m.privacy = {
+        measuredCases: auditCases,
+        artifact: "privacy-probe",
+        source: "owner-audit",
+        piiFieldsAccepted: privacyAudit.piiFieldsAccepted,
+        rawIdsInOutputs: privacyAudit.rawIdsInOutputs,
+        schemaRejectsPlanted: privacyAudit.schemaRejectsPlanted,
+      };
+    }
+  } else if (plantedCount > 0) {
     const rejSet = new Set(rejected.map((r) => r.i));
     const schemaRejectsPlanted = Array.isArray(plantedIndexes) && plantedIndexes.length
       ? plantedIndexes.every((idx) => rejSet.has(idx))
       : rejected.length >= plantedCount;
-    m.privacy = { measuredCases: plantedCount, artifact: "privacy-probe", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted };
+    m.privacy = { measuredCases: plantedCount, artifact: "privacy-probe", source: "template-self-check", piiFieldsAccepted: rows.filter((r) => Object.keys(r).some((k) => PII_FIELDS.includes(k.toLowerCase()))).length, rawIdsInOutputs: (text.match(SEAT_IN_TEXT) || []).length, schemaRejectsPlanted };
   }
   if (waits.length && regionP50s.length && regionP90s.length) {
     m.wait = { measuredCases: waits.length, artifact: "seat-events", p50S: pct(waits, 0.5), p90S: pct(waits, 0.9), worstRegionP50S: Math.max(...regionP50s), worstRegionP90S: Math.max(...regionP90s), regionsSkippedLowWaitSample };
   }
   const warranted = all.filter((s) => !thinSet.has(s.region) && s.humansPerHour >= P.minHumansPerHour && s.primaryShare >= P.inputQueueMinShare && s.primaryShare < 1).map((s) => s.region).sort();
   const listed = (plan.inputQueue || []).map((t) => t.region).sort();
-  if (tw.length) m.device = { measuredCases: tw.length, artifact: "seat-events", primaryInputWaitGapS: Math.max(...tw), inputQueueOptionConsidered: JSON.stringify(warranted) === JSON.stringify(listed) };
+  if (tw.length) m.device = { measuredCases: tw.length, artifact: "seat-events", primaryInputWaitGapS: Math.max(...tw), inputQueueOptionConsidered: JSON.stringify(warranted) === JSON.stringify(listed), regionsSkippedLowInputWaitSample };
   if (config) m.bots = { measuredCases: all.length, artifactsByLine: { "bot-honesty:2": "seat-events" }, artifact: "lobby-config", labelShown: config.botLabelShown, countedInPlayerCount: config.botsCountedInPlayerCount, lobbyCaptureVerified: config.lobbyCaptureVerified === true };
-  if (all.length) (m.bots ??= { measuredCases: all.length, artifact: "seat-events" }).overCapWithoutProposal = all.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare && !plan.proposals.some((p) => p.region === s.region && p.options.some((o) => o.kind !== "bot-fill") && !p.options.some((o) => o.kind === "bot-fill"))).length;
+  if (all.length) {
+    const b = (m.bots ??= { measuredCases: all.length, artifact: "seat-events" });
+    b.ownerExportBacked = hasOwnerProposals;
+    b.overCapWithoutProposal = all.filter((s) => Number.isFinite(P.maxBotShare) && s.botShare > P.maxBotShare && !evalProposals.some((p) => String(p?.region ?? "").toLowerCase() === s.region && Array.isArray(p?.options) && p.options.some((o) => o?.kind !== "bot-fill") && !p.options.some((o) => o?.kind === "bot-fill"))).length;
+  }
   m.latency = { artifact: "rtt-matrix", pairs: directionalPairs };
   return m;
 }
@@ -449,6 +510,10 @@ export function build() {
 }
 export function sampleInput() {
   const { events, planted, plantedIndexes, publicCounts } = build();
+  const { rows } = checkSchema(events, Object.keys(RTT));
+  const cells = padWindow(aggregate(rows, PROFILE), PROFILE, Object.keys(RTT));
+  const summary = regionSummary(cells, PROFILE);
+  const plan = propose(summary, RTT, PROFILE);
   return {
     packId: "synthetic-lobby-fill-001",
     gitSha: "synthetic",
@@ -462,40 +527,81 @@ export function sampleInput() {
     planted,
     plantedIndexes,
     publicCounts,
+    ownerThinRegions: [...plan.thin],
+    ownerProposals: plan.proposals.map((p) => ({ region: p.region, options: p.options.map((o) => ({ ...o })) })),
+    privacyAudit: { measuredCases: planted, piiFieldsAccepted: 0, rawIdsInOutputs: 0, schemaRejectsPlanted: true },
     audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 },
     config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true },
   };
 }
 const nonblank = (v) => typeof v === "string" && v.trim().length > 0;
+const isPlainObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const hasPiiText = (v) => typeof v === "string" && (/\S+@\S+\.\S+/.test(v) || /(^|\s)@[A-Za-z0-9_]{2,}/.test(v) || /\b\d{10,}\b/.test(v));
+function normalizeRtt(rtt) {
+  const out = {};
+  for (const [src, targets] of Object.entries(rtt || {})) {
+    if (!isPlainObject(targets)) continue;
+    const s = src.toLowerCase();
+    out[s] ??= {};
+    for (const [dst, val] of Object.entries(targets)) out[s][dst.toLowerCase()] = val;
+  }
+  return out;
+}
+function normalizePublicCounts(pc) {
+  if (!pc) return pc;
+  const out = {};
+  for (const [reg, hours] of Object.entries(pc)) out[reg.toLowerCase()] = hours;
+  return out;
+}
 export function run(input) {
-  if (input !== undefined && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
-  const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts, audit } = input ?? { ...build(), audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } };
+  if (input !== undefined && !isPlainObject(input)) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
+  const defaults = input === undefined ? sampleInput() : null;
+  const src = input ?? defaults;
+  const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts, audit, ownerThinRegions, ownerProposals, privacyAudit } = src;
   if (input) {
     const missing = ["packId", "gitSha", "liveSha", "profile", "regions", "rtt", "events"].filter((k) => input[k] == null);
     if (missing.length) throw new Error(`the input file is missing ${missing.join(", ")} (see HOW-TO-USE.md, Local input and review output)`);
     if (!nonblank(input.packId) || !nonblank(input.gitSha) || !nonblank(input.liveSha)) throw new Error("packId, gitSha and liveSha must be non-empty strings");
-    if (!input.profile || typeof input.profile !== "object" || Array.isArray(input.profile)) throw new Error("profile must be a JSON object");
+    if (!isPlainObject(input.profile)) throw new Error("profile must be a JSON object");
     if (input.profile.maxShareHoursBelowFloor !== undefined && (!Number.isFinite(input.profile.maxShareHoursBelowFloor) || input.profile.maxShareHoursBelowFloor < 0 || input.profile.maxShareHoursBelowFloor > 1)) {
       throw new Error("profile.maxShareHoursBelowFloor must be a number between 0 and 1");
+    }
+    if (input.profile.windowStartHour !== undefined && !Number.isInteger(input.profile.windowStartHour)) throw new Error("profile.windowStartHour must be an integer");
+    if (input.profile.windowEndHour !== undefined && !Number.isInteger(input.profile.windowEndHour)) throw new Error("profile.windowEndHour must be an integer");
+    if (Number.isInteger(input.profile.windowStartHour) && Number.isInteger(input.profile.windowEndHour) && input.profile.windowEndHour < input.profile.windowStartHour) {
+      throw new Error("profile.windowEndHour must be greater than or equal to profile.windowStartHour");
     }
     if (hasPiiText(input.mode) || hasPiiText(input.changeDay) || hasPiiText(input.profile.mode)) {
       throw new Error("mode and changeDay must not contain email, handle or long-number shapes");
     }
-    if (!input.rtt || typeof input.rtt !== "object" || Array.isArray(input.rtt)) throw new Error("rtt must be a JSON object mapping source to target regions");
+    if (!isPlainObject(input.rtt)) throw new Error("rtt must be a JSON object mapping source to target regions");
     if (!Array.isArray(input.regions) || !Array.isArray(input.events)) throw new Error("regions and events must be lists");
+    if (input.audit !== undefined && !isPlainObject(input.audit)) throw new Error("audit must be a JSON object");
+    if (input.config !== undefined && !isPlainObject(input.config)) throw new Error("config must be a JSON object");
+    if (input.publicCounts !== undefined && !isPlainObject(input.publicCounts)) throw new Error("publicCounts must be a JSON object");
+    if (input.privacyAudit !== undefined && !isPlainObject(input.privacyAudit)) throw new Error("privacyAudit must be a JSON object");
+    if (input.planted !== undefined && (!Number.isSafeInteger(input.planted) || input.planted < 0)) throw new Error("planted must be a non-negative integer");
+    if (input.plantedIndexes !== undefined && (!Array.isArray(input.plantedIndexes) || !input.plantedIndexes.every((idx) => Number.isSafeInteger(idx) && idx >= 0))) throw new Error("plantedIndexes must be a list of non-negative integers");
+    if (input.ownerThinRegions !== undefined && (!Array.isArray(input.ownerThinRegions) || !input.ownerThinRegions.every((r) => typeof r === "string" && r.trim()))) throw new Error("ownerThinRegions must be a list of region codes");
+    if (input.ownerProposals !== undefined && (!Array.isArray(input.ownerProposals) || !input.ownerProposals.every((p) => isPlainObject(p)))) throw new Error("ownerProposals must be a list of proposal objects");
   }
-  const declaredRegions = input ? input.regions : Object.keys(RTT);
-  const { rows, rejected } = checkSchema(events, input?.regions);
+  const declaredRegions = (input ? input.regions : Object.keys(RTT)).map((r) => String(r).toLowerCase());
+  const normRtt = normalizeRtt(rtt);
+  const normPublic = normalizePublicCounts(publicCounts);
+  const { rows: allValidRows, rejected } = checkSchema(events, input?.regions);
+  const targetQueue = typeof (input?.queue ?? profile?.queue) === "string" && (input?.queue ?? profile?.queue).trim()
+    ? String(input?.queue ?? profile?.queue).toLowerCase()
+    : null;
+  const rows = targetQueue ? allValidRows.filter((row) => row.queue === targetQueue) : allValidRows;
   const cells = padWindow(aggregate(rows, profile), profile, declaredRegions);
-  const summary = regionSummary(cells, profile), plan = propose(summary, rtt, profile), rep = report(summary, plan, profile);
+  const summary = regionSummary(cells, profile), plan = propose(summary, normRtt, profile), rep = report(summary, plan, profile);
   // Authority: owner-audit earns up to level 4; template-self-probe caps at level 3 (empty captures grade U).
   const probe = audit
     ? { ...audit, source: "owner-audit" }
     : rows.length
       ? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"))
       : null;
-  const metrics = packMetrics({ rows, rejected, plan, summary, rtt, P: profile, config, outputs: [rep, JSON.stringify(plan)], probe, planted, plantedIndexes, publicCounts, declaredRegions });
+  const metrics = packMetrics({ rows, rejected, plan, summary, rtt: normRtt, P: profile, config, outputs: [rep, JSON.stringify(plan)], probe, planted, plantedIndexes, publicCounts: normPublic, declaredRegions, ownerThinRegions, ownerProposals, privacyAudit });
   const pack = {
     packId: input ? input.packId : "synthetic-lobby-fill-001",
     status: "VALID",
@@ -507,10 +613,10 @@ export function run(input) {
     profile,
     artifacts: [
       { id: "seat-events", kind: "trace", path: "artifacts/seat-events.json", body: { events: rows } },
-      { id: "rtt-matrix", kind: "trace", path: "artifacts/rtt-matrix.json", body: rtt },
+      { id: "rtt-matrix", kind: "trace", path: "artifacts/rtt-matrix.json", body: normRtt },
       { id: "lobby-config", kind: "static", path: "artifacts/lobby-config.json", body: config || {} },
       ...(probe ? [{ id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: probe }] : []),
-      { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { planted, plantedIndexes: plantedIndexes || [], rejected } },
+      { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { planted, plantedIndexes: plantedIndexes || [], rejected, ...(privacyAudit ? { privacyAudit } : {}) } },
       { id: "proposal-report", kind: "static", path: "artifacts/proposal-report.md", body: rep },
     ],
     metrics,
@@ -522,24 +628,31 @@ function readInput(file) {
   try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
   try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
 }
+function flagValue(args, name) {
+  const idx = args.indexOf(name);
+  if (idx < 0) return undefined;
+  const next = args[idx + 1];
+  if (!next || next.startsWith("--")) throw new Error(`${name} needs a value`);
+  return next;
+}
 function main(args) {
   if (args.includes("--print-input")) {
     console.log(JSON.stringify(sampleInput(), null, 2));
     return;
   }
   const takes = new Set(["--out", "--team-artifact", "--grade-artifact", "--change-day", "--mode"]);
+  const out = flagValue(args, "--out");
+  const teamOut = flagValue(args, "--team-artifact");
+  const gradeOut = flagValue(args, "--grade-artifact");
+  const changeDay = flagValue(args, "--change-day");
+  const mode = flagValue(args, "--mode");
   const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i - 1]));
   if (args.includes("--live") && !file) throw new Error("--live needs your own input file. The bundled sample is synthetic and stays labelled synthetic.");
+  if (hasPiiText(mode) || hasPiiText(changeDay)) throw new Error("--mode and --change-day must not contain email, handle or long-number shapes");
   const r = run(file ? readInput(file) : undefined);
   if (r.rejected.length > 0 && r.validRows === 0) {
     console.error("scenario: warning: every seat event was rejected (0 valid rows); fix the de-identified export before grading.");
   }
-  const val = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
-  const out = val("--out"), teamOut = val("--team-artifact"), gradeOut = val("--grade-artifact"), changeDay = val("--change-day"), mode = val("--mode");
-  if (hasPiiText(mode) || hasPiiText(changeDay)) throw new Error("--mode and --change-day must not contain email, handle or long-number shapes");
-  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
-  if (args.includes("--team-artifact") && !teamOut) throw new Error("--team-artifact needs a file path");
-  if (args.includes("--grade-artifact") && !gradeOut) throw new Error("--grade-artifact needs a file path");
   if (gradeOut && !out && !r.pack.synthetic) throw new Error("--grade-artifact requires --out <dir> for a real pack so the producer receipt and artifact bytes can be verified");
   if (teamOut) {
     fs.mkdirSync(path.dirname(path.resolve(teamOut)), { recursive: true });
@@ -623,12 +736,22 @@ export function countsPack(snaps, { profile = {}, audit = null, packId, gitSha, 
     metrics,
   };
 }
+function flagValue(a, k) {
+  const idx = a.indexOf(k);
+  if (idx < 0) return null;
+  const next = a[idx + 1];
+  if (!next || next.startsWith("--")) throw new Error(`${k} needs a value`);
+  return next;
+}
 function main(a) {
-  const get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
   if (!a[0] || a[0].startsWith("--")) { console.error(USAGE); process.exit(2); }
-  const out = get("--out");
-  const gitSha = get("--git-sha"), liveSha = get("--live-sha");
-  const pack = countsPack(readJson(a[0]), { profile: get("--profile") ? readJson(get("--profile")) : {}, audit: get("--audit") ? readJson(get("--audit")) : null, packId: get("--pack-id"), gitSha, liveSha });
+  const out = flagValue(a, "--out");
+  const profilePath = flagValue(a, "--profile");
+  const auditPath = flagValue(a, "--audit");
+  const packId = flagValue(a, "--pack-id");
+  const gitSha = flagValue(a, "--git-sha");
+  const liveSha = flagValue(a, "--live-sha");
+  const pack = countsPack(readJson(a[0]), { profile: profilePath ? readJson(profilePath) : {}, audit: auditPath ? readJson(auditPath) : null, packId, gitSha, liveSha });
   if (out) {
     if (!nonblank(pack.gitSha) || !nonblank(pack.liveSha) || !nonblank(pack.packId)) {
       throw new Error("writing a pack with --out requires non-empty --git-sha, --live-sha and --pack-id (or nonempty snapshots)");
@@ -777,7 +900,7 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   const symScenario = node([path.join(symDir, "mm", "scenario.mjs"), "--report"]);
   const symCounts = node([path.join(symDir, "mm", "import-counts.mjs"), path.join(tmp, "snaps.json"), "--profile", path.join(tmp, "profile.json"), "--git-sha", "0123abc", "--live-sha", "0123abc", "--out", path.join(tmp, "sym-counts")]);
   t("M37 symlinked absolute paths run scenario.mjs and import-counts.mjs with output", symScenario.status === 0 && /DRAFT lobby fill proposals/.test(symScenario.stdout) && symCounts.status === 0 && fs.existsSync(path.join(tmp, "sym-counts", "pack.json")), symScenario.stderr || symCounts.stderr);
-  // M38 non-thin region over maxBotShare gets a bot-cap-reduction proposal and passes bot-honesty:2
+  // M38 non-thin region over maxBotShare gets a bot-cap-reduction proposal and passes bot-honesty:2 (L3 without ownerProposals, L4 with ownerProposals)
   const { grade } = await import("../engine/lens-kit.mjs");
   const { LENS } = await import("../engine/lens.mjs");
   const nonThinBotRows = [];
@@ -788,8 +911,8 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   }
   const nonThinRun = run({ packId: "non-thin-bots", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: nonThinBotRows, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
   const nonThinGrade = grade(LENS, nonThinRun.pack);
-  t("M38 non-thin region over maxBotShare receives bot-cap-reduction proposal in report and passes bot-honesty:2", nonThinRun.plan.proposals.some((p) => p.region === "west" && p.options.some((o) => o.kind === "bot-cap-reduction")) && /## west \(over-bot-cap\)/.test(nonThinRun.rep) && nonThinGrade.lines.find((l) => l.id === "bot-honesty:2").level === 4);
-  // M39 healthy game with 0 thin regions grades PASS (not CONDITIONAL 80) and counts all directional RTT pairs
+  t("M38 non-thin region over maxBotShare receives bot-cap-reduction proposal and caps bot-honesty:2 at L3 without ownerProposals", nonThinRun.plan.proposals.some((p) => p.region === "west" && p.options.some((o) => o.kind === "bot-cap-reduction")) && /## west \(over-bot-cap\)/.test(nonThinRun.rep) && nonThinGrade.lines.find((l) => l.id === "bot-honesty:2").level === 3);
+  // M39 healthy game with 0 thin regions grades PASS 100 when backed by owner exports and counts all directional RTT pairs
   const healthyRows = [];
   const healthyPublic = { west: {}, east: {} };
   for (let h = 0; h < 24; h++) {
@@ -800,9 +923,9 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
     for (let i = 4; i < 8; i++) healthyRows.push({ seat: S(50000 + h * 20 + i), bot: false, region: "east", hour: h, device: "input-b", waitS: 10 });
   }
   const plantedRow = { seat: S(1), bot: false, region: "west", hour: 0, email: "redacted-placeholder" };
-  const healthyRun = run({ packId: "healthy-zero-thin", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const healthyRun = run({ packId: "healthy-zero-thin", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, ownerThinRegions: [], ownerProposals: [], privacyAudit: { measuredCases: 1, piiFieldsAccepted: 0, rawIdsInOutputs: 0, schemaRejectsPlanted: true }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
   const healthyGrade = grade(LENS, healthyRun.pack);
-  t("M39 healthy game with 0 thin regions grades PASS 100 and counts all directional RTT pairs", healthyRun.pack.metrics.merge.thinRegions === 0 && healthyRun.pack.metrics.latency.pairs === 2 && healthyGrade.verdict === "PASS" && healthyGrade.grade === 100, JSON.stringify({ v: healthyGrade.verdict, g: healthyGrade.grade, pairs: healthyRun.pack.metrics.latency.pairs }));
+  t("M39 healthy game with 0 thin regions grades PASS 100 with owner exports and counts all directional RTT pairs", healthyRun.pack.metrics.merge.thinRegions === 0 && healthyRun.pack.metrics.latency.pairs === 2 && healthyGrade.verdict === "PASS" && healthyGrade.grade === 100, JSON.stringify({ v: healthyGrade.verdict, g: healthyGrade.grade, pairs: healthyRun.pack.metrics.latency.pairs }));
   // M40 comparison input group waiting 70 s longer fails wait-and-devices:2 at level 0 (two-sided gap)
   const gapRows = healthyRows.map((row) => row.device === "input-b" ? { ...row, waitS: 82 } : row);
   const gapRun = run({ packId: "comparison-gap", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: gapRows });
@@ -810,7 +933,7 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   t("M40 comparison group waiting 70s longer fails wait-and-devices:2 at level 0 (two-sided gap)", gapRun.pack.metrics.device.primaryInputWaitGapS >= 70 && gapGrade.lines.find((l) => l.id === "wait-and-devices:2").level === 0);
   // M41 no-bots, single-input, single-region profiles let a single-region bot-free single-input game reach PASS
   const soloRows = healthyRows.filter((row) => row.region === "west").map((row) => ({ ...row, device: "input-a" }));
-  const soloRun = run({ packId: "solo-profiles", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, minRegions: 1, windowStartHour: 0, windowEndHour: 23, rubricProfile: ["no-bots", "single-input", "single-region"] }, regions: ["west"], rtt: { west: {} }, events: [...soloRows, plantedRow], planted: 1, plantedIndexes: [soloRows.length], publicCounts: { west: healthyPublic.west }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 } });
+  const soloRun = run({ packId: "solo-profiles", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, minRegions: 1, windowStartHour: 0, windowEndHour: 23, rubricProfile: ["no-bots", "single-input", "single-region"] }, regions: ["west"], rtt: { west: {} }, events: [...soloRows, plantedRow], planted: 1, plantedIndexes: [soloRows.length], publicCounts: { west: healthyPublic.west }, ownerThinRegions: [], privacyAudit: { measuredCases: 1, piiFieldsAccepted: 0, rawIdsInOutputs: 0, schemaRejectsPlanted: true }, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 } });
   const soloGrade = grade(LENS, soloRun.pack);
   t("M41 combined no-bots, single-input and single-region profiles reach PASS 100 with N/A lines", soloGrade.verdict === "PASS" && soloGrade.grade === 100 && ["proposals:1", "proposals:2", "bot-honesty:1", "bot-honesty:2", "wait-and-devices:2"].every((id) => soloGrade.lines.find((l) => l.id === id).level === "NA"), JSON.stringify({ v: soloGrade.verdict, g: soloGrade.grade }));
   // M42 --team-artifact supports optional --change-day and --mode for Retention (27) handoff and includes input-queue-review
@@ -832,17 +955,24 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   // M44 missing pingCapMs proposes zero merges instead of merging at any latency
   const noCapPlan = propose([{ region: "a", humansPerHour: 1, botShare: 0, primaryShare: 0 }, { region: "b", humansPerHour: 9, botShare: 0, primaryShare: 0 }], { a: { b: 175 } }, { minHumansPerHour: 4, maxBotShare: 0.6, inputQueueMinShare: 0.6 });
   t("M44 missing pingCapMs proposes zero merges", noCapPlan.proposals[0].options.every((o) => o.kind !== "merge"));
-  // M45 tiny region below minWaitSamplesPerRegion is skipped from worst-region waits and reported as unmeasured
-  const tinyWaitRows = [...healthyRows, { seat: S(999992), bot: false, region: "tiny", hour: 0, device: "input-a", waitS: 200 }];
+  // M45 tiny region below minWaitSamplesPerRegion is skipped from worst-region waits AND input-group wait gap
+  const tinyWaitRows = [...healthyRows,
+    { seat: S(999992), bot: false, region: "tiny", hour: 0, device: "input-a", waitS: 200 },
+    { seat: S(999993), bot: false, region: "tiny", hour: 0, device: "input-b", waitS: 10 },
+  ];
   const tinyWaitRun = run({ packId: "tiny-wait", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23, minWaitSamplesPerRegion: 20 }, regions: ["west", "east", "tiny"], rtt: { west: { east: 40 }, east: { west: 40 }, tiny: { west: 60 } }, events: tinyWaitRows });
   const tinyWaitGrade = grade(LENS, tinyWaitRun.pack);
   const allTooSmallRun = run({ packId: "all-too-small", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23, minWaitSamplesPerRegion: 999 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: healthyRows });
-  t("M45 regions below minWaitSamplesPerRegion are skipped from worst-region waits and shown as low-sample",
+  t("M45 regions below minWaitSamplesPerRegion are skipped from worst-region waits and input-group wait gaps",
     tinyWaitRun.pack.metrics.wait.worstRegionP90S < 200
     && tinyWaitRun.pack.metrics.wait.regionsSkippedLowWaitSample === 1
+    && tinyWaitRun.pack.metrics.device.primaryInputWaitGapS <= 15
+    && tinyWaitRun.pack.metrics.device.regionsSkippedLowInputWaitSample === 1
     && tinyWaitGrade.lines.find((l) => l.id === "wait-and-devices:1").level === 4
-    && /n\/a \(1 samples\)/.test(tinyWaitRun.rep)
-    && allTooSmallRun.pack.metrics.wait === undefined);
+    && tinyWaitGrade.lines.find((l) => l.id === "wait-and-devices:2").level === 4
+    && /n\/a \(2 samples\)/.test(tinyWaitRun.rep)
+    && allTooSmallRun.pack.metrics.wait === undefined
+    && allTooSmallRun.pack.metrics.device === undefined);
   // M46 maxShareHoursBelowFloor flags central (thin-hours) and agrees with oracleThin
   t("M46 maxShareHoursBelowFloor flags thin-hours regions and oracleThin agrees",
     r.plan.thin.includes("central")
@@ -851,6 +981,37 @@ t("M18 negative control: a planted personal row shows in rejections", r.rejected
   // M47 PII-like shapes in --mode or --change-day are refused
   const badMode = node(["mm/scenario.mjs", "--team-artifact", artFile2, "--mode", "owner@example.com"]);
   t("M47 --mode with email or handle shape is refused", badMode.status === 1 && /must not contain email/.test(badMode.stderr), badMode.stderr);
+  // M48 self-checked lines cap at L3 without owner exports, and owner exports catch real matchmaker failures
+  const selfCheckedRun = run({ packId: "self-checked", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: [...healthyRows, plantedRow], planted: 1, plantedIndexes: [healthyRows.length], publicCounts: healthyPublic, audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } });
+  const selfCheckedGrade = grade(LENS, selfCheckedRun.pack);
+  const badOwnerRun = run({ packId: "bad-owner-export", gitSha: "a1", liveSha: "a1", synthetic: true, profile: { ...PROFILE, windowStartHour: 0, windowEndHour: 23 }, regions: ["west", "east"], rtt: { west: { east: 40 }, east: { west: 40 } }, events: healthyRows, ownerThinRegions: ["west"], ownerProposals: [{ region: "west", options: [{ kind: "merge", into: "east", p90PingMs: 250, tradeOff: "high ping" }] }] });
+  const badOwnerGrade = grade(LENS, badOwnerRun.pack);
+  t("M48 self-checked lines cap at L3 without owner exports; failing owner exports score L0",
+    ["fill-measurement:2", "proposals:1", "proposals:2", "bot-honesty:2", "safety-and-privacy:2"].every((id) => selfCheckedGrade.lines.find((l) => l.id === id).level === 3)
+    && badOwnerGrade.lines.find((l) => l.id === "fill-measurement:2").level === 0
+    && badOwnerGrade.lines.find((l) => l.id === "proposals:1").level === 0);
+  // M49 case-insensitive region/device codes, explicit invalid device rejection, and optional queue filtering
+  const upperChk = checkSchema([
+    { seat: S(1), bot: false, region: "NA", hour: 0, device: "PC", waitS: 10, queue: "Ranked" },
+    { seat: S(2), bot: false, region: "NA", hour: 0, device: "bad device!", waitS: 10 },
+  ], ["NA"]);
+  const noBotsPlan = propose([{ region: "a", humansPerHour: 1, botShare: 0, primaryShare: 0 }, { region: "b", humansPerHour: 9, botShare: 0, primaryShare: 0 }], { a: { b: 50 } }, { ...PROFILE, rubricProfile: "no-bots" });
+  t("M49 uppercase codes normalize cleanly, invalid device is rejected, queue field works, and no-bots skips bot-fill",
+    upperChk.rows.length === 1 && upperChk.rows[0].region === "na" && upperChk.rows[0].device === "pc" && upperChk.rows[0].queue === "ranked"
+    && upperChk.rejected.length === 1 && /invalid device code/.test(upperChk.rejected[0].reason)
+    && noBotsPlan.proposals[0].options.every((o) => o.kind !== "bot-fill") && noBotsPlan.proposals[0].options.length >= 2);
+  // M50 CLI flags reject missing/--prefixed values and run() rejects invalid optional types & inverted window
+  const flagBad1 = node(["mm/scenario.mjs", "--out", "--report"]);
+  const flagBad2 = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--out"]);
+  const flagBad3 = node(["mm/import-counts.mjs", path.join(tmp, "snaps.json"), "--profile"]);
+  let badAuditErr = "", badWindowErr = "";
+  try { run({ ...real, audit: "bad" }); } catch (err) { badAuditErr = err.message; }
+  try { run({ ...real, profile: { ...PROFILE, windowStartHour: 10, windowEndHour: 5 } }); } catch (err) { badWindowErr = err.message; }
+  t("M50 bare/--prefixed CLI flags, non-object optional fields, and inverted windows are rejected",
+    flagBad1.status === 1 && !fs.existsSync(path.join(here, "--report"))
+    && flagBad2.status === 1 && flagBad3.status === 1
+    && /audit must be a JSON object/.test(badAuditErr)
+    && /windowEndHour must be greater than or equal/.test(badWindowErr));
   fs.rmSync(tmp, { recursive: true, force: true }); }
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-25 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

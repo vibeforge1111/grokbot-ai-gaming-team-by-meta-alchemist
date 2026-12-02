@@ -412,6 +412,22 @@
    ]
   },
   {
+   "id": "fill-measurement:1#minRegionHours-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minRegionHours": 0
+   },
+   "line": "fill-measurement:1"
+  },
+  {
+   "id": "fill-measurement:1#minRegions-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minRegions": 0
+   },
+   "line": "fill-measurement:1"
+  },
+  {
    "id": "fill-measurement:1#neg-bots-counted",
    "expect": "U",
    "set": {
@@ -436,6 +452,14 @@
    "line": "fill-measurement:2"
   },
   {
+   "id": "fill-measurement:2#no-owner-thin-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.fill.ownerThinVerified": false
+   },
+   "line": "fill-measurement:2"
+  },
+  {
    "id": "proposals:1#pingCapMs-nonpositive",
    "expect": "U",
    "set": {
@@ -444,10 +468,34 @@
    "line": "proposals:1"
   },
   {
+   "id": "proposals:1#minLatencyPairs-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minLatencyPairs": 0
+   },
+   "line": "proposals:1"
+  },
+  {
+   "id": "proposals:1#self-proposals-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.merge.ownerExportBacked": false
+   },
+   "line": "proposals:1"
+  },
+  {
    "id": "proposals:2#minHumansPerHour-nonpositive",
    "expect": "U",
    "set": {
     "profile.minHumansPerHour": 0
+   },
+   "line": "proposals:2"
+  },
+  {
+   "id": "proposals:2#self-proposals-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.merge.ownerExportBacked": false
    },
    "line": "proposals:2"
   },
@@ -476,6 +524,14 @@
    "line": "bot-honesty:2"
   },
   {
+   "id": "bot-honesty:2#self-proposals-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.bots.ownerExportBacked": false
+   },
+   "line": "bot-honesty:2"
+  },
+  {
    "id": "wait-and-devices:1#minWaitSamplesPerRegion-nonpositive",
    "expect": "U",
    "set": {
@@ -498,6 +554,14 @@
     "metrics.wait.worstRegionP50S": -1
    },
    "line": "wait-and-devices:1"
+  },
+  {
+   "id": "wait-and-devices:2#minWaitSamplesPerRegion-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minWaitSamplesPerRegion": 0
+   },
+   "line": "wait-and-devices:2"
   },
   {
    "id": "wait-and-devices:2#inputQueueMinShare-nonpositive",
@@ -524,12 +588,28 @@
    "line": "wait-and-devices:2"
   },
   {
+   "id": "safety-and-privacy:1#minProbeAttempts-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.minProbeAttempts": 0
+   },
+   "line": "safety-and-privacy:1"
+  },
+  {
    "id": "safety-and-privacy:1#self-probe-cap3",
    "expect": 3,
    "set": {
     "metrics.authority.source": "template-self-probe"
    },
    "line": "safety-and-privacy:1"
+  },
+  {
+   "id": "safety-and-privacy:2#self-check-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.privacy.source": "template-self-check"
+   },
+   "line": "safety-and-privacy:2"
   },
   {
    "id": "live-change",

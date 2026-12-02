@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "note": "Synthetic cloud save-path replay trace.",
+  "buildLiveSha": "example-live-sha",
+  "path": "cloud",
+  "seed": "card-seed-01",
+  "operationDigest": "86d5d7e9bb47d54567c219a3be2baf6eb38b2a068b4c1cbeb65dc542451f03fc",
+  "stateDigest": "a913cacb6076b88e9ab5a9b3331aee2b4bd0b5345f64102ddc06ff1a7fea5773",
+  "counts": [
+    4,
+    9,
+    15
+  ]
+}

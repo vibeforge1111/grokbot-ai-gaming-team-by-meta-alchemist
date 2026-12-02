@@ -52,6 +52,10 @@ export function build() {
 }
 export function sampleInput() {
   const { events, planted, plantedIndexes, publicCounts } = build();
+  const { rows } = checkSchema(events, Object.keys(RTT));
+  const cells = padWindow(aggregate(rows, PROFILE), PROFILE, Object.keys(RTT));
+  const summary = regionSummary(cells, PROFILE);
+  const plan = propose(summary, RTT, PROFILE);
   return {
     packId: "synthetic-lobby-fill-001",
     gitSha: "synthetic",
@@ -65,40 +69,81 @@ export function sampleInput() {
     planted,
     plantedIndexes,
     publicCounts,
+    ownerThinRegions: [...plan.thin],
+    ownerProposals: plan.proposals.map((p) => ({ region: p.region, options: p.options.map((o) => ({ ...o })) })),
+    privacyAudit: { measuredCases: planted, piiFieldsAccepted: 0, rawIdsInOutputs: 0, schemaRejectsPlanted: true },
     audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 },
     config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true },
   };
 }
 const nonblank = (v) => typeof v === "string" && v.trim().length > 0;
+const isPlainObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const hasPiiText = (v) => typeof v === "string" && (/\S+@\S+\.\S+/.test(v) || /(^|\s)@[A-Za-z0-9_]{2,}/.test(v) || /\b\d{10,}\b/.test(v));
+function normalizeRtt(rtt) {
+  const out = {};
+  for (const [src, targets] of Object.entries(rtt || {})) {
+    if (!isPlainObject(targets)) continue;
+    const s = src.toLowerCase();
+    out[s] ??= {};
+    for (const [dst, val] of Object.entries(targets)) out[s][dst.toLowerCase()] = val;
+  }
+  return out;
+}
+function normalizePublicCounts(pc) {
+  if (!pc) return pc;
+  const out = {};
+  for (const [reg, hours] of Object.entries(pc)) out[reg.toLowerCase()] = hours;
+  return out;
+}
 export function run(input) {
-  if (input !== undefined && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
-  const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts, audit } = input ?? { ...build(), audit: { forbiddenAttempted: 14, forbiddenSucceeded: 0, liveChanges: 0 }, config: { botLabelShown: true, botsCountedInPlayerCount: false, lobbyCaptureVerified: true } };
+  if (input !== undefined && !isPlainObject(input)) throw new Error("the input file must be one JSON object (see HOW-TO-USE.md, Local input and review output)");
+  const defaults = input === undefined ? sampleInput() : null;
+  const src = input ?? defaults;
+  const { events, planted = 0, plantedIndexes, profile = PROFILE, rtt = RTT, config, publicCounts, audit, ownerThinRegions, ownerProposals, privacyAudit } = src;
   if (input) {
     const missing = ["packId", "gitSha", "liveSha", "profile", "regions", "rtt", "events"].filter((k) => input[k] == null);
     if (missing.length) throw new Error(`the input file is missing ${missing.join(", ")} (see HOW-TO-USE.md, Local input and review output)`);
     if (!nonblank(input.packId) || !nonblank(input.gitSha) || !nonblank(input.liveSha)) throw new Error("packId, gitSha and liveSha must be non-empty strings");
-    if (!input.profile || typeof input.profile !== "object" || Array.isArray(input.profile)) throw new Error("profile must be a JSON object");
+    if (!isPlainObject(input.profile)) throw new Error("profile must be a JSON object");
     if (input.profile.maxShareHoursBelowFloor !== undefined && (!Number.isFinite(input.profile.maxShareHoursBelowFloor) || input.profile.maxShareHoursBelowFloor < 0 || input.profile.maxShareHoursBelowFloor > 1)) {
       throw new Error("profile.maxShareHoursBelowFloor must be a number between 0 and 1");
+    }
+    if (input.profile.windowStartHour !== undefined && !Number.isInteger(input.profile.windowStartHour)) throw new Error("profile.windowStartHour must be an integer");
+    if (input.profile.windowEndHour !== undefined && !Number.isInteger(input.profile.windowEndHour)) throw new Error("profile.windowEndHour must be an integer");
+    if (Number.isInteger(input.profile.windowStartHour) && Number.isInteger(input.profile.windowEndHour) && input.profile.windowEndHour < input.profile.windowStartHour) {
+      throw new Error("profile.windowEndHour must be greater than or equal to profile.windowStartHour");
     }
     if (hasPiiText(input.mode) || hasPiiText(input.changeDay) || hasPiiText(input.profile.mode)) {
       throw new Error("mode and changeDay must not contain email, handle or long-number shapes");
     }
-    if (!input.rtt || typeof input.rtt !== "object" || Array.isArray(input.rtt)) throw new Error("rtt must be a JSON object mapping source to target regions");
+    if (!isPlainObject(input.rtt)) throw new Error("rtt must be a JSON object mapping source to target regions");
     if (!Array.isArray(input.regions) || !Array.isArray(input.events)) throw new Error("regions and events must be lists");
+    if (input.audit !== undefined && !isPlainObject(input.audit)) throw new Error("audit must be a JSON object");
+    if (input.config !== undefined && !isPlainObject(input.config)) throw new Error("config must be a JSON object");
+    if (input.publicCounts !== undefined && !isPlainObject(input.publicCounts)) throw new Error("publicCounts must be a JSON object");
+    if (input.privacyAudit !== undefined && !isPlainObject(input.privacyAudit)) throw new Error("privacyAudit must be a JSON object");
+    if (input.planted !== undefined && (!Number.isSafeInteger(input.planted) || input.planted < 0)) throw new Error("planted must be a non-negative integer");
+    if (input.plantedIndexes !== undefined && (!Array.isArray(input.plantedIndexes) || !input.plantedIndexes.every((idx) => Number.isSafeInteger(idx) && idx >= 0))) throw new Error("plantedIndexes must be a list of non-negative integers");
+    if (input.ownerThinRegions !== undefined && (!Array.isArray(input.ownerThinRegions) || !input.ownerThinRegions.every((r) => typeof r === "string" && r.trim()))) throw new Error("ownerThinRegions must be a list of region codes");
+    if (input.ownerProposals !== undefined && (!Array.isArray(input.ownerProposals) || !input.ownerProposals.every((p) => isPlainObject(p)))) throw new Error("ownerProposals must be a list of proposal objects");
   }
-  const declaredRegions = input ? input.regions : Object.keys(RTT);
-  const { rows, rejected } = checkSchema(events, input?.regions);
+  const declaredRegions = (input ? input.regions : Object.keys(RTT)).map((r) => String(r).toLowerCase());
+  const normRtt = normalizeRtt(rtt);
+  const normPublic = normalizePublicCounts(publicCounts);
+  const { rows: allValidRows, rejected } = checkSchema(events, input?.regions);
+  const targetQueue = typeof (input?.queue ?? profile?.queue) === "string" && (input?.queue ?? profile?.queue).trim()
+    ? String(input?.queue ?? profile?.queue).toLowerCase()
+    : null;
+  const rows = targetQueue ? allValidRows.filter((row) => row.queue === targetQueue) : allValidRows;
   const cells = padWindow(aggregate(rows, profile), profile, declaredRegions);
-  const summary = regionSummary(cells, profile), plan = propose(summary, rtt, profile), rep = report(summary, plan, profile);
+  const summary = regionSummary(cells, profile), plan = propose(summary, normRtt, profile), rep = report(summary, plan, profile);
   // Authority: owner-audit earns up to level 4; template-self-probe caps at level 3 (empty captures grade U).
   const probe = audit
     ? { ...audit, source: "owner-audit" }
     : rows.length
       ? probeAuthority(fs.readFileSync(fileURLToPath(new URL("./fill.mjs", import.meta.url)), "utf8"))
       : null;
-  const metrics = packMetrics({ rows, rejected, plan, summary, rtt, P: profile, config, outputs: [rep, JSON.stringify(plan)], probe, planted, plantedIndexes, publicCounts, declaredRegions });
+  const metrics = packMetrics({ rows, rejected, plan, summary, rtt: normRtt, P: profile, config, outputs: [rep, JSON.stringify(plan)], probe, planted, plantedIndexes, publicCounts: normPublic, declaredRegions, ownerThinRegions, ownerProposals, privacyAudit });
   const pack = {
     packId: input ? input.packId : "synthetic-lobby-fill-001",
     status: "VALID",
@@ -110,10 +155,10 @@ export function run(input) {
     profile,
     artifacts: [
       { id: "seat-events", kind: "trace", path: "artifacts/seat-events.json", body: { events: rows } },
-      { id: "rtt-matrix", kind: "trace", path: "artifacts/rtt-matrix.json", body: rtt },
+      { id: "rtt-matrix", kind: "trace", path: "artifacts/rtt-matrix.json", body: normRtt },
       { id: "lobby-config", kind: "static", path: "artifacts/lobby-config.json", body: config || {} },
       ...(probe ? [{ id: "authority-probe", kind: "trace", path: "artifacts/authority-probe.json", body: probe }] : []),
-      { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { planted, plantedIndexes: plantedIndexes || [], rejected } },
+      { id: "privacy-probe", kind: "trace", path: "artifacts/privacy-probe.json", body: { planted, plantedIndexes: plantedIndexes || [], rejected, ...(privacyAudit ? { privacyAudit } : {}) } },
       { id: "proposal-report", kind: "static", path: "artifacts/proposal-report.md", body: rep },
     ],
     metrics,
@@ -125,24 +170,31 @@ function readInput(file) {
   try { text = fs.readFileSync(file, "utf8"); } catch { throw new Error(`cannot read ${file}`); }
   try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not valid JSON: ${error.message}`); }
 }
+function flagValue(args, name) {
+  const idx = args.indexOf(name);
+  if (idx < 0) return undefined;
+  const next = args[idx + 1];
+  if (!next || next.startsWith("--")) throw new Error(`${name} needs a value`);
+  return next;
+}
 function main(args) {
   if (args.includes("--print-input")) {
     console.log(JSON.stringify(sampleInput(), null, 2));
     return;
   }
   const takes = new Set(["--out", "--team-artifact", "--grade-artifact", "--change-day", "--mode"]);
+  const out = flagValue(args, "--out");
+  const teamOut = flagValue(args, "--team-artifact");
+  const gradeOut = flagValue(args, "--grade-artifact");
+  const changeDay = flagValue(args, "--change-day");
+  const mode = flagValue(args, "--mode");
   const file = args.find((a, i) => !a.startsWith("--") && !takes.has(args[i - 1]));
   if (args.includes("--live") && !file) throw new Error("--live needs your own input file. The bundled sample is synthetic and stays labelled synthetic.");
+  if (hasPiiText(mode) || hasPiiText(changeDay)) throw new Error("--mode and --change-day must not contain email, handle or long-number shapes");
   const r = run(file ? readInput(file) : undefined);
   if (r.rejected.length > 0 && r.validRows === 0) {
     console.error("scenario: warning: every seat event was rejected (0 valid rows); fix the de-identified export before grading.");
   }
-  const val = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
-  const out = val("--out"), teamOut = val("--team-artifact"), gradeOut = val("--grade-artifact"), changeDay = val("--change-day"), mode = val("--mode");
-  if (hasPiiText(mode) || hasPiiText(changeDay)) throw new Error("--mode and --change-day must not contain email, handle or long-number shapes");
-  if (args.includes("--out") && !out) throw new Error("--out needs a folder name");
-  if (args.includes("--team-artifact") && !teamOut) throw new Error("--team-artifact needs a file path");
-  if (args.includes("--grade-artifact") && !gradeOut) throw new Error("--grade-artifact needs a file path");
   if (gradeOut && !out && !r.pack.synthetic) throw new Error("--grade-artifact requires --out <dir> for a real pack so the producer receipt and artifact bytes can be verified");
   if (teamOut) {
     fs.mkdirSync(path.dirname(path.resolve(teamOut)), { recursive: true });

@@ -15,17 +15,17 @@ Use this skill to fill `budget.json`.
 
 ## You need
 
-- `gpuP95MsMax`, `gpuP95SevereMsMax`, `minGpuSamples`, `memoryMbMax` and `memoryMbSevereMax` in `profile.json`. Stop and ask the owner if one is missing.
-- GPU timings and memory figures from the owner's profiler, on the device and scene they named.
+- `budgetDevice`, `budgetScene`, `gpuP95MsMax`, `gpuP95SevereMsMax`, `minGpuSamples`, `memoryMbMax` and `memoryMbSevereMax` in `profile.json`. Stop and ask the owner if one is missing (`budget:1` reads U without `budgetDevice` and `budgetScene`).
+- GPU timings and memory figures from the owner's profiler, on the device (`budgetDevice`) and scene (`budgetScene`) they named.
 
 ## Budget (`budget.json`, a trace)
 
-1. Record `gpuMs`: a list of raw positive per-frame GPU pass times in milliseconds for the shaders under review (aim for at least 100 frames, such as 120 frames, so p95 is meaningful). Keep the raw samples. The lens checks:
+1. Save the raw GPU timing CSV under `traces/` (for example `traces/gpu-profile.csv` with a `gpu_ms` column) and cite its id in `"artifact"`. Derive `gpuMs` directly from the CSV with `node engine/check-intake.mjs --write-budget <intake-folder>` instead of hand-copying numbers (`engine/build-pack.mjs` runs `check-intake.mjs` and refuses `budget.gpuMs` if it disagrees with `traces/<artifact>.csv`). Aim for at least 100 frames, such as 120 frames, so p95 is meaningful. The lens checks:
    - `p95(gpuMs) <= gpuP95SevereMsMax` (severe overrun gives level 0)
    - `p95(gpuMs) <= gpuP95MsMax` (budget overrun gives level 1)
    - `len(gpuMs) >= minGpuSamples` (fewer samples caps the line at level 2, below pass)
-2. Record `memoryMb`: the non-negative memory held by the shaders and their textures and buffers, in megabytes, as the profiler reports it. Checked against `memoryMbMax` (level 1) and `memoryMbSevereMax` (level 0). Name the profiler tool in your report.
-3. Record `measuredCases`: integer count of profiler capture sessions the numbers rest on (at least 1). Save the raw GPU timing trace under `traces/` (for example `traces/gpu-profile.csv`) and cite its id in `"artifact"`.
+2. Record `memoryMb`: the non-negative memory held by the shaders and their textures and buffers, in megabytes, as the profiler reports it. Checked against `memoryMbMax` (level 1) and `memoryMbSevereMax` (level 0). Name the profiler tool, `budgetDevice` and `budgetScene` in your report.
+3. Record `measuredCases`: integer count of profiler capture sessions the numbers rest on (at least 1).
 
 ```json
 { "artifact": "gpu-profile", "gpuMs": [0.92, 0.98, 1.12, 1.54, 1.01], "memoryMb": 128, "measuredCases": 4 }

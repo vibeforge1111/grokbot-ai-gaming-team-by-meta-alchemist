@@ -5,7 +5,7 @@
   "slug": "06-economy-director",
   "name": "Game Economy Director",
   "shortName": "Economy",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "status": "shipping",
   "summary": "Model sources and sinks for a currency or reward, compare progression paths, and simulate how balance changes affect player choices.",
   "stage": "Production, Live",
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-06-game-economy-director",
-    "version": "1.7.0",
-    "hash": "sha256:b49ab517fd33a7bda214a826541fa8d6ad49c95b4a9c1cd2b23260d91e8b9705"
+    "version": "1.8.0",
+    "hash": "sha256:50dd583143c593824e0f05bbe335461ebfa4495e7554cce66e15c22ddba11cbd"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -38,7 +38,7 @@
   },
   "handoffs": {
     "takesFrom": "Playtest evidence and session telemetry.",
-    "handsTo": "Streamer and Patch Notes (patch notes), Live Service Trust (anything touching payments), Balance Patch (reads the owner-approved change list)."
+    "handsTo": "Streamer and Patch Notes (patch notes), Live Service, Payments and Trust (anything touching payments), Balance Patch (reads the owner-approved change list)."
   },
   "teamSpec": "1.0.0",
   "compat": {

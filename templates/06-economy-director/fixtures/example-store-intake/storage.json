@@ -1,0 +1,13 @@
+{
+  "artifact": "storage-replay-local",
+  "pathACounts": [
+    4,
+    9,
+    15
+  ],
+  "pathBCounts": [
+    4,
+    9,
+    15
+  ]
+}

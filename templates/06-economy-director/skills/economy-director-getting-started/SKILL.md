@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-06-game-economy-director v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -14,7 +14,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Model where your game's resources come from and where they go (sources and sinks), how long progression takes, and whether rewards are counted fairly. Combat timing and payment checks are optional modules for games that have them.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `economy-director-lens-engine` skill first (Node 18+, no dependencies), and write `engine/check-odds.mjs` from `resource-sources-and-sinks-model` if your game has random rewards.
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/check-intake.mjs`, `engine/team-memory.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `economy-director-lens-engine` skill first (Node 18+, no dependencies), and write `engine/check-odds.mjs` from `resource-sources-and-sinks-model` if your game has random rewards.
 
 ## 1. Onboard one question at a time
 
@@ -60,9 +60,9 @@ Before grading a real pack, check that its build and profile match the owner's a
 - An intake folder with `profile.json`, your metric group files, evidence files under `captures/`, `traces/`, `static/` or `config/`, and `case-receipts.json` (run `node engine/build-pack.mjs --groups` for the full list). Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` so it carries SHA-256 digests and a producer receipt; a hand-written pack without a receipt grades INVALID.
 - Metric groups this engine reads, by system:
   - Every game with resources: `progression` (static), `flow` (static), `reachability` (trace), `rewards` (trace), `balance` (trace), and the growth check `meta` (static).
-  - Two or more save paths: `storage` (trace).
-  - Random rewards: `randomRewards` (static).
-  - Something for sale: `freeVsPaid` (static), `payments` (trace), and the growth checks `storePricing` (static) and `paidEdge` (static).
+  - Two or more save paths: `storage` (trace; save the replay trace files under `traces/` and cite one via `"artifact"` in `storage.json`).
+  - Random rewards: `randomRewards` (static; run `engine/check-odds.mjs` on a multi-tier drop table under `static/` and cite it via `"artifact"`).
+  - Something for sale: `freeVsPaid` (static), `payments` (trace; save the sandbox snapshot and per-drill traces under `traces/` and cite `"artifact"` in `payments.json`), and the growth checks `storePricing` (static) and `paidEdge` (static).
   - Combat: `timeToDefeat` (trace), `multiAttacker` (static).
 - Profile thresholds in `profile.json`. A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the intake folder. It grades U (UNMEASURED), which is honest and costs no false defect. With any approved profile (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`), leave that system's groups out too; its lines read N/A.
@@ -78,7 +78,7 @@ node engine/lens.mjs --meta                                            # rubric 
 node engine/lens.mjs --fixtures fixtures/good-pack.json                # negative and missing-input self-test
 ```
 
-(In a repo clone, you can also try the synthetic profile-reduced farming-sim intake: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>` and `node engine/lens.mjs <pack-folder>/pack.json`.)
+(In a repo clone, you can also try both synthetic intakes: `fixtures/example-intake` for a farming sim with all four N/A profiles, and `fixtures/example-store-intake` for a card-pack store game using `no-combat` only with 3-tier drops, two save paths and sandbox entitlement drills.)
 
 Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and `coverage`, then each line's `level` and `findings`, then `checks` (growth checks reported beside the grade) and `tickets` (deduplicated candidates).
 
@@ -114,9 +114,15 @@ N/A is not U and not a defect, and with every other line at level 3 or more the 
 
 ## Storage and payment drills (owner-run)
 
-- Storage: the owner runs the same seeded actions on each supported save path in an isolated test copy and compares the saved state before and after (`receipts.storageReplay`, line `progression:2`).
-- Payments, only for a game that sells something: the owner rehearses a declined, duplicate, interrupted and restored purchase with synthetic orders in the store sandbox and records expected versus actual grants and losses (`receipts.entitlementDrills`, line `entitlement-consistency:1`). Without these tests the line never passes.
+- Storage: the owner runs the same seeded actions on each supported save path in an isolated test copy, saves each replay trace under `traces/` (citing it via `"artifact"` in `storage.json` and each receipt row), and compares the saved state before and after (`receipts.storageReplay`, line `progression:2`).
+- Payments, only for a game that sells something: the owner rehearses a declined, duplicate, interrupted and restored purchase with synthetic orders in the store sandbox, saves the snapshot and drill traces under `traces/` (citing `"artifact"` in `payments.json` and each receipt row), and records expected versus actual grants and losses (`receipts.entitlementDrills`, line `entitlement-consistency:1`). `engine/check-intake.mjs` verifies that `discrepancy == |observed - expected|` on every drill row. Without these tests the line never passes.
 - Production records are read-only. Only the human operates payments, grants or refunds.
+
+## When to stop
+
+- The owner has not confirmed which systems the game has or which rubric profiles (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`) apply: stop and ask before scoring.
+- `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/check-intake.mjs`, or `fixtures/good-pack.json` cannot be written or fails self-test: stop and report the error. Do not estimate a grade.
+- No evidence pack or intake folder exists for the build yet: record `NOT_RUN` locally and tell the owner which intake files to gather next. Never invent measurements.
 
 ## Blockers to tell the owner about
 
@@ -156,7 +162,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

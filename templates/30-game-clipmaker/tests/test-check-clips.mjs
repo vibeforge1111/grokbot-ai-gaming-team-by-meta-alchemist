@@ -3,7 +3,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { checkClipList } from "../engine/check-clips.mjs";
+import { checkIntake } from "../engine/check-intake.mjs";
 
 const root = path.resolve(new URL("..", import.meta.url).pathname);
 const clipList = JSON.parse(fs.readFileSync(path.join(root, "fixtures", "clip-list.example.json"), "utf8"));
@@ -58,6 +60,36 @@ try {
   fs.writeFileSync(detPath, JSON.stringify(detBefore, null, 2));
   const caughtDet = checkClipList(clipList, { intakeDir: tmp });
   ok(caughtDet.status === "FAIL" && caughtDet.mismatches.some((m) => m.includes("detection.json moments")) && caughtDet.mismatches.some((m) => m.includes("detection.json clipsWithReason")), "verify mode catches detection.json mismatches");
+
+  // Omitted safety.playerNamesInMetadata must fail even when clip list has PII hit
+  const piiSafetyDir = path.join(tmp, "pii-omitted");
+  fs.cpSync(intake, piiSafetyDir, { recursive: true });
+  const sOmit = JSON.parse(fs.readFileSync(path.join(piiSafetyDir, "safety.json"), "utf8"));
+  delete sOmit.playerNamesInMetadata;
+  fs.writeFileSync(path.join(piiSafetyDir, "safety.json"), JSON.stringify(sOmit, null, 2));
+  const caughtOmit = checkClipList(piiList, { intakeDir: piiSafetyDir });
+  ok(caughtOmit.status === "FAIL" && caughtOmit.mismatches.some((m) => m.includes("playerNamesInMetadata")), "omitted safety.playerNamesInMetadata fails verify mode");
+
+  // build-pack.mjs automatically runs engine/check-intake.mjs and refuses timing.json mismatches
+  const badBuildDir = path.join(tmp, "bad-build-intake");
+  fs.cpSync(intake, badBuildDir, { recursive: true });
+  const badTiming = JSON.parse(fs.readFileSync(path.join(badBuildDir, "timing.json"), "utf8"));
+  badTiming.overlaps = 9;
+  fs.writeFileSync(path.join(badBuildDir, "timing.json"), JSON.stringify(badTiming, null, 2));
+  const badBuild = spawnSync(process.execPath, [path.join(root, "engine", "build-pack.mjs"), badBuildDir, "--out", path.join(tmp, "bad-pack-out")], { encoding: "utf8" });
+  ok(badBuild.status === 1 && /overlaps/.test(badBuild.stderr), "build-pack refuses mismatched timing.json via check-intake.mjs: " + badBuild.stderr);
+
+  // checkIntake passes cleanly on example-intake
+  const intakeOk = checkIntake(intake);
+  ok(intakeOk.status === "PASS", "checkIntake passes on example-intake: " + JSON.stringify(intakeOk));
+
+  // Bare --intake exits 2; --write on empty dir fails
+  const bareIntake = spawnSync(process.execPath, [path.join(root, "engine", "check-clips.mjs"), path.join(root, "fixtures", "clip-list.example.json"), "--intake"], { encoding: "utf8" });
+  ok(bareIntake.status === 2 && /--intake needs/.test(bareIntake.stderr), "bare --intake exits 2: " + bareIntake.stderr);
+  const emptyDir = path.join(tmp, "empty-intake");
+  fs.mkdirSync(emptyDir, { recursive: true });
+  const emptyWrite = checkClipList(clipList, { intakeDir: emptyDir, write: true });
+  ok(emptyWrite.status === "FAIL" && emptyWrite.mismatches.some((m) => m.includes("updated 0 group files")), "--write fails when 0 group files exist");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

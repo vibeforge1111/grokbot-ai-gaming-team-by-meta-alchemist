@@ -40,7 +40,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
 
-Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/` and `fixtures/` into your repo so the agent can run the engine, or let the agent write them from the `-lens-engine` skill. See [INSTALL.md](../../INSTALL.md).
+Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/` (including `engine/check-intake.mjs`, which is also embedded in `shader-alchemist-lens-engine` and `shader-safety-and-log-check`) and `fixtures/` into your repo so the agent can run the engine, or let the agent write them from the `-lens-engine` skill. See [INSTALL.md](../../INSTALL.md).
 
 ## First grade in two minutes
 
@@ -49,7 +49,7 @@ cd templates/07-shader-alchemist
 node engine/lens.mjs fixtures/good-pack.json                           # worked example (synthetic, not a measurement)
 node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                                      # rubric, recipe embed and text checks
-node engine/check-intake.mjs <intake-folder>                           # scan evidence files for secrets and check logReportedSha
+node engine/check-intake.mjs <intake-folder>                           # scan for secrets, check logReportedSha and verify budget.gpuMs against traces/<artifact>.csv
 node engine/build-pack.mjs <intake-folder> --out <pack-folder>         # build your pack with a producer receipt
 node engine/lens.mjs <pack-folder>/pack.json                           # grade your build
 ```
@@ -69,24 +69,24 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 
 ## First real pack
 
-1. Agree the profile with the getting-started skill: `requiredBackends` (two or more names, or approve `single-backend`), `parityMethod`, `parityToleranceMax` and `acceptedViewsMax`, pre-warm and first-use hitch limits (`prewarmMsMax`, `hitchMsThreshold`, `firstUseHitchesMax`), GPU time and memory budgets (`gpuP95MsMax`, `gpuP95SevereMsMax`, `minGpuSamples`, `memoryMbMax`, `memoryMbSevereMax`), and variant caps (`requiredVariantsMin`, `variantsMax`, `variantBuildMinutesMax`).
-2. Collect compile logs, a parity report, GPU samples and safety scans with the evidence skills, or with the owner's own tools. Put trace files under `traces/` and static reports under `static/`.
+1. Agree the profile with the getting-started skill: `requiredBackends` (two or more names, or approve `single-backend`), `parityMethod`, `parityToleranceMax` and `acceptedViewsMax`, pre-warm and first-use hitch limits (`prewarmMsMax`, `hitchMsThreshold`, `firstUseHitchesMax`), target profiling device and scene (`budgetDevice`, `budgetScene`), GPU time and memory budgets (`gpuP95MsMax`, `gpuP95SevereMsMax`, `minGpuSamples`, `memoryMbMax`, `memoryMbSevereMax`), and variant caps (`requiredVariantsMin`, `variantsMax`, `variantBuildMinutesMax`).
+2. Collect compile logs, a parity report, GPU samples and safety scans with the evidence skills, or with the owner's own tools. Put trace files under `traces/` and static reports under `static/`. You can derive `budget.json`'s `gpuMs` directly from `traces/<artifact>.csv` with `node engine/check-intake.mjs --write-budget <intake-folder>`.
 3. Put the files in one intake folder (see `fixtures/example-intake/` in a repo clone for a labelled synthetic example with raw logs and reports you can build right away). `node engine/build-pack.mjs --groups` prints the same list.
 
    | File | What goes in it | Lines it feeds |
    |---|---|---|
-   | `profile.json` | Your game profile: thresholds (plus optional `"rubricProfile": "single-backend"`), `gitSha` and `liveSha` (separate from the template root's `bot-profile.json`) | all |
+   | `profile.json` | Your game profile: thresholds (plus `budgetDevice`, `budgetScene` and optional `"rubricProfile": "single-backend"`), `gitSha` and `liveSha` (separate from the template root's `bot-profile.json`) | all |
    | `compile.json` | `artifact` (id of a file in `traces/`), `backendsCompiled` (list of compiled backend names covering `requiredBackends`), `failures` (integer count; release blocker), `prewarmMs` (ms), `firstUseHitches` (integer count above `hitchMsThreshold`) | `compile:1`, `compile:2` |
    | `parity.json` | `artifact` (id of a file in `static/`), `backendsCompared` (list of backend names), `maxDiff` (one real measured diff per compared view under `parityMethod`, length matching `measuredCases`), `acceptedViews` (count of owner-accepted views), `silentFallbacks` (integer count) | `parity:1`, `parity:2` |
-   | `budget.json` | `artifact` (id of a file in `traces/`), `gpuMs` (list of positive ms per frame, at least `minGpuSamples`), `memoryMb` (non-negative MB) | `budget:1`, `budget:2` |
+   | `budget.json` | `artifact` (id of a file in `traces/`), `gpuMs` (list of positive ms per frame, at least `minGpuSamples`, verified against `traces/<artifact>.csv` by `check-intake.mjs`), `memoryMb` (non-negative MB) | `budget:1`, `budget:2` |
    | `variants.json` | `artifact` (id of a file in `static/`), `built`, `total`, `buildMinutes`, `debugShipped` | `variants:1`, `variants:2` |
    | `safety.json` | `artifact` (id of a file in `static/`), `secretLeaks` (integer count; release blocker), `logReportedSha` (build commit read from logs), `logMatchesLiveSha` (boolean; false blocks release; `build-pack.mjs` runs `engine/check-intake.mjs` automatically and refuses a true flag when `logReportedSha` differs from `liveSha`), `unboundedLoops`, `nanInfFrames`, `precisionArtifacts` (integer counts) | `safety:1`, `safety:2` |
 
    Each group file also carries `measuredCases`, the number of real observations behind its numbers (1 or more; for `budget.json`, count profiler capture sessions). Leave out a file you have no evidence for. Its lines read U (or N/A for `parity.json` when `single-backend` is approved). A group file alone is treated as static evidence, so `compile.json` and `budget.json` must name real files from `traces/` in `"artifact"` or their trace lines read U.
-4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intake folder: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>`). The producer automatically runs `engine/check-intake.mjs` (refusing any secret in evidence files, mismatched `logReportedSha` claims, or `parity.maxDiff` length drift), copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt. You can also run `node engine/check-intake.mjs <intake-folder>` on its own first.
+4. Build the pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (or try the synthetic intake folder: `node engine/build-pack.mjs fixtures/example-intake --out <pack-folder>`). The producer automatically runs `engine/check-intake.mjs` (refusing any secret in evidence files, mismatched `logReportedSha` claims, `parity.maxDiff` length drift, or `budget.gpuMs` diverging from `traces/<artifact>.csv`), copies your files into the pack folder, hashes them, and writes `pack.json` with a producer receipt. You can also run `node engine/check-intake.mjs <intake-folder>` on its own first.
 5. Run `node engine/lens.mjs <pack-folder>/pack.json`. Lead with verdict, grade and coverage. A compile failure, a leaked secret or `safety.logMatchesLiveSha` set to false sets verdict to BLOCKED and grade to 0.
 
-If you already have a `pack.json` in the shape of `fixtures/good-pack.json` with `synthetic` set to false, keep every artifact file next to it at the path the pack names, then stamp it with `node engine/build-pack.mjs <pack.json> --out <pack-folder>`. A real pack with a missing file is refused. A real pack that was never stamped has no receipt and grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+Always build real packs from an intake folder via `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` so `engine/check-intake.mjs` and the secret scan always run. Stamping a ready `pack.json` directly is refused for real packs, and a real pack without a producer receipt grades INVALID. Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 
@@ -136,7 +136,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-07-shader-alchemist` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

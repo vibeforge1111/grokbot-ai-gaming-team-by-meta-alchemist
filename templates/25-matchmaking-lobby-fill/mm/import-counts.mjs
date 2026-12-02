@@ -44,12 +44,22 @@ export function countsPack(snaps, { profile = {}, audit = null, packId, gitSha, 
     metrics,
   };
 }
+function flagValue(a, k) {
+  const idx = a.indexOf(k);
+  if (idx < 0) return null;
+  const next = a[idx + 1];
+  if (!next || next.startsWith("--")) throw new Error(`${k} needs a value`);
+  return next;
+}
 function main(a) {
-  const get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
   if (!a[0] || a[0].startsWith("--")) { console.error(USAGE); process.exit(2); }
-  const out = get("--out");
-  const gitSha = get("--git-sha"), liveSha = get("--live-sha");
-  const pack = countsPack(readJson(a[0]), { profile: get("--profile") ? readJson(get("--profile")) : {}, audit: get("--audit") ? readJson(get("--audit")) : null, packId: get("--pack-id"), gitSha, liveSha });
+  const out = flagValue(a, "--out");
+  const profilePath = flagValue(a, "--profile");
+  const auditPath = flagValue(a, "--audit");
+  const packId = flagValue(a, "--pack-id");
+  const gitSha = flagValue(a, "--git-sha");
+  const liveSha = flagValue(a, "--live-sha");
+  const pack = countsPack(readJson(a[0]), { profile: profilePath ? readJson(profilePath) : {}, audit: auditPath ? readJson(auditPath) : null, packId, gitSha, liveSha });
   if (out) {
     if (!nonblank(pack.gitSha) || !nonblank(pack.liveSha) || !nonblank(pack.packId)) {
       throw new Error("writing a pack with --out requires non-empty --git-sha, --live-sha and --pack-id (or nonempty snapshots)");

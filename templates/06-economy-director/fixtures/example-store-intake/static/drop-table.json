@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "note": "Synthetic 3-tier card-pack drop table (20,000 rolls). Demonstrates Bonferroni multiple-comparison control passing both check-odds.mjs and lens.mjs.",
+  "buildLiveSha": "example-live-sha",
+  "tiers": [
+    {
+      "tier": "common",
+      "configuredRate": 0.7,
+      "rare": 13980,
+      "drops": 20000
+    },
+    {
+      "tier": "uncommon",
+      "configuredRate": 0.25,
+      "rare": 4958,
+      "drops": 20000
+    },
+    {
+      "tier": "rare",
+      "configuredRate": 0.05,
+      "rare": 1062,
+      "drops": 20000
+    }
+  ]
+}

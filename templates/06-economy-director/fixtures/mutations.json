@@ -132,7 +132,9 @@
    "areas": [],
    "set": {
     "metrics.randomRewards.drops": 400,
-    "metrics.randomRewards.rare": 20
+    "metrics.randomRewards.rare": 20,
+    "metrics.randomRewards.adjustedLow": 0.032597,
+    "metrics.randomRewards.adjustedHigh": 0.075965
    }
   },
   {
@@ -900,11 +902,53 @@
    "line": "loot-access:1"
   },
   {
+   "id": "loot-access:1#tiers-nonpos",
+   "expect": "U",
+   "set": {
+    "metrics.randomRewards.tiersChecked": 0
+   },
+   "line": "loot-access:1"
+  },
+  {
+   "id": "loot-access:1#neg-adj-low",
+   "expect": "U",
+   "set": {
+    "metrics.randomRewards.adjustedLow": -0.01
+   },
+   "line": "loot-access:1"
+  },
+  {
+   "id": "loot-access:1#adj-high-over-one",
+   "expect": "U",
+   "set": {
+    "metrics.randomRewards.adjustedHigh": 1.05
+   },
+   "line": "loot-access:1"
+  },
+  {
+   "id": "loot-access:1#adj-low-too-tight",
+   "expect": "U",
+   "set": {
+    "metrics.randomRewards.adjustedLow": 0.049
+   },
+   "line": "loot-access:1"
+  },
+  {
+   "id": "loot-access:1#adj-high-too-tight",
+   "expect": "U",
+   "set": {
+    "metrics.randomRewards.adjustedHigh": 0.051
+   },
+   "line": "loot-access:1"
+  },
+  {
    "id": "loot-access:1#zero-drops-fails",
    "expect": 1,
    "set": {
     "metrics.randomRewards.rare": 0,
-    "metrics.randomRewards.drops": 1000
+    "metrics.randomRewards.drops": 1000,
+    "metrics.randomRewards.adjustedLow": 0,
+    "metrics.randomRewards.adjustedHigh": 0.003827
    },
    "line": "loot-access:1"
   },
@@ -993,6 +1037,30 @@
    "expect": 2,
    "set": {
     "receipts.simulationRun.0.repetitions": 1
+   },
+   "line": "progression:1"
+  },
+  {
+   "id": "progression:1#neg-measured-assumptions",
+   "expect": "U",
+   "set": {
+    "metrics.progression.measuredAssumptions": -1
+   },
+   "line": "progression:1"
+  },
+  {
+   "id": "progression:1#measured-over-total",
+   "expect": "U",
+   "set": {
+    "metrics.progression.measuredAssumptions": 3
+   },
+   "line": "progression:1"
+  },
+  {
+   "id": "progression:1#all-assumed-cap",
+   "expect": 3,
+   "set": {
+    "metrics.progression.measuredAssumptions": 0
    },
    "line": "progression:1"
   },

@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
+### Added
+
+- Rubric 1.7.0 caps self-checked lines at level 3 unless backed by owner exports (`ownerThinRegions` on `fill-measurement:2`, `ownerProposals` on `proposals:1`, `proposals:2` and `bot-honesty:2`, and `privacyAudit` with `source: "owner-audit"` on `safety-and-privacy:2`), and adds tier-u `>= 1` range guards on `minRegionHours`, `minRegions`, `minLatencyPairs`, `minProbeAttempts` and `minWaitSamplesPerRegion` on `wait-and-devices:2`.
+- Added optional `queue` field on seat events (and `profile.queue` filter) so multi-queue exports can be scoped directly.
+
+### Changed
+
+- Applied `minWaitSamplesPerRegion` per input group on `wait-and-devices:2` so tiny regions below the sample floor are skipped instead of skewing `primaryInputWaitGapS`.
+- Updated `propose()` in `mm/fill.mjs` to skip `bot-fill` under `rubricProfile: "no-bots"`, label `humansPerHour / lobbySize` accurately as distinct humans per lobby size (ignoring repeat queues and match length), and phrase merge latency as "would play at X ms p90".
+- Updated `README.md`, `HOW-TO-USE.md` and skills to add `fill.thinMismatch` to the by-construction list, describe `oracleThin` as a second code path in `mm/fill.mjs`, use dated artifact names instead of `draft.json`, split onboarding question 11 into two single questions, add a missing-sandbox stop condition to `lobby-fill-weekly-proposals`, list required `ticket-draft` schema fields in `file-to-shared-ledger`, clarify `"non-bot proposal"` in `lobby-fill-bot-honesty-check`, update the `lobby-fill-lens-engine` banner, call `mm/fill.mjs` the domain tool, clarify `planted` as an integer count, and explain "diurnal curve" in plain words.
+
+### Fixed
+
+- Normalized uppercase region, device and queue codes to lowercase in `mm/fill.mjs` and rejected invalid device codes explicitly instead of silently rewriting them to `"unknown"`.
+- Tightened CLI flag and input validation in `mm/scenario.mjs` and `mm/import-counts.mjs` to reject bare or `--`-prefixed flag values, non-object `audit`/`config`/`publicCounts`/`privacyAudit`, invalid `planted`/`plantedIndexes`, and inverted `windowStartHour > windowEndHour`.
+
 ## [1.5.0] - 2026-12-02
 
 ### Added

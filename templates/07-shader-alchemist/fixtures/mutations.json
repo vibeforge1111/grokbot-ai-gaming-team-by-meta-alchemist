@@ -787,6 +787,22 @@
    "line": "parity:2"
   },
   {
+   "id": "budget:1#missing-device",
+   "expect": "U",
+   "set": {
+    "profile.budgetDevice": ""
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#missing-scene",
+   "expect": "U",
+   "set": {
+    "profile.budgetScene": ""
+   },
+   "line": "budget:1"
+  },
+  {
    "id": "budget:1#nonpos-gpu",
    "expect": "U",
    "set": {

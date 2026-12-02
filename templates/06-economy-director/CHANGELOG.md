@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Added self-contained `engine/check-intake.mjs` (auto-run by `engine/build-pack.mjs` and embedded in `economy-director-lens-engine`) to verify `entitlementDrills` `discrepancy == |observed - expected|` (preventing a zeroed discrepancy from bypassing release blockers), Bonferroni Wilson bounds and backing drop tables for `randomRewards.json`, `progression.measuredAssumptions`, and count consistency between metric files and JSON trace/simulation logs.
+- Added a second labelled synthetic intake (`fixtures/example-store-intake/`) covering a game with a store, 3-tier Bonferroni random rewards, two save paths (`storageReplay` receipts), and sandbox `entitlementDrills` receipts (using `no-combat` only).
+- Rubric 1.8.0 adds `randomRewards.tiersChecked`, `adjustedLow` and `adjustedHigh` on `loot-access:1` so a multi-tier Bonferroni PASS from `engine/check-odds.mjs` aligns end-to-end with `engine/lens.mjs`; adds `progression.measuredAssumptions >= 1` (tier 4) on `progression:1` so all-assumed progression models cap at level 3; and adds a non-negative range guard on `paidEdge.paidPowerItems`.
+
+### Changed
+
+- Updated `engine/check-odds.mjs` to emit `tiersChecked`, `adjustedLow` and `adjustedHigh` (plus optional `--artifact`), reject bare or flag-like CLI values with exit 2, and validate JSON objects/arrays cleanly.
+- Added plain-English definitions of Wilson interval, relative 95 percent Wilson width and Bonferroni correction to `README.md` and `resource-sources-and-sinks-model`, documented the `<drop-table.json>` schema, and reconciled assumed-input guidance in `resource-sources-and-sinks-model`.
+- Added `## When to stop`, `engine/team-memory.mjs` and `engine/check-intake.mjs` setup notes, and `traces/` artifact guidance for `storage` and `payments` to `economy-director-getting-started`; completed `## Files` and fixed the four-profile description of `fixtures/example-intake` in `README.md`; updated template 22's name to Live Service, Payments and Trust; and removed internal `blockOn`/`blockReason` wording from `RUBRIC.json`.
+
+### Fixed
+
+- Reconciled synthetic `fixtures/example-intake/` counts (`balance.json` vs `traces/balance-trace.json`, `rewards.json` vs `traces/rewards-trace.json`, and `static/sim-cohort-log.json` `medianCi95` `[12, 13]` and `p10Days: 11` matching `case-receipts.json`).
+
 ## [1.4.0] - 2026-12-02
 
 ### Added
