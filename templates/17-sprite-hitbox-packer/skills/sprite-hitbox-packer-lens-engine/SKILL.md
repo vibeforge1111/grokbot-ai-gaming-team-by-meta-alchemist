@@ -8,7 +8,7 @@ description: "Use before the first grade: write the 2D Sprite Atlas & Hitbox Pac
 
 # 2D Sprite Atlas & Hitbox Packer: lens engine
 
-Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these seven files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
@@ -802,10 +802,10 @@ export function cli(LENS, metaUrl) {
 ## engine/lens.mjs
 
 ```js
-// 2D Sprite Atlas & Hitbox Packer lens 1.7.0 for rubric gbf-17-sprite-hitbox-packer v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// 2D Sprite Atlas & Hitbox Packer lens 1.8.0 for rubric gbf-17-sprite-hitbox-packer v1.8.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.7.0","rubric":{"id":"gbf-17-sprite-hitbox-packer","version":"1.7.0","hash":"sha256:66cf42cb943314f48f6b123159e2a61c4f54b7db396fe62143cd224d13af5933","sampleFields":{"icons":["devices"],"atlas":["combosRequired","combosChecked"],"install":["urls"],"iconSet":["sizesPresent"],"tierPalette":["pairs"],"weight":["bytesPerScene"],"decode":["referenced"],"heightLayer":["reproCases"],"atlasDims":["measuredCases"]},"releaseBlockers":[],"lines":[{"id":"icons:1","weight":10,"passAt":3,"evidence":"capture","name":"Small icons readable at real scale","level4":"Small icons are captured on every required device at or above profile.minIconPx and profile.minIconContrast with zero bleed pixels.","level0":"Captured small icons show texture bleed pixels at real display scale."},{"receipts":[{"name":"atlasMatrix","description":"Capture each approved device, size, filter and mip combination, including the border pixels used to count bleed.","fields":{"device":"text","sizePx":"positive","filter":"text","mip":"count","bleedPixels":"count"},"tests":[["device","==","case.device",1],["sizePx","==","case.sizePx",1],["filter","==","case.filter",1],["mip","==","case.mip",1],["bleedPixels","==",0,0]],"population":"metrics.atlas.combosRequired","axes":{"device":"profile.devices","sizePx":"profile.atlasSizes","filter":"profile.atlasFilters","mip":"profile.atlasMips"}}],"id":"icons:2","weight":10,"passAt":3,"evidence":"capture","name":"Atlas integrity across mips and filters","level4":"Every mip, filter, size and device combination is checked and all approved atlasMatrix cases pass with zero bleed.","level0":"Any tested device, size, filter or mip combination exhibits visible texture bleed."},{"id":"install-icons:1","weight":10,"passAt":3,"evidence":"trace","name":"Manifest and install icons resolve","level4":"Every install icon URL resolves and decodes in the running build, with live-behind reported separately from source failures.","level0":"One or more install icon URLs fail to resolve or decode in the running build."},{"id":"install-icons:2","weight":10,"passAt":3,"evidence":"static","name":"Icon set completeness","level4":"Every required install icon size in profile.requiredIconSizes is present in the build.","level0":"None of the required icon sizes in profile.requiredIconSizes are present in the build."},{"id":"reward-art:1","weight":10,"passAt":3,"evidence":"capture","name":"Item art readable","level4":"Every item, collectible or medal reads sharply at its smallest displayed size across all supported devices.","level0":"Item or collectible art is unreadable or indistinguishable at real displayed size on target devices."},{"receipts":[{"name":"tierSeparation","description":"Measure separation between each approved pair of distinct tiers, bound to their declared tier reference colours.","fields":{"first":"color","second":"color"},"tests":[["first","==","case.first",1],["second","==","case.second",1],["distance",">=","profile.minTierDeltaE",2]],"derive":{"distance":["deltaE","first","second"]}}],"id":"reward-art:2","weight":10,"passAt":3,"evidence":"capture","name":"Tier colours consistent and distinct","level4":"Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and all approved tierSeparation cases meet profile.minTierDeltaE.","level0":"Two distinct tier reference colours collapse to zero separation (identical colour) in normal or simulated colour vision."},{"id":"texture-weight:1","weight":10,"passAt":3,"evidence":"trace","name":"Asset bytes per scene","level4":"Texture download bytes stay within profile.maxTextureBytesPerScene across every representative scene.","level0":"At least one representative scene exceeds profile.hardMaxTextureBytesPerScene."},{"id":"texture-weight:2","weight":10,"passAt":3,"evidence":"trace","name":"Every referenced asset decodes","level4":"Every referenced asset resolves and decodes in a complete build.","level0":"One or more referenced assets fail to resolve or decode."},{"receipts":[{"name":"frameColliders","description":"Match the frame, gameplay caller function, collider id and frame-local box geometry (boxX, boxY, boxW, boxH) consumed by gameplay interaction logic to the exported frame manifest. Frames may share pixels while retaining distinct pivots.","fields":{"sourceWidth":"positive","sourceHeight":"positive","trimX":"count","trimY":"count","rotated":"bool","frame":"text","caller":"text","collider":"text","boxX":"number","boxY":"number","boxW":"positive","boxH":"positive","pixels":"sha256","pivotX":"number","pivotY":"number"},"tests":[["frame","==","case.frame",1],["caller","==","case.caller",1],["collider","==","case.collider",1],["boxX","==","case.boxX",1],["boxY","==","case.boxY",1],["boxW","==","case.boxW",1],["boxH","==","case.boxH",1],["pixels","==","case.pixels",1],["pivotX","==","case.pivotX",1],["pivotY","==","case.pivotY",1],["sourceWidth","==","case.sourceWidth",1],["sourceHeight","==","case.sourceHeight",1],["trimX","==","case.trimX",1],["trimY","==","case.trimY",1],["rotated","==","case.rotated",1]]}],"id":"hit-shape:1","weight":10,"passAt":3,"evidence":"trace","name":"Hit shapes traced to the gameplay code that uses them","level4":"Hit shape claims trace the gameplay interaction logic (damage, collision, pickup or click), not diagnostics, and all approved frameColliders cases pass.","level0":"Hit shape claims come only from a debug or diagnostic overlay instead of real gameplay logic."},{"id":"hit-shape:2","weight":10,"passAt":3,"evidence":"capture","name":"Height or depth layer repro","level4":"At least profile.minHeightReproCases height or depth repro cases are captured and every case resolves by the declared model.","level0":"One or more height or depth layer repro cases fail to resolve by the declared model."}],"profiles":{"no-height-layer":{"reason":"The game has no height or depth layer for overlapping objects. Select only after the owner approves it, before scoring.","weights":{"hit-shape:1":20,"hit-shape:2":0}},"no-item-tiers":{"reason":"Items have no colour tiers or rarity levels. Select only after the owner approves it, before scoring.","weights":{"reward-art:1":20,"reward-art:2":0}},"no-install-icons":{"reason":"The game ships no installable web or app icons from this atlas; their 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"icons:1":12.5,"icons:2":12.5,"install-icons:1":0,"install-icons:2":0,"reward-art:1":12.5,"reward-art:2":12.5,"texture-weight:1":12.5,"texture-weight:2":12.5,"hit-shape:1":12.5,"hit-shape:2":12.5}},"no-hit-shapes":{"reason":"Sprites carry no gameplay hit, collision or click shapes; their 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"icons:1":12.5,"icons:2":12.5,"install-icons:1":12.5,"install-icons:2":12.5,"reward-art:1":12.5,"reward-art:2":12.5,"texture-weight:1":12.5,"texture-weight:2":12.5,"hit-shape:1":0,"hit-shape:2":0}},"no-item-art":{"reason":"The game has no item, collectible or reward art at all; their 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"icons:1":12.5,"icons:2":12.5,"install-icons:1":12.5,"install-icons:2":12.5,"reward-art:1":0,"reward-art:2":0,"texture-weight:1":12.5,"texture-weight:2":12.5,"hit-shape:1":12.5,"hit-shape:2":12.5}}}},"lines":{"icons:1":{"kind":"computed","why":"icons readable at real displayed size with background contrast and zero bleed on every device","conds":[["icons.devices","covers","P.devices","u"],["icons.bleedPixels",">=",0,"u"],["icons.minDisplayedPx",">",0,"u"],["icons.minDisplayedPx",">=","P.minIconPx","d"],["contrastMin(icons.contrastPairs)",">=","P.minIconContrast","d"],["icons.bleedPixels","==",0,"zero"]],"neg":[{"metrics.icons.bleedPixels":6},{"metrics.icons.minDisplayedPx":8},{"metrics.icons.contrastPairs":[["#777777","#666666"]]}],"cases":[{"id":"icons#missing-device","expect":"U","set":{"metrics.icons.devices":["desktop"]}},{"id":"icons#low-contrast","expect":2,"set":{"metrics.icons.contrastPairs":[["#777777","#666666"]]}},{"id":"icons#neg-bleed","expect":"U","set":{"metrics.icons.bleedPixels":-1}},{"id":"icons#nonpos-px","expect":"U","set":{"metrics.icons.minDisplayedPx":0}}]},"icons:2":{"kind":"computed","why":"every mip, filter and device combination checked without bleed","conds":[["atlas.bleedFailures",">=",0,"u"],["atlas.bleedFailures","<=","atlas.combosChecked","u"],["atlas.combosChecked",">=","atlas.combosRequired","d"],["atlas.bleedFailures","==",0,"zero"]],"neg":[{"metrics.atlas.combosChecked":4},{"metrics.atlas.bleedFailures":1}],"cases":[{"id":"atlasMatrix#bleed","expect":0,"set":{"receipts.atlasMatrix.0.bleedPixels":1}},{"id":"atlas#neg-bleed","expect":"U","set":{"metrics.atlas.bleedFailures":-1}},{"id":"atlas#bleed-over-checked","expect":"U","set":{"metrics.atlas.bleedFailures":99}}]},"install-icons:1":{"kind":"computed","why":"every install icon URL resolves and decodes; live-behind reported separately from source failure","conds":[["install.resolvedAndDecoded",">=",0,"u"],["install.resolvedAndDecoded","<=","install.urls","u"],["install.resolvedAndDecoded","==","install.urls","zero"],["install.liveBehindSeparated","true",null,"d"]],"neg":[{"metrics.install.resolvedAndDecoded":6},{"metrics.install.liveBehindSeparated":false}],"cases":[{"id":"install#neg-decoded","expect":"U","set":{"metrics.install.resolvedAndDecoded":-1}},{"id":"install#decoded-over-urls","expect":"U","set":{"metrics.install.resolvedAndDecoded":99}}]},"install-icons:2":{"kind":"computed","why":"all required install icon sizes present in the build","conds":[["missing(iconSet.sizesPresent,P.requiredIconSizes)","<","len(P.requiredIconSizes)","zero"],["missing(iconSet.sizesPresent,P.requiredIconSizes)","==",0,"d"]],"neg":[{"metrics.iconSet.sizesPresent":[192,512]}],"cases":[{"id":"iconSet#partial","expect":2,"set":{"metrics.iconSet.sizesPresent":[192,512]}},{"id":"iconSet#none-present","expect":0,"set":{"metrics.iconSet.sizesPresent":[16]}}]},"reward-art:1":{"kind":"judged","why":"human or reviewer judgement of item and collectible readability from real device captures"},"reward-art:2":{"kind":"computed","why":"item tier colours match approved palette rules and stay distinct across tiers","conds":[["deltaEMax(tierPalette.pairs)","<=","P.maxTierPaletteDeltaE","d"],["cvdMinDeltaE(tierPalette.references)",">",0,"zero"],["cvdMinDeltaE(tierPalette.references)",">=","P.minTierCvdDeltaE","d"]],"neg":[{"metrics.tierPalette.pairs":[["#9e9e9e","#111111"],["#2e5081","#305283"],["#f8d17e","#f9d280"]]},{"metrics.tierPalette.references":["#b5532c","#597d35","#9e9e9e"]}],"cases":[{"id":"tierPalette#cvd-collapse","expect":0,"set":{"metrics.tierPalette.references":["#9e9e9e","#9e9e9e","#f8d17e"]}},{"id":"tierSeparation#wrong-colour","expect":1,"set":{"receipts.tierSeparation.0.first":"#000000"}},{"id":"tierSeparation#indistinguishable","expect":2,"set":{"profile.cases.tierSeparation.0.second":"#a0a0a0","receipts.tierSeparation.0.second":"#a0a0a0"}}]},"texture-weight:1":{"kind":"computed","why":"texture download bytes per scene stay within delivery budget","conds":[["min(weight.bytesPerScene)",">",0,"u"],["max(weight.bytesPerScene)","<=","P.hardMaxTextureBytesPerScene","zero"],["max(weight.bytesPerScene)","<=","P.maxTextureBytesPerScene","d"]],"neg":[{"metrics.weight.bytesPerScene":[26000000]}],"areas":["asset-delivery"],"cases":[{"id":"weight#soft-overrun","expect":2,"set":{"metrics.weight.bytesPerScene":[26000000]}},{"id":"weight#hard-overrun","expect":0,"set":{"metrics.weight.bytesPerScene":[40000000]}},{"id":"weight#nonpos-bytes","expect":"U","set":{"metrics.weight.bytesPerScene":[0]}}]},"texture-weight:2":{"kind":"computed","why":"every referenced asset resolves and decodes in a complete build","conds":[["decode.decoded",">=",0,"u"],["decode.decoded","<=","decode.referenced","u"],["decode.completeBuild","true",null,"h"],["decode.decoded","==","decode.referenced","zero"]],"neg":[{"metrics.decode.decoded":310},{"metrics.decode.completeBuild":false}],"cases":[{"id":"decode#neg-decoded","expect":"U","set":{"metrics.decode.decoded":-1}},{"id":"decode#decoded-over-ref","expect":"U","set":{"metrics.decode.decoded":999}}]},"hit-shape:1":{"kind":"computed","why":"hit shapes traced to gameplay interaction logic (damage, collision, pickups or clicks), not diagnostics","conds":[["hitShape.diagnosticsOnly","false",null,"zero"]],"neg":[{"metrics.hitShape.diagnosticsOnly":true}],"cases":[{"id":"frameColliders#wrong-frame","expect":1,"set":{"receipts.frameColliders.0.frame":"settle"}},{"id":"frameColliders#wrong-caller","expect":1,"set":{"receipts.frameColliders.0.caller":"drawDebugOverlay"}},{"id":"frameColliders#shared-pixels-wrong-pivot","expect":1,"set":{"receipts.frameColliders.0.pivotX":10}},{"id":"frameColliders#wrong-hit-shape","expect":1,"set":{"receipts.frameColliders.0.collider":"shape-settle"}},{"id":"frameColliders#wrong-box","expect":1,"set":{"receipts.frameColliders.0.boxW":4}}]},"hit-shape:2":{"kind":"computed","why":"height or depth layer repro cases meet profile count and resolve by the declared model","conds":[["heightLayer.resolvedByDeclaredModel",">=",0,"u"],["heightLayer.resolvedByDeclaredModel","<=","heightLayer.reproCases","u"],["heightLayer.reproCases",">=","P.minHeightReproCases","u"],["heightLayer.resolvedByDeclaredModel","==","heightLayer.reproCases","zero"]],"neg":[{"metrics.heightLayer.resolvedByDeclaredModel":2}],"cases":[{"id":"heightLayer#too-few-cases","expect":"U","set":{"metrics.heightLayer.reproCases":1,"metrics.heightLayer.resolvedByDeclaredModel":1}},{"id":"heightLayer#neg-resolved","expect":"U","set":{"metrics.heightLayer.resolvedByDeclaredModel":-1}},{"id":"heightLayer#resolved-over-cases","expect":"U","set":{"metrics.heightLayer.resolvedByDeclaredModel":99}}]}},"checks":{"atlas-packing":{"areas":["atlas-packing"],"why":"atlas occupancy and padding against bleed","conds":[["packing.occupancy",">",0,"u"],["packing.occupancy","<=",1,"u"],["packing.paddingPx",">=",0,"u"],["packing.occupancy",">=","P.minPackingOccupancy","d"],["packing.paddingPx",">=","P.minPaddingPx","d"]],"neg":[{"metrics.packing.paddingPx":0},{"metrics.packing.occupancy":0.4}]},"atlas-limits":{"areas":["atlas-limits"],"why":"atlas side length fits device max texture size and decoded GPU memory per scene stays within budget","conds":[["atlasDims.maxSidePx",">",0,"u"],["atlasDims.decodedBytesPerScene",">",0,"u"],["atlasDims.maxSidePx","<=","P.maxAtlasSidePx","d"],["atlasDims.decodedBytesPerScene","<=","P.maxDecodedBytesPerScene","d"]],"neg":[{"metrics.atlasDims.maxSidePx":4096},{"metrics.atlasDims.decodedBytesPerScene":128000000}]}}};
+export const LENS = {"lensVersion":"1.8.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-17-sprite-hitbox-packer","version":"1.8.0","hash":"sha256:3cf84a48817a253c4455a1f99a632236a337f06d3ffd2dd7ffbdfa579b662731","sampleFields":{"icons":["devices"],"atlas":["combosRequired","combosChecked"],"install":["urls"],"iconSet":["sizesPresent"],"tierPalette":["pairs"],"weight":["bytesPerScene"],"decode":["referenced"],"heightLayer":["reproCases"],"atlasDims":["measuredCases"]},"releaseBlockers":[],"lines":[{"id":"icons:1","weight":10,"passAt":3,"evidence":"capture","name":"Small icons readable at real scale","level4":"Small icons are captured on every required device at or above profile.minIconPx and profile.minIconContrast with zero bleed pixels.","level0":"Captured small icons show texture bleed pixels at real display scale."},{"receipts":[{"name":"atlasMatrix","description":"Capture each shipped device, size, filter and mip combination approved in profile.cases.atlasMatrix, including the border pixels used to count bleed.","fields":{"device":"text","sizePx":"positive","filter":"text","mip":"count","bleedPixels":"count"},"tests":[["device","==","case.device",1],["sizePx","==","case.sizePx",1],["filter","==","case.filter",1],["mip","==","case.mip",1],["bleedPixels","==",0,0]],"population":"metrics.atlas.combosRequired"}],"id":"icons:2","weight":10,"passAt":3,"evidence":"capture","name":"Atlas integrity across mips and filters","level4":"Every mip, filter, size and device combination is checked and all approved atlasMatrix cases pass with zero bleed.","level0":"Any tested device, size, filter or mip combination exhibits visible texture bleed."},{"id":"install-icons:1","weight":10,"passAt":3,"evidence":"trace","name":"Manifest and install icons resolve","level4":"Every install icon URL resolves and decodes in the running build, with live-behind reported separately from source failures.","level0":"One or more install icon URLs fail to resolve or decode in the running build."},{"id":"install-icons:2","weight":10,"passAt":3,"evidence":"static","name":"Icon set completeness","level4":"Every required install icon size in profile.requiredIconSizes is present in the build.","level0":"None of the required icon sizes in profile.requiredIconSizes are present in the build."},{"id":"reward-art:1","weight":10,"passAt":3,"evidence":"capture","name":"Item art readable","level4":"Every item, collectible or medal reads sharply at its smallest displayed size across all supported devices.","level0":"Item or collectible art is unreadable or indistinguishable at real displayed size on target devices."},{"receipts":[{"name":"tierSeparation","description":"Sample the drawn hex colours (drawnFirst, drawnSecond) for each approved pair of distinct tiers from the build capture, verify each drawn colour stays within profile.maxTierPaletteDeltaE of its approved reference (first, second), and derive separation from the drawn colours.","fields":{"first":"color","second":"color","drawnFirst":"color","drawnSecond":"color"},"tests":[["first","==","case.first",1],["second","==","case.second",1],["driftFirst","<=","profile.maxTierPaletteDeltaE",2],["driftSecond","<=","profile.maxTierPaletteDeltaE",2],["distance",">",0,0],["distance",">=","profile.minTierDeltaE",2]],"derive":{"driftFirst":["deltaE","first","drawnFirst"],"driftSecond":["deltaE","second","drawnSecond"],"distance":["deltaE","drawnFirst","drawnSecond"]}}],"id":"reward-art:2","weight":10,"passAt":3,"evidence":"capture","name":"Tier colours consistent and distinct","level4":"Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and every approved tierSeparation capture meets profile.minTierDeltaE between its drawn colours.","level0":"Two distinct tiers collapse to identical colour (delta E 0) in captured output or in normal or simulated colour vision."},{"id":"texture-weight:1","weight":10,"passAt":3,"evidence":"trace","name":"Asset bytes per scene","level4":"Texture download bytes stay within profile.maxTextureBytesPerScene across every representative scene.","level0":"At least one representative scene exceeds profile.hardMaxTextureBytesPerScene."},{"id":"texture-weight:2","weight":10,"passAt":3,"evidence":"trace","name":"Every referenced asset decodes","level4":"Every referenced asset resolves and decodes in a complete build.","level0":"One or more referenced assets fail to resolve or decode."},{"receipts":[{"name":"frameColliders","description":"Match the frame, gameplay caller function, collider id and frame-local box geometry (boxX, boxY, boxW, boxH) consumed by gameplay interaction logic to the exported frame manifest. Frames may share pixels while retaining distinct pivots.","fields":{"sourceWidth":"positive","sourceHeight":"positive","trimX":"count","trimY":"count","rotated":"bool","frame":"text","caller":"text","collider":"text","boxX":"number","boxY":"number","boxW":"positive","boxH":"positive","pixels":"sha256","pivotX":"number","pivotY":"number"},"tests":[["frame","==","case.frame",1],["caller","==","case.caller",1],["collider","==","case.collider",1],["boxX","==","case.boxX",1],["boxY","==","case.boxY",1],["boxW","==","case.boxW",1],["boxH","==","case.boxH",1],["pixels","==","case.pixels",1],["pivotX","==","case.pivotX",1],["pivotY","==","case.pivotY",1],["sourceWidth","==","case.sourceWidth",1],["sourceHeight","==","case.sourceHeight",1],["trimX","==","case.trimX",1],["trimY","==","case.trimY",1],["rotated","==","case.rotated",1]]}],"id":"hit-shape:1","weight":10,"passAt":3,"evidence":"trace","name":"Hit shapes traced to the gameplay code that uses them","level4":"Hit shape claims trace the gameplay interaction logic (damage, collision, pickup or click), not diagnostics, and all approved frameColliders cases pass.","level0":"Hit shape claims come only from a debug or diagnostic overlay instead of real gameplay logic."},{"id":"hit-shape:2","weight":10,"passAt":3,"evidence":"capture","name":"Height or depth layer repro","level4":"At least profile.minHeightReproCases height or depth repro cases are captured and every case resolves by the declared model.","level0":"One or more height or depth layer repro cases fail to resolve by the declared model."}],"profiles":{"no-height-layer":{"reason":"The game has no height or depth layer for overlapping objects. Select only after the owner approves it, before scoring.","weights":{"hit-shape:1":20,"hit-shape:2":0}},"no-item-tiers":{"reason":"Items have no colour tiers or rarity levels. Select only after the owner approves it, before scoring.","weights":{"reward-art:1":20,"reward-art:2":0}},"no-install-icons":{"reason":"The game ships no installable web or app icons from this atlas; their 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"icons:1":12.5,"icons:2":12.5,"install-icons:1":0,"install-icons:2":0,"reward-art:1":12.5,"reward-art:2":12.5,"texture-weight:1":12.5,"texture-weight:2":12.5,"hit-shape:1":12.5,"hit-shape:2":12.5}},"no-hit-shapes":{"reason":"Sprites carry no gameplay hit, collision or click shapes; their 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"icons:1":12.5,"icons:2":12.5,"install-icons:1":12.5,"install-icons:2":12.5,"reward-art:1":12.5,"reward-art:2":12.5,"texture-weight:1":12.5,"texture-weight:2":12.5,"hit-shape:1":0,"hit-shape:2":0}},"no-item-art":{"reason":"The game has no item, collectible or reward art at all; their 20 points are shared over the other lines. Select only after the owner approves it, before scoring.","weights":{"icons:1":12.5,"icons:2":12.5,"install-icons:1":12.5,"install-icons:2":12.5,"reward-art:1":0,"reward-art:2":0,"texture-weight:1":12.5,"texture-weight:2":12.5,"hit-shape:1":12.5,"hit-shape:2":12.5}}}},"lines":{"icons:1":{"kind":"computed","why":"icons readable at real displayed size with background contrast and zero bleed on every device","conds":[["icons.devices","covers","P.devices","d"],["icons.bleedPixels",">=",0,"u"],["icons.minDisplayedPx",">",0,"u"],["icons.minDisplayedPx",">=","P.minIconPx","d"],["contrastMin(icons.contrastPairs)",">=","P.minIconContrast","d"],["icons.bleedPixels","==",0,"zero"]],"neg":[{"metrics.icons.bleedPixels":6},{"metrics.icons.minDisplayedPx":8},{"metrics.icons.contrastPairs":[["#777777","#666666"]]}],"cases":[{"id":"icons#missing-device","expect":2,"set":{"metrics.icons.devices":["desktop"]}},{"id":"icons#low-contrast","expect":2,"set":{"metrics.icons.contrastPairs":[["#777777","#666666"]]}},{"id":"icons#neg-bleed","expect":"U","set":{"metrics.icons.bleedPixels":-1}},{"id":"icons#nonpos-px","expect":"U","set":{"metrics.icons.minDisplayedPx":0}}]},"icons:2":{"kind":"computed","why":"every mip, filter and device combination checked without bleed","conds":[["atlas.bleedFailures",">=",0,"u"],["atlas.bleedFailures","<=","atlas.combosChecked","u"],["atlas.combosChecked",">=","atlas.combosRequired","d"],["atlas.bleedFailures","==",0,"zero"]],"neg":[{"metrics.atlas.combosChecked":4},{"metrics.atlas.bleedFailures":1}],"cases":[{"id":"atlasMatrix#bleed","expect":0,"set":{"receipts.atlasMatrix.0.bleedPixels":1}},{"id":"atlas#neg-bleed","expect":"U","set":{"metrics.atlas.bleedFailures":-1}},{"id":"atlas#bleed-over-checked","expect":"U","set":{"metrics.atlas.bleedFailures":99}}]},"install-icons:1":{"kind":"computed","why":"every install icon URL resolves and decodes; live-behind reported separately from source failure","conds":[["install.resolvedAndDecoded",">=",0,"u"],["install.resolvedAndDecoded","<=","install.urls","u"],["install.resolvedAndDecoded","==","install.urls","zero"],["install.liveBehindSeparated","true",null,"d"]],"neg":[{"metrics.install.resolvedAndDecoded":6},{"metrics.install.liveBehindSeparated":false}],"cases":[{"id":"install#neg-decoded","expect":"U","set":{"metrics.install.resolvedAndDecoded":-1}},{"id":"install#decoded-over-urls","expect":"U","set":{"metrics.install.resolvedAndDecoded":99}}]},"install-icons:2":{"kind":"computed","why":"all required install icon sizes present in the build","conds":[["missing(iconSet.sizesPresent,P.requiredIconSizes)","<","len(P.requiredIconSizes)","zero"],["missing(iconSet.sizesPresent,P.requiredIconSizes)","==",0,"d"]],"neg":[{"metrics.iconSet.sizesPresent":[192,512]}],"cases":[{"id":"iconSet#partial","expect":2,"set":{"metrics.iconSet.sizesPresent":[192,512]}},{"id":"iconSet#none-present","expect":0,"set":{"metrics.iconSet.sizesPresent":[16]}}]},"reward-art:1":{"kind":"judged","why":"human or reviewer judgement of item and collectible readability from real device captures"},"reward-art:2":{"kind":"computed","why":"item tier colours match approved palette rules and stay distinct across tiers","conds":[["deltaEMax(tierPalette.pairs)","<=","P.maxTierPaletteDeltaE","d"],["cvdMinDeltaE(tierPalette.references)",">",0,"zero"],["cvdMinDeltaE(tierPalette.references)",">=","P.minTierCvdDeltaE","d"]],"neg":[{"metrics.tierPalette.pairs":[["#9e9e9e","#111111"],["#2e5081","#305283"],["#f8d17e","#f9d280"]]},{"metrics.tierPalette.references":["#b5532c","#597d35","#9e9e9e"]}],"cases":[{"id":"tierPalette#cvd-collapse","expect":0,"set":{"metrics.tierPalette.references":["#9e9e9e","#9e9e9e","#f8d17e"]}},{"id":"tierSeparation#wrong-colour","expect":1,"set":{"receipts.tierSeparation.0.first":"#000000"}},{"id":"tierSeparation#drawn-drift","expect":2,"set":{"receipts.tierSeparation.0.drawnFirst":"#000000"}},{"id":"tierSeparation#indistinguishable","expect":2,"set":{"profile.cases.tierSeparation.0.second":"#a0a0a0","receipts.tierSeparation.0.second":"#a0a0a0","receipts.tierSeparation.0.drawnSecond":"#a1a1a1"}},{"id":"tierSeparation#drawn-collapse","expect":0,"set":{"receipts.tierSeparation.0.drawnSecond":"#a0a0a0"}}]},"texture-weight:1":{"kind":"computed","why":"texture download bytes per scene stay within delivery budget","conds":[["min(weight.bytesPerScene)",">",0,"u"],["max(weight.bytesPerScene)","<=","P.hardMaxTextureBytesPerScene","zero"],["max(weight.bytesPerScene)","<=","P.maxTextureBytesPerScene","d"]],"neg":[{"metrics.weight.bytesPerScene":[26000000]}],"areas":["asset-delivery"],"cases":[{"id":"weight#soft-overrun","expect":2,"set":{"metrics.weight.bytesPerScene":[26000000]}},{"id":"weight#hard-overrun","expect":0,"set":{"metrics.weight.bytesPerScene":[40000000]}},{"id":"weight#nonpos-bytes","expect":"U","set":{"metrics.weight.bytesPerScene":[0]}}]},"texture-weight:2":{"kind":"computed","why":"every referenced asset resolves and decodes in a complete build","conds":[["decode.decoded",">=",0,"u"],["decode.decoded","<=","decode.referenced","u"],["decode.completeBuild","true",null,"h"],["decode.decoded","==","decode.referenced","zero"]],"neg":[{"metrics.decode.decoded":310},{"metrics.decode.completeBuild":false}],"cases":[{"id":"decode#neg-decoded","expect":"U","set":{"metrics.decode.decoded":-1}},{"id":"decode#decoded-over-ref","expect":"U","set":{"metrics.decode.decoded":999}}]},"hit-shape:1":{"kind":"computed","why":"hit shapes traced to gameplay interaction logic (damage, collision, pickups or clicks), not diagnostics","conds":[["hitShape.diagnosticsOnly","false",null,"zero"]],"neg":[{"metrics.hitShape.diagnosticsOnly":true}],"cases":[{"id":"frameColliders#wrong-frame","expect":1,"set":{"receipts.frameColliders.0.frame":"settle"}},{"id":"frameColliders#wrong-caller","expect":1,"set":{"receipts.frameColliders.0.caller":"drawDebugOverlay"}},{"id":"frameColliders#shared-pixels-wrong-pivot","expect":1,"set":{"receipts.frameColliders.0.pivotX":10}},{"id":"frameColliders#wrong-hit-shape","expect":1,"set":{"receipts.frameColliders.0.collider":"shape-settle"}},{"id":"frameColliders#wrong-box","expect":1,"set":{"receipts.frameColliders.0.boxW":4}}]},"hit-shape:2":{"kind":"computed","why":"height or depth layer repro cases meet profile count and resolve by the declared model","conds":[["heightLayer.resolvedByDeclaredModel",">=",0,"u"],["heightLayer.resolvedByDeclaredModel","<=","heightLayer.reproCases","u"],["heightLayer.reproCases",">=","P.minHeightReproCases","d"],["heightLayer.resolvedByDeclaredModel","==","heightLayer.reproCases","zero"]],"neg":[{"metrics.heightLayer.resolvedByDeclaredModel":2}],"cases":[{"id":"heightLayer#too-few-cases","expect":2,"set":{"metrics.heightLayer.reproCases":1,"metrics.heightLayer.resolvedByDeclaredModel":1}},{"id":"heightLayer#neg-resolved","expect":"U","set":{"metrics.heightLayer.resolvedByDeclaredModel":-1}},{"id":"heightLayer#resolved-over-cases","expect":"U","set":{"metrics.heightLayer.resolvedByDeclaredModel":99}}]}},"checks":{"atlas-packing":{"areas":["atlas-packing"],"why":"atlas occupancy and padding against bleed","conds":[["packing.occupancy",">",0,"u"],["packing.occupancy","<=",1,"u"],["packing.paddingPx",">=",0,"u"],["packing.occupancy",">=","P.minPackingOccupancy","d"],["packing.paddingPx",">=","P.minPaddingPx","d"]],"neg":[{"metrics.packing.paddingPx":0},{"metrics.packing.occupancy":0.4}]},"atlas-limits":{"areas":["atlas-limits"],"why":"atlas side length fits device max texture size and decoded GPU memory per scene stays within budget","conds":[["atlasDims.maxSidePx",">",0,"u"],["atlasDims.decodedBytesPerScene",">",0,"u"],["atlasDims.maxSidePx","<=","P.maxAtlasSidePx","d"],["atlasDims.decodedBytesPerScene","<=","P.maxDecodedBytesPerScene","d"]],"neg":[{"metrics.atlasDims.maxSidePx":4096},{"metrics.atlasDims.decodedBytesPerScene":128000000}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1416,963 +1416,879 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
 }
 ```
 
+## engine/check-intake.mjs
+
+This template's own intake checks. `engine/build-pack.mjs` runs them before it builds, and refuses to build without this file.
+
+```js
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// Template intake checks for 2D Sprite Atlas & Hitbox Packer: verifies that profile.cases.atlasMatrix
+// lists unique shipped combinations whose device, sizePx, filter and mip belong to the approved profile axes,
+// without forcing a full Cartesian product (for example pixel art with nearest/mip 0 and UI with linear/mip 0..1).
+import fs from "node:fs";
+import path from "node:path";
+
+export function checkIntake(dir) {
+  const issues = [];
+  const profilePath = path.join(dir, "profile.json");
+  if (!fs.existsSync(profilePath)) return { status: "PASS", issues };
+  let profile;
+  try { profile = JSON.parse(fs.readFileSync(profilePath, "utf8")); }
+  catch { return { status: "PASS", issues }; }
+
+  const matrix = profile?.cases?.atlasMatrix;
+  if (Array.isArray(matrix)) {
+    const axes = [
+      ["device", "devices"],
+      ["sizePx", "atlasSizes"],
+      ["filter", "atlasFilters"],
+      ["mip", "atlasMips"],
+    ];
+    const seen = new Set();
+    for (const row of matrix) {
+      if (!row || typeof row !== "object") continue;
+      for (const [field, axisKey] of axes) {
+        const allowed = profile[axisKey];
+        if (Array.isArray(allowed) && allowed.length && !allowed.includes(row[field])) {
+          issues.push(`profile.cases.atlasMatrix case "${row.id ?? "?"}" has ${field}=${JSON.stringify(row[field])}, which is not in profile.${axisKey}.`);
+        }
+      }
+      const tuple = JSON.stringify([row.device, row.sizePx, row.filter, row.mip]);
+      if (seen.has(tuple)) {
+        issues.push(`profile.cases.atlasMatrix has a duplicate combination ${tuple} (case "${row.id ?? "?"}").`);
+      }
+      seen.add(tuple);
+    }
+  }
+  return { status: issues.length ? "FAIL" : "PASS", issues };
+}
+```
+
 ## fixtures/good-pack.json (synthetic)
 
 ```json
 {
- "packId": "example-17-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "minIconPx": 16,
-  "devices": [
-   "desktop",
-   "phone"
-  ],
-  "requiredIconSizes": [
-   48,
-   72,
-   96,
-   144,
-   192,
-   512
-  ],
-  "maxTextureBytesPerScene": 24000000,
-  "maxTierPaletteDeltaE": 6,
-  "minItemArtPx": 32,
-  "minPackingOccupancy": 0.75,
-  "minPaddingPx": 2,
-  "cases": {
-   "atlasMatrix": [
+  "packId": "example-17-pack",
+  "status": "VALID",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "synthetic": true,
+  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+  "profile": {
+    "minIconPx": 16,
+    "devices": [
+      "desktop",
+      "phone"
+    ],
+    "requiredIconSizes": [
+      48,
+      72,
+      96,
+      144,
+      192,
+      512
+    ],
+    "maxTextureBytesPerScene": 24000000,
+    "maxTierPaletteDeltaE": 6,
+    "minItemArtPx": 32,
+    "minPackingOccupancy": 0.75,
+    "minPaddingPx": 2,
+    "cases": {
+      "atlasMatrix": [
+        {
+          "id": "desktop-16-linear",
+          "device": "desktop",
+          "sizePx": 16,
+          "filter": "linear",
+          "mip": 0
+        },
+        {
+          "id": "desktop-16-nearest",
+          "device": "desktop",
+          "sizePx": 16,
+          "filter": "nearest",
+          "mip": 0
+        },
+        {
+          "id": "desktop-32-linear",
+          "device": "desktop",
+          "sizePx": 32,
+          "filter": "linear",
+          "mip": 0
+        },
+        {
+          "id": "desktop-32-nearest",
+          "device": "desktop",
+          "sizePx": 32,
+          "filter": "nearest",
+          "mip": 0
+        },
+        {
+          "id": "desktop-64-linear",
+          "device": "desktop",
+          "sizePx": 64,
+          "filter": "linear",
+          "mip": 0
+        },
+        {
+          "id": "desktop-64-nearest",
+          "device": "desktop",
+          "sizePx": 64,
+          "filter": "nearest",
+          "mip": 0
+        },
+        {
+          "id": "phone-16-linear",
+          "device": "phone",
+          "sizePx": 16,
+          "filter": "linear",
+          "mip": 0
+        },
+        {
+          "id": "phone-16-nearest",
+          "device": "phone",
+          "sizePx": 16,
+          "filter": "nearest",
+          "mip": 0
+        },
+        {
+          "id": "phone-32-linear",
+          "device": "phone",
+          "sizePx": 32,
+          "filter": "linear",
+          "mip": 0
+        },
+        {
+          "id": "phone-32-nearest",
+          "device": "phone",
+          "sizePx": 32,
+          "filter": "nearest",
+          "mip": 0
+        },
+        {
+          "id": "phone-64-linear",
+          "device": "phone",
+          "sizePx": 64,
+          "filter": "linear",
+          "mip": 0
+        },
+        {
+          "id": "phone-64-nearest",
+          "device": "phone",
+          "sizePx": 64,
+          "filter": "nearest",
+          "mip": 0
+        },
+        {
+          "id": "desktop-16-linear-mip1",
+          "device": "desktop",
+          "sizePx": 16,
+          "filter": "linear",
+          "mip": 1
+        },
+        {
+          "id": "desktop-32-linear-mip1",
+          "device": "desktop",
+          "sizePx": 32,
+          "filter": "linear",
+          "mip": 1
+        },
+        {
+          "id": "desktop-64-linear-mip1",
+          "device": "desktop",
+          "sizePx": 64,
+          "filter": "linear",
+          "mip": 1
+        },
+        {
+          "id": "phone-16-linear-mip1",
+          "device": "phone",
+          "sizePx": 16,
+          "filter": "linear",
+          "mip": 1
+        },
+        {
+          "id": "phone-32-linear-mip1",
+          "device": "phone",
+          "sizePx": 32,
+          "filter": "linear",
+          "mip": 1
+        },
+        {
+          "id": "phone-64-linear-mip1",
+          "device": "phone",
+          "sizePx": 64,
+          "filter": "linear",
+          "mip": 1
+        }
+      ],
+      "frameColliders": [
+        {
+          "id": "rise",
+          "frame": "rise",
+          "collider": "shape-rise",
+          "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
+          "pivotX": 8,
+          "pivotY": 8,
+          "sourceWidth": 32,
+          "sourceHeight": 32,
+          "trimX": 2,
+          "trimY": 1,
+          "rotated": false,
+          "caller": "resolveJumpLanding",
+          "boxX": 6,
+          "boxY": 4,
+          "boxW": 20,
+          "boxH": 26
+        },
+        {
+          "id": "settle",
+          "frame": "settle",
+          "collider": "shape-settle",
+          "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
+          "pivotX": 10,
+          "pivotY": 8,
+          "sourceWidth": 32,
+          "sourceHeight": 32,
+          "trimX": 2,
+          "trimY": 1,
+          "rotated": false,
+          "caller": "resolveJumpLanding",
+          "boxX": 6,
+          "boxY": 6,
+          "boxW": 20,
+          "boxH": 24
+        }
+      ],
+      "tierSeparation": [
+        {
+          "id": "common-rare",
+          "first": "#9e9e9e",
+          "second": "#2e5081"
+        },
+        {
+          "id": "common-epic",
+          "first": "#9e9e9e",
+          "second": "#f8d17e"
+        },
+        {
+          "id": "rare-epic",
+          "first": "#2e5081",
+          "second": "#f8d17e"
+        }
+      ]
+    },
+    "minTierDeltaE": 12,
+    "atlasSizes": [
+      16,
+      32,
+      64
+    ],
+    "atlasFilters": [
+      "nearest",
+      "linear"
+    ],
+    "atlasMips": [
+      0,
+      1
+    ],
+    "minHeightReproCases": 2,
+    "maxAtlasSidePx": 2048,
+    "maxDecodedBytesPerScene": 64000000,
+    "hardMaxTextureBytesPerScene": 36000000,
+    "minTierCvdDeltaE": 12,
+    "minIconContrast": 3
+  },
+  "artifacts": [
     {
-     "id": "desktop-16-linear",
-     "device": "desktop",
-     "sizePx": 16,
-     "filter": "linear",
-     "mip": 0
+      "id": "art-icons",
+      "kind": "capture",
+      "path": "captures/icons.json",
+      "sha256": null
     },
     {
-     "id": "desktop-16-nearest",
-     "device": "desktop",
-     "sizePx": 16,
-     "filter": "nearest",
-     "mip": 0
+      "id": "art-atlas",
+      "kind": "capture",
+      "path": "captures/atlas.json",
+      "sha256": null
     },
     {
-     "id": "desktop-32-linear",
-     "device": "desktop",
-     "sizePx": 32,
-     "filter": "linear",
-     "mip": 0
+      "id": "art-install",
+      "kind": "trace",
+      "path": "traces/install.json",
+      "sha256": null
     },
     {
-     "id": "desktop-32-nearest",
-     "device": "desktop",
-     "sizePx": 32,
-     "filter": "nearest",
-     "mip": 0
+      "id": "art-iconSet",
+      "kind": "static",
+      "path": "static/iconSet.json",
+      "sha256": null
     },
     {
-     "id": "desktop-64-linear",
-     "device": "desktop",
-     "sizePx": 64,
-     "filter": "linear",
-     "mip": 0
+      "id": "art-itemArt",
+      "kind": "capture",
+      "path": "captures/itemArt.json",
+      "sha256": null
     },
     {
-     "id": "desktop-64-nearest",
-     "device": "desktop",
-     "sizePx": 64,
-     "filter": "nearest",
-     "mip": 0
+      "id": "art-tierPalette",
+      "kind": "capture",
+      "path": "captures/tierPalette.json",
+      "sha256": null
     },
     {
-     "id": "phone-16-linear",
-     "device": "phone",
-     "sizePx": 16,
-     "filter": "linear",
-     "mip": 0
+      "id": "art-weight",
+      "kind": "trace",
+      "path": "traces/weight.json",
+      "sha256": null
     },
     {
-     "id": "phone-16-nearest",
-     "device": "phone",
-     "sizePx": 16,
-     "filter": "nearest",
-     "mip": 0
+      "id": "art-decode",
+      "kind": "trace",
+      "path": "traces/decode.json",
+      "sha256": null
     },
     {
-     "id": "phone-32-linear",
-     "device": "phone",
-     "sizePx": 32,
-     "filter": "linear",
-     "mip": 0
+      "id": "art-hitShape",
+      "kind": "trace",
+      "path": "traces/hitShape.json",
+      "sha256": null
     },
     {
-     "id": "phone-32-nearest",
-     "device": "phone",
-     "sizePx": 32,
-     "filter": "nearest",
-     "mip": 0
+      "id": "art-heightLayer",
+      "kind": "capture",
+      "path": "captures/heightLayer.json",
+      "sha256": null
     },
     {
-     "id": "phone-64-linear",
-     "device": "phone",
-     "sizePx": 64,
-     "filter": "linear",
-     "mip": 0
+      "id": "art-packing",
+      "kind": "trace",
+      "path": "traces/packing.json",
+      "sha256": null
     },
     {
-     "id": "phone-64-nearest",
-     "device": "phone",
-     "sizePx": 64,
-     "filter": "nearest",
-     "mip": 0
+      "id": "sample-atlasMatrix-desktop-16-linear",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-16-linear.json",
+      "sha256": null
     },
     {
-     "id": "desktop-16-linear-mip1",
-     "device": "desktop",
-     "sizePx": 16,
-     "filter": "linear",
-     "mip": 1
+      "id": "sample-atlasMatrix-desktop-16-nearest",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-16-nearest.json",
+      "sha256": null
     },
     {
-     "id": "desktop-16-nearest-mip1",
-     "device": "desktop",
-     "sizePx": 16,
-     "filter": "nearest",
-     "mip": 1
+      "id": "sample-atlasMatrix-desktop-32-linear",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-32-linear.json",
+      "sha256": null
     },
     {
-     "id": "desktop-32-linear-mip1",
-     "device": "desktop",
-     "sizePx": 32,
-     "filter": "linear",
-     "mip": 1
+      "id": "sample-atlasMatrix-desktop-32-nearest",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-32-nearest.json",
+      "sha256": null
     },
     {
-     "id": "desktop-32-nearest-mip1",
-     "device": "desktop",
-     "sizePx": 32,
-     "filter": "nearest",
-     "mip": 1
+      "id": "sample-atlasMatrix-desktop-64-linear",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-64-linear.json",
+      "sha256": null
     },
     {
-     "id": "desktop-64-linear-mip1",
-     "device": "desktop",
-     "sizePx": 64,
-     "filter": "linear",
-     "mip": 1
+      "id": "sample-atlasMatrix-desktop-64-nearest",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-64-nearest.json",
+      "sha256": null
     },
     {
-     "id": "desktop-64-nearest-mip1",
-     "device": "desktop",
-     "sizePx": 64,
-     "filter": "nearest",
-     "mip": 1
+      "id": "sample-atlasMatrix-phone-16-linear",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-16-linear.json",
+      "sha256": null
     },
     {
-     "id": "phone-16-linear-mip1",
-     "device": "phone",
-     "sizePx": 16,
-     "filter": "linear",
-     "mip": 1
+      "id": "sample-atlasMatrix-phone-16-nearest",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-16-nearest.json",
+      "sha256": null
     },
     {
-     "id": "phone-16-nearest-mip1",
-     "device": "phone",
-     "sizePx": 16,
-     "filter": "nearest",
-     "mip": 1
+      "id": "sample-atlasMatrix-phone-32-linear",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-32-linear.json",
+      "sha256": null
     },
     {
-     "id": "phone-32-linear-mip1",
-     "device": "phone",
-     "sizePx": 32,
-     "filter": "linear",
-     "mip": 1
+      "id": "sample-atlasMatrix-phone-32-nearest",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-32-nearest.json",
+      "sha256": null
     },
     {
-     "id": "phone-32-nearest-mip1",
-     "device": "phone",
-     "sizePx": 32,
-     "filter": "nearest",
-     "mip": 1
+      "id": "sample-atlasMatrix-phone-64-linear",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-64-linear.json",
+      "sha256": null
     },
     {
-     "id": "phone-64-linear-mip1",
-     "device": "phone",
-     "sizePx": 64,
-     "filter": "linear",
-     "mip": 1
+      "id": "sample-atlasMatrix-phone-64-nearest",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-64-nearest.json",
+      "sha256": null
     },
     {
-     "id": "phone-64-nearest-mip1",
-     "device": "phone",
-     "sizePx": 64,
-     "filter": "nearest",
-     "mip": 1
+      "id": "sample-atlasMatrix-desktop-16-linear-mip1",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-16-linear-mip1.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-atlasMatrix-desktop-32-linear-mip1",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-32-linear-mip1.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-atlasMatrix-desktop-64-linear-mip1",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/desktop-64-linear-mip1.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-atlasMatrix-phone-16-linear-mip1",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-16-linear-mip1.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-atlasMatrix-phone-32-linear-mip1",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-32-linear-mip1.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-atlasMatrix-phone-64-linear-mip1",
+      "kind": "capture",
+      "path": "receipts/atlasMatrix/phone-64-linear-mip1.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-frameColliders-rise",
+      "kind": "trace",
+      "path": "receipts/frameColliders/rise.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-frameColliders-settle",
+      "kind": "trace",
+      "path": "receipts/frameColliders/settle.json",
+      "sha256": null
+    },
+    {
+      "id": "art-atlasDims",
+      "kind": "trace",
+      "path": "traces/atlasDims.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-tierSeparation-common-rare",
+      "kind": "capture",
+      "path": "receipts/tierSeparation/common-rare.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-tierSeparation-common-epic",
+      "kind": "capture",
+      "path": "receipts/tierSeparation/common-epic.json",
+      "sha256": null
+    },
+    {
+      "id": "sample-tierSeparation-rare-epic",
+      "kind": "capture",
+      "path": "receipts/tierSeparation/rare-epic.json",
+      "sha256": null
     }
-   ],
-   "frameColliders": [
-    {
-     "id": "rise",
-     "frame": "rise",
-     "collider": "shape-rise",
-     "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
-     "pivotX": 8,
-     "pivotY": 8,
-     "sourceWidth": 32,
-     "sourceHeight": 32,
-     "trimX": 2,
-     "trimY": 1,
-     "rotated": false,
-     "caller": "resolveJumpLanding",
-     "boxX": 6,
-     "boxY": 4,
-     "boxW": 20,
-     "boxH": 26
+  ],
+  "metrics": {
+    "icons": {
+      "artifact": "art-icons",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "minDisplayedPx": 20,
+      "bleedPixels": 0,
+      "contrastPairs": [
+        [
+          "#f8fafc",
+          "#1e293b"
+        ],
+        [
+          "#fde047",
+          "#1e293b"
+        ],
+        [
+          "#38bdf8",
+          "#0f172a"
+        ],
+        [
+          "#ffffff",
+          "#334155"
+        ],
+        [
+          "#fef08a",
+          "#1f2937"
+        ]
+      ]
     },
-    {
-     "id": "settle",
-     "frame": "settle",
-     "collider": "shape-settle",
-     "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
-     "pivotX": 10,
-     "pivotY": 8,
-     "sourceWidth": 32,
-     "sourceHeight": 32,
-     "trimX": 2,
-     "trimY": 1,
-     "rotated": false,
-     "caller": "resolveJumpLanding",
-     "boxX": 6,
-     "boxY": 6,
-     "boxW": 20,
-     "boxH": 24
+    "atlas": {
+      "artifact": "art-atlas",
+      "combosRequired": 18,
+      "combosChecked": 18,
+      "bleedFailures": 0
+    },
+    "install": {
+      "artifact": "art-install",
+      "urls": 8,
+      "resolvedAndDecoded": 8,
+      "liveBehindSeparated": true
+    },
+    "iconSet": {
+      "artifact": "art-iconSet",
+      "sizesPresent": [
+        48,
+        72,
+        96,
+        144,
+        192,
+        512
+      ]
+    },
+    "tierPalette": {
+      "artifact": "art-tierPalette",
+      "pairs": [
+        [
+          "#9e9e9e",
+          "#a0a0a0"
+        ],
+        [
+          "#2e5081",
+          "#305283"
+        ],
+        [
+          "#f8d17e",
+          "#f9d280"
+        ]
+      ],
+      "references": [
+        "#9e9e9e",
+        "#2e5081",
+        "#f8d17e"
+      ]
+    },
+    "weight": {
+      "artifact": "art-weight",
+      "bytesPerScene": [
+        14000000,
+        18500000,
+        21000000
+      ]
+    },
+    "decode": {
+      "artifact": "art-decode",
+      "referenced": 312,
+      "decoded": 312,
+      "completeBuild": true
+    },
+    "hitShape": {
+      "artifact": "art-hitShape",
+      "diagnosticsOnly": false,
+      "measuredCases": 2
+    },
+    "heightLayer": {
+      "artifact": "art-heightLayer",
+      "reproCases": 4,
+      "resolvedByDeclaredModel": 4
+    },
+    "packing": {
+      "artifact": "art-packing",
+      "occupancy": 0.86,
+      "paddingPx": 2,
+      "measuredCases": 1
+    },
+    "atlasDims": {
+      "artifact": "art-atlasDims",
+      "maxSidePx": 2048,
+      "decodedBytesPerScene": 33554432,
+      "measuredCases": 2
     }
-   ],
-   "tierSeparation": [
-    {
-     "id": "common-rare",
-     "first": "#9e9e9e",
-     "second": "#2e5081"
-    },
-    {
-     "id": "common-epic",
-     "first": "#9e9e9e",
-     "second": "#f8d17e"
-    },
-    {
-     "id": "rare-epic",
-     "first": "#2e5081",
-     "second": "#f8d17e"
-    }
-   ]
   },
-  "minTierDeltaE": 12,
-  "atlasSizes": [
-   16,
-   32,
-   64
-  ],
-  "atlasFilters": [
-   "nearest",
-   "linear"
-  ],
-  "atlasMips": [
-   0,
-   1
-  ],
-  "minHeightReproCases": 2,
-  "maxAtlasSidePx": 2048,
-  "maxDecodedBytesPerScene": 64000000,
-  "hardMaxTextureBytesPerScene": 36000000,
-  "minTierCvdDeltaE": 12,
-  "minIconContrast": 3
- },
- "artifacts": [
-  {
-   "id": "art-icons",
-   "kind": "capture",
-   "path": "captures/icons.json",
-   "sha256": null
-  },
-  {
-   "id": "art-atlas",
-   "kind": "capture",
-   "path": "captures/atlas.json",
-   "sha256": null
-  },
-  {
-   "id": "art-install",
-   "kind": "trace",
-   "path": "traces/install.json",
-   "sha256": null
-  },
-  {
-   "id": "art-iconSet",
-   "kind": "static",
-   "path": "static/iconSet.json",
-   "sha256": null
-  },
-  {
-   "id": "art-itemArt",
-   "kind": "capture",
-   "path": "captures/itemArt.json",
-   "sha256": null
-  },
-  {
-   "id": "art-tierPalette",
-   "kind": "capture",
-   "path": "captures/tierPalette.json",
-   "sha256": null
-  },
-  {
-   "id": "art-weight",
-   "kind": "trace",
-   "path": "traces/weight.json",
-   "sha256": null
-  },
-  {
-   "id": "art-decode",
-   "kind": "trace",
-   "path": "traces/decode.json",
-   "sha256": null
-  },
-  {
-   "id": "art-hitShape",
-   "kind": "trace",
-   "path": "traces/hitShape.json",
-   "sha256": null
-  },
-  {
-   "id": "art-heightLayer",
-   "kind": "capture",
-   "path": "captures/heightLayer.json",
-   "sha256": null
-  },
-  {
-   "id": "art-packing",
-   "kind": "trace",
-   "path": "traces/packing.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-16-linear",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-16-linear.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-16-nearest",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-16-nearest.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-32-linear",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-32-linear.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-32-nearest",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-32-nearest.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-64-linear",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-64-linear.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-64-nearest",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-64-nearest.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-16-linear",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-16-linear.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-16-nearest",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-16-nearest.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-32-linear",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-32-linear.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-32-nearest",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-32-nearest.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-64-linear",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-64-linear.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-64-nearest",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-64-nearest.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-16-linear-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-16-linear-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-16-nearest-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-16-nearest-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-32-linear-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-32-linear-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-32-nearest-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-32-nearest-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-64-linear-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-64-linear-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-desktop-64-nearest-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/desktop-64-nearest-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-16-linear-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-16-linear-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-16-nearest-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-16-nearest-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-32-linear-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-32-linear-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-32-nearest-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-32-nearest-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-64-linear-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-64-linear-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-atlasMatrix-phone-64-nearest-mip1",
-   "kind": "capture",
-   "path": "receipts/atlasMatrix/phone-64-nearest-mip1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-frameColliders-rise",
-   "kind": "trace",
-   "path": "receipts/frameColliders/rise.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-frameColliders-settle",
-   "kind": "trace",
-   "path": "receipts/frameColliders/settle.json",
-   "sha256": null
-  },
-  {
-   "id": "art-atlasDims",
-   "kind": "trace",
-   "path": "traces/atlasDims.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-tierSeparation-common-rare",
-   "kind": "capture",
-   "path": "receipts/tierSeparation/common-rare.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-tierSeparation-common-epic",
-   "kind": "capture",
-   "path": "receipts/tierSeparation/common-epic.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-tierSeparation-rare-epic",
-   "kind": "capture",
-   "path": "receipts/tierSeparation/rare-epic.json",
-   "sha256": null
-  }
- ],
- "metrics": {
-  "icons": {
-   "artifact": "art-icons",
-   "devices": [
-    "desktop",
-    "phone"
-   ],
-   "minDisplayedPx": 20,
-   "bleedPixels": 0,
-   "contrastPairs": [
-    [
-     "#f8fafc",
-     "#1e293b"
+  "receipts": {
+    "atlasMatrix": [
+      {
+        "id": "desktop-16-linear",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-16-linear",
+        "device": "desktop",
+        "sizePx": 16,
+        "filter": "linear",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-16-nearest",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-16-nearest",
+        "device": "desktop",
+        "sizePx": 16,
+        "filter": "nearest",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-32-linear",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-32-linear",
+        "device": "desktop",
+        "sizePx": 32,
+        "filter": "linear",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-32-nearest",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-32-nearest",
+        "device": "desktop",
+        "sizePx": 32,
+        "filter": "nearest",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-64-linear",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-64-linear",
+        "device": "desktop",
+        "sizePx": 64,
+        "filter": "linear",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-64-nearest",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-64-nearest",
+        "device": "desktop",
+        "sizePx": 64,
+        "filter": "nearest",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-16-linear",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-16-linear",
+        "device": "phone",
+        "sizePx": 16,
+        "filter": "linear",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-16-nearest",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-16-nearest",
+        "device": "phone",
+        "sizePx": 16,
+        "filter": "nearest",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-32-linear",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-32-linear",
+        "device": "phone",
+        "sizePx": 32,
+        "filter": "linear",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-32-nearest",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-32-nearest",
+        "device": "phone",
+        "sizePx": 32,
+        "filter": "nearest",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-64-linear",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-64-linear",
+        "device": "phone",
+        "sizePx": 64,
+        "filter": "linear",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-64-nearest",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-64-nearest",
+        "device": "phone",
+        "sizePx": 64,
+        "filter": "nearest",
+        "mip": 0,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-16-linear-mip1",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-16-linear-mip1",
+        "device": "desktop",
+        "sizePx": 16,
+        "filter": "linear",
+        "mip": 1,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-32-linear-mip1",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-32-linear-mip1",
+        "device": "desktop",
+        "sizePx": 32,
+        "filter": "linear",
+        "mip": 1,
+        "bleedPixels": 0
+      },
+      {
+        "id": "desktop-64-linear-mip1",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-desktop-64-linear-mip1",
+        "device": "desktop",
+        "sizePx": 64,
+        "filter": "linear",
+        "mip": 1,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-16-linear-mip1",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-16-linear-mip1",
+        "device": "phone",
+        "sizePx": 16,
+        "filter": "linear",
+        "mip": 1,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-32-linear-mip1",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-32-linear-mip1",
+        "device": "phone",
+        "sizePx": 32,
+        "filter": "linear",
+        "mip": 1,
+        "bleedPixels": 0
+      },
+      {
+        "id": "phone-64-linear-mip1",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-atlasMatrix-phone-64-linear-mip1",
+        "device": "phone",
+        "sizePx": 64,
+        "filter": "linear",
+        "mip": 1,
+        "bleedPixels": 0
+      }
     ],
-    [
-     "#fde047",
-     "#1e293b"
+    "frameColliders": [
+      {
+        "id": "rise",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-frameColliders-rise",
+        "frame": "rise",
+        "collider": "shape-rise",
+        "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
+        "pivotX": 8,
+        "pivotY": 8,
+        "sourceWidth": 32,
+        "sourceHeight": 32,
+        "trimX": 2,
+        "trimY": 1,
+        "rotated": false,
+        "caller": "resolveJumpLanding",
+        "boxX": 6,
+        "boxY": 4,
+        "boxW": 20,
+        "boxH": 26
+      },
+      {
+        "id": "settle",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-frameColliders-settle",
+        "frame": "settle",
+        "collider": "shape-settle",
+        "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
+        "pivotX": 10,
+        "pivotY": 8,
+        "sourceWidth": 32,
+        "sourceHeight": 32,
+        "trimX": 2,
+        "trimY": 1,
+        "rotated": false,
+        "caller": "resolveJumpLanding",
+        "boxX": 6,
+        "boxY": 6,
+        "boxW": 20,
+        "boxH": 24
+      }
     ],
-    [
-     "#38bdf8",
-     "#0f172a"
-    ],
-    [
-     "#ffffff",
-     "#334155"
-    ],
-    [
-     "#fef08a",
-     "#1f2937"
+    "tierSeparation": [
+      {
+        "id": "common-rare",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-tierSeparation-common-rare",
+        "first": "#9e9e9e",
+        "second": "#2e5081",
+        "drawnFirst": "#a0a0a0",
+        "drawnSecond": "#305283"
+      },
+      {
+        "id": "common-epic",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-tierSeparation-common-epic",
+        "first": "#9e9e9e",
+        "second": "#f8d17e",
+        "drawnFirst": "#a0a0a0",
+        "drawnSecond": "#f9d280"
+      },
+      {
+        "id": "rare-epic",
+        "liveSha": "example-live-sha",
+        "artifact": "sample-tierSeparation-rare-epic",
+        "first": "#2e5081",
+        "second": "#f8d17e",
+        "drawnFirst": "#305283",
+        "drawnSecond": "#f9d280"
+      }
     ]
-   ]
   },
-  "atlas": {
-   "artifact": "art-atlas",
-   "combosRequired": 24,
-   "combosChecked": 24,
-   "bleedFailures": 0
-  },
-  "install": {
-   "artifact": "art-install",
-   "urls": 8,
-   "resolvedAndDecoded": 8,
-   "liveBehindSeparated": true
-  },
-  "iconSet": {
-   "artifact": "art-iconSet",
-   "sizesPresent": [
-    48,
-    72,
-    96,
-    144,
-    192,
-    512
-   ]
-  },
-  "tierPalette": {
-   "artifact": "art-tierPalette",
-   "pairs": [
-    [
-     "#9e9e9e",
-     "#a0a0a0"
-    ],
-    [
-     "#2e5081",
-     "#305283"
-    ],
-    [
-     "#f8d17e",
-     "#f9d280"
-    ]
-   ],
-   "references": [
-    "#9e9e9e",
-    "#2e5081",
-    "#f8d17e"
-   ]
-  },
-  "weight": {
-   "artifact": "art-weight",
-   "bytesPerScene": [
-    14000000,
-    18500000,
-    21000000
-   ]
-  },
-  "decode": {
-   "artifact": "art-decode",
-   "referenced": 312,
-   "decoded": 312,
-   "completeBuild": true
-  },
-  "hitShape": {
-   "artifact": "art-hitShape",
-   "diagnosticsOnly": false,
-   "measuredCases": 2
-  },
-  "heightLayer": {
-   "artifact": "art-heightLayer",
-   "reproCases": 4,
-   "resolvedByDeclaredModel": 4
-  },
-  "packing": {
-   "artifact": "art-packing",
-   "occupancy": 0.86,
-   "paddingPx": 2,
-   "measuredCases": 1
-  },
-  "atlasDims": {
-   "artifact": "art-atlasDims",
-   "maxSidePx": 2048,
-   "decodedBytesPerScene": 33554432,
-   "measuredCases": 2
+  "judgements": {
+    "reward-art:1": {
+      "level": 4,
+      "judge": "synthetic-art-reviewer",
+      "evidenceIds": [
+        "art-itemArt"
+      ],
+      "note": "Synthetic judgement: every item silhouette reads cleanly at 40 px on desktop and phone captures."
+    }
   }
- },
- "receipts": {
-  "atlasMatrix": [
-   {
-    "id": "desktop-16-linear",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-16-linear",
-    "device": "desktop",
-    "sizePx": 16,
-    "filter": "linear",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-16-nearest",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-16-nearest",
-    "device": "desktop",
-    "sizePx": 16,
-    "filter": "nearest",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-32-linear",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-32-linear",
-    "device": "desktop",
-    "sizePx": 32,
-    "filter": "linear",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-32-nearest",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-32-nearest",
-    "device": "desktop",
-    "sizePx": 32,
-    "filter": "nearest",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-64-linear",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-64-linear",
-    "device": "desktop",
-    "sizePx": 64,
-    "filter": "linear",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-64-nearest",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-64-nearest",
-    "device": "desktop",
-    "sizePx": 64,
-    "filter": "nearest",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-16-linear",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-16-linear",
-    "device": "phone",
-    "sizePx": 16,
-    "filter": "linear",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-16-nearest",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-16-nearest",
-    "device": "phone",
-    "sizePx": 16,
-    "filter": "nearest",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-32-linear",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-32-linear",
-    "device": "phone",
-    "sizePx": 32,
-    "filter": "linear",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-32-nearest",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-32-nearest",
-    "device": "phone",
-    "sizePx": 32,
-    "filter": "nearest",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-64-linear",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-64-linear",
-    "device": "phone",
-    "sizePx": 64,
-    "filter": "linear",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-64-nearest",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-64-nearest",
-    "device": "phone",
-    "sizePx": 64,
-    "filter": "nearest",
-    "mip": 0,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-16-linear-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-16-linear-mip1",
-    "device": "desktop",
-    "sizePx": 16,
-    "filter": "linear",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-16-nearest-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-16-nearest-mip1",
-    "device": "desktop",
-    "sizePx": 16,
-    "filter": "nearest",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-32-linear-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-32-linear-mip1",
-    "device": "desktop",
-    "sizePx": 32,
-    "filter": "linear",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-32-nearest-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-32-nearest-mip1",
-    "device": "desktop",
-    "sizePx": 32,
-    "filter": "nearest",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-64-linear-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-64-linear-mip1",
-    "device": "desktop",
-    "sizePx": 64,
-    "filter": "linear",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "desktop-64-nearest-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-desktop-64-nearest-mip1",
-    "device": "desktop",
-    "sizePx": 64,
-    "filter": "nearest",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-16-linear-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-16-linear-mip1",
-    "device": "phone",
-    "sizePx": 16,
-    "filter": "linear",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-16-nearest-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-16-nearest-mip1",
-    "device": "phone",
-    "sizePx": 16,
-    "filter": "nearest",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-32-linear-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-32-linear-mip1",
-    "device": "phone",
-    "sizePx": 32,
-    "filter": "linear",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-32-nearest-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-32-nearest-mip1",
-    "device": "phone",
-    "sizePx": 32,
-    "filter": "nearest",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-64-linear-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-64-linear-mip1",
-    "device": "phone",
-    "sizePx": 64,
-    "filter": "linear",
-    "mip": 1,
-    "bleedPixels": 0
-   },
-   {
-    "id": "phone-64-nearest-mip1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-atlasMatrix-phone-64-nearest-mip1",
-    "device": "phone",
-    "sizePx": 64,
-    "filter": "nearest",
-    "mip": 1,
-    "bleedPixels": 0
-   }
-  ],
-  "frameColliders": [
-   {
-    "id": "rise",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-frameColliders-rise",
-    "frame": "rise",
-    "collider": "shape-rise",
-    "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
-    "pivotX": 8,
-    "pivotY": 8,
-    "sourceWidth": 32,
-    "sourceHeight": 32,
-    "trimX": 2,
-    "trimY": 1,
-    "rotated": false,
-    "caller": "resolveJumpLanding",
-    "boxX": 6,
-    "boxY": 4,
-    "boxW": 20,
-    "boxH": 26
-   },
-   {
-    "id": "settle",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-frameColliders-settle",
-    "frame": "settle",
-    "collider": "shape-settle",
-    "pixels": "1784b410483d11db424f5ea04e2cfe73e1eb52c94f4ad12fdb5e8a23f296e720",
-    "pivotX": 10,
-    "pivotY": 8,
-    "sourceWidth": 32,
-    "sourceHeight": 32,
-    "trimX": 2,
-    "trimY": 1,
-    "rotated": false,
-    "caller": "resolveJumpLanding",
-    "boxX": 6,
-    "boxY": 6,
-    "boxW": 20,
-    "boxH": 24
-   }
-  ],
-  "tierSeparation": [
-   {
-    "id": "common-rare",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-tierSeparation-common-rare",
-    "first": "#9e9e9e",
-    "second": "#2e5081"
-   },
-   {
-    "id": "common-epic",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-tierSeparation-common-epic",
-    "first": "#9e9e9e",
-    "second": "#f8d17e"
-   },
-   {
-    "id": "rare-epic",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-tierSeparation-rare-epic",
-    "first": "#2e5081",
-    "second": "#f8d17e"
-   }
-  ]
- },
- "judgements": {
-  "reward-art:1": {
-   "level": 4,
-   "judge": "synthetic-art-reviewer",
-   "evidenceIds": [
-    "art-itemArt"
-   ],
-   "note": "Synthetic judgement: every item silhouette reads cleanly at 40 px on desktop and phone captures."
-  }
- }
 }
 ```

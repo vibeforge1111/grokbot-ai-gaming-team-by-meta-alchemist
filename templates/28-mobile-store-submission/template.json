@@ -4,7 +4,7 @@
   "slug": "28-mobile-store-submission",
   "name": "Mobile App Store Submission",
   "shortName": "App Store",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Review target-specific evidence and draft a store readiness checklist for a human release owner.",
   "stage": "Distribution preparation",
@@ -31,8 +31,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.5.0",
-    "hash": "sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d"
+    "version": "1.6.0",
+    "hash": "sha256:53ce232e3892f40135012dbf10124c41d4f64e57d7827852eb745a57bbc34dd2"
   },
   "engine": {
     "cmd": [
@@ -92,7 +92,7 @@
       "artifact": "store-asset-manifest",
       "required": false,
       "schema": "spec/artifacts/store-asset-manifest.schema.json",
-      "whenMissing": "Continue without it: ask the owner directly for listing status (screenshots, description, age rating) and start the report with \"ASSUMPTION: no store-asset-manifest available\"."
+      "whenMissing": "Continue without it: ask the owner directly for listing status (screenshots, description) and start the report with \"ASSUMPTION: no store-asset-manifest available\"."
     },
     {
       "artifact": "access-report",

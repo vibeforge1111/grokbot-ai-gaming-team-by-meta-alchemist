@@ -4,9 +4,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Pack sprites into atlases with your own tools, then check icon readability, item art silhouettes, hitboxes, palettes and download size on your target devices.
 
-An atlas (or sprite sheet) is one large image that holds many small ones. A hitbox (or hit shape) is the invisible shape the game uses to decide what touches what: an attack, the ground under a platformer character, a pickup, or the area a click or tap lands on. The template works for pixel art and for smooth high-resolution art. It does not ship a packer: your engine or packing tool makes the atlas, and this template checks the result. `texture-weight:1` measures the download bytes each scene ships with; the `atlas-limits` growth check beside the grade checks maximum atlas side length and decoded GPU memory per scene.
+An atlas (or sprite sheet) is one large image that holds many small ones. A hitbox (or hit shape) is the invisible shape the game uses to decide what touches what: an attack, the ground under a platformer character, a pickup, or the area a click or tap lands on. The template works for pixel art and for smooth high-resolution art. It does not ship a packer: your engine or packing tool makes the atlas, and this template checks download size per scene, maximum atlas texture size, decoded GPU memory, readability, palettes and hit shapes.
 
-Rubric: `gbf-17-sprite-hitbox-packer` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-17-sprite-hitbox-packer` v1.8.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -68,16 +68,16 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `icons:1` | Small icons readable at real scale | computed | `icons.devices`, `icons.minDisplayedPx`, `icons.contrastPairs`, `icons.bleedPixels` | all `P.devices` captured (missing device reads U); `icons.minDisplayedPx >= P.minIconPx`; `contrastMin(icons.contrastPairs) >= P.minIconContrast`; `icons.bleedPixels == 0` (level 0 on bleed) |
-| `icons:2` | Atlas integrity across mips and filters | computed | `atlas.combosChecked`, `atlas.combosRequired`, `atlas.bleedFailures`, `receipts.atlasMatrix` | `atlas.combosChecked >= atlas.combosRequired`, `atlas.bleedFailures == 0` (level 0 on bleed), approved receipt cases pass |
+| `icons:1` | Small icons readable at real scale | computed | `icons.devices`, `icons.minDisplayedPx`, `icons.contrastPairs`, `icons.bleedPixels` | all `P.devices` captured (level 2 if a device is omitted); `icons.minDisplayedPx >= P.minIconPx`; `contrastMin(icons.contrastPairs) >= P.minIconContrast`; `icons.bleedPixels == 0` (level 0 on bleed) |
+| `icons:2` | Atlas integrity across mips and filters | computed | `atlas.combosChecked`, `atlas.combosRequired`, `atlas.bleedFailures`, `receipts.atlasMatrix` | `atlas.combosChecked >= atlas.combosRequired`, `atlas.bleedFailures == 0` (level 0 on bleed), every shipped `atlasMatrix` combination approved in `profile.cases.atlasMatrix` passes (`engine/check-intake.mjs` checks axis membership and uniqueness) |
 | `install-icons:1` | Manifest and install icons resolve | computed | `install.resolvedAndDecoded`, `install.urls`, `install.liveBehindSeparated` | install.resolvedAndDecoded == install.urls (level 0 on failure); install.liveBehindSeparated is true |
 | `install-icons:2` | Icon set completeness | computed | `iconSet.sizesPresent` | missing(iconSet.sizesPresent,P.requiredIconSizes) == 0 (level 2 if some missing; level 0 if none present) |
 | `reward-art:1` | Item art readable | judged | `pack.judgements["reward-art:1"]` (capture evidence) | named judge scores level 3 or 4 from real device captures in `pack.artifacts` |
-| `reward-art:2` | Tier colours consistent and distinct | computed | `tierPalette.pairs`, `tierPalette.references`, `receipts.tierSeparation` | `deltaEMax(tierPalette.pairs) <= P.maxTierPaletteDeltaE`, `cvdMinDeltaE(tierPalette.references) >= P.minTierCvdDeltaE` (level 0 if two tiers collapse to delta E 0), approved receipt cases pass |
+| `reward-art:2` | Tier colours consistent and distinct | computed | `tierPalette.pairs`, `tierPalette.references`, `receipts.tierSeparation` | `deltaEMax(tierPalette.pairs) <= P.maxTierPaletteDeltaE`, `cvdMinDeltaE(tierPalette.references) >= P.minTierCvdDeltaE` (level 0 if two tiers collapse to delta E 0), captured `drawnFirst`/`drawnSecond` stay within `P.maxTierPaletteDeltaE` of reference and separated by at least `P.minTierDeltaE` |
 | `texture-weight:1` | Asset bytes per scene | computed | `weight.bytesPerScene` | max(weight.bytesPerScene) <= P.maxTextureBytesPerScene (level 2 up to P.hardMaxTextureBytesPerScene; level 0 above) |
 | `texture-weight:2` | Every referenced asset decodes | computed | `decode.completeBuild`, `decode.decoded`, `decode.referenced` | decode.completeBuild is true (level 1 on partial build); decode.decoded == decode.referenced (level 0 on decode failure) |
 | `hit-shape:1` | Hit shapes traced to the gameplay code that uses them | computed | `hitShape.diagnosticsOnly`, `receipts.frameColliders` | `hitShape.diagnosticsOnly` is false (level 0 if diagnostics only), approved receipt cases pass |
-| `hit-shape:2` | Height or depth layer repro | computed | `heightLayer.reproCases`, `heightLayer.resolvedByDeclaredModel` | at least `P.minHeightReproCases` cases captured (fewer reads U); `heightLayer.resolvedByDeclaredModel == heightLayer.reproCases` (level 0 on failed repro) |
+| `hit-shape:2` | Height or depth layer repro | computed | `heightLayer.reproCases`, `heightLayer.resolvedByDeclaredModel` | at least `P.minHeightReproCases` cases captured (level 2 if fewer); `heightLayer.resolvedByDeclaredModel == heightLayer.reproCases` (level 0 on failed repro) |
 
 In `install-icons:1`, `install.liveBehindSeparated` means that when a deployed build lags behind source and lacks a newly added icon, the check reports the build lag separately instead of filing it as a broken source asset.
 

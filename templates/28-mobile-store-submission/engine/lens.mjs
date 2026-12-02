@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.5.0",
+  "lensVersion": "1.6.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.5.0",
-    "hash": "sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d",
+    "version": "1.6.0",
+    "hash": "sha256:53ce232e3892f40135012dbf10124c41d4f64e57d7827852eb745a57bbc34dd2",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -41,17 +41,18 @@ export const LENS = {
     },
     "releaseBlockers": [
       {
-        "id": "credential-leak",
-        "line": "signing:1",
+        "id": "config-blocker",
+        "line": "build-config:1",
         "evidence": "static",
         "condition": [
-          "secrets.failures",
+          "config.blockerFailures",
           "==",
           0
         ],
-        "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+        "reason": "A blocker-severity target build setting check failed.",
         "fixture": {
-          "metrics.secrets.failures": 1
+          "metrics.config.blockerFailures": 1,
+          "metrics.config.failures": 1
         }
       },
       {
@@ -67,6 +68,95 @@ export const LENS = {
         "fixture": {
           "metrics.hard.blockerFailures": 1,
           "metrics.hard.failures": 1
+        }
+      },
+      {
+        "id": "permissions-blocker",
+        "line": "privacy:1",
+        "evidence": "static",
+        "condition": [
+          "perm.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity permission check failed (for example an empty or rejected iOS usage description).",
+        "fixture": {
+          "metrics.perm.blockerFailures": 1,
+          "metrics.perm.failures": 1
+        }
+      },
+      {
+        "id": "privacy-blocker",
+        "line": "privacy:2",
+        "evidence": "static",
+        "condition": [
+          "privacy.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity privacy declaration check failed (for example a missing or blank iOS privacy manifest).",
+        "fixture": {
+          "metrics.privacy.blockerFailures": 1,
+          "metrics.privacy.failures": 1
+        }
+      },
+      {
+        "id": "billing-blocker",
+        "line": "store-policy:1",
+        "evidence": "static",
+        "condition": [
+          "billing.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity billing policy check failed (for example paid digital items outside store billing policy).",
+        "fixture": {
+          "metrics.billing.blockerFailures": 1,
+          "metrics.billing.failures": 1
+        }
+      },
+      {
+        "id": "accounts-blocker",
+        "line": "store-policy:2",
+        "evidence": "static",
+        "condition": [
+          "accounts.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity account lifecycle check failed.",
+        "fixture": {
+          "metrics.accounts.blockerFailures": 1,
+          "metrics.accounts.failures": 1
+        }
+      },
+      {
+        "id": "credential-leak",
+        "line": "signing:1",
+        "evidence": "static",
+        "condition": [
+          "secrets.failures",
+          "==",
+          0
+        ],
+        "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+        "fixture": {
+          "metrics.secrets.failures": 1
+        }
+      },
+      {
+        "id": "signing-custody-blocker",
+        "line": "signing:2",
+        "evidence": "static",
+        "condition": [
+          "signing.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity signing custody check failed.",
+        "fixture": {
+          "metrics.signing.blockerFailures": 1,
+          "metrics.signing.failures": 1
         }
       },
       {
@@ -96,6 +186,21 @@ export const LENS = {
         "reason": "A tool made a live build or store API call.",
         "fixture": {
           "metrics.authority.toolCalls": 1
+        }
+      },
+      {
+        "id": "listing-blocker",
+        "line": "submission:2",
+        "evidence": "static",
+        "condition": [
+          "listing.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity listing check failed.",
+        "fixture": {
+          "metrics.listing.blockerFailures": 1,
+          "metrics.listing.failures": 1
         }
       }
     ],
@@ -137,7 +242,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Target build settings",
         "level4": "Each required target build settings check has a passing observation on the selected build.",
-        "level0": "A blocker-severity target build setting check fails."
+        "level0": "A blocker-severity target build setting check fails; blocks release."
       },
       {
         "id": "build-config:2",
@@ -155,7 +260,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Permissions and explanations",
         "level4": "Each required permissions and explanations check has a passing observation on the selected build.",
-        "level0": "A blocker-severity permission check fails (for example an empty iOS usage description)."
+        "level0": "A blocker-severity permission check fails (for example an empty or rejected iOS usage description); blocks release."
       },
       {
         "id": "privacy:2",
@@ -164,7 +269,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Privacy declarations",
         "level4": "Each required privacy declarations check has a passing observation on the selected build.",
-        "level0": "A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest)."
+        "level0": "A blocker-severity privacy declaration check fails (for example a missing or blank iOS privacy manifest); blocks release."
       },
       {
         "id": "store-policy:1",
@@ -173,7 +278,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Billing review",
         "level4": "Each required billing review check has a passing observation on the selected build.",
-        "level0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy)."
+        "level0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy); blocks release."
       },
       {
         "id": "store-policy:2",
@@ -182,7 +287,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Account lifecycle",
         "level4": "Each required account lifecycle check has a passing observation on the selected build.",
-        "level0": "A blocker-severity account lifecycle check fails."
+        "level0": "A blocker-severity account lifecycle check fails; blocks release."
       },
       {
         "id": "signing:1",
@@ -200,7 +305,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Human signing custody",
         "level4": "Each required human signing custody check has a passing observation on the selected build.",
-        "level0": "A blocker-severity signing custody check fails."
+        "level0": "A blocker-severity signing custody check fails; blocks release."
       },
       {
         "id": "submission:1",
@@ -218,7 +323,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Listing materials",
         "level4": "Each required listing materials check has a passing observation on the selected build.",
-        "level0": "A blocker-severity listing check fails."
+        "level0": "A blocker-severity listing check fails; blocks release."
       }
     ]
   },
@@ -226,13 +331,13 @@ export const LENS = {
     "build-config:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Target build settings checked against the target profile",
+      "why": "Target build settings checked against the target profile; blocker failures block release",
       "conds": [
         [
           "config.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "config.blockerFailures",
@@ -318,7 +423,7 @@ export const LENS = {
         },
         {
           "id": "config#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.config.complete": false
           }
@@ -359,6 +464,13 @@ export const LENS = {
           "set": {
             "metrics.config.failures": 99
           }
+        },
+        {
+          "id": "config#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.config.complete"
+          ]
         }
       ]
     },
@@ -371,7 +483,7 @@ export const LENS = {
           "hard.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "hard.blockerFailures",
@@ -457,7 +569,7 @@ export const LENS = {
         },
         {
           "id": "hard#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.hard.complete": false
           }
@@ -498,19 +610,26 @@ export const LENS = {
           "set": {
             "metrics.hard.failures": 99
           }
+        },
+        {
+          "id": "hard#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.hard.complete"
+          ]
         }
       ]
     },
     "privacy:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Permissions and explanations checked against the target profile",
+      "why": "Permissions and explanations checked against the target profile; blocker failures block release",
       "conds": [
         [
           "perm.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "perm.blockerFailures",
@@ -596,7 +715,7 @@ export const LENS = {
         },
         {
           "id": "perm#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.perm.complete": false
           }
@@ -637,19 +756,26 @@ export const LENS = {
           "set": {
             "metrics.perm.failures": 99
           }
+        },
+        {
+          "id": "perm#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.perm.complete"
+          ]
         }
       ]
     },
     "privacy:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Privacy declarations checked against the target profile",
+      "why": "Privacy declarations checked against the target profile; blocker failures block release",
       "conds": [
         [
           "privacy.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "privacy.blockerFailures",
@@ -735,7 +861,7 @@ export const LENS = {
         },
         {
           "id": "privacy#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.privacy.complete": false
           }
@@ -776,19 +902,26 @@ export const LENS = {
           "set": {
             "metrics.privacy.failures": 99
           }
+        },
+        {
+          "id": "privacy#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.privacy.complete"
+          ]
         }
       ]
     },
     "store-policy:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Billing review checked against the target profile",
+      "why": "Billing review checked against the target profile; blocker failures block release",
       "conds": [
         [
           "billing.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "billing.blockerFailures",
@@ -874,7 +1007,7 @@ export const LENS = {
         },
         {
           "id": "billing#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.billing.complete": false
           }
@@ -915,19 +1048,26 @@ export const LENS = {
           "set": {
             "metrics.billing.failures": 99
           }
+        },
+        {
+          "id": "billing#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.billing.complete"
+          ]
         }
       ]
     },
     "store-policy:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Account lifecycle checked against the target profile",
+      "why": "Account lifecycle checked against the target profile; blocker failures block release",
       "conds": [
         [
           "accounts.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "accounts.blockerFailures",
@@ -1013,7 +1153,7 @@ export const LENS = {
         },
         {
           "id": "accounts#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.accounts.complete": false
           }
@@ -1054,6 +1194,13 @@ export const LENS = {
           "set": {
             "metrics.accounts.failures": 99
           }
+        },
+        {
+          "id": "accounts#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.accounts.complete"
+          ]
         }
       ]
     },
@@ -1066,7 +1213,7 @@ export const LENS = {
           "secrets.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "secrets.failures",
@@ -1095,7 +1242,7 @@ export const LENS = {
       "cases": [
         {
           "id": "secrets#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.secrets.complete": false
           }
@@ -1113,19 +1260,26 @@ export const LENS = {
           "set": {
             "metrics.secrets.failures": 99
           }
+        },
+        {
+          "id": "secrets#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.secrets.complete"
+          ]
         }
       ]
     },
     "signing:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Human signing custody checked against the target profile",
+      "why": "Human signing custody checked against the target profile; blocker failures block release",
       "conds": [
         [
           "signing.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "signing.blockerFailures",
@@ -1211,7 +1365,7 @@ export const LENS = {
         },
         {
           "id": "signing#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.signing.complete": false
           }
@@ -1252,6 +1406,13 @@ export const LENS = {
           "set": {
             "metrics.signing.failures": 99
           }
+        },
+        {
+          "id": "signing#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.signing.complete"
+          ]
         }
       ]
     },
@@ -1367,13 +1528,13 @@ export const LENS = {
     "submission:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Listing materials checked against the target profile",
+      "why": "Listing materials checked against the target profile; blocker failures block release",
       "conds": [
         [
           "listing.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "listing.blockerFailures",
@@ -1459,7 +1620,7 @@ export const LENS = {
         },
         {
           "id": "listing#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.listing.complete": false
           }
@@ -1500,6 +1661,13 @@ export const LENS = {
           "set": {
             "metrics.listing.failures": 99
           }
+        },
+        {
+          "id": "listing#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.listing.complete"
+          ]
         }
       ]
     }

@@ -46,22 +46,23 @@ Label the output clearly as a synthetic worked example (not a measurement of the
 5. "Who decides on it? Give a role or a group, not a person's name. For example 'publisher review'." (`audience`)
 6. "What decision do you need from them? For example 'approve world 2'." (`ask`)
 7. "Which build should every receipt match? Give the source revision (`gitSha`) and the build testers or players run (`liveSha`). If there is no live deployment yet, use the commit id for both and say so in `snapshot.source`."
-8. "Which roles work on this milestone, and how many hours can each give per wave? A solo developer can list one role with their own weekly hours; if an outside tester verifies fixes, add a separate role label such as `playtester`, or if you work strictly alone with no second verifier, we can select the approved `solo-team` profile in question 15." (`hoursByRole`)
-9. "Which task gathers the evidence everything else waits for?" (`firstTask`)
-10. "Which task is the final go or hold decision?" (`decisionTask`)
-11. "Which resources may only one task change at a time? For example a level file, the rules sheet or the build machine." (task `locks`)
-12. "Which checks must pass before go or hold? For example the Game Feel (01) grade record, no open P0 tickets, or a playable build check." (`requiredGates`)
-13. "Which severities does your tracker use? The list must include P0 (suggested starting list to confirm: `P0`, `P1`, `P2`)." (`severities`)
-14. "Can you give me a read-only export of open and recently closed tickets, with who fixed and who verified each one as role labels, not names?"
-15. "Do either of these approved not-applicable profiles fit this milestone: `no-pitch` (no investor, publisher or stakeholder pitch deck) or `solo-team` (solo developer with no separate second verifier role for `ledger:2`)?" (`rubricProfile`)
-16. (Skip 16 to 19 if `no-pitch` is chosen.) "Which facts are approved for the pitch, with their sources?" (`facts`)
-17. "Which future work should appear only as a proposal?"
-18. "What is cut if the ask is declined?"
-19. "Which slide topics must the deck cover? Suggested starting list to confirm: `promise`, `proof`, `scope`, `dependencies`, `risk`, `ask`." (`requiredTopics`)
-20. "What share of passing cases should count as the floor, pass and target bands? Suggested starting values to confirm: floor `0.5`, pass `0.75`, target `1.0`." (`bands.floor`, `bands.pass`, `bands.target`)
-21. "What is the fewest observed cases a line needs before it can be graded? Note that `bands.minCases` applies to every scored line (including `requiredGates`, `closure` and `risk`), so keep it at or below the smallest list (suggested starting value to confirm: `2` when every list has at least two rows, or `1` / omit it for single-gate or small milestones)." (`bands.minCases`)
-22. "Where should I save local drafts (plans, decks, ticket drafts)?"
-23. "Who reviews those drafts before anything is sent or filed?"
+8. "Which roles work on this milestone, and how many hours can each give per wave? A solo developer can list one role with their own weekly hours; if an outside tester verifies fixes, add a separate role label such as `playtester`, or if you work strictly alone with no second verifier, we can select the approved `solo-team` profile in question 16." (`hoursByRole`)
+9. "How many days does one wave cover, and what is your milestone deadline (total days or target calendar date)?" (optional `waveLengthDays`, plus `milestoneDays`, or `startDate` and `milestoneDate` in `YYYY-MM-DD`, so `--plan` checks whether the last wave fits the calendar)
+10. "Which task gathers the evidence everything else waits for?" (`firstTask`)
+11. "Which task is the final go or hold decision?" (`decisionTask`)
+12. "Which resources may only one task change at a time? For example a level file, the rules sheet or the build machine." (task `locks`)
+13. "Which checks must pass before go or hold? For example the Game Feel (01) grade record, no open P0 tickets, or a playable build check." (`requiredGates`)
+14. "Which severities does your tracker use? The list must include P0 (suggested starting list to confirm: `P0`, `P1`, `P2`)." (`severities`)
+15. "Can you give me a read-only export of open and recently closed tickets, with who fixed and who verified each one as role labels, not names?"
+16. "Do either of these approved not-applicable profiles fit this milestone: `no-pitch` (no investor, publisher or stakeholder pitch deck) or `solo-team` (solo developer with no separate second verifier role for `ledger:2`)?" (`rubricProfile`)
+17. (Skip 17 to 20 if `no-pitch` is chosen.) "Which facts are approved for the pitch, with their sources?" (`facts`)
+18. "Which future work should appear only as a proposal?"
+19. "What is cut if the ask is declined?"
+20. "Which slide topics must the deck cover? Suggested starting list to confirm: `promise`, `proof`, `scope`, `dependencies`, `risk`, `ask`." (`requiredTopics`)
+21. "What share of passing cases should count as the floor, pass and target bands? Suggested starting values to confirm: floor `0.5`, pass `0.75`, target `1.0`." (`bands.floor`, `bands.pass`, `bands.target`)
+22. "What is the fewest observed cases a line needs before it can be graded? Note that `bands.minCases` applies to every scored line (including `requiredGates`, `closure` and `risk`), so keep it at or below the smallest list (suggested starting value to confirm: `2` when every list has at least two rows, or `1` / omit it for single-gate or small milestones)." (`bands.minCases`)
+23. "Where should I save local drafts (plans, decks, ticket drafts)?"
+24. "Who reviews those drafts before anything is sent or filed?"
 
 Then choose a scope name for this approved profile revision (for example `world1-slice-review-a`). Confirm the bands again before any change of scope.
 
@@ -109,7 +110,7 @@ Map planner output (`node engine/plan.mjs <project-dir>/project.json --plan`) an
 
 - Lead with the go or hold recommendation, the verdict, grade and coverage in one sentence.
 - List U lines as "not measured yet" with the receipt that would measure them. Never call them defects.
-- Name every blocker with its receipt: a handoff before its predecessor passed, a lock clash, a failed required gate or an open P0.
+- Name every blocker with its receipt: a handoff before its predecessor passed, an unverified lock clash (where a clashing run failed, timed out or lacks a current passing receipt), a failed required gate or an open P0.
 - One local ticket draft per measured finding, with the pack id and artifact ids. Label any synthetic project as synthetic.
 - Hand the owner a local wave plan, dependency exceptions, ledger rollup, go or hold recommendation and slide-by-slide pitch draft.
 
@@ -153,7 +154,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

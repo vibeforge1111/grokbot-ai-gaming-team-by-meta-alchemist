@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.
 
-Rubric: `gbf-19-store-presskit-director` v1.7.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED. Naming note: this template lives in folder `19-presskit-director`, uses rubric id `gbf-19-store-presskit-director`, and prefixes its core skills with `store-presskit-`.
+Rubric: `gbf-19-store-presskit-director` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED. Naming note: this template lives in folder `19-presskit-director`, uses rubric id `gbf-19-store-presskit-director`, and prefixes its core skills with `store-presskit-`.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -19,7 +19,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `store-presskit-lens-engine` first, then `store-presskit-getting-started`. Then save the rest: `store-art-format-auditor`, `store-copy-and-metadata-checker`, `presskit-zip-zero-leak-compiler`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `store-presskit-lens-engine` first, then `store-presskit-getting-started`. Then save the rest: `store-art-format-auditor`, `store-copy-and-metadata-checker`, `presskit-assembly-and-leak-scan`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -74,13 +74,13 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | all `P.viewports` captured (missing viewport reads U), `firstScreen.freshBuild true` (level 0 if stale), `firstScreen.hookVisibleByViewport all`, `len(firstScreen.hookVisibleByViewport) == len(firstScreen.viewports)`, approved receipt cases pass |
+| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | all `P.viewports` captured (level 2 if a viewport is omitted; list length mismatch reads U), `firstScreen.freshBuild true` (level 0 if stale), `firstScreen.hookVisibleByViewport all`, approved receipt cases pass |
 | `entrance-and-copy:2` | Storefront hook copy | computed | `copy.features`, `copy.featuresWithEvidence`, `receipts.featureEvidence` | `copy.featuresWithEvidence == len(copy.features)` (level 0 on unverified claim), approved `featureEvidence` receipt cases pass |
 | `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 (level 2 if some missing; level 0 if none present) |
 | `share-metadata:2` | Link preview cards | computed | `linkPreviews.destinationsPreviewed`, `linkPreviews.renderedOk` | linkPreviews.destinationsPreviewed >= P.minPreviewDestinations; linkPreviews.renderedOk == linkPreviews.destinationsPreviewed (level 0 on broken card) |
 | `icons-and-install:1` | Required icons load and decode | computed | `icons.urls`, `icons.decodedLive` | `icons.decodedLive == len(icons.urls)` (level 2 if partial; level 0 if zero decode) |
-| `icons-and-install:2` | Contrast and legibility | computed | `storeArt.smallTextPairs`, `storeArt.largeTextPairs` | `contrastMin(storeArt.smallTextPairs) >= P.minStoreArtContrastSmall` and `contrastMin(storeArt.largeTextPairs) >= P.minStoreArtContrastLarge` (level 2 on miss; level 0 if small text fails large-text floor) |
-| `media:1` | Screenshot and GIF readiness | computed | `media.items`, `media.decodedCurrentBuild`, `receipts.decodedMedia` | `media.decodedCurrentBuild == len(media.items)` (level 2 if partial; level 0 if zero decoded), approved receipt cases pass |
+| `icons-and-install:2` | Screenshot and GIF readiness | computed | `media.items`, `media.decodedCurrentBuild`, `receipts.decodedMedia` | `media.decodedCurrentBuild == len(media.items)` (level 2 if partial; level 0 if zero decoded), approved receipt cases pass |
+| `media:1` | Contrast and legibility | computed | `storeArt.smallTextPairs`, `storeArt.largeTextPairs` | `contrastMin(storeArt.smallTextPairs) >= P.minStoreArtContrastSmall` and `contrastMin(storeArt.largeTextPairs) >= P.minStoreArtContrastLarge` (level 2 on miss; level 0 if small text fails large-text floor) |
 | `media:2` | Store art and logo formats | computed | `storeArtFormats.formatsPassing`, `storeArtFormats.formatsChecked`, `receipts.destinationFormats` | `storeArtFormats.formatsPassing == storeArtFormats.formatsChecked` (level 2 if partial; level 0 if zero pass), approved receipt cases pass |
 | `presskit-and-obligations:1` | Presskit completeness | computed | `presskit.has`, `presskit.archiveScanClean`, `receipts.archiveReview` | `presskit.has covers P.requiredPresskit`, `presskit.archiveScanClean true` (level 0 and release blocker on leak), approved receipt cases pass |
 | `presskit-and-obligations:2` | Rights, age, privacy and support links | computed | `obligations.rightsRecords`, `obligations.linksToTrustRecords` | obligations.rightsRecords is true (level 0 on missing rights); obligations.linksToTrustRecords covers P.requiredObligations |
@@ -104,13 +104,13 @@ Choose destinations that will actually carry the game. Each has different asset 
 Some rubric lines apply only to some destinations: "Page metadata on pages you control" and "Link preview cards" apply only to pages you control, "Required icons load and decode" covers whatever separate install or site icons your destinations take, and "Store art and logo formats" covers every store image format, not only Steam capsules. Two approved profiles handle destinations without those features, set by the owner before scoring in `pack.profile.rubricProfile`:
 
 - `no-own-web-page`: both `share-metadata` lines read N/A, their 20 points are shared over the remaining lines, and `meta` and `linkPreviews` can be left out.
-- `no-store-icons`: `icons-and-install:1` reads N/A, `icons-and-install:2` takes the pillar's 20 points, and `icons` can be left out.
+- `no-store-icons`: `icons-and-install:1` reads N/A, Screenshot and GIF readiness (`icons-and-install:2`) takes the pillar's 20 points, and `icons` can be left out.
 
 Profiles can be combined (for example `["no-own-web-page", "no-store-icons"]`). Name the profiles next to the grade, and the verdict can reach PASS.
 
 - Record the destination spec version you checked each image format against, from the store's current documentation.
 - Attach the evidence id for every advertised feature (a controller badge needs a real pad capture).
-- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`fixtures/example-intake/` is a complete synthetic intake folder you can copy and replace): `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `entrance-and-copy:1`, `entrance-and-copy:2`, `media:1`, `media:2` and `presskit-and-obligations:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Every capture or trace group file names its evidence file id in `"artifact"`. Use `node presskit/scan.mjs <presskit-folder-or-zip>` to generate the read-only leak and metadata scan artifact for `archiveReview`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the assembled pack shape. A pack you copy and edit by hand, without a receipt, grades INVALID.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`fixtures/example-intake/` is a complete synthetic intake folder you can copy and replace): `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `entrance-and-copy:1`, `entrance-and-copy:2`, `icons-and-install:2`, `media:2` and `presskit-and-obligations:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Every capture or trace group file names its evidence file id in `"artifact"`. Use `node presskit/scan.mjs <presskit-folder-or-zip>` to generate the read-only leak and metadata scan artifact for `archiveReview`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the assembled pack shape. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
@@ -124,7 +124,7 @@ Profiles can be combined (for example `["no-own-web-page", "no-store-icons"]`). 
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source and `presskit-zip-zero-leak-compiler` carries `presskit/scan.mjs`, so a new owner gets them without this folder.
+- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source and `presskit-assembly-and-leak-scan` carries `presskit/scan.mjs`, so a new owner gets them without this folder.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`: the engine and pack producer (no dependencies, Node 18+).
 - `presskit/scan.mjs`: read-only presskit archive and folder leak scanner.
 - `fixtures/good-pack.json`, `fixtures/example-intake/`, `fixtures/mutations.json`: worked example, synthetic intake folder, and negative and missing-input cases.

@@ -34,12 +34,13 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/w
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Suggested starting values below are illustrative suggestions the owner confirms; never treat them as silent defaults.
 
-1. "Which game are we working on? Tell me its name, genre and platforms."
+1. "Which game are we working on (name, genre and platforms)?"
    Then ask: "Which build should I check first (`gitSha` and `liveSha`)? If there is no live deployment yet, use the commit id for both and say so in a note."
    Then ask: "Where will the evidence come from: a CI run or a manual capture?"
 2. "Which input devices will you capture for this build? List only devices you will actually capture (for example `gamepad`, `touch`, `keyboard-mouse`); any listed device left uncaptured leaves its lines U." Store the answer as `devices`.
 3. "Does your game support only one input method, so there is nothing to remap or switch?" If so, we use the `single-input` profile once the owner approves it: `input:2` (remapping, prompts and device switching) reads N/A and `input:1` is worth 20 points. Leave `remap` and `receipts.navigationRecovery` out of the pack.
 4. "Which tasks must every player be able to finish with each of those inputs? Think of the path from starting the game to playing and back: the title screen, settings, the pause menu, one core play task and saving or seeing results." Store the answer as `journeyTasks`. The worked example's `title-screen`, `core-play`, `results` and `play-again` come from one synthetic online game; use your own task names.
+   If `single-input` is not approved, then ask: "For each supported device in `devices`, which devices support remapping and disconnect recovery (`pass`) versus built-in inputs that do not (`na`, for example a touch screen)?" Store every `device` x `journeyTasks` case with `expectRemapped` and `expectRecovered` in `profile.cases.navigationRecovery`.
 5. "What is the smallest text size you will accept, in pixels on your smallest supported viewport? (Suggested starting values to confirm: 12 to 16 px for phone or desktop UI, 26 to 28 px at 1080p for TV or console 10-foot UI.)" Store the answer as `minTextPx`.
    Then ask: "What is the lowest contrast ratio you will accept for normal/body text? (Suggested starting value to confirm: `4.5`.)" Store the answer as `minContrast`.
    Then ask: "What is the lowest contrast ratio you will accept for large headings (18pt or 14pt bold and above)? (Suggested starting value to confirm: `3.0`.)" Store the answer as `minContrastLarge`.
@@ -47,18 +48,20 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 7. "Which flash safety limit do you follow for general luminance flashes? (Suggested starting value to confirm: `3` flashes per second, from WCAG 2.3.1 / broadcast guidelines; take the number from the guideline you follow.)" Store the answer as `maxFlashesPerSecond`.
    Then ask: "Which limit do you follow for saturated-red flashes per second? (Suggested starting value to confirm: `3` flashes per second, from WCAG 2.3.1.)" Store the answer as `maxRedFlashesPerSecond`. Tell the owner that exceeding either limit (or the luminance series captured at `fps`) blocks release under every profile.
 8. "Does any sound carry information the player needs (warnings, speech, off-screen cues)?" If no, we use the `no-information-sound` profile once the owner approves it (`captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` is worth 20 points).
-   If yes, then ask: "How late may a caption appear after its sound, in milliseconds? (Suggested starting value to confirm: `80` ms.)" Store the answer as `maxCaptionOffsetMs`.
+   If yes, then ask: "Which required sound cues and expected caption texts must we verify event by event?" Store each `{ id, event, caption }` case in `profile.cases.cueMatches`.
+   Then ask: "How late may a caption appear after its sound, in milliseconds? (Suggested starting value to confirm: `80` ms.)" Store the answer as `maxCaptionOffsetMs`.
    Then ask: "What is the smallest caption text height you will accept, in pixels? (Suggested starting value to confirm: `14` px for desktop/phone, `28` px for 10-foot TV.)" Store the answer as `minCaptionPx`.
 9. "Which menus (for example `pause`, `settings`) must we test with every supported input?" Store the menu list as `menus` and the device pairs in `profile.cases.menuChecks`.
    Then ask: "Which error states (for example `save-failed`, `connection-lost`) must we check for clear 'what happened' and 'what to do next' messages?" Store the cases in `profile.cases.errorChecks`. (Ask this even when `no-information-sound` is approved, because menus and error messages still count.)
 10. "Does the game have camera shake, pans, zooms or other intense motion effects?" If no, we use the `no-motion-effects` profile once the owner approves it (`motion-and-flash-comfort:1` reads N/A; flash safety still applies and blocks release).
     If yes, then ask: "Which motion scenes should the reduced-motion setting calm?" Store the answer as `motionScenarios` (listing scenarios with `promisedReductions: 0` and no `motionPairs` receipts leaves `motion-and-flash-comfort:1` at U with a measured level-2 finding and candidate ticket, or level 2 directly when `motionPairs` receipts exist).
     Then ask: "For each motion scenario in `motionScenarios`, what is the highest reduced amplitude (`maxAmplitude`) you will accept in paired captures? (Suggested starting value to confirm: `1.0` in the scenario's measurement units, strictly below `normalAmplitude`.)" Store each in `profile.cases.motionPairs`.
-11. "Will this release ship in one language, or in more than one?" If one, we use the `single-language` profile once the owner approves it; record who approved it, the build and the reason. Under it the locale tests line is N/A and the string inventory line is worth 20 points.
+11. "Which disposable hard-coded string case id will we use to test the build guard against new unlocalized text? (Suggested starting value to confirm: one case such as `disposable-control`.)" Store in `profile.cases.stringGuard`. (Ask this even for single-language games, because the string inventory and guard still apply.)
+12. "Will this release ship in one language, or in more than one?" If one, we use the `single-language` profile once the owner approves it; record who approved it, the build and the reason. Under it the locale tests line is N/A and the string inventory line is worth 20 points.
     If more than one, then ask: "Which languages (including `pseudo` and any RTL languages such as `ar` or `he`) will we capture?" Store as `reviewLocales`.
     Then ask: "Which viewports will we capture for each locale (for example `wide`, `compact`)?" Store as `localeViewports`.
     Then ask: "What pseudo-locale expansion ratio should we require on `pseudo` cases (suggested starting value to confirm: `0.35`, meaning 35% longer text)?" Store as `minExpansion` on each `pseudo` case in `profile.cases.localeCaptures` (and `0` on non-pseudo cases).
-12. "Who should review my local finding drafts before anything is filed?"
+13. "Who should review my local finding drafts before anything is filed?"
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["single-language", "single-input"]` in `pack.profile`. An N/A line is not U and not a defect, and the verdict can reach PASS.
 
@@ -152,7 +155,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.0.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

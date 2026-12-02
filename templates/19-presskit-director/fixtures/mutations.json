@@ -39,17 +39,6 @@
    }
   },
   {
-   "id": "entrance-and-copy:1#neg3",
-   "line": "entrance-and-copy:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.firstScreen.hookVisibleByViewport": [
-     true
-    ]
-   }
-  },
-  {
    "id": "entrance-and-copy:1#missing",
    "line": "entrance-and-copy:1",
    "expect": "U",
@@ -175,24 +164,50 @@
    ]
   },
   {
-   "id": "icons-and-install:2#empty-storeArt.smallTextPairs",
+   "id": "icons-and-install:2#empty-media.items",
    "line": "icons-and-install:2",
+   "expect": "U",
+   "set": {
+    "metrics.media.items": []
+   }
+  },
+  {
+   "id": "icons-and-install:2#neg1",
+   "line": "icons-and-install:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.media.decodedCurrentBuild": 4
+   }
+  },
+  {
+   "id": "icons-and-install:2#missing",
+   "line": "icons-and-install:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.media.decodedCurrentBuild"
+   ]
+  },
+  {
+   "id": "media:1#empty-storeArt.smallTextPairs",
+   "line": "media:1",
    "expect": "U",
    "set": {
     "metrics.storeArt.smallTextPairs": []
    }
   },
   {
-   "id": "icons-and-install:2#empty-storeArt.largeTextPairs",
-   "line": "icons-and-install:2",
+   "id": "media:1#empty-storeArt.largeTextPairs",
+   "line": "media:1",
    "expect": "U",
    "set": {
     "metrics.storeArt.largeTextPairs": []
    }
   },
   {
-   "id": "icons-and-install:2#neg1",
-   "line": "icons-and-install:2",
+   "id": "media:1#neg1",
+   "line": "media:1",
    "expect": "fail",
    "areas": [],
    "set": {
@@ -205,8 +220,8 @@
    }
   },
   {
-   "id": "icons-and-install:2#neg2",
-   "line": "icons-and-install:2",
+   "id": "media:1#neg2",
+   "line": "media:1",
    "expect": "fail",
    "areas": [],
    "set": {
@@ -219,38 +234,12 @@
    }
   },
   {
-   "id": "icons-and-install:2#missing",
-   "line": "icons-and-install:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.storeArt.smallTextPairs"
-   ]
-  },
-  {
-   "id": "media:1#empty-media.items",
-   "line": "media:1",
-   "expect": "U",
-   "set": {
-    "metrics.media.items": []
-   }
-  },
-  {
-   "id": "media:1#neg1",
-   "line": "media:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.media.decodedCurrentBuild": 4
-   }
-  },
-  {
    "id": "media:1#missing",
    "line": "media:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.media.decodedCurrentBuild"
+    "metrics.storeArt.smallTextPairs"
    ]
   },
   {
@@ -505,7 +494,7 @@
    }
   },
   {
-   "line": "media:1",
+   "line": "icons-and-install:2",
    "expect": "U",
    "id": "decodedMedia#missing-row",
    "set": {
@@ -559,7 +548,7 @@
    }
   },
   {
-   "line": "media:1",
+   "line": "icons-and-install:2",
    "expect": "U",
    "id": "decodedMedia#stale",
    "set": {
@@ -567,7 +556,7 @@
    }
   },
   {
-   "line": "media:1",
+   "line": "icons-and-install:2",
    "expect": "U",
    "id": "decodedMedia#artifact",
    "set": {
@@ -658,11 +647,21 @@
   },
   {
    "id": "firstScreen#missing-viewport",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.firstScreen.viewports": [
      "desktop"
     ],
+    "metrics.firstScreen.hookVisibleByViewport": [
+     true
+    ]
+   },
+   "line": "entrance-and-copy:1"
+  },
+  {
+   "id": "firstScreen#length-mismatch",
+   "expect": "U",
+   "set": {
     "metrics.firstScreen.hookVisibleByViewport": [
      true
     ]
@@ -786,6 +785,46 @@
    "line": "icons-and-install:1"
   },
   {
+   "id": "media#partial",
+   "expect": 2,
+   "set": {
+    "metrics.media.decodedCurrentBuild": 4
+   },
+   "line": "icons-and-install:2"
+  },
+  {
+   "id": "media#none",
+   "expect": 0,
+   "set": {
+    "metrics.media.decodedCurrentBuild": 0
+   },
+   "line": "icons-and-install:2"
+  },
+  {
+   "id": "media#neg-decoded",
+   "expect": "U",
+   "set": {
+    "metrics.media.decodedCurrentBuild": -1
+   },
+   "line": "icons-and-install:2"
+  },
+  {
+   "id": "media#decoded-over-items",
+   "expect": "U",
+   "set": {
+    "metrics.media.decodedCurrentBuild": 9
+   },
+   "line": "icons-and-install:2"
+  },
+  {
+   "id": "decodedMedia#decode-failed",
+   "expect": 1,
+   "set": {
+    "receipts.decodedMedia.0.decoded": false
+   },
+   "line": "icons-and-install:2"
+  },
+  {
    "id": "storeArt#small-soft",
    "expect": 2,
    "set": {
@@ -796,7 +835,7 @@
      ]
     ]
    },
-   "line": "icons-and-install:2"
+   "line": "media:1"
   },
   {
    "id": "storeArt#small-severe",
@@ -808,46 +847,6 @@
       "#202833"
      ]
     ]
-   },
-   "line": "icons-and-install:2"
-  },
-  {
-   "id": "media#partial",
-   "expect": 2,
-   "set": {
-    "metrics.media.decodedCurrentBuild": 4
-   },
-   "line": "media:1"
-  },
-  {
-   "id": "media#none",
-   "expect": 0,
-   "set": {
-    "metrics.media.decodedCurrentBuild": 0
-   },
-   "line": "media:1"
-  },
-  {
-   "id": "media#neg-decoded",
-   "expect": "U",
-   "set": {
-    "metrics.media.decodedCurrentBuild": -1
-   },
-   "line": "media:1"
-  },
-  {
-   "id": "media#decoded-over-items",
-   "expect": "U",
-   "set": {
-    "metrics.media.decodedCurrentBuild": 9
-   },
-   "line": "media:1"
-  },
-  {
-   "id": "decodedMedia#decode-failed",
-   "expect": 1,
-   "set": {
-    "receipts.decodedMedia.0.decoded": false
    },
    "line": "media:1"
   },
@@ -912,6 +911,14 @@
    "expect": 1,
    "set": {
     "receipts.archiveReview.0.scannedDigest": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
+   },
+   "line": "presskit-and-obligations:1"
+  },
+  {
+   "id": "archiveReview#unscanned-member",
+   "expect": 1,
+   "set": {
+    "receipts.archiveReview.0.scanned": 5
    },
    "line": "presskit-and-obligations:1"
   },

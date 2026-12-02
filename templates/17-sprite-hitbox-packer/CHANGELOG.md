@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-17-sprite-hitbox-packer` 1.8.0: removed the full-product `axes` constraint on `icons:2` `atlasMatrix` so `profile.cases.atlasMatrix` lists only the shipped `(device, sizePx, filter, mip)` combinations, paired with `engine/check-intake.mjs` to check axis membership and uniqueness on every build.
+- Captured colour checks on `reward-art:2` `tierSeparation`: receipt rows now record `drawnFirst` and `drawnSecond` sampled from the build capture, verifying each stays within `profile.maxTierPaletteDeltaE` of its approved reference and deriving separation (`distance > 0` and `>= profile.minTierDeltaE`) from the drawn colours.
+- GPU block compression guidance (4x4 ASTC, ETC2 and BC block-aligned padding) in `sprite-atlas-packer`.
+- Tests in `tests/test-build-pack.mjs` covering `engine/check-intake.mjs` axis/uniqueness validation, non-full-product shipped atlas matrices, and drawn-colour drift and collapse in `tierSeparation`.
+
+### Changed
+
+- Moved `icons.devices covers P.devices` (`icons:1`) and `heightLayer.reproCases >= P.minHeightReproCases` (`hit-shape:2`) from tier `u` to tier `d` so partial coverage scores level 2 without hiding measured failures behind U.
+- Updated `fixtures/example-intake/` and `fixtures/good-pack.json` to use 18 shipped atlas combinations (`nearest` at mip 0 for pixel art, `linear` at mips 0 and 1 for smooth UI) and sampled `drawnFirst`/`drawnSecond` colours in `tierSeparation`.
+- Split stacked onboarding questions in `sprite-hitbox-packer-getting-started` into one numbered question per item and added explicit questions to approve `profile.cases.atlasMatrix`, `profile.cases.frameColliders` and `profile.cases.tierSeparation` before capture.
+- Removed rubric and growth-check ids from the plain-language intro paragraph in `README.md`.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

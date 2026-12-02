@@ -6,7 +6,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
-- PROMPTS.md names the current rubric version (1.7.0).
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Renamed skill `presskit-zip-zero-leak-compiler` to `presskit-assembly-and-leak-scan` so the name accurately describes what the skill does.
+- Rubric `gbf-19-store-presskit-director` 2.0.0: moved Screenshot and GIF readiness into `icons-and-install:2` (pillar renamed "Icons and current-build media") and Contrast and legibility into `media:1` (pillar renamed "Store art and legibility", keeping Store art and logo formats on `media:2`) so the `no-store-icons` profile moves icon weight onto Screenshot and GIF readiness instead of doubling contrast. Pack metric group and field names are unchanged.
+
+### Added
+
+- Expanded `presskit/scan.mjs` to inspect OOXML documents (DOCX, PPTX, XLSX `docProps/core.xml`, `app.xml`, `custom.xml`, document XML and embedded media), ODF documents (ODT, ODS, ODP `meta.xml` and embedded media), MP4 and MOV containers (`udta`/`meta`/`ilst` atoms, GPS `©xyz`/`loci`, author/owner atoms and XMP), WebP (`EXIF` and `XMP ` chunks), GIF (comment and application extensions), and nested `.zip` archives.
+- Added `uninspected` member list and `allMembersInspected` to `presskit/scan.mjs` output; unrecognized binary formats are excluded from `scanned` so `archiveReview` (`scanned == row.members`) drops to level 1 instead of claiming an uninspected file was scanned clean.
+- Added tests in `tests/test-scan.mjs` covering DOCX, stripped DOCX, ODT, MP4 GPS, WebP EXIF/XMP, nested ZIP, and uninspected binary files dropping `presskit-and-obligations:1` to level 1.
+
+### Changed
+
+- Moved `firstScreen.viewports covers P.viewports` (`entrance-and-copy:1`) from tier `u` to tier `d` so missing viewports score level 2 without hiding a stale build, and moved the `hookVisibleByViewport`/`viewports` list-length mismatch from tier `d` to tier `u` (range guard).
+- Split stacked onboarding question 1 in `store-presskit-getting-started` into single numbered questions and added explicit questions for `profile.cases.decodedMedia` and `profile.cases.archiveReview`.
+- Updated the Stop condition in `presskit-assembly-and-leak-scan` so player names and private chat are clearly listed under manual review rather than the automated scanner.
+- Updated `PROMPTS.md`, `README.md`, `HOW-TO-USE.md`, `MEMORY.md`, skills and the pipeline guide to rubric `v2.0.0` and template `2.0.0`.
 
 ## [1.4.0] - 2026-12-02
 

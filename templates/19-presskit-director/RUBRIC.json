@@ -1,7 +1,7 @@
 {
   "id": "gbf-19-store-presskit-director",
-  "version": "1.7.0",
-  "migration": "1.7.0: changed missing viewport coverage on entrance-and-copy:1 (firstScreen.viewports covers profile.viewports) so uncaptured viewports read U instead of scoring level 2 with a ticket; bound each featureEvidence receipt row to its approved per-feature capture artifact (evidence == case.evidence) so one store-page screenshot cannot stand in for every advertised feature; narrowed presskit/scan.mjs metadata leaks to sensitive data (paths, hostnames, secrets, emails, GPS, author/owner tags, hidden system files) while reporting routine tool tags as non-blocking metadataNotes. Add evidence ids to profile.cases.featureEvidence when upgrading 1.6.0 packs.",
+  "version": "2.0.0",
+  "migration": "2.0.0: moved Screenshot and GIF readiness into icons-and-install:2 (pillar renamed Icons and current-build media) and Contrast and legibility into media:1 (pillar renamed Store art and legibility, keeping Store art and logo formats on media:2) so the no-store-icons profile shifts icon weight onto Screenshot and GIF readiness instead of doubling contrast; moved entrance-and-copy:1 viewport coverage (firstScreen.viewports covers P.viewports) from tier u to tier d so missing viewports score level 2 without hiding a stale build, and moved the hookVisibleByViewport/viewports list-length mismatch from tier d to tier u; presskit/scan.mjs now inspects OOXML (DOCX/PPTX/XLSX), ODF (ODT/ODS/ODP), MP4/MOV, WebP, GIF and nested ZIP metadata and excludes uninspected binary files from scanned so archiveReview drops to level 1 when any file is not inspected. Pack field names are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -21,12 +21,12 @@
     },
     {
       "id": "icons-and-install",
-      "name": "Icons and install",
+      "name": "Icons and current-build media",
       "points": 20
     },
     {
       "id": "media",
-      "name": "Media",
+      "name": "Store art and legibility",
       "points": 20
     },
     {
@@ -46,10 +46,10 @@
       "anchors": {
         "0": "First screen is not captured from a fresh build.",
         "1": "An approved hookPreviews receipt fails a viewport or previewVersion match.",
-        "2": "A hook is below the fold (in metrics or hookPreviews), or visibility entries do not match viewport count.",
+        "2": "A hook is below the fold (in metrics or hookPreviews), or one or more approved viewports in profile.viewports were not captured.",
         "3": "Not awarded separately: fresh captures on every viewport with passing hookPreviews earn level 4.",
         "4": "Fresh build capture of each store page first screen on every approved viewport, with all hookPreviews cases passing.",
-        "U": "UNMEASURED: an approved viewport in profile.viewports was not captured, or required evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: hookVisibleByViewport length disagrees with viewports, or required evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -192,7 +192,7 @@
     },
     {
       "id": "icons-and-install:1",
-      "pillar": "Icons and install",
+      "pillar": "Icons and current-build media",
       "name": "Required icons load and decode",
       "weight": 10,
       "passAt": 3,
@@ -214,29 +214,7 @@
     },
     {
       "id": "icons-and-install:2",
-      "pillar": "Icons and install",
-      "name": "Contrast and legibility",
-      "weight": 10,
-      "passAt": 3,
-      "evidence": "capture",
-      "anchors": {
-        "0": "Small text contrast falls below even profile.minStoreArtContrastLarge at displayed size.",
-        "1": "Not awarded separately: severe small-text contrast failure gives level 0 and smaller contrast misses give level 2.",
-        "2": "Small text falls below profile.minStoreArtContrastSmall (while meeting profile.minStoreArtContrastLarge) or large title text falls below profile.minStoreArtContrastLarge.",
-        "3": "Not awarded separately: all small and large text pairs meeting their contrast floors earn level 4.",
-        "4": "All small text pairs meet profile.minStoreArtContrastSmall and all large title text pairs meet profile.minStoreArtContrastLarge at displayed size.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
-      },
-      "automatedGate": true,
-      "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line icons-and-install:2",
-        "cwd": "templates/19-presskit-director",
-        "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
-      }
-    },
-    {
-      "id": "media:1",
-      "pillar": "Media",
+      "pillar": "Icons and current-build media",
       "name": "Screenshot and GIF readiness",
       "weight": 10,
       "passAt": 3,
@@ -251,7 +229,7 @@
       },
       "automatedGate": true,
       "negativeFixture": {
-        "cmd": "node tests/lens-negative-fixtures.mjs --line media:1",
+        "cmd": "node tests/lens-negative-fixtures.mjs --line icons-and-install:2",
         "cwd": "templates/19-presskit-director",
         "note": "Run missing, stale and measured-failure cases against the synthetic pack."
       },
@@ -290,8 +268,30 @@
       ]
     },
     {
+      "id": "media:1",
+      "pillar": "Store art and legibility",
+      "name": "Contrast and legibility",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "capture",
+      "anchors": {
+        "0": "Small text contrast falls below even profile.minStoreArtContrastLarge at displayed size.",
+        "1": "Not awarded separately: severe small-text contrast failure gives level 0 and smaller contrast misses give level 2.",
+        "2": "Small text falls below profile.minStoreArtContrastSmall (while meeting profile.minStoreArtContrastLarge) or large title text falls below profile.minStoreArtContrastLarge.",
+        "3": "Not awarded separately: all small and large text pairs meeting their contrast floors earn level 4.",
+        "4": "All small text pairs meet profile.minStoreArtContrastSmall and all large title text pairs meet profile.minStoreArtContrastLarge at displayed size.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line media:1",
+        "cwd": "templates/19-presskit-director",
+        "note": "Every recorded mutation of the worked example must drop this line below pass, and a missing metric must give U"
+      }
+    },
+    {
       "id": "media:2",
-      "pillar": "Media",
+      "pillar": "Store art and legibility",
       "name": "Store art and logo formats",
       "weight": 10,
       "passAt": 3,
@@ -456,7 +456,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.",
   "source": "Use media from the reviewed build, decoded delivery files, destination previews and rights records.",
-  "hash": "sha256:c6140343863d666d15ce74155a48b4c1bbf1b23ae14c60e2d99d437e681d9f18",
+  "hash": "sha256:c638b8fb39876219762f66ae992fe7b049b05312601d979579000cc2faefab49",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "firstScreen": [
@@ -508,7 +508,7 @@
       }
     },
     "no-store-icons": {
-      "reason": "No chosen destination requires separate install or site icon files from you; icons-and-install:2 takes the pillar points. Select only after the owner approves it, before scoring.",
+      "reason": "No chosen destination requires separate install or site icon files from you; Screenshot and GIF readiness (icons-and-install:2) takes the pillar points. Select only after the owner approves it, before scoring.",
       "weights": {
         "icons-and-install:1": 0,
         "icons-and-install:2": 20
@@ -524,7 +524,7 @@
         "presskit.archiveScanClean",
         "true"
       ],
-      "reason": "The presskit archive scan found a secret, private path, internal hostname, hidden system file, or sensitive metadata (such as GPS, email, author/owner info or a private path in image or PDF metadata).",
+      "reason": "The presskit archive scan found a secret, private path, internal hostname, hidden system file, or sensitive metadata (such as GPS, email, author/owner info or a private path in image, document or video metadata).",
       "fixture": {
         "metrics.presskit.archiveScanClean": false
       }

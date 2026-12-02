@@ -4,7 +4,7 @@ description: "Use when sprites, icons, interface art or animations change and yo
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,6 +20,7 @@ Ask which art style and which packing tool the project uses, then follow only th
 
 - Pixel art: nearest filtering, usually no mipmaps, scaled by whole numbers (2x, 3x) so pixels stay square. A 1 to 2 px extruded border is often enough, but the camera can still land between pixels, so keep padding.
 - Smooth high-resolution art: linear filtering, often with mipmaps. Each mip level halves the padding, so a frame that must stay clean down to mip level n needs at least 2 to the power n pixels of padding. Use premultiplied alpha if your engine supports it, to avoid dark fringes on soft edges.
+- GPU block compression (ASTC, ETC2, BC): mobile and desktop block formats compress textures in 4x4 (or larger ASTC) pixel blocks. Pad and align each frame's packed rectangle to block multiples (at least 4 px alignment for 4x4 blocks) so neighbouring sprites never share a compressed block and bleed colour through the block, regardless of mip padding.
 - Packing tools: Unity Sprite Atlas (padding setting), Godot's atlas import, TexturePacker, an Aseprite sheet export or your own script. Record the tool name and version.
 
 ## Method

@@ -295,3 +295,41 @@ test("deck rows carry distinct fact ids, risks rank by impact and likelihood, an
   assert.equal(result.risks[1].id, "design-load");
   assert.ok(result.decision.warnings?.some(w => /requiredGates/.test(w)), JSON.stringify(result.decision));
 });
+
+test("mixed failed and undecided closures stay visible in ledger.states and decision.warnings, and schedule checks milestone fit", () => {
+  const mixed = fresh();
+  // One closure verified by the same role as the fixer (false) plus one missing verification (undefined).
+  mixed.snapshot.tickets[2].verification.role = mixed.snapshot.tickets[2].fixRole;
+  delete mixed.snapshot.tickets[3].verification;
+  const mixedRes = prepare(mixed);
+  const s2 = mixedRes.ledger.states.find(s => s.id === "shift-total");
+  const s3 = mixedRes.ledger.states.find(s => s.id === "queue-label-overlap");
+  assert.equal(s2.independent, false);
+  assert.equal(s2.verified, false);
+  assert.equal(s3.verified, null);
+  assert.equal(level(mixedRes, "ledger:2"), "U");
+  assert.ok(
+    mixedRes.decision.warnings?.some(w => /ledger:2/.test(w) && /shift-total/.test(w) && /queue-label-overlap/.test(w)),
+    JSON.stringify(mixedRes.decision.warnings)
+  );
+
+  // Calendar schedule fits in the worked example (3 waves x 5 days = 15 <= 20 days), and warns when overrunning.
+  const base = prepare(fresh());
+  assert.equal(base.schedule.lastWaveEndDay, 15);
+  assert.equal(base.schedule.fitsCalendar, true);
+
+  const isoDay = day => new Date(Date.UTC(2000, 0, day)).toISOString().slice(0, 10);
+  const tight = fresh();
+  tight.profile.waveLengthDays = 7;
+  tight.profile.startDate = isoDay(1);
+  tight.profile.milestoneDate = isoDay(15);
+  const tightRes = prepare(tight);
+  assert.equal(tightRes.schedule.lastWaveEndDate, isoDay(22));
+  assert.equal(tightRes.schedule.fitsCalendar, false);
+  assert.ok(tightRes.decision.warnings?.some(w => w.includes(isoDay(22)) && /milestoneDate/.test(w)), JSON.stringify(tightRes.decision.warnings));
+
+  // minCases warns on small risk lists too.
+  const thinRisk = fresh();
+  thinRisk.snapshot.risks = thinRisk.snapshot.risks.slice(0, 1);
+  assert.ok(prepare(thinRisk).decision.warnings?.some(w => /exceeds risk/.test(w)));
+});

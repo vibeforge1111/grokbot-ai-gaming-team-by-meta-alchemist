@@ -56,7 +56,40 @@ try {
     assert.equal(chk?.pass, null);
   }
 
-  console.log(JSON.stringify({ status: "PASS", suite: "gbf-17 build-pack", checks: 7 }));
+  // 4. check-intake.mjs refuses out-of-axis or duplicate atlasMatrix cases, while accepting non-full-product shipped subsets.
+  const badAxisIntake = path.join(tmp, "intake-bad-axis");
+  fs.cpSync(path.join(here, "fixtures", "example-intake"), badAxisIntake, { recursive: true });
+  const badAxisProf = JSON.parse(fs.readFileSync(path.join(badAxisIntake, "profile.json"), "utf8"));
+  badAxisProf.cases.atlasMatrix[0].filter = "trilinear";
+  fs.writeFileSync(path.join(badAxisIntake, "profile.json"), JSON.stringify(badAxisProf, null, 2));
+  const badAxisRes = run(["engine/build-pack.mjs", badAxisIntake, "--out", path.join(tmp, "pack-bad-axis")]);
+  assert.notEqual(badAxisRes.status, 0, "out-of-axis filter must be refused");
+  assert.match(badAxisRes.stderr, /atlasFilters/, badAxisRes.stderr);
+
+  const dupTupleIntake = path.join(tmp, "intake-dup-tuple");
+  fs.cpSync(path.join(here, "fixtures", "example-intake"), dupTupleIntake, { recursive: true });
+  const dupProf = JSON.parse(fs.readFileSync(path.join(dupTupleIntake, "profile.json"), "utf8"));
+  dupProf.cases.atlasMatrix.push({ ...dupProf.cases.atlasMatrix[0], id: "duplicate-combo" });
+  fs.writeFileSync(path.join(dupTupleIntake, "profile.json"), JSON.stringify(dupProf, null, 2));
+  const dupRes = run(["engine/build-pack.mjs", dupTupleIntake, "--out", path.join(tmp, "pack-dup")]);
+  assert.notEqual(dupRes.status, 0, "duplicate atlasMatrix tuple must be refused");
+  assert.match(dupRes.stderr, /duplicate combination/, dupRes.stderr);
+
+  // 5. tierSeparation checks drawnFirst/drawnSecond against reference drift and separation, and icons:1 bleed is never hidden by missing device.
+  const drifted = structuredClone(good);
+  drifted.receipts.tierSeparation[0].drawnFirst = "#000000";
+  assert.equal(grade(LENS, drifted).lines.find((l) => l.id === "reward-art:2")?.level, 2);
+
+  const collapsed = structuredClone(good);
+  collapsed.receipts.tierSeparation[0].drawnSecond = collapsed.receipts.tierSeparation[0].drawnFirst;
+  assert.equal(grade(LENS, collapsed).lines.find((l) => l.id === "reward-art:2")?.level, 0);
+
+  const partialBleed = structuredClone(good);
+  partialBleed.metrics.icons.devices = ["desktop"];
+  partialBleed.metrics.icons.bleedPixels = 3;
+  assert.equal(grade(LENS, partialBleed).lines.find((l) => l.id === "icons:1")?.level, 0);
+
+  console.log(JSON.stringify({ status: "PASS", suite: "gbf-17 build-pack", checks: 12 }));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

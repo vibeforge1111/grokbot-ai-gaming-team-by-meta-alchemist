@@ -32,7 +32,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ### Option C: Other agents (Cursor, Claude Code, Codex)
 
-Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/`, `fixtures/` and `presskit/` into your repo so the agent can run the engine and the read-only leak scanner (or let the agent write `presskit/scan.mjs` from `presskit-zip-zero-leak-compiler`). See [INSTALL.md](../../INSTALL.md).
+Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cursor/skills/`, `.claude/skills/` or the folder your Codex setup reads). Copy `engine/`, `fixtures/` and `presskit/` into your repo so the agent can run the engine and the read-only leak scanner (or let the agent write `presskit/scan.mjs` from `presskit-assembly-and-leak-scan`). See [INSTALL.md](../../INSTALL.md).
 
 ## First grade in two minutes
 
@@ -57,12 +57,12 @@ node engine/lens.mjs pack-dir/pack.json                                # grade y
 | [`store-presskit-getting-started`](skills/store-presskit-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Store Page & Presskit Director grade. |
 | [`store-copy-and-metadata-checker`](skills/store-copy-and-metadata-checker/SKILL.md) | Use when writing or checking store and landing page copy: the hook shows on the first screen, every advertised feature has current build evidence, and page metadata and share previews work where you control the page. |
 | [`store-art-format-auditor`](skills/store-art-format-auditor/SKILL.md) | Use when checking store art for every destination (a PC store such as Steam, itch.io, a console store, a mobile app store or your own website): each required format against that store's current spec, text contrast at displayed size, safe zones and icons. |
-| [`presskit-zip-zero-leak-compiler`](skills/presskit-zip-zero-leak-compiler/SKILL.md) | Use when assembling a presskit: factsheet, logos and media from the current build, rights records, and nothing private inside the archive. |
+| [`presskit-assembly-and-leak-scan`](skills/presskit-assembly-and-leak-scan/SKILL.md) | Use when assembling a presskit: factsheet, logos and media from the current build, rights records, and scanning the archive for leaks or uninspected files. |
 | [`store-presskit-lens-engine`](skills/store-presskit-lens-engine/SKILL.md) | Use when you need to grade a Store Page & Presskit Director evidence pack: write the engine files from this skill and run them. |
 
 ## Rubric
 
-`gbf-19-store-presskit-director` v1.7.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
+`gbf-19-store-presskit-director` v2.0.0, 100 points: 5 pillars of 20, 2 lines each, levels 0 to 4 or U. Full table: [RUBRIC.md](RUBRIC.md). A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED.
 
 | Line | Name | Weight | Evidence |
 |---|---|---|---|
@@ -71,8 +71,8 @@ node engine/lens.mjs pack-dir/pack.json                                # grade y
 | `share-metadata:1` | Page metadata on pages you control | 10 | trace |
 | `share-metadata:2` | Link preview cards | 10 | capture |
 | `icons-and-install:1` | Required icons load and decode | 10 | trace |
-| `icons-and-install:2` | Contrast and legibility | 10 | capture |
-| `media:1` | Screenshot and GIF readiness | 10 | capture |
+| `icons-and-install:2` | Screenshot and GIF readiness | 10 | capture |
+| `media:1` | Contrast and legibility | 10 | capture |
 | `media:2` | Store art and logo formats | 10 | capture |
 | `presskit-and-obligations:1` | Presskit completeness | 10 | static |
 | `presskit-and-obligations:2` | Rights, age, privacy and support links | 10 | static |
@@ -99,7 +99,7 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `media-export-manifest` (optional, ^1.0.0) | 10 Trailer, 29 Studio | `.grokbot-team/artifacts/media-export-manifest/` | Continue: decode media from the current build yourself; media:1 stays unmeasured until you do. Never reuse unreviewed exports. |
+| `media-export-manifest` (optional, ^1.0.0) | 10 Trailer, 29 Studio | `.grokbot-team/artifacts/media-export-manifest/` | Continue: decode media from the current build yourself; icons-and-install:2 stays unmeasured until you do. Never reuse unreviewed exports. |
 | `clip-list` (optional, ^1.0.0) | 10 Trailer, 30 Clipmaker | `.grokbot-team/artifacts/clip-list/` | Continue: select and decode clips from the current build yourself; note "ASSUMPTION: no clip-list available" in the report. |
 | `hud-capture-set` (optional, ^1.0.0) | 09 HUD | `.grokbot-team/artifacts/hud-capture-set/` | Continue: capture current-build screenshots yourself; note "ASSUMPTION: no hud-capture-set available" in the report. |
 | `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue: make no accessibility claim on the store page, and write "ASSUMPTION: no access-report available" in the report. |
@@ -120,7 +120,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

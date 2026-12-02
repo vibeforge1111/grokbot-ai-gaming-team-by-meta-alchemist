@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,30 +16,31 @@ Prepare store copy, screenshots and press assets that show what players actually
 
 This template works for any destination: a PC store such as Steam, itch.io, a console store, a mobile app store or the game's own website. Steam appears in some names here as one example, never as the default.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six byte for byte from the `store-presskit-lens-engine` skill first (Node 18+, no dependencies). If `presskit/scan.mjs` is not on disk yet, write it byte for byte from the "Bundled scanner: presskit/scan.mjs" section of the `presskit-zip-zero-leak-compiler` skill.
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six byte for byte from the `store-presskit-lens-engine` skill first (Node 18+, no dependencies). If `presskit/scan.mjs` is not on disk yet, write it byte for byte from the "Bundled scanner: presskit/scan.mjs" section of the `presskit-assembly-and-leak-scan` skill.
 
 ## 1. Onboard one question at a time
 
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Suggested starting values below are illustrative suggestions the owner confirms; never treat them as silent defaults.
 
 1. Which game are we working on?
-   Then ask: which build should the store media come from (`gitSha` and `liveSha`; if there is no live store page yet, use the commit id for both and note that live-page checks stay unmeasured)?
-   Then ask: what produces the evidence pack (a CI job or a manual capture)?
-2. Where will the game be listed? For example a PC store such as Steam, itch.io, a console store, a mobile app store or your own website. Each destination has its own image formats and rules.
-3. For each destination, which version or date of its asset guidelines are you working from? Each required image becomes one `destinationFormats` case.
-4. On which screens should we check the first screen of each store page? Suggested starting value to confirm: `["desktop", "phone"]` (`viewports`). List only viewports you will actually capture.
-5. Does the game have a web page you control, such as its own website or a landing page? If not, we use the `no-own-web-page` profile: both `share-metadata` lines read N/A and their 20 points are shared over the other eight lines (skip the next two meta/preview questions).
-6. (If yes to question 5.) Which meta tags must those pages carry? Suggested starting value to confirm: `["title", "description", "og:title", "og:image", "twitter:card"]` (`requiredMeta`).
-7. (If yes to question 5.) How many share destinations should we preview? Suggested starting value to confirm: `2` (`minPreviewDestinations`).
-8. Does any destination require separate install or site icon files from you? If none do, we use the `no-store-icons` profile (`icons-and-install:1` reads N/A and `icons-and-install:2` takes the pillar's 20 points).
-9. What minimum text contrast should small store art text or badges meet (`minStoreArtContrastSmall`, suggested starting value to confirm: `4.5`)?
-10. What minimum text contrast should large title text meet (`minStoreArtContrastLarge`, suggested starting value to confirm: `3.0`)? Logos and logotypes are exempt from WCAG contrast ratios, so judge logo legibility at the smallest tile size instead.
-11. Which features does the store copy promise (`copy.features`)? Each advertised feature becomes one `featureEvidence` case and needs a current-build capture artifact.
-12. Which items belong in your press kit (`requiredPresskit`, suggested starting value to confirm: `["press-page", "factsheet", "logo-pack", "screenshots", "contact"]`)?
-13. Who reviews rights (music, fonts, third-party art)?
-14. Which obligation links apply (`requiredObligations`, suggested starting value to confirm: `["age", "privacy", "support"]`)?
-15. Where are those obligation and trust records kept?
-16. Who reviews the local finding drafts?
+2. Which build should the store media come from (`gitSha` and `liveSha`; if there is no live store page yet, use the commit id for both and note that live-page checks stay unmeasured)?
+3. What produces the evidence pack (a CI job or a manual capture)?
+4. Where will the game be listed? For example a PC store such as Steam, itch.io, a console store, a mobile app store or your own website. Each destination has its own image formats and rules.
+5. For each destination, which version or date of its asset guidelines are you working from, and which required formats belong in `profile.cases.destinationFormats`?
+6. On which screens should we check the first screen of each store page? Suggested starting value to confirm: `["desktop", "phone"]` (`viewports`, which also sets `profile.cases.hookPreviews`). List only viewports you will actually capture.
+7. Does the game have a web page you control, such as its own website or a landing page? If not, we use the `no-own-web-page` profile: both `share-metadata` lines read N/A and their 20 points are shared over the other eight lines (skip questions 8 and 9).
+8. (If yes to question 7.) Which meta tags must those pages carry? Suggested starting value to confirm: `["title", "description", "og:title", "og:image", "twitter:card"]` (`requiredMeta`).
+9. (If yes to question 7.) How many share destinations should we preview? Suggested starting value to confirm: `2` (`minPreviewDestinations`).
+10. Does any destination require separate install or site icon files from you? If none do, we use the `no-store-icons` profile (`icons-and-install:1` reads N/A and Screenshot and GIF readiness at `icons-and-install:2` takes the pillar's 20 points).
+11. What minimum text contrast should small store art text or badges meet (`minStoreArtContrastSmall`, suggested starting value to confirm: `4.5`)?
+12. What minimum text contrast should large title text meet (`minStoreArtContrastLarge`, suggested starting value to confirm: `3.0`)? Logos and logotypes are exempt from WCAG contrast ratios, so judge logo legibility at the smallest tile size instead.
+13. Which features does the store copy promise (`copy.features`)? Each advertised feature becomes one `profile.cases.featureEvidence` case and needs its own current-build capture artifact.
+14. Which screenshots and clips belong in `media.items` and `profile.cases.decodedMedia` (each paired with a current-build decode and rights artifact)?
+15. Which items belong in your press kit (`requiredPresskit`, suggested starting value to confirm: `["press-page", "factsheet", "logo-pack", "screenshots", "contact"]`), and what case id should represent the final archive scan in `profile.cases.archiveReview`?
+16. Who reviews rights (music, fonts, third-party art)?
+17. Which obligation links apply (`requiredObligations`, suggested starting value to confirm: `["age", "privacy", "support"]`)?
+18. Where are those obligation and trust records kept?
+19. Who reviews the local finding drafts?
 
 Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-own-web-page"]` or `["no-own-web-page", "no-store-icons"]` in `pack.profile`. The verdict can then reach PASS without the lines that do not apply.
 
@@ -76,8 +77,8 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 ## 5. Skills in this template
 
 - `store-copy-and-metadata-checker`: the hook on the first screen, features backed by the build, page metadata and share previews. Fills `firstScreen`, `copy`, `meta`, `linkPreviews` and `locClaims` (entrance-and-copy:1 and 2, share-metadata:1 and 2).
-- `store-art-format-auditor`: every required image for every destination, safe zones, contrast and icons. Fills `storeArtFormats`, `storeArt` and `icons` (media:2, icons-and-install:1 and 2).
-- `presskit-zip-zero-leak-compiler`: the press page, factsheet, logo pack, current-build media, rights and a leak-free archive. Fills `media`, `presskit` and `obligations` (media:1, presskit-and-obligations:1 and 2).
+- `store-art-format-auditor`: every required image for every destination, safe zones, contrast and icons. Fills `storeArtFormats`, `storeArt` and `icons` (icons-and-install:1, media:1 and 2).
+- `presskit-assembly-and-leak-scan`: the press page, factsheet, logo pack, current-build media, rights and archive leak scan. Fills `media`, `presskit` and `obligations` (icons-and-install:2, presskit-and-obligations:1 and 2).
 - `store-presskit-lens-engine`: the engine source and how to run it.
 
 ## Blockers to tell the owner about
@@ -100,7 +101,7 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `media-export-manifest` (optional, ^1.0.0) | 10 Trailer, 29 Studio | `.grokbot-team/artifacts/media-export-manifest/` | Continue: decode media from the current build yourself; media:1 stays unmeasured until you do. Never reuse unreviewed exports. |
+| `media-export-manifest` (optional, ^1.0.0) | 10 Trailer, 29 Studio | `.grokbot-team/artifacts/media-export-manifest/` | Continue: decode media from the current build yourself; icons-and-install:2 stays unmeasured until you do. Never reuse unreviewed exports. |
 | `clip-list` (optional, ^1.0.0) | 10 Trailer, 30 Clipmaker | `.grokbot-team/artifacts/clip-list/` | Continue: select and decode clips from the current build yourself; note "ASSUMPTION: no clip-list available" in the report. |
 | `hud-capture-set` (optional, ^1.0.0) | 09 HUD | `.grokbot-team/artifacts/hud-capture-set/` | Continue: capture current-build screenshots yourself; note "ASSUMPTION: no hud-capture-set available" in the report. |
 | `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue: make no accessibility claim on the store page, and write "ASSUMPTION: no access-report available" in the report. |
@@ -121,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `1.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

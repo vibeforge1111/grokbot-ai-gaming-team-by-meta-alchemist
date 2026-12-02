@@ -4,7 +4,7 @@ description: "Use before a store upload when a build's store requirements (confi
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -22,7 +22,7 @@ Rubric lines this informs: `build-config:1`, `build-config:2`, `privacy:1`, `pri
 2. Checklist: create the drafts folder the owner chose (for example `mkdir -p <drafts-dir>`), then run `node mobile/run.mjs <checks.json or folder> --report > <drafts-dir>/store-checklist.md`. Both routes emit a severity-sorted table with evidence, fix guidance and open owner questions. (Pass `--pack-id <id> --git-sha <sha> --live-sha <sha>` for an adapter folder when you also want build ids attached; `--out` always requires them.)
 3. Team artifact (when working with other templates): write the `store-submission-checklist` JSON matching `spec/artifacts/store-submission-checklist.schema.json` (mapping `PASS` to `pass`, `REVIEW` to `fail`, `UNMEASURED` to `unmeasured`) with `node mobile/run.mjs <checks.json or folder> --artifact .grokbot-team/artifacts/store-submission-checklist/<UTC-date>-checklist.json`.
 4. Pack and grade: run the same command with `--out pack-dir` in place of `--report` (including `--pack-id`, `--git-sha` and `--live-sha` for an adapter folder), then `node engine/lens.mjs pack-dir/pack.json`. A real pack without the receipt that `--out` writes is refused.
-5. Read blockers first. A leaked credential (`signing:1`), a blocker-severity release hardening failure such as a debuggable release build (`build-config:2`), or an unauthorized build/sign/upload action (`submission:1`) sets the grade to 0 and the verdict to BLOCKED. A check with no observation on this build reads unknown or UNMEASURED, never pass. Secrets are reported by file and line only.
+5. Read blockers first. Any blocker-severity failure in a required check group, any leaked credential (`signing:1`), or any unauthorized build, sign, upload or store API action (`submission:1`) sets the grade to 0 and the verdict to BLOCKED. A check with no observation on this build reads unknown or UNMEASURED, never pass. Secrets are reported by file and line only.
 6. Stop: if a signing key, keystore or password shows up, stop, report the file only and ask the owner to remove and rotate it. Without the required `profile.json` fields the adapter refuses to run. With no pipeline record (or with missing counts in `pipeline.json`), `submission:1` reads U: say so, and do not fill it in.
 
 ## Output

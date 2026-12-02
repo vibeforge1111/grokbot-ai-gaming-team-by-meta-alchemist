@@ -6,6 +6,18 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-02
+
+### Added
+
+- Added 60 fps ramped luminance flash tests (5 Hz blocking at grade 0 and 2 Hz passing at grade 100) to `tests/test-build-pack.mjs` to exercise peak-to-trough flash detection in `lens-kit` 1.4.0 in both directions.
+- Added onboarding questions in `access-input-localization-getting-started` for `navigationRecovery`, `cueMatches` and `stringGuard` case lists so every receipt family in the rubric is agreed during setup.
+
+### Fixed
+
+- Switched `tests/test-build-pack.mjs` root path resolution to `fileURLToPath` so the test runs cleanly on Windows and in folders whose paths contain spaces.
+- Replaced the undefined "audit corrections list" phrase in `draft-ledger-ticket` with a concrete local `corrections.md` file in the owner's drafts folder.
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking

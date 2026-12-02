@@ -4,7 +4,7 @@ description: "Use when item, collectible or medal art changes and you need to ju
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-17-sprite-hitbox-packer v1.8.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -29,7 +29,7 @@ Ask which of these the game has, then check only those. Examples (synthetic, for
 
 1. Readability (`reward-art:1`, judged): capture each item icon at the size the interface actually shows it on each device (at or above `profile.minItemArtPx`) with the real filter and mipmap setting. Record a `pack.judgements["reward-art:1"]` entry with `level` (0 to 4), a named `judge`, the `evidenceIds` of the device captures in `pack.artifacts`, and a short `note`. Icons that look fine in an atlas preview often blur after mipmapping.
 2. Colour drift: pair each approved reference colour with the colour actually drawn for that tier (`tierPalette.pairs`) and compare the largest difference with `maxTierPaletteDeltaE`.
-3. Tier separation and colour-vision safety: list every pair of distinct tiers with their approved reference hex colours (`first`, `second`) in `profile.cases.tierSeparation`, record one matching row per pair in `receipts.tierSeparation` (compared with `minTierDeltaE`), and list all distinct tier reference hex colours in `tierPalette.references` so the lens checks simulated colour-vision separation (`cvdMinDeltaE(tierPalette.references) >= profile.minTierCvdDeltaE`). A tier must also read from shape, icon or label, not colour alone.
+3. Tier separation and colour-vision safety: list every pair of distinct tiers with their approved reference hex colours (`first`, `second`) in `profile.cases.tierSeparation`. For each pair, sample the rendered hex colours (`drawnFirst`, `drawnSecond`) from the build capture into `receipts.tierSeparation`; the lens verifies each drawn colour stays within `profile.maxTierPaletteDeltaE` of its approved reference and derives separation between `drawnFirst` and `drawnSecond` against `profile.minTierDeltaE` (and zero collapse). List all distinct tier reference hex colours in `tierPalette.references` so the lens checks simulated colour-vision separation (`cvdMinDeltaE(tierPalette.references) >= profile.minTierCvdDeltaE`). A tier must also read from shape, icon or label, not colour alone.
 4. Palette swaps: if you recolour sprites with a lookup table (a LUT, a small image that maps each source colour to a new one), check the swapped output against the palette rules, not the source art.
 5. Lit sprites: if sprites use normal maps for lighting, check that the apparent light direction does not flip between frames.
 

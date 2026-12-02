@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Optional calendar scheduling in `engine/plan.mjs`: `profile.waveLengthDays` with optional `profile.milestoneDays` or `profile.startDate` and `profile.milestoneDate` outputs a `schedule` block in `--plan` showing each wave's end day or date and `fitsCalendar`, and warns in `decision.warnings` if planned waves overrun the milestone deadline. Added `waveLengthDays: 5` and `milestoneDays: 20` to the synthetic worked example.
+- Per-row closure fields (`fixRole`, `verifyRole`, `independent`, `verified`) in `--plan` `ledger.states`, plus explicit `decision.warnings` whenever any group has a measured failure alongside an undecided row (so a failing row is never missed when its line reads U), and `minCases` warnings for `closure` and `risk` lists.
+- Tests in `tests/project.test.mjs` covering calendar scheduling, mixed failed and undecided closure warnings, and closure independence visibility in `ledger.states`.
+
+### Fixed
+
+- Updated `skills/decision-gates/SKILL.md` so `store-submission-checklist` gates read `status: "fail"` (not an absent blocker field) and leave `unmeasured` items unmeasured.
+- Updated `skills/parallel-game-producer-getting-started/SKILL.md` to name "an unverified lock clash" as the release blocker, matching `README.md` and `parallel-handoffs`, and added an onboarding question for wave length and milestone target.
+- Clarified `README.md` on how undecided rows interact with measured failures and listed `engine/lens.spec.json` under Files.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

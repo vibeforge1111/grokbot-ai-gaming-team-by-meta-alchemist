@@ -71,12 +71,12 @@ export function check(files, answers = {}, tree = [], P) {
   // The release build type lives inside buildTypes. A signingConfigs block may also hold a "release" entry, so look in buildTypes first.
   const releaseBlock = block(block(gr, "buildTypes") ?? gr, "release") || "";
   const gradleDebuggable = /debuggable\s+true/.test(releaseBlock);
-  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock);
+  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock) && /shrinkResources\s+true/.test(releaseBlock);
   const allowBackupFalse = /android:allowBackup="false"/.test(man || ""), hasExtractionRules = /android:dataExtractionRules="[^"]+"/.test(man || ""), hasFullBackupContent = /android:fullBackupContent="[^"]+"/.test(man || "");
   const backupSafe = hasExtractionRules || (allowBackupFalse && ((Number.isFinite(target) && target < 31) || hasFullBackupContent));
   add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", gradleDebuggable ? "app-build.gradle" : "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
   add("H2", "android", cleartext ? "high" : "pass", "No cleartext traffic", "AndroidManifest.xml", /usesCleartextTraffic|application/, cleartext ? "Remove usesCleartextTraffic." : "");
-  add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
+  add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled|shrinkResources/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
   add("H4", "android", backupSafe ? "pass" : "medium", "App data is not copied into device backups", "AndroidManifest.xml", /dataExtractionRules|allowBackup/, backupSafe ? "" : "Add android:dataExtractionRules (required on targetSdk 31+ to exclude sign-in sessions from cloud backup and device-to-device transfer), or set android:allowBackup=\"false\" with android:fullBackupContent on older targets.");
   const perms = [...(man || "").matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
   const allowedPerms = Array.isArray(P.allowedPermissions) ? P.allowedPermissions : [];
@@ -84,9 +84,29 @@ export function check(files, answers = {}, tree = [], P) {
   add("P1", "android", unjust.length ? "high" : "pass", `Every Android permission is needed (${perms.map((p) => p.split(".").pop()).join(", ") || "none"})`, "AndroidManifest.xml", /uses-permission/, unjust.length ? `Justify or remove: ${unjust.join(", ")}.` : "");
   const usageKeys = [...(plist || "").matchAll(/<key>(NS\w+UsageDescription)<\/key>\s*<string>([^<]*)<\/string>/g)];
   const emptyUsage = usageKeys.filter((m) => m[2].trim().length < 10).length;
-  add("P2", "ios", emptyUsage ? "blocker" : "pass", `Every iOS usage string explains itself (${usageKeys.length} found)`, "Info.plist", /UsageDescription/, emptyUsage ? "Write a clear reason for each usage string." : "");
-  const manifest = !!priv && /NSPrivacyAccessedAPITypes/.test(priv), collected = /NSPrivacyCollectedDataTypes/.test(priv || ""), tracking = /NSPrivacyTracking/.test(priv || "");
-  add("P3", "ios", manifest ? "pass" : "blocker", "Privacy manifest present with required-reason APIs", "PrivacyInfo.xcprivacy", /NSPrivacyAccessedAPITypes/, manifest ? "" : "Add PrivacyInfo.xcprivacy.");
+  const usageReviews = answers.usageDescriptionReviewed && typeof answers.usageDescriptionReviewed === "object" ? answers.usageDescriptionReviewed : {};
+  const rejectedUsage = usageKeys.filter((m) => usageReviews[m[1]] === false).map((m) => m[1]);
+  const unreviewedUsage = usageKeys.filter((m) => usageReviews[m[1]] !== true && usageReviews[m[1]] !== false && !(typeof usageReviews[m[1]] === "string" && usageReviews[m[1]].trim())).map((m) => m[1]);
+  const p2Sev = emptyUsage || rejectedUsage.length ? "blocker" : unreviewedUsage.length ? "unknown" : "pass";
+  const p2Fix = emptyUsage ? "Write a clear, specific reason for each usage string (minimum 10 characters, explaining the player benefit)."
+    : rejectedUsage.length ? `Rewrite rejected iOS usage descriptions for App Review: ${rejectedUsage.join(", ")}.`
+    : unreviewedUsage.length ? `Owner: review each iOS usage string for specific player-facing wording (not generic text) and record confirmation in answers.usageDescriptionReviewed: ${unreviewedUsage.join(", ")}.`
+    : "";
+  add("P2", "ios", p2Sev, `Every iOS usage string explains itself (${usageKeys.length} found)`, "Info.plist", /UsageDescription/, p2Fix, usageKeys.length > 0);
+  const hasPlistDictEntry = (xml, key) => {
+    const start = (xml || "").match(new RegExp(`<key>${key}</key>\\s*<array>`));
+    if (!start) return false;
+    const rest = xml.slice(start.index + start[0].length);
+    let depth = 1, end = -1;
+    for (const tag of rest.matchAll(/<(\/?)array\b[^>]*>/g)) {
+      if (tag[0].endsWith("/>")) continue;
+      depth += tag[1] ? -1 : 1;
+      if (depth === 0) { end = tag.index; break; }
+    }
+    return end >= 0 && /<dict>[\s\S]*?<\/dict>/.test(rest.slice(0, end));
+  };
+  const manifest = !!priv && hasPlistDictEntry(priv, "NSPrivacyAccessedAPITypes"), collected = hasPlistDictEntry(priv, "NSPrivacyCollectedDataTypes"), tracking = /NSPrivacyTracking/.test(priv || "");
+  add("P3", "ios", manifest ? "pass" : "blocker", "Privacy manifest present with required-reason APIs", "PrivacyInfo.xcprivacy", /NSPrivacyAccessedAPITypes/, manifest ? "" : "Add PrivacyInfo.xcprivacy with non-empty NSPrivacyAccessedAPITypes entries.");
   const collectsAccount = answers.collectsAccountData ?? true;
   add("P4", "ios", collectsAccount && !collected ? "high" : "pass", "Data the app collects (account sign-in, gameplay history) is declared", "PrivacyInfo.xcprivacy", /<dict>/, collectsAccount && !collected ? "Declare what the app collects (sign-in identity, gameplay history) in NSPrivacyCollectedDataTypes and match it in App Store Connect privacy labels and the Google Play Data safety form; set NSPrivacyTracking to false if nothing tracks." : "", true);
   if (priv && !tracking) add("P5", "ios", "info", "NSPrivacyTracking is not stated", "PrivacyInfo.xcprivacy", null, "State NSPrivacyTracking false if the app does not track.");
@@ -221,11 +241,12 @@ export function review(input) {
     // Keep positive counts so a witnessed leak or blocker in a partial scan still blocks release.
     if (complete || failures > 0) entry.failures = failures;
     if (complete || blockerFailures > 0) entry.blockerFailures = blockerFailures;
-    if (required.length > 0) {
-      entry.complete = complete;
-      if (!complete) {
-        entry.incompleteReason = `required check rows missing, stale or invalid: ${incompleteDetails.join("; ")}`;
-      }
+    // Omit complete when required checks are missing, stale or invalid so the line reads U while keeping
+    // any measured failures in the partial group visible instead of hiding them behind a range guard.
+    if (complete) {
+      entry.complete = true;
+    } else if (required.length > 0) {
+      entry.incompleteReason = `required check rows missing, stale or invalid: ${incompleteDetails.join("; ")}`;
     }
     metrics[group] = entry;
     if (observed.length) artifacts.push({ id: evidence, kind: "static" });
@@ -251,7 +272,7 @@ import { review } from "./review.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const TEMPLATE_ID = "gbf-28-mobile-store-submission";
-const TEMPLATE_VERSION = "1.5.0";
+const TEMPLATE_VERSION = "1.6.0";
 
 // Example configuration for the optional Android and iOS file adapter.
 export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
@@ -347,7 +368,11 @@ export function run(location, options = {}) {
       if (id === "H2" || id === "H4") return present("AndroidManifest.xml");
       if (id === "H3") return present("app-build.gradle");
       if (id === "P1") return present("AndroidManifest.xml");
-      if (id === "P2") return present("Info.plist");
+      if (id === "P2") {
+        if (!present("Info.plist")) return false;
+        const p2 = F.find((row) => row.id === "P2");
+        return !!p2 && p2.severity !== "unknown";
+      }
       if (id === "P3") return present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent;
       if (id === "P4") return typeof answers.collectsAccountData === "boolean" && (present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent || !answers.collectsAccountData);
       if (id === "P6") return typeof answers.privacyPolicyUrl === "string";
@@ -366,7 +391,7 @@ export function run(location, options = {}) {
       for (const id of ids) {
         const f = F.find(row => row.id === id);
         if (!f) continue;
-        if (!seen(id)) { f.severity="unknown"; f.fix="Provide the local evidence for this check."; continue; }
+        if (!seen(id)) { if (f.severity !== "unknown") { f.severity="unknown"; f.fix="Provide the local evidence for this check."; } continue; }
         checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass",severity:f.severity,title:f.title,fix:f.fix});
       }
     }
@@ -508,6 +533,9 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
  "offersAppleOrEquivalentLogin": true,
  "accountDeletionInApp": true,
  "ownerHoldsSigning": true,
+ "usageDescriptionReviewed": {
+  "NSPhotoLibraryAddUsageDescription": true
+ },
  "listing": {
   "screenshots": true,
   "description": true,
@@ -722,9 +750,10 @@ const partialBlockerChecks = { ...plain, synthetic: false, checks: plain.checks.
 const partialBlockerOut = path.join(tmp, "pack-partial-blocker");
 const partialBlockerMade = cli(["mobile/run.mjs", write("partial-blocker.json", partialBlockerChecks), "--out", partialBlockerOut]);
 const partialBlockerGrade = partialBlockerMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialBlockerOut, "pack.json")]).stdout) : {};
-t("A47 an incomplete group reads U without filing a missing-row ticket, --findings keeps the failed row, and a blocker in an incomplete group still blocks release",
+t("A47 an incomplete group reads U while surfacing its measured failure ticket, --findings keeps both rows, and a blocker in an incomplete group still blocks release",
   partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.level === "U" &&
-  !partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1") &&
+  partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.measuredLevel === 1 &&
+  partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1" && /highFailures/.test(tk.finding)) &&
   partialGroupFindings.some((f) => f.id === "C3" && f.status === "REVIEW") &&
   partialGroupFindings.some((f) => f.id === "C2" && f.status === "UNMEASURED") &&
   partialBlockerMade.status === 0 && partialBlockerGrade.verdict === "BLOCKED" && partialBlockerGrade.grade === 0,
@@ -737,7 +766,12 @@ fs.writeFileSync(path.join(missingPrivFolder, "tree.json"), JSON.stringify(tree.
 const missingPrivOut = path.join(tmp, "pack-missing-priv");
 const missingPrivMade = cli(["mobile/run.mjs", missingPrivFolder, "--out", missingPrivOut, "--pack-id", "p1", "--git-sha", "g1", "--live-sha", "l1"]);
 const missingPrivGrade = missingPrivMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(missingPrivOut, "pack.json")]).stdout) : {};
-t("A48 missing PrivacyInfo.xcprivacy proven absent by tree.json fails privacy:2 at level 0 while build-config stays level 4", missingPrivGrade.lines?.find((l) => l.id === "privacy:2")?.level === 0 && missingPrivGrade.lines?.find((l) => l.id === "build-config:1")?.level === 4, JSON.stringify(missingPrivGrade));
+t("A48 missing PrivacyInfo.xcprivacy proven absent by tree.json fails privacy:2 at level 0 and blocks release while build-config stays level 4",
+  missingPrivGrade.verdict === "BLOCKED" && missingPrivGrade.grade === 0 &&
+  missingPrivGrade.blocking?.some((b) => b.id === "privacy-blocker") &&
+  missingPrivGrade.lines?.find((l) => l.id === "privacy:2")?.level === 0 &&
+  missingPrivGrade.lines?.find((l) => l.id === "build-config:1")?.level === 4,
+  JSON.stringify(missingPrivGrade));
 const androidOnlyFolder = path.join(tmp, "android-only");
 fs.cpSync(realFolder, androidOnlyFolder, { recursive: true });
 for (const iosFile of ["Info.plist", "PrivacyInfo.xcprivacy", "project.pbxproj"]) fs.rmSync(path.join(androidOnlyFolder, iosFile));
@@ -835,11 +869,11 @@ const badRowChecks = {
 };
 const badRowRep = cli(["mobile/run.mjs", write("bad-row.json", badRowChecks), "--report"]);
 const badRowPack = run(path.join(tmp, "bad-row.json")).pack;
-t("A62 non-boolean passed and stale rows print run: warnings and mark complete false with incompleteReason",
+t("A62 non-boolean passed and stale rows print run: warnings and omit complete with incompleteReason",
   badRowRep.status === 0 &&
   /run: warning: config\/C1: invalid passed value/.test(badRowRep.stderr) &&
   /run: warning: listing\/L-screenshots: stale row on build old-build/.test(badRowRep.stderr) &&
-  badRowPack.metrics.listing.complete === false &&
+  badRowPack.metrics.listing.complete === undefined &&
   /L-screenshots/.test(badRowPack.metrics.listing.incompleteReason || ""),
   `${badRowRep.stderr} | ${JSON.stringify(badRowPack.metrics.listing)}`);
 // C1 rejects hyphens in Android applicationId while allowing hyphens in iOS-only bundle id.
@@ -858,6 +892,31 @@ t("A64 fixtures/plain-checks-failing.json prints REVIEW rows and grades CONDITIO
   failGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
   failGrade.lines?.find((l) => l.id === "submission:2")?.level === "U",
   `${failRep.stderr} | ${JSON.stringify(failGrade.lines?.filter((l) => ["build-config:2", "submission:2"].includes(l.id)))}`);
+// P2 requires owner review per usage key; vague unreviewed wording cannot pass automatically.
+const vagueUsage = mut("Info.plist", "Save a screenshot you choose to your Photos library.", "Needs camera access");
+const noUsageReview = { ...answers, usageDescriptionReviewed: undefined };
+const rejectedUsage = { ...answers, usageDescriptionReviewed: { NSPhotoLibraryAddUsageDescription: false } };
+t("A65 P2 keeps unreviewed iOS usage strings unknown, blocks rejected ones, and passes owner-confirmed ones",
+  sev(vagueUsage, "P2", noUsageReview) === "unknown" &&
+  sev(vagueUsage, "P2", rejectedUsage) === "blocker" &&
+  sev(base, "P2", answers) === "pass");
+// P3 and P4 reject Xcode's blank PrivacyInfo.xcprivacy with empty <array/> blocks.
+const blankPriv = { ...base, "PrivacyInfo.xcprivacy": '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n  <key>NSPrivacyTracking</key><false/>\n  <key>NSPrivacyCollectedDataTypes</key><array/>\n  <key>NSPrivacyAccessedAPITypes</key><array/>\n</dict></plist>\n' };
+t("A66 P3 and P4 fail on blank PrivacyInfo.xcprivacy with empty <array/> elements",
+  sev(blankPriv, "P3") === "blocker" && sev(blankPriv, "P4") === "high");
+// H3 requires both minifyEnabled true and shrinkResources true.
+const minifyOnly = mut("app-build.gradle", "shrinkResources true", "shrinkResources false");
+t("A67 H3 fails when minifyEnabled is true without shrinkResources true",
+  sev(minifyOnly, "H3") === "medium" && sev(base, "H3") === "pass");
+// Blocker-severity failures in billing, privacy, perm, accounts, config, signing and listing all block release.
+const billingBlockerChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "S1" ? { ...c, passed: false, severity: "blocker" } : c)) };
+const billingBlockerOut = path.join(tmp, "pack-billing-blocker");
+const billingBlockerMade = cli(["mobile/run.mjs", write("billing-blocker.json", billingBlockerChecks), "--out", billingBlockerOut]);
+const billingBlockerGrade = billingBlockerMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(billingBlockerOut, "pack.json")]).stdout) : {};
+t("A68 blocker-severity billing failure sets grade 0 and verdict BLOCKED with billing-blocker",
+  billingBlockerMade.status === 0 && billingBlockerGrade.verdict === "BLOCKED" && billingBlockerGrade.grade === 0 &&
+  billingBlockerGrade.blocking?.some((b) => b.id === "billing-blocker"),
+  JSON.stringify(billingBlockerGrade));
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
