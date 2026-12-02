@@ -64,5 +64,5 @@ We are at <grade>/100 on gbf-19-store-presskit-director. Pick the two lowest lin
 ## 5. External judge prompt (optional)
 
 ```
-For human delivery only. Prepare a sanitized local brief for an independent reviewer of gbf-19-store-presskit-director v1.6.0: the grade record, the pack's artifact list and redacted excerpts, never personal data or secrets. Every line in this rubric is computed, so the reviewer does not change levels. Ask them to say, per line, whether the cited artifact really measures what the line reads and which evidence would be stronger. Return lineId, verdict on the evidence, evidenceIds and a short note. The human decides whether to send the brief.
+For human delivery only. Prepare a sanitized local brief for an independent reviewer of gbf-19-store-presskit-director v1.7.0: the grade record, the pack's artifact list and redacted excerpts, never personal data or secrets. Every line in this rubric is computed, so the reviewer does not change levels. Ask them to say, per line, whether the cited artifact really measures what the line reads and which evidence would be stronger. Return lineId, verdict on the evidence, evidenceIds and a short note. The human decides whether to send the brief.
 ```

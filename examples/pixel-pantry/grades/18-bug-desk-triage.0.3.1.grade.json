@@ -3,7 +3,7 @@
  "rubricVersion": "1.7.0",
  "rubricHash": "sha256:91f1589feb8c2426e4178f1fdfded1f8bfb8e2dcac0f4fc3c573be566749e481",
  "engine": {
-  "kit": "1.3.8",
+  "kit": "1.4.0",
   "lens": "1.4.0"
  },
  "evidenceNote": "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review.",

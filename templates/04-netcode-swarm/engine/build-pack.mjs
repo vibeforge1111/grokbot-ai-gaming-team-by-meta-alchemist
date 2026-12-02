@@ -34,6 +34,9 @@ const FOLDER = { capture: "captures", trace: "traces", static: "static", config:
 // returning { status, issues }). The producer runs them before it builds, and refuses an intake they FAIL.
 const intakeHookFile = new URL("./check-intake.mjs", import.meta.url);
 const intakeHook = fs.existsSync(intakeHookFile) ? (await import(intakeHookFile.href)).checkIntake : null;
+// The lens names the template's intake check when it has one, so a missing file is refused, never skipped.
+const intakeMissing = LENS.intakeCheck && !intakeHook
+  ? `this template checks its intake with ${LENS.intakeCheck}, which is missing. Write it from the lens-engine skill, then build again.` : null;
 
 // Secrets never belong in evidence. These shapes are certain enough to refuse an intake on sight.
 const SECRET_SHAPES = [
@@ -84,6 +87,13 @@ function readJson(file) {
 
 function stamp(ready, dir, options) {
   const pack = { ...ready, synthetic: ready.synthetic === true };
+  // A real pack gets the same safety checks as an intake: no secrets, and no way around the template's intake checks.
+  if (!pack.synthetic) {
+    const secrets = scanSecrets(dir);
+    if (secrets.length) throw new Error(`the pack folder holds what looks like a secret, so nothing was stamped: ${secrets.slice(0, 5).join(", ")}. Remove it and stamp again.`);
+    if (intakeMissing) throw new Error(intakeMissing);
+    if (intakeHook) throw new Error("this template checks its intake before it builds a pack, so a ready pack cannot be stamped. Put the files in an intake folder and build from that (run --groups to list them).");
+  }
   if (options.packId) pack.packId = options.packId;
   if (options.gitSha) pack.gitSha = options.gitSha;
   if (options.liveSha) pack.liveSha = options.liveSha;
@@ -115,6 +125,7 @@ export function buildPack(intake, options = {}) {
       if (ready?.metrics && Array.isArray(ready?.artifacts)) return stamp(ready, dir, options);
     }
   }
+  if (intakeMissing) throw new Error(intakeMissing);
   const secrets = scanSecrets(dir);
   if (secrets.length) throw new Error(`the intake holds what looks like a secret, so nothing was built: ${secrets.slice(0, 5).join(", ")}. Remove it from the evidence files and build again.`);
   if (intakeHook) {
@@ -234,6 +245,8 @@ function main(args) {
       templateId: LENS.rubric.id,
       profile: { file: "profile.json", required: ["gitSha", "liveSha", ...(LENS.rubric.receiptPolicy === "build-scope-line-v1" ? ["scope", ...(LENS.rubric.receiptFields || [])] : [])], thresholds, ...(scope.length ? { scope } : {}), ...(settings.length ? { settings } : {}), note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
       groups: rows,
+      ...(Object.values(LENS.lines).some((l) => l.rowBinding) ? { rowBindings: { note: "rows of these groups must carry the profile keys named here, with the values the owner approved", lines: Object.fromEntries(Object.entries(LENS.lines).filter(([, l]) => l.rowBinding).map(([id, l]) => [id, l.rowBinding])) } } : {}),
+      ...(LENS.intakeCheck ? { intakeCheck: `${LENS.intakeCheck} runs before every build; its header says what it refuses` } : {}),
       ...(receipts.length ? { caseReceipts: { file: "case-receipts.json", rules: receipts, note: "one row per approved case, matching the case list in profile.json (profile.cases.<name>, each case with an id); each row cites an evidence file id in \"artifact\"" } } : {}),
       ...(receipts.some((r) => r.population) ? { populations: { file: "populations.json", note: "the reviewed intake export for each receipt rule that lists one above" } } : {}),
       ...(judged.length ? { judgements: { file: "judgements.json", lines: judged, shape: "{ level, judge, evidenceIds, note }" } } : {}),

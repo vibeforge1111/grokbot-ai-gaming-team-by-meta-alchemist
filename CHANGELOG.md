@@ -44,6 +44,15 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Fixed
 
+- lens-kit 1.4.0 and the producer, from blind judging round 4:
+  - Flashes are counted from peak to trough (WCAG 2.3.1), so a flash ramped over several frames counts once instead of zero times, and a fast hard flash is no longer counted once per frame.
+  - A fired release blocker joins the line's ticket for the same field instead of drafting a second ticket.
+  - A type error names the field that has the wrong type. A miss on a level 4 condition says "misses the level 4 bar", not "fails", since the line still passes.
+  - A line bound to profile keys names the missing key when it reads U, and `--groups` lists the row bindings.
+  - A template's own intake checks (`engine/check-intake.mjs`) travel in its lens-engine skill. The lens names them, so the producer refuses to build without the file instead of skipping the checks.
+  - The producer never stamps a ready real pack past those checks, and scans a real pack's folder for secrets before stamping.
+  - The validator checks that memory, skills and docs name the current template and rubric versions, and the builders read memory facts from memory.json so a version bump reaches MEMORY.md.
+- lens-kit 1.3.9: a line that reads U because one field is missing still lists the failures the engine did measure on it, and drafts their ticket. Before, a measured failure (3 clipped captions) disappeared whenever a sibling field was absent. An impossible value or a wrong type still surfaces nothing.
 - lens-kit 1.3.8: an impossible value on a release blocker's field (9 failures out of 5 tests) no longer fires the blocker while its line reads U. The blocker is unmeasured instead, which still keeps the verdict from PASS. A review flag that is not true or false reads U instead of a failure. RUBRIC.md now labels the rubric hash as the rubric hash, with no placeholder profile name.
 - Memory facts in eight shipping templates named metric groups that the engine no longer reads, so a bot that followed them built packs whose lines read unmeasured.
 - Text that did not apply was removed from installed skills and facts: a frame-time line in templates with no frame-time check, a test-harness sentence, a stale preview sentence in six shipping templates, and an internal block in fourteen manifests.

@@ -6,6 +6,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+- PROMPTS.md names the current rubric version (1.7.0).
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

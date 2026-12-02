@@ -82,6 +82,17 @@ async function validateTemplate(dir) {
   rec(s, "rubric line ids unique", new Set(rub.lines.map((l) => l.id)).size === rub.lines.length);
   rec(s, "rubric hash recomputes (spec/RUBRIC_HASH.md)", rubricHash(rub) === rub.hash, `${rub.hash} vs ${rubricHash(rub)}`);
   rec(s, "template.json rubric id, version, hash match RUBRIC.json", man.rubric.id === rub.id && man.rubric.version === rub.version && man.rubric.hash === rub.hash && man.id === rub.id);
+  // Version strings in the installed memory must name the current template and rubric versions.
+  {
+    const mem = exists(path.join(dir, "MEMORY.md")) ? fs.readFileSync(path.join(dir, "MEMORY.md"), "utf8") : "";
+    const docs = ["README.md", "HOW-TO-USE.md", "PROMPTS.md", ...(exists(path.join(dir, "skills")) ? fs.readdirSync(path.join(dir, "skills")).map((k) => `skills/${k}/SKILL.md`) : [])]
+      .filter((f) => exists(path.join(dir, f))).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+    const teamVer = (mem.match(/TEAM: this is \S+ version (\d+\.\d+\.\d+)/) || [])[1];
+    rec(s, "the memory TEAM fact names the current template version", !teamVer || teamVer === man.version);
+    const esc = String(rub.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stale = [...(mem + "\n" + docs).matchAll(new RegExp(`${esc} v(\\d+\\.\\d+\\.\\d+)`, "g"))].map((m) => m[1]).filter((v) => v !== rub.version);
+    rec(s, "memory, skills and docs name the current rubric version", stale.length === 0);
+  }
   rec(s, "RUBRIC.md matches the generated rubric", exists(path.join(dir, "RUBRIC.md")) && fs.readFileSync(path.join(dir, "RUBRIC.md"), "utf8") === rubricMarkdown(man.name, rub));
   rec(s, "every automated gate names a negative fixture", rub.lines.filter((l) => l.automatedGate).every((l) => l.negativeFixture?.cmd));
 

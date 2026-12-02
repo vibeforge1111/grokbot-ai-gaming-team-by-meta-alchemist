@@ -174,7 +174,9 @@ describe("shared preview producer", () => {
       fs.writeFileSync(path.join(out, "pack.json"), JSON.stringify({ ...good, synthetic: false }));
       const produced = run([producer, path.join(out, "pack.json"), "--out", path.join(out, "stamped")]);
       assert.equal(produced.status, 1, produced.stdout);
-      assert.match(produced.stderr, /^build-pack: missing artifact file for /);
+      // A template with its own intake checks never stamps a ready real pack: it builds only from an intake folder.
+      const checksIntake = fs.existsSync(path.join(dir, "engine", "check-intake.mjs"));
+      assert.match(produced.stderr, checksIntake ? /^build-pack: this template checks its intake before it builds a pack/ : /^build-pack: missing artifact file for /);
       assert.doesNotMatch(produced.stderr, /\n\s+at /, "no stack trace");
       assert.equal(fs.existsSync(path.join(out, "stamped", "pack.json")), false);
       fs.rmSync(out, { recursive: true, force: true });
@@ -341,7 +343,7 @@ describe("type checks and synthetic labels", () => {
     const pack = { packId: "p", status: "VALID", gitSha: "g", liveSha: "l", synthetic: true, profile: {}, artifacts: [{ id: "x", kind: "static" }], metrics: { g: { artifact: "x", measuredCases: 1, fails: "0" } } };
     const line = gradeIn(LENS, pack).lines[0];
     assert.equal(line.level, "U");
-    assert.match(line.reason, /invalid measured type/);
+    assert.match(line.reason, /are different types/);
   });
 
   it("an intake whose profile says synthetic builds a pack labelled synthetic", () => {

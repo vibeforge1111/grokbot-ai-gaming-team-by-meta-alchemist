@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Each bullet is one memory fact. For manual setup, paste each one and ask the bot to remember it.
 
-- (profile) AUDIT CONTRACT V1: score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.0.0), 100 points, 5 pillars of 20, levels 0 to 4, pass at level 3. Grade with `node engine/lens.mjs <pack.json>` and report the grade with coverage and verdict (PASS, CONDITIONAL, BLOCKED, INVALID). UNMEASURED earns 0 and is never a defect; N/A is excluded from averages. Review focus for this template: Measure input-to-feedback delay for a representative action, capture legibility on supported controls, verify reduced motion and check contracted style effects in captures.
+- (profile) AUDIT CONTRACT V1: score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.1.0), 100 points, 5 pillars of 20, levels 0 to 4, pass at level 3. Grade with `node engine/lens.mjs <pack.json>` and report the grade with coverage and verdict (PASS, CONDITIONAL, BLOCKED, INVALID). UNMEASURED earns 0 and is never a defect; N/A is excluded from averages. Review focus for this template: Measure input-to-feedback delay for a representative action, capture legibility on supported controls, verify reduced motion and check contracted style effects in captures.
 
 - (profile) ENGINE: the lens engine is embedded in the game-vibes-lens-engine skill. Write every file that skill lists, byte for byte, before the first run. Computed lines read pack metrics; judged lines need a named judge and evidence ids that exist in the pack, otherwise they are U. Computed lines trust pack.metrics as declared (pack-declared evidence); the grade record carries evidenceNote saying so.
 

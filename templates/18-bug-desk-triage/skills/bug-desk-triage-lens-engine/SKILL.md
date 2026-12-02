@@ -8,7 +8,7 @@ description: "Use before the first grade: write the Playtest Bug Desk and Repro 
 
 # Playtest Bug Desk and Repro Triage Director: lens engine
 
-Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these seven files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
@@ -23,14 +23,14 @@ To build a real pack, put your files in an intake folder and run `node engine/bu
 ## engine/lens-kit.mjs
 
 ```js
-// lens-kit v1.3.8: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.4.0: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.8";
+export const KIT_VERSION = "1.4.0";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -50,7 +50,22 @@ const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.0
 const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
 export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
 export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
+// WCAG 2.3.1: a flash is a pair of opposing changes in relative luminance of 0.1 or more where the darker state is
+// below 0.8. Changes are measured from the last peak or trough, not frame to frame, so a flash ramped over several
+// frames counts once (not zero times) and a fast hard cut counts once (not once per frame).
+export function flashesPerSecondMax(lum, fps) {
+  const L = num(lum); if (!L.length || !(fps > 0)) return undefined;
+  const ev = []; let hi = L[0], lo = L[0], dir = 0;
+  for (let i = 1; i < L.length; i++) {
+    const v = L[i];
+    if (dir !== -1) hi = Math.max(hi, v);
+    if (dir !== 1) lo = Math.min(lo, v);
+    if (dir !== -1 && hi - v >= 0.1 && v < 0.8) { ev.push(i); dir = -1; lo = v; continue; }
+    if (dir !== 1 && v - lo >= 0.1 && lo < 0.8) { ev.push(i); dir = 1; hi = v; }
+  }
+  let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); }
+  return best;
+}
 export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
 export function multiAttackerMaxErr(examples, model = "simultaneous") {
   if (!Array.isArray(examples) || !examples.length) return undefined;
@@ -229,11 +244,14 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     const binding = spec.rowBinding;
     const rows = pack.metrics?.[binding.group]?.samples;
     if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
+      const keys = Object.values(binding.profile || {}).filter((k) => getPath(profile, k) === undefined);
+      missing = keys.length ? `metrics.${binding.group} rows are bound to profile ${keys.join(", ")}, which ${keys.length > 1 ? "are" : "is"} not set` : `metrics.${binding.group} needs the declared case provenance (rows must carry ${(binding.fields || []).join(", ")} matching the approved profile values)`;
     }
   }
   // Values the pack did measure, kept on an unmeasured line so a missing threshold never hides a measurement.
   const observedValues = {};
+  // An impossible value or a wrong type means the evidence is not a measurement; then no failure from it is surfaced.
+  let invalid = false;
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
@@ -250,12 +268,16 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
         (["true", "false"].includes(op) && typeof a !== "boolean") ||
         // An equality between different types (a count written as the string "0") is a malformed field, not a failure.
         (["==", "!="].includes(op) && (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b)))) {
-      missing ||= `invalid measured type for ${lhs}`;
+      const kind = (x) => (Array.isArray(x) ? "list" : x === null ? "null" : typeof x);
+      missing ||= ["==", "!="].includes(op) ? `${lhs} (${kind(a)}) and ${rhs} (${kind(b)}) are different types`
+        : ["true", "false"].includes(op) || !Number.isFinite(a) ? `${lhs} is not a usable ${["true", "false"].includes(op) ? "true or false" : "number"} (${kind(a)})`
+        : `${rhs} is not a usable number (${kind(b)})`;
+      invalid = true;
       continue;
     }
     // Tier "u" is a range guard (a count below zero, a share above one): a value outside it is not a measurement.
-    if (tier === "u") { if (!OPS[op](a, b)) missing ||= `${lhs} = ${JSON.stringify(a)} ${["==", "!="].includes(op) ? `does not match ${rhs} (${JSON.stringify(b)}), so this evidence does not belong to this check` : `is outside its possible range (${op} ${rhs})`}`; continue; }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
+    if (tier === "u") { if (!OPS[op](a, b)) invalid = true, missing ||= `${lhs} = ${JSON.stringify(a)} ${["==", "!="].includes(op) ? `does not match ${rhs} (${JSON.stringify(b)}), so this evidence does not belong to this check` : `is outside its possible range (${op} ${rhs})`}`; continue; }
+    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} ${tier === "4" ? "misses the level 4 bar" : "fails"} ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
   }
   const ids = artifactIds(pack), ev = [];
   for (const g of used.groups) {
@@ -265,7 +287,8 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     for (const field of fields) {
       const value = group?.[field];
       const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
+      // An empty sample measured nothing, so a minimum it misses is not a failure either.
+      if (!Number.isSafeInteger(count) || count <= 0) { missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`; invalid = true; }
       // The case floor guards a line's score. A release blocker skips it: one witnessed safety failure is enough.
       const minCases = caseFloor ? profile?.bands?.minCases : undefined;
       if (Number.isSafeInteger(minCases) && minCases >= 1) {
@@ -293,7 +316,8 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     }
   }
   if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared", ...(Object.keys(observedValues).length ? { observed: observedValues } : {}) };
+  // A line left U by a missing field still reports the failures it did measure, and grade() drafts their ticket.
+  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared", ...(Object.keys(observedValues).length ? { observed: observedValues } : {}), ...(findings.length && !invalid ? { findings, measuredLevel: level, evidenceIds: [...new Set(ev)] } : {}) };
   return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
 }
 // Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
@@ -575,7 +599,10 @@ export function grade(LENS, pack, profileOverride, directory) {
     else if (result.findings.length) {
       blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
       // The blocked line may itself read U (too few cases); the failure still gets a ticket.
-      if (!tickets.some((t) => t.lineId === rule.line && t.finding === result.findings[0])) tickets.push({ key: key(R.id, rule.line, result.findings[0]), lineId: rule.line, level: 0, finding: result.findings[0], evidenceIds: result.evidenceIds, state: "candidate", note: `release blocker ${rule.id}` });
+      const subject = (f) => String(f).split(/ (fails|misses the level 4 bar) /)[0];
+      const same = tickets.find((t) => t.lineId === rule.line && subject(t.finding) === subject(result.findings[0]));
+      if (same) same.note = same.note ? `${same.note}; release blocker ${rule.id}` : `release blocker ${rule.id}`;
+      else tickets.push({ key: key(R.id, rule.line, result.findings[0]), lineId: rule.line, level: 0, finding: result.findings[0], evidenceIds: result.evidenceIds, state: "candidate", note: `release blocker ${rule.id}` });
     }
   }
   for (const line of RL) for (const rule of line.receipts || []) {
@@ -778,7 +805,7 @@ export function cli(LENS, metaUrl) {
 // Playtest Bug Desk and Repro Triage Director lens 1.4.0 for rubric gbf-18-bug-desk-triage v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.4.0","rubric":{"id":"gbf-18-bug-desk-triage","version":"1.7.0","hash":"sha256:91f1589feb8c2426e4178f1fdfded1f8bfb8e2dcac0f4fc3c573be566749e481","sampleFields":{"repro":["highPriority"],"flaky":["reports"],"captures":["playFindings"],"dedup":["distinctPairs","sameRoot","pairs"],"severity":["tickets"],"routing":["auditDefects"],"closure":["closures"],"crashIntake":["received"],"integrationIntake":["reports"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"intakeReplay","description":"Start from a read-only high-priority intake export. Match each case to its replay, signature and observed attempt count. Record verified empty intake as a dated zero-row export with no execution credit.","fields":{"ticket":"text","signature":"text","attempts":"positive","reproduced":"bool","rewind":"artifact:trace","acceptance":"text"},"tests":[["ticket","==","case.ticket",1],["signature","==","case.signature",1],["reproduced","==",true,1]],"members":{"path":"metrics.repro.highPriority","field":"id","caseField":"ticket"},"inventorySource":"trace"}],"id":"reproducibility:1","weight":10,"passAt":3,"evidence":"trace","name":"High-priority reports replay","level4":"Every high-priority report replays from its minimal repro and all approved intakeReplay cases pass on the reviewed build.","level0":"One or more high-priority reports in repro.highPriority failed to replay."},{"id":"reproducibility:2","weight":10,"passAt":3,"evidence":"trace","name":"Flaky status kept","level4":"Every flaky report proposed to leave flaky status in flaky.reports records attempts and reproduced, meets max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts))), and none is called fixed below criterion (open flaky reports stay out of flaky.reports).","level0":"At least one flaky report proposed to leave flaky status in flaky.reports was marked fixed below the repeated-run criterion (checked against max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts))) on intake)."},{"id":"evidence-completeness:1","weight":10,"passAt":3,"evidence":"trace","name":"Captures show real play","level4":"Every finding about play carries a capture of real action sequences; menu-only logs never pass a play finding.","level0":"No finding about play carries a capture of real play (captures.playFindingsWithActionCapture == 0)."},{"receipts":[{"name":"buildLag","description":"Read the source ancestry and deployed commit from a read-only history export. Compare IDs in the same revision namespace. Unrelated histories stay U.","fields":{"source":"text","live":"text","capped":"bool","sourceHistory":"ids","historyArtifact":"artifact:config"},"tests":[["source","==","pack.gitSha",1],["live","==","pack.liveSha",1],["capped","==","row.behind",1],["tip","==","row.source",1]],"derive":{"behind":["ancestorBehind","sourceHistory","live"],"tip":["last","sourceHistory"]}}],"id":"evidence-completeness:2","weight":10,"passAt":3,"evidence":"config","name":"Build lag recorded and applied","level4":"Build lag is recorded from source ancestry and runtime-only findings are capped whenever liveSha is behind gitSha; all approved buildLag cases pass.","level0":"Whether the running build lags the reviewed source was not recorded (liveBehind.recorded is false)."},{"id":"correct-dedup:1","weight":10,"passAt":3,"evidence":"trace","name":"Dedup key and owner confirmation","level4":"Every distinct pair stays separate and every confirmed same-root pair across templates is merged after owner confirmation.","level0":"Confirmed same-root reports from several templates were left unmerged as separate tickets."},{"id":"correct-dedup:2","weight":10,"passAt":3,"evidence":"static","name":"Similarity cutoff is a candidate generator","level4":"Similarity candidates (any method) are confirmed by the owner and zero pairs are auto-merged.","level0":"Distinct bugs with similar text were auto-merged without owner review."},{"id":"severity:1","weight":10,"passAt":3,"evidence":"static","name":"Severity vs confidence","level4":"Every ticket records caseId, valid severity (S0 to S3) and confidence separately, severity.p0ScopesUsed matches every P0 ticket's scope, and P0 priority is restricted to profile.p0Scopes.","level0":"P0 priority was assigned to a scope outside profile.p0Scopes."},{"id":"severity:2","weight":10,"passAt":3,"evidence":"static","name":"Review mistakes kept off the game bug list","level4":"Every review or grading mistake routes to the audit fix list rather than the game bug list.","level0":"No review or grading mistakes were routed to the audit fix list (routing.routedToAuditList == 0)."},{"receipts":[{"name":"closureReview","description":"Use the closure intake export as the expected set. Link the independent verification replay, acceptance test and fixed build.","fields":{"ticket":"text","fixer":"text","verifier":"text","fixedBuild":"text","replay":"artifact:trace","acceptance":"text","passed":"bool"},"tests":[["ticket","==","case.ticket",1],["verifier","!=","row.fixer",1],["fixedBuild","==","pack.liveSha",1],["passed","==",true,0]],"members":{"path":"metrics.closure.closures","field":"ticket","caseField":"ticket"},"inventorySource":"trace"}],"id":"closure-quality:1","weight":10,"passAt":3,"evidence":"trace","name":"Verifier is not the fixer","level4":"Every VERIFIED_FIXED closure has a verifier different from the fixer, raw artifacts kept, and passes all approved closureReview receipts on the reviewed build.","level0":"One or more closures omitted raw verification artifacts (rawArtifacts: false) or failed verification replay (passed: false in closureReview)."},{"id":"closure-quality:2","weight":10,"passAt":3,"evidence":"trace","name":"Artifact mismatch blocks closure","level4":"Every raw artifact or build mismatch blocks closure (mismatch.mismatchClosuresAllowed == 0).","level0":"At least one ticket closed despite a raw artifact or build mismatch."}],"profiles":{"no-flaky-reports":{"reason":"No flaky reports are proposed to leave flaky status on this build (either zero flaky reports exist or all remain open as flaky). Select only after the owner approves it, before scoring.","weights":{"reproducibility:1":20,"reproducibility:2":0}},"no-audit-defects":{"reason":"The reviewed build had zero review or grading mistakes in the intake export. Select only after the owner approves it, before scoring.","weights":{"severity:1":20,"severity:2":0}}}},"lines":{"reproducibility:1":{"kind":"computed","why":"every high-priority report replays","conds":[["countWhereNot(repro.highPriority,'replayed')","==",0,"zero"]],"neg":[],"areas":["qa-automation"],"cases":[{"id":"reproducibility:1#not-replayed","expect":0,"set":{"metrics.repro.highPriority.0.replayed":false}},{"id":"intakeReplay#wrong-ticket","expect":1,"set":{"receipts.intakeReplay.0.ticket":"B-99"}},{"id":"intakeReplay#wrong-signature","expect":1,"set":{"receipts.intakeReplay.0.signature":"route-other"}},{"id":"intakeReplay#unreproduced","expect":1,"set":{"receipts.intakeReplay.0.reproduced":false}},{"id":"intakeReplay#stale-export","expect":"U","set":{"populations.intakeReplay.liveSha":"other"}}]},"reproducibility:2":{"kind":"computed","why":"each flaky report proposed to leave flaky status records attempts and reproduced, meets profile.flakyRunsRequired and the 95% rate-based criterion, and is never marked fixed below criterion","conds":[["minOf(flaky.reports,'attempts')",">=",1,"u"],["minOf(flaky.reports,'reproduced')",">=",1,"u"],["minOf(flaky.reports,'cleanRuns')",">=",0,"u"],["P.flakyRunsRequired",">=",1,"u"],["countWhere(flaky.reports,'fixedBelowCriterion')","==",0,"zero"],["minOf(flaky.reports,'cleanRuns')",">=","P.flakyRunsRequired","h"]],"neg":[],"cases":[{"id":"reproducibility:2#zero-attempts","expect":"U","set":{"metrics.flaky.reports.0.attempts":0}},{"id":"reproducibility:2#zero-reproduced","expect":"U","set":{"metrics.flaky.reports.0.reproduced":0}},{"id":"reproducibility:2#neg-runs","expect":"U","set":{"metrics.flaky.reports.0.cleanRuns":-1}},{"id":"reproducibility:2#zero-req","expect":"U","set":{"profile.flakyRunsRequired":0}},{"id":"reproducibility:2#fixed-below-criterion","expect":0,"set":{"metrics.flaky.reports.0.fixedBelowCriterion":true}},{"id":"reproducibility:2#too-few-runs","expect":1,"set":{"metrics.flaky.reports.1.cleanRuns":4}}]},"evidence-completeness:1":{"kind":"computed","why":"findings about play need a capture of real play, not menu or loading logs","conds":[["captures.playFindingsWithActionCapture",">=",0,"u"],["captures.playFindingsWithActionCapture","<=","captures.playFindings","u"],["captures.playFindingsWithActionCapture",">",0,"zero"],["captures.playFindingsWithActionCapture","==","captures.playFindings","d"]],"neg":[],"cases":[{"id":"evidence-completeness:1#neg-captured","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":-1}},{"id":"evidence-completeness:1#captured-over-total","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":8}},{"id":"evidence-completeness:1#menu-only","expect":0,"set":{"metrics.captures.playFindingsWithActionCapture":0}},{"id":"evidence-completeness:1#partial-captures","expect":2,"set":{"metrics.captures.playFindingsWithActionCapture":3}}]},"evidence-completeness:2":{"kind":"computed","why":"whether the running build is behind the source is recorded and applied to runtime logs","conds":[["liveBehind.recorded","true",null,"zero"]],"neg":[],"cases":[{"id":"evidence-completeness:2#not-recorded","expect":0,"set":{"metrics.liveBehind.recorded":false}},{"id":"buildLag#wrong-source","expect":1,"set":{"receipts.buildLag.0.source":"other-git-sha","receipts.buildLag.0.sourceHistory":["example-live-sha","other-git-sha"]}},{"id":"buildLag#wrong-live","expect":1,"set":{"receipts.buildLag.0.live":"other-live-sha","receipts.buildLag.0.sourceHistory":["other-live-sha","example-git-sha"]}},{"id":"buildLag#wrong-tip","expect":1,"set":{"receipts.buildLag.0.sourceHistory":["example-live-sha","other-tip"]}},{"id":"buildLag#uncapped","expect":1,"set":{"receipts.buildLag.0.capped":false}},{"id":"aligned-build-needs-no-cap","expect":4,"set":{"gitSha":"example-live-sha","receipts.buildLag.0.source":"example-live-sha","receipts.buildLag.0.capped":false,"receipts.buildLag.0.sourceHistory":["example-live-sha"]}},{"id":"unrelated-deployment-history","expect":"U","set":{"receipts.buildLag.0.sourceHistory":["other","example-git-sha"]}}]},"correct-dedup:1":{"kind":"computed","why":"distinct bugs stay separate and confirmed same-root reports are merged","conds":[["dedup.sameRootMerged",">=",0,"u"],["dedup.sameRootMerged","<=","dedup.sameRoot","u"],["dedup.distinctPairsKeptSeparate",">=",0,"u"],["dedup.distinctPairsKeptSeparate","<=","dedup.distinctPairs","u"],["dedup.sameRootMerged","==","dedup.sameRoot","zero"],["dedup.distinctPairsKeptSeparate","==","dedup.distinctPairs","h"]],"neg":[],"cases":[{"id":"correct-dedup:1#neg-merged","expect":"U","set":{"metrics.dedup.sameRootMerged":-1}},{"id":"correct-dedup:1#merged-over-total","expect":"U","set":{"metrics.dedup.sameRootMerged":5}},{"id":"correct-dedup:1#neg-separate","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":-1}},{"id":"correct-dedup:1#separate-over-total","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":7}},{"id":"correct-dedup:1#duplicate-split","expect":0,"set":{"metrics.dedup.sameRootMerged":1}},{"id":"correct-dedup:1#distinct-merged","expect":1,"set":{"metrics.dedup.distinctPairsKeptSeparate":3}}]},"correct-dedup:2":{"kind":"computed","why":"similarity is a candidate generator; nothing is auto-merged without owner confirmation","conds":[["maxSimilarDistinct(dedup.pairs)","==",0,"zero"],["countWhere(dedup.pairs,'autoMerged')","==",0,"d"]],"neg":[],"cases":[{"id":"correct-dedup:2#distinct-auto-merged","expect":0,"set":{"metrics.dedup.pairs":[{"sameRoot":false,"autoMerged":true}]}},{"id":"correct-dedup:2#same-root-auto-merged","expect":2,"set":{"metrics.dedup.pairs":[{"sameRoot":true,"autoMerged":true}]}}]},"severity:1":{"kind":"computed","why":"severity and confidence are recorded separately and P0 priority stays inside profile.p0Scopes","conds":[["extra(severity.p0ScopesUsed,P.p0Scopes)","==",0,"zero"],["ratio(len(severity.p0ScopesUsed),len(severity.tickets))","==","valueShare(severity.tickets,'priority','P0')","h"],["countWhereNot(severity.tickets,'severity')","==",0,"d"],["countWhereNot(severity.tickets,'confidenceRecorded')","==",0,"d"]],"neg":[],"cases":[{"id":"severity:1#disallowed-p0-scope","expect":0,"set":{"metrics.severity.p0ScopesUsed":["ui"]}},{"id":"severity:1#p0-summary-omission","expect":1,"set":{"metrics.severity.tickets.1.priority":"P0"}},{"id":"severity:1#missing-severity","expect":2,"set":{"metrics.severity.tickets.0.severity":""}},{"id":"severity:1#missing-confidence","expect":2,"set":{"metrics.severity.tickets.0.confidenceRecorded":false}}],"miss":"severity.tickets"},"severity:2":{"kind":"computed","why":"review mistakes route to the audit fix list rather than the game bug list","conds":[["routing.routedToAuditList",">=",0,"u"],["routing.routedToAuditList","<=","routing.auditDefects","u"],["routing.routedToAuditList",">",0,"zero"],["routing.routedToAuditList","==","routing.auditDefects","d"]],"neg":[],"cases":[{"id":"severity:2#neg-routed","expect":"U","set":{"metrics.routing.routedToAuditList":-1}},{"id":"severity:2#routed-over-defects","expect":"U","set":{"metrics.routing.routedToAuditList":4}},{"id":"severity:2#audit-filed-as-bug","expect":0,"set":{"metrics.routing.routedToAuditList":0}},{"id":"severity:2#partial-audit-routing","expect":2,"set":{"metrics.routing.routedToAuditList":1}}]},"closure-quality:1":{"kind":"computed","why":"verifier differs from fixer and raw verification artifacts are kept","conds":[["countFieldsEq(closure.closures,'fixer','verifier')","==",0,"h"],["countWhereNot(closure.closures,'rawArtifacts')","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:1#self-verified","expect":1,"set":{"metrics.closure.closures.0.verifier":"fix-role"}},{"id":"closure-quality:1#missing-artifacts","expect":0,"set":{"metrics.closure.closures.0.rawArtifacts":false}},{"id":"closureReview#wrong-ticket","expect":1,"set":{"receipts.closureReview.0.ticket":"B-99"}},{"id":"closureReview#self-verified","expect":1,"set":{"receipts.closureReview.0.verifier":"fix-role"}},{"id":"closureReview#failed-replay","expect":0,"set":{"receipts.closureReview.0.passed":false}},{"id":"closureReview#wrong-build","expect":1,"set":{"receipts.closureReview.0.fixedBuild":"older-build"}},{"id":"closureReview#stale-export","expect":"U","set":{"populations.closureReview.liveSha":"other"}}]},"closure-quality:2":{"kind":"computed","why":"raw artifact mismatch blocks closure","conds":[["mismatch.mismatchClosuresAllowed",">=",0,"u"],["mismatch.mismatchClosuresAllowed","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:2#neg-mismatch","expect":"U","set":{"metrics.mismatch.mismatchClosuresAllowed":-1}},{"id":"closure-quality:2#mismatch-closed","expect":0,"set":{"metrics.mismatch.mismatchClosuresAllowed":1}}]}},"checks":{"p0-response":{"areas":["triage-speed"],"why":"oldest open P0 stays within profile.p0ResponseHours","conds":[["sla.p0OpenHoursMax",">=",0,"u"],["P.p0ResponseHours",">=",0,"u"],["sla.p0OpenHoursMax","<=","P.p0ResponseHours"]],"neg":[{"metrics.sla.p0OpenHoursMax":70}]},"crash-intake":{"areas":["crash-intake"],"why":"every crash report carries a build sha and is triaged inside the agreed window","conds":[["crashIntake.withBuildSha",">=",0,"u"],["crashIntake.withBuildSha","<=","crashIntake.received","u"],["crashIntake.triagedInWindow",">=",0,"u"],["crashIntake.triagedInWindow","<=","crashIntake.received","u"],["crashIntake.withBuildSha","==","crashIntake.received"],["crashIntake.triagedInWindow","==","crashIntake.received"]],"miss":"crashIntake","neg":[{"metrics.crashIntake.withBuildSha":10},{"metrics.crashIntake.triagedInWindow":10}]},"external-integration-intake":{"areas":["external-integration-intake"],"why":"external integration bug reports (store hooks, deep links, platform SDKs) carry a failing sample and reach the integration owner","conds":[["integrationIntake.withSample",">=",0,"u"],["integrationIntake.withSample","<=","integrationIntake.reports","u"],["integrationIntake.withSample","==","integrationIntake.reports"],["integrationIntake.routedToIntegrationOwner","true",null]],"miss":"integrationIntake","neg":[{"metrics.integrationIntake.withSample":1},{"metrics.integrationIntake.routedToIntegrationOwner":false}]}}};
+export const LENS = {"lensVersion":"1.4.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-18-bug-desk-triage","version":"1.7.0","hash":"sha256:91f1589feb8c2426e4178f1fdfded1f8bfb8e2dcac0f4fc3c573be566749e481","sampleFields":{"repro":["highPriority"],"flaky":["reports"],"captures":["playFindings"],"dedup":["distinctPairs","sameRoot","pairs"],"severity":["tickets"],"routing":["auditDefects"],"closure":["closures"],"crashIntake":["received"],"integrationIntake":["reports"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"intakeReplay","description":"Start from a read-only high-priority intake export. Match each case to its replay, signature and observed attempt count. Record verified empty intake as a dated zero-row export with no execution credit.","fields":{"ticket":"text","signature":"text","attempts":"positive","reproduced":"bool","rewind":"artifact:trace","acceptance":"text"},"tests":[["ticket","==","case.ticket",1],["signature","==","case.signature",1],["reproduced","==",true,1]],"members":{"path":"metrics.repro.highPriority","field":"id","caseField":"ticket"},"inventorySource":"trace"}],"id":"reproducibility:1","weight":10,"passAt":3,"evidence":"trace","name":"High-priority reports replay","level4":"Every high-priority report replays from its minimal repro and all approved intakeReplay cases pass on the reviewed build.","level0":"One or more high-priority reports in repro.highPriority failed to replay."},{"id":"reproducibility:2","weight":10,"passAt":3,"evidence":"trace","name":"Flaky status kept","level4":"Every flaky report proposed to leave flaky status in flaky.reports records attempts and reproduced, meets max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts))), and none is called fixed below criterion (open flaky reports stay out of flaky.reports).","level0":"At least one flaky report proposed to leave flaky status in flaky.reports was marked fixed below the repeated-run criterion (checked against max(profile.flakyRunsRequired, ceil(ln(0.05) / ln(1 - reproduced / attempts))) on intake)."},{"id":"evidence-completeness:1","weight":10,"passAt":3,"evidence":"trace","name":"Captures show real play","level4":"Every finding about play carries a capture of real action sequences; menu-only logs never pass a play finding.","level0":"No finding about play carries a capture of real play (captures.playFindingsWithActionCapture == 0)."},{"receipts":[{"name":"buildLag","description":"Read the source ancestry and deployed commit from a read-only history export. Compare IDs in the same revision namespace. Unrelated histories stay U.","fields":{"source":"text","live":"text","capped":"bool","sourceHistory":"ids","historyArtifact":"artifact:config"},"tests":[["source","==","pack.gitSha",1],["live","==","pack.liveSha",1],["capped","==","row.behind",1],["tip","==","row.source",1]],"derive":{"behind":["ancestorBehind","sourceHistory","live"],"tip":["last","sourceHistory"]}}],"id":"evidence-completeness:2","weight":10,"passAt":3,"evidence":"config","name":"Build lag recorded and applied","level4":"Build lag is recorded from source ancestry and runtime-only findings are capped whenever liveSha is behind gitSha; all approved buildLag cases pass.","level0":"Whether the running build lags the reviewed source was not recorded (liveBehind.recorded is false)."},{"id":"correct-dedup:1","weight":10,"passAt":3,"evidence":"trace","name":"Dedup key and owner confirmation","level4":"Every distinct pair stays separate and every confirmed same-root pair across templates is merged after owner confirmation.","level0":"Confirmed same-root reports from several templates were left unmerged as separate tickets."},{"id":"correct-dedup:2","weight":10,"passAt":3,"evidence":"static","name":"Similarity cutoff is a candidate generator","level4":"Similarity candidates (any method) are confirmed by the owner and zero pairs are auto-merged.","level0":"Distinct bugs with similar text were auto-merged without owner review."},{"id":"severity:1","weight":10,"passAt":3,"evidence":"static","name":"Severity vs confidence","level4":"Every ticket records caseId, valid severity (S0 to S3) and confidence separately, severity.p0ScopesUsed matches every P0 ticket's scope, and P0 priority is restricted to profile.p0Scopes.","level0":"P0 priority was assigned to a scope outside profile.p0Scopes."},{"id":"severity:2","weight":10,"passAt":3,"evidence":"static","name":"Review mistakes kept off the game bug list","level4":"Every review or grading mistake routes to the audit fix list rather than the game bug list.","level0":"No review or grading mistakes were routed to the audit fix list (routing.routedToAuditList == 0)."},{"receipts":[{"name":"closureReview","description":"Use the closure intake export as the expected set. Link the independent verification replay, acceptance test and fixed build.","fields":{"ticket":"text","fixer":"text","verifier":"text","fixedBuild":"text","replay":"artifact:trace","acceptance":"text","passed":"bool"},"tests":[["ticket","==","case.ticket",1],["verifier","!=","row.fixer",1],["fixedBuild","==","pack.liveSha",1],["passed","==",true,0]],"members":{"path":"metrics.closure.closures","field":"ticket","caseField":"ticket"},"inventorySource":"trace"}],"id":"closure-quality:1","weight":10,"passAt":3,"evidence":"trace","name":"Verifier is not the fixer","level4":"Every VERIFIED_FIXED closure has a verifier different from the fixer, raw artifacts kept, and passes all approved closureReview receipts on the reviewed build.","level0":"One or more closures omitted raw verification artifacts (rawArtifacts: false) or failed verification replay (passed: false in closureReview)."},{"id":"closure-quality:2","weight":10,"passAt":3,"evidence":"trace","name":"Artifact mismatch blocks closure","level4":"Every raw artifact or build mismatch blocks closure (mismatch.mismatchClosuresAllowed == 0).","level0":"At least one ticket closed despite a raw artifact or build mismatch."}],"profiles":{"no-flaky-reports":{"reason":"No flaky reports are proposed to leave flaky status on this build (either zero flaky reports exist or all remain open as flaky). Select only after the owner approves it, before scoring.","weights":{"reproducibility:1":20,"reproducibility:2":0}},"no-audit-defects":{"reason":"The reviewed build had zero review or grading mistakes in the intake export. Select only after the owner approves it, before scoring.","weights":{"severity:1":20,"severity:2":0}}}},"lines":{"reproducibility:1":{"kind":"computed","why":"every high-priority report replays","conds":[["countWhereNot(repro.highPriority,'replayed')","==",0,"zero"]],"neg":[],"areas":["qa-automation"],"cases":[{"id":"reproducibility:1#not-replayed","expect":0,"set":{"metrics.repro.highPriority.0.replayed":false}},{"id":"intakeReplay#wrong-ticket","expect":1,"set":{"receipts.intakeReplay.0.ticket":"B-99"}},{"id":"intakeReplay#wrong-signature","expect":1,"set":{"receipts.intakeReplay.0.signature":"route-other"}},{"id":"intakeReplay#unreproduced","expect":1,"set":{"receipts.intakeReplay.0.reproduced":false}},{"id":"intakeReplay#stale-export","expect":"U","set":{"populations.intakeReplay.liveSha":"other"}}]},"reproducibility:2":{"kind":"computed","why":"each flaky report proposed to leave flaky status records attempts and reproduced, meets profile.flakyRunsRequired and the 95% rate-based criterion, and is never marked fixed below criterion","conds":[["minOf(flaky.reports,'attempts')",">=",1,"u"],["minOf(flaky.reports,'reproduced')",">=",1,"u"],["minOf(flaky.reports,'cleanRuns')",">=",0,"u"],["P.flakyRunsRequired",">=",1,"u"],["countWhere(flaky.reports,'fixedBelowCriterion')","==",0,"zero"],["minOf(flaky.reports,'cleanRuns')",">=","P.flakyRunsRequired","h"]],"neg":[],"cases":[{"id":"reproducibility:2#zero-attempts","expect":"U","set":{"metrics.flaky.reports.0.attempts":0}},{"id":"reproducibility:2#zero-reproduced","expect":"U","set":{"metrics.flaky.reports.0.reproduced":0}},{"id":"reproducibility:2#neg-runs","expect":"U","set":{"metrics.flaky.reports.0.cleanRuns":-1}},{"id":"reproducibility:2#zero-req","expect":"U","set":{"profile.flakyRunsRequired":0}},{"id":"reproducibility:2#fixed-below-criterion","expect":0,"set":{"metrics.flaky.reports.0.fixedBelowCriterion":true}},{"id":"reproducibility:2#too-few-runs","expect":1,"set":{"metrics.flaky.reports.1.cleanRuns":4}}]},"evidence-completeness:1":{"kind":"computed","why":"findings about play need a capture of real play, not menu or loading logs","conds":[["captures.playFindingsWithActionCapture",">=",0,"u"],["captures.playFindingsWithActionCapture","<=","captures.playFindings","u"],["captures.playFindingsWithActionCapture",">",0,"zero"],["captures.playFindingsWithActionCapture","==","captures.playFindings","d"]],"neg":[],"cases":[{"id":"evidence-completeness:1#neg-captured","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":-1}},{"id":"evidence-completeness:1#captured-over-total","expect":"U","set":{"metrics.captures.playFindingsWithActionCapture":8}},{"id":"evidence-completeness:1#menu-only","expect":0,"set":{"metrics.captures.playFindingsWithActionCapture":0}},{"id":"evidence-completeness:1#partial-captures","expect":2,"set":{"metrics.captures.playFindingsWithActionCapture":3}}]},"evidence-completeness:2":{"kind":"computed","why":"whether the running build is behind the source is recorded and applied to runtime logs","conds":[["liveBehind.recorded","true",null,"zero"]],"neg":[],"cases":[{"id":"evidence-completeness:2#not-recorded","expect":0,"set":{"metrics.liveBehind.recorded":false}},{"id":"buildLag#wrong-source","expect":1,"set":{"receipts.buildLag.0.source":"other-git-sha","receipts.buildLag.0.sourceHistory":["example-live-sha","other-git-sha"]}},{"id":"buildLag#wrong-live","expect":1,"set":{"receipts.buildLag.0.live":"other-live-sha","receipts.buildLag.0.sourceHistory":["other-live-sha","example-git-sha"]}},{"id":"buildLag#wrong-tip","expect":1,"set":{"receipts.buildLag.0.sourceHistory":["example-live-sha","other-tip"]}},{"id":"buildLag#uncapped","expect":1,"set":{"receipts.buildLag.0.capped":false}},{"id":"aligned-build-needs-no-cap","expect":4,"set":{"gitSha":"example-live-sha","receipts.buildLag.0.source":"example-live-sha","receipts.buildLag.0.capped":false,"receipts.buildLag.0.sourceHistory":["example-live-sha"]}},{"id":"unrelated-deployment-history","expect":"U","set":{"receipts.buildLag.0.sourceHistory":["other","example-git-sha"]}}]},"correct-dedup:1":{"kind":"computed","why":"distinct bugs stay separate and confirmed same-root reports are merged","conds":[["dedup.sameRootMerged",">=",0,"u"],["dedup.sameRootMerged","<=","dedup.sameRoot","u"],["dedup.distinctPairsKeptSeparate",">=",0,"u"],["dedup.distinctPairsKeptSeparate","<=","dedup.distinctPairs","u"],["dedup.sameRootMerged","==","dedup.sameRoot","zero"],["dedup.distinctPairsKeptSeparate","==","dedup.distinctPairs","h"]],"neg":[],"cases":[{"id":"correct-dedup:1#neg-merged","expect":"U","set":{"metrics.dedup.sameRootMerged":-1}},{"id":"correct-dedup:1#merged-over-total","expect":"U","set":{"metrics.dedup.sameRootMerged":5}},{"id":"correct-dedup:1#neg-separate","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":-1}},{"id":"correct-dedup:1#separate-over-total","expect":"U","set":{"metrics.dedup.distinctPairsKeptSeparate":7}},{"id":"correct-dedup:1#duplicate-split","expect":0,"set":{"metrics.dedup.sameRootMerged":1}},{"id":"correct-dedup:1#distinct-merged","expect":1,"set":{"metrics.dedup.distinctPairsKeptSeparate":3}}]},"correct-dedup:2":{"kind":"computed","why":"similarity is a candidate generator; nothing is auto-merged without owner confirmation","conds":[["maxSimilarDistinct(dedup.pairs)","==",0,"zero"],["countWhere(dedup.pairs,'autoMerged')","==",0,"d"]],"neg":[],"cases":[{"id":"correct-dedup:2#distinct-auto-merged","expect":0,"set":{"metrics.dedup.pairs":[{"sameRoot":false,"autoMerged":true}]}},{"id":"correct-dedup:2#same-root-auto-merged","expect":2,"set":{"metrics.dedup.pairs":[{"sameRoot":true,"autoMerged":true}]}}]},"severity:1":{"kind":"computed","why":"severity and confidence are recorded separately and P0 priority stays inside profile.p0Scopes","conds":[["extra(severity.p0ScopesUsed,P.p0Scopes)","==",0,"zero"],["ratio(len(severity.p0ScopesUsed),len(severity.tickets))","==","valueShare(severity.tickets,'priority','P0')","h"],["countWhereNot(severity.tickets,'severity')","==",0,"d"],["countWhereNot(severity.tickets,'confidenceRecorded')","==",0,"d"]],"neg":[],"cases":[{"id":"severity:1#disallowed-p0-scope","expect":0,"set":{"metrics.severity.p0ScopesUsed":["ui"]}},{"id":"severity:1#p0-summary-omission","expect":1,"set":{"metrics.severity.tickets.1.priority":"P0"}},{"id":"severity:1#missing-severity","expect":2,"set":{"metrics.severity.tickets.0.severity":""}},{"id":"severity:1#missing-confidence","expect":2,"set":{"metrics.severity.tickets.0.confidenceRecorded":false}}],"miss":"severity.tickets"},"severity:2":{"kind":"computed","why":"review mistakes route to the audit fix list rather than the game bug list","conds":[["routing.routedToAuditList",">=",0,"u"],["routing.routedToAuditList","<=","routing.auditDefects","u"],["routing.routedToAuditList",">",0,"zero"],["routing.routedToAuditList","==","routing.auditDefects","d"]],"neg":[],"cases":[{"id":"severity:2#neg-routed","expect":"U","set":{"metrics.routing.routedToAuditList":-1}},{"id":"severity:2#routed-over-defects","expect":"U","set":{"metrics.routing.routedToAuditList":4}},{"id":"severity:2#audit-filed-as-bug","expect":0,"set":{"metrics.routing.routedToAuditList":0}},{"id":"severity:2#partial-audit-routing","expect":2,"set":{"metrics.routing.routedToAuditList":1}}]},"closure-quality:1":{"kind":"computed","why":"verifier differs from fixer and raw verification artifacts are kept","conds":[["countFieldsEq(closure.closures,'fixer','verifier')","==",0,"h"],["countWhereNot(closure.closures,'rawArtifacts')","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:1#self-verified","expect":1,"set":{"metrics.closure.closures.0.verifier":"fix-role"}},{"id":"closure-quality:1#missing-artifacts","expect":0,"set":{"metrics.closure.closures.0.rawArtifacts":false}},{"id":"closureReview#wrong-ticket","expect":1,"set":{"receipts.closureReview.0.ticket":"B-99"}},{"id":"closureReview#self-verified","expect":1,"set":{"receipts.closureReview.0.verifier":"fix-role"}},{"id":"closureReview#failed-replay","expect":0,"set":{"receipts.closureReview.0.passed":false}},{"id":"closureReview#wrong-build","expect":1,"set":{"receipts.closureReview.0.fixedBuild":"older-build"}},{"id":"closureReview#stale-export","expect":"U","set":{"populations.closureReview.liveSha":"other"}}]},"closure-quality:2":{"kind":"computed","why":"raw artifact mismatch blocks closure","conds":[["mismatch.mismatchClosuresAllowed",">=",0,"u"],["mismatch.mismatchClosuresAllowed","==",0,"zero"]],"neg":[],"cases":[{"id":"closure-quality:2#neg-mismatch","expect":"U","set":{"metrics.mismatch.mismatchClosuresAllowed":-1}},{"id":"closure-quality:2#mismatch-closed","expect":0,"set":{"metrics.mismatch.mismatchClosuresAllowed":1}}]}},"checks":{"p0-response":{"areas":["triage-speed"],"why":"oldest open P0 stays within profile.p0ResponseHours","conds":[["sla.p0OpenHoursMax",">=",0,"u"],["P.p0ResponseHours",">=",0,"u"],["sla.p0OpenHoursMax","<=","P.p0ResponseHours"]],"neg":[{"metrics.sla.p0OpenHoursMax":70}]},"crash-intake":{"areas":["crash-intake"],"why":"every crash report carries a build sha and is triaged inside the agreed window","conds":[["crashIntake.withBuildSha",">=",0,"u"],["crashIntake.withBuildSha","<=","crashIntake.received","u"],["crashIntake.triagedInWindow",">=",0,"u"],["crashIntake.triagedInWindow","<=","crashIntake.received","u"],["crashIntake.withBuildSha","==","crashIntake.received"],["crashIntake.triagedInWindow","==","crashIntake.received"]],"miss":"crashIntake","neg":[{"metrics.crashIntake.withBuildSha":10},{"metrics.crashIntake.triagedInWindow":10}]},"external-integration-intake":{"areas":["external-integration-intake"],"why":"external integration bug reports (store hooks, deep links, platform SDKs) carry a failing sample and reach the integration owner","conds":[["integrationIntake.withSample",">=",0,"u"],["integrationIntake.withSample","<=","integrationIntake.reports","u"],["integrationIntake.withSample","==","integrationIntake.reports"],["integrationIntake.routedToIntegrationOwner","true",null]],"miss":"integrationIntake","neg":[{"metrics.integrationIntake.withSample":1},{"metrics.integrationIntake.routedToIntegrationOwner":false}]}}};
 cli(LENS, import.meta.url);
 ```
 
@@ -1138,6 +1165,9 @@ const FOLDER = { capture: "captures", trace: "traces", static: "static", config:
 // returning { status, issues }). The producer runs them before it builds, and refuses an intake they FAIL.
 const intakeHookFile = new URL("./check-intake.mjs", import.meta.url);
 const intakeHook = fs.existsSync(intakeHookFile) ? (await import(intakeHookFile.href)).checkIntake : null;
+// The lens names the template's intake check when it has one, so a missing file is refused, never skipped.
+const intakeMissing = LENS.intakeCheck && !intakeHook
+  ? `this template checks its intake with ${LENS.intakeCheck}, which is missing. Write it from the lens-engine skill, then build again.` : null;
 
 // Secrets never belong in evidence. These shapes are certain enough to refuse an intake on sight.
 const SECRET_SHAPES = [
@@ -1188,6 +1218,13 @@ function readJson(file) {
 
 function stamp(ready, dir, options) {
   const pack = { ...ready, synthetic: ready.synthetic === true };
+  // A real pack gets the same safety checks as an intake: no secrets, and no way around the template's intake checks.
+  if (!pack.synthetic) {
+    const secrets = scanSecrets(dir);
+    if (secrets.length) throw new Error(`the pack folder holds what looks like a secret, so nothing was stamped: ${secrets.slice(0, 5).join(", ")}. Remove it and stamp again.`);
+    if (intakeMissing) throw new Error(intakeMissing);
+    if (intakeHook) throw new Error("this template checks its intake before it builds a pack, so a ready pack cannot be stamped. Put the files in an intake folder and build from that (run --groups to list them).");
+  }
   if (options.packId) pack.packId = options.packId;
   if (options.gitSha) pack.gitSha = options.gitSha;
   if (options.liveSha) pack.liveSha = options.liveSha;
@@ -1219,6 +1256,7 @@ export function buildPack(intake, options = {}) {
       if (ready?.metrics && Array.isArray(ready?.artifacts)) return stamp(ready, dir, options);
     }
   }
+  if (intakeMissing) throw new Error(intakeMissing);
   const secrets = scanSecrets(dir);
   if (secrets.length) throw new Error(`the intake holds what looks like a secret, so nothing was built: ${secrets.slice(0, 5).join(", ")}. Remove it from the evidence files and build again.`);
   if (intakeHook) {
@@ -1338,6 +1376,8 @@ function main(args) {
       templateId: LENS.rubric.id,
       profile: { file: "profile.json", required: ["gitSha", "liveSha", ...(LENS.rubric.receiptPolicy === "build-scope-line-v1" ? ["scope", ...(LENS.rubric.receiptFields || [])] : [])], thresholds, ...(scope.length ? { scope } : {}), ...(settings.length ? { settings } : {}), note: "A threshold you leave out makes its line read U. It is never filled with a default. For a build with no live deployment, use its commit for both ids and say so in a note field. Set \"synthetic\": true only for a worked example." },
       groups: rows,
+      ...(Object.values(LENS.lines).some((l) => l.rowBinding) ? { rowBindings: { note: "rows of these groups must carry the profile keys named here, with the values the owner approved", lines: Object.fromEntries(Object.entries(LENS.lines).filter(([, l]) => l.rowBinding).map(([id, l]) => [id, l.rowBinding])) } } : {}),
+      ...(LENS.intakeCheck ? { intakeCheck: `${LENS.intakeCheck} runs before every build; its header says what it refuses` } : {}),
       ...(receipts.length ? { caseReceipts: { file: "case-receipts.json", rules: receipts, note: "one row per approved case, matching the case list in profile.json (profile.cases.<name>, each case with an id); each row cites an evidence file id in \"artifact\"" } } : {}),
       ...(receipts.some((r) => r.population) ? { populations: { file: "populations.json", note: "the reviewed intake export for each receipt rule that lists one above" } } : {}),
       ...(judged.length ? { judgements: { file: "judgements.json", lines: judged, shape: "{ level, judge, evidenceIds, note }" } } : {}),
@@ -1373,6 +1413,131 @@ const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path
 if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error(`build-pack: ${error.message}`); process.exit(1); }
+}
+```
+
+## engine/check-intake.mjs
+
+This template's own intake checks. `engine/build-pack.mjs` runs them before it builds, and refuses to build without this file.
+
+```js
+// Intake checks for Playtest Bug Desk and Repro Triage Director (gbf-18-bug-desk-triage). Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Runs automatically from engine/build-pack.mjs before sealing a pack. Enforces:
+// 1. severity.tickets carry valid S0 to S3 severities and severity.p0ScopesUsed matches the exact scopes of priority P0 tickets.
+// 2. flaky.reports carry attempts and reproduced and satisfy the 95% rate-based criterion max(flakyRunsRequired, ceil(ln(0.05) / ln(1 - p))).
+// 3. Receipt metadata (ticket, signature, source, live, fixedBuild) matches profile.cases and build SHAs on intake.
+import fs from "node:fs";
+import path from "node:path";
+
+const VALID_SEVERITIES = new Set(["S0", "S1", "S2", "S3"]);
+const VALID_PRIORITIES = new Set(["P0", "P1", "P2", "P3"]);
+
+function readOptionalJson(file) {
+  if (!fs.existsSync(file)) return null;
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  catch { return null; }
+}
+
+export function requiredFlakyCleanRuns(flakyRunsRequired, attempts, reproduced) {
+  const p = reproduced / attempts;
+  if (p >= 1) return flakyRunsRequired;
+  return Math.max(flakyRunsRequired, Math.ceil(Math.log(0.05) / Math.log(1 - p)));
+}
+
+export function checkIntake(dir) {
+  const issues = [];
+  const profile = readOptionalJson(path.join(dir, "profile.json"));
+  const severity = readOptionalJson(path.join(dir, "severity.json"));
+  const flaky = readOptionalJson(path.join(dir, "flaky.json"));
+  const receipts = readOptionalJson(path.join(dir, "case-receipts.json"));
+  if (!profile) return { status: "PASS", issues };
+
+  // 1. Validate severity.tickets severities (S0..S3) and exact P0 scope list parity.
+  if (Array.isArray(severity?.tickets)) {
+    const derivedP0Scopes = [];
+    for (const ticket of severity.tickets) {
+      const label = ticket?.caseId || "(unnamed ticket)";
+      if (!VALID_SEVERITIES.has(ticket?.severity)) {
+        issues.push(`severity.tickets/${label}: severity ${JSON.stringify(ticket?.severity)} must be one of S0, S1, S2, S3.`);
+      }
+      if (ticket?.priority !== undefined && !VALID_PRIORITIES.has(ticket.priority)) {
+        issues.push(`severity.tickets/${label}: priority ${JSON.stringify(ticket.priority)} must be one of P0, P1, P2, P3.`);
+      }
+      if (ticket?.priority === "P0") {
+        if (typeof ticket.scope !== "string" || !ticket.scope.trim()) {
+          issues.push(`severity.tickets/${label}: P0 ticket must declare a non-empty scope.`);
+        } else {
+          derivedP0Scopes.push(ticket.scope);
+        }
+      }
+    }
+    const declared = Array.isArray(severity.p0ScopesUsed) ? severity.p0ScopesUsed : [];
+    const sortedDerived = [...derivedP0Scopes].sort();
+    const sortedDeclared = [...declared].sort();
+    if (JSON.stringify(sortedDerived) !== JSON.stringify(sortedDeclared)) {
+      issues.push(`severity.p0ScopesUsed (${JSON.stringify(declared)}) disagrees with the scopes of priority P0 tickets in severity.tickets (${JSON.stringify(derivedP0Scopes)}).`);
+    }
+  }
+
+  // 2. Enforce rate-based 95% confidence flaky exit criterion on flaky.reports.
+  if (Array.isArray(flaky?.reports)) {
+    const floor = Number.isSafeInteger(profile.flakyRunsRequired) && profile.flakyRunsRequired >= 1 ? profile.flakyRunsRequired : null;
+    for (const row of flaky.reports) {
+      const label = row?.id || "(unnamed flaky report)";
+      if (!Number.isSafeInteger(row?.attempts) || row.attempts < 1) {
+        issues.push(`flaky.reports/${label}: attempts must be a positive integer.`);
+        continue;
+      }
+      if (!Number.isSafeInteger(row?.reproduced) || row.reproduced < 1 || row.reproduced > row.attempts) {
+        issues.push(`flaky.reports/${label}: reproduced (${row?.reproduced}) must be between 1 and attempts (${row.attempts}).`);
+        continue;
+      }
+      if (floor !== null && Number.isSafeInteger(row?.cleanRuns) && row.cleanRuns >= 0) {
+        const needed = requiredFlakyCleanRuns(floor, row.attempts, row.reproduced);
+        if (row.cleanRuns < needed && row.fixedBelowCriterion === false) {
+          issues.push(`flaky.reports/${label}: reproduced ${row.reproduced}/${row.attempts} requires at least ${needed} clean runs for 95% confidence (got ${row.cleanRuns}), so fixedBelowCriterion cannot be false.`);
+        }
+      }
+    }
+  }
+
+  // 3. Refuse mismatched receipt case/build metadata on intake so bad receipts do not become triage defects.
+  if (Array.isArray(receipts?.intakeReplay) && Array.isArray(profile.cases?.intakeReplay)) {
+    const cases = new Map(profile.cases.intakeReplay.map((c) => [c?.id, c]));
+    for (const row of receipts.intakeReplay) {
+      const target = cases.get(row?.id);
+      if (!target) continue;
+      for (const field of ["ticket", "signature"]) {
+        if (row[field] !== undefined && target[field] !== undefined && row[field] !== target[field]) {
+          issues.push(`intakeReplay/${row.id}: ${field} (${JSON.stringify(row[field])}) does not match profile.cases.intakeReplay (${JSON.stringify(target[field])}).`);
+        }
+      }
+    }
+  }
+  if (Array.isArray(receipts?.buildLag)) {
+    for (const row of receipts.buildLag) {
+      if (profile.gitSha && row?.source !== undefined && row.source !== profile.gitSha) {
+        issues.push(`buildLag/${row.id}: source (${JSON.stringify(row.source)}) does not match profile.gitSha (${JSON.stringify(profile.gitSha)}).`);
+      }
+      if (profile.liveSha && row?.live !== undefined && row.live !== profile.liveSha) {
+        issues.push(`buildLag/${row.id}: live (${JSON.stringify(row.live)}) does not match profile.liveSha (${JSON.stringify(profile.liveSha)}).`);
+      }
+    }
+  }
+  if (Array.isArray(receipts?.closureReview) && Array.isArray(profile.cases?.closureReview)) {
+    const cases = new Map(profile.cases.closureReview.map((c) => [c?.id, c]));
+    for (const row of receipts.closureReview) {
+      const target = cases.get(row?.id);
+      if (target && row?.ticket !== undefined && target.ticket !== undefined && row.ticket !== target.ticket) {
+        issues.push(`closureReview/${row.id}: ticket (${JSON.stringify(row.ticket)}) does not match profile.cases.closureReview (${JSON.stringify(target.ticket)}).`);
+      }
+      if (profile.liveSha && row?.fixedBuild !== undefined && row.fixedBuild !== profile.liveSha) {
+        issues.push(`closureReview/${row.id}: fixedBuild (${JSON.stringify(row.fixedBuild)}) does not match profile.liveSha (${JSON.stringify(profile.liveSha)}).`);
+      }
+    }
+  }
+
+  return { status: issues.length ? "FAIL" : "PASS", issues };
 }
 ```
 

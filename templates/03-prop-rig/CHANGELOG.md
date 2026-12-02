@@ -6,6 +6,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+- The audit contract memory fact names the current rubric version (3.0.0).
+
 ## [4.0.0] - 2026-12-02
 
 ### Breaking
