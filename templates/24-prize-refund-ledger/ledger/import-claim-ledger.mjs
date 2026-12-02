@@ -26,7 +26,7 @@ function mapTeamArtifact(ledger, input) {
   return {
     artifact: "entitlement-ledger",
     version: "1.0.0",
-    producer: { id: "gbf-24-prize-refund-ledger", version: "2.3.0" },
+    producer: { id: "gbf-24-prize-refund-ledger", version: "2.4.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -46,21 +46,30 @@ export function importJournal(input) {
     if (!addRow(ledger,{id:row.id,kind:row.kind === "refund" ? "refund" : row.kind || "entitlement",prizeKey:row.prizeKey,subjectKey:row.subjectKey,winnerKey:row.winnerKey,needsWallet:row.needsWallet === true,amount:row.amount,currency:row.currency,requires:row.requires})) throw new Error("Duplicate row " + row.id);
     if (row.claim) checkClaim(ledger, row.id, row.claim, input.profile);
     let walletChecked = false;
+    const walletsToCheck = Array.isArray(row.walletHistory) ? row.walletHistory.filter((w) => typeof w === "string" && w.trim()) : [];
+    const checkAllRowWallets = () => {
+      for (const w of walletsToCheck) checkWallet(ledger, row.id, w, lists);
+      if (row.wallet && (!walletsToCheck.length || walletsToCheck.at(-1).toLowerCase() !== String(row.wallet).toLowerCase())) {
+        checkWallet(ledger, row.id, row.wallet, lists);
+      }
+      walletChecked = true;
+    };
     for (const event of row.history || []) {
       if ((event.decisionRef && !safeKey(event.decisionRef)) || (event.evidence && event.evidence.ref && !safeKey(event.evidence.ref))) throw new Error("Use opaque evidence references");
-      if (row.wallet && !walletChecked && ["WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED"].includes(event.to)) {
-        checkWallet(ledger, row.id, row.wallet, lists);
+      if (typeof event.wallet === "string" && event.wallet.trim()) {
+        checkWallet(ledger, row.id, event.wallet, lists);
         walletChecked = true;
+      } else if ((row.wallet || walletsToCheck.length) && !walletChecked && ["WALLET_CHECKED", "GRANT_PROPOSED", "GRANT_APPROVED"].includes(event.to)) {
+        checkAllRowWallets();
       }
       const result = apply(ledger,{id:row.id,to:event.to,actor:{role:event.role},at:event.at,decisionRef:event.decisionRef,evidence:event.evidence,reason:event.reason}, { recordAuditViolations: true });
       if (!result.ok) throw new Error(`Invalid journal transition for row ${row.id}: ${result.why}`);
-      if (row.wallet && !walletChecked && event.to === "WALLET_COLLECTED") {
-        checkWallet(ledger, row.id, row.wallet, lists);
-        walletChecked = true;
+      if ((row.wallet || walletsToCheck.length) && !walletChecked && event.to === "WALLET_COLLECTED") {
+        checkAllRowWallets();
       }
     }
-    if (row.wallet && !walletChecked) {
-      checkWallet(ledger, row.id, row.wallet, lists);
+    if ((row.wallet || walletsToCheck.length) && !walletChecked) {
+      checkAllRowWallets();
     }
   }
   const rec = reconcile(ledger,{nowMs:input.nowMs,slaDays:input.profile.slaDays,claimSlaDays:input.profile.claimSlaDays,refundSlaDays:input.profile.refundSlaDays,deadlineMs:input.deadlineMs,noDeliveryWindow:input.profile.noDeliveryWindow === true,entitlementSnapshot:input.snapshot});
@@ -74,11 +83,28 @@ export function importJournal(input) {
   const hasOwnerDigest = typeof input.ownerDigest === "string" && input.ownerDigest.trim().length > 0;
   const gradedDigest = hasOwnerDigest ? input.ownerDigest : text;
   const caught = (k) => [...ledger.rows.values()].filter((r) => (r.walletFlags || []).includes(k)).length;
-  // Exclude exact gitSha/liveSha strings from the unmasked-address scan unless they match profile.addressPattern.
+  // Count unmasked payout addresses. Exclude known opaque row/prize/ref/build ids unless they match profile.addressPattern.
+  const knownSafeIds = new Set([input.packId, input.gitSha, input.liveSha].filter((s) => typeof s === "string"));
+  for (const row of input.rows) {
+    if (row.id) knownSafeIds.add(row.id);
+    if (row.prizeKey) knownSafeIds.add(row.prizeKey);
+    for (const ev of row.history || []) {
+      if (ev.decisionRef) knownSafeIds.add(ev.decisionRef);
+      if (ev.evidence?.ref) knownSafeIds.add(ev.evidence.ref);
+    }
+  }
+  const WALLET_SHAPE = /^(?:0x[0-9a-fA-F]{40}|bc1[02-9ac-hj-np-z]{25,62}|(?=[1-9A-HJ-NP-Za-km-z]*\d)(?=[1-9A-HJ-NP-Za-km-z]*[A-Z])(?=[1-9A-HJ-NP-Za-km-z]*[a-z])[1-9A-HJ-NP-Za-km-z]{32,44})$/;
   const countUnmasked = (str) => {
-    const matches = String(str).match(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g) || [];
-    const buildShas = new Set([input.gitSha, input.liveSha].filter((s) => typeof s === "string" && s.length >= 20 && !(ledger.rules.pattern && ledger.rules.pattern.test(s))));
-    return matches.filter((m) => !buildShas.has(m)).length;
+    const tokens = String(str).match(/[0-9A-Za-z_-]{12,}/g) || [];
+    let count = 0;
+    for (const tok of tokens) {
+      if (ledger.rules.pattern) {
+        if (ledger.rules.pattern.test(tok) || (!knownSafeIds.has(tok) && WALLET_SHAPE.test(tok))) count++;
+      } else if (!knownSafeIds.has(tok) && /^(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}$/.test(tok)) {
+        count++;
+      }
+    }
+    return count;
   };
   // The address lists are evidence of what was checked, never a copy of the addresses: only masked forms are written.
   const ledgerBody = { rows: [...ledger.rows.values()].map(r => ({id:r.id,kind:r.kind,state:r.state,prizeKey:r.prizeKey,claimFlags:r.claimFlags,walletFlags:r.walletFlags,walletMask:r.walletMask})) };

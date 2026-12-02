@@ -77,25 +77,48 @@ export function propose(input) {
     }
     let choice = 0;
     let heldInNoise = false;
-    if (measured && model !== "none" && !selected.has(parameter.id) && selected.size < profile.maxLevers) {
-      if (targetInInterval) {
+    let holdReason = null;
+    if (parameter) {
+      if (!row) {
+        holdReason = "no observation supplied";
+      } else if (!Number.isSafeInteger(row.cases) || row.cases < Math.max(1, profile.minObservations)) {
+        holdReason = `sample too small (${row.cases} < minObservations ${profile.minObservations})`;
+      } else if (!Number.isFinite(row.ageDays) || row.ageDays < 0 || row.ageDays > profile.maxTelemetryAgeDays) {
+        holdReason = `observation is stale (${row.ageDays}d > maxTelemetryAgeDays ${profile.maxTelemetryAgeDays}d)`;
+      } else if (!measured) {
+        holdReason = "observation is invalid";
+      } else if (model === "none") {
+        holdReason = "no response model configured (model is \"none\")";
+      } else if (targetInInterval) {
         heldInNoise = true;
+        holdReason = "target lies inside the 95% confidence interval";
+      } else if (selected.has(parameter.id)) {
+        holdReason = "parameter already selected earlier in this proposal";
       } else {
-        options.forEach((o,i) => {
-          if (Math.abs(o.prediction-row.target) < Math.abs(options[choice].prediction-row.target)) choice = i;
+        let best = 0;
+        options.forEach((o, i) => {
+          if (Math.abs(o.prediction - row.target) < Math.abs(options[best].prediction - row.target)) best = i;
         });
-        if (choice) selected.add(parameter.id);
+        if (best === 0) {
+          holdReason = "current value is already closest to target";
+        } else if (selected.size >= profile.maxLevers) {
+          holdReason = `lever cap reached (maxLevers ${profile.maxLevers})`;
+        } else {
+          choice = best;
+          selected.add(parameter.id);
+        }
       }
     }
     const followUp = !parameter ? "Ask the owner to identify the parameter."
       : model === "none" ? "No response model configured; hold and collect segment evidence before tuning."
       : heldInNoise ? "Target lies inside the 95% confidence interval; hold and collect more observations before changing."
+      : !measured && holdReason ? `Hold (${holdReason}); collect fresh, sufficiently sized observations before changing.`
       : row?.outcome ? `Measure ${row.outcome}${row.outcomeUnit ? ` (${row.outcomeUnit})` : ""} on the next build.`
       : "Measure the same outcome and unit on the next build.";
     const displayName = parameter && label === parameter.id && parameter.aliases[0] ? parameter.aliases[0] : label;
     const step = Number.isFinite(parameter?.step) && parameter.step > 0 ? parameter.step : null;
     return Object.freeze({label, displayName, status:"LOCAL_DRAFT", ids:Object.freeze(candidates.map(p => p.id)),
-      model, measured, targetInInterval, heldInNoise, interval: ci ? ci.label : null, step,
+      model, measured, targetInInterval, heldInNoise, holdReason, interval: ci ? ci.label : null, step,
       outcome: row?.outcome || null, outcomeUnit: row?.outcomeUnit || null, observed: row?.observed ?? null, target: row?.target ?? null,
       choice, options:Object.freeze(options), followUp});
   }));
@@ -123,8 +146,7 @@ export function render(items, notes = false) {
     if (!option) lines.push("Resolve the reference with the owner. Candidates: " + (item.ids.join(", ") || "none"));
     else {
       if (item.choice) lines.push(`Proposed change from ${fmt(option.from, item.step)} to ${fmt(option.to, item.step)} ${option.unit}.`);
-      else if (item.heldInNoise) lines.push("Hold the current value (target lies inside the 95% confidence interval).");
-      else lines.push("Hold the current value.");
+      else lines.push(item.holdReason ? `Hold the current value (${item.holdReason}).` : "Hold the current value.");
       if (item.outcome) lines.push(`Outcome: ${item.outcome}${item.outcomeUnit ? ` (${item.outcomeUnit})` : ""}, observed ${fmt(item.observed)} vs target ${fmt(item.target)} (${item.model} model).`);
       if (item.interval) lines.push(`Sample interval: ${item.interval}.`);
       for (const o of item.options) lines.push(`- ${fmt(o.to, item.step)} ${o.unit}, modeled outcome ${o.prediction === null ? (item.model === "none" ? "no model" : "unmeasured") : fmt(o.prediction)}, rollback ${fmt(o.rollback, item.step)}.`);

@@ -1,13 +1,11 @@
-# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.8.0
+# Streamer Scout, Patch Notes & Update Hype Director: rubric gbf-20-streamer-hype-director v1.9.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.7.0 to 1.8.0: replaced aggregate creatorLog.disclosureIncluded on player-safety:2 with per-choice disclosureMissing (countWhere(creatorLog.choices, "disclosureMissing") == 0) plus range guards requiring explicit boolean disclosureRequired and disclosureMissing on every choice so a press-kit disclosure cannot offset a missing free-key disclosure; added non-negative guards (onP95Ms >= 0, offP95Ms >= 0) to capturePairs receipts on capture-reliability:2; clarified truthful-claims:2 that numeric performance claims require a before/after timing trace. Grades from 1.7.0 and 1.8.0 are not comparable.
-
-Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
+1.8.0 to 1.9.0: updated shippedClaims receipts on truthful-claims:1 to add inRange (boolean, == true, cap 0, verified via git merge-base --is-ancestor <commit> <liveSha>) so patch note claims must cite commits inside the shipped release range, and replaced switchEnabled (bool) with switchState (text: "enabled", "not-flagged", or "disabled", compared against case.switchState and != "disabled") so plain bug fixes do not need an invented feature switch; added the owner-approved no-outreach profile marking player-safety:2 N/A and switching off outreach-auto-sent so patch-notes-only runs can reach PASS; added engine/check-intake.mjs enforcing strict booleans on creatorLog.choices flags and valid switchState values. Existing 1.8.0 packs must add inRange and switchState to shippedClaims cases and receipts.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:364dbd50de8b55b09330bac4fecb00f726f698afa82e51d8d6be9d7d29446405` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:ca901ccb80a6970d8c37f594f76ba0139e6abe2a668369cf8917be635f4cd721` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.
@@ -18,6 +16,7 @@ Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot b
 - **no-spectator-mode**: The game has no spectator or live viewing mode; its 20 points are shared over the other lines and the spectator feed blockers do not apply. Select only after the owner approves it, before scoring. Weights: capture-reliability:1 = 12.5, capture-reliability:2 = 12.5, spectator-comprehension:1 = 0, spectator-comprehension:2 = 0, creator-controls:1 = 12.5, creator-controls:2 = 12.5, truthful-claims:1 = 12.5, truthful-claims:2 = 12.5, player-safety:1 = 12.5, player-safety:2 = 12.5.
 - **no-share-links**: The game offers no share or watch links. Select only after the owner approves it, before scoring. Weights: creator-controls:1 = 20, creator-controls:2 = 0.
 - **no-streamer-mode**: The game has no streamer mode and never shows player names, chat or account details on screen, so there is nothing to redact; the redaction blockers do not apply. Select only after the owner approves it, before scoring. Weights: creator-controls:1 = 0, creator-controls:2 = 20.
+- **no-outreach**: This run covers patch notes or stream features only, with no creator shortlist or outreach; player-safety:2 and the outreach-auto-sent blocker do not apply. Select only after the owner approves it, before scoring. Weights: player-safety:1 = 20, player-safety:2 = 0.
 
 ## Evidence populations
 
@@ -135,22 +134,24 @@ A confirmed failure on delayMs, restrictedFields, opened blocks release, includi
 
 ### truthful-claims:1 Patch notes checked against commits
 
-- **0**: A draft describes a feature whose switch is disabled on the shipped build.
-- **1**: A shippedClaims receipt claim or commit disagrees with the approved case.
+- **0**: A draft cites a commit outside the shipped release range (inRange is false) or describes a flagged feature whose switch is disabled on the shipped build (switchState is "disabled").
+- **1**: A shippedClaims receipt claim, commit or switchState disagrees with the approved case.
 - **2**: One or more player-facing patch note lines lack a mapped commit (notes.mappedToCommits < notes.lines).
-- **3**: Reserved by the lens: every line mapped to a commit and enabled in shippedClaims scores level 4 directly.
-- **4**: Every player-facing draft line maps to a verified change on the reviewed build. All approved `shippedClaims` cases pass on the reviewed build.
+- **3**: Reserved by the lens: every line mapped to an in-range commit with matching switchState (enabled or not-flagged) in shippedClaims scores level 4 directly.
+- **4**: Every player-facing draft line maps to a verified in-range change on the reviewed build (with any feature switch enabled, or marked not-flagged for plain bug fixes). All approved `shippedClaims` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Map each draft claim to its change and observe its switch state on the shipped build.
+Map each draft claim to an in-range commit (git merge-base --is-ancestor <commit> <liveSha>) and observe its switchState ("enabled" for flagged features, "not-flagged" for plain bug fixes, "disabled" if switched off) on the shipped build.
 
-Match each case in `profile.cases.shippedClaims` with one row in `receipts.shippedClaims` by id. Each row needs liveSha and a static artifact ID. Required fields are claim (text), commit (text), switchEnabled (bool), buildReceipt (artifact:capture).
+Match each case in `profile.cases.shippedClaims` with one row in `receipts.shippedClaims` by id. Each row needs liveSha and a static artifact ID. Required fields are claim (text), commit (text), inRange (bool), switchState (text), buildReceipt (artifact:capture).
 
 The row count must match `metrics.notes.lines`.
 
 - `claim == case.claim` caps the line at 1 on failure.
 - `commit == case.commit` caps the line at 1 on failure.
-- `switchEnabled == true` caps the line at 0 on failure.
+- `inRange == true` caps the line at 0 on failure.
+- `switchState == case.switchState` caps the line at 1 on failure.
+- `switchState != disabled` caps the line at 0 on failure.
 
 ### truthful-claims:2 Technical claims match the code
 

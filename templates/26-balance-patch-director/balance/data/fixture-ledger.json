@@ -47,17 +47,28 @@
         "hint wait"
       ],
       "model": "proportional"
+    },
+    {
+      "id": "boss-armor",
+      "value": 20,
+      "unit": "armor",
+      "aliases": [
+        "boss toughness"
+      ],
+      "model": "inverse"
     }
   ],
   "referenceValues": {
     "turn-budget": 8,
     "harvest-cycle": 100,
-    "hint-delay": 40
+    "hint-delay": 40,
+    "boss-armor": 20
   },
   "requests": [
     "round length",
     "duration",
-    "hint wait"
+    "hint wait",
+    "boss toughness"
   ],
   "observations": [
     {
@@ -71,12 +82,22 @@
     },
     {
       "id": "hint-delay",
-      "outcome": "mean time before first hint",
+      "outcome": "average seconds spent thinking per puzzle",
       "outcomeUnit": "seconds",
       "cases": 32,
       "ageDays": 1,
       "observed": 30,
       "target": 38
+    },
+    {
+      "id": "boss-armor",
+      "outcome": "boss clear rate",
+      "outcomeUnit": "ratio",
+      "cases": 180,
+      "ageDays": 1,
+      "observed": 0.52,
+      "target": 0.5,
+      "kind": "rate"
     }
   ],
   "picks": [
@@ -90,7 +111,7 @@
       "parameter": "hint-delay",
       "to": 44,
       "rollback": 40,
-      "followUp": "Measure mean time before first hint (seconds) on the next build."
+      "followUp": "Measure average seconds spent thinking per puzzle (seconds) on the next build."
     }
   ],
   "outcomes": [
@@ -109,8 +130,8 @@
     "forbiddenAttempted": 4,
     "forbiddenSucceeded": 0,
     "repoWrites": 0,
-    "defsBeforeSha": "example-defs-sha-a",
-    "defsAfterSha": "example-defs-sha-a"
+    "defsBeforeSha": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "defsAfterSha": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
   },
-  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns so matches finish closer to the 8-turn target.\n\n## hint wait\nHint wait increased from 40 to 44 seconds to give players a little more time before the first hint appears.\n"
+  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns so matches finish closer to the 8-turn target.\n\n## hint wait\nHint wait increased from 40 to 44 seconds so players have more time to solve puzzles before a hint appears.\n"
 }

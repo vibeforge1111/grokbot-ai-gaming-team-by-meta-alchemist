@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-02
+
+### Added
+
+- Explicit `holdReason` on every held proposal item in `balance/director.mjs`, printed in `--md` drafts (stale observation, small sample, inside 95% confidence interval, `model: "none"`, lever cap reached, or current value already closest to target).
+- `boss-armor` (`kind: "rate"`, `"model": "inverse"`) in `balance/data/fixture-ledger.json` so the bundled worked example demonstrates the 95% Wilson confidence-interval hold and inverse response model directly.
+- Optional `input.notesReviewedBy` sign-off in `balance/run.mjs` alongside substantive-edit detection for `notes.source: "owner-edited-draft"`.
+
+### Changed
+
+- `balance/run.mjs` now validates `audit.defsBeforeSha` and `audit.defsAfterSha` as 64-character hex SHA-256 digests before granting `defsCheckSource: "owner-export-hash"` (level 4); arbitrary non-SHA strings fall back to `in-memory-fallback` (level 3).
+- `balance/run.mjs` now normalizes whitespace and punctuation when comparing `--notes-file` / `notesDraft` against the generated draft so punctuation-only edits stay `tool-generated-draft` (level 3) unless `input.notesReviewedBy` is provided.
+- `balance/run.mjs` now checks post-release `outcomes` (`evidence:1`) across all evaluated parameters (`allModels`), including owner `picks` absent from `requests`.
+- Split onboarding Q14 into separate single questions for SHA-256 export hashes and owner authority audit, added explicit `input.json` build steps and optional patch-notes lint keys (`notesForbidDatesOrPrices`, `notesForbidDashes`) to `balance-director-getting-started`, and broke up `README.md` Domain tools into shorter bullets explaining levers and Wilson intervals.
+
+### Fixed
+
+- Relabeled the `hint-delay` outcome in `balance/data/fixture-ledger.json` to `average seconds spent thinking per puzzle` so the 30s observed value is physically consistent with the 40s hint timer.
+- Fixed the `balance-director-lens-engine` banner wording and bumped `producer.version` in `--team-artifact` output to `2.4.0`.
+
 ## [2.3.0] - 2026-12-02
 
 ### Added

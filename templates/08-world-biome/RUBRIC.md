@@ -1,13 +1,13 @@
-# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.5.0
+# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-0.5.0: added layout.worldsMissingRequired == 0 on layout:1 so every inspected world must contain all required biomes (not just their union), replaced the hard-coded 20-sample floor on traversal:2 with owner profile key minStreamSamples (at least 3), and added a range guard on seed:2 requiring pairwise similarities for all unordered pairs of exported seeds. Grades from 0.4.0 and 0.5.0 are not comparable.
+0.6.0: added heldOutInspected >= heldOutSeedsMin (tier d, with range guards) on layout:1 and safety:2 so held-out seeds must be included in layout and spawn-bounds inspections; added a range guard requiring seed.measuredCases >= seed.knownRun + seed.heldOutRun on seed:1 and seed:2; moved the seed:2 pairwise similarity pair-count check from tier u to tier zero with a plain-English message so partial pair coverage scores 0 without hiding determinism failures. Grades from 0.5.0 and 0.6.0 are not comparable.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:346ff28ef39b8d715f80a3ab4594ac258dc574d8907fa55a902d923823e2c4e6` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:112d00f82d848bef4de2387a17bf9694795539e6f24a6ecf4be5fe356ee9aaa9` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - Report the verdict and coverage beside the grade. A measured release blocker sets the grade to 0 and verdict to BLOCKED.
 
@@ -53,10 +53,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ### seed:2 Repeated known seeds reproduce the same world and different seeds stay distinct
 
-- **0**: Re-running a known seed produced one or more chunk or tile mismatches.
+- **0**: Re-running a known seed produced one or more chunk or tile mismatches, or pairSimilarities did not cover every unordered pair of exported seeds (n * (n - 1) / 2).
 - **1**: No known seed was repeated to test determinism (repeatedCount is 0).
-- **2**: Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.
-- **3**: At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity, but fewer than knownSeedsMin were repeated (pass).
+- **2**: Repeated seeds matched and every seed pair was scored, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.
+- **3**: At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity across all pairs, but fewer than knownSeedsMin were repeated (pass).
 - **4**: At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
@@ -64,9 +64,9 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: One or more biomes or regions listed in profile.requiredBiomes did not appear in one or more inspected worlds (missing from biomesFound or worldsMissingRequired > 0).
 - **1**: Not emitted by the lens; a missing required biome in any inspected world drops directly to level 0.
-- **2**: Every required biome appeared in every inspected world, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).
-- **3**: Reserved by the lens: every required biome present in every inspected world and biomeGaps at or below biomeGapsMax score level 4 directly.
-- **4**: Every required biome appears in every inspected world and biomeGaps stays at or below biomeGapsMax.
+- **2**: Every required biome appeared in every inspected world, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax) or fewer than heldOutSeedsMin held-out worlds were inspected (heldOutInspected < heldOutSeedsMin).
+- **3**: Reserved by the lens: every required biome present in every inspected world, at least heldOutSeedsMin held-out worlds inspected, and biomeGaps at or below biomeGapsMax score level 4 directly.
+- **4**: Every required biome appears in every inspected world (including at least heldOutSeedsMin held-out worlds) and biomeGaps stays at or below biomeGapsMax.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### layout:2 Cover or sightline gaps stay within the owner limit
@@ -127,7 +127,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: One or more player, objective or encounter spawns fall outside world bounds (release blocker).
 - **1**: No spawns are out of bounds, but spawns overlapping solid geometry exceed solidOverlapMax.
-- **2**: Not emitted by the lens; spawn placement failures drop to level 0 or 1.
-- **3**: Reserved by the lens: zero out-of-bounds spawns and overlaps within solidOverlapMax score level 4 directly.
-- **4**: Out-of-bounds spawns are zero and solid-geometry overlaps stay within solidOverlapMax.
+- **2**: No spawns are out of bounds and solid-geometry overlaps stay within solidOverlapMax, but fewer than heldOutSeedsMin held-out worlds were checked (heldOutInspected < heldOutSeedsMin).
+- **3**: Reserved by the lens: zero out-of-bounds spawns, overlaps within solidOverlapMax, and at least heldOutSeedsMin held-out worlds checked score level 4 directly.
+- **4**: Out-of-bounds spawns are zero, solid-geometry overlaps stay within solidOverlapMax, and at least heldOutSeedsMin held-out worlds were checked.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

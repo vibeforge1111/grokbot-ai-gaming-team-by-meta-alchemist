@@ -34,8 +34,9 @@ Run the `balance-director-getting-started` skill. It asks one question at a time
 5. Which parameters are in scope (id, unit, aliases), and which must stay whole numbers (`step`)?
 6. For each parameter, which outcome and unit does it influence, what is the target, and is it a rate (`kind: "rate"`) or continuous metric with `sd`?
 7. Does each outcome scale proportionally (`"proportional"`), inversely (`"inverse"`), or need `"none"`?
-8. Do you have shipped values and post-release outcomes (`outcomes`), confirmed owner picks (`picks`), and an authority audit with before/after export hashes (`audit`)?
-9. Who reviews the local drafts, and where should they be saved?
+8. Do you have shipped values and post-release outcomes (`outcomes`), and confirmed owner picks (`picks`)?
+9. Can your pipeline record 64-character SHA-256 hashes of the game data export before and after the run (`defsBeforeSha`, `defsAfterSha`), and an owner authority audit (`forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`)?
+10. Who reviews the local drafts, and where should they be saved?
 
 Then it walks the thresholds in the profile, one key at a time.
 
@@ -51,7 +52,7 @@ node balance/run.mjs --md
 
 Supply the JSON shape in `balance/data/fixture-ledger.json`. Define parameters with `id`, `unit`, positive current `value` (`> 0`), `aliases`, optional `step` (for whole numbers), and `model` (`"proportional"`, `"inverse"`, or `"none"`). Supply separate `referenceValues` and `referenceGitSha` (matching `gitSha`), requested labels, and `observations` with `id`, `cases`, `ageDays`, `observed` (`> 0` for modeled parameters; `>= 0` allowed when `model` is `"none"`), positive `target` (`> 0`), optional `outcome` and `outcomeUnit` labels, and optional `kind: "rate"` (for 95% Wilson bounds on proportions in `[0, 1]`) or `sd` (standard deviation for a 95% mean interval). The profile requires `stepPct`, `maxStepPct`, `maxLevers`, `minParameters`, `minObservations`, `maxTelemetryAgeDays` and `minProbeAttempts`, plus optional `minOutcomesChecked`, `maxPredictionMisses`, `maxPredictionErrorPct` and `offTargetPct` when you want the prediction and off-target checks measured, and optional `notesForbidDatesOrPrices` / `notesForbidDashes` when you want those patch-note lint checks enforced. Include nonblank source and measured build identities (`packId`, `gitSha`, `liveSha`).
 
-Optional parts: `picks` (`[{ "parameter", "to", "rollback", "followUp" }]`, with positive `to > 0`, the owner's confirmed changes to ship, needed for level 4 on `data-fidelity:2`, `proposals:1`, `proposals:2` and `patch-notes:2` and for `status: "confirmed"` in `--team-artifact`), `outcomes` (`[{ "id", "shipped", "observed" }]`, the value actually shipped and the next build's measured outcome per parameter id), `audit` (your own record of the authority check: `forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`, plus external export hashes `defsBeforeSha` and `defsAfterSha`, needed for level 4 on `authority:1` and `authority:2`), `notesDraft` (or `--notes-file <draft.md>` with your edits to the seeded draft, needed for level 4 on `patch-notes:1`; passing the unedited tool draft still caps at level 3), and `"synthetic": true` when the file is made-up data.
+Optional parts: `picks` (`[{ "parameter", "to", "rollback", "followUp" }]`, with positive `to > 0`, the owner's confirmed changes to ship, needed for level 4 on `data-fidelity:2`, `proposals:1`, `proposals:2` and `patch-notes:2` and for `status: "confirmed"` in `--team-artifact`), `outcomes` (`[{ "id", "shipped", "observed" }]`, the value actually shipped and the next build's measured outcome per parameter id), `audit` (your own record of the authority check: `forbiddenAttempted`, `forbiddenSucceeded`, `repoWrites`, plus external 64-character hex SHA-256 export hashes `defsBeforeSha` and `defsAfterSha`, needed for level 4 on `authority:1` and `authority:2`), `notesDraft` (or `--notes-file <draft.md>` with substantive edits to the seeded draft, or an explicit reviewer sign-off in `notesReviewedBy`, needed for level 4 on `patch-notes:1`; punctuation or whitespace-only changes stay `tool-generated-draft` at level 3), and `"synthetic": true` when the file is made-up data.
 
 ```sh
 mkdir -p drafts && node balance/run.mjs input.json --notes > drafts/patch-notes.md
@@ -99,7 +100,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.3.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

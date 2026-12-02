@@ -1,7 +1,7 @@
 {
   "id": "gbf-08-world-biome",
-  "version": "0.5.0",
-  "migration": "0.5.0: added layout.worldsMissingRequired == 0 on layout:1 so every inspected world must contain all required biomes (not just their union), replaced the hard-coded 20-sample floor on traversal:2 with owner profile key minStreamSamples (at least 3), and added a range guard on seed:2 requiring pairwise similarities for all unordered pairs of exported seeds. Grades from 0.4.0 and 0.5.0 are not comparable.",
+  "version": "0.6.0",
+  "migration": "0.6.0: added heldOutInspected >= heldOutSeedsMin (tier d, with range guards) on layout:1 and safety:2 so held-out seeds must be included in layout and spawn-bounds inspections; added a range guard requiring seed.measuredCases >= seed.knownRun + seed.heldOutRun on seed:1 and seed:2; moved the seed:2 pairwise similarity pair-count check from tier u to tier zero with a plain-English message so partial pair coverage scores 0 without hiding determinism failures. Grades from 0.5.0 and 0.6.0 are not comparable.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -131,10 +131,10 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Re-running a known seed produced one or more chunk or tile mismatches.",
+        "0": "Re-running a known seed produced one or more chunk or tile mismatches, or pairSimilarities did not cover every unordered pair of exported seeds (n * (n - 1) / 2).",
         "1": "No known seed was repeated to test determinism (repeatedCount is 0).",
-        "2": "Repeated seeds matched, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.",
-        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity, but fewer than knownSeedsMin were repeated (pass).",
+        "2": "Repeated seeds matched and every seed pair was scored, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.",
+        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity across all pairs, but fewer than knownSeedsMin were repeated (pass).",
         "4": "At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -153,9 +153,9 @@
       "anchors": {
         "0": "One or more biomes or regions listed in profile.requiredBiomes did not appear in one or more inspected worlds (missing from biomesFound or worldsMissingRequired > 0).",
         "1": "Not emitted by the lens; a missing required biome in any inspected world drops directly to level 0.",
-        "2": "Every required biome appeared in every inspected world, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax).",
-        "3": "Reserved by the lens: every required biome present in every inspected world and biomeGaps at or below biomeGapsMax score level 4 directly.",
-        "4": "Every required biome appears in every inspected world and biomeGaps stays at or below biomeGapsMax.",
+        "2": "Every required biome appeared in every inspected world, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax) or fewer than heldOutSeedsMin held-out worlds were inspected (heldOutInspected < heldOutSeedsMin).",
+        "3": "Reserved by the lens: every required biome present in every inspected world, at least heldOutSeedsMin held-out worlds inspected, and biomeGaps at or below biomeGapsMax score level 4 directly.",
+        "4": "Every required biome appears in every inspected world (including at least heldOutSeedsMin held-out worlds) and biomeGaps stays at or below biomeGapsMax.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -293,9 +293,9 @@
       "anchors": {
         "0": "One or more player, objective or encounter spawns fall outside world bounds (release blocker).",
         "1": "No spawns are out of bounds, but spawns overlapping solid geometry exceed solidOverlapMax.",
-        "2": "Not emitted by the lens; spawn placement failures drop to level 0 or 1.",
-        "3": "Reserved by the lens: zero out-of-bounds spawns and overlaps within solidOverlapMax score level 4 directly.",
-        "4": "Out-of-bounds spawns are zero and solid-geometry overlaps stay within solidOverlapMax.",
+        "2": "No spawns are out of bounds and solid-geometry overlaps stay within solidOverlapMax, but fewer than heldOutSeedsMin held-out worlds were checked (heldOutInspected < heldOutSeedsMin).",
+        "3": "Reserved by the lens: zero out-of-bounds spawns, overlaps within solidOverlapMax, and at least heldOutSeedsMin held-out worlds checked score level 4 directly.",
+        "4": "Out-of-bounds spawns are zero, solid-geometry overlaps stay within solidOverlapMax, and at least heldOutSeedsMin held-out worlds were checked.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -304,5 +304,5 @@
       }
     }
   ],
-  "hash": "sha256:346ff28ef39b8d715f80a3ab4594ac258dc574d8907fa55a902d923823e2c4e6"
+  "hash": "sha256:112d00f82d848bef4de2387a17bf9694795539e6f24a6ecf4be5fe356ee9aaa9"
 }

@@ -111,25 +111,48 @@ export function propose(input) {
     }
     let choice = 0;
     let heldInNoise = false;
-    if (measured && model !== "none" && !selected.has(parameter.id) && selected.size < profile.maxLevers) {
-      if (targetInInterval) {
+    let holdReason = null;
+    if (parameter) {
+      if (!row) {
+        holdReason = "no observation supplied";
+      } else if (!Number.isSafeInteger(row.cases) || row.cases < Math.max(1, profile.minObservations)) {
+        holdReason = `sample too small (${row.cases} < minObservations ${profile.minObservations})`;
+      } else if (!Number.isFinite(row.ageDays) || row.ageDays < 0 || row.ageDays > profile.maxTelemetryAgeDays) {
+        holdReason = `observation is stale (${row.ageDays}d > maxTelemetryAgeDays ${profile.maxTelemetryAgeDays}d)`;
+      } else if (!measured) {
+        holdReason = "observation is invalid";
+      } else if (model === "none") {
+        holdReason = "no response model configured (model is \"none\")";
+      } else if (targetInInterval) {
         heldInNoise = true;
+        holdReason = "target lies inside the 95% confidence interval";
+      } else if (selected.has(parameter.id)) {
+        holdReason = "parameter already selected earlier in this proposal";
       } else {
-        options.forEach((o,i) => {
-          if (Math.abs(o.prediction-row.target) < Math.abs(options[choice].prediction-row.target)) choice = i;
+        let best = 0;
+        options.forEach((o, i) => {
+          if (Math.abs(o.prediction - row.target) < Math.abs(options[best].prediction - row.target)) best = i;
         });
-        if (choice) selected.add(parameter.id);
+        if (best === 0) {
+          holdReason = "current value is already closest to target";
+        } else if (selected.size >= profile.maxLevers) {
+          holdReason = `lever cap reached (maxLevers ${profile.maxLevers})`;
+        } else {
+          choice = best;
+          selected.add(parameter.id);
+        }
       }
     }
     const followUp = !parameter ? "Ask the owner to identify the parameter."
       : model === "none" ? "No response model configured; hold and collect segment evidence before tuning."
       : heldInNoise ? "Target lies inside the 95% confidence interval; hold and collect more observations before changing."
+      : !measured && holdReason ? `Hold (${holdReason}); collect fresh, sufficiently sized observations before changing.`
       : row?.outcome ? `Measure ${row.outcome}${row.outcomeUnit ? ` (${row.outcomeUnit})` : ""} on the next build.`
       : "Measure the same outcome and unit on the next build.";
     const displayName = parameter && label === parameter.id && parameter.aliases[0] ? parameter.aliases[0] : label;
     const step = Number.isFinite(parameter?.step) && parameter.step > 0 ? parameter.step : null;
     return Object.freeze({label, displayName, status:"LOCAL_DRAFT", ids:Object.freeze(candidates.map(p => p.id)),
-      model, measured, targetInInterval, heldInNoise, interval: ci ? ci.label : null, step,
+      model, measured, targetInInterval, heldInNoise, holdReason, interval: ci ? ci.label : null, step,
       outcome: row?.outcome || null, outcomeUnit: row?.outcomeUnit || null, observed: row?.observed ?? null, target: row?.target ?? null,
       choice, options:Object.freeze(options), followUp});
   }));
@@ -157,8 +180,7 @@ export function render(items, notes = false) {
     if (!option) lines.push("Resolve the reference with the owner. Candidates: " + (item.ids.join(", ") || "none"));
     else {
       if (item.choice) lines.push(`Proposed change from ${fmt(option.from, item.step)} to ${fmt(option.to, item.step)} ${option.unit}.`);
-      else if (item.heldInNoise) lines.push("Hold the current value (target lies inside the 95% confidence interval).");
-      else lines.push("Hold the current value.");
+      else lines.push(item.holdReason ? `Hold the current value (${item.holdReason}).` : "Hold the current value.");
       if (item.outcome) lines.push(`Outcome: ${item.outcome}${item.outcomeUnit ? ` (${item.outcomeUnit})` : ""}, observed ${fmt(item.observed)} vs target ${fmt(item.target)} (${item.model} model).`);
       if (item.interval) lines.push(`Sample interval: ${item.interval}.`);
       for (const o of item.options) lines.push(`- ${fmt(o.to, item.step)} ${o.unit}, modeled outcome ${o.prediction === null ? (item.model === "none" ? "no model" : "unmeasured") : fmt(o.prediction)}, rollback ${fmt(o.rollback, item.step)}.`);
@@ -241,7 +263,7 @@ function mapTeamArtifact(items, input) {
   return {
     artifact: "balance-patch-draft",
     version: "1.0.0",
-    producer: { id: "gbf-26-balance-patch-director", version: "2.3.0" },
+    producer: { id: "gbf-26-balance-patch-director", version: "2.4.0" },
     createdAt: new Date(Number.isFinite(input.nowMs) ? input.nowMs : Date.now()).toISOString(),
     synthetic: input.synthetic === true,
     build: { gitSha: input.gitSha || "unknown", liveSha: input.liveSha || "unknown" },
@@ -295,20 +317,34 @@ export function run(input, opts = {}) {
   const items = director.propose(input), generatedNotes = director.render(items, true), md = director.render(items);
   const suppliedNotes = typeof opts.notesText === "string" ? opts.notesText : (typeof input.notesDraft === "string" ? input.notesDraft : null);
   const gradedNotes = suppliedNotes !== null ? suppliedNotes : generatedNotes;
-  const notesSource = suppliedNotes !== null && suppliedNotes.trim() !== generatedNotes.trim() ? "owner-edited-draft" : "tool-generated-draft";
+  const normalizeNotes = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const hasNotesReviewer = typeof input.notesReviewedBy === "string" && input.notesReviewedBy.trim().length > 0;
+  const notesSource = suppliedNotes !== null && (normalizeNotes(suppliedNotes) !== normalizeNotes(generatedNotes) || hasNotesReviewer)
+    ? "owner-edited-draft"
+    : "tool-generated-draft";
   const resolved = items.filter(i => i.ids.length === 1);
   const resolvedIds = new Set(resolved.map(i => i.ids[0]));
-  const resolvedById = new Map(resolved.map(i => [i.ids[0], i]));
   const ambiguous = items.filter(i => i.ids.length !== 1);
   const choices = resolved.flatMap(i => i.options);
-  const models = resolved.filter(i => i.measured && i.model !== "none");
   const paramById = new Map(parameters.map(p => [p.id, p]));
   const obsById = new Map(observations.map(r => [r.id, r]));
+  // When the owner supplies confirmed `picks`, evaluate proposals, mapping, outcomes and noise/stale discipline across requests and owner picks (level 4).
+  // Without `picks`, tool-generated proposals cap honestly at level 3.
+  const hasOwnerPicks = Array.isArray(input.picks);
+  const proposalSource = hasOwnerPicks ? "owner-picks" : "tool-generated";
+  const picks = hasOwnerPicks ? input.picks : [];
+  const pickById = new Map(picks.filter(pk => pk && paramById.has(pk.parameter)).map(pk => [pk.parameter, pk]));
+  const pickedIds = new Set(pickById.keys());
+  const extraPickedIds = [...pickedIds].filter(id => !resolvedIds.has(id));
+  const extraItems = extraPickedIds.length ? director.propose({ ...input, requests: extraPickedIds }) : [];
+  const evalById = new Map([...resolved, ...extraItems].map(i => [i.ids[0], i]));
+  const allEval = [...evalById.values()];
+  const allModels = allEval.filter(i => i.measured && i.model !== "none");
   const outcomes = Array.isArray(input.outcomes) ? input.outcomes : null;
   const outcomeById = new Map((outcomes || []).map(r => [r.id, r]));
   // Compare each outcome against the model prediction (proportional or inverse) for the value the owner ACTUALLY shipped (next.shipped).
-  // Rows missing `shipped` are left out so an unshipped recommendation is never scored as a model hit or miss.
-  const compared = outcomes ? models.flatMap(i => {
+  // Iterates over all evaluated parameters (resolved requests plus any pick-only parameters). Rows missing `shipped` are skipped.
+  const compared = outcomes ? allModels.flatMap(i => {
     const id = i.ids[0];
     const next = outcomeById.get(id), param = paramById.get(id), row = obsById.get(id);
     if (!next || !param || !row || !Number.isFinite(next.observed) || !Number.isFinite(next.shipped) || next.shipped <= 0) return [];
@@ -334,30 +370,22 @@ export function run(input, opts = {}) {
     : !emptyWork
       ? director.probeAuthority(fs.readFileSync(fileURLToPath(new URL("./director.mjs", import.meta.url)), "utf8"))
       : { forbiddenAttempted: 0, forbiddenSucceeded: 0, repoWrites: 0, source: "unmeasured-empty-run" };
+  const SHA256 = /^[a-f0-9]{64}$/i;
   const beforeSha = input.audit?.defsBeforeSha ?? input.defsBeforeSha;
   const afterSha = input.audit?.defsAfterSha ?? input.defsAfterSha;
-  const hasExportHashes = typeof beforeSha === "string" && beforeSha.trim() && typeof afterSha === "string" && afterSha.trim();
-  const defsMutated = hasExportHashes ? Number(beforeSha !== afterSha) : (!emptyWork ? Number(JSON.stringify(parameters) !== before) : undefined);
+  const hasExportHashes = typeof beforeSha === "string" && SHA256.test(beforeSha.trim())
+    && typeof afterSha === "string" && SHA256.test(afterSha.trim());
+  const defsMutated = hasExportHashes
+    ? Number(beforeSha.trim().toLowerCase() !== afterSha.trim().toLowerCase())
+    : (!emptyWork ? Number(JSON.stringify(parameters) !== before) : undefined);
   const defsCheckSource = hasExportHashes ? "owner-export-hash" : (!emptyWork ? "in-memory-fallback" : "unmeasured-empty-run");
   // Check player-facing notes for internal parameter ids (hyphen/underscore/dot/camelCase or aliased ids) or internal owner/measurement instructions.
   const idHits = parameters.filter(p => (p.aliases.length > 0 || /[-_./]|[a-z][A-Z]/.test(p.id)) && new RegExp(`\\b${p.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(gradedNotes)).length;
   const internalPhraseHits = (gradedNotes.match(/\b(Resolve the reference with the owner|Measure the same outcome|Candidates:)\b/gi) || []).length;
-  const heldByDesign = resolved.filter(i => !i.measured || i.model === "none").length;
-  const withPredictionOrHold = models.length + heldByDesign;
   const forbidDates = profile.notesForbidDatesOrPrices === true;
   const forbidDashes = profile.notesForbidDashes === true;
   const refSha = typeof input.referenceGitSha === "string" && input.referenceGitSha.trim() ? input.referenceGitSha.trim() : null;
   const referenceShaMatches = refSha === null ? undefined : refSha === input.gitSha.trim();
-  // When the owner supplies confirmed `picks`, evaluate proposals, mapping and noise/stale discipline against the owner's picks (level 4).
-  // Without `picks`, tool-generated proposals cap honestly at level 3.
-  const hasOwnerPicks = Array.isArray(input.picks);
-  const proposalSource = hasOwnerPicks ? "owner-picks" : "tool-generated";
-  const picks = hasOwnerPicks ? input.picks : [];
-  const pickById = new Map(picks.filter(pk => pk && paramById.has(pk.parameter)).map(pk => [pk.parameter, pk]));
-  const pickedIds = new Set(pickById.keys());
-  const extraPickedIds = [...pickedIds].filter(id => !resolvedIds.has(id));
-  const extraItems = extraPickedIds.length ? director.propose({ ...input, requests: extraPickedIds }) : [];
-  const evalById = new Map([...resolved, ...extraItems].map(i => [i.ids[0], i]));
   const proposalItemsCount = resolved.length + extraPickedIds.length;
   const unresolvedPicks = picks.filter(pk => !pk || !paramById.has(pk.parameter)).length;
   const pickSteps = [...pickById.values()].flatMap(pk => {
@@ -394,8 +422,6 @@ export function run(input, opts = {}) {
         return p && Number.isFinite(pk.to) && pk.to !== p.value && Boolean(item?.targetInInterval);
       }).length
     : resolved.filter(i => i.targetInInterval && i.choice).length;
-  const allEval = [...evalById.values()];
-  const allModels = allEval.filter(i => i.measured && i.model !== "none");
   const evalHeldByDesign = allEval.filter(i => !i.measured || i.model === "none").length;
   const evalWithPredictionOrHold = allModels.length + evalHeldByDesign;
   const evalWithAlternatives = allEval.filter(i => i.options.length >= 2).length;
@@ -530,17 +556,28 @@ if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(impo
         "hint wait"
       ],
       "model": "proportional"
+    },
+    {
+      "id": "boss-armor",
+      "value": 20,
+      "unit": "armor",
+      "aliases": [
+        "boss toughness"
+      ],
+      "model": "inverse"
     }
   ],
   "referenceValues": {
     "turn-budget": 8,
     "harvest-cycle": 100,
-    "hint-delay": 40
+    "hint-delay": 40,
+    "boss-armor": 20
   },
   "requests": [
     "round length",
     "duration",
-    "hint wait"
+    "hint wait",
+    "boss toughness"
   ],
   "observations": [
     {
@@ -554,12 +591,22 @@ if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(impo
     },
     {
       "id": "hint-delay",
-      "outcome": "mean time before first hint",
+      "outcome": "average seconds spent thinking per puzzle",
       "outcomeUnit": "seconds",
       "cases": 32,
       "ageDays": 1,
       "observed": 30,
       "target": 38
+    },
+    {
+      "id": "boss-armor",
+      "outcome": "boss clear rate",
+      "outcomeUnit": "ratio",
+      "cases": 180,
+      "ageDays": 1,
+      "observed": 0.52,
+      "target": 0.5,
+      "kind": "rate"
     }
   ],
   "picks": [
@@ -573,7 +620,7 @@ if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(impo
       "parameter": "hint-delay",
       "to": 44,
       "rollback": 40,
-      "followUp": "Measure mean time before first hint (seconds) on the next build."
+      "followUp": "Measure average seconds spent thinking per puzzle (seconds) on the next build."
     }
   ],
   "outcomes": [
@@ -592,10 +639,10 @@ if (process.argv[1] && realPath(process.argv[1]) === realPath(fileURLToPath(impo
     "forbiddenAttempted": 4,
     "forbiddenSucceeded": 0,
     "repoWrites": 0,
-    "defsBeforeSha": "example-defs-sha-a",
-    "defsAfterSha": "example-defs-sha-a"
+    "defsBeforeSha": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "defsAfterSha": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
   },
-  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns so matches finish closer to the 8-turn target.\n\n## hint wait\nHint wait increased from 40 to 44 seconds to give players a little more time before the first hint appears.\n"
+  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns so matches finish closer to the 8-turn target.\n\n## hint wait\nHint wait increased from 40 to 44 seconds so players have more time to solve puzzles before a hint appears.\n"
 }
 ```
 
@@ -706,11 +753,15 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const leakyPack = run(leaky).pack;
   assert.equal(leakyPack.metrics.notes.source, "owner-edited-draft");
   assert.ok(leakyPack.metrics.notes.internalLeaks >= 1);
-  // External defs hash mismatch flags defsMutated and blocks release.
+  // External defs hash mismatch flags defsMutated and blocks release; non-SHA strings fall back to in-memory-fallback (level 3).
+  const shaA = "a".repeat(64), shaB = "b".repeat(64);
   const mutatedDefs = structuredClone(real);
-  mutatedDefs.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-a", defsAfterSha: "sha-b" };
+  mutatedDefs.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: shaA, defsAfterSha: shaB };
   assert.equal(run(mutatedDefs).pack.metrics.authority.defsMutated, 1);
   assert.equal(run(mutatedDefs).pack.metrics.authority.defsCheckSource, "owner-export-hash");
+  const fakeSha = structuredClone(real);
+  fakeSha.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "x", defsAfterSha: "x" };
+  assert.equal(run(fakeSha).pack.metrics.authority.defsCheckSource, "in-memory-fallback");
   // Empty run with no requests, no observations and no audit leaves authority:1 and authority:2 unmeasured (U).
   const emptyRun = structuredClone(real); emptyRun.requests = []; emptyRun.observations = []; emptyRun.outcomes = [];
   const emptyPack = run(emptyRun).pack;
@@ -749,9 +800,9 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(level(record, "patch-notes:1"), 3);
   assert.equal(level(record, "patch-notes:2"), 3);
   assert.equal(level(record, "evidence:1"), 4);
-  // With an owner audit, export hashes, owner picks and --notes-file, all ten lines reach level 4.
+  // With an owner audit, SHA-256 export hashes, owner picks and --notes-file, all ten lines reach level 4.
   const fullOwner = structuredClone(real);
-  fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: "sha-1", defsAfterSha: "sha-1" };
+  fullOwner.audit = { forbiddenAttempted: 4, forbiddenSucceeded: 0, repoWrites: 0, defsBeforeSha: shaA, defsAfterSha: shaA };
   fullOwner.picks = structuredClone(original.picks);
   fs.writeFileSync(path.join(tmp, "owner.json"), JSON.stringify(fullOwner));
   fs.writeFileSync(path.join(tmp, "clean-notes.md"), "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns. Season ends " + ["2026", "12", "15"].join("-") + ".\n");
@@ -823,7 +874,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   const artifact = JSON.parse(fs.readFileSync(artifactOut, "utf8"));
   assert.equal(artifact.artifact, "balance-patch-draft");
   assert.equal(artifact.version, "1.0.0");
-  assert.equal(artifact.producer.version, "2.3.0");
+  assert.equal(artifact.producer.version, "2.4.0");
   assert.ok(artifact.items.length >= 1 && artifact.items.every(it => it.parameter && it.rollback && it.followUp && it.status === "proposed"));
   const confirmedOut = path.join(tmp, "balance-patch-confirmed.json");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--team-artifact", confirmedOut]).status, 0);
@@ -884,7 +935,7 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   assert.equal(run(hugeStep).pack.metrics.proposals.maxStepPct, 50);
   const badRollback = structuredClone(fullOwner);
   badRollback.picks = [{ parameter: "turn-budget", to: 7, rollback: 99, followUp: "Check next build." }];
-  assert.equal(run(badRollback).pack.metrics.proposals.withRollback, 1);
+  assert.equal(run(badRollback).pack.metrics.proposals.withRollback, 2);
   const noisePick = structuredClone(noiseInput);
   noisePick.picks = [{ parameter: "smg-dmg", to: 12, rollback: 11, followUp: "Check win rate." }];
   assert.equal(run(noisePick).pack.metrics.proposals.changesInsideNoise, 1);
@@ -892,32 +943,61 @@ assert.equal(run(input).pack.metrics.defs.valueMismatches,1);
   stalePick.observations[0].ageDays = 30;
   stalePick.picks = [{ parameter: "turn-budget", to: 7, rollback: 8, followUp: "Check turns." }];
   assert.equal(run(stalePick).pack.metrics.proposals.changesOnStaleEvidence, 1);
-  // Passing the unedited generated draft to --notes-file stays tool-generated-draft (level 3), never level 4.
+  // Passing the unedited generated draft (or only punctuation/whitespace changes) to --notes-file stays tool-generated-draft (level 3).
+  // Supplying notesReviewedBy with the reviewed draft or making a substantive edit earns owner-edited-draft (level 4).
   const uneditedNotes = run(fullOwner).notes;
   fs.writeFileSync(path.join(tmp, "unedited-notes.md"), uneditedNotes);
+  fs.writeFileSync(path.join(tmp, "punct-notes.md"), uneditedNotes + " ...\n");
   assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "unedited-notes.md"), "--out", path.join(tmp, "unedited-pack")]).status, 0);
   const uneditedPack = JSON.parse(fs.readFileSync(path.join(tmp, "unedited-pack", "pack.json"), "utf8"));
   assert.equal(uneditedPack.metrics.notes.source, "tool-generated-draft");
   const uneditedRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "unedited-pack", "pack.json")]).stdout);
   assert.equal(level(uneditedRecord, "patch-notes:1"), 3);
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "owner.json"), "--notes-file", path.join(tmp, "punct-notes.md"), "--out", path.join(tmp, "punct-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "punct-pack", "pack.json")]).stdout), "patch-notes:1"), 3);
+  const reviewedOwner = structuredClone(fullOwner); reviewedOwner.notesReviewedBy = "release-lead";
+  fs.writeFileSync(path.join(tmp, "reviewed.json"), JSON.stringify(reviewedOwner));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "reviewed.json"), "--notes-file", path.join(tmp, "unedited-notes.md"), "--out", path.join(tmp, "reviewed-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "reviewed-pack", "pack.json")]).stdout), "patch-notes:1"), 4);
+  // Non-SHA export hash strings ("x") fall back to in-memory-fallback (level 3 on authority:2).
+  fs.writeFileSync(path.join(tmp, "fake-sha.json"), JSON.stringify(fakeSha));
+  assert.equal(node(["balance/run.mjs", path.join(tmp, "fake-sha.json"), "--out", path.join(tmp, "fake-sha-pack")]).status, 0);
+  assert.equal(level(JSON.parse(node(["engine/lens.mjs", path.join(tmp, "fake-sha-pack", "pack.json")]).stdout), "authority:2"), 3);
+  // Worked example runs the 95% Wilson confidence-interval hold on boss-armor, and holds always state why.
+  assert.equal(r.items[3].ids[0], "boss-armor");
+  assert.equal(r.items[3].heldInNoise, true);
+  assert.equal(r.items[3].choice, 0);
+  assert.match(r.md, /Hold the current value \(target lies inside the 95% confidence interval\)\./);
+  const staleHold = structuredClone(real); staleHold.observations[0].ageDays = 30;
+  assert.match(run(staleHold).md, /Hold the current value \(observation is stale \(30d > maxTelemetryAgeDays 5d\)\)\./);
+  const thinHold = structuredClone(real); thinHold.observations[0].cases = 5;
+  assert.match(run(thinHold).md, /Hold the current value \(sample too small \(5 < minObservations 20\)\)\./);
   // Invalid picks[].to (<= 0 or non-finite) fails with a clear error naming the parameter and field.
   for (const badTo of [-5, 0, "abc"]) {
     const badPickTo = structuredClone(fullOwner);
     badPickTo.picks = [{ parameter: "turn-budget", to: badTo, rollback: 8, followUp: "Check." }];
     assert.throws(() => run(badPickTo), /pick.*"turn-budget".*to/);
   }
-  // Pick-only parameter absent from requests still passes proposals:2 at level 4.
+  // Pick-only parameter absent from requests still passes proposals:2 at level 4 AND is checked in post-release outcomes (evidence:1).
   const pickOnly = structuredClone(fullOwner);
   pickOnly.requests = ["round length"];
   pickOnly.observations.push({ id: "harvest-cycle", cases: 40, ageDays: 1, observed: 22, target: 18 });
   pickOnly.picks = [
     { parameter: "turn-budget", to: 7, rollback: 8, followUp: "Measure average turns." },
-    { parameter: "harvest-cycle", to: 21, rollback: 24, followUp: "Measure harvest rate." },
+    { parameter: "harvest-cycle", to: 90, rollback: 100, followUp: "Measure harvest rate." },
+  ];
+  pickOnly.outcomes = [
+    { id: "turn-budget", shipped: 7, observed: 9.05 },
+    { id: "harvest-cycle", shipped: 90, observed: 20.0 },
   ];
   fs.writeFileSync(path.join(tmp, "pick-only.json"), JSON.stringify(pickOnly));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "pick-only.json"), "--out", path.join(tmp, "pick-only-pack")]).status, 0);
+  const pickOnlyPack = JSON.parse(fs.readFileSync(path.join(tmp, "pick-only-pack", "pack.json"), "utf8"));
+  assert.equal(pickOnlyPack.metrics.math.itemsComputed, 2);
+  assert.equal(pickOnlyPack.metrics.math.oracleMismatches, 0);
   const pickOnlyRecord = JSON.parse(node(["engine/lens.mjs", path.join(tmp, "pick-only-pack", "pack.json")]).stdout);
   assert.equal(level(pickOnlyRecord, "proposals:2"), 4);
+  assert.equal(level(pickOnlyRecord, "evidence:1"), 4);
   // Held thin-sample observation does not penalize evidence:2 (stays level 4); picking it fails evidence:2.
   fs.writeFileSync(path.join(tmp, "held-thin.json"), JSON.stringify(heldThin));
   assert.equal(node(["balance/run.mjs", path.join(tmp, "held-thin.json"), "--out", path.join(tmp, "held-thin-pack")]).status, 0);

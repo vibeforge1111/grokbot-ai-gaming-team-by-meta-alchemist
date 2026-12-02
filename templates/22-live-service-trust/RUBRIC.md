@@ -1,11 +1,11 @@
-# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.6.0
+# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.5.0 to 1.6.0: added the owner-approved no-restorable-items profile for stores that sell only consumables or currency with no restorable durable entitlements (zeroes transactions-and-entitlements:2 and disables the entitlement-restore blocker while keeping paid-loss and duplicate-grant checks active on transactions-and-entitlements:1). Existing 1.5.0 packs without no-restorable-items score the same.
+1.6.0 to 1.7.0: added stateLost (count, == 0, blockOn) on recoveryOutcomes and a recovery-loss release blocker on recovery.unrecovered <= 0 so losing acknowledged progress in a crash or interruption blocks release just like storage loss; defined expected and recovered save digests as SHA-256 digests of canonical progress exports (and for schema migrations, the expected post-migration canonical export); updated no-live-service to mark both operations:1 and operations:2 N/A so save durability and recovery carry 50 points instead of 33.3 under offline profiles while pack gitSha, liveSha and per-receipt liveSha checks still enforce build identity. Existing 1.6.0 packs must add stateLost to recoveryOutcomes rows.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:f86caf4e1f1d46da42ed95db90208323b1fd2135b2ee8ee1557a5ab1260526c8` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:6f5a2771a77f628e790a05db768b0543189d1316076df06ef62d9bb5d069f300` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.
 - Evidence: Transaction and recovery fixtures, service records and the project's rights and privacy documentation.
@@ -14,7 +14,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 
 - **no-store**: The game sells nothing; its 20 points are shared over the other lines and the payment blockers do not apply. Select only after the owner approves it, before scoring. Weights: transactions-and-entitlements:1 = 0, transactions-and-entitlements:2 = 0, authorization-and-abuse-boundaries:1 = 12.5, authorization-and-abuse-boundaries:2 = 12.5, durability-and-recovery:1 = 12.5, durability-and-recovery:2 = 12.5, operations:1 = 12.5, operations:2 = 12.5, privacy-age-rights-safety-and-support:1 = 12.5, privacy-age-rights-safety-and-support:2 = 12.5.
 - **no-accounts**: The game has no player accounts or online API endpoints; authorization-and-abuse-boundaries:1 and :2 and the replay blocker do not apply. Select only after the owner approves it, before scoring. Weights: transactions-and-entitlements:1 = 12.5, transactions-and-entitlements:2 = 12.5, authorization-and-abuse-boundaries:1 = 0, authorization-and-abuse-boundaries:2 = 0, durability-and-recovery:1 = 12.5, durability-and-recovery:2 = 12.5, operations:1 = 12.5, operations:2 = 12.5, privacy-age-rights-safety-and-support:1 = 12.5, privacy-age-rights-safety-and-support:2 = 12.5.
-- **no-live-service**: The game has no running backend, server or hosted web deployment (offline or client-only build); operations:2 does not apply. Select only after the owner approves it, before scoring. Weights: operations:1 = 20, operations:2 = 0.
+- **no-live-service**: The game has no running backend, server or hosted web deployment (offline or client-only build); operations:1 and operations:2 do not apply, and their 20 points are shared over the remaining lines. Pack gitSha, liveSha and per-receipt liveSha checks still enforce build identity. Select only after the owner approves it, before scoring. Weights: transactions-and-entitlements:1 = 12.5, transactions-and-entitlements:2 = 12.5, authorization-and-abuse-boundaries:1 = 12.5, authorization-and-abuse-boundaries:2 = 12.5, durability-and-recovery:1 = 12.5, durability-and-recovery:2 = 12.5, operations:1 = 0, operations:2 = 0, privacy-age-rights-safety-and-support:1 = 12.5, privacy-age-rights-safety-and-support:2 = 12.5.
 - **no-restorable-items**: The game sells only consumables or one-time currency packs with no restorable durable entitlements; transactions-and-entitlements:2 and the entitlement-restore blocker do not apply while transactions-and-entitlements:1 keeps paid-loss and duplicate-grant checks active. Select only after the owner approves it, before scoring. Weights: transactions-and-entitlements:1 = 20, transactions-and-entitlements:2 = 0.
 
 ## Evidence populations
@@ -36,6 +36,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - Confirmed paid-entitlement loss during restore blocks release. (`transactions-and-entitlements:2`).
 - An accepted transaction replay blocks release. (`authorization-and-abuse-boundaries:2`).
 - Confirmed loss of acknowledged saved progress blocks release. (`durability-and-recovery:1`).
+- Confirmed failure to recover acknowledged progress after a crash or interruption blocks release. (`durability-and-recovery:2`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -108,7 +109,7 @@ A confirmed failure on lostPaid, duplicatedPaid blocks release, including when a
 - **4**: Each supported storage failure and migration case preserves acknowledged state. All approved `storageOutcomes` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Compare the recovered state with its expected digest for each failure path in the approved architecture, and record acknowledged stateLost count.
+Compare the recovered canonical progress export digest with its expected digest (for schema migrations, the owner's expected post-migration canonical export) for each failure path in the approved architecture, and record acknowledged stateLost count.
 
 Match each case in `profile.cases.storageOutcomes` with one row in `receipts.storageOutcomes` by id. Each row needs liveSha and a trace artifact ID. Required fields are scenario (text), expected (sha256), recovered (sha256), stateLost (count).
 
@@ -123,22 +124,25 @@ A confirmed failure on stateLost blocks release, including when another case is 
 
 ### durability-and-recovery:2 Crash, concurrent sessions and deployment interruption
 
-- **0**: An interruption case failed to recover (recovery.unrecovered > 0) or restored a state with the wrong digest.
+- **0**: An interruption case failed to recover (recovery.unrecovered > 0, release blocker), lost acknowledged progress (stateLost > 0, release blocker), or restored a state with the wrong canonical progress digest.
 - **1**: A recoveryOutcomes receipt row disagreed with its approved scenario or expected digest.
 - **2**: Interruption drills did not cover every required case in P.recoveryCases.
-- **3**: Reserved by the lens: covering every interruption case with full recovery and matching digests scores level 4 directly.
-- **4**: Every interruption case required by the approved service architecture recovers. All approved `recoveryOutcomes` cases pass on the reviewed build.
+- **3**: Reserved by the lens: covering every interruption case with full recovery, zero state loss and matching digests scores level 4 directly.
+- **4**: Every interruption case required by the approved service architecture recovers without losing acknowledged progress. All approved `recoveryOutcomes` cases pass on the reviewed build.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Compare the recovered state with its expected digest for each failure path in the approved architecture.
+Compare the recovered canonical progress export digest with its expected digest for each interruption path in the approved architecture, and record acknowledged stateLost count.
 
-Match each case in `profile.cases.recoveryOutcomes` with one row in `receipts.recoveryOutcomes` by id. Each row needs liveSha and a trace artifact ID. Required fields are scenario (text), expected (sha256), recovered (sha256).
+Match each case in `profile.cases.recoveryOutcomes` with one row in `receipts.recoveryOutcomes` by id. Each row needs liveSha and a trace artifact ID. Required fields are scenario (text), expected (sha256), recovered (sha256), stateLost (count).
 
 Cover every combination of scenario from profile.recoveryCases.
+
+A confirmed failure on stateLost blocks release, including when another case is missing.
 
 - `scenario == case.scenario` caps the line at 1 on failure.
 - `expected == case.expected` caps the line at 1 on failure.
 - `recovered == row.expected` caps the line at 0 on failure.
+- `stateLost == 0` caps the line at 0 on failure.
 
 ### operations:1 Live build vs graded build
 

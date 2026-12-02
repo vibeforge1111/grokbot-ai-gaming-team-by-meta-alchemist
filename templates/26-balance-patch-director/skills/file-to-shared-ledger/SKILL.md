@@ -21,7 +21,7 @@ Turn measured rubric failures or triggered release blockers into local ticket dr
 
 ## Steps
 
-1. Filter to measured failures (lines with numeric `level < passAt`) and confirmed release blockers (`live-change`, `repo-write`, `defs-mutated`). Separate any `U` lines into an evidence request list and never file them as defects.
+1. Filter to measured failures (lines with numeric `level < passAt`), confirmed release blockers (`live-change`, `repo-write`, `defs-mutated`), and any ticket emitted by the engine for a measured condition failure on a `U` line (citing the engine's note). Separate missing-evidence `U` lines into an evidence request list and never file them as defects.
 2. If a local tracker export is supplied, match each root cause and artifact reference against existing issues. Draft a proposed amendment citing the existing issue id instead of opening a duplicate.
 3. For each new issue or amendment, record: proposed title, severity (`P0` for any release blocker, otherwise owner-confirmed severity), observed behavior, build (`gitSha` and `liveSha`), `packId`, cited artifact ids, and a concrete acceptance test.
 4. Save the local draft as Markdown or `ticket-draft` JSON under `.grokbot-team/artifacts/ticket-draft/` (`spec/artifacts/ticket-draft.schema.json`). Do not include personal data, secrets or unapproved live changes.

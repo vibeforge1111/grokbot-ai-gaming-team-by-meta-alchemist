@@ -9,14 +9,14 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the streamer-hype-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`).
+Run the streamer-hype-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`, `no-outreach`).
 ```
 
 Decisions the bot will ask you to make early, one question at a time:
 
 - How much frame time recording may add (`maxCaptureOverheadMs`, one scalar budget per pack) and the minimum paired frame count (`minCaptureFrames`).
 - If your game has a spectator or streaming mode: what a spectator may see, and the minimum stream delay.
-- Does the game have built-in recording or replays? Does it have a spectator or live viewing mode? Does it create share or watch links? Does it have a streamer mode, or show names, chat or account details on screen? Each "no" selects a profile (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`) once you approve it.
+- Does the game have built-in recording or replays? Does it have a spectator or live viewing mode? Does it create share or watch links? Does it have a streamer mode, or show names, chat or account details on screen? Does this run include creator outreach? Each "no" selects a profile (`no-built-in-recording`, `no-spectator-mode`, `no-share-links`, `no-streamer-mode`, `no-outreach`) once you approve it.
 
 ## 2. Routine prompts
 

@@ -89,9 +89,10 @@
         "highlands"
       ],
       "worldsMissingRequired": 0,
+      "heldOutInspected": 1,
       "biomeGaps": 0,
       "coverGaps": 0,
-      "measuredCases": 3
+      "measuredCases": 4
     },
     "traversal": {
       "artifact": "art-traversal",
@@ -140,6 +141,7 @@
       "artifact": "art-bounds",
       "outOfBoundsSpawns": 0,
       "solidOverlapSpawns": 0,
+      "heldOutInspected": 1,
       "measuredCases": 4
     }
   }

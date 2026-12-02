@@ -27,7 +27,7 @@ Rubric lines this informs: `patch-notes:1`.
    node balance/run.mjs input.json --notes-file drafts/patch-notes.md --out pack-dir
    node engine/lens.mjs pack-dir/pack.json
    ```
-   Confirm `metrics.notes.source` is `"owner-edited-draft"` (required for level 4; passing the tool's unedited draft without edits stays `"tool-generated-draft"` and caps `patch-notes:1` at level 3).
+   Confirm `metrics.notes.source` is `"owner-edited-draft"` (required for level 4; passing the tool's unedited draft or punctuation/whitespace-only changes stays `"tool-generated-draft"` and caps `patch-notes:1` at level 3 unless `input.notesReviewedBy` records explicit reviewer sign-off).
 5. Stop: if a pick names a parameter the tool could not resolve, ask the owner which id they mean before drafting. Keep the unresolved name in the internal proposal draft, never in player-facing notes. The release owner publishes the notes.
 
 ## Output

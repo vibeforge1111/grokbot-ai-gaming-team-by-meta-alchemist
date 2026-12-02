@@ -39,14 +39,14 @@ Template folder: [templates/22-live-service-trust](../../templates/22-live-servi
 
 ## Release blockers
 
-A measured blocker sets the verdict to BLOCKED and the grade to 0: confirmed paid-item loss, a duplicate paid grant, a shortfall after restoring purchases, an accepted transaction replay, or confirmed loss of acknowledged saved progress. Under the approved `no-store` profile the three paid-item blockers do not apply; under `no-accounts` the replay blocker does not apply; under `no-live-service` `operations:2` reads N/A. Combining profiles lets an offline game with no store, accounts or backend reach PASS on the five lines that apply to it. A blocker that applies but cannot be measured keeps the verdict at CONDITIONAL.
+A measured blocker sets the verdict to BLOCKED and the grade to 0: confirmed paid-item loss, a duplicate paid grant, a shortfall after restoring purchases, an accepted transaction replay, confirmed loss of acknowledged saved progress during storage faults, or confirmed failure to recover acknowledged progress after a crash or interruption. Under the approved `no-store` profile the three paid-item blockers do not apply; under `no-restorable-items` `transactions-and-entitlements:2` and the restore blocker do not apply; under `no-accounts` the replay blocker does not apply; under `no-live-service` `operations:1` and `operations:2` read N/A (pack `gitSha`, `liveSha` and per-receipt `liveSha` still enforce build identity). Combining profiles lets an offline game with no store, accounts or backend reach PASS on the four lines that apply to it (25 points each: 50 points for saves and crash recovery, 50 points for privacy, rights, age and support). A blocker that applies but cannot be measured keeps the verdict at CONDITIONAL.
 
 ## Rubric pillars
 
 - **Transactions and entitlements** (20, only if the game sells something): Failed, duplicate and reordered operations; Restore and reconciliation
 - **Authorization and abuse boundaries** (20, accounts or an online service): Access isolation and state transitions; Replay resistance and bounded resources
 - **Durability and recovery** (20, every game that saves): Storage failure and migration; Crash, concurrent sessions and deployment interruption
-- **Operations** (20): Live build vs graded build (every shipped game); Service health, incident drill and rollback (a running service)
+- **Operations** (20, a running service): Live build vs graded build; Service health, incident drill and rollback
 - **Privacy, age, rights, safety and support** (20, every game): Privacy and data handling; Rights, age, safety and support
 
 See [README.md](README.md) for end to end pipelines that combine templates.

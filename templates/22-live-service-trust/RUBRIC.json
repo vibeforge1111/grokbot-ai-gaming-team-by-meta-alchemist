@@ -1,7 +1,7 @@
 {
   "id": "gbf-22-live-service-trust",
-  "version": "1.6.0",
-  "migration": "1.5.0 to 1.6.0: added the owner-approved no-restorable-items profile for stores that sell only consumables or currency with no restorable durable entitlements (zeroes transactions-and-entitlements:2 and disables the entitlement-restore blocker while keeping paid-loss and duplicate-grant checks active on transactions-and-entitlements:1). Existing 1.5.0 packs without no-restorable-items score the same.",
+  "version": "1.7.0",
+  "migration": "1.6.0 to 1.7.0: added stateLost (count, == 0, blockOn) on recoveryOutcomes and a recovery-loss release blocker on recovery.unrecovered <= 0 so losing acknowledged progress in a crash or interruption blocks release just like storage loss; defined expected and recovered save digests as SHA-256 digests of canonical progress exports (and for schema migrations, the expected post-migration canonical export); updated no-live-service to mark both operations:1 and operations:2 N/A so save durability and recovery carry 50 points instead of 33.3 under offline profiles while pack gitSha, liveSha and per-receipt liveSha checks still enforce build identity. Existing 1.6.0 packs must add stateLost to recoveryOutcomes rows.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -193,7 +193,7 @@
       "receipts": [
         {
           "name": "storageOutcomes",
-          "description": "Compare the recovered state with its expected digest for each failure path in the approved architecture, and record acknowledged stateLost count.",
+          "description": "Compare the recovered canonical progress export digest with its expected digest (for schema migrations, the owner's expected post-migration canonical export) for each failure path in the approved architecture, and record acknowledged stateLost count.",
           "fields": {
             "scenario": "text",
             "expected": "sha256",
@@ -244,11 +244,11 @@
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "An interruption case failed to recover (recovery.unrecovered > 0) or restored a state with the wrong digest.",
+        "0": "An interruption case failed to recover (recovery.unrecovered > 0, release blocker), lost acknowledged progress (stateLost > 0, release blocker), or restored a state with the wrong canonical progress digest.",
         "1": "A recoveryOutcomes receipt row disagreed with its approved scenario or expected digest.",
         "2": "Interruption drills did not cover every required case in P.recoveryCases.",
-        "3": "Reserved by the lens: covering every interruption case with full recovery and matching digests scores level 4 directly.",
-        "4": "Every interruption case required by the approved service architecture recovers. All approved `recoveryOutcomes` cases pass on the reviewed build.",
+        "3": "Reserved by the lens: covering every interruption case with full recovery, zero state loss and matching digests scores level 4 directly.",
+        "4": "Every interruption case required by the approved service architecture recovers without losing acknowledged progress. All approved `recoveryOutcomes` cases pass on the reviewed build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -260,11 +260,12 @@
       "receipts": [
         {
           "name": "recoveryOutcomes",
-          "description": "Compare the recovered state with its expected digest for each failure path in the approved architecture.",
+          "description": "Compare the recovered canonical progress export digest with its expected digest for each interruption path in the approved architecture, and record acknowledged stateLost count.",
           "fields": {
             "scenario": "text",
             "expected": "sha256",
-            "recovered": "sha256"
+            "recovered": "sha256",
+            "stateLost": "count"
           },
           "tests": [
             [
@@ -284,8 +285,18 @@
               "==",
               "row.expected",
               0
+            ],
+            [
+              "stateLost",
+              "==",
+              0,
+              0
             ]
           ],
+          "blockOn": [
+            "stateLost"
+          ],
+          "blockReason": "Confirmed loss of acknowledged saved progress in an interruption recovery receipt.",
           "axes": {
             "scenario": "profile.recoveryCases"
           }
@@ -486,7 +497,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Transaction and recovery fixtures, service records and the project's rights and privacy documentation.",
-  "hash": "sha256:f86caf4e1f1d46da42ed95db90208323b1fd2135b2ee8ee1557a5ab1260526c8",
+  "hash": "sha256:6f5a2771a77f628e790a05db768b0543189d1316076df06ef62d9bb5d069f300",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "tx": [
@@ -582,6 +593,20 @@
         "metrics.storage.stateLost": 1
       },
       "evidence": "trace"
+    },
+    {
+      "id": "recovery-loss",
+      "line": "durability-and-recovery:2",
+      "condition": [
+        "recovery.unrecovered",
+        "<=",
+        0
+      ],
+      "reason": "Confirmed failure to recover acknowledged progress after a crash or interruption blocks release.",
+      "fixture": {
+        "metrics.recovery.unrecovered": 1
+      },
+      "evidence": "trace"
     }
   ],
   "profiles": {
@@ -616,10 +641,18 @@
       }
     },
     "no-live-service": {
-      "reason": "The game has no running backend, server or hosted web deployment (offline or client-only build); operations:2 does not apply. Select only after the owner approves it, before scoring.",
+      "reason": "The game has no running backend, server or hosted web deployment (offline or client-only build); operations:1 and operations:2 do not apply, and their 20 points are shared over the remaining lines. Pack gitSha, liveSha and per-receipt liveSha checks still enforce build identity. Select only after the owner approves it, before scoring.",
       "weights": {
-        "operations:1": 20,
-        "operations:2": 0
+        "transactions-and-entitlements:1": 12.5,
+        "transactions-and-entitlements:2": 12.5,
+        "authorization-and-abuse-boundaries:1": 12.5,
+        "authorization-and-abuse-boundaries:2": 12.5,
+        "durability-and-recovery:1": 12.5,
+        "durability-and-recovery:2": 12.5,
+        "operations:1": 0,
+        "operations:2": 0,
+        "privacy-age-rights-safety-and-support:1": 12.5,
+        "privacy-age-rights-safety-and-support:2": 12.5
       }
     },
     "no-restorable-items": {

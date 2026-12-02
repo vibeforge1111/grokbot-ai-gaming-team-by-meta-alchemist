@@ -6,6 +6,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- Held-out world inspection checks (`layout.heldOutInspected >= heldOutSeedsMin` on `layout:1` and `bounds.heldOutInspected >= heldOutSeedsMin` on `safety:2`, with range guards and negative fixture cases) so held-out seeds must be inspected for biome coverage and spawn bounds, not only exported.
+- Range guard tying `seed.measuredCases >= seed.knownRun + seed.heldOutRun` on `seed:1` and `seed:2` with negative fixture cases.
+- Bundled the labelled synthetic `fixtures/example-intake/` folder into `world-biome-lens-engine` so skills-only installs can run the example intake without the repository.
+
+### Changed
+
+- Rubric `gbf-08-world-biome` updated to `0.6.0`.
+- Moved the `seed:2` pairwise similarity count check from tier `u` to tier `zero` with a plain-English reason so partial pair coverage scores 0 without hiding determinism failures.
+- Updated `fixtures/example-intake/layout.json` and `fixtures/good-pack.json` so all 4 synthetic worlds (including the held-out world) are accounted for in layout and spawn-bounds checks.
+
+### Fixed
+
+- Refined the personal-data scan rule in `encounter-placement-and-world-safety` so ordinary biome, prop or spawn `name` fields and non-personal URLs are not flagged as personal-data leaks, and removed the inaccurate claim about local user-home file paths in `engine/team-memory.mjs`.
+- Updated the `world-biome-lens-engine` contract banner to say it writes the engine that computes the grade rather than gathers evidence.
+- Fixed the `check-artifact.mjs` path in `traversal-and-cover-audit` to show `node ../../scripts/check-artifact.mjs` from the template folder.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added

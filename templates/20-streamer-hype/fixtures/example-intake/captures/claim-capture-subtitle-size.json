@@ -4,8 +4,10 @@
   "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
   "claimId": "subtitle-size",
   "claimText": "Added a subtitle size option.",
+  "commit": "sample-change-subtitles",
+  "inRange": true,
   "featureSwitch": "ui_subtitle_scale_setting",
-  "switchEnabled": true,
+  "switchState": "enabled",
   "checks": [
     { "setting": "small", "visibleInMenu": true, "appliedInDialogue": true },
     { "setting": "medium", "visibleInMenu": true, "appliedInDialogue": true },

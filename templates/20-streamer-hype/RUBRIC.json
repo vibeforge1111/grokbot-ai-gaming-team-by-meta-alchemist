@@ -1,7 +1,7 @@
 {
   "id": "gbf-20-streamer-hype-director",
-  "version": "1.8.0",
-  "migration": "1.7.0 to 1.8.0: replaced aggregate creatorLog.disclosureIncluded on player-safety:2 with per-choice disclosureMissing (countWhere(creatorLog.choices, \"disclosureMissing\") == 0) plus range guards requiring explicit boolean disclosureRequired and disclosureMissing on every choice so a press-kit disclosure cannot offset a missing free-key disclosure; added non-negative guards (onP95Ms >= 0, offP95Ms >= 0) to capturePairs receipts on capture-reliability:2; clarified truthful-claims:2 that numeric performance claims require a before/after timing trace. Grades from 1.7.0 and 1.8.0 are not comparable.",
+  "version": "1.9.0",
+  "migration": "1.8.0 to 1.9.0: updated shippedClaims receipts on truthful-claims:1 to add inRange (boolean, == true, cap 0, verified via git merge-base --is-ancestor <commit> <liveSha>) so patch note claims must cite commits inside the shipped release range, and replaced switchEnabled (bool) with switchState (text: \"enabled\", \"not-flagged\", or \"disabled\", compared against case.switchState and != \"disabled\") so plain bug fixes do not need an invented feature switch; added the owner-approved no-outreach profile marking player-safety:2 N/A and switching off outreach-auto-sent so patch-notes-only runs can reach PASS; added engine/check-intake.mjs enforcing strict booleans on creatorLog.choices flags and valid switchState values. Existing 1.8.0 packs must add inRange and switchState to shippedClaims cases and receipts.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -281,11 +281,11 @@
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A draft describes a feature whose switch is disabled on the shipped build.",
-        "1": "A shippedClaims receipt claim or commit disagrees with the approved case.",
+        "0": "A draft cites a commit outside the shipped release range (inRange is false) or describes a flagged feature whose switch is disabled on the shipped build (switchState is \"disabled\").",
+        "1": "A shippedClaims receipt claim, commit or switchState disagrees with the approved case.",
         "2": "One or more player-facing patch note lines lack a mapped commit (notes.mappedToCommits < notes.lines).",
-        "3": "Reserved by the lens: every line mapped to a commit and enabled in shippedClaims scores level 4 directly.",
-        "4": "Every player-facing draft line maps to a verified change on the reviewed build. All approved `shippedClaims` cases pass on the reviewed build.",
+        "3": "Reserved by the lens: every line mapped to an in-range commit with matching switchState (enabled or not-flagged) in shippedClaims scores level 4 directly.",
+        "4": "Every player-facing draft line maps to a verified in-range change on the reviewed build (with any feature switch enabled, or marked not-flagged for plain bug fixes). All approved `shippedClaims` cases pass on the reviewed build.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -297,11 +297,12 @@
       "receipts": [
         {
           "name": "shippedClaims",
-          "description": "Map each draft claim to its change and observe its switch state on the shipped build.",
+          "description": "Map each draft claim to an in-range commit (git merge-base --is-ancestor <commit> <liveSha>) and observe its switchState (\"enabled\" for flagged features, \"not-flagged\" for plain bug fixes, \"disabled\" if switched off) on the shipped build.",
           "fields": {
             "claim": "text",
             "commit": "text",
-            "switchEnabled": "bool",
+            "inRange": "bool",
+            "switchState": "text",
             "buildReceipt": "artifact:capture"
           },
           "tests": [
@@ -318,9 +319,21 @@
               1
             ],
             [
-              "switchEnabled",
+              "inRange",
               "==",
               true,
+              0
+            ],
+            [
+              "switchState",
+              "==",
+              "case.switchState",
+              1
+            ],
+            [
+              "switchState",
+              "!=",
+              "disabled",
               0
             ]
           ],
@@ -397,7 +410,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks. Each confirmed release blocker sets verdict BLOCKED and grade 0. Supported points, coverage and the evidence interval retain their uncapped values. Unmeasured safety evidence prevents PASS.",
   "source": "Gameplay recordings, spectator captures, redaction checks, creator shortlist logs and release records for published claims.",
-  "hash": "sha256:364dbd50de8b55b09330bac4fecb00f726f698afa82e51d8d6be9d7d29446405",
+  "hash": "sha256:ca901ccb80a6970d8c37f594f76ba0139e6abe2a668369cf8917be635f4cd721",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "captureCost": [
@@ -557,6 +570,16 @@
         "creator-controls:1": 0,
         "creator-controls:2": 20
       }
+    },
+    "no-outreach": {
+      "reason": "This run covers patch notes or stream features only, with no creator shortlist or outreach; player-safety:2 and the outreach-auto-sent blocker do not apply. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "player-safety:1": 20,
+        "player-safety:2": 0
+      },
+      "blockersNotApplicable": [
+        "outreach-auto-sent"
+      ]
     }
   }
 }

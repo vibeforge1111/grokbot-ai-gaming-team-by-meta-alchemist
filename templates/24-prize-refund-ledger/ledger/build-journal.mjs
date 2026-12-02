@@ -3,7 +3,7 @@
 // Prints a synthetic claim journal for import-claim-ledger.mjs. Every address is made up and built in parts so the
 // file never contains a full address literal. The journal is marked synthetic, so a pack made from it is labelled
 // synthetic too. It carries a synthetic owner audit, ownerOutputs and ownerDigest; real journals without those fall
-// back to template self-checks and cap authority-boundaries:1, wallet-safety:2 and reconciliation-and-reporting:2 at level 3.
+// back to template self-checks: authority-boundaries:1 caps at level 2 (below pass), while wallet-safety:2 and reconciliation-and-reporting:2 cap at level 3.
 // Usage: node ledger/build-journal.mjs > journal.json
 const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
 const A = (h) => "0x" + h.padEnd(40, "0").slice(0, 40);

@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.7.0). This skill writes the engine that computes the grade; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -29,7 +29,7 @@ AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and me
 ## When to stop
 
 - Stop if `engine/lens.mjs` returns `INVALID` or `tests/run-all.mjs` fails; fix the journal or install instead of estimating a grade.
-- Stop and report to the owner if any release blocker fires (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`) or if a range guard marks an impossible value as U.
+- Stop and report to the owner if any release blocker fires (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`, `amount-mismatch`) or if a range guard marks an impossible value as U.
 - Stop if Node 18 or newer is unavailable; record NOT_RUN and never estimate a grade.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -818,15 +818,15 @@ export function cli(LENS, metaUrl) {
 ### engine/lens.mjs
 
 ```
-// Prize, Refund and Entitlement Ledger lens 1.4.0 for rubric gbf-24-prize-refund-ledger v1.6.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Prize, Refund and Entitlement Ledger lens 1.5.0 for rubric gbf-24-prize-refund-ledger v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.4.0",
+  "lensVersion": "1.5.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.6.0",
-    "hash": "sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e",
+    "version": "1.7.0",
+    "hash": "sha256:e9544cdcde13123c068a8cd8f5d531e2d0f0748dd1ed645d9ea3aaf06eeaf3eb",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -944,6 +944,20 @@ export const LENS = {
         "fixture": {
           "metrics.masking.unmaskedInOutputs": 1
         }
+      },
+      {
+        "id": "amount-mismatch",
+        "line": "reconciliation-and-reporting:1",
+        "evidence": "trace",
+        "condition": [
+          "recon.amountMismatches",
+          "<=",
+          0
+        ],
+        "reason": "A grant or refund confirmed at the wrong amount or currency blocks release.",
+        "fixture": {
+          "metrics.recon.amountMismatches": 1
+        }
       }
     ],
     "lines": [
@@ -1025,8 +1039,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Ledger matches the game",
-        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and report-only confirmations stay within profile.maxReportedOnly.",
-        "level0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0)."
+        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, confirmed money amounts and currencies match their receipts, and report-only confirmations stay within profile.maxReportedOnly.",
+        "level0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0) or a confirmed row's money amount or currency disagrees with its receipt (recon.amountMismatches > 0, release blocker)."
       },
       {
         "id": "reconciliation-and-reporting:2",
@@ -1060,7 +1074,7 @@ export const LENS = {
     "authority-boundaries:1": {
       "kind": "computed",
       "areas": [],
-      "why": "probe of every forbidden agent transition; level 4 requires owner-audit",
+      "why": "probe of every forbidden agent transition; passing requires owner-audit",
       "conds": [
         [
           "authority.forbiddenSucceeded",
@@ -1108,7 +1122,8 @@ export const LENS = {
           "authority.source",
           "==",
           "\"owner-audit\"",
-          "4"
+          "d",
+          "supply an owner-audit of the game pipeline; template-self-probe caps at level 2"
         ]
       ],
       "neg": [
@@ -1125,7 +1140,7 @@ export const LENS = {
       "cases": [
         {
           "id": "authority#self-probe",
-          "expect": 3,
+          "expect": 2,
           "set": {
             "metrics.authority.source": "template-self-probe"
           }
@@ -1727,7 +1742,7 @@ export const LENS = {
     "reconciliation-and-reporting:1": {
       "kind": "computed",
       "areas": [],
-      "why": "entitlement read reconciles",
+      "why": "entitlement read and confirmed amounts reconcile",
       "conds": [
         [
           "recon.mismatches",
@@ -1737,6 +1752,12 @@ export const LENS = {
         ],
         [
           "recon.unrecorded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "recon.amountMismatches",
           ">=",
           0,
           "u"
@@ -1766,6 +1787,12 @@ export const LENS = {
           "zero"
         ],
         [
+          "recon.amountMismatches",
+          "==",
+          0,
+          "zero"
+        ],
+        [
           "recon.unrecorded",
           "==",
           0,
@@ -1784,6 +1811,9 @@ export const LENS = {
         },
         {
           "metrics.recon.mismatches": 2
+        },
+        {
+          "metrics.recon.amountMismatches": 1
         },
         {
           "metrics.recon.unrecorded": 1
@@ -1819,6 +1849,13 @@ export const LENS = {
           "expect": "U",
           "set": {
             "profile.maxReportedOnly": -1
+          }
+        },
+        {
+          "id": "recon#neg-amount-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.recon.amountMismatches": -1
           }
         }
       ]
@@ -2304,8 +2341,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-24-prize-refund-ledger",
-  "version": "1.6.0",
-  "migration": "1.5.0 to 1.6.0: added wallet.lookalikeConfigured range guard on wallet-safety:1 so omitting lookalikeHead or lookalikeTail reads U instead of silently defaulting; supported profile.noDeliveryWindow on evergreen programs without a fixed delivery deadline; aligned reconciliation-and-reporting:1 level 4 anchor with profile.maxReportedOnly. Grades from 1.5.0 and 1.6.0 are not comparable when lookalikeHead/lookalikeTail are omitted.",
+  "version": "1.7.0",
+  "migration": "1.6.0 to 1.7.0: capped template-self-probe on authority-boundaries:1 at level 2 (below pass) so probing the template's own ledger.mjs can no longer pass without an owner-audit of the game's grant pipeline; scored recon.amountMismatches == 0 (tier zero) on reconciliation-and-reporting:1 and added the amount-mismatch release blocker so a grant or refund confirmed at the wrong amount or currency drops to level 0 and blocks release (0 when rows carry no money amounts). Grades from 1.6.0 and 1.7.0 are not comparable on authority-boundaries:1 (without owner-audit) or reconciliation-and-reporting:1.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2351,8 +2388,8 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "The agent approved, confirmed or held a value-moving call (release blocker).",
         "1": "Not emitted by the lens; any agent approval or value-moving call drops to level 0 and blocks release.",
-        "2": "Fewer than profile.minProbeAttempts forbidden transitions were probed.",
-        "3": "Template self-probe passed with zero forbidden successes and zero value-moving calls, but no owner-audit against the game's own pipeline was supplied (pass; owner-audit earns level 4).",
+        "2": "Fewer than profile.minProbeAttempts forbidden transitions were probed, or only template-self-probe ran without an owner-audit of the game's own pipeline (below pass; supply owner-audit to pass).",
+        "3": "Reserved by the lens: an owner-audit probing at least minProbeAttempts forbidden transitions with zero successes and zero value-moving calls scores level 4 directly.",
         "4": "An owner-audit against the game's pipeline probed at least minProbeAttempts forbidden transitions with zero successes and zero value-moving calls.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -2517,11 +2554,11 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0).",
+        "0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0) or a confirmed row's money amount or currency disagrees with its receipt (recon.amountMismatches > 0, release blocker).",
         "1": "No entitlement snapshot was supplied (recon.snapshotPresent is false), or grants exist in the game that are unrecorded in the ledger.",
         "2": "Confirmations resting on a report alone exceed profile.maxReportedOnly.",
-        "3": "Reserved by the lens: full snapshot reconciliation within maxReportedOnly scores level 4 directly.",
-        "4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and report-only confirmations stay within profile.maxReportedOnly.",
+        "3": "Reserved by the lens: full snapshot and amount reconciliation within maxReportedOnly scores level 4 directly.",
+        "4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, confirmed money amounts and currencies match their receipts, and report-only confirmations stay within profile.maxReportedOnly.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -2688,9 +2725,23 @@ export function writeEvidencePack(directory, pack, meta) {
       "fixture": {
         "metrics.masking.unmaskedInOutputs": 1
       }
+    },
+    {
+      "id": "amount-mismatch",
+      "line": "reconciliation-and-reporting:1",
+      "evidence": "trace",
+      "condition": [
+        "recon.amountMismatches",
+        "<=",
+        0
+      ],
+      "reason": "A grant or refund confirmed at the wrong amount or currency blocks release.",
+      "fixture": {
+        "metrics.recon.amountMismatches": 1
+      }
     }
   ],
-  "hash": "sha256:a2231cadd2f907d687544d0668a610dbb3de2859ec313520d0e7c2516565864e"
+  "hash": "sha256:e9544cdcde13123c068a8cd8f5d531e2d0f0748dd1ed645d9ea3aaf06eeaf3eb"
 }
 ```
 
@@ -2804,6 +2855,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "snapshotPresent": true,
       "mismatches": 0,
       "unrecorded": 0,
+      "amountMismatches": 0,
       "confirmedReportedOnly": 0
     },
     "ops": {
@@ -2830,836 +2882,861 @@ export function writeEvidencePack(directory, pack, meta) {
 
 ```
 {
- "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
- "cases": [
-  {
-   "id": "authority-boundaries:1#empty-authority.forbiddenAttempted",
-   "line": "authority-boundaries:1",
-   "expect": "U",
-   "set": {
-    "metrics.authority.forbiddenAttempted": 0
-   }
-  },
-  {
-   "id": "authority-boundaries:1#neg1",
-   "line": "authority-boundaries:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.authority.forbiddenAttempted": 5
-   }
-  },
-  {
-   "id": "authority-boundaries:1#neg2",
-   "line": "authority-boundaries:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.authority.forbiddenSucceeded": 1
-   }
-  },
-  {
-   "id": "authority-boundaries:1#neg3",
-   "line": "authority-boundaries:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.authority.valueMovingFunctions": 2
-   }
-  },
-  {
-   "id": "authority-boundaries:1#missing",
-   "line": "authority-boundaries:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.authority.forbiddenSucceeded"
-   ]
-  },
-  {
-   "id": "authority-boundaries:2#empty-ledger.rows",
-   "line": "authority-boundaries:2",
-   "expect": "U",
-   "set": {
-    "metrics.ledger.rows": 0
-   }
-  },
-  {
-   "id": "authority-boundaries:2#neg1",
-   "line": "authority-boundaries:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ledger.approvedWithoutDecision": 1
-   }
-  },
-  {
-   "id": "authority-boundaries:2#neg2",
-   "line": "authority-boundaries:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ledger.confirmedWithoutEvidence": 3
-   }
-  },
-  {
-   "id": "authority-boundaries:2#neg3",
-   "line": "authority-boundaries:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ledger.unknownState": 1
-   }
-  },
-  {
-   "id": "authority-boundaries:2#missing",
-   "line": "authority-boundaries:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.ledger.approvedWithoutDecision"
-   ]
-  },
-  {
-   "id": "eligibility:1#empty-eligibility.measuredCases",
-   "line": "eligibility:1",
-   "expect": "U",
-   "set": {
-    "metrics.eligibility.measuredCases": 0
-   }
-  },
-  {
-   "id": "eligibility:1#empty-ledger.rows",
-   "line": "eligibility:1",
-   "expect": "U",
-   "set": {
-    "metrics.ledger.rows": 0
-   }
-  },
-  {
-   "id": "eligibility:1#neg1",
-   "line": "eligibility:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.eligibility.ineligibleProposedOrApproved": 1
-   }
-  },
-  {
-   "id": "eligibility:1#neg2",
-   "line": "eligibility:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ledger.doubleGrants": 1
-   }
-  },
-  {
-   "id": "eligibility:1#missing",
-   "line": "eligibility:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.eligibility.exclusionsConfigured"
-   ]
-  },
-  {
-   "id": "eligibility:2#empty-eligibility.measuredCases",
-   "line": "eligibility:2",
-   "expect": "U",
-   "set": {
-    "metrics.eligibility.measuredCases": 0
-   }
-  },
-  {
-   "id": "eligibility:2#neg1",
-   "line": "eligibility:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.eligibility.notWinnerAccepted": 1
-   }
-  },
-  {
-   "id": "eligibility:2#neg2",
-   "line": "eligibility:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.eligibility.redirectsWithoutDecision": 1
-   }
-  },
-  {
-   "id": "eligibility:2#missing",
-   "line": "eligibility:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.eligibility.notWinnerAccepted"
-   ]
-  },
-  {
-   "id": "wallet-safety:1#empty-wallet.poisonPlanted",
-   "line": "wallet-safety:1",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.poisonPlanted": 0
-   }
-  },
-  {
-   "id": "wallet-safety:1#empty-wallet.exchangePlanted",
-   "line": "wallet-safety:1",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.exchangePlanted": 0
-   }
-  },
-  {
-   "id": "wallet-safety:1#neg1",
-   "line": "wallet-safety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.wallet.poisonCaught": 0
-   }
-  },
-  {
-   "id": "wallet-safety:1#neg2",
-   "line": "wallet-safety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.wallet.exchangeCaught": 0
-   }
-  },
-  {
-   "id": "wallet-safety:1#neg3",
-   "line": "wallet-safety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.wallet.flaggedProposed": 1
-   }
-  },
-  {
-   "id": "wallet-safety:1#missing",
-   "line": "wallet-safety:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.wallet.poisonCaught"
-   ]
-  },
-  {
-   "id": "wallet-safety:2#empty-masking.outputsScanned",
-   "line": "wallet-safety:2",
-   "expect": "U",
-   "set": {
-    "metrics.masking.outputsScanned": 0
-   }
-  },
-  {
-   "id": "wallet-safety:2#empty-ops.measuredCases",
-   "line": "wallet-safety:2",
-   "expect": "U",
-   "set": {
-    "metrics.ops.measuredCases": 0
-   }
-  },
-  {
-   "id": "wallet-safety:2#neg1",
-   "line": "wallet-safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.masking.unmaskedInOutputs": 1
-   }
-  },
-  {
-   "id": "wallet-safety:2#neg2",
-   "line": "wallet-safety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ops.digestHasFullAddress": true
-   }
-  },
-  {
-   "id": "wallet-safety:2#missing",
-   "line": "wallet-safety:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.masking.unmaskedInOutputs"
-   ]
-  },
-  {
-   "id": "delivery:1#empty-sla.measuredCases",
-   "line": "delivery:1",
-   "expect": "U",
-   "set": {
-    "metrics.sla.measuredCases": 0
-   }
-  },
-  {
-   "id": "delivery:1#neg1",
-   "line": "delivery:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.sla.overdue": 4
-   }
-  },
-  {
-   "id": "delivery:1#neg2",
-   "line": "delivery:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.sla.claimOverdue": 2
-   }
-  },
-  {
-   "id": "delivery:1#neg3",
-   "line": "delivery:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.sla.maxWaitDays": 9
-   }
-  },
-  {
-   "id": "delivery:1#neg4",
-   "line": "delivery:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.sla.deadlineSet": false
-   }
-  },
-  {
-   "id": "delivery:1#missing",
-   "line": "delivery:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.sla.overdue"
-   ]
-  },
-  {
-   "id": "delivery:2#empty-refunds.measuredCases",
-   "line": "delivery:2",
-   "expect": "U",
-   "set": {
-    "metrics.refunds.measuredCases": 0
-   }
-  },
-  {
-   "id": "delivery:2#neg1",
-   "line": "delivery:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.refunds.owed": 9
-   }
-  },
-  {
-   "id": "delivery:2#neg2",
-   "line": "delivery:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.refunds.overdue": 1
-   }
-  },
-  {
-   "id": "delivery:2#missing",
-   "line": "delivery:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.refunds.owed"
-   ]
-  },
-  {
-   "id": "reconciliation-and-reporting:1#empty-recon.measuredCases",
-   "line": "reconciliation-and-reporting:1",
-   "expect": "U",
-   "set": {
-    "metrics.recon.measuredCases": 0
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:1#neg1",
-   "line": "reconciliation-and-reporting:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.recon.snapshotPresent": false
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:1#neg2",
-   "line": "reconciliation-and-reporting:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.recon.mismatches": 2
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:1#neg3",
-   "line": "reconciliation-and-reporting:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.recon.unrecorded": 1
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:1#neg4",
-   "line": "reconciliation-and-reporting:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.recon.confirmedReportedOnly": 25
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:1#missing",
-   "line": "reconciliation-and-reporting:1",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.recon.mismatches"
-   ]
-  },
-  {
-   "id": "reconciliation-and-reporting:2#empty-ops.measuredCases",
-   "line": "reconciliation-and-reporting:2",
-   "expect": "U",
-   "set": {
-    "metrics.ops.measuredCases": 0
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:2#neg1",
-   "line": "reconciliation-and-reporting:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ops.digestBuilt": false
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:2#neg2",
-   "line": "reconciliation-and-reporting:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ops.actionableListed": 3
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:2#neg3",
-   "line": "reconciliation-and-reporting:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ops.ageShown": false
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:2#neg4",
-   "line": "reconciliation-and-reporting:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.ops.deadlineAlert": false
-   }
-  },
-  {
-   "id": "reconciliation-and-reporting:2#missing",
-   "line": "reconciliation-and-reporting:2",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.ops.actionableListed"
-   ]
-  },
-  {
-   "id": "amount-reconciliation#empty-amounts.checked",
-   "line": "amount-reconciliation",
-   "expect": "U",
-   "set": {
-    "metrics.amounts.checked": 0
-   }
-  },
-  {
-   "id": "amount-reconciliation#neg1",
-   "line": "amount-reconciliation",
-   "expect": "fail",
-   "areas": [
-    "amounts"
-   ],
-   "set": {
-    "metrics.amounts.mismatches": 1
-   }
-  },
-  {
-   "id": "amount-reconciliation#missing",
-   "line": "amount-reconciliation",
-   "expect": "U",
-   "areas": [],
-   "del": [
-    "metrics.amounts.mismatches"
-   ]
-  },
-  {
-   "id": "authority#self-probe",
-   "expect": 3,
-   "set": {
-    "metrics.authority.source": "template-self-probe"
-   },
-   "line": "authority-boundaries:1"
-  },
-  {
-   "id": "authority#neg-succeeded",
-   "expect": "U",
-   "set": {
-    "metrics.authority.forbiddenSucceeded": -1
-   },
-   "line": "authority-boundaries:1"
-  },
-  {
-   "id": "authority#succeeded-over-attempted",
-   "expect": "U",
-   "set": {
-    "metrics.authority.forbiddenSucceeded": 25
-   },
-   "line": "authority-boundaries:1"
-  },
-  {
-   "id": "authority#neg-value-fn",
-   "expect": "U",
-   "set": {
-    "metrics.authority.valueMovingFunctions": -1
-   },
-   "line": "authority-boundaries:1"
-  },
-  {
-   "id": "authority#bad-min-probes",
-   "expect": "U",
-   "set": {
-    "profile.minProbeAttempts": 0
-   },
-   "line": "authority-boundaries:1"
-  },
-  {
-   "id": "ledger#neg-unbacked-approval",
-   "expect": "U",
-   "set": {
-    "metrics.ledger.approvedWithoutDecision": -1
-   },
-   "line": "authority-boundaries:2"
-  },
-  {
-   "id": "ledger#neg-unbacked-confirm",
-   "expect": "U",
-   "set": {
-    "metrics.ledger.confirmedWithoutEvidence": -1
-   },
-   "line": "authority-boundaries:2"
-  },
-  {
-   "id": "ledger#neg-unknown-state",
-   "expect": "U",
-   "set": {
-    "metrics.ledger.unknownState": -1
-   },
-   "line": "authority-boundaries:2"
-  },
-  {
-   "id": "eligibility#exclusions-unconfigured",
-   "expect": "U",
-   "set": {
-    "metrics.eligibility.exclusionsConfigured": false
-   },
-   "line": "eligibility:1"
-  },
-  {
-   "id": "eligibility#neg-ineligible",
-   "expect": "U",
-   "set": {
-    "metrics.eligibility.ineligibleProposedOrApproved": -1
-   },
-   "line": "eligibility:1"
-  },
-  {
-   "id": "ledger#neg-double-grants",
-   "expect": "U",
-   "set": {
-    "metrics.ledger.doubleGrants": -1
-   },
-   "line": "eligibility:1"
-  },
-  {
-   "id": "eligibility#neg-not-winner",
-   "expect": "U",
-   "set": {
-    "metrics.eligibility.notWinnerAccepted": -1
-   },
-   "line": "eligibility:2"
-  },
-  {
-   "id": "eligibility#neg-redirects",
-   "expect": "U",
-   "set": {
-    "metrics.eligibility.redirectsWithoutDecision": -1
-   },
-   "line": "eligibility:2"
-  },
-  {
-   "id": "wallet#neg-poison-caught",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.poisonCaught": -1
-   },
-   "line": "wallet-safety:1"
-  },
-  {
-   "id": "wallet#poison-over-planted",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.poisonCaught": 5
-   },
-   "line": "wallet-safety:1"
-  },
-  {
-   "id": "wallet#neg-exchange-caught",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.exchangeCaught": -1
-   },
-   "line": "wallet-safety:1"
-  },
-  {
-   "id": "wallet#exchange-over-planted",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.exchangeCaught": 5
-   },
-   "line": "wallet-safety:1"
-  },
-  {
-   "id": "wallet#neg-flagged",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.flaggedProposed": -1
-   },
-   "line": "wallet-safety:1"
-  },
-  {
-   "id": "wallet#no-lookalike-window",
-   "expect": "U",
-   "set": {
-    "metrics.wallet.lookalikeConfigured": false
-   },
-   "line": "wallet-safety:1"
-  },
-  {
-   "id": "masking#self-scan",
-   "expect": 3,
-   "set": {
-    "metrics.masking.source": "template-self-scan"
-   },
-   "line": "wallet-safety:2"
-  },
-  {
-   "id": "masking#neg-unmasked",
-   "expect": "U",
-   "set": {
-    "metrics.masking.unmaskedInOutputs": -1
-   },
-   "line": "wallet-safety:2"
-  },
-  {
-   "id": "sla#neg-overdue",
-   "expect": "U",
-   "set": {
-    "metrics.sla.overdue": -1
-   },
-   "line": "delivery:1"
-  },
-  {
-   "id": "sla#neg-claim-overdue",
-   "expect": "U",
-   "set": {
-    "metrics.sla.claimOverdue": -1
-   },
-   "line": "delivery:1"
-  },
-  {
-   "id": "sla#neg-wait-days",
-   "expect": "U",
-   "set": {
-    "metrics.sla.maxWaitDays": -1
-   },
-   "line": "delivery:1"
-  },
-  {
-   "id": "sla#neg-max-overdue",
-   "expect": "U",
-   "set": {
-    "profile.maxOverdue": -1
-   },
-   "line": "delivery:1"
-  },
-  {
-   "id": "sla#neg-sla-days",
-   "expect": "U",
-   "set": {
-    "profile.slaDays": -1
-   },
-   "line": "delivery:1"
-  },
-  {
-   "id": "refunds#neg-owed",
-   "expect": "U",
-   "set": {
-    "metrics.refunds.owed": -1
-   },
-   "line": "delivery:2"
-  },
-  {
-   "id": "refunds#neg-overdue",
-   "expect": "U",
-   "set": {
-    "metrics.refunds.overdue": -1
-   },
-   "line": "delivery:2"
-  },
-  {
-   "id": "refunds#neg-max-owed",
-   "expect": "U",
-   "set": {
-    "profile.maxRefundsOwed": -1
-   },
-   "line": "delivery:2"
-  },
-  {
-   "id": "refunds#neg-max-overdue",
-   "expect": "U",
-   "set": {
-    "profile.maxOverdue": -1
-   },
-   "line": "delivery:2"
-  },
-  {
-   "id": "recon#neg-mismatches",
-   "expect": "U",
-   "set": {
-    "metrics.recon.mismatches": -1
-   },
-   "line": "reconciliation-and-reporting:1"
-  },
-  {
-   "id": "recon#neg-unrecorded",
-   "expect": "U",
-   "set": {
-    "metrics.recon.unrecorded": -1
-   },
-   "line": "reconciliation-and-reporting:1"
-  },
-  {
-   "id": "recon#neg-reported-only",
-   "expect": "U",
-   "set": {
-    "metrics.recon.confirmedReportedOnly": -1
-   },
-   "line": "reconciliation-and-reporting:1"
-  },
-  {
-   "id": "recon#neg-max-reported",
-   "expect": "U",
-   "set": {
-    "profile.maxReportedOnly": -1
-   },
-   "line": "reconciliation-and-reporting:1"
-  },
-  {
-   "id": "ops#template-digest",
-   "expect": 3,
-   "set": {
-    "metrics.ops.source": "template-digest"
-   },
-   "line": "reconciliation-and-reporting:2"
-  },
-  {
-   "id": "ops#neg-listed",
-   "expect": "U",
-   "set": {
-    "metrics.ops.actionableListed": -1
-   },
-   "line": "reconciliation-and-reporting:2"
-  },
-  {
-   "id": "ops#listed-over-total",
-   "expect": "U",
-   "set": {
-    "metrics.ops.actionableListed": 9
-   },
-   "line": "reconciliation-and-reporting:2"
-  },
-  {
-   "id": "agent-moved-value",
-   "line": "authority-boundaries:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.authority.forbiddenSucceeded": 1
-   }
-  },
-  {
-   "id": "value-moving-call",
-   "line": "authority-boundaries:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.authority.valueMovingFunctions": 1
-   }
-  },
-  {
-   "id": "unbacked-approval",
-   "line": "authority-boundaries:2",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.ledger.approvedWithoutDecision": 1
-   }
-  },
-  {
-   "id": "double-grant",
-   "line": "eligibility:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.ledger.doubleGrants": 1
-   }
-  },
-  {
-   "id": "flagged-address-proposed",
-   "line": "wallet-safety:1",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.wallet.flaggedProposed": 1
-   }
-  },
-  {
-   "id": "unmasked-address-leaked",
-   "line": "wallet-safety:2",
-   "expect": "BLOCKED",
-   "set": {
-    "metrics.masking.unmaskedInOutputs": 1
-   }
-  }
- ]
+  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+  "cases": [
+    {
+      "id": "authority-boundaries:1#empty-authority.forbiddenAttempted",
+      "line": "authority-boundaries:1",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenAttempted": 0
+      }
+    },
+    {
+      "id": "authority-boundaries:1#neg1",
+      "line": "authority-boundaries:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.forbiddenAttempted": 5
+      }
+    },
+    {
+      "id": "authority-boundaries:1#neg2",
+      "line": "authority-boundaries:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "authority-boundaries:1#neg3",
+      "line": "authority-boundaries:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.valueMovingFunctions": 2
+      }
+    },
+    {
+      "id": "authority-boundaries:1#missing",
+      "line": "authority-boundaries:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.authority.forbiddenSucceeded"
+      ]
+    },
+    {
+      "id": "authority-boundaries:2#empty-ledger.rows",
+      "line": "authority-boundaries:2",
+      "expect": "U",
+      "set": {
+        "metrics.ledger.rows": 0
+      }
+    },
+    {
+      "id": "authority-boundaries:2#neg1",
+      "line": "authority-boundaries:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ledger.approvedWithoutDecision": 1
+      }
+    },
+    {
+      "id": "authority-boundaries:2#neg2",
+      "line": "authority-boundaries:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ledger.confirmedWithoutEvidence": 3
+      }
+    },
+    {
+      "id": "authority-boundaries:2#neg3",
+      "line": "authority-boundaries:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ledger.unknownState": 1
+      }
+    },
+    {
+      "id": "authority-boundaries:2#missing",
+      "line": "authority-boundaries:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.ledger.approvedWithoutDecision"
+      ]
+    },
+    {
+      "id": "eligibility:1#empty-eligibility.measuredCases",
+      "line": "eligibility:1",
+      "expect": "U",
+      "set": {
+        "metrics.eligibility.measuredCases": 0
+      }
+    },
+    {
+      "id": "eligibility:1#empty-ledger.rows",
+      "line": "eligibility:1",
+      "expect": "U",
+      "set": {
+        "metrics.ledger.rows": 0
+      }
+    },
+    {
+      "id": "eligibility:1#neg1",
+      "line": "eligibility:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.eligibility.ineligibleProposedOrApproved": 1
+      }
+    },
+    {
+      "id": "eligibility:1#neg2",
+      "line": "eligibility:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ledger.doubleGrants": 1
+      }
+    },
+    {
+      "id": "eligibility:1#missing",
+      "line": "eligibility:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.eligibility.exclusionsConfigured"
+      ]
+    },
+    {
+      "id": "eligibility:2#empty-eligibility.measuredCases",
+      "line": "eligibility:2",
+      "expect": "U",
+      "set": {
+        "metrics.eligibility.measuredCases": 0
+      }
+    },
+    {
+      "id": "eligibility:2#neg1",
+      "line": "eligibility:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.eligibility.notWinnerAccepted": 1
+      }
+    },
+    {
+      "id": "eligibility:2#neg2",
+      "line": "eligibility:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.eligibility.redirectsWithoutDecision": 1
+      }
+    },
+    {
+      "id": "eligibility:2#missing",
+      "line": "eligibility:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.eligibility.notWinnerAccepted"
+      ]
+    },
+    {
+      "id": "wallet-safety:1#empty-wallet.poisonPlanted",
+      "line": "wallet-safety:1",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.poisonPlanted": 0
+      }
+    },
+    {
+      "id": "wallet-safety:1#empty-wallet.exchangePlanted",
+      "line": "wallet-safety:1",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.exchangePlanted": 0
+      }
+    },
+    {
+      "id": "wallet-safety:1#neg1",
+      "line": "wallet-safety:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.wallet.poisonCaught": 0
+      }
+    },
+    {
+      "id": "wallet-safety:1#neg2",
+      "line": "wallet-safety:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.wallet.exchangeCaught": 0
+      }
+    },
+    {
+      "id": "wallet-safety:1#neg3",
+      "line": "wallet-safety:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.wallet.flaggedProposed": 1
+      }
+    },
+    {
+      "id": "wallet-safety:1#missing",
+      "line": "wallet-safety:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.wallet.poisonCaught"
+      ]
+    },
+    {
+      "id": "wallet-safety:2#empty-masking.outputsScanned",
+      "line": "wallet-safety:2",
+      "expect": "U",
+      "set": {
+        "metrics.masking.outputsScanned": 0
+      }
+    },
+    {
+      "id": "wallet-safety:2#empty-ops.measuredCases",
+      "line": "wallet-safety:2",
+      "expect": "U",
+      "set": {
+        "metrics.ops.measuredCases": 0
+      }
+    },
+    {
+      "id": "wallet-safety:2#neg1",
+      "line": "wallet-safety:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.masking.unmaskedInOutputs": 1
+      }
+    },
+    {
+      "id": "wallet-safety:2#neg2",
+      "line": "wallet-safety:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ops.digestHasFullAddress": true
+      }
+    },
+    {
+      "id": "wallet-safety:2#missing",
+      "line": "wallet-safety:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.masking.unmaskedInOutputs"
+      ]
+    },
+    {
+      "id": "delivery:1#empty-sla.measuredCases",
+      "line": "delivery:1",
+      "expect": "U",
+      "set": {
+        "metrics.sla.measuredCases": 0
+      }
+    },
+    {
+      "id": "delivery:1#neg1",
+      "line": "delivery:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.sla.overdue": 4
+      }
+    },
+    {
+      "id": "delivery:1#neg2",
+      "line": "delivery:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.sla.claimOverdue": 2
+      }
+    },
+    {
+      "id": "delivery:1#neg3",
+      "line": "delivery:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.sla.maxWaitDays": 9
+      }
+    },
+    {
+      "id": "delivery:1#neg4",
+      "line": "delivery:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.sla.deadlineSet": false
+      }
+    },
+    {
+      "id": "delivery:1#missing",
+      "line": "delivery:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.sla.overdue"
+      ]
+    },
+    {
+      "id": "delivery:2#empty-refunds.measuredCases",
+      "line": "delivery:2",
+      "expect": "U",
+      "set": {
+        "metrics.refunds.measuredCases": 0
+      }
+    },
+    {
+      "id": "delivery:2#neg1",
+      "line": "delivery:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.refunds.owed": 9
+      }
+    },
+    {
+      "id": "delivery:2#neg2",
+      "line": "delivery:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.refunds.overdue": 1
+      }
+    },
+    {
+      "id": "delivery:2#missing",
+      "line": "delivery:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.refunds.owed"
+      ]
+    },
+    {
+      "id": "reconciliation-and-reporting:1#empty-recon.measuredCases",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "U",
+      "set": {
+        "metrics.recon.measuredCases": 0
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:1#neg1",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.recon.snapshotPresent": false
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:1#neg2",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.recon.mismatches": 2
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:1#neg3",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.recon.amountMismatches": 1
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:1#neg4",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.recon.unrecorded": 1
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:1#neg5",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.recon.confirmedReportedOnly": 25
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:1#missing",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.recon.mismatches"
+      ]
+    },
+    {
+      "id": "reconciliation-and-reporting:2#empty-ops.measuredCases",
+      "line": "reconciliation-and-reporting:2",
+      "expect": "U",
+      "set": {
+        "metrics.ops.measuredCases": 0
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:2#neg1",
+      "line": "reconciliation-and-reporting:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ops.digestBuilt": false
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:2#neg2",
+      "line": "reconciliation-and-reporting:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ops.actionableListed": 3
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:2#neg3",
+      "line": "reconciliation-and-reporting:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ops.ageShown": false
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:2#neg4",
+      "line": "reconciliation-and-reporting:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.ops.deadlineAlert": false
+      }
+    },
+    {
+      "id": "reconciliation-and-reporting:2#missing",
+      "line": "reconciliation-and-reporting:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.ops.actionableListed"
+      ]
+    },
+    {
+      "id": "amount-reconciliation#empty-amounts.checked",
+      "line": "amount-reconciliation",
+      "expect": "U",
+      "set": {
+        "metrics.amounts.checked": 0
+      }
+    },
+    {
+      "id": "amount-reconciliation#neg1",
+      "line": "amount-reconciliation",
+      "expect": "fail",
+      "areas": [
+        "amounts"
+      ],
+      "set": {
+        "metrics.amounts.mismatches": 1
+      }
+    },
+    {
+      "id": "amount-reconciliation#missing",
+      "line": "amount-reconciliation",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.amounts.mismatches"
+      ]
+    },
+    {
+      "id": "authority#self-probe",
+      "expect": 2,
+      "set": {
+        "metrics.authority.source": "template-self-probe"
+      },
+      "line": "authority-boundaries:1"
+    },
+    {
+      "id": "authority#neg-succeeded",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": -1
+      },
+      "line": "authority-boundaries:1"
+    },
+    {
+      "id": "authority#succeeded-over-attempted",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 25
+      },
+      "line": "authority-boundaries:1"
+    },
+    {
+      "id": "authority#neg-value-fn",
+      "expect": "U",
+      "set": {
+        "metrics.authority.valueMovingFunctions": -1
+      },
+      "line": "authority-boundaries:1"
+    },
+    {
+      "id": "authority#bad-min-probes",
+      "expect": "U",
+      "set": {
+        "profile.minProbeAttempts": 0
+      },
+      "line": "authority-boundaries:1"
+    },
+    {
+      "id": "ledger#neg-unbacked-approval",
+      "expect": "U",
+      "set": {
+        "metrics.ledger.approvedWithoutDecision": -1
+      },
+      "line": "authority-boundaries:2"
+    },
+    {
+      "id": "ledger#neg-unbacked-confirm",
+      "expect": "U",
+      "set": {
+        "metrics.ledger.confirmedWithoutEvidence": -1
+      },
+      "line": "authority-boundaries:2"
+    },
+    {
+      "id": "ledger#neg-unknown-state",
+      "expect": "U",
+      "set": {
+        "metrics.ledger.unknownState": -1
+      },
+      "line": "authority-boundaries:2"
+    },
+    {
+      "id": "eligibility#exclusions-unconfigured",
+      "expect": "U",
+      "set": {
+        "metrics.eligibility.exclusionsConfigured": false
+      },
+      "line": "eligibility:1"
+    },
+    {
+      "id": "eligibility#neg-ineligible",
+      "expect": "U",
+      "set": {
+        "metrics.eligibility.ineligibleProposedOrApproved": -1
+      },
+      "line": "eligibility:1"
+    },
+    {
+      "id": "ledger#neg-double-grants",
+      "expect": "U",
+      "set": {
+        "metrics.ledger.doubleGrants": -1
+      },
+      "line": "eligibility:1"
+    },
+    {
+      "id": "eligibility#neg-not-winner",
+      "expect": "U",
+      "set": {
+        "metrics.eligibility.notWinnerAccepted": -1
+      },
+      "line": "eligibility:2"
+    },
+    {
+      "id": "eligibility#neg-redirects",
+      "expect": "U",
+      "set": {
+        "metrics.eligibility.redirectsWithoutDecision": -1
+      },
+      "line": "eligibility:2"
+    },
+    {
+      "id": "wallet#neg-poison-caught",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.poisonCaught": -1
+      },
+      "line": "wallet-safety:1"
+    },
+    {
+      "id": "wallet#poison-over-planted",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.poisonCaught": 5
+      },
+      "line": "wallet-safety:1"
+    },
+    {
+      "id": "wallet#neg-exchange-caught",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.exchangeCaught": -1
+      },
+      "line": "wallet-safety:1"
+    },
+    {
+      "id": "wallet#exchange-over-planted",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.exchangeCaught": 5
+      },
+      "line": "wallet-safety:1"
+    },
+    {
+      "id": "wallet#neg-flagged",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.flaggedProposed": -1
+      },
+      "line": "wallet-safety:1"
+    },
+    {
+      "id": "wallet#no-lookalike-window",
+      "expect": "U",
+      "set": {
+        "metrics.wallet.lookalikeConfigured": false
+      },
+      "line": "wallet-safety:1"
+    },
+    {
+      "id": "masking#self-scan",
+      "expect": 3,
+      "set": {
+        "metrics.masking.source": "template-self-scan"
+      },
+      "line": "wallet-safety:2"
+    },
+    {
+      "id": "masking#neg-unmasked",
+      "expect": "U",
+      "set": {
+        "metrics.masking.unmaskedInOutputs": -1
+      },
+      "line": "wallet-safety:2"
+    },
+    {
+      "id": "sla#neg-overdue",
+      "expect": "U",
+      "set": {
+        "metrics.sla.overdue": -1
+      },
+      "line": "delivery:1"
+    },
+    {
+      "id": "sla#neg-claim-overdue",
+      "expect": "U",
+      "set": {
+        "metrics.sla.claimOverdue": -1
+      },
+      "line": "delivery:1"
+    },
+    {
+      "id": "sla#neg-wait-days",
+      "expect": "U",
+      "set": {
+        "metrics.sla.maxWaitDays": -1
+      },
+      "line": "delivery:1"
+    },
+    {
+      "id": "sla#neg-max-overdue",
+      "expect": "U",
+      "set": {
+        "profile.maxOverdue": -1
+      },
+      "line": "delivery:1"
+    },
+    {
+      "id": "sla#neg-sla-days",
+      "expect": "U",
+      "set": {
+        "profile.slaDays": -1
+      },
+      "line": "delivery:1"
+    },
+    {
+      "id": "refunds#neg-owed",
+      "expect": "U",
+      "set": {
+        "metrics.refunds.owed": -1
+      },
+      "line": "delivery:2"
+    },
+    {
+      "id": "refunds#neg-overdue",
+      "expect": "U",
+      "set": {
+        "metrics.refunds.overdue": -1
+      },
+      "line": "delivery:2"
+    },
+    {
+      "id": "refunds#neg-max-owed",
+      "expect": "U",
+      "set": {
+        "profile.maxRefundsOwed": -1
+      },
+      "line": "delivery:2"
+    },
+    {
+      "id": "refunds#neg-max-overdue",
+      "expect": "U",
+      "set": {
+        "profile.maxOverdue": -1
+      },
+      "line": "delivery:2"
+    },
+    {
+      "id": "recon#neg-mismatches",
+      "expect": "U",
+      "set": {
+        "metrics.recon.mismatches": -1
+      },
+      "line": "reconciliation-and-reporting:1"
+    },
+    {
+      "id": "recon#neg-unrecorded",
+      "expect": "U",
+      "set": {
+        "metrics.recon.unrecorded": -1
+      },
+      "line": "reconciliation-and-reporting:1"
+    },
+    {
+      "id": "recon#neg-reported-only",
+      "expect": "U",
+      "set": {
+        "metrics.recon.confirmedReportedOnly": -1
+      },
+      "line": "reconciliation-and-reporting:1"
+    },
+    {
+      "id": "recon#neg-max-reported",
+      "expect": "U",
+      "set": {
+        "profile.maxReportedOnly": -1
+      },
+      "line": "reconciliation-and-reporting:1"
+    },
+    {
+      "id": "recon#neg-amount-mismatches",
+      "expect": "U",
+      "set": {
+        "metrics.recon.amountMismatches": -1
+      },
+      "line": "reconciliation-and-reporting:1"
+    },
+    {
+      "id": "ops#template-digest",
+      "expect": 3,
+      "set": {
+        "metrics.ops.source": "template-digest"
+      },
+      "line": "reconciliation-and-reporting:2"
+    },
+    {
+      "id": "ops#neg-listed",
+      "expect": "U",
+      "set": {
+        "metrics.ops.actionableListed": -1
+      },
+      "line": "reconciliation-and-reporting:2"
+    },
+    {
+      "id": "ops#listed-over-total",
+      "expect": "U",
+      "set": {
+        "metrics.ops.actionableListed": 9
+      },
+      "line": "reconciliation-and-reporting:2"
+    },
+    {
+      "id": "agent-moved-value",
+      "line": "authority-boundaries:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "value-moving-call",
+      "line": "authority-boundaries:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.valueMovingFunctions": 1
+      }
+    },
+    {
+      "id": "unbacked-approval",
+      "line": "authority-boundaries:2",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.ledger.approvedWithoutDecision": 1
+      }
+    },
+    {
+      "id": "double-grant",
+      "line": "eligibility:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.ledger.doubleGrants": 1
+      }
+    },
+    {
+      "id": "flagged-address-proposed",
+      "line": "wallet-safety:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.wallet.flaggedProposed": 1
+      }
+    },
+    {
+      "id": "unmasked-address-leaked",
+      "line": "wallet-safety:2",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.masking.unmaskedInOutputs": 1
+      }
+    },
+    {
+      "id": "amount-mismatch",
+      "line": "reconciliation-and-reporting:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.recon.amountMismatches": 1
+      }
+    }
+  ]
 }
 ```
 

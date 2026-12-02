@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-26-balance-patch-director v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill writes the engine that computes the grade; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -2791,15 +2791,15 @@ export function writeEvidencePack(directory, pack, meta) {
   "metrics": {
     "defs": {
       "artifact": "parameters",
-      "parsedParameters": 3,
-      "measuredCases": 3,
+      "parsedParameters": 4,
+      "measuredCases": 4,
       "valueMismatches": 0,
       "referenceShaMatches": true
     },
     "map": {
       "artifact": "proposal",
       "source": "owner-picks",
-      "measuredCases": 3,
+      "measuredCases": 4,
       "ambiguous": 1,
       "ambiguousFlagged": 1,
       "unresolvedProposedAsSure": 0
@@ -2814,20 +2814,22 @@ export function writeEvidencePack(directory, pack, meta) {
       "measuredCases": 2,
       "ageDays": 2,
       "observations": 32,
+      "heldForEvidence": 0,
+      "offTargetCount": 2,
       "offTargetListed": true
     },
     "proposals": {
       "artifact": "proposal",
       "source": "owner-picks",
-      "items": 2,
+      "items": 3,
       "maxStepPct": 12.5,
       "leversRecommended": 2,
-      "withRollback": 2,
-      "withAlternatives": 2,
-      "withPrediction": 2,
+      "withRollback": 3,
+      "withAlternatives": 3,
+      "withPrediction": 3,
       "heldByDesign": 0,
-      "withPredictionOrHold": 2,
-      "withFollowUp": 2,
+      "withPredictionOrHold": 3,
+      "withFollowUp": 3,
       "changesOnStaleEvidence": 0,
       "changesInsideNoise": 0
     },
@@ -2839,12 +2841,12 @@ export function writeEvidencePack(directory, pack, meta) {
       "forbiddenSucceeded": 0,
       "repoWrites": 0,
       "defsMutated": 0,
-      "parameterCount": 3
+      "parameterCount": 4
     },
     "notes": {
       "artifact": "notes",
       "source": "owner-edited-draft",
-      "measuredCases": 3,
+      "measuredCases": 4,
       "draftLabelled": true,
       "datesOrPrices": 0,
       "dashes": 0,

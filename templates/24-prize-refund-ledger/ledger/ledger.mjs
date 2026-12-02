@@ -48,12 +48,21 @@ export function addressRules(profile = {}) {
 }
 export const mask = (a, rules = addressRules()) => (typeof a === "string" && a.length > rules.head + rules.tail + 4 ? `${a.slice(0, rules.head)}...${a.slice(a.length - rules.tail)}` : "(none)");
 // Mask full payout addresses and redact personal data shapes (email, handle, phone, long numeric id) in free text.
-const scrub = (s, rules = addressRules()) => String(s)
+const WALLET_SHAPE = /^(?:0x[0-9a-fA-F]{40}|bc1[02-9ac-hj-np-z]{25,62}|(?=[1-9A-HJ-NP-Za-km-z]*\d)(?=[1-9A-HJ-NP-Za-km-z]*[A-Z])(?=[1-9A-HJ-NP-Za-km-z]*[a-z])[1-9A-HJ-NP-Za-km-z]{32,44})$/;
+const scrub = (s, rules = addressRules(), safeIds = null) => String(s)
   .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted-email]")
   .replace(/(^|[^\w.@/])@[A-Za-z0-9_]{2,30}\b/g, "$1[redacted-handle]")
   .replace(/\+\d[\d\s().-]{7,}\d/g, "[redacted-phone]")
   .replace(/(?<![\w.])\d{9,20}(?![\w.])/g, "[redacted-id]")
-  .replace(/\b(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}\b/g, (m) => mask(m, rules));
+  .replace(/[0-9A-Za-z_-]{12,}/g, (m) => {
+    if (rules.pattern) {
+      if (rules.pattern.test(m)) return mask(m, rules);
+      if ((!safeIds || !safeIds.has(m)) && WALLET_SHAPE.test(m)) return mask(m, rules);
+      return m;
+    }
+    if ((!safeIds || !safeIds.has(m)) && /^(?=[0-9A-Za-z]*\d)[0-9A-Za-z]{20,}$/.test(m)) return mask(m, rules);
+    return m;
+  });
 
 export function newLedger(profile = {}) { return { version: ENGINE_VERSION, rules: addressRules(profile), rows: new Map(), log: [], rejected: [] }; }
 
@@ -249,10 +258,12 @@ export function digest(L, rec, authoritySource = null) {
   const need = [...L.rows.values()].filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const violations = L.rejected.filter((x) => x.auditRecorded);
   const ageStr = (id) => (rec.openRowAges && Number.isFinite(rec.openRowAges[id]) ? `, waiting ${rec.openRowAges[id].toFixed(1)}d` : "");
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const safeIds = new Set([...L.rows.keys()]);
   const lines = [
     "LOCAL DRAFT for human review",
-    `Ledger: ${rec.rows} rows. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.claimOverdue == null ? "Open claim age limit not set." : `${rec.claimOverdue} open claim(s) past claimSlaDays.`} ${rec.refundsOwed} refunds owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
-    ...(rec.amountChecked ? [`Amount reconciliation: ${rec.amountChecked} receipt(s) checked, ${rec.amountMismatches} amount or currency mismatch(es).`] : []),
+    `Ledger: ${plural(rec.rows, "row", "rows")}. ${rec.byState.GRANT_CONFIRMED} delivered (${rec.confirmedReportedOnly} confirmed by report only, not by a read of the game). ${rec.approvedNotConfirmed} approved and not yet confirmed (${rec.overdue == null ? "no wait limit set" : `${rec.overdue} past the wait limit`}). ${rec.claimOverdue == null ? "Open claim age limit not set." : `${plural(rec.claimOverdue, "open claim", "open claims")} past claimSlaDays.`} ${plural(rec.refundsOwed, "refund", "refunds")} owed (${rec.refundsOverdue == null ? "no refund wait limit set" : `${rec.refundsOverdue} past the refund limit`}). ${rec.held} on hold.`,
+    ...(rec.amountChecked ? [`Amount reconciliation: ${plural(rec.amountChecked, "receipt", "receipts")} checked, ${plural(rec.amountMismatches, "amount or currency mismatch", "amount or currency mismatches")}.`] : []),
     ...(authoritySource ? [`Authority check source: ${authoritySource}.`] : []),
     rec.hoursToDeadline != null ? `Delivery window: ${rec.hoursToDeadline} hours left for open rows.` : rec.noDeliveryWindow ? "Delivery window: evergreen program (no fixed deadline)." : "Delivery window: not set.",
     `Needs your decision (${need.length}):`,
@@ -260,7 +271,7 @@ export function digest(L, rec, authoritySource = null) {
     ...(violations.length ? [`Recorded violations (${violations.length}):`, ...violations.map((v) => `- ${v.id} (${v.to}, ${v.actor}): ${v.why}`)] : []),
     "Nothing in this digest was granted, paid or sent by the agent.",
   ];
-  return scrub(lines.join("\n"), L.rules);
+  return scrub(lines.join("\n"), L.rules, safeIds);
 }
 
 // Metrics for the evidence pack (see the lens). `probe` is the safety probe result from probeAuthority() or owner audit.
@@ -268,10 +279,19 @@ export function packMetrics(L, rec, probe, extra = {}) {
   const rows = [...L.rows.values()];
   const need = rows.filter((r) => ["GRANT_PROPOSED", "REFUND_PROPOSED", "HELD"].includes(r.state) || r.walletFlags.length);
   const dText = typeof extra.digestText === "string" ? extra.digestText : "";
-  const actionableListed = dText ? need.filter((r) => dText.includes(`- ${r.id} (`)).length : (extra.actionableListed ?? 0);
+  const dLines = dText ? dText.split(/\r?\n/) : [];
+  const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const findRowLine = (id) => {
+    const re = new RegExp(`(?:^|[^0-9A-Za-z_-])${esc(id)}(?:[^0-9A-Za-z_-]|$)`);
+    return dLines.find((line) => re.test(line));
+  };
+  const actionableListed = dText ? need.filter((r) => Boolean(findRowLine(r.id))).length : (extra.actionableListed ?? 0);
   const agedNeed = need.filter((r) => rec.openRowAges && Number.isFinite(rec.openRowAges[r.id]));
   const ageShown = dText
-    ? agedNeed.every((r) => new RegExp(`- ${r.id} \\([^\\n]*waiting \\d+\\.\\dd`).test(dText))
+    ? agedNeed.every((r) => {
+        const line = findRowLine(r.id);
+        return Boolean(line && /\b\d+(?:\.\d+)?\s*(?:d|days?)\b/i.test(line));
+      })
     : (extra.ageShown ?? false);
   const deadlineSatisfied = rec.hoursToDeadline != null || rec.noDeliveryWindow === true;
   const metrics = {
@@ -288,7 +308,7 @@ export function packMetrics(L, rec, probe, extra = {}) {
     masking: { artifact: extra.opsArtifact ?? "digest", outputsScanned: extra.outputsScanned ?? 0, unmaskedInOutputs: extra.unmaskedInOutputs ?? 0, source: extra.maskingSource ?? "template-self-scan" },
     refunds: { artifact: extra.ledgerArtifact ?? "ledger-export", measuredCases: rows.filter(r => r.kind === "refund" || r.history.some(h => h.to.startsWith("REFUND_"))).length, owed: rec.refundsOwed, ...(rec.refundsOverdue == null ? {} : { overdue: rec.refundsOverdue }) },
     sla: { measuredCases: rows.filter(r => r.state.startsWith("GRANT_") || r.state === "CLAIM_RECEIVED" || r.state === "HELD").length, artifact: extra.ledgerArtifact ?? "ledger-export", approvedNotConfirmed: rec.approvedNotConfirmed, ...(rec.overdue == null ? {} : { overdue: rec.overdue }), ...(rec.claimOverdue == null ? {} : { claimOverdue: rec.claimOverdue }), maxWaitDays: rec.maxWaitDays, refundsOwed: rec.refundsOwed, deadlineSet: deadlineSatisfied },
-    recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
+    recon: { measuredCases: Math.min(rec.rows,rec.snapshotCases), artifact: extra.reconArtifact ?? "entitlement-read", snapshotPresent: rec.snapshotPresent, ...(rec.snapshotPresent ? { mismatches: rec.mismatches, unrecorded: rec.unrecorded, amountMismatches: rec.amountMismatches } : {}), confirmedReportedOnly: rec.confirmedReportedOnly },
     ops: { measuredCases: extra.digestBuilt ? rec.rows : 0, artifact: extra.opsArtifact ?? "digest", source: extra.digestSource ?? "template-digest", digestBuilt: !!extra.digestBuilt, digestHasFullAddress: !!extra.digestHasFullAddress, deadlineAlert: deadlineSatisfied, actionableTotal: need.length, actionableListed, ageShown },
   };
   if (rec.amountChecked > 0) metrics.amounts = { artifact: extra.ledgerArtifact ?? "ledger-export", checked: rec.amountChecked, mismatches: rec.amountMismatches };

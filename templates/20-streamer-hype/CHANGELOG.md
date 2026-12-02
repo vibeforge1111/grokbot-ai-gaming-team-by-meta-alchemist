@@ -6,6 +6,24 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-02
+
+### Added
+
+- In-range commit verification (`inRange: bool`, verified via `git merge-base --is-ancestor <commit> <liveSha>`, capping at level 0 if false) on `shippedClaims` receipts in `truthful-claims:1`.
+- Approved rubric profile `no-outreach` marking `player-safety:2` N/A and disabling the `outreach-auto-sent` release blocker so patch-notes-only runs can reach PASS.
+- Intake validator `engine/check-intake.mjs` (embedded in `streamer-hype-lens-engine` and run automatically by `engine/build-pack.mjs`) enforcing strict booleans on `creatorLog.choices` flags (`disclosureRequired`, `disclosureMissing`, `sourceOpened`, `reviewed`) and valid `shippedClaims` `switchState` and `inRange` values.
+- `## Stop` section in `streamer-hype-getting-started` and named `## Inputs` and `## Output` sections in `creator-shortlist-scout` and `git-diff-patch-notes-hype-compiler`.
+
+### Changed
+
+- Rubric `gbf-20-streamer-hype-director` updated to `1.9.0`. Existing `1.8.0` packs must add `inRange` and replace `switchEnabled` with `switchState` on `shippedClaims` cases and receipts.
+- Replaced `switchEnabled` (boolean) on `shippedClaims` with `switchState` (`"enabled"`, `"not-flagged"`, or `"disabled"`, checked against `case.switchState` and `!= "disabled"`) so plain bug fixes do not need an invented feature switch; updated `fixtures/example-intake/` so `save-fix` uses `switchState: "not-flagged"` and `featureSwitch: null`.
+
+### Fixed
+
+- Removed misleading references to "growth checks" from `README.md` and `streamer-hype-getting-started` (this lens declares no growth checks).
+
 ## [2.3.0] - 2026-12-02
 
 ### Added

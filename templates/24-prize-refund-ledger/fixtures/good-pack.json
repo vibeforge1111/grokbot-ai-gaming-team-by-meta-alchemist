@@ -105,6 +105,7 @@
       "snapshotPresent": true,
       "mismatches": 0,
       "unrecorded": 0,
+      "amountMismatches": 0,
       "confirmedReportedOnly": 0
     },
     "ops": {
