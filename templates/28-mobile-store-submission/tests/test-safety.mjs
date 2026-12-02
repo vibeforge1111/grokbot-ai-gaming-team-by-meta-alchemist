@@ -128,9 +128,10 @@ const partialBlockerChecks = { ...plain, synthetic: false, checks: plain.checks.
 const partialBlockerOut = path.join(tmp, "pack-partial-blocker");
 const partialBlockerMade = cli(["mobile/run.mjs", write("partial-blocker.json", partialBlockerChecks), "--out", partialBlockerOut]);
 const partialBlockerGrade = partialBlockerMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(partialBlockerOut, "pack.json")]).stdout) : {};
-t("A47 an incomplete group reads U without filing a missing-row ticket, --findings keeps the failed row, and a blocker in an incomplete group still blocks release",
+t("A47 an incomplete group reads U while surfacing its measured failure ticket, --findings keeps both rows, and a blocker in an incomplete group still blocks release",
   partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.level === "U" &&
-  !partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1") &&
+  partialGroupGrade.lines?.find((l) => l.id === "build-config:1")?.measuredLevel === 1 &&
+  partialGroupGrade.tickets?.some((tk) => tk.lineId === "build-config:1" && /highFailures/.test(tk.finding)) &&
   partialGroupFindings.some((f) => f.id === "C3" && f.status === "REVIEW") &&
   partialGroupFindings.some((f) => f.id === "C2" && f.status === "UNMEASURED") &&
   partialBlockerMade.status === 0 && partialBlockerGrade.verdict === "BLOCKED" && partialBlockerGrade.grade === 0,
@@ -143,7 +144,12 @@ fs.writeFileSync(path.join(missingPrivFolder, "tree.json"), JSON.stringify(tree.
 const missingPrivOut = path.join(tmp, "pack-missing-priv");
 const missingPrivMade = cli(["mobile/run.mjs", missingPrivFolder, "--out", missingPrivOut, "--pack-id", "p1", "--git-sha", "g1", "--live-sha", "l1"]);
 const missingPrivGrade = missingPrivMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(missingPrivOut, "pack.json")]).stdout) : {};
-t("A48 missing PrivacyInfo.xcprivacy proven absent by tree.json fails privacy:2 at level 0 while build-config stays level 4", missingPrivGrade.lines?.find((l) => l.id === "privacy:2")?.level === 0 && missingPrivGrade.lines?.find((l) => l.id === "build-config:1")?.level === 4, JSON.stringify(missingPrivGrade));
+t("A48 missing PrivacyInfo.xcprivacy proven absent by tree.json fails privacy:2 at level 0 and blocks release while build-config stays level 4",
+  missingPrivGrade.verdict === "BLOCKED" && missingPrivGrade.grade === 0 &&
+  missingPrivGrade.blocking?.some((b) => b.id === "privacy-blocker") &&
+  missingPrivGrade.lines?.find((l) => l.id === "privacy:2")?.level === 0 &&
+  missingPrivGrade.lines?.find((l) => l.id === "build-config:1")?.level === 4,
+  JSON.stringify(missingPrivGrade));
 const androidOnlyFolder = path.join(tmp, "android-only");
 fs.cpSync(realFolder, androidOnlyFolder, { recursive: true });
 for (const iosFile of ["Info.plist", "PrivacyInfo.xcprivacy", "project.pbxproj"]) fs.rmSync(path.join(androidOnlyFolder, iosFile));
@@ -241,11 +247,11 @@ const badRowChecks = {
 };
 const badRowRep = cli(["mobile/run.mjs", write("bad-row.json", badRowChecks), "--report"]);
 const badRowPack = run(path.join(tmp, "bad-row.json")).pack;
-t("A62 non-boolean passed and stale rows print run: warnings and mark complete false with incompleteReason",
+t("A62 non-boolean passed and stale rows print run: warnings and omit complete with incompleteReason",
   badRowRep.status === 0 &&
   /run: warning: config\/C1: invalid passed value/.test(badRowRep.stderr) &&
   /run: warning: listing\/L-screenshots: stale row on build old-build/.test(badRowRep.stderr) &&
-  badRowPack.metrics.listing.complete === false &&
+  badRowPack.metrics.listing.complete === undefined &&
   /L-screenshots/.test(badRowPack.metrics.listing.incompleteReason || ""),
   `${badRowRep.stderr} | ${JSON.stringify(badRowPack.metrics.listing)}`);
 // C1 rejects hyphens in Android applicationId while allowing hyphens in iOS-only bundle id.
@@ -264,6 +270,31 @@ t("A64 fixtures/plain-checks-failing.json prints REVIEW rows and grades CONDITIO
   failGrade.lines?.find((l) => l.id === "build-config:2")?.level === 1 &&
   failGrade.lines?.find((l) => l.id === "submission:2")?.level === "U",
   `${failRep.stderr} | ${JSON.stringify(failGrade.lines?.filter((l) => ["build-config:2", "submission:2"].includes(l.id)))}`);
+// P2 requires owner review per usage key; vague unreviewed wording cannot pass automatically.
+const vagueUsage = mut("Info.plist", "Save a screenshot you choose to your Photos library.", "Needs camera access");
+const noUsageReview = { ...answers, usageDescriptionReviewed: undefined };
+const rejectedUsage = { ...answers, usageDescriptionReviewed: { NSPhotoLibraryAddUsageDescription: false } };
+t("A65 P2 keeps unreviewed iOS usage strings unknown, blocks rejected ones, and passes owner-confirmed ones",
+  sev(vagueUsage, "P2", noUsageReview) === "unknown" &&
+  sev(vagueUsage, "P2", rejectedUsage) === "blocker" &&
+  sev(base, "P2", answers) === "pass");
+// P3 and P4 reject Xcode's blank PrivacyInfo.xcprivacy with empty <array/> blocks.
+const blankPriv = { ...base, "PrivacyInfo.xcprivacy": '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n  <key>NSPrivacyTracking</key><false/>\n  <key>NSPrivacyCollectedDataTypes</key><array/>\n  <key>NSPrivacyAccessedAPITypes</key><array/>\n</dict></plist>\n' };
+t("A66 P3 and P4 fail on blank PrivacyInfo.xcprivacy with empty <array/> elements",
+  sev(blankPriv, "P3") === "blocker" && sev(blankPriv, "P4") === "high");
+// H3 requires both minifyEnabled true and shrinkResources true.
+const minifyOnly = mut("app-build.gradle", "shrinkResources true", "shrinkResources false");
+t("A67 H3 fails when minifyEnabled is true without shrinkResources true",
+  sev(minifyOnly, "H3") === "medium" && sev(base, "H3") === "pass");
+// Blocker-severity failures in billing, privacy, perm, accounts, config, signing and listing all block release.
+const billingBlockerChecks = { ...plain, synthetic: false, checks: plain.checks.map((c) => (c.id === "S1" ? { ...c, passed: false, severity: "blocker" } : c)) };
+const billingBlockerOut = path.join(tmp, "pack-billing-blocker");
+const billingBlockerMade = cli(["mobile/run.mjs", write("billing-blocker.json", billingBlockerChecks), "--out", billingBlockerOut]);
+const billingBlockerGrade = billingBlockerMade.status === 0 ? JSON.parse(cli(["engine/lens.mjs", path.join(billingBlockerOut, "pack.json")]).stdout) : {};
+t("A68 blocker-severity billing failure sets grade 0 and verdict BLOCKED with billing-blocker",
+  billingBlockerMade.status === 0 && billingBlockerGrade.verdict === "BLOCKED" && billingBlockerGrade.grade === 0 &&
+  billingBlockerGrade.blocking?.some((b) => b.id === "billing-blocker"),
+  JSON.stringify(billingBlockerGrade));
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter((x) => !x.ok);
 console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));

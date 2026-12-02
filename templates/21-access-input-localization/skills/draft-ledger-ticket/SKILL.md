@@ -30,7 +30,7 @@ Examples (illustrative):
 
 If you also use Bug Desk (template 18), give it these drafts. It groups the same bug when several templates report it.
 
-An error in a grade or capture belongs in the audit corrections list, not the game bug list. Derive counts from the tracker export.
+An error in a grade or capture belongs in a separate local corrections log (for example `corrections.md` in the owner's drafts folder, recording the pack id, artifact id and what needs recapture), not in the game bug drafts. Derive open-bug counts from the tracker export.
 
 ## Output
 

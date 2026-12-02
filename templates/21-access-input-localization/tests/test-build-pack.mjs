@@ -3,11 +3,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { LENS } from "../engine/lens.mjs";
 import { grade } from "../engine/lens-kit.mjs";
 
-const dir = path.resolve(new URL("..", import.meta.url).pathname);
+const dir = fileURLToPath(new URL("..", import.meta.url));
 const buildPack = path.join(dir, "engine/build-pack.mjs");
 const lensBin = path.join(dir, "engine/lens.mjs");
 const intakeSrc = path.join(dir, "fixtures/example-intake");
@@ -74,9 +75,34 @@ try {
   const rTrunc = grade(LENS, trunc);
   const lTrunc = rTrunc.lines.find((l) => l.id === "localization-readiness:2");
   ok(lTrunc?.level === 0, `localeCaptures truncation must drop localization-readiness:2 to level 0, got ${lTrunc?.level}`);
+
+  // 6. Ramped 60 fps luminance flashes (5 Hz, 6-frame smooth ramp, 0.08/frame step) -> BLOCKED grade 0
+  const rampCycleHigh = [0.1, 0.18, 0.26, 0.34, 0.42, 0.5, 0.42, 0.34, 0.26, 0.18, 0.1, 0.1];
+  const rampHigh = structuredClone(good);
+  rampHigh.metrics.flash.fps = 60;
+  rampHigh.metrics.flash.luminanceSeries = Array.from({ length: 5 }, () => rampCycleHigh).flat();
+  const rRampHigh = grade(LENS, rampHigh);
+  const lRampHigh = rRampHigh.lines.find((l) => l.id === "motion-and-flash-comfort:2");
+  const blockedIds = (rRampHigh.blocking || []).map((b) => b.id);
+  ok(
+    lRampHigh?.level === 0 && rRampHigh.verdict === "BLOCKED" && rRampHigh.grade === 0 && blockedIds.includes("luminance-flash-safety"),
+    `5 Hz 60 fps ramped flash must give level 0, BLOCKED, grade 0 and luminance-flash-safety; got level=${lRampHigh?.level} verdict=${rRampHigh.verdict} grade=${rRampHigh.grade} blocking=${JSON.stringify(blockedIds)}`
+  );
+
+  // 7. Ramped 60 fps luminance flashes within limit (2 Hz, 3-frame ramp, 0.06/frame step) -> PASS 100
+  const rampCycleSafe = [0.1, 0.16, 0.22, 0.28, 0.22, 0.16, 0.1, ...Array(23).fill(0.1)];
+  const rampSafe = structuredClone(good);
+  rampSafe.metrics.flash.fps = 60;
+  rampSafe.metrics.flash.luminanceSeries = Array.from({ length: 2 }, () => rampCycleSafe).flat();
+  const rRampSafe = grade(LENS, rampSafe);
+  const lRampSafe = rRampSafe.lines.find((l) => l.id === "motion-and-flash-comfort:2");
+  ok(
+    lRampSafe?.level === 4 && rRampSafe.verdict === "PASS" && rRampSafe.grade === 100 && (rRampSafe.blocking || []).length === 0,
+    `2 Hz 60 fps ramped flash must pass at level 4 with PASS 100 and no blockers; got level=${lRampSafe?.level} verdict=${rRampSafe.verdict} grade=${rRampSafe.grade} blocking=${JSON.stringify(rRampSafe.blocking)}`
+  );
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-console.log(JSON.stringify({ status: fails.length ? "FAIL" : "PASS", checks: 6, fails }));
+console.log(JSON.stringify({ status: fails.length ? "FAIL" : "PASS", checks: 8, fails }));
 process.exit(fails.length ? 1 : 0);

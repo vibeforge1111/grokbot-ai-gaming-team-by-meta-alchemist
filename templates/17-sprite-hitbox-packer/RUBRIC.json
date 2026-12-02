@@ -1,7 +1,7 @@
 {
   "id": "gbf-17-sprite-hitbox-packer",
-  "version": "1.7.0",
-  "migration": "1.7.0: added icon foreground-to-background contrast check contrastMin(icons.contrastPairs) >= profile.minIconContrast on icons:1; changed missing device coverage on icons:1 and too few height-layer repro cases on hit-shape:2 to read U instead of filing a partial defect; added a level-0 collapse check on reward-art:2 when two distinct tier references are identical in normal or simulated colour vision; added range guards on the atlas-packing and atlas-limits growth checks. Add icons.contrastPairs and profile.minIconContrast to 1.6.0 packs.",
+  "version": "1.8.0",
+  "migration": "1.8.0: removed the full-product axes constraint on icons:2 atlasMatrix so profile.cases.atlasMatrix lists only the shipped (device, sizePx, filter, mip) combinations, with axis membership and uniqueness checked by engine/check-intake.mjs; updated reward-art:2 tierSeparation receipts to require drawnFirst and drawnSecond colours sampled from the capture, checking drift against case.first/case.second within profile.maxTierPaletteDeltaE and deriving distance from the drawn colours; moved icons.devices covers P.devices (icons:1) and heightLayer.reproCases >= P.minHeightReproCases (hit-shape:2) from tier u to tier d so partial coverage scores level 2 without hiding measured failures. Add drawnFirst and drawnSecond to 1.7.0 tierSeparation receipt rows.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -45,11 +45,11 @@
       "evidence": "capture",
       "anchors": {
         "0": "Captured small icons show texture bleed pixels at real display scale.",
-        "1": "Not awarded separately: bleed pixels give level 0 and size or contrast misses give level 2.",
-        "2": "Captured icons display smaller than profile.minIconPx or fall below profile.minIconContrast against their measured background.",
-        "3": "Not awarded separately: all captured devices at or above minIconPx and minIconContrast with zero bleed earn level 4.",
+        "1": "Not awarded separately: bleed pixels give level 0 and size, contrast or missing-device gaps give level 2.",
+        "2": "Captured icons display smaller than profile.minIconPx, fall below profile.minIconContrast against their measured background, or omit one or more devices in profile.devices.",
+        "3": "Not awarded separately: all required devices at or above minIconPx and minIconContrast with zero bleed earn level 4.",
         "4": "Small icons are captured on every required device at or above profile.minIconPx and profile.minIconContrast with zero bleed pixels.",
-        "U": "UNMEASURED: a required device in profile.devices was not captured, contrast pairs or thresholds are missing, or evidence is stale or from another build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence, contrast pairs or thresholds are missing, stale or from another build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -82,7 +82,7 @@
       "receipts": [
         {
           "name": "atlasMatrix",
-          "description": "Capture each approved device, size, filter and mip combination, including the border pixels used to count bleed.",
+          "description": "Capture each shipped device, size, filter and mip combination approved in profile.cases.atlasMatrix, including the border pixels used to count bleed.",
           "fields": {
             "device": "text",
             "sizePx": "positive",
@@ -122,13 +122,7 @@
               0
             ]
           ],
-          "population": "metrics.atlas.combosRequired",
-          "axes": {
-            "device": "profile.devices",
-            "sizePx": "profile.atlasSizes",
-            "filter": "profile.atlasFilters",
-            "mip": "profile.atlasMips"
-          }
+          "population": "metrics.atlas.combosRequired"
         }
       ]
     },
@@ -201,11 +195,11 @@
       "passAt": 3,
       "evidence": "capture",
       "anchors": {
-        "0": "Two distinct tier reference colours collapse to zero separation (identical colour) in normal or simulated colour vision.",
-        "1": "An approved tierSeparation receipt row uses colours that do not match the declared tier reference colours in profile.cases.tierSeparation.",
-        "2": "Drawn tier colours drift past profile.maxTierPaletteDeltaE, distinct tiers fall below profile.minTierDeltaE, or simulated colour-vision separation falls below profile.minTierCvdDeltaE.",
-        "3": "Not awarded separately: palette drift, tier separation and colour-vision separation within budget earn level 4.",
-        "4": "Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and all approved tierSeparation cases meet profile.minTierDeltaE.",
+        "0": "Two distinct tiers collapse to identical colour (delta E 0) in captured output or in normal or simulated colour vision.",
+        "1": "An approved tierSeparation receipt row binds the wrong tier reference colours relative to profile.cases.tierSeparation.",
+        "2": "Drawn tier colours drift past profile.maxTierPaletteDeltaE, captured tier separation falls below profile.minTierDeltaE, or simulated colour-vision separation falls below profile.minTierCvdDeltaE.",
+        "3": "Not awarded separately: palette drift, captured tier separation and colour-vision separation within budget earn level 4.",
+        "4": "Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and every approved tierSeparation capture meets profile.minTierDeltaE between its drawn colours.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -217,10 +211,12 @@
       "receipts": [
         {
           "name": "tierSeparation",
-          "description": "Measure separation between each approved pair of distinct tiers, bound to their declared tier reference colours.",
+          "description": "Sample the drawn hex colours (drawnFirst, drawnSecond) for each approved pair of distinct tiers from the build capture, verify each drawn colour stays within profile.maxTierPaletteDeltaE of its approved reference (first, second), and derive separation from the drawn colours.",
           "fields": {
             "first": "color",
-            "second": "color"
+            "second": "color",
+            "drawnFirst": "color",
+            "drawnSecond": "color"
           },
           "tests": [
             [
@@ -236,6 +232,24 @@
               1
             ],
             [
+              "driftFirst",
+              "<=",
+              "profile.maxTierPaletteDeltaE",
+              2
+            ],
+            [
+              "driftSecond",
+              "<=",
+              "profile.maxTierPaletteDeltaE",
+              2
+            ],
+            [
+              "distance",
+              ">",
+              0,
+              0
+            ],
+            [
               "distance",
               ">=",
               "profile.minTierDeltaE",
@@ -243,10 +257,20 @@
             ]
           ],
           "derive": {
-            "distance": [
+            "driftFirst": [
               "deltaE",
               "first",
-              "second"
+              "drawnFirst"
+            ],
+            "driftSecond": [
+              "deltaE",
+              "second",
+              "drawnSecond"
+            ],
+            "distance": [
+              "deltaE",
+              "drawnFirst",
+              "drawnSecond"
             ]
           }
         }
@@ -442,11 +466,11 @@
       "evidence": "capture",
       "anchors": {
         "0": "One or more height or depth layer repro cases fail to resolve by the declared model.",
-        "1": "Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases read U.",
-        "2": "Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases read U.",
+        "1": "Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases give level 2.",
+        "2": "Captured height or depth repro cases resolve, but fewer than profile.minHeightReproCases cases were captured.",
         "3": "Not awarded separately: meeting minHeightReproCases with all cases resolving earns level 4.",
         "4": "At least profile.minHeightReproCases height or depth repro cases are captured and every case resolves by the declared model.",
-        "U": "UNMEASURED: fewer than profile.minHeightReproCases cases were captured, or evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -458,7 +482,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) blocks.",
   "source": "Decoded assets, atlas samples and hit-shape overlays captured at gameplay scale.",
-  "hash": "sha256:66cf42cb943314f48f6b123159e2a61c4f54b7db396fe62143cd224d13af5933",
+  "hash": "sha256:3cf84a48817a253c4455a1f99a632236a337f06d3ffd2dd7ffbdfa579b662731",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "icons": [

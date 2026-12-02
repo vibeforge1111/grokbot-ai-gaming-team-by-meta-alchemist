@@ -1,11 +1,13 @@
-# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v1.7.0
+# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v2.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.7.0: changed missing viewport coverage on entrance-and-copy:1 (firstScreen.viewports covers profile.viewports) so uncaptured viewports read U instead of scoring level 2 with a ticket; bound each featureEvidence receipt row to its approved per-feature capture artifact (evidence == case.evidence) so one store-page screenshot cannot stand in for every advertised feature; narrowed presskit/scan.mjs metadata leaks to sensitive data (paths, hostnames, secrets, emails, GPS, author/owner tags, hidden system files) while reporting routine tool tags as non-blocking metadataNotes. Add evidence ids to profile.cases.featureEvidence when upgrading 1.6.0 packs.
+2.0.0: moved Screenshot and GIF readiness into icons-and-install:2 (pillar renamed Icons and current-build media) and Contrast and legibility into media:1 (pillar renamed Store art and legibility, keeping Store art and logo formats on media:2) so the no-store-icons profile shifts icon weight onto Screenshot and GIF readiness instead of doubling contrast; moved entrance-and-copy:1 viewport coverage (firstScreen.viewports covers P.viewports) from tier u to tier d so missing viewports score level 2 without hiding a stale build, and moved the hookVisibleByViewport/viewports list-length mismatch from tier d to tier u; presskit/scan.mjs now inspects OOXML (DOCX/PPTX/XLSX), ODF (ODT/ODS/ODP), MP4/MOV, WebP, GIF and nested ZIP metadata and excludes uninspected binary files from scanned so archiveReview drops to level 1 when any file is not inspected. Pack field names are unchanged.
+
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:c6140343863d666d15ce74155a48b4c1bbf1b23ae14c60e2d99d437e681d9f18` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:c638b8fb39876219762f66ae992fe7b049b05312601d979579000cc2faefab49` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) or a confirmed presskit leak sets the grade to 0 and verdict to BLOCKED.
 - Evidence: Use media from the reviewed build, decoded delivery files, destination previews and rights records.
@@ -13,7 +15,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable 
 ## Approved profiles
 
 - **no-own-web-page**: The game has no web page the owner controls; its 20 points are shared over the other lines. Select only after the owner approves it, before scoring. Weights: entrance-and-copy:1 = 12.5, entrance-and-copy:2 = 12.5, share-metadata:1 = 0, share-metadata:2 = 0, icons-and-install:1 = 12.5, icons-and-install:2 = 12.5, media:1 = 12.5, media:2 = 12.5, presskit-and-obligations:1 = 12.5, presskit-and-obligations:2 = 12.5.
-- **no-store-icons**: No chosen destination requires separate install or site icon files from you; icons-and-install:2 takes the pillar points. Select only after the owner approves it, before scoring. Weights: icons-and-install:1 = 0, icons-and-install:2 = 20.
+- **no-store-icons**: No chosen destination requires separate install or site icon files from you; Screenshot and GIF readiness (icons-and-install:2) takes the pillar points. Select only after the owner approves it, before scoring. Weights: icons-and-install:1 = 0, icons-and-install:2 = 20.
 
 ## Evidence populations
 
@@ -32,7 +34,7 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 ## Release blockers
 
-- The presskit archive scan found a secret, private path, internal hostname, hidden system file, or sensitive metadata (such as GPS, email, author/owner info or a private path in image or PDF metadata). (`presskit-and-obligations:1`).
+- The presskit archive scan found a secret, private path, internal hostname, hidden system file, or sensitive metadata (such as GPS, email, author/owner info or a private path in image, document or video metadata). (`presskit-and-obligations:1`).
 
 | Pillar | Line | Name | Weight | Pass at | Evidence | Automated gate |
 |---|---|---|---|---|---|---|
@@ -40,10 +42,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 | First screen and copy | entrance-and-copy:2 | Storefront hook copy | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line entrance-and-copy:2 |
 | Share metadata | share-metadata:1 | Page metadata on pages you control | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line share-metadata:1 |
 | Share metadata | share-metadata:2 | Link preview cards | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line share-metadata:2 |
-| Icons and install | icons-and-install:1 | Required icons load and decode | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line icons-and-install:1 |
-| Icons and install | icons-and-install:2 | Contrast and legibility | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line icons-and-install:2 |
-| Media | media:1 | Screenshot and GIF readiness | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line media:1 |
-| Media | media:2 | Store art and logo formats | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line media:2 |
+| Icons and current-build media | icons-and-install:1 | Required icons load and decode | 10 | 3 | trace | node tests/lens-negative-fixtures.mjs --line icons-and-install:1 |
+| Icons and current-build media | icons-and-install:2 | Screenshot and GIF readiness | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line icons-and-install:2 |
+| Store art and legibility | media:1 | Contrast and legibility | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line media:1 |
+| Store art and legibility | media:2 | Store art and logo formats | 10 | 3 | capture | node tests/lens-negative-fixtures.mjs --line media:2 |
 | Presskit and obligations | presskit-and-obligations:1 | Presskit completeness | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line presskit-and-obligations:1 |
 | Presskit and obligations | presskit-and-obligations:2 | Rights, age, privacy and support links | 10 | 3 | static | node tests/lens-negative-fixtures.mjs --line presskit-and-obligations:2 |
 
@@ -53,10 +55,10 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 
 - **0**: First screen is not captured from a fresh build.
 - **1**: An approved hookPreviews receipt fails a viewport or previewVersion match.
-- **2**: A hook is below the fold (in metrics or hookPreviews), or visibility entries do not match viewport count.
+- **2**: A hook is below the fold (in metrics or hookPreviews), or one or more approved viewports in profile.viewports were not captured.
 - **3**: Not awarded separately: fresh captures on every viewport with passing hookPreviews earn level 4.
 - **4**: Fresh build capture of each store page first screen on every approved viewport, with all hookPreviews cases passing.
-- **U**: UNMEASURED: an approved viewport in profile.viewports was not captured, or required evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: hookVisibleByViewport length disagrees with viewports, or required evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 Inspect hook visibility for each named viewport in a local or approved preview.
 
@@ -114,16 +116,7 @@ The row count must match `metrics.copy.features`.
 - **4**: Every required icon loads and decodes on the live destination.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-### icons-and-install:2 Contrast and legibility
-
-- **0**: Small text contrast falls below even profile.minStoreArtContrastLarge at displayed size.
-- **1**: Not awarded separately: severe small-text contrast failure gives level 0 and smaller contrast misses give level 2.
-- **2**: Small text falls below profile.minStoreArtContrastSmall (while meeting profile.minStoreArtContrastLarge) or large title text falls below profile.minStoreArtContrastLarge.
-- **3**: Not awarded separately: all small and large text pairs meeting their contrast floors earn level 4.
-- **4**: All small text pairs meet profile.minStoreArtContrastSmall and all large title text pairs meet profile.minStoreArtContrastLarge at displayed size.
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
-
-### media:1 Screenshot and GIF readiness
+### icons-and-install:2 Screenshot and GIF readiness
 
 - **0**: None of the screenshots or clips were decoded from the current build.
 - **1**: An approved decodedMedia receipt fails (item mismatch, wrong build or failed decode).
@@ -141,6 +134,15 @@ The row count must match `metrics.media.items`.
 - `item == case.item` caps the line at 1 on failure.
 - `decodedBuild == pack.liveSha` caps the line at 1 on failure.
 - `decoded == true` caps the line at 1 on failure.
+
+### media:1 Contrast and legibility
+
+- **0**: Small text contrast falls below even profile.minStoreArtContrastLarge at displayed size.
+- **1**: Not awarded separately: severe small-text contrast failure gives level 0 and smaller contrast misses give level 2.
+- **2**: Small text falls below profile.minStoreArtContrastSmall (while meeting profile.minStoreArtContrastLarge) or large title text falls below profile.minStoreArtContrastLarge.
+- **3**: Not awarded separately: all small and large text pairs meeting their contrast floors earn level 4.
+- **4**: All small text pairs meet profile.minStoreArtContrastSmall and all large title text pairs meet profile.minStoreArtContrastLarge at displayed size.
+- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
 ### media:2 Store art and logo formats
 

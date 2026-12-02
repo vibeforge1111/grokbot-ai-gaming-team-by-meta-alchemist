@@ -86,11 +86,12 @@ export function review(input) {
     // Keep positive counts so a witnessed leak or blocker in a partial scan still blocks release.
     if (complete || failures > 0) entry.failures = failures;
     if (complete || blockerFailures > 0) entry.blockerFailures = blockerFailures;
-    if (required.length > 0) {
-      entry.complete = complete;
-      if (!complete) {
-        entry.incompleteReason = `required check rows missing, stale or invalid: ${incompleteDetails.join("; ")}`;
-      }
+    // Omit complete when required checks are missing, stale or invalid so the line reads U while keeping
+    // any measured failures in the partial group visible instead of hiding them behind a range guard.
+    if (complete) {
+      entry.complete = true;
+    } else if (required.length > 0) {
+      entry.incompleteReason = `required check rows missing, stale or invalid: ${incompleteDetails.join("; ")}`;
     }
     metrics[group] = entry;
     if (observed.length) artifacts.push({ id: evidence, kind: "static" });

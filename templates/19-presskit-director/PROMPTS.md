@@ -49,10 +49,10 @@ Grade <pack.json> with the store-presskit-lens-engine skill. Lead with verdict, 
   Use the store-copy-and-metadata-checker skill on <store page draft or preview URL>. The pages we control are <for example our own website, or none>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **presskit-zip-zero-leak-compiler**: Use when assembling a presskit: factsheet, logos and media from the current build, rights records, and nothing private inside the archive.
+- **presskit-assembly-and-leak-scan**: Use when assembling a presskit: factsheet, logos and media from the current build, rights records, and scanning the archive for leaks or uninspected files.
 
   ```
-  Use the presskit-zip-zero-leak-compiler skill on <press kit folder or archive>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
+  Use the presskit-assembly-and-leak-scan skill on <press kit folder or archive>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
 ## 4. Polish loop prompt
@@ -64,5 +64,5 @@ We are at <grade>/100 on gbf-19-store-presskit-director. Pick the two lowest lin
 ## 5. External judge prompt (optional)
 
 ```
-For human delivery only. Prepare a sanitized local brief for an independent reviewer of gbf-19-store-presskit-director v1.7.0: the grade record, the pack's artifact list and redacted excerpts, never personal data or secrets. Every line in this rubric is computed, so the reviewer does not change levels. Ask them to say, per line, whether the cited artifact really measures what the line reads and which evidence would be stronger. Return lineId, verdict on the evidence, evidenceIds and a short note. The human decides whether to send the brief.
+For human delivery only. Prepare a sanitized local brief for an independent reviewer of gbf-19-store-presskit-director v2.0.0: the grade record, the pack's artifact list and redacted excerpts, never personal data or secrets. Every line in this rubric is computed, so the reviewer does not change levels. Ask them to say, per line, whether the cited artifact really measures what the line reads and which evidence would be stronger. Return lineId, verdict on the evidence, evidenceIds and a short note. The human decides whether to send the brief.
 ```

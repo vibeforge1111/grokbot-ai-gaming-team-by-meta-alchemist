@@ -12,7 +12,7 @@ import { review } from "./review.mjs";
 import { writeEvidencePack } from "../engine/write-pack.mjs";
 
 const TEMPLATE_ID = "gbf-28-mobile-store-submission";
-const TEMPLATE_VERSION = "1.5.0";
+const TEMPLATE_VERSION = "1.6.0";
 
 // Example configuration for the optional Android and iOS file adapter.
 export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
@@ -108,7 +108,11 @@ export function run(location, options = {}) {
       if (id === "H2" || id === "H4") return present("AndroidManifest.xml");
       if (id === "H3") return present("app-build.gradle");
       if (id === "P1") return present("AndroidManifest.xml");
-      if (id === "P2") return present("Info.plist");
+      if (id === "P2") {
+        if (!present("Info.plist")) return false;
+        const p2 = F.find((row) => row.id === "P2");
+        return !!p2 && p2.severity !== "unknown";
+      }
       if (id === "P3") return present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent;
       if (id === "P4") return typeof answers.collectsAccountData === "boolean" && (present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent || !answers.collectsAccountData);
       if (id === "P6") return typeof answers.privacyPolicyUrl === "string";
@@ -127,7 +131,7 @@ export function run(location, options = {}) {
       for (const id of ids) {
         const f = F.find(row => row.id === id);
         if (!f) continue;
-        if (!seen(id)) { f.severity="unknown"; f.fix="Provide the local evidence for this check."; continue; }
+        if (!seen(id)) { if (f.severity !== "unknown") { f.severity="unknown"; f.fix="Provide the local evidence for this check."; } continue; }
         checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass",severity:f.severity,title:f.title,fix:f.fix});
       }
     }

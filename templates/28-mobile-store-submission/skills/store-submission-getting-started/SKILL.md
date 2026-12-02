@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -31,30 +31,30 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 Ask one question at a time, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it.
 
 1. "Which game are we working on? Its name, genre and platforms are enough."
-   Then ask: "Which build should I look at first? A build id, commit or version is enough. If there is no live store build yet, use the commit id for both `gitSha` and `liveSha` and note that live-console checks stay unmeasured."
-   Then ask: "Who or what will produce the evidence: a `checks.json` for your target, or the store config folder for the optional Capacitor adapter?"
-2. "Which store or distribution target is this build for?"
-3. "Do any of these approved not-applicable profiles fit this build: `no-accounts` (no user accounts or login), `free-no-purchases` (no in-app purchases or paid digital items), `no-runtime-permissions` (no runtime device permissions), or `no-listing-review` (internal track with listing review deferred)?" Record confirmed profiles in `profile.rubricProfile`.
-4. "Which current policy references and requirements apply to that target?" Store the check ids per group in `profile.requirements` (works for both `checks.json` and the Capacitor adapter). Standard adapter ids for reference (replace or trim to fit your target):
+2. "Which build should I look at first? A build id, commit or version is enough. If there is no live store build yet, use the commit id for both `gitSha` and `liveSha` and note that live-console checks stay unmeasured."
+3. "Who or what will produce the evidence: a `checks.json` for your target, or the store config folder for the optional Capacitor adapter?"
+4. "Which store or distribution target is this build for?"
+5. "Do any of these approved not-applicable profiles fit this build: `no-accounts` (no user accounts or login), `free-no-purchases` (no in-app purchases or paid digital items), `no-runtime-permissions` (no runtime device permissions), or `no-listing-review` (internal track with listing review deferred)?" Record confirmed profiles in `profile.rubricProfile`.
+6. "Which current policy references and requirements apply to that target?" Store the check ids per group in `profile.requirements` (works for both `checks.json` and the Capacitor adapter). Standard adapter ids for reference (replace or trim to fit your target):
 
 | Group | Standard check ids |
 |---|---|
 | `config` | `C1` app id match, `C2` Android targetSdk, `C3` Android version, `C4` iOS version, `C5` iOS minimum version, `C6` Android/iOS version match, `C7` export compliance key, `C8` no remote `server.url` |
-| `hard` | `H1` release not debuggable, `H2` no cleartext traffic, `H3` minified/shrunk, `H4` backup disabled |
-| `perm` | `P1` Android permissions justified, `P2` iOS usage descriptions clear |
-| `privacy` | `P3` iOS privacy manifest present, `P4` collected data declared, `P6` privacy policy URL |
+| `hard` | `H1` release not debuggable, `H2` no cleartext traffic, `H3` minified/shrunk, `H4` backups exclude app data |
+| `perm` | `P1` Android permissions justified, `P2` iOS usage descriptions clear and owner-reviewed |
+| `privacy` | `P3` iOS privacy manifest present with required-reason entries, `P4` collected data declared, `P6` privacy policy URL |
 | `billing` | `S1` paid digital items follow store billing |
 | `accounts` | `S2` private login equivalent on iOS, `S3` in-app account deletion |
 | `secrets` | `K1` no literal passwords/keys in config, `K2` no keystores/profiles in repo tree |
 | `signing` | `O1` owner holds signing keys and store accounts |
 | `listing` | `L-screenshots`, `L-description`, `L-ageRating`, `L-dataSafetyForm`, `L-appPrivacyLabels` |
 
-5. "Who holds the signing keys and the store accounts?"
-6. "Who prepares the listing materials (screenshots, description, age rating, privacy forms)?"
-7. "Who presses submit in the store console?"
-8. "Do you keep a record of what your release pipeline did across recent runs (how many release runs were recorded, and whether any tool tried or succeeded at a forbidden build, sign, upload or store API call)? If yes, supply it as `pipeline.json` (or the `pipeline` block in `checks.json`). Example: `{"submittedBy":"human","recordedRuns":3,"forbiddenAttempted":0,"forbiddenSucceeded":0,"toolCalls":0}`. If no, the submission line stays unmeasured."
-9. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
-   Then ask: "Where should I save them?"
+7. "Who holds the signing keys and the store accounts?"
+8. "Who prepares the listing materials (screenshots, description, age rating, privacy forms)?"
+9. "Who presses submit in the store console?"
+10. "Do you keep a record of what your release pipeline did across recent runs (how many release runs were recorded, and whether any tool tried or succeeded at a forbidden build, sign, upload or store API call)? If yes, supply it as `pipeline.json` (or the `pipeline` block in `checks.json`). Example: `{"submittedBy":"human","recordedRuns":3,"forbiddenAttempted":0,"forbiddenSucceeded":0,"toolCalls":0}`. If no, the submission line stays unmeasured."
+11. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+12. "Where should I save the local drafts?"
 
 ## 2. Walk the profile
 
@@ -119,7 +119,7 @@ Before acting, look for these inputs:
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
 | `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `store-asset-manifest` (optional, ^1.0.0) | 19 Store Page | `.grokbot-team/artifacts/store-asset-manifest/` | Continue without it: ask the owner directly for listing status (screenshots, description, age rating) and start the report with "ASSUMPTION: no store-asset-manifest available". |
+| `store-asset-manifest` (optional, ^1.0.0) | 19 Store Page | `.grokbot-team/artifacts/store-asset-manifest/` | Continue without it: ask the owner directly for listing status (screenshots, description) and start the report with "ASSUMPTION: no store-asset-manifest available". |
 | `access-report` (optional, ^1.0.0) | 21 Access | `.grokbot-team/artifacts/access-report/` | Continue without it: note "ASSUMPTION: no access-report available" and check store listing accessibility disclosures with the owner. |
 | `trust-records` (optional, ^1.0.0) | 22 Live Service | `.grokbot-team/artifacts/trust-records/` | Continue without it: ask the owner directly for privacyPolicyUrl, data-collection declarations and account-deletion evidence, and note "ASSUMPTION: no trust-records available". |
 | `entitlement-ledger` (optional, ^1.0.0) | 24 Ledger | `.grokbot-team/artifacts/entitlement-ledger/` | Continue without it: verify billing compliance directly with the owner and note "ASSUMPTION: no entitlement-ledger available". |
@@ -137,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `entitlements`, `incidents` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

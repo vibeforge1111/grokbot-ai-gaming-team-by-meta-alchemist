@@ -4,7 +4,7 @@ description: "Use when checking store art for every destination (a PC store such
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-19-store-presskit-director v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -44,7 +44,7 @@ Move the logo of one format outside the safe zone and confirm the format check f
 
 ## Worked examples (synthetic)
 - Synthetic example, PC store: 7 required formats checked against the spec version noted on the page, 6 pass; the smallest tile crops the logo's last letter. Report: formatsChecked 7, formatsPassing 6, top fix: a tighter logo lockup for the small tile, then recapture.
-- Synthetic example, mobile puzzle game in two app stores: 5 icon sizes and 2 screenshot sets per store all pass, but the large title text on the feature graphic measures 2.1 against a profile minimum of 3.0. Report: media:2 passes, icons-and-install:2 below pass, top fix: a darker panel behind the title.
+- Synthetic example, mobile puzzle game in two app stores: 5 icon sizes and 2 screenshot sets per store all pass, but the large title text on the feature graphic measures 2.1 against a profile minimum of 3.0. Report: media:2 passes, media:1 below pass, top fix: a darker panel behind the title.
 
 The worked example in `fixtures/good-pack.json` uses four made-up cases shaped like images stores ask for (an itch.io cover image and three Steam capsules). Their sizes are samples. Read each store's current spec before you set your own cases.
 

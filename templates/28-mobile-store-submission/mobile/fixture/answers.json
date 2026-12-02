@@ -7,6 +7,9 @@
  "offersAppleOrEquivalentLogin": true,
  "accountDeletionInApp": true,
  "ownerHoldsSigning": true,
+ "usageDescriptionReviewed": {
+  "NSPhotoLibraryAddUsageDescription": true
+ },
  "listing": {
   "screenshots": true,
   "description": true,

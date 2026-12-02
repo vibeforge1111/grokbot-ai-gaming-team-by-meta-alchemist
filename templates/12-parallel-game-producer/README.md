@@ -73,7 +73,7 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 
 For each line the engine takes the rows in its sample group, checks each row against the line's condition and divides the cases that met it by all observed cases. Then 0 when no case met it; 1 below `bands.floor`; 2 at or above the floor, below `bands.pass`; 3 at or above the pass share, below `bands.target`; 4 at or above the target. Example (illustrative bands 0.5, 0.75 and 1): 3 of 4 tasks with acceptance evidence is level 3.
 
-A row the planner cannot decide (for example a task with no current run receipt) makes its line U. A measured failure stays in the share. A consumer that ran before its predecessor passed, two clashing tasks on an exclusive lock where a clashing run failed or lacks a current passing receipt, a failed required gate, or an open P0 ticket sets the grade to 0 (BLOCKED). A lock clash whose clashing tasks both passed with current receipts scores `workstreams:2` below pass without blocking release. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
+A row the planner cannot decide (for example a task with no current run receipt) makes its line U, because an incomplete set has no full share; `--plan` still prints per-row status (including closure independence and verification in `ledger.states`) and emits a warning naming any measured failures sitting beside undecided rows so they are never hidden. Once every row is decided, every measured failure stays in the share. A consumer that ran before its predecessor passed, two clashing tasks on an exclusive lock where a clashing run failed or lacks a current passing receipt, a failed required gate, or an open P0 ticket sets the grade to 0 (BLOCKED). A lock clash whose clashing tasks both passed with current receipts scores `workstreams:2` below pass without blocking release. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
 
 ## Evidence contract
 
@@ -99,7 +99,7 @@ The planner also counts `openP0`: every open P0 ticket, plus every closed P0 tic
 ## The project file
 
 - **Top level:** `synthetic`, `packId`, `gitSha`, `liveSha`, `profile`, `snapshot`, and for a real project `artifactFiles` and `producerReceipt` (see "First real pack" in [HOW-TO-USE.md](HOW-TO-USE.md)).
-- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates`, `requiredTopics` (the slide topics; optional when `rubricProfile` disables pitch lines), optional `rubricProfile` (`"no-pitch"`, `"solo-team"`, or both in a list), and optional informational `genre`.
+- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, optional `waveLengthDays` (days per wave) plus optional `milestoneDays` or `startDate`/`milestoneDate` (`YYYY-MM-DD`) so `--plan` reports wave end dates and calendar fit, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates`, `requiredTopics` (the slide topics; optional when `rubricProfile` disables pitch lines), optional `rubricProfile` (`"no-pitch"`, `"solo-team"`, or both in a list), and optional informational `genre`.
 - **`snapshot`:** `gitSha`, `liveSha`, `scope`, `source`, `reviewTick`, then `tasks`, `runs`, `tickets`, `reportedCounts`, `gates`, `risks`, `facts`, `slides` and `deckReview`. The [synthetic project](fixtures/project.json) shows every field.
 
 ## Adapt to your game
@@ -158,7 +158,7 @@ The wave plan, ledger rollup and go or hold recommendation are saved as a local 
 ## Files
 
 - `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine source; the `parallel-handoffs` skill carries the planner and the example project.
-- `engine/plan.mjs`: the planner (no dependencies, Node 18+). `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine. `engine/team-memory.mjs`: the shared team memory helper.
+- `engine/plan.mjs`: the planner (no dependencies, Node 18+). `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/lens.spec.json`: the engine and its lens spec. `engine/team-memory.mjs`: the shared team memory helper.
 - `fixtures/project.json`, `fixtures/good-pack.json`, `fixtures/pitch-draft.md`: the worked example. `fixtures/mutations.json`: negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 

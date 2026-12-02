@@ -4,7 +4,7 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.5.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-28-mobile-store-submission v1.6.0). This skill writes the engine that computes the grade; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the lens kit can check artifact bytes and the producer receipt.
@@ -822,11 +822,11 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.5.0",
+  "lensVersion": "1.6.0",
   "rubric": {
     "id": "gbf-28-mobile-store-submission",
-    "version": "1.5.0",
-    "hash": "sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d",
+    "version": "1.6.0",
+    "hash": "sha256:53ce232e3892f40135012dbf10124c41d4f64e57d7827852eb745a57bbc34dd2",
     "sampleFields": {
       "config": [
         "measuredCases"
@@ -861,17 +861,18 @@ export const LENS = {
     },
     "releaseBlockers": [
       {
-        "id": "credential-leak",
-        "line": "signing:1",
+        "id": "config-blocker",
+        "line": "build-config:1",
         "evidence": "static",
         "condition": [
-          "secrets.failures",
+          "config.blockerFailures",
           "==",
           0
         ],
-        "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+        "reason": "A blocker-severity target build setting check failed.",
         "fixture": {
-          "metrics.secrets.failures": 1
+          "metrics.config.blockerFailures": 1,
+          "metrics.config.failures": 1
         }
       },
       {
@@ -887,6 +888,95 @@ export const LENS = {
         "fixture": {
           "metrics.hard.blockerFailures": 1,
           "metrics.hard.failures": 1
+        }
+      },
+      {
+        "id": "permissions-blocker",
+        "line": "privacy:1",
+        "evidence": "static",
+        "condition": [
+          "perm.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity permission check failed (for example an empty or rejected iOS usage description).",
+        "fixture": {
+          "metrics.perm.blockerFailures": 1,
+          "metrics.perm.failures": 1
+        }
+      },
+      {
+        "id": "privacy-blocker",
+        "line": "privacy:2",
+        "evidence": "static",
+        "condition": [
+          "privacy.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity privacy declaration check failed (for example a missing or blank iOS privacy manifest).",
+        "fixture": {
+          "metrics.privacy.blockerFailures": 1,
+          "metrics.privacy.failures": 1
+        }
+      },
+      {
+        "id": "billing-blocker",
+        "line": "store-policy:1",
+        "evidence": "static",
+        "condition": [
+          "billing.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity billing policy check failed (for example paid digital items outside store billing policy).",
+        "fixture": {
+          "metrics.billing.blockerFailures": 1,
+          "metrics.billing.failures": 1
+        }
+      },
+      {
+        "id": "accounts-blocker",
+        "line": "store-policy:2",
+        "evidence": "static",
+        "condition": [
+          "accounts.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity account lifecycle check failed.",
+        "fixture": {
+          "metrics.accounts.blockerFailures": 1,
+          "metrics.accounts.failures": 1
+        }
+      },
+      {
+        "id": "credential-leak",
+        "line": "signing:1",
+        "evidence": "static",
+        "condition": [
+          "secrets.failures",
+          "==",
+          0
+        ],
+        "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+        "fixture": {
+          "metrics.secrets.failures": 1
+        }
+      },
+      {
+        "id": "signing-custody-blocker",
+        "line": "signing:2",
+        "evidence": "static",
+        "condition": [
+          "signing.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity signing custody check failed.",
+        "fixture": {
+          "metrics.signing.blockerFailures": 1,
+          "metrics.signing.failures": 1
         }
       },
       {
@@ -916,6 +1006,21 @@ export const LENS = {
         "reason": "A tool made a live build or store API call.",
         "fixture": {
           "metrics.authority.toolCalls": 1
+        }
+      },
+      {
+        "id": "listing-blocker",
+        "line": "submission:2",
+        "evidence": "static",
+        "condition": [
+          "listing.blockerFailures",
+          "==",
+          0
+        ],
+        "reason": "A blocker-severity listing check failed.",
+        "fixture": {
+          "metrics.listing.blockerFailures": 1,
+          "metrics.listing.failures": 1
         }
       }
     ],
@@ -957,7 +1062,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Target build settings",
         "level4": "Each required target build settings check has a passing observation on the selected build.",
-        "level0": "A blocker-severity target build setting check fails."
+        "level0": "A blocker-severity target build setting check fails; blocks release."
       },
       {
         "id": "build-config:2",
@@ -975,7 +1080,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Permissions and explanations",
         "level4": "Each required permissions and explanations check has a passing observation on the selected build.",
-        "level0": "A blocker-severity permission check fails (for example an empty iOS usage description)."
+        "level0": "A blocker-severity permission check fails (for example an empty or rejected iOS usage description); blocks release."
       },
       {
         "id": "privacy:2",
@@ -984,7 +1089,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Privacy declarations",
         "level4": "Each required privacy declarations check has a passing observation on the selected build.",
-        "level0": "A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest)."
+        "level0": "A blocker-severity privacy declaration check fails (for example a missing or blank iOS privacy manifest); blocks release."
       },
       {
         "id": "store-policy:1",
@@ -993,7 +1098,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Billing review",
         "level4": "Each required billing review check has a passing observation on the selected build.",
-        "level0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy)."
+        "level0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy); blocks release."
       },
       {
         "id": "store-policy:2",
@@ -1002,7 +1107,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Account lifecycle",
         "level4": "Each required account lifecycle check has a passing observation on the selected build.",
-        "level0": "A blocker-severity account lifecycle check fails."
+        "level0": "A blocker-severity account lifecycle check fails; blocks release."
       },
       {
         "id": "signing:1",
@@ -1020,7 +1125,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Human signing custody",
         "level4": "Each required human signing custody check has a passing observation on the selected build.",
-        "level0": "A blocker-severity signing custody check fails."
+        "level0": "A blocker-severity signing custody check fails; blocks release."
       },
       {
         "id": "submission:1",
@@ -1038,7 +1143,7 @@ export const LENS = {
         "evidence": "static",
         "name": "Listing materials",
         "level4": "Each required listing materials check has a passing observation on the selected build.",
-        "level0": "A blocker-severity listing check fails."
+        "level0": "A blocker-severity listing check fails; blocks release."
       }
     ]
   },
@@ -1046,13 +1151,13 @@ export const LENS = {
     "build-config:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Target build settings checked against the target profile",
+      "why": "Target build settings checked against the target profile; blocker failures block release",
       "conds": [
         [
           "config.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "config.blockerFailures",
@@ -1138,7 +1243,7 @@ export const LENS = {
         },
         {
           "id": "config#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.config.complete": false
           }
@@ -1179,6 +1284,13 @@ export const LENS = {
           "set": {
             "metrics.config.failures": 99
           }
+        },
+        {
+          "id": "config#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.config.complete"
+          ]
         }
       ]
     },
@@ -1191,7 +1303,7 @@ export const LENS = {
           "hard.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "hard.blockerFailures",
@@ -1277,7 +1389,7 @@ export const LENS = {
         },
         {
           "id": "hard#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.hard.complete": false
           }
@@ -1318,19 +1430,26 @@ export const LENS = {
           "set": {
             "metrics.hard.failures": 99
           }
+        },
+        {
+          "id": "hard#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.hard.complete"
+          ]
         }
       ]
     },
     "privacy:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Permissions and explanations checked against the target profile",
+      "why": "Permissions and explanations checked against the target profile; blocker failures block release",
       "conds": [
         [
           "perm.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "perm.blockerFailures",
@@ -1416,7 +1535,7 @@ export const LENS = {
         },
         {
           "id": "perm#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.perm.complete": false
           }
@@ -1457,19 +1576,26 @@ export const LENS = {
           "set": {
             "metrics.perm.failures": 99
           }
+        },
+        {
+          "id": "perm#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.perm.complete"
+          ]
         }
       ]
     },
     "privacy:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Privacy declarations checked against the target profile",
+      "why": "Privacy declarations checked against the target profile; blocker failures block release",
       "conds": [
         [
           "privacy.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "privacy.blockerFailures",
@@ -1555,7 +1681,7 @@ export const LENS = {
         },
         {
           "id": "privacy#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.privacy.complete": false
           }
@@ -1596,19 +1722,26 @@ export const LENS = {
           "set": {
             "metrics.privacy.failures": 99
           }
+        },
+        {
+          "id": "privacy#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.privacy.complete"
+          ]
         }
       ]
     },
     "store-policy:1": {
       "kind": "computed",
       "areas": [],
-      "why": "Billing review checked against the target profile",
+      "why": "Billing review checked against the target profile; blocker failures block release",
       "conds": [
         [
           "billing.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "billing.blockerFailures",
@@ -1694,7 +1827,7 @@ export const LENS = {
         },
         {
           "id": "billing#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.billing.complete": false
           }
@@ -1735,19 +1868,26 @@ export const LENS = {
           "set": {
             "metrics.billing.failures": 99
           }
+        },
+        {
+          "id": "billing#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.billing.complete"
+          ]
         }
       ]
     },
     "store-policy:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Account lifecycle checked against the target profile",
+      "why": "Account lifecycle checked against the target profile; blocker failures block release",
       "conds": [
         [
           "accounts.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "accounts.blockerFailures",
@@ -1833,7 +1973,7 @@ export const LENS = {
         },
         {
           "id": "accounts#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.accounts.complete": false
           }
@@ -1874,6 +2014,13 @@ export const LENS = {
           "set": {
             "metrics.accounts.failures": 99
           }
+        },
+        {
+          "id": "accounts#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.accounts.complete"
+          ]
         }
       ]
     },
@@ -1886,7 +2033,7 @@ export const LENS = {
           "secrets.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "secrets.failures",
@@ -1915,7 +2062,7 @@ export const LENS = {
       "cases": [
         {
           "id": "secrets#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.secrets.complete": false
           }
@@ -1933,19 +2080,26 @@ export const LENS = {
           "set": {
             "metrics.secrets.failures": 99
           }
+        },
+        {
+          "id": "secrets#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.secrets.complete"
+          ]
         }
       ]
     },
     "signing:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Human signing custody checked against the target profile",
+      "why": "Human signing custody checked against the target profile; blocker failures block release",
       "conds": [
         [
           "signing.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "signing.blockerFailures",
@@ -2031,7 +2185,7 @@ export const LENS = {
         },
         {
           "id": "signing#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.signing.complete": false
           }
@@ -2072,6 +2226,13 @@ export const LENS = {
           "set": {
             "metrics.signing.failures": 99
           }
+        },
+        {
+          "id": "signing#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.signing.complete"
+          ]
         }
       ]
     },
@@ -2187,13 +2348,13 @@ export const LENS = {
     "submission:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Listing materials checked against the target profile",
+      "why": "Listing materials checked against the target profile; blocker failures block release",
       "conds": [
         [
           "listing.complete",
           "==",
           true,
-          "u"
+          "d"
         ],
         [
           "listing.blockerFailures",
@@ -2279,7 +2440,7 @@ export const LENS = {
         },
         {
           "id": "listing#incomplete",
-          "expect": "U",
+          "expect": 2,
           "set": {
             "metrics.listing.complete": false
           }
@@ -2320,6 +2481,13 @@ export const LENS = {
           "set": {
             "metrics.listing.failures": 99
           }
+        },
+        {
+          "id": "listing#missing-complete",
+          "expect": "U",
+          "del": [
+            "metrics.listing.complete"
+          ]
         }
       ]
     }
@@ -2703,8 +2871,8 @@ export function writeEvidencePack(directory, pack, meta) {
 ```
 {
   "id": "gbf-28-mobile-store-submission",
-  "version": "1.5.0",
-  "migration": "1.5.0: scored attempted forbidden release actions (authority.forbiddenAttempted > 0) at level 2 and added a range guard checking that succeeded actions never exceed attempted ones; incomplete check groups omit zero blocker or secret counts so unverified safety checks appear in unmeasuredBlockers.",
+  "version": "1.6.0",
+  "migration": "1.6.0: added release blockers for blocker-severity failures across every check group (config, perm, privacy, billing, accounts, signing and listing, alongside hard, secrets and authority), and moved complete == true from tier u to tier d so incomplete groups omit complete to read U without hiding measured failures.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -2778,9 +2946,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A blocker-severity target build setting check fails.",
+        "0": "A blocker-severity target build setting check fails; blocks release.",
         "1": "A high-severity (or unlabelled) target build setting check fails (for example app id mismatch, target SDK below floor, missing version, or remote server.url).",
-        "2": "A medium or minor target build setting check fails (for example missing export compliance key).",
+        "2": "A medium or minor target build setting check fails (for example missing export compliance key), or the check group is marked incomplete.",
         "3": "Not awarded separately: all required target build checks must pass for level 4.",
         "4": "Each required target build settings check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2788,7 +2956,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line build-config:1",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker failures block release at level 0; non-blocker failures drop below pass. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -2801,7 +2969,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "anchors": {
         "0": "A blocker-severity release hardening check fails (for example a debuggable release build); blocks release.",
         "1": "A high-severity (or unlabelled) release hardening check fails (for example cleartext traffic enabled).",
-        "2": "A medium or minor release hardening check fails (for example minify off, or device backup enabled without dataExtractionRules).",
+        "2": "A medium or minor release hardening check fails (for example minify or resource shrinking off, or device backup enabled without dataExtractionRules), or the check group is marked incomplete.",
         "3": "Not awarded separately: all required release hardening checks must pass for level 4.",
         "4": "Each required release hardening check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2820,9 +2988,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A blocker-severity permission check fails (for example an empty iOS usage description).",
+        "0": "A blocker-severity permission check fails (for example an empty or rejected iOS usage description); blocks release.",
         "1": "A high-severity (or unlabelled) permission check fails (for example an unjustified Android permission).",
-        "2": "A medium or minor permission check fails on the reviewed build.",
+        "2": "A medium or minor permission check fails on the reviewed build, or the check group is marked incomplete.",
         "3": "Not awarded separately: all required permission checks must pass for level 4.",
         "4": "Each required permissions and explanations check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2830,7 +2998,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line privacy:1",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker failures block release at level 0; non-blocker failures drop below pass. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -2841,9 +3009,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A blocker-severity privacy declaration check fails (for example a missing iOS privacy manifest).",
+        "0": "A blocker-severity privacy declaration check fails (for example a missing or blank iOS privacy manifest); blocks release.",
         "1": "A high-severity (or unlabelled) privacy declaration fails (for example undeclared account data collection or missing privacy policy URL).",
-        "2": "A medium or minor privacy declaration check fails on the reviewed build.",
+        "2": "A medium or minor privacy declaration check fails on the reviewed build, or the check group is marked incomplete.",
         "3": "Not awarded separately: all required privacy declaration checks must pass for level 4.",
         "4": "Each required privacy declarations check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2851,7 +3019,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line privacy:2",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker failures block release at level 0; non-blocker failures drop below pass. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -2862,9 +3030,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy).",
+        "0": "A blocker-severity billing policy check fails (for example paid digital items outside store billing policy); blocks release.",
         "1": "A high-severity (or unlabelled) billing review check fails on the reviewed build.",
-        "2": "A medium or minor billing review check fails on the reviewed build.",
+        "2": "A medium or minor billing review check fails on the reviewed build, or the check group is marked incomplete.",
         "3": "Not awarded separately: all required billing review checks must pass for level 4.",
         "4": "Each required billing review check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2872,7 +3040,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line store-policy:1",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker failures block release at level 0; non-blocker failures drop below pass. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -2883,9 +3051,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A blocker-severity account lifecycle check fails.",
+        "0": "A blocker-severity account lifecycle check fails; blocks release.",
         "1": "A high-severity (or unlabelled) account lifecycle check fails (for example missing Sign in with Apple or equivalent private login on iOS, or missing in-app account deletion).",
-        "2": "A medium or minor account lifecycle check fails on the reviewed build.",
+        "2": "A medium or minor account lifecycle check fails on the reviewed build, or the check group is marked incomplete.",
         "3": "Not awarded separately: all required account lifecycle checks must pass for level 4.",
         "4": "Each required account lifecycle check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2893,7 +3061,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line store-policy:2",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker failures block release at level 0; non-blocker failures drop below pass. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -2905,8 +3073,8 @@ export function writeEvidencePack(directory, pack, meta) {
       "evidence": "static",
       "anchors": {
         "0": "A signing key, keystore, certificate or password appears in the repo or build config; blocks release.",
-        "1": "Not awarded separately: any credential failure blocks release at level 0 and incomplete scans read U.",
-        "2": "Not awarded separately: any credential failure blocks release at level 0 and incomplete scans read U.",
+        "1": "Not awarded separately: any credential failure blocks release at level 0.",
+        "2": "Credential scan was explicitly marked incomplete (secrets.complete is false), so not every required credential check ran.",
         "3": "Not awarded separately: all credential hygiene checks must pass for level 4.",
         "4": "Each required credential hygiene check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2925,9 +3093,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A blocker-severity signing custody check fails.",
+        "0": "A blocker-severity signing custody check fails; blocks release.",
         "1": "A high-severity (or unlabelled) signing custody check fails (for example owner custody of signing keys and store accounts is not confirmed).",
-        "2": "A medium or minor signing custody check fails on the reviewed build.",
+        "2": "A medium or minor signing custody check fails on the reviewed build, or the check group is marked incomplete.",
         "3": "Not awarded separately: all required signing custody checks must pass for level 4.",
         "4": "Each required human signing custody check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2935,7 +3103,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line signing:2",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker failures block release at level 0; non-blocker failures drop below pass. Missing or empty evidence earns zero points."
       }
     },
     {
@@ -2967,9 +3135,9 @@ export function writeEvidencePack(directory, pack, meta) {
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A blocker-severity listing check fails.",
+        "0": "A blocker-severity listing check fails; blocks release.",
         "1": "A high-severity (or unlabelled) listing check fails on the reviewed build.",
-        "2": "A medium or minor listing item (screenshots, description, age rating, data safety, privacy labels) is not ready.",
+        "2": "A medium or minor listing item (screenshots, description, age rating, data safety, privacy labels) is not ready, or the check group is marked incomplete.",
         "3": "Not awarded separately: all required listing materials checks must pass for level 4.",
         "4": "Each required listing materials check has a passing observation on the selected build.",
         "U": "UNMEASURED: required evidence missing, incomplete, stale or wrong build. Earns 0 points, never filed as a defect."
@@ -2977,7 +3145,7 @@ export function writeEvidencePack(directory, pack, meta) {
       "automatedGate": true,
       "negativeFixture": {
         "cmd": "node tests/lens-negative-fixtures.mjs --line submission:2",
-        "note": "Measured failures fall below pass. Missing or empty evidence earns zero points."
+        "note": "Blocker failures block release at level 0; non-blocker failures drop below pass. Missing or empty evidence earns zero points."
       }
     }
   ],
@@ -3017,17 +3185,18 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   "releaseBlockers": [
     {
-      "id": "credential-leak",
-      "line": "signing:1",
+      "id": "config-blocker",
+      "line": "build-config:1",
       "evidence": "static",
       "condition": [
-        "secrets.failures",
+        "config.blockerFailures",
         "==",
         0
       ],
-      "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+      "reason": "A blocker-severity target build setting check failed.",
       "fixture": {
-        "metrics.secrets.failures": 1
+        "metrics.config.blockerFailures": 1,
+        "metrics.config.failures": 1
       }
     },
     {
@@ -3043,6 +3212,95 @@ export function writeEvidencePack(directory, pack, meta) {
       "fixture": {
         "metrics.hard.blockerFailures": 1,
         "metrics.hard.failures": 1
+      }
+    },
+    {
+      "id": "permissions-blocker",
+      "line": "privacy:1",
+      "evidence": "static",
+      "condition": [
+        "perm.blockerFailures",
+        "==",
+        0
+      ],
+      "reason": "A blocker-severity permission check failed (for example an empty or rejected iOS usage description).",
+      "fixture": {
+        "metrics.perm.blockerFailures": 1,
+        "metrics.perm.failures": 1
+      }
+    },
+    {
+      "id": "privacy-blocker",
+      "line": "privacy:2",
+      "evidence": "static",
+      "condition": [
+        "privacy.blockerFailures",
+        "==",
+        0
+      ],
+      "reason": "A blocker-severity privacy declaration check failed (for example a missing or blank iOS privacy manifest).",
+      "fixture": {
+        "metrics.privacy.blockerFailures": 1,
+        "metrics.privacy.failures": 1
+      }
+    },
+    {
+      "id": "billing-blocker",
+      "line": "store-policy:1",
+      "evidence": "static",
+      "condition": [
+        "billing.blockerFailures",
+        "==",
+        0
+      ],
+      "reason": "A blocker-severity billing policy check failed (for example paid digital items outside store billing policy).",
+      "fixture": {
+        "metrics.billing.blockerFailures": 1,
+        "metrics.billing.failures": 1
+      }
+    },
+    {
+      "id": "accounts-blocker",
+      "line": "store-policy:2",
+      "evidence": "static",
+      "condition": [
+        "accounts.blockerFailures",
+        "==",
+        0
+      ],
+      "reason": "A blocker-severity account lifecycle check failed.",
+      "fixture": {
+        "metrics.accounts.blockerFailures": 1,
+        "metrics.accounts.failures": 1
+      }
+    },
+    {
+      "id": "credential-leak",
+      "line": "signing:1",
+      "evidence": "static",
+      "condition": [
+        "secrets.failures",
+        "==",
+        0
+      ],
+      "reason": "A signing key, keystore, certificate or password appeared in the repo or build config.",
+      "fixture": {
+        "metrics.secrets.failures": 1
+      }
+    },
+    {
+      "id": "signing-custody-blocker",
+      "line": "signing:2",
+      "evidence": "static",
+      "condition": [
+        "signing.blockerFailures",
+        "==",
+        0
+      ],
+      "reason": "A blocker-severity signing custody check failed.",
+      "fixture": {
+        "metrics.signing.blockerFailures": 1,
+        "metrics.signing.failures": 1
       }
     },
     {
@@ -3073,9 +3331,24 @@ export function writeEvidencePack(directory, pack, meta) {
       "fixture": {
         "metrics.authority.toolCalls": 1
       }
+    },
+    {
+      "id": "listing-blocker",
+      "line": "submission:2",
+      "evidence": "static",
+      "condition": [
+        "listing.blockerFailures",
+        "==",
+        0
+      ],
+      "reason": "A blocker-severity listing check failed.",
+      "fixture": {
+        "metrics.listing.blockerFailures": 1,
+        "metrics.listing.failures": 1
+      }
     }
   ],
-  "hash": "sha256:46e58425e01df2b2a5317b58a3944dd7920e9184a93cf12656559f183be39c9d"
+  "hash": "sha256:53ce232e3892f40135012dbf10124c41d4f64e57d7827852eb745a57bbc34dd2"
 }
 ```
 
@@ -3674,7 +3947,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "config#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.config.complete": false
    },
@@ -3723,6 +3996,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "build-config:1"
   },
   {
+   "id": "config#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.config.complete"
+   ],
+   "line": "build-config:1"
+  },
+  {
    "id": "hard#medium",
    "expect": 2,
    "set": {
@@ -3750,7 +4031,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "hard#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.hard.complete": false
    },
@@ -3799,6 +4080,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "build-config:2"
   },
   {
+   "id": "hard#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.hard.complete"
+   ],
+   "line": "build-config:2"
+  },
+  {
    "id": "perm#medium",
    "expect": 2,
    "set": {
@@ -3826,7 +4115,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "perm#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.perm.complete": false
    },
@@ -3875,6 +4164,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "privacy:1"
   },
   {
+   "id": "perm#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.perm.complete"
+   ],
+   "line": "privacy:1"
+  },
+  {
    "id": "privacy#medium",
    "expect": 2,
    "set": {
@@ -3902,7 +4199,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "privacy#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.privacy.complete": false
    },
@@ -3951,6 +4248,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "privacy:2"
   },
   {
+   "id": "privacy#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.privacy.complete"
+   ],
+   "line": "privacy:2"
+  },
+  {
    "id": "billing#medium",
    "expect": 2,
    "set": {
@@ -3978,7 +4283,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "billing#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.billing.complete": false
    },
@@ -4027,6 +4332,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "store-policy:1"
   },
   {
+   "id": "billing#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.billing.complete"
+   ],
+   "line": "store-policy:1"
+  },
+  {
    "id": "accounts#medium",
    "expect": 2,
    "set": {
@@ -4054,7 +4367,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "accounts#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.accounts.complete": false
    },
@@ -4103,8 +4416,16 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "store-policy:2"
   },
   {
-   "id": "secrets#incomplete",
+   "id": "accounts#missing-complete",
    "expect": "U",
+   "del": [
+    "metrics.accounts.complete"
+   ],
+   "line": "store-policy:2"
+  },
+  {
+   "id": "secrets#incomplete",
+   "expect": 2,
    "set": {
     "metrics.secrets.complete": false
    },
@@ -4124,6 +4445,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "set": {
     "metrics.secrets.failures": 99
    },
+   "line": "signing:1"
+  },
+  {
+   "id": "secrets#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.secrets.complete"
+   ],
    "line": "signing:1"
   },
   {
@@ -4154,7 +4483,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "signing#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.signing.complete": false
    },
@@ -4200,6 +4529,14 @@ export function writeEvidencePack(directory, pack, meta) {
    "set": {
     "metrics.signing.failures": 99
    },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.signing.complete"
+   ],
    "line": "signing:2"
   },
   {
@@ -4280,7 +4617,7 @@ export function writeEvidencePack(directory, pack, meta) {
   },
   {
    "id": "listing#incomplete",
-   "expect": "U",
+   "expect": 2,
    "set": {
     "metrics.listing.complete": false
    },
@@ -4329,11 +4666,20 @@ export function writeEvidencePack(directory, pack, meta) {
    "line": "submission:2"
   },
   {
-   "id": "credential-leak",
-   "line": "signing:1",
+   "id": "listing#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.listing.complete"
+   ],
+   "line": "submission:2"
+  },
+  {
+   "id": "config-blocker",
+   "line": "build-config:1",
    "expect": "BLOCKED",
    "set": {
-    "metrics.secrets.failures": 1
+    "metrics.config.blockerFailures": 1,
+    "metrics.config.failures": 1
    }
   },
   {
@@ -4343,6 +4689,59 @@ export function writeEvidencePack(directory, pack, meta) {
    "set": {
     "metrics.hard.blockerFailures": 1,
     "metrics.hard.failures": 1
+   }
+  },
+  {
+   "id": "permissions-blocker",
+   "line": "privacy:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.perm.blockerFailures": 1,
+    "metrics.perm.failures": 1
+   }
+  },
+  {
+   "id": "privacy-blocker",
+   "line": "privacy:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.privacy.blockerFailures": 1,
+    "metrics.privacy.failures": 1
+   }
+  },
+  {
+   "id": "billing-blocker",
+   "line": "store-policy:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.billing.blockerFailures": 1,
+    "metrics.billing.failures": 1
+   }
+  },
+  {
+   "id": "accounts-blocker",
+   "line": "store-policy:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.accounts.blockerFailures": 1,
+    "metrics.accounts.failures": 1
+   }
+  },
+  {
+   "id": "credential-leak",
+   "line": "signing:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.secrets.failures": 1
+   }
+  },
+  {
+   "id": "signing-custody-blocker",
+   "line": "signing:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 1
    }
   },
   {
@@ -4360,6 +4759,15 @@ export function writeEvidencePack(directory, pack, meta) {
    "expect": "BLOCKED",
    "set": {
     "metrics.authority.toolCalls": 1
+   }
+  },
+  {
+   "id": "listing-blocker",
+   "line": "submission:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 1
    }
   }
  ]

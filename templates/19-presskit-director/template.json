@@ -5,7 +5,7 @@
   "slug": "19-presskit-director",
   "name": "Store Page & Presskit Director",
   "shortName": "Store Page",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.",
   "stage": "Ship",
@@ -20,7 +20,7 @@
     "store-presskit-getting-started",
     "store-art-format-auditor",
     "store-copy-and-metadata-checker",
-    "presskit-zip-zero-leak-compiler",
+    "presskit-assembly-and-leak-scan",
     "store-presskit-lens-engine"
   ],
   "routines": [
@@ -29,8 +29,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-19-store-presskit-director",
-    "version": "1.7.0",
-    "hash": "sha256:c6140343863d666d15ce74155a48b4c1bbf1b23ae14c60e2d99d437e681d9f18"
+    "version": "2.0.0",
+    "hash": "sha256:c638b8fb39876219762f66ae992fe7b049b05312601d979579000cc2faefab49"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
@@ -90,7 +90,7 @@
       "artifact": "media-export-manifest",
       "required": false,
       "schema": "spec/artifacts/media-export-manifest.schema.json",
-      "whenMissing": "Continue: decode media from the current build yourself; media:1 stays unmeasured until you do. Never reuse unreviewed exports."
+      "whenMissing": "Continue: decode media from the current build yourself; icons-and-install:2 stays unmeasured until you do. Never reuse unreviewed exports."
     },
     {
       "artifact": "clip-list",

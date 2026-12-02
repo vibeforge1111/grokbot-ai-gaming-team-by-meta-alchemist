@@ -138,17 +138,28 @@ function ledgerEvidence(snapshot, profile, project, { soloTeam = false } = {}) {
     const live = current(proof, project) ? proof.passed : undefined;
     const independent = text(proof?.role) && text(ticket.fixRole) ? proof.role !== ticket.fixRole : undefined;
     const config = ticket.configState;
+    let verified;
     if (ticket.state === "open") counts.set(ticket.severity, counts.get(ticket.severity) + 1);
     else {
       const checks = [text(ticket.sourceFix) ? true : undefined, live,
         ...(soloTeam ? [] : [independent]),
         config === "disabled" ? false : ["verified","unneeded"].includes(config) ? true : undefined];
-      const verified = checks.includes(false) ? false : checks.includes(undefined) ? undefined : true;
+      verified = checks.includes(false) ? false : checks.includes(undefined) ? undefined : true;
       closure.push({caseId: ticket.id, verified});
       if (ticket.severity === "P0" && verified !== true) openP0++;
     }
     if (ticket.state === "open" && ticket.severity === "P0") openP0++;
-    states.push({id: ticket.id, state: ticket.state, sourceFix: ticket.sourceFix ?? null, liveVerified: live ?? null, configState: config ?? null});
+    states.push({
+      id: ticket.id,
+      state: ticket.state,
+      sourceFix: ticket.sourceFix ?? null,
+      fixRole: ticket.fixRole ?? null,
+      verifyRole: proof?.role ?? null,
+      independent: ticket.state === "closed" ? (independent ?? null) : null,
+      liveVerified: live ?? null,
+      configState: config ?? null,
+      verified: ticket.state === "closed" ? (verified ?? null) : null,
+    });
   }
   return {states, openP0, counts: Object.fromEntries(counts), closure,
     samples: tickets.size ? [...counts].map(([key, derived]) => ({caseId: key, derived, reported: snapshot.reportedCounts?.[key]})) : []};
@@ -184,6 +195,73 @@ function pitchEvidence(snapshot, profile, project, applied) {
 
 const RANK_WORDS = { critical: 4, high: 3, medium: 2, low: 1 };
 const rankValue = value => Number.isFinite(value) ? value : (RANK_WORDS[String(value ?? "").toLowerCase()] ?? 0);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+function parseIsoDate(value, label) {
+  if (!text(value) || !ISO_DATE.test(value)) throw new Error(`${label} must be an ISO date YYYY-MM-DD`);
+  const ms = Date.parse(`${value}T00:00:00Z`);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== value) throw new Error(`${label} is not a valid calendar date: ${value}`);
+  return ms;
+}
+function addDaysIso(startMs, days) {
+  return new Date(startMs + Math.round(days * 86400000)).toISOString().slice(0, 10);
+}
+function planSchedule(waves, profile, warnings) {
+  if (profile.waveLengthDays == null) return null;
+  if (!Number.isFinite(profile.waveLengthDays) || profile.waveLengthDays <= 0) {
+    throw new Error("profile.waveLengthDays must be a positive number");
+  }
+  if (profile.milestoneDays != null && (!Number.isFinite(profile.milestoneDays) || profile.milestoneDays <= 0)) {
+    throw new Error("profile.milestoneDays must be a positive number");
+  }
+  const startMs = profile.startDate != null ? parseIsoDate(profile.startDate, "profile.startDate") : null;
+  const milestoneMs = profile.milestoneDate != null ? parseIsoDate(profile.milestoneDate, "profile.milestoneDate") : null;
+  const step = profile.waveLengthDays;
+  const totalDays = +(waves.length * step).toFixed(2);
+  const waveSlots = waves.map((tasks, i) => {
+    const startDay = +(i * step).toFixed(2), endDay = +((i + 1) * step).toFixed(2);
+    return {
+      wave: i, startDay, endDay,
+      ...(startMs != null ? { startDate: addDaysIso(startMs, startDay), endDate: addDaysIso(startMs, endDay) } : {}),
+      tasks,
+    };
+  });
+  const lastWaveEndDate = startMs != null ? addDaysIso(startMs, totalDays) : undefined;
+  let fitsCalendar;
+  if (milestoneMs != null && lastWaveEndDate) {
+    fitsCalendar = lastWaveEndDate <= profile.milestoneDate;
+    if (!fitsCalendar) warnings.push(`Planned waves end on ${lastWaveEndDate} (${totalDays} days), past profile.milestoneDate (${profile.milestoneDate}).`);
+  } else if (profile.milestoneDays != null) {
+    fitsCalendar = totalDays <= profile.milestoneDays;
+    if (!fitsCalendar) warnings.push(`Planned waves need ${totalDays} days, exceeding profile.milestoneDays (${profile.milestoneDays}).`);
+  }
+  return {
+    waveLengthDays: step,
+    totalDays,
+    lastWaveEndDay: totalDays,
+    ...(startMs != null ? { startDate: profile.startDate, lastWaveEndDate } : {}),
+    ...(profile.milestoneDate != null ? { milestoneDate: profile.milestoneDate } : {}),
+    ...(profile.milestoneDays != null ? { milestoneDays: profile.milestoneDays } : {}),
+    ...(fitsCalendar !== undefined ? { fitsCalendar } : {}),
+    waves: waveSlots,
+  };
+}
+
+function rowOutcome(group, row, profile) {
+  if (group === "scope") return row.testable;
+  if (group === "capacity") {
+    const limit = profile.hoursByRole?.[row.role];
+    return Number.isFinite(row.hours) && row.hours >= 0 && Number.isFinite(limit) && limit >= 0 ? row.hours <= limit : undefined;
+  }
+  if (group === "dependency") return row.ready;
+  if (group === "locks") return row.conflictFree;
+  if (group === "counts") return Number.isFinite(row.derived) && Number.isFinite(row.reported) ? row.derived === row.reported : undefined;
+  if (group === "closure") return row.verified;
+  if (group === "gate") return row.passed;
+  if (group === "risk") return row.actionable;
+  if (group === "claims") return row.grounded;
+  if (group === "review") return row.reviewed;
+  return undefined;
+}
 
 export function prepare(project, directory) {
   const {snapshot, profile} = project ?? {};
@@ -243,11 +321,28 @@ export function prepare(project, directory) {
     liveSha: project.liveSha, openP0: ledger.openP0, profile, artifacts, metrics,
     ...(project.producerReceipt ? {producerReceipt: project.producerReceipt} : {})};
   const warnings = [];
+  const schedule = planSchedule(waves, profile, warnings);
   if (Number.isSafeInteger(profile.bands?.minCases) && profile.bands.minCases > 1) {
-    for (const [label, count] of [["profile.requiredGates", profile.requiredGates.length], ["profile.severities", profile.severities.length]]) {
-      if (count < profile.bands.minCases) {
+    const census = [
+      ["profile.requiredGates", profile.requiredGates.length],
+      ["profile.severities", profile.severities.length],
+      ...(!soloTeam ? [["closure", ledger.closure.length]] : []),
+      ["risk", riskList.length],
+    ];
+    for (const [label, count] of census) {
+      if (count > 0 && count < profile.bands.minCases) {
         warnings.push(`profile.bands.minCases (${profile.bands.minCases}) exceeds ${label} (${count}), so its line will read U; lower minCases to ${count} or omit it for smaller census lists.`);
       }
+    }
+  }
+  for (const line of LENS.rubric.lines) {
+    if (!applied.error && applied.weights?.[line.id] === 0) continue;
+    const group = LENS.lines[line.id].miss.split(".")[0];
+    const rows = samples[group] || [];
+    const failed = rows.filter(r => rowOutcome(group, r, profile) === false).map(r => r.caseId);
+    const undecided = rows.filter(r => rowOutcome(group, r, profile) === undefined).map(r => r.caseId);
+    if (failed.length && undecided.length) {
+      warnings.push(`${line.id} (${group}): measured failure on ${failed.join(", ")} alongside undecided ${undecided.join(", ")}; the lens reports U until every row is decided, so fix the failed row(s) too.`);
     }
   }
   const unstamped = !pack.synthetic && !pack.producerReceipt;
@@ -260,7 +355,7 @@ export function prepare(project, directory) {
       ...(record.reason ? {reason: record.reason} : {}), blockers: record.blocking, openP0: ledger.openP0,
       ...(warnings.length ? {warnings} : {}),
       nextCaptures: record.lines.filter(row => row.level === "U").map(row => row.id)};
-  return {waves, ledger: {counts: ledger.counts, states: ledger.states}, risks: rankedRisks, deck: pitch.deck, deckDigest: pitch.digest, decision, pack};
+  return {waves, ...(schedule ? {schedule} : {}), ledger: {counts: ledger.counts, states: ledger.states}, risks: rankedRisks, deck: pitch.deck, deckDigest: pitch.digest, decision, pack};
 }
 
 export function deckMarkdown(result) {

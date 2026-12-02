@@ -1,13 +1,13 @@
-# 2D Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.7.0
+# 2D Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.8.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-1.7.0: added icon foreground-to-background contrast check contrastMin(icons.contrastPairs) >= profile.minIconContrast on icons:1; changed missing device coverage on icons:1 and too few height-layer repro cases on hit-shape:2 to read U instead of filing a partial defect; added a level-0 collapse check on reward-art:2 when two distinct tier references are identical in normal or simulated colour vision; added range guards on the atlas-packing and atlas-limits growth checks. Add icons.contrastPairs and profile.minIconContrast to 1.6.0 packs.
+1.8.0: removed the full-product axes constraint on icons:2 atlasMatrix so profile.cases.atlasMatrix lists only the shipped (device, sizePx, filter, mip) combinations, with axis membership and uniqueness checked by engine/check-intake.mjs; updated reward-art:2 tierSeparation receipts to require drawnFirst and drawnSecond colours sampled from the capture, checking drift against case.first/case.second within profile.maxTierPaletteDeltaE and deriving distance from the drawn colours; moved icons.devices covers P.devices (icons:1) and heightLayer.reproCases >= P.minHeightReproCases (hit-shape:2) from tier u to tier d so partial coverage scores level 2 without hiding measured failures. Add drawnFirst and drawnSecond to 1.7.0 tierSeparation receipt rows.
 
 Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:66cf42cb943314f48f6b123159e2a61c4f54b7db396fe62143cd224d13af5933` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:3cf84a48817a253c4455a1f99a632236a337f06d3ffd2dd7ffbdfa579b662731` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 (open release-stopping bug) blocks.
 - Evidence: Decoded assets, atlas samples and hit-shape overlays captured at gameplay scale.
@@ -52,11 +52,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 ### icons:1 Small icons readable at real scale
 
 - **0**: Captured small icons show texture bleed pixels at real display scale.
-- **1**: Not awarded separately: bleed pixels give level 0 and size or contrast misses give level 2.
-- **2**: Captured icons display smaller than profile.minIconPx or fall below profile.minIconContrast against their measured background.
-- **3**: Not awarded separately: all captured devices at or above minIconPx and minIconContrast with zero bleed earn level 4.
+- **1**: Not awarded separately: bleed pixels give level 0 and size, contrast or missing-device gaps give level 2.
+- **2**: Captured icons display smaller than profile.minIconPx, fall below profile.minIconContrast against their measured background, or omit one or more devices in profile.devices.
+- **3**: Not awarded separately: all required devices at or above minIconPx and minIconContrast with zero bleed earn level 4.
 - **4**: Small icons are captured on every required device at or above profile.minIconPx and profile.minIconContrast with zero bleed pixels.
-- **U**: UNMEASURED: a required device in profile.devices was not captured, contrast pairs or thresholds are missing, or evidence is stale or from another build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence, contrast pairs or thresholds are missing, stale or from another build. Earns 0 points, never filed as a defect.
 
 ### icons:2 Atlas integrity across mips and filters
 
@@ -67,13 +67,11 @@ Each computed metric group needs a nonempty population. Use the listed sample ar
 - **4**: Every mip, filter, size and device combination is checked and all approved atlasMatrix cases pass with zero bleed.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Capture each approved device, size, filter and mip combination, including the border pixels used to count bleed.
+Capture each shipped device, size, filter and mip combination approved in profile.cases.atlasMatrix, including the border pixels used to count bleed.
 
 Match each case in `profile.cases.atlasMatrix` with one row in `receipts.atlasMatrix` by id. Each row needs liveSha and a capture artifact ID. Required fields are device (text), sizePx (positive), filter (text), mip (count), bleedPixels (count).
 
 The row count must match `metrics.atlas.combosRequired`.
-
-Cover every combination of device from profile.devices, sizePx from profile.atlasSizes, filter from profile.atlasFilters, mip from profile.atlasMips.
 
 - `device == case.device` caps the line at 1 on failure.
 - `sizePx == case.sizePx` caps the line at 1 on failure.
@@ -110,21 +108,28 @@ Cover every combination of device from profile.devices, sizePx from profile.atla
 
 ### reward-art:2 Tier colours consistent and distinct
 
-- **0**: Two distinct tier reference colours collapse to zero separation (identical colour) in normal or simulated colour vision.
-- **1**: An approved tierSeparation receipt row uses colours that do not match the declared tier reference colours in profile.cases.tierSeparation.
-- **2**: Drawn tier colours drift past profile.maxTierPaletteDeltaE, distinct tiers fall below profile.minTierDeltaE, or simulated colour-vision separation falls below profile.minTierCvdDeltaE.
-- **3**: Not awarded separately: palette drift, tier separation and colour-vision separation within budget earn level 4.
-- **4**: Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and all approved tierSeparation cases meet profile.minTierDeltaE.
+- **0**: Two distinct tiers collapse to identical colour (delta E 0) in captured output or in normal or simulated colour vision.
+- **1**: An approved tierSeparation receipt row binds the wrong tier reference colours relative to profile.cases.tierSeparation.
+- **2**: Drawn tier colours drift past profile.maxTierPaletteDeltaE, captured tier separation falls below profile.minTierDeltaE, or simulated colour-vision separation falls below profile.minTierCvdDeltaE.
+- **3**: Not awarded separately: palette drift, captured tier separation and colour-vision separation within budget earn level 4.
+- **4**: Tier art stays within profile.maxTierPaletteDeltaE of reference rules, simulated colour-vision separation meets profile.minTierCvdDeltaE, and every approved tierSeparation capture meets profile.minTierDeltaE between its drawn colours.
 - **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
 
-Measure separation between each approved pair of distinct tiers, bound to their declared tier reference colours.
+Sample the drawn hex colours (drawnFirst, drawnSecond) for each approved pair of distinct tiers from the build capture, verify each drawn colour stays within profile.maxTierPaletteDeltaE of its approved reference (first, second), and derive separation from the drawn colours.
 
-Match each case in `profile.cases.tierSeparation` with one row in `receipts.tierSeparation` by id. Each row needs liveSha and a capture artifact ID. Required fields are first (color), second (color).
+Match each case in `profile.cases.tierSeparation` with one row in `receipts.tierSeparation` by id. Each row needs liveSha and a capture artifact ID. Required fields are first (color), second (color), drawnFirst (color), drawnSecond (color).
 
-Compute `distance` using `deltaE(first, second)`.
+Compute `driftFirst` using `deltaE(first, drawnFirst)`.
+
+Compute `driftSecond` using `deltaE(second, drawnSecond)`.
+
+Compute `distance` using `deltaE(drawnFirst, drawnSecond)`.
 
 - `first == case.first` caps the line at 1 on failure.
 - `second == case.second` caps the line at 1 on failure.
+- `driftFirst <= profile.maxTierPaletteDeltaE` caps the line at 2 on failure.
+- `driftSecond <= profile.maxTierPaletteDeltaE` caps the line at 2 on failure.
+- `distance > 0` caps the line at 0 on failure.
 - `distance >= profile.minTierDeltaE` caps the line at 2 on failure.
 
 ### texture-weight:1 Asset bytes per scene
@@ -177,8 +182,8 @@ Match each case in `profile.cases.frameColliders` with one row in `receipts.fram
 ### hit-shape:2 Height or depth layer repro
 
 - **0**: One or more height or depth layer repro cases fail to resolve by the declared model.
-- **1**: Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases read U.
-- **2**: Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases read U.
+- **1**: Not awarded separately: failing repro cases give level 0 and fewer than profile.minHeightReproCases captured cases give level 2.
+- **2**: Captured height or depth repro cases resolve, but fewer than profile.minHeightReproCases cases were captured.
 - **3**: Not awarded separately: meeting minHeightReproCases with all cases resolving earns level 4.
 - **4**: At least profile.minHeightReproCases height or depth repro cases are captured and every case resolves by the declared model.
-- **U**: UNMEASURED: fewer than profile.minHeightReproCases cases were captured, or evidence is missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.

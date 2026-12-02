@@ -1444,6 +1444,8 @@ if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(file
       "art": 5,
       "producer": 3
     },
+    "waveLengthDays": 5,
+    "milestoneDays": 20,
     "firstTask": "capture",
     "decisionTask": "decision",
     "severities": [

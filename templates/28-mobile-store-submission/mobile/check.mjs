@@ -42,12 +42,12 @@ export function check(files, answers = {}, tree = [], P) {
   // The release build type lives inside buildTypes. A signingConfigs block may also hold a "release" entry, so look in buildTypes first.
   const releaseBlock = block(block(gr, "buildTypes") ?? gr, "release") || "";
   const gradleDebuggable = /debuggable\s+true/.test(releaseBlock);
-  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock);
+  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock) && /shrinkResources\s+true/.test(releaseBlock);
   const allowBackupFalse = /android:allowBackup="false"/.test(man || ""), hasExtractionRules = /android:dataExtractionRules="[^"]+"/.test(man || ""), hasFullBackupContent = /android:fullBackupContent="[^"]+"/.test(man || "");
   const backupSafe = hasExtractionRules || (allowBackupFalse && ((Number.isFinite(target) && target < 31) || hasFullBackupContent));
   add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", gradleDebuggable ? "app-build.gradle" : "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
   add("H2", "android", cleartext ? "high" : "pass", "No cleartext traffic", "AndroidManifest.xml", /usesCleartextTraffic|application/, cleartext ? "Remove usesCleartextTraffic." : "");
-  add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
+  add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled|shrinkResources/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
   add("H4", "android", backupSafe ? "pass" : "medium", "App data is not copied into device backups", "AndroidManifest.xml", /dataExtractionRules|allowBackup/, backupSafe ? "" : "Add android:dataExtractionRules (required on targetSdk 31+ to exclude sign-in sessions from cloud backup and device-to-device transfer), or set android:allowBackup=\"false\" with android:fullBackupContent on older targets.");
   const perms = [...(man || "").matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
   const allowedPerms = Array.isArray(P.allowedPermissions) ? P.allowedPermissions : [];
@@ -55,9 +55,29 @@ export function check(files, answers = {}, tree = [], P) {
   add("P1", "android", unjust.length ? "high" : "pass", `Every Android permission is needed (${perms.map((p) => p.split(".").pop()).join(", ") || "none"})`, "AndroidManifest.xml", /uses-permission/, unjust.length ? `Justify or remove: ${unjust.join(", ")}.` : "");
   const usageKeys = [...(plist || "").matchAll(/<key>(NS\w+UsageDescription)<\/key>\s*<string>([^<]*)<\/string>/g)];
   const emptyUsage = usageKeys.filter((m) => m[2].trim().length < 10).length;
-  add("P2", "ios", emptyUsage ? "blocker" : "pass", `Every iOS usage string explains itself (${usageKeys.length} found)`, "Info.plist", /UsageDescription/, emptyUsage ? "Write a clear reason for each usage string." : "");
-  const manifest = !!priv && /NSPrivacyAccessedAPITypes/.test(priv), collected = /NSPrivacyCollectedDataTypes/.test(priv || ""), tracking = /NSPrivacyTracking/.test(priv || "");
-  add("P3", "ios", manifest ? "pass" : "blocker", "Privacy manifest present with required-reason APIs", "PrivacyInfo.xcprivacy", /NSPrivacyAccessedAPITypes/, manifest ? "" : "Add PrivacyInfo.xcprivacy.");
+  const usageReviews = answers.usageDescriptionReviewed && typeof answers.usageDescriptionReviewed === "object" ? answers.usageDescriptionReviewed : {};
+  const rejectedUsage = usageKeys.filter((m) => usageReviews[m[1]] === false).map((m) => m[1]);
+  const unreviewedUsage = usageKeys.filter((m) => usageReviews[m[1]] !== true && usageReviews[m[1]] !== false && !(typeof usageReviews[m[1]] === "string" && usageReviews[m[1]].trim())).map((m) => m[1]);
+  const p2Sev = emptyUsage || rejectedUsage.length ? "blocker" : unreviewedUsage.length ? "unknown" : "pass";
+  const p2Fix = emptyUsage ? "Write a clear, specific reason for each usage string (minimum 10 characters, explaining the player benefit)."
+    : rejectedUsage.length ? `Rewrite rejected iOS usage descriptions for App Review: ${rejectedUsage.join(", ")}.`
+    : unreviewedUsage.length ? `Owner: review each iOS usage string for specific player-facing wording (not generic text) and record confirmation in answers.usageDescriptionReviewed: ${unreviewedUsage.join(", ")}.`
+    : "";
+  add("P2", "ios", p2Sev, `Every iOS usage string explains itself (${usageKeys.length} found)`, "Info.plist", /UsageDescription/, p2Fix, usageKeys.length > 0);
+  const hasPlistDictEntry = (xml, key) => {
+    const start = (xml || "").match(new RegExp(`<key>${key}</key>\\s*<array>`));
+    if (!start) return false;
+    const rest = xml.slice(start.index + start[0].length);
+    let depth = 1, end = -1;
+    for (const tag of rest.matchAll(/<(\/?)array\b[^>]*>/g)) {
+      if (tag[0].endsWith("/>")) continue;
+      depth += tag[1] ? -1 : 1;
+      if (depth === 0) { end = tag.index; break; }
+    }
+    return end >= 0 && /<dict>[\s\S]*?<\/dict>/.test(rest.slice(0, end));
+  };
+  const manifest = !!priv && hasPlistDictEntry(priv, "NSPrivacyAccessedAPITypes"), collected = hasPlistDictEntry(priv, "NSPrivacyCollectedDataTypes"), tracking = /NSPrivacyTracking/.test(priv || "");
+  add("P3", "ios", manifest ? "pass" : "blocker", "Privacy manifest present with required-reason APIs", "PrivacyInfo.xcprivacy", /NSPrivacyAccessedAPITypes/, manifest ? "" : "Add PrivacyInfo.xcprivacy with non-empty NSPrivacyAccessedAPITypes entries.");
   const collectsAccount = answers.collectsAccountData ?? true;
   add("P4", "ios", collectsAccount && !collected ? "high" : "pass", "Data the app collects (account sign-in, gameplay history) is declared", "PrivacyInfo.xcprivacy", /<dict>/, collectsAccount && !collected ? "Declare what the app collects (sign-in identity, gameplay history) in NSPrivacyCollectedDataTypes and match it in App Store Connect privacy labels and the Google Play Data safety form; set NSPrivacyTracking to false if nothing tracks." : "", true);
   if (priv && !tracking) add("P5", "ios", "info", "NSPrivacyTracking is not stated", "PrivacyInfo.xcprivacy", null, "State NSPrivacyTracking false if the app does not track.");

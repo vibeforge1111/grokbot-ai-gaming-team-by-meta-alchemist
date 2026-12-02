@@ -6,6 +6,22 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-28-mobile-store-submission` 1.6.0: added release blockers for blocker-severity failures across every check group (`config`, `perm`, `privacy`, `billing`, `accounts`, `signing` and `listing`, alongside `hard`, `secrets` and `authority`) so any blocker-severity failure sets the grade to 0 and verdict to BLOCKED (skipped automatically when the line's not-applicable profile applies).
+- Safety tests A65 to A68 covering owner-reviewed iOS usage descriptions (`P2`), blank `<array/>` privacy manifests (`P3`/`P4`), `shrinkResources` enforcement (`H3`), and release blockers across all check groups.
+
+### Changed
+
+- Moved `<group>.complete == true` from tier `u` to tier `d`, and updated `mobile/review.mjs` to omit `complete` on incomplete groups so incomplete groups read U while measured failures in partial groups stay visible instead of being hidden behind a range guard.
+- `mobile/check.mjs` `P2` now keeps the 10-character floor as a blocker and requires per-key owner confirmation in `answers.usageDescriptionReviewed` so generic wording cannot pass automatically.
+- `mobile/check.mjs` `P3` and `P4` now require at least one `<dict>` entry inside `NSPrivacyAccessedAPITypes` and `NSPrivacyCollectedDataTypes` arrays so Xcode's blank `<array/>` template fails.
+- `mobile/check.mjs` `H3` now checks `shrinkResources true` alongside `minifyEnabled true`.
+- Split stacked questions in `store-submission-getting-started` into one numbered question per item (1 to 12), relabelled `H4` as "backups exclude app data", updated the `store-submission-lens-engine` banner wording, and dropped `ageRating` from `store-asset-manifest` prefill references (since that schema has no age-rating asset kind).
+- Updated `mobile/run.mjs`, `recipe.json`, `PROMPTS.md`, `MEMORY.md` and skills to template and rubric `v1.6.0`.
+
 ## [1.5.0] - 2026-12-02
 
 ### Added

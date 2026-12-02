@@ -21,7 +21,7 @@ Rubric lines this feeds: `release-decision:1` (Required discipline gates pass) a
    - Verdict PASS on this liveSha: `passed: true`. Verdict BLOCKED, or any measured line the owner listed as required below level 3: `passed: false`.
    - Verdict CONDITIONAL with no measured required line below 3, verdict INVALID, or a synthetic record: leave `passed` out (unmeasured) and ask for the missing capture.
 3. **Other gates and team inputs.** A playable build check, a sign-off from a lead, or team artifacts can be gates too:
-   - `store-submission-checklist` (App Store 28, `.grokbot-team/artifacts/store-submission-checklist/`): use as a required gate before a mobile or store cut; any open blocker finding sets `passed: false`.
+   - `store-submission-checklist` (App Store 28, `.grokbot-team/artifacts/store-submission-checklist/`): use as a required gate before a mobile or store cut; any item with status `fail` sets `passed: false`, and any `unmeasured` item (with no `fail` items) leaves the gate unmeasured.
    - `cohort-report` (Retention 27, `.grokbot-team/artifacts/cohort-report/`): use as a required gate or approved pitch proof fact when retention targets are part of the milestone decision.
    - Read shared memory topics (`decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases`) under `.grokbot-team/memory/` so open outages, payout issues, balance regressions or regional holds are captured as risk rows or gates before recommending go.
 4. **Hold on missing receipts.** If a required gate has no current receipt, the decision is hold, not go. The final decision task waits for every other task (see `parallel-handoffs`).

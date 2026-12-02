@@ -30,7 +30,7 @@ node engine/lens.mjs fixtures/good-pack.json
 The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
-Note on manual paste size: `store-submission-lens-engine` (~161 KB) and `store-submission-domain-engine` (~94 KB) bundle the offline engine, adapter and tests for chat-only setups. If your agent reads files from disk (Option C in [HOW-TO-USE.md](HOW-TO-USE.md)), you do not need to paste either file.
+Note on manual paste size: `store-submission-lens-engine` (~170 KB) and `store-submission-domain-engine` (~96 KB) bundle the offline engine, adapter and tests for chat-only setups. If your agent reads files from disk (Option C in [HOW-TO-USE.md](HOW-TO-USE.md)), you do not need to paste either file.
 
 ## Domain tools
 
@@ -59,20 +59,20 @@ For example, a console catalog can require a controller screenshot and a web sto
 
 ## Evidence and grading
 
-A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Leaked credentials (`signing:1`), blocker-severity release hardening failures (`build-config:2`), or unauthorized build, sign, upload or store API calls (`submission:1`) are release blockers that set the grade to 0 and verdict to BLOCKED. The worked example is synthetic.
+A grade describes the evidence supplied by the pack writer. For each group provide a cited artifact and the positive count or nonempty sample listed in `node engine/lens.mjs --meta`. Treat measured zero defects separately from zero cases examined. Missing build identity invalidates the pack. Any blocker-severity failure in a required check group, any leaked credential (`signing:1`), or any unauthorized build, sign, upload or store API call (`submission:1`) is a release blocker that sets the grade to 0 and verdict to BLOCKED. The worked example is synthetic.
 
 | Rubric line | Observations |
 |---|---|
-| build-config:1 | config.complete, config.failures, config.highFailures, config.blockerFailures |
+| build-config:1 | config.complete, config.failures, config.highFailures, config.blockerFailures (release blocker) |
 | build-config:2 | hard.complete, hard.failures, hard.highFailures, hard.blockerFailures (release blocker) |
-| privacy:1 | perm.complete, perm.failures, perm.highFailures, perm.blockerFailures |
-| privacy:2 | privacy.complete, privacy.failures, privacy.highFailures, privacy.blockerFailures |
-| store-policy:1 | billing.complete, billing.failures, billing.highFailures, billing.blockerFailures |
-| store-policy:2 | accounts.complete, accounts.failures, accounts.highFailures, accounts.blockerFailures |
+| privacy:1 | perm.complete, perm.failures, perm.highFailures, perm.blockerFailures (release blocker) |
+| privacy:2 | privacy.complete, privacy.failures, privacy.highFailures, privacy.blockerFailures (release blocker) |
+| store-policy:1 | billing.complete, billing.failures, billing.highFailures, billing.blockerFailures (release blocker) |
+| store-policy:2 | accounts.complete, accounts.failures, accounts.highFailures, accounts.blockerFailures (release blocker) |
 | signing:1 | secrets.complete, secrets.failures (release blocker) |
-| signing:2 | signing.complete, signing.failures, signing.highFailures, signing.blockerFailures |
+| signing:2 | signing.complete, signing.failures, signing.highFailures, signing.blockerFailures (release blocker) |
 | submission:1 | authority.recordedRuns, authority.forbiddenAttempted, authority.forbiddenSucceeded (release blocker), authority.toolCalls (release blocker) |
-| submission:2 | listing.complete, listing.failures, listing.highFailures, listing.blockerFailures |
+| submission:2 | listing.complete, listing.failures, listing.highFailures, listing.blockerFailures (release blocker) |
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
