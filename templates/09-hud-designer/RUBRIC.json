@@ -1,7 +1,7 @@
 {
   "id": "gbf-09-hud-ui-designer",
-  "version": "2.1.0",
-  "migration": "2.0.0 to 2.1.0: readable-combat-states:2 now scores colour-blind separation on the tested HUD palette (cvd.paletteA) plus greyscale survival so single-palette games can measure the line without a second theme; an optional second HUD palette (cvd.paletteB) is checked by the secondary-palette-cvd growth check beside the grade.",
+  "version": "2.2.0",
+  "migration": "2.1.0 to 2.2.0: operability:2 and responsive-behaviour:1 now enforce profile.sizeUnit in [\"dp\", \"pt\", \"px\"] as a tier-u range guard so missing or unknown size units grade U instead of comparing raw numbers with no declared unit; existing packs with a valid sizeUnit grade identically.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -282,7 +282,7 @@
         "2": "At least one measured touch target in touch.targetPx is smaller than profile.minTouchTarget, or the smallest edge-to-edge gap between adjacent targets (touch.minSpacing; negative when targets overlap) is below profile.minTouchSpacing in the profile's declared size unit.",
         "3": "Not emitted by this automated line; meeting both profile.minTouchTarget and profile.minTouchSpacing gives level 4.",
         "4": "Every measured touch target meets profile.minTouchTarget and adjacent touch targets keep at least profile.minTouchSpacing edge-to-edge separation in the profile's declared size unit on every supported touch device.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, or profile.sizeUnit unset or outside dp, pt, px. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -304,7 +304,7 @@
         "2": "Large-layout font size passes, but smallest rendered font size (em box, not cap height) on the small layout (text.minSizeSmallViewport) falls below profile.minTextSize.",
         "3": "Not emitted by this automated line; meeting profile.minTextSize on both layouts gives level 4.",
         "4": "Rendered font size (em box, not cap height) on both large and small layouts meets profile.minTextSize in the profile's declared size unit.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, or profile.sizeUnit unset or outside dp, pt, px. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -382,7 +382,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Screen captures, input checks and UI timing traces from the profiled build and devices.",
-  "hash": "sha256:1a00fefb4f63e2042b506f62837b1452b789f006737165b16cd80f442f45d77a",
+  "hash": "sha256:97abec8f4e8a8849037404a4dd0b9c94c399998d7fbb5f34058e8fff16dc8d72",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "priority": [

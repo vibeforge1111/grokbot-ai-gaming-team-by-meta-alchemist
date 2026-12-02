@@ -4,7 +4,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.
 
-Rubric: `gbf-10-trailer-director` v3.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-10-trailer-director` v3.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 

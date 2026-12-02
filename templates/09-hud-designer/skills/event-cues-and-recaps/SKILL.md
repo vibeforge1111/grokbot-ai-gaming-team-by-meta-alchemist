@@ -4,7 +4,7 @@ description: "Show players what just happened and where: a direction cue for an 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -38,7 +38,7 @@ Test two events close together, a camera turn, and a harmless event (a near miss
 
 ## 3. Optional recap behind a switch
 
-A recap shows only after the owner opts in; the switch is off by default. Feed it a local, anonymous event record: event type, amount (score lost, damage, time lost), optional relative direction and capture id. Test three inputs before opting in: an event with amount zero shows zero, an event without a direction shows no arrow, and no event keeps the recap hidden. Keep automatic replay off. If the recap offers a retry, check that one explicit retry input starts exactly one new attempt, and that no input starts none (the `optional-retry` growth check reads `retryInput.withoutGesture` and `retryInput.afterGesture`).
+A recap shows only after the owner opts in; the switch is off by default. Feed it a local, anonymous event record: event type, amount (score lost, damage, time lost), optional relative direction and capture id. Test three inputs before opting in: an event with amount zero shows zero, an event without a direction shows no arrow, and no event keeps the recap hidden. Keep automatic replay off. If the recap offers a retry, check that one explicit retry input starts exactly one new attempt, and that no input starts none (the `optional-retry` growth check reads `retryInput.runs` for the total retry-test runs alongside `retryInput.withoutGesture` and `retryInput.afterGesture`).
 
 ```js
 function recapState(optIn, event) {

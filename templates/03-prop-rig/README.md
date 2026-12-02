@@ -6,7 +6,7 @@ Build and optimize props and rigs for your runtime. Compare their appearance, an
 
 A prop is any modelled object in the game world: furniture, vehicles, plants, tools, creatures, buildings, doors or held items. A rig is the set of joints that lets it animate. The template works with any 3D pipeline (Unity, Unreal, Godot, Blender export, Three.js and others); the bot asks which one you use before giving setup steps. For flat 2D sprites, use template 17 (2D Sprite Atlas & Hitbox Packer).
 
-Rubric: `gbf-03-prop-rig` v3.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-03-prop-rig` v3.1.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -74,8 +74,8 @@ For real packs, supply the producer receipt and local artifact files described i
 | `animation-and-weapon-clearance:1` | Rig integrity and extreme-pose clearance | computed | `rig.maxInfluences`, `rig.unmappedBones`, `rig.rootOrientationOk`, `rig.jointCount`, `clearance.penetrationCm`, `clearance.posesChecked`, `receipts.poseSweep` | `rig.maxInfluences <= P.maxSkinInfluences` and `rig.unmappedBones == 0` (level 0); `rig.rootOrientationOk is true` and `clearance.posesChecked >= P.minimumPoses` (level 1); `rig.jointCount <= P.maxJoints` and `max(clearance.penetrationCm) <= P.maxPenetrationCm` (level 2); approved `poseSweep` case receipts pass |
 | `animation-and-weapon-clearance:2` | Grounding on slopes | computed | `grounding.footGapCm`, `grounding.slopeDegTested`, `receipts.slopeContacts` | `grounding.slopeDegTested covers P.requiredSlopesDeg` (level 1 on mismatch), `max(grounding.footGapCm) <= P.maxFootGapCm` (level 2), approved `slopeContacts` case receipts pass (missing slope receipts give U) |
 | `collider-agreement:1` | Visible shape vs collision shape overlay | computed | `colliders.iou`, `receipts.colliderViews` | `min(colliders.iou) >= P.minColliderIoU` (keep `minColliderIoU <= min(minColliderIoUByType)`), approved `colliderViews` case receipts match `colliderType` and meet per-case `case.minIoU` |
-| `collider-agreement:2` | Floor probe cost | computed | `probe.msPerFrame`, `probe.allocBytesPerFrame` | probe.allocBytesPerFrame == 0 (level 0); p95(probe.msPerFrame) <= P.floorProbeBudgetMs (level 2) |
-| `scene-budget:1` | Prop test-scene and per-class asset budgets | computed | `assetBudget.assets`, `scene.frameMs`, `scene.drawCalls` | every row in `assetBudget.assets` meets `P.maxTrianglesByClass[assetClass]` (level 1) and `P.maxTextureBytesByClass[assetClass]` (level 2); `p95(scene.frameMs) <= P.frameP95BudgetMs` and `scene.drawCalls <= P.maxDrawCalls` (level 2) |
+| `collider-agreement:2` | Floor probe cost | computed | `probe.msPerFrame`, `probe.allocBytesPerFrame` | probe.allocBytesPerFrame == 0 (level 0); p95(probe.msPerFrame) <= P.floorProbeBudgetMs across at least P.minFrames frames (level 2; fewer frames read U) |
+| `scene-budget:1` | Prop test-scene and per-class asset budgets | computed | `assetBudget.assets`, `scene.frameMs`, `scene.drawCalls` | every row in `assetBudget.assets` meets `P.maxTrianglesByClass[assetClass]` (level 1) and `P.maxTextureBytesByClass[assetClass]` (level 2); `p95(scene.frameMs) <= P.frameP95BudgetMs` across at least `P.minFrames` frames (fewer frames read U) and `scene.drawCalls <= P.maxDrawCalls` (level 2) |
 | `scene-budget:2` | LOD transitions | computed | `lod.swapsPerSecondMax`, `lod.popEventsAtGameplayDistance` | lod.popEventsAtGameplayDistance == 0 (level 0); lod.swapsPerSecondMax <= P.maxLodSwapsPerSecond (level 2) |
 | `visual-consistency:1` | One current art reference | computed | `artRef.paletteDeltaE`, `artRef.scaleRefMismatch`, `artRef.referenceVersion` | artRef.scaleRefMismatch == 0 and artRef.referenceVersion == P.currentArtRefVersion (level 0); max(artRef.paletteDeltaE) <= P.maxPaletteDeltaE (level 2) |
 | `visual-consistency:2` | Reproducible variation | computed | `variation.sameSeedHashes`, `receipts.seedRuns` | `allEq(variation.sameSeedHashes) true` (level 0), approved `seedRuns` case receipts pass |
@@ -122,7 +122,7 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 ## Decisions only you make
 
 - Per-collider-type IoU targets (`minColliderIoUByType` and floor `minColliderIoU`), and how deep an attached part may pass into the body (`maxPenetrationCm`).
-- Rig and per-class asset limits (`maxJoints`, `maxSkinInfluences`, `maxTrianglesByClass`, `maxTextureBytesByClass`).
+- Rig, per-class asset and trace limits (`maxJoints`, `maxSkinInfluences`, `maxTrianglesByClass`, `maxTextureBytesByClass`, `minFrames`).
 - Which art reference is current.
 - Whether `static-props`, `no-attached-props` and/or `hand-authored` profiles apply, approved before scoring.
 

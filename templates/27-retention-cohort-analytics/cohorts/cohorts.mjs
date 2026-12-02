@@ -139,6 +139,9 @@ export function report(cs, pool, segs, P, opts = {}) {
     const sharePct = ((opts.rowsRefused / opts.rowsSupplied) * 100).toFixed(1);
     L.push("", `Warning: ${opts.rowsRefused} of ${opts.rowsSupplied} supplied rows (${sharePct}%) were refused by the schema check and excluded from retention. Refused rows may bias D1, D7 and D30; fix the export before acting on these rates.`);
   }
+  if (opts.unfinishedDayRows > 0) {
+    L.push("", `Warning: ${opts.unfinishedDayRows} accepted session row(s) fall on or after today (day >= ${opts.today}). Set today to the first unfinished day after all exported sessions.`);
+  }
   if (opts.leftCensoredCohorts > 0) {
     L.push("", `Warning: export starts on day ${opts.exportStartDay} without firstPlayDay or edge-cohort exclusion. The first cohort mixes returning veterans with new players.`);
   } else if (opts.edgeExcluded > 0) {
@@ -158,7 +161,7 @@ export function report(cs, pool, segs, P, opts = {}) {
 
 // Build a schema-compliant cohort-report team artifact (spec/artifacts/cohort-report.schema.json).
 // Never includes player ids; cells under profile.minCellSize are emitted with suppressed: true and rate: 0.
-export function cohortReportArtifact(cs, segs, P, { version = "2.0.0", synthetic = false, gitSha, liveSha } = {}) {
+export function cohortReportArtifact(cs, segs, P, { version = "2.2.0", synthetic = false, gitSha, liveSha } = {}) {
   const items = [];
   for (const c of cs) {
     const label = `week-${c.start}`;
@@ -204,14 +207,30 @@ export function packMetrics({ events, rows, rejected, planted, plantedRejected, 
   const personal = (e) => e && typeof e === "object" && Object.keys(e).some((k) => PII_FIELDS.includes(k.toLowerCase().replace(/[^a-z_]/g, "")));
   const rates = cs.flatMap((c) => DAYS.map((d) => c[`d${d}`])).filter((r) => r.n > 0);
   const mism = DAYS.filter((d) => pool[`d${d}`].k !== orc[`d${d}`].k || pool[`d${d}`].n !== orc[`d${d}`].n).length;
-  // Audit each cohort row's denominator independently against players in that cohort whose day d has fully passed.
+  // Count unfinished-day session rows (day >= today) from raw events directly, plus a per-cohort denominator
+  // regression guard (catches external cohort tables or engine bugs that count a player before first + d < today).
   const pf = playerFirstDays(rows, { exportStartDay, excludeEdgeCohort, width });
+  const unfinishedDayRows = rows.filter((r) => r.day >= today).length;
+  const rawMinDay = new Map(), rawExplicit = new Map();
+  for (const r of rows) {
+    if (!rawMinDay.has(r.player) || r.day < rawMinDay.get(r.player)) rawMinDay.set(r.player, r.day);
+    if (r.firstPlayDay !== undefined && (!rawExplicit.has(r.player) || r.firstPlayDay < rawExplicit.get(r.player))) rawExplicit.set(r.player, r.firstPlayDay);
+  }
+  const edgeLimit = exportStartDay > 0 ? Math.floor(exportStartDay / width) * width + width : 0;
   const byCohort = new Map();
-  for (const f of pf.first.values()) { const s = Math.floor(f / width) * width; if (!byCohort.has(s)) byCohort.set(s, []); byCohort.get(s).push(f); }
-  const immature = cs.reduce((sum, c) => {
+  for (const [p, mDay] of rawMinDay) {
+    let f;
+    if (rawExplicit.has(p)) { f = rawExplicit.get(p); if (exportStartDay > 0 && f < exportStartDay) continue; }
+    else { f = mDay; if (exportStartDay > 0 && excludeEdgeCohort && f < edgeLimit) continue; }
+    const s = Math.floor(f / width) * width;
+    if (!byCohort.has(s)) byCohort.set(s, []);
+    byCohort.get(s).push(f);
+  }
+  const immatureDenom = cs.reduce((sum, c) => {
     const starts = byCohort.get(c.start) || [];
     return sum + DAYS.reduce((a, d) => a + Math.max(0, c[`d${d}`].n - starts.filter((f) => f + d < today).length), 0);
   }, 0);
+  const immature = unfinishedDayRows + immatureDenom;
   const matureD7Cohorts = cs.filter((c) => c.d7.n >= P.minCellSize).length;
   // Calendar-day completeness: days between first observed day and today - 1 with zero sessions.
   const observedDays = new Set(rows.map((r) => r.day));

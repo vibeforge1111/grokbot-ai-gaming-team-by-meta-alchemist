@@ -4,7 +4,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-01-game-feel v3.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -16,7 +16,7 @@ Measure how quickly a game responds to input and how clearly its camera, sound a
 
 Game Feel Director (short name: Game Feel (01), folder `01-game-feel`; the `game-vibes-*` skill filenames stay unchanged for backwards compatibility) measures *game feel*: how fast and how clearly the game answers what the player does. It works with any engine, and with any genre where the player does something and the game answers. Some lines need a feature (aiming, off-screen hazards, online prediction, held input, a ready-again cue, motion effects). The questions below ask about each one, and a line the game cannot fill is reported as not applicable or unmeasured, never guessed.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `game-vibes-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `game-vibes-lens-engine` skill first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
@@ -25,30 +25,34 @@ Ask one question, wait for the answer, then ask the next. Never stack questions 
 1. Which game are we reviewing (name, genre, engine and platforms)?
 2. Which build should I grade? Give a commit (`gitSha`) and a running build id (`liveSha`); if there is no live deployment yet, use the commit for both and add a note saying so (captures and replays still require a running local build).
 3. Where will the evidence come from: a CI run, a test harness or a manual capture?
-4. Which two or three actions do players use most, and what is the first cue that shows each one worked (for example jump, tile swap, confirm move, brake, dialogue choice)?
-5. Which input devices will you actually capture on this build (for example `mouse`, `touch`, `pad`)? List only devices you can capture in your harness or on real hardware, because listing an uncapturable device leaves `response:1`, `readable-feedback:1` and `control-intent:1` unmeasured. (`inputDevices`)
-6. Which screen sizes or viewports should I check, for example `desktop` and `phone`? (`viewports`)
-7. What is the maximum **p95** (95th percentile: 95 percent of samples finish at or under this time) end-to-end input-to-response latency (in milliseconds) for each device you listed? Suggested starting values to confirm: `85` ms for wired mouse/keyboard, `100` ms for gamepad, `115` ms for touch. (Stored per case in `profile.cases.deviceLatency[].maxP95Ms`)
-8. How many repeat runs per device will you capture? Suggested starting value to confirm: `3` (`["run-0", "run-1", "run-2"]`). (`latencyRunIds`)
-9. How many latency samples per run should count as a valid p95? Suggested starting value to confirm: `20` (so p95 is not just the single worst sample). (`minLatencySamples`)
-10. Once an action takes effect in the simulation, how soon must the first visual or audio confirmation cue appear (in milliseconds, measured from action-takes-effect to first cue, separate from end-to-end input latency)? Suggested starting value to confirm: `50` ms. (`feedbackCueMaxMs`)
-11. Does your game have buffered or held input actions (such as jump buffering or hold to accelerate)? If not, approve `no-held-input` so `response:2` reads N/A.
-12. If `no-held-input` is not active, how much may held-input cadence drift across controls or modes (in percent)? Suggested starting value to confirm: `5`. (`heldInputMaxDeltaPct`)
-13. Does anything in the game enter a cooldown or become ready again (ability recharge, turn start, crop ready)? If not, approve `no-ready-cue` so `readable-feedback:2` reads N/A.
-14. Which tasks should every control in `inputDevices` complete? (`journeyTasks`)
-15. Does your game have aimed, selected or steered input toward a target? If not, approve `no-aiming` so `control-intent:2` reads N/A.
-16. If `no-aiming` is not active, which devices are evaluated for targeting outcomes (`targetingDevices`, for example `["touch", "pad"]` for assisted controls, or `["mouse"]` if only raw mouse aiming with zero assist is used)? (`targetingDevices`)
-17. If `no-aiming` is not active, which unit measures targeting error: `deg` (directional aiming), `px` or `dp` or `pt` (cursor or tap offset), `tiles` (grid selection) or `pct`? (`targetingErrorUnit`)
-18. If `no-aiming` is not active, what maximum p95 targeting error is acceptable in that unit? Suggested starting value to confirm: `2` deg for directional aiming (or `4` px / `0` tiles for cursor or tile selection). (`targetingErrorP95Max`)
-19. If `no-aiming` is not active, how close must the measured target-acquisition or hit rates (`targeting.hitRates`, 0 to 1) stay across `targetingDevices`? Suggested starting value to confirm: `0.05` (5 percentage points; with one device and zero assist, spread is 0 and still passes when documented). (`assistParityTolerance`)
-20. Can anything hurt the player or make them fail from off screen or near its edge? If not, approve `no-hazards` so `camera-comfort:1` reads N/A. (Off-screen hazards with a prior on-screen or audio warning cue do not count as unwarned.)
-21. If `no-hazards` is not active, what minimum share of edge hazards must stay visible (0 to 1)? Suggested starting value to confirm: `0.95`. (`edgeHazardVisibleMin`)
-22. Does your game have motion effects (screen shake, flash or camera zoom)? If not, approve `no-motion-fx` so `camera-comfort:2` reads N/A.
-23. If `no-motion-fx` is not active, which reductions does your settings screen promise (for example `shake`, `flash`, `zoom`)?
-24. If `no-motion-fx` is not active, how many pixels of camera shake are allowed when reduced motion is on? Suggested starting value to confirm: `0` px. (`reducedMotionShakeMaxPx`)
-25. Is the game online with client prediction, or offline only? If offline only, approve `offline-only` so `parity:1` (predicted/online parity) reads N/A while `parity:2` takes 20 points and still scores offline FX-to-simulation timing parity (`style.offlineWithFx == style.offlineNoFx`).
-26. Which style effects are in the game on purpose (your written design contract for `parity:2`, such as `hitstop-3f`, `impact-flash`, `coyote-time`, or `["none"]` when zero style effects are contracted), and which of those intentionally alter simulation time (like gameplay hitstop) so they stay ON in both traces of a paired replay?
-27. Who reviews the local finding drafts?
+4. Which two or three actions do players use most (for example jump, tile swap, confirm move, brake, dialogue choice)?
+5. What is the first confirmation cue that shows each of those actions worked (visual change, sound or short vibration)?
+6. Which test scene or level will the latency, feedback and replay captures run in?
+7. Which input devices will you actually capture on this build (for example `mouse`, `touch`, `pad`)? List only devices you can capture in your harness or on real hardware, because listing an uncapturable device leaves `response:1`, `readable-feedback:1` and `control-intent:1` unmeasured. (`inputDevices`)
+8. Which screen sizes or viewports should I check, for example `desktop` and `phone`? (`viewports`)
+9. What is the maximum **p95** (95th percentile: 95 percent of samples finish at or under this time) end-to-end input-to-response latency (in milliseconds) for each device you listed? Suggested starting values to confirm: `85` ms for wired mouse/keyboard, `100` ms for gamepad, `115` ms for touch. (Stored per case in `profile.cases.deviceLatency[].maxP95Ms`)
+10. How many repeat runs per device will you capture? Suggested starting value to confirm: `3` (`["run-0", "run-1", "run-2"]`). (`latencyRunIds`)
+11. How many latency samples per run should count as a valid p95? Suggested starting value to confirm: `20` (so p95 is not just the single worst sample). (`minLatencySamples`)
+12. Once an action takes effect in the simulation, how soon must the first confirmation cue appear (in milliseconds, measured from action-takes-effect to first cue, separate from end-to-end input latency)? Suggested starting value to confirm: `50` ms. (`feedbackCueMaxMs`)
+13. How many of your devices in `inputDevices` must deliver a second (audio or haptic) confirmation cue alongside the visual cue? Suggested starting value to confirm: every device in `inputDevices`, or `0` for an explicitly visual-only or muted-by-default build with no haptics. (`secondCueMinDevices`)
+14. Does your game have buffered or held input actions (such as jump buffering or hold to accelerate)? If not, approve `no-held-input` so `response:2` reads N/A.
+15. If `no-held-input` is not active, how much may held-input cadence drift across controls or modes (in percent)? Suggested starting value to confirm: `5`. (`heldInputMaxDeltaPct`)
+16. Does anything in the game enter a cooldown or become ready again (ability recharge, turn start, crop ready)? If not, approve `no-ready-cue` so `readable-feedback:2` reads N/A.
+17. Which tasks should every control in `inputDevices` complete? (`journeyTasks`)
+18. Does your game have aimed, selected or steered input toward a target? If not, approve `no-aiming` so `control-intent:2` reads N/A.
+19. If `no-aiming` is not active, which devices are evaluated for targeting outcomes (for example `["touch", "pad"]` for assisted controls, or `["mouse"]` if only raw mouse aiming with zero assist is used)? (`targetingDevices`)
+20. If `no-aiming` is not active, which unit measures targeting error: `deg` (directional aiming), `px` or `dp` or `pt` (cursor or tap offset), `tiles` (grid selection) or `pct`? (`targetingErrorUnit`)
+21. If `no-aiming` is not active, what maximum p95 targeting error is acceptable in that unit? Suggested starting value to confirm: `2` deg for directional aiming (or `4` px / `0` tiles for cursor or tile selection). (`targetingErrorP95Max`)
+22. If `no-aiming` is not active, how close must the measured target-acquisition or hit rates (`targeting.hitRates`, 0 to 1) stay across `targetingDevices`? Suggested starting value to confirm: `0.05` (5 percentage points; with one device and zero assist, spread is 0 and still passes when documented). (`assistParityTolerance`)
+23. Can anything hurt the player or make them fail from off screen or near its edge? If not, approve `no-hazards` so `camera-comfort:1` reads N/A. (Off-screen hazards with a prior on-screen or audio warning cue do not count as unwarned.)
+24. If `no-hazards` is not active, what minimum share of edge hazards must stay visible (0 to 1)? Suggested starting value to confirm: `0.95`. (`edgeHazardVisibleMin`)
+25. Does your game have motion effects (screen shake, flash or camera zoom)? If not, approve `no-motion-fx` so `camera-comfort:2` reads N/A.
+26. If `no-motion-fx` is not active, which reductions does your settings screen promise (for example `shake`, `flash`, `zoom`)?
+27. If `no-motion-fx` is not active, how many pixels of camera shake are allowed when reduced motion is on? Suggested starting value to confirm: `0` px. (`reducedMotionShakeMaxPx`)
+28. Is the game online with client prediction, or offline only? If offline only, approve `offline-only` so `parity:1` (predicted/online parity) reads N/A while `parity:2` takes 20 points and still scores offline FX-to-simulation timing parity (`style.offlineWithFx == style.offlineNoFx`).
+29. Which style effects are in the game on purpose (your written design contract for `parity:2`, such as `hitstop-3f`, `impact-flash`, `coyote-time`, or `["none"]` when zero style effects are contracted)?
+30. Which of those contracted effects intentionally alter simulation time (like gameplay hitstop) so they stay ON in both traces of a paired replay?
+31. Who reviews the local finding drafts?
 
 Write the answers into the game profile (`pack.profile`, stored in the intake folder's `profile.json` file when building a real pack with `engine/build-pack.mjs`), using the profile in `fixtures/good-pack.json` as the shape. Its numbers are synthetic examples, never defaults. Read the profiles you picked back to the owner and, once they approve, set them before scoring, for example `"rubricProfile": ["no-aiming", "offline-only"]`.
 
@@ -71,7 +75,7 @@ Before grading a real pack, check that its build and profile match what the owne
 
 ## 2. What you provide
 
-- An intake folder built into an evidence pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (run `node engine/build-pack.mjs --groups` to list the intake files, and see `fixtures/example-intake/` for a complete synthetic intake layout). The resulting pack carries `status: "VALID"`, `gitSha`, `liveSha`, `packId`, `artifacts`, and the stamped `producerReceipt`. Every capture or trace metric group must name a real file from `captures/` or `traces/` in its `"artifact"` field.
+- An intake folder built into an evidence pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (run `node engine/build-pack.mjs --groups` to list the intake files; in a full repository clone, `fixtures/example-intake/` shows a complete synthetic intake layout, though it is not embedded in a skills-only install). The resulting pack carries `status: "VALID"`, `gitSha`, `liveSha`, `packId`, `artifacts`, and the stamped `producerReceipt`. Every capture or trace metric group must name a real file from `captures/` or `traces/` in its `"artifact"` field.
 - Metric groups this engine reads: `latency` (capture), `heldInput` (capture), `hitFeedback` (capture), `readyCue` (trace), `tasks` (capture), `targeting` (capture), `camera` (capture), `reducedMotion` (capture), `simTiming` (trace), `style` (capture).
 - Game profile thresholds in `pack.profile` (written in the intake folder's `profile.json`). A missing threshold makes its line U, never a default.
 - Anything you cannot capture yet stays out of the pack. It grades U (UNMEASURED), which is honest and costs no false defect.
@@ -140,7 +144,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

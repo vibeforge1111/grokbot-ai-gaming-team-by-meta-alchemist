@@ -1,7 +1,7 @@
 {
   "id": "gbf-01-game-feel",
-  "version": "2.1.0",
-  "migration": "2.0.0 to 2.1.0: splits readable-feedback:2 readyEmissions receipt test into emits >= 1 (level 0) and emits <= 1 (level 2) so duplicate cues give level 2 consistently across metrics and receipts; moves tasks.deviceSwitchOk from control-intent:1 into the optional mid-task-device-switch growth check beside the grade so single-device games do not have to record an impossible device switch.",
+  "version": "3.0.0",
+  "migration": "2.1.0 to 3.0.0: renames hitFeedback.audioByDevice to hitFeedback.secondCueByDevice (accepting audio or haptic confirmation per device) and adds profile.secondCueMinDevices (owner sets len(inputDevices) when every device has audio or haptics, or 0 for an explicitly visual-only or muted build); list-length mismatches on hitFeedback.visualByDevice, hitFeedback.secondCueByDevice and targeting.hitRates now act as tier-u range guards so partial lists grade U instead of scoring above missing evidence. Older packs must rename hitFeedback.audioByDevice to hitFeedback.secondCueByDevice and add profile.secondCueMinDevices.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
@@ -154,11 +154,11 @@
       "evidence": "capture",
       "anchors": {
         "0": "The visual action confirmation cue is missing on a supported device (countFalse(hitFeedback.visualByDevice) > 0).",
-        "1": "Visual cues are present, but an audio confirmation cue is missing or visualByDevice/audioByDevice omits a device in profile.inputDevices.",
-        "2": "Visual and audio cues are present on every device, but action-to-cue latency (milliseconds from when the action takes effect to first confirmation cue in hitFeedback.cueLatencyMs) exceeds profile.feedbackCueMaxMs.",
-        "3": "Not emitted by this automated line; passing visual, audio and action-to-cue latency checks gives level 4.",
-        "4": "Visual and audio confirmation cues appear on every supported device within profile.feedbackCueMaxMs after the action takes effect.",
-        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+        "1": "Visual cues are present, but fewer than profile.secondCueMinDevices supported devices deliver a second (audio or haptic) confirmation cue in hitFeedback.secondCueByDevice.",
+        "2": "Visual and required second cues are present, but action-to-cue latency (milliseconds from when the action takes effect to first confirmation cue in hitFeedback.cueLatencyMs) exceeds profile.feedbackCueMaxMs.",
+        "3": "Not emitted by this automated line; passing visual, second-cue and action-to-cue latency checks gives level 4.",
+        "4": "Visual confirmation cues appear on every supported device, at least profile.secondCueMinDevices devices deliver an audio or haptic second cue, and the first cue arrives within profile.feedbackCueMaxMs after the action takes effect.",
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, list length mismatch against profile.inputDevices, or profile.secondCueMinDevices outside 0..len(profile.inputDevices). Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -281,11 +281,11 @@
       "evidence": "capture",
       "anchors": {
         "0": "Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Max in profile.targetingErrorUnit (max(targeting.errorP95)).",
-        "1": "Targeting accuracy passes, but one or more devices in profile.targetingDevices were omitted from targeting.devices or targeting.hitRates.",
+        "1": "Targeting accuracy passes, but one or more devices in profile.targetingDevices were omitted from targeting.devices.",
         "2": "Targeting accuracy and device coverage pass, but assist or no-assist rules are undocumented (targeting.assistDocumented is false) or target-acquisition rate spread across targeting.hitRates exceeds profile.assistParityTolerance.",
         "3": "Not emitted by this automated line; passing accuracy, documentation and targeting parity gives level 4.",
         "4": "Aimed, selected or steered input stays within profile.targetingErrorP95Max (in profile.targetingErrorUnit: deg, px, dp, pt, tiles or pct) on every device, assist or no-assist rules are documented, and measured target-acquisition rates in targeting.hitRates stay within profile.assistParityTolerance across all profile.targetingDevices.",
-        "U": "UNMEASURED: required evidence missing, stale, wrong build, or unsupported targetingErrorUnit. Earns 0 points, never filed as a defect."
+        "U": "UNMEASURED: required evidence missing, stale, wrong build, targeting.hitRates length mismatch against profile.targetingDevices, or unsupported targetingErrorUnit. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
       "negativeFixture": {
@@ -441,7 +441,7 @@
   ],
   "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
   "source": "Input traces, matched feedback captures and simulation replays from the build under review.",
-  "hash": "sha256:49ea08f34a3904dbcb08a996e50b9353023071adbd233d88701c1acd4529202d",
+  "hash": "sha256:1c3cce68a5e6aa851830f8f2a4b0283a51839cd2d63f89164675b54a688155cb",
   "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty inputs or zero measured cases earn U and zero points. A measured zero failures is valid.",
   "sampleFields": {
     "latency": [

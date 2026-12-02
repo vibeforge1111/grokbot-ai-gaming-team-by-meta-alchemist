@@ -3,7 +3,7 @@
   "visualByDevice": [
     true
   ],
-  "audioByDevice": [
+  "secondCueByDevice": [
     true
   ],
   "cueLatencyMs": [

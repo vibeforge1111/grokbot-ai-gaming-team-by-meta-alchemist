@@ -126,11 +126,11 @@
    }
   },
   {
-   "id": "readable-feedback:1#empty-hitFeedback.audioByDevice",
+   "id": "readable-feedback:1#empty-hitFeedback.secondCueByDevice",
    "line": "readable-feedback:1",
    "expect": "U",
    "set": {
-    "metrics.hitFeedback.audioByDevice": []
+    "metrics.hitFeedback.secondCueByDevice": []
    }
   },
   {
@@ -160,7 +160,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.hitFeedback.audioByDevice": [
+    "metrics.hitFeedback.secondCueByDevice": [
      true,
      false,
      true
@@ -169,30 +169,6 @@
   },
   {
    "id": "readable-feedback:1#neg3",
-   "line": "readable-feedback:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.hitFeedback.visualByDevice": [
-     true,
-     true
-    ]
-   }
-  },
-  {
-   "id": "readable-feedback:1#neg4",
-   "line": "readable-feedback:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.hitFeedback.audioByDevice": [
-     true,
-     true
-    ]
-   }
-  },
-  {
-   "id": "readable-feedback:1#neg5",
    "line": "readable-feedback:1",
    "expect": "fail",
    "areas": [],
@@ -357,19 +333,6 @@
   },
   {
    "id": "control-intent:2#neg4",
-   "line": "control-intent:2",
-   "expect": "fail",
-   "areas": [
-    "input-devices"
-   ],
-   "set": {
-    "metrics.targeting.hitRates": [
-     0.84
-    ]
-   }
-  },
-  {
-   "id": "control-intent:2#neg5",
    "line": "control-intent:2",
    "expect": "fail",
    "areas": [
@@ -1121,6 +1084,44 @@
    "line": "response:2"
   },
   {
+   "id": "readable-feedback:1#short-visual",
+   "expect": "U",
+   "set": {
+    "metrics.hitFeedback.visualByDevice": [
+     true,
+     true
+    ]
+   },
+   "line": "readable-feedback:1"
+  },
+  {
+   "id": "readable-feedback:1#short-secondCue",
+   "expect": "U",
+   "set": {
+    "metrics.hitFeedback.secondCueByDevice": [
+     true,
+     true
+    ]
+   },
+   "line": "readable-feedback:1"
+  },
+  {
+   "id": "readable-feedback:1#neg-secondCueMin",
+   "expect": "U",
+   "set": {
+    "profile.secondCueMinDevices": -1
+   },
+   "line": "readable-feedback:1"
+  },
+  {
+   "id": "readable-feedback:1#gt-secondCueMin",
+   "expect": "U",
+   "set": {
+    "profile.secondCueMinDevices": 4
+   },
+   "line": "readable-feedback:1"
+  },
+  {
    "id": "readable-feedback:1#neg-cueLatency",
    "expect": "U",
    "set": {
@@ -1179,6 +1180,16 @@
     "receipts.inputTasks.1.device": "mouse"
    },
    "line": "control-intent:1"
+  },
+  {
+   "id": "control-intent:2#short-hitRates",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.hitRates": [
+     0.84
+    ]
+   },
+   "line": "control-intent:2"
   },
   {
    "id": "control-intent:2#bad-unit",

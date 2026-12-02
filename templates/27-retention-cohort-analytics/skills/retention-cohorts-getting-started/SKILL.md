@@ -1,10 +1,10 @@
 ---
 name: retention-cohorts-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, set the profile from the worked example, and run the first Retention and Cohort Analytics grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, confirm the owner's game profile thresholds, and run the first Retention and Cohort Analytics grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v2.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-27-retention-cohort-analytics v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
@@ -14,7 +14,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review. The engine is bundled and reads your own de-identified export. A player's segment is the one on their first day of play, and every threshold comes from your profile.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `retention-cohorts-lens-engine` skill, and the domain files from the `retention-cohorts-domain-engine` skill (Node 18+, no dependencies).
+If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `fixtures/good-pack.json`, `RUBRIC.json` or the `tests/` files are not on disk yet, write all of them byte for byte from the `retention-cohorts-lens-engine` skill, and write the domain files (`cohorts/cohorts.mjs`, `cohorts/scenario.mjs`, `cohorts/probe-only.mjs`, `tests/test-safety.mjs`) from the `retention-cohorts-domain-engine` skill (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -52,13 +52,15 @@ Ask one question at a time, wait for the answer, then ask the next. Never stack 
 20. "What maximum share of supplied rows (0 to 1) may be refused by the schema check before flagging biased retention? Suggested starting value to confirm: `0.01` (1%)." (`maxRefusedShare`)
 21. "Does the export start at launch day 0, or later? If later, supply `firstPlayDay` on each event or set `exportStartDay` with `excludeEdgeCohort: true` so returning veterans are not mixed into cohort 0."
 22. "Which build and acquisition window belong in each comparison?"
-23. "Has anyone audited the export pipeline for calls that list, look up, export or contact players? If yes, I need the counts for the `audit` block (`minProbeAttempts`, suggested starting value `12`). If no, `reporting:1` and `privacy-in:2` stay unmeasured."
-24. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
-25. "Where should I save local drafts?"
+23. "Has anyone audited the export pipeline for calls that list, look up, export or contact players? If not, skip the next two questions and leave `reporting:1` and `privacy-in:2` unmeasured (U)."
+24. "If yes, what counts did that audit record for `forbiddenAttempted`, `forbiddenSucceeded`, `writes` and `individualExports`?"
+25. "If yes, how many forbidden actions must the audit test at minimum? Suggested starting value to confirm: `12` attempts." (`minProbeAttempts`)
+26. "Who reviews my local drafts before anything is sent, posted, filed or changed?"
+27. "Where should I save local drafts?"
 
-## 2. Walk the profile
+## 2. Profile key reference
 
-Start from the worked example's synthetic values in `fixtures/good-pack.json` and ask about each key in turn, one at a time. Keep only values the owner confirms; a missing threshold makes its line U, never a default.
+Reference table for the profile keys settled in section 1 above. Do not ask about them a second time. Keep only values the owner confirmed; a missing threshold makes its line U, never a default. The worked example numbers below are synthetic illustrations only.
 
 | Key | Worked example (synthetic) | What it sets |
 |---|---|---|
@@ -148,7 +150,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

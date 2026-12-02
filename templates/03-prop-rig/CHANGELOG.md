@@ -6,7 +6,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
-- The audit contract memory fact names the current rubric version (3.0.0).
+## [4.1.0] - 2026-12-02
+
+### Changed
+
+- Rubric `gbf-03-prop-rig` updated from 3.0.0 to 3.1.0: added `profile.minFrames` (minimum frame count floor, tier-u range guard) to `collider-agreement:2` (`len(probe.msPerFrame) >= profile.minFrames`) and `scene-budget:1` (`len(scene.frameMs) >= profile.minFrames`) so p95 requires a real trace sample count. Existing packs must add `profile.minFrames` (suggested 20 or more) and supply at least that many frames.
+- Updated `MEMORY.md` (via `recipe.json`) to cite rubric v3.1.0, replace removed `maxTriangles` and `maxTextureBytes` keys with `maxTrianglesByClass` and `maxTextureBytesByClass`, add `minFrames`, and include `no-attached-props` in both EVIDENCE and ONBOARDING facts.
+- Updated `fixtures/good-pack.json` (`probe.msPerFrame` and `scene.frameMs`) and `fixtures/example-intake/` (`scene.json` and `traces/scene-trace.json`) to carry 24 varied frame samples each, and lowered `fixtures/example-intake/profile.json` `minColliderIoU` from `0.72` to `0.65` so it stays at or below `minColliderIoUByType.capsule`.
+- Updated `entry-scene-optional-interactions` (and `prop-rig-getting-started` section 5) so entry-scene checks stay a local review note rather than claiming a nonexistent profile key feeds `scene-budget:1`.
+- Updated `prop-rig-getting-started` to list all six embedded engine files, split stacked onboarding questions, ask for `minFrames`, weakest target device and controlled prop test scene, and note that `fixtures/example-intake/` lives in the repository clone rather than a skills-only install.
+
+### Added
+
+- Failing negative test cases for `too-few-frames` and `zero-min-frames` on both `collider-agreement:2` and `scene-budget:1`.
 
 ## [4.0.0] - 2026-12-02
 

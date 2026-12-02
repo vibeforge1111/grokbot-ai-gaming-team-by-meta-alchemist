@@ -2,11 +2,11 @@
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "2.0.0",
+  "lensVersion": "2.1.0",
   "rubric": {
     "id": "gbf-27-retention-cohort-analytics",
-    "version": "2.0.0",
-    "hash": "sha256:d695ebd5b1b036e34b3c945ec92115e482fdb21a8d50ac1c39d288db95c5cf42",
+    "version": "2.1.0",
+    "hash": "sha256:11267962515bb278691df367fbaf9b7577dcb5268eb9297c66d3af74cd30cab6",
     "sampleFields": {
       "privacy": [
         "rowsSupplied"
@@ -129,8 +129,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Cohort maturity and window hygiene",
-        "level4": "No player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
-        "level0": "Not emitted by this automated line; counting any immature player caps at level 1."
+        "level4": "No session falls on or after today and no player is counted before their return day has passed, at least profile.minMatureD7Cohorts cohorts have matured past D7, and no cohort is left-censored.",
+        "level0": "Not emitted by this automated line; unfinished-day sessions or counting any immature player caps at level 1."
       },
       {
         "id": "confidence:1",

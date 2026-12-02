@@ -4,7 +4,7 @@ description: "Observe a new player's first task, run a timed HUD glance test and
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-09-hud-ui-designer v2.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `uiBudgetMs` for your weakest supported device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -44,7 +44,7 @@ Ask testers for consent before recording, and keep recordings local. For each se
 
 Change one cue or interaction, then compare recordings of equivalent runs and report what changed for the player. To prove your capture can show friction, test a build where a required prompt is missing or covered and confirm the recording shows the stall.
 
-If the game offers a retry after a fail, record one explicit retry input and a run with no input: the retry must start exactly one new attempt and no input must start none. The `optional-retry` growth check reads these as `retryInput.afterGesture` and `retryInput.withoutGesture`.
+If the game offers a retry after a fail, record one explicit retry input and a run with no input: the retry must start exactly one new attempt and no input must start none. The `optional-retry` growth check reads these as `retryInput.runs` (total retry-test runs, required as the sample population), `retryInput.afterGesture` and `retryInput.withoutGesture`.
 
 ## 5. Which lines and growth checks this feeds
 

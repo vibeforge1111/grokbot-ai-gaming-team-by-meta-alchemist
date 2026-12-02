@@ -11,7 +11,7 @@
   "minSilhouetteContrast": 3,
   "minSilhouettePx": 24,
   "maxFootGapCm": 1.5,
-  "minColliderIoU": 0.72,
+  "minColliderIoU": 0.65,
   "minColliderIoUByType": {
     "box": 0.72,
     "capsule": 0.65,
@@ -19,6 +19,7 @@
     "mesh": 0.92
   },
   "frameP95BudgetMs": 11.1,
+  "minFrames": 20,
   "maxDrawCalls": 250,
   "maxLodSwapsPerSecond": 2,
   "maxPaletteDeltaE": 6,

@@ -1,16 +1,14 @@
 {
   "packId": "synthetic-platformer-feel",
   "synthetic": true,
-  "note": "Synthetic offline 2D platformer intake using offline-only and single-device zero-assist pixel targeting. Replace with captures from your own build and remove synthetic: true.",
+  "note": "Synthetic offline 2D keyboard platformer intake using offline-only and no-aiming. Replace with captures from your own build and remove synthetic: true.",
   "gitSha": "example-git-sha",
   "liveSha": "example-live-sha",
   "rubricProfile": [
-    "offline-only"
+    "offline-only",
+    "no-aiming"
   ],
   "inputDevices": [
-    "keyboard"
-  ],
-  "targetingDevices": [
     "keyboard"
   ],
   "viewports": [
@@ -26,9 +24,7 @@
   "minLatencySamples": 20,
   "heldInputMaxDeltaPct": 5,
   "feedbackCueMaxMs": 50,
-  "targetingErrorUnit": "px",
-  "targetingErrorP95Max": 4,
-  "assistParityTolerance": 0.05,
+  "secondCueMinDevices": 1,
   "edgeHazardVisibleMin": 0.95,
   "reducedMotionShakeMaxPx": 0,
   "cases": {

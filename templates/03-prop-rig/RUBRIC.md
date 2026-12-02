@@ -1,11 +1,13 @@
-# Prop and Rig Director: rubric gbf-03-prop-rig v3.0.0
+# Prop and Rig Director: rubric gbf-03-prop-rig v3.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-2.0.0 to 3.0.0: replaces flat profile.maxTriangles and profile.maxTextureBytes with per-class maps profile.maxTrianglesByClass and profile.maxTextureBytesByClass checked against assetBudget.assets[] rows ({ caseId, assetClass, triangles, textureBytes }) via withinShare on scene-budget:1 so hero assets and small props can pass honestly in one pack; lowers scene.frameMs from level 0 to level 2 on scene-budget:1 so non-prop scene regressions do not zero out prop scores; adds approved profile no-attached-props marking silhouette:2 N/A for rigged creatures without held props; clarifies animation-and-weapon-clearance:2 level-3 anchor.
+3.0.0 to 3.1.0: adds profile.minFrames (minimum frame count floor, tier-u range guard) to collider-agreement:2 (len(probe.msPerFrame) >= profile.minFrames) and scene-budget:1 (len(scene.frameMs) >= profile.minFrames) so p95 requires a real trace sample count instead of a handful of frames. Existing packs must add profile.minFrames (suggested 20 or more) and supply at least that many frames in probe.msPerFrame and scene.frameMs.
+
+Two terms in these notes: a *range guard* (tier `u`) makes a value that cannot be real, such as a negative count or a share above one, read unmeasured instead of counting as a failure. A *tier* is how far one failed condition lowers its line.
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:79f5a876b83e15c54957b4544f72ab685cc476be5c529c51727ea6ed3c0421d0` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:ddba96b38549aa1e4b06d5f248fa66c8b77cef5fdb842ab79be61b232cd1591c` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.
 - Evidence: Gameplay-camera captures, collider overlays, art references and render measurements for the target build.
@@ -130,19 +132,19 @@ Compute `iou` using `ratio(intersection, union)`.
 
 - **0**: Per-frame floor probe allocates heap memory every frame (probe.allocBytesPerFrame > 0).
 - **1**: Not emitted by this automated line; per-frame allocations give level 0 and exceeding profile.floorProbeBudgetMs gives level 2.
-- **2**: Zero per-frame allocations, but p95 floor probe time (p95(probe.msPerFrame)) exceeds profile.floorProbeBudgetMs.
-- **3**: Not emitted by this automated line; zero allocations and p95 within profile.floorProbeBudgetMs give level 4.
-- **4**: For rigged or moving assets that probe the ground each frame, p95 probe time stays within profile.floorProbeBudgetMs with zero per-frame allocations (static props mark this N/A via static-props).
-- **U**: UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect.
+- **2**: Zero per-frame allocations, but p95 floor probe time (p95(probe.msPerFrame), across at least profile.minFrames frames) exceeds profile.floorProbeBudgetMs.
+- **3**: Not emitted by this automated line; zero allocations and p95 within profile.floorProbeBudgetMs across at least profile.minFrames frames give level 4.
+- **4**: For rigged or moving assets that probe the ground each frame, p95 probe time stays within profile.floorProbeBudgetMs across at least profile.minFrames frames with zero per-frame allocations (static props mark this N/A via static-props).
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, or fewer than profile.minFrames frames recorded. Earns 0 points, never filed as a defect.
 
 ### scene-budget:1 Prop test-scene and per-class asset budgets
 
 - **0**: Not emitted by this automated line; exceeding per-class triangle budgets gives level 1, and exceeding texture-memory, draw-call or prop test-scene p95 frame-time budgets gives level 2.
 - **1**: At least one asset in assetBudget.assets exceeds its assetClass triangle limit in profile.maxTrianglesByClass.
-- **2**: Every asset meets its per-class triangle limit, but at least one asset exceeds its profile.maxTextureBytesByClass limit, scene draw calls exceed profile.maxDrawCalls, or prop test-scene p95 frame time (p95(scene.frameMs)) exceeds profile.frameP95BudgetMs.
-- **3**: Not emitted by this automated line; staying within per-class triangle and texture-memory limits plus draw-call and prop test-scene frame-time budgets gives level 4.
-- **4**: Every asset in assetBudget.assets meets its class limits in profile.maxTrianglesByClass and profile.maxTextureBytesByClass, and the prop test scene stays within profile.frameP95BudgetMs and profile.maxDrawCalls on the weakest target device.
-- **U**: UNMEASURED: required evidence missing, stale, wrong build, unlisted assetClass, or invalid negative metric. Earns 0 points, never filed as a defect.
+- **2**: Every asset meets its per-class triangle limit, but at least one asset exceeds its profile.maxTextureBytesByClass limit, scene draw calls exceed profile.maxDrawCalls, or prop test-scene p95 frame time (p95(scene.frameMs), across at least profile.minFrames frames) exceeds profile.frameP95BudgetMs.
+- **3**: Not emitted by this automated line; staying within per-class triangle and texture-memory limits plus draw-call and prop test-scene frame-time budgets across at least profile.minFrames frames gives level 4.
+- **4**: Every asset in assetBudget.assets meets its class limits in profile.maxTrianglesByClass and profile.maxTextureBytesByClass, and the prop test scene stays within profile.frameP95BudgetMs across at least profile.minFrames frames and within profile.maxDrawCalls on the weakest target device.
+- **U**: UNMEASURED: required evidence missing, stale, wrong build, unlisted assetClass, fewer than profile.minFrames frames recorded, or invalid negative metric. Earns 0 points, never filed as a defect.
 
 ### scene-budget:2 LOD transitions
 

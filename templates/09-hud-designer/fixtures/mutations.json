@@ -733,6 +733,70 @@
       "viewportHeight": 720,
       "reached": true,
       "focusReturned": true
+     },
+     {
+      "id": "keyboard-select-desktop-1920",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-actionBounds-keyboard-select-desktop-1920",
+      "control": "select",
+      "input": "keyboard",
+      "viewport": "desktop-1920",
+      "left": 840,
+      "top": 930,
+      "right": 1080,
+      "bottom": 1014,
+      "viewportWidth": 1920,
+      "viewportHeight": 1080,
+      "reached": true,
+      "focusReturned": true
+     },
+     {
+      "id": "pad-select-desktop-1920",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-actionBounds-pad-select-desktop-1920",
+      "control": "select",
+      "input": "pad",
+      "viewport": "desktop-1920",
+      "left": 840,
+      "top": 930,
+      "right": 1080,
+      "bottom": 1014,
+      "viewportWidth": 1920,
+      "viewportHeight": 1080,
+      "reached": true,
+      "focusReturned": true
+     },
+     {
+      "id": "keyboard-dismiss-desktop-1920",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+      "control": "dismiss",
+      "input": "keyboard",
+      "viewport": "desktop-1920",
+      "left": 1800,
+      "top": 24,
+      "right": 1884,
+      "bottom": 108,
+      "viewportWidth": 1920,
+      "viewportHeight": 1080,
+      "reached": true,
+      "focusReturned": true
+     },
+     {
+      "id": "pad-dismiss-desktop-1920",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-actionBounds-pad-dismiss-desktop-1920",
+      "control": "dismiss",
+      "input": "pad",
+      "viewport": "desktop-1920",
+      "left": 1800,
+      "top": 24,
+      "right": 1884,
+      "bottom": 108,
+      "viewportWidth": 1920,
+      "viewportHeight": 1080,
+      "reached": true,
+      "focusReturned": true
      }
     ]
    }
@@ -864,6 +928,15 @@
    "line": "operability:1"
   },
   {
+   "id": "actionBounds#wrong-viewport",
+   "expect": 1,
+   "set": {
+    "receipts.actionBounds.0.viewport": "desktop-1920",
+    "receipts.actionBounds.4.viewport": "desktop-1280"
+   },
+   "line": "operability:1"
+  },
+  {
    "id": "operability:1#neg-reachable",
    "expect": "U",
    "set": {
@@ -900,6 +973,14 @@
    "line": "operability:2"
   },
   {
+   "id": "operability:2#bad-sizeUnit",
+   "expect": "U",
+   "set": {
+    "profile.sizeUnit": "cm"
+   },
+   "line": "operability:2"
+  },
+  {
    "id": "responsive-behaviour:1#zero-large-text",
    "expect": "U",
    "set": {
@@ -912,6 +993,14 @@
    "expect": "U",
    "set": {
     "metrics.text.minSizeSmallViewport": 0
+   },
+   "line": "responsive-behaviour:1"
+  },
+  {
+   "id": "responsive-behaviour:1#bad-sizeUnit",
+   "expect": "U",
+   "set": {
+    "profile.sizeUnit": "cm"
    },
    "line": "responsive-behaviour:1"
   },

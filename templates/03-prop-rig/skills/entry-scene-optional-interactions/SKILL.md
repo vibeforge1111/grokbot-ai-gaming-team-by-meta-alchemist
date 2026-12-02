@@ -4,7 +4,7 @@ description: "If your game has a title, menu or hub scene with decorative object
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v3.0.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-03-prop-rig v3.1.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set `frameP95BudgetMs` for your weakest target device in your game profile (or grade one pack per device when budgets differ).
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -49,7 +49,7 @@ Negative fixture: in a test copy, let a decorative object overlap the main butto
 
 ## 3. Which rubric lines this feeds
 
-No rubric line scores the entry scene on its own. When the owner lists the entry scene as one of the representative scenes in the game profile, its frame-time trace can count toward the scene budget line in Prop and Rig Director (`scene-budget:1`), and its focal-point captures can support the prop hierarchy judgement in Environment Design Director (`scene-composition:2`). Otherwise keep the results as a local review note: they do not change the grade, and nothing is filed or shared without the human.
+No rubric line scores the entry scene on its own. In Prop and Rig Director, `scene-budget:1` measures a controlled prop test scene, so entry-scene timing and tap-interference measurements stay a local review note and do not change the grade. In Environment Design Director, focal-point captures from the entry scene can be cited as supporting evidence for the human prop hierarchy judgement (`scene-composition:2`) only if the owner includes the entry scene in that review; otherwise keep all results as a local review note, and nothing is filed or shared without the human.
 
 ## 4. When to stop
 
@@ -59,6 +59,6 @@ No rubric line scores the entry scene on its own. When the owner lists the entry
 
 ## What you hand back
 
-Hand back the feature-switched reaction change on the working branch (off by default), the paired before/after and reduced-motion captures, the timing and accidental-activation comparison table, any `scene-budget:1` frame trace when the entry scene is in the profile, and a local review note or ticket draft for human review.
+Hand back the feature-switched reaction change on the working branch (off by default), the paired before/after and reduced-motion captures, the timing and accidental-activation comparison table, and a local review note or ticket draft for human review.
 
 Gather evidence for `node engine/lens.mjs <pack.json>` only for the lines named above. If the scene or build is not available, record NOT_RUN.

@@ -1,11 +1,11 @@
-# Trailer Director: rubric gbf-10-trailer-director v3.0.0
+# Trailer Director: rubric gbf-10-trailer-director v3.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 
-2.0.0 to 3.0.0: stops double-scoring loudness and true peak by moving per-cut loudness and true-peak receipt checks out of technical-export:1 decodedCuts into accessible-delivery:2 cutLoudness (technical-export:1 now covers video/container format, length, decode and AV sync only, while accessible-delivery:2 owns all loudness and true-peak checks); upgrades composition:1 from a single cropFraming.cut string to profile.cropCuts, cropFraming.cutsChecked and per-crop cropChecks receipts so every non-wide delivery cut (9:16, 1:1, 4:5) is framing-checked.
+3.0.0 to 3.1.0: clarifies accessible-delivery:1 anchor wording for caption match rate and timing offsets (no logic or threshold changes; existing packs grade identically).
 
 - Scale: 100 points. Contribution: weight * level / 4.
-- Rubric hash: `sha256:6933048d3d849c09abecc9254d8b88fe828e643f81e69daeaf327f0631423d9e` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
+- Rubric hash: `sha256:4bbc30b36a1e384dcf07b17e4eac67dd2f04beddc5178e4ff11739c9e797ece1` (the engine checks it). Your game's thresholds and settings are not in this file: they go in the pack's profile.
 - Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.
 - PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or a measured release blocker blocks release with grade 0.
 - Evidence: Source recordings, an edit list, decoded exports, safe-area checks and caption tracks from the reviewed cut.
@@ -172,9 +172,9 @@ Cover every combination of id from profile.deliveryCuts.
 
 ### accessible-delivery:1 Captions
 
-- **0**: Not emitted by this automated line; missing caption tracks or impossible caption counts read U, text or match-count mismatches give level 1, and cue timing offsets above case.maxOffsetMs below profile.minCaptionMatch give level 2.
-- **1**: A captionAlignment receipt mismatches cue identity or caption text below profile.minCaptionMatch, or reported matches disagree with decoded cues.
-- **2**: Decoded caption match rate falls below profile.minCaptionMatch or absolute cue timing offset (absdiff(captionMs, cueMs)) exceeds case.maxOffsetMs below the approved minimum.
+- **0**: Not emitted by this automated line; missing caption tracks or impossible caption counts read U, cue or text mismatches below profile.minCaptionMatch give level 1, and when the matched share falls below profile.minCaptionMatch, a timing offset above case.maxOffsetMs gives level 2.
+- **1**: The decoded caption match rate falls below profile.minCaptionMatch because a captionAlignment receipt fails cue identity or caption text, or reported matches disagree with decoded cues.
+- **2**: The decoded caption match rate falls below profile.minCaptionMatch because at least one cue's timing offset (absdiff(captionMs, cueMs)) exceeds case.maxOffsetMs.
 - **3**: Every speech cue has a decoded observation and the measured match rate meets profile.minCaptionMatch, with at least one minor mismatch (pass).
 - **4**: Decoded captions match speech and key sounds across every approved captionAlignment case (cuts with no speech or key sounds to caption mark this N/A via no-captions-needed).
 - **U**: UNMEASURED: required evidence missing, stale, wrong build, or impossible caption counts. Earns 0 points, never filed as a defect.
