@@ -5,7 +5,7 @@
   "slug": "02-playtest-performance",
   "name": "Playtest and Performance Director",
   "shortName": "Playtest",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "preview",
   "summary": "Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts.",
   "stage": "Playtest",
@@ -20,7 +20,10 @@
     "playtest-performance-getting-started",
     "journey-and-scenario-capture",
     "frame-time-and-pacing-capture",
-    "playtest-performance-lens-engine"
+    "playtest-performance-lens-engine",
+    "playtest-performance-lens-engine-part-2",
+    "playtest-performance-lens-engine-part-3",
+    "playtest-performance-lens-engine-part-4"
   ],
   "routines": [
     "playtest-performance-weekly-grade"

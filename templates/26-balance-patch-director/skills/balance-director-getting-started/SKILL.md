@@ -16,7 +16,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes. The director and its runner are bundled. The prediction check compares the model for the value actually shipped (`outcomes[].shipped`) with the next build's measured outcome, inside a tolerance the owner sets.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `balance-director-lens-engine` skill, and the domain files from the `balance-director-domain-engine` skill (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `balance-director-lens-engine` skill and its parts, and the domain files from the `balance-director-domain-engine` skill and its parts (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -110,7 +110,7 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 - `balance-director-weekly-proposal`: Use when owners or players ask for balance changes by name and you need to resolve each name to one parameter and draft hold, decrease and increase options inside the profile's caps. Informs `data-fidelity:1`, `data-fidelity:2`, `evidence:1`, `evidence:2`, `proposals:1`, `proposals:2`, `authority:1`, `authority:2` and `patch-notes:2`.
 - `balance-director-patch-notes-draft`: Use when the owner has picked which proposed balance options to ship and wants player-facing patch notes drafted, edited and graded with `--notes-file`. Informs `patch-notes:1`.
 - `balance-director-post-release-read`: Use when a balance change has shipped and you need to compare like-for-like observations from the previous and current build against what the model predicted for what actually shipped. Informs `evidence:1` on the previous build and `evidence:2` on a separate new-build pack.
-- `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
+- `balance-director-file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `balance-director-lens-engine`: the engine source and how to run it.
 - `balance-director-domain-engine`: the domain tools and their safety tests.
 
@@ -154,7 +154,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `2.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

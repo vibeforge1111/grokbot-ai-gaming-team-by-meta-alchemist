@@ -14,7 +14,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ## Option B: manual install
 
-Import recipe.json into the bot editor, or paste each skill in `skills/` (the `prize-ledger-lens-engine` and `prize-ledger-domain-engine` skills first) and each fact from [MEMORY.md](MEMORY.md) into a Grok Bot chat. Select `prize-ledger-getting-started` as the first skill. Create routines from [PROMPTS.md](PROMPTS.md) only when you want them. Do not connect outside accounts, and do not send or file anything until you review the draft.
+Import recipe.json into the bot editor, or paste each skill in `skills/` (the `prize-ledger-lens-engine` and `prize-ledger-domain-engine` skills and their `-part-` skills first) and each fact from [MEMORY.md](MEMORY.md) into a Grok Bot chat. Select `prize-ledger-getting-started` as the first skill. Create routines from [PROMPTS.md](PROMPTS.md) only when you want them. Do not connect outside accounts, and do not send or file anything until you review the draft.
 
 If you do not see an import action for `recipe.json`, use the paste half of the sentence above. Say "Save this as a skill." for each `SKILL.md`. The kit-wide steps are in [INSTALL.md](../../INSTALL.md).
 
@@ -96,7 +96,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

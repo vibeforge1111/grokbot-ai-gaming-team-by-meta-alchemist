@@ -13,7 +13,7 @@ For games with a server, compare scene data across engines and review whether th
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `mcp-anticheat-lens-engine` first, then `mcp-anticheat-getting-started`. Then save the rest: `cross-editor-scene-parity`, `server-authority-fairness-audit`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `mcp-anticheat-lens-engine`, `mcp-anticheat-lens-engine-part-2` and `mcp-anticheat-lens-engine-part-3` first, then `mcp-anticheat-getting-started`. Then save the rest: `cross-editor-scene-parity`, `server-authority-fairness-audit`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -144,7 +144,7 @@ Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
+- `recipe.json`: the importable bot template. The `*-lens-engine` skill and its `-part-` skills carry the engine source so a new owner gets it without this folder. Each `SKILL.md` is under 64 KB, so it fits one paste.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/check-intake.mjs`, `engine/write-pack.mjs`, `engine/team-memory.mjs`: the engine, intake pre-check and pack producer (no dependencies, Node 18+).
 - `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

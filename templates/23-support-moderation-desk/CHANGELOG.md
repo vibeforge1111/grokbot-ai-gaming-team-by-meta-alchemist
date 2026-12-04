@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-04
+
+### Breaking
+
+- Renamed the `file-to-shared-ledger` skill to `support-desk-file-to-shared-ledger`, so no two templates in the kit ship a skill with the same name. If you saved `file-to-shared-ledger` before, save `support-desk-file-to-shared-ledger` and delete the old one.
+
+### Added
+
+- `support-desk-lens-engine-part-2` and `support-desk-lens-engine-part-3`: the files bundled with `support-desk-lens-engine` are now split across 3 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `support-desk-lens-engine`.
+- `support-desk-domain-engine-part-2`: the files bundled with `support-desk-domain-engine` are now split across 2 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `support-desk-domain-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

@@ -67,7 +67,7 @@ Every group file also carries `measuredCases` (or `walkTestsRun` for `navigation
 
 ## 3. Build the pack and run the first grade
 
-If the engine files are not on disk yet, write them from the `splat-cleaner-lens-engine` skill first.
+If the engine files are not on disk yet, write them from the `splat-cleaner-lens-engine` skill and its parts first.
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example
@@ -125,7 +125,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-16-gaussian-splat-cleaner` and `0.8.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

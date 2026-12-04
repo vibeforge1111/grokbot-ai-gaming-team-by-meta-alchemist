@@ -5,7 +5,7 @@
   "slug": "12-parallel-game-producer",
   "name": "Parallel Game Producer and Pitch Architect",
   "shortName": "Producer",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Plan parallel work against actual capacity, reconcile ticket rows and turn verified project evidence into a local pitch deck draft.",
   "stage": "Milestone planning and pitch review",
@@ -23,7 +23,9 @@
     "ledger-reconciliation",
     "milestone-scope",
     "parallel-handoffs",
-    "parallel-game-producer-lens-engine"
+    "parallel-game-producer-lens-engine",
+    "parallel-game-producer-lens-engine-part-2",
+    "parallel-game-producer-lens-engine-part-3"
   ],
   "routines": [
     "parallel-game-producer-review"

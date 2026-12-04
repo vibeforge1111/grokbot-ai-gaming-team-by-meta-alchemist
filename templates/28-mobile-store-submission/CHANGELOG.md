@@ -6,6 +6,21 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-04
+
+### Breaking
+
+- Renamed the `file-to-shared-ledger` skill to `store-submission-file-to-shared-ledger`, so no two templates in the kit ship a skill with the same name. If you saved `file-to-shared-ledger` before, save `store-submission-file-to-shared-ledger` and delete the old one.
+
+### Added
+
+- `store-submission-lens-engine-part-2` and `store-submission-lens-engine-part-3`: the files bundled with `store-submission-lens-engine` are now split across 3 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `store-submission-lens-engine`.
+- `store-submission-domain-engine-part-2`: the files bundled with `store-submission-domain-engine` are now split across 2 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `store-submission-domain-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
 ## [1.6.0] - 2026-12-02
 
 ### Added

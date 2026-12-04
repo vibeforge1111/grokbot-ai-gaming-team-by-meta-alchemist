@@ -15,7 +15,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest. The ledger and its journal importer are bundled. The importer runs the claim checks on rows that carry a `claim` and the address checks on rows that carry a `wallet`.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `prize-ledger-lens-engine` skill, and the domain files from the `prize-ledger-domain-engine` skill (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `prize-ledger-lens-engine` skill and its parts, and the domain files from the `prize-ledger-domain-engine` skill and its parts (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -95,7 +95,7 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 - `prize-ledger-claim-and-wallet-checks`: Use when a prize or refund claim needs eligibility checks (winner match, duplicates, exclusions, redirects), or a payout address needs format, lookalike and exchange checks before any grant is proposed. Informs `eligibility:1`, `eligibility:2`, `wallet-safety:1` and `wallet-safety:2`.
 - `prize-ledger-reconcile-and-digest`: Use when an owner-prepared claim journal needs replaying, reconciling against the game's entitlement snapshot and turning into a digest of what needs the owner's decision. Informs `authority-boundaries:1`, `authority-boundaries:2`, `delivery:1`, `delivery:2`, `reconciliation-and-reporting:1` and `reconciliation-and-reporting:2`.
 - `prize-ledger-public-note-draft`: Use when players need a short status note about a prize, giveaway or refund program, written from aggregate counts only and left as a local draft for the owner. Moves no rubric line directly.
-- `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
+- `prize-ledger-file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `prize-ledger-lens-engine`: the engine source and how to run it.
 - `prize-ledger-domain-engine`: the domain tools and their safety tests.
 
@@ -137,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `2.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

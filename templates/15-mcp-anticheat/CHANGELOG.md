@@ -6,6 +6,16 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-04
+
+### Added
+
+- `mcp-anticheat-lens-engine-part-2` and `mcp-anticheat-lens-engine-part-3`: the files bundled with `mcp-anticheat-lens-engine` are now split across 3 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `mcp-anticheat-lens-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

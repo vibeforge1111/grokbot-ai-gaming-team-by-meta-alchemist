@@ -8,6 +8,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Added
 
+- Engine skills bigger than 64 KB are now split into parts (`<engine>-part-2`, `<engine>-part-3`) by the template builders (`scripts/lib/skill-parts.mjs`), so every `SKILL.md` in the kit fits one paste into a chat. A part carries whole files and never cuts one in two. The first part lists the others and stops the bot from grading when one is missing.
+- Validator checks that every `SKILL.md` is at most 64,000 bytes, that engine parts follow their engine skill in order, and that no two templates ship a skill with the same name. Each check has a negative test.
 - One source for the kit's counts (`scripts/lib/counts.mjs`, read from each `template.json` status) and `tests/counts.test.mjs`, which reads every public doc and fails when a count of templates, shipping bots or previews disagrees with it, when a "(preview)" label sits on a shipping template, or when a retired count comes back.
 - Validator gates: the memory fact that names a pack's metric groups must match the worked example, files bundled inside an engine skill must match the files on disk, and a vendored pack producer must match the shared one. Each gate has a negative test.
 - `docs/assets/ai-game-team-4x5.png`, a diagram of the 30 bots for posts.
@@ -25,6 +27,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Changed
 
+- Renamed the skills that more than one template shipped under the same name, so saving one template's skills can no longer overwrite another's: `entry-scene-optional-interactions` (03 and 11) and `file-to-shared-ledger` (22 to 28) now start with each template's short name, for example `prop-rig-entry-scene-optional-interactions` and `support-desk-file-to-shared-ledger`. Those templates take a major version. The others take a minor version for their new engine parts.
+- The README, INSTALL, GETTING-STARTED, the FAQ, the skill format and every template's install order name the engine parts and say to save them right after the engine skill.
 - The README opens with one sentence on what the kit is, the counts (30 templates: 23 shipping, 7 previews), a quick start of three steps, and one plain line for each bot. A test keeps the counts and the bot list in step with the manifests.
 - One shared pack producer for the seven preview templates (`shared/lens-kit/build-pack.mjs`). It reads its file list from each template's own lens (`node engine/build-pack.mjs --groups`), refuses a real pack whose evidence files are missing, and prints one readable line on bad input. Before this, six of the seven previews carried Playtest's file list, and a missing evidence file was replaced with a stand-in.
 - lens-kit 1.3.2: a pack the engine refuses (INVALID) now exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0, as the FAQ already said.

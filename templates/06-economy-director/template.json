@@ -5,7 +5,7 @@
   "slug": "06-economy-director",
   "name": "Game Economy Director",
   "shortName": "Economy",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Model sources and sinks for a currency or reward, compare progression paths, and simulate how balance changes affect player choices.",
   "stage": "Production, Live",
@@ -21,7 +21,9 @@
     "combat-timing-auditor",
     "resource-sources-and-sinks-model",
     "monte-carlo-meta-balancer",
-    "economy-director-lens-engine"
+    "economy-director-lens-engine",
+    "economy-director-lens-engine-part-2",
+    "economy-director-lens-engine-part-3"
   ],
   "routines": [
     "game-economy-weekly-grade"

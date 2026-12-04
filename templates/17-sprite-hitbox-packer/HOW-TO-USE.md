@@ -25,7 +25,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the `-lens-engine` skill, then the getting-started skill.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the `-lens-engine` skill and its `-part-` skills, then the getting-started skill.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create each routine from the routine prompts in [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...".
 4. Say: "Run the sprite-hitbox-packer-getting-started skill."
@@ -57,6 +57,8 @@ node engine/lens.mjs pack-dir/pack.json                      # grade your build
 | [`sprite-hit-shape-checker`](skills/sprite-hit-shape-checker/SKILL.md) | Use when sprites take part in gameplay collision, pickups, attacks or click/tap areas and you need to trace each frame's hit shapes to the gameplay code that consumes them. |
 | [`sprite-palette-and-readability-checker`](skills/sprite-palette-and-readability-checker/SKILL.md) | Use when item, collectible or medal art changes and you need to judge displayed readability or check tier colour drift, tier separation and colour-vision safety. |
 | [`sprite-hitbox-packer-lens-engine`](skills/sprite-hitbox-packer-lens-engine/SKILL.md) | Use when you need to grade a 2D Sprite Atlas & Hitbox Packer evidence pack: write the engine files from this skill and run them. |
+| [`sprite-hitbox-packer-lens-engine-part-2`](skills/sprite-hitbox-packer-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `sprite-hitbox-packer-lens-engine`, split off so each paste stays under 64 KB. Save it with `sprite-hitbox-packer-lens-engine`. |
+| [`sprite-hitbox-packer-lens-engine-part-3`](skills/sprite-hitbox-packer-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `sprite-hitbox-packer-lens-engine`, split off so each paste stays under 64 KB. Save it with `sprite-hitbox-packer-lens-engine`. |
 
 ## Rubric
 
@@ -112,7 +114,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

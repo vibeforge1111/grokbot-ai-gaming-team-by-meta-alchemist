@@ -5,7 +5,7 @@
   "slug": "04-netcode-swarm",
   "name": "Multiplayer Netcode and Bot-Swarm Director",
   "shortName": "Netcode",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "preview",
   "summary": "Grade prediction, authority, desync, and bot-swarm load for any multiplayer game, then write a local evidence pack and ticket drafts.",
   "stage": "Production, Playtest",
@@ -21,7 +21,10 @@
     "authoritative-prediction-and-interpolation-audit",
     "bot-swarm-and-soak-report",
     "netcode-safety-check",
-    "netcode-swarm-lens-engine"
+    "netcode-swarm-lens-engine",
+    "netcode-swarm-lens-engine-part-2",
+    "netcode-swarm-lens-engine-part-3",
+    "netcode-swarm-lens-engine-part-4"
   ],
   "routines": [
     "netcode-swarm-weekly-grade"

@@ -4,7 +4,7 @@
   "slug": "26-balance-patch-director",
   "name": "Live-Ops Balance Patch Director",
   "shortName": "Balance Patch",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes.",
   "stage": "Balance review",
@@ -20,9 +20,12 @@
     "balance-director-weekly-proposal",
     "balance-director-patch-notes-draft",
     "balance-director-post-release-read",
-    "file-to-shared-ledger",
+    "balance-director-file-to-shared-ledger",
     "balance-director-lens-engine",
-    "balance-director-domain-engine"
+    "balance-director-lens-engine-part-2",
+    "balance-director-lens-engine-part-3",
+    "balance-director-domain-engine",
+    "balance-director-domain-engine-part-2"
   ],
   "routines": [
     "balance-director-weekly",

@@ -63,12 +63,14 @@ If you are using Grok Bot, open `templates/01-game-feel/skills/`. For each skill
 
 Save them in this order:
 
-1. `game-vibes-lens-engine` (this one carries the grader)
-2. `game-vibes-getting-started`
-3. `game-feel-audit`
-4. `ship-juice-module`
-5. `before-after-feel-proof`
-6. `assist-and-forgiveness-check` (only matters if your game has aim help, snap, or similar forgiveness)
+1. `game-vibes-lens-engine` (this one and its parts carry the grader)
+2. `game-vibes-lens-engine-part-2`
+3. `game-vibes-lens-engine-part-3`
+4. `game-vibes-getting-started`
+5. `game-feel-audit`
+6. `ship-juice-module`
+7. `before-after-feel-proof`
+8. `assist-and-forgiveness-check` (only matters if your game has aim help, snap, or similar forgiveness)
 
 ### Remember the project
 
@@ -120,12 +122,14 @@ Folder: `templates/05-game-loop-alchemist`.
 Add this when you want to know why a player takes another turn. Same paste pattern. Say "Save this as a skill." for each file, in this order:
 
 1. `game-loop-alchemist-lens-engine`
-2. `game-loop-alchemist-getting-started`
-3. `opening-playtest`
-4. `loop-consequence`
-5. `decision-pacing`
-6. `loop-agency`
-7. `voluntary-replay`
+2. `game-loop-alchemist-lens-engine-part-2`
+3. `game-loop-alchemist-lens-engine-part-3`
+4. `game-loop-alchemist-getting-started`
+5. `opening-playtest`
+6. `loop-consequence`
+7. `decision-pacing`
+8. `loop-agency`
+9. `voluntary-replay`
 
 Paste each fact from `MEMORY.md` and say "Remember this for this project."
 
@@ -146,11 +150,13 @@ Folder: `templates/09-hud-designer`.
 Add this when someone has to read the screen. Same paste pattern. Say "Save this as a skill." for each file, in this order:
 
 1. `hud-designer-lens-engine`
-2. `hud-designer-getting-started`
-3. `live-hud-updates-and-cost`
-4. `event-cues-and-recaps`
-5. `wcag-luminance-and-ui-frame-gate`
-6. `first-30s-onboarding-and-friction-killer`
+2. `hud-designer-lens-engine-part-2`
+3. `hud-designer-lens-engine-part-3`
+4. `hud-designer-getting-started`
+5. `live-hud-updates-and-cost`
+6. `event-cues-and-recaps`
+7. `wcag-luminance-and-ui-frame-gate`
+8. `first-30s-onboarding-and-friction-killer`
 
 Paste each fact from `MEMORY.md` and say "Remember this for this project."
 
@@ -173,11 +179,13 @@ Add this when you have notes or a broken moment. It writes local issue drafts an
 Save skills in this order:
 
 1. `bug-desk-triage-lens-engine`
-2. `bug-desk-triage-getting-started`
-3. `duplicate-report-grouping`
-4. `minimal-repro-builder`
-5. `severity-and-regression-bisect`
-6. `issue-draft-and-fix-verification`
+2. `bug-desk-triage-lens-engine-part-2`
+3. `bug-desk-triage-lens-engine-part-3`
+4. `bug-desk-triage-getting-started`
+5. `duplicate-report-grouping`
+6. `minimal-repro-builder`
+7. `severity-and-regression-bisect`
+8. `issue-draft-and-fix-verification`
 
 Paste `MEMORY.md` the same way as before.
 
@@ -200,12 +208,14 @@ Add this when you want a plan, not another grade of the game itself. It reads ta
 Save skills in this order. The lens skill is first. `parallel-handoffs` carries the planner.
 
 1. `parallel-game-producer-lens-engine`
-2. `parallel-game-producer-getting-started`
-3. `decision-gates`
-4. `evidence-pitch`
-5. `ledger-reconciliation`
-6. `milestone-scope`
-7. `parallel-handoffs`
+2. `parallel-game-producer-lens-engine-part-2`
+3. `parallel-game-producer-lens-engine-part-3`
+4. `parallel-game-producer-getting-started`
+5. `decision-gates`
+6. `evidence-pitch`
+7. `ledger-reconciliation`
+8. `milestone-scope`
+9. `parallel-handoffs`
 
 Paste `MEMORY.md` the same way.
 

@@ -5,7 +5,7 @@
   "slug": "09-hud-designer",
   "name": "HUD and Game UI Designer",
   "shortName": "HUD",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "status": "shipping",
   "summary": "Check whether players can read the information they need and operate the controls on each target device, and list first-session friction for the owner.",
   "stage": "Polish",
@@ -23,7 +23,9 @@
     "wcag-luminance-and-ui-frame-gate",
     "localization-and-layout-check",
     "first-30s-onboarding-and-friction-killer",
-    "hud-designer-lens-engine"
+    "hud-designer-lens-engine",
+    "hud-designer-lens-engine-part-2",
+    "hud-designer-lens-engine-part-3"
   ],
   "routines": [
     "hud-designer-weekly-grade"

@@ -16,7 +16,7 @@ No. Grok Bot cannot import this repo from GitHub. A live install link looks like
 
 ## Which file do I paste?
 
-Inside the bot's `skills/` folder, each subfolder has one `SKILL.md`. Paste the whole file, including the top `---` block. Save the skill whose name ends in `-lens-engine` first, then the one that ends in `-getting-started`, then the others.
+Inside the bot's `skills/` folder, each subfolder has one `SKILL.md`. Paste the whole file, including the top `---` block. Save the skill whose name ends in `-lens-engine` first, with its parts (`-lens-engine-part-2` and so on), then the one that ends in `-getting-started`, then the others. Every `SKILL.md` is under 64 KB, so each one fits one paste. The engine is split into parts only to stay under that size.
 
 Then paste the facts in `MEMORY.md`.
 

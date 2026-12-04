@@ -5,7 +5,7 @@
   "slug": "03-prop-rig",
   "name": "Prop and Rig Director",
   "shortName": "Prop and Rig",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "status": "shipping",
   "summary": "Build and optimize props and rigs for your runtime. Compare their appearance, animation and collision shapes with your art and performance targets.",
   "stage": "Production",
@@ -21,8 +21,10 @@
     "procedural-prop-builder",
     "asset-lod-and-compression-pipeline",
     "turntable-collider-proof",
-    "entry-scene-optional-interactions",
-    "prop-rig-lens-engine"
+    "prop-rig-entry-scene-optional-interactions",
+    "prop-rig-lens-engine",
+    "prop-rig-lens-engine-part-2",
+    "prop-rig-lens-engine-part-3"
   ],
   "routines": [
     "prop-rig-weekly-grade"

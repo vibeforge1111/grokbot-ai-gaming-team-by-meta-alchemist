@@ -8,7 +8,9 @@ const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8"
 const rubric = JSON.parse(read("RUBRIC.json"));
 const recipe = JSON.parse(read("recipe.json"));
 const pack = JSON.parse(read("fixtures/good-pack.json"));
-const lensSkill = recipe.skills.find(skill => skill.name.endsWith("-lens-engine"));
+// The engine skill comes in parts (<name>-part-2 ...) so each paste stays small; read them together.
+const lensBase = recipe.skills.find(skill => skill.name.endsWith("-lens-engine")).name;
+const lensSkill = { name: lensBase, content: recipe.skills.filter(skill => skill.name === lensBase || skill.name.startsWith(lensBase + "-part-")).map(skill => skill.content).join("\n") };
 for (const file of ["engine/lens-kit.mjs", "engine/lens.mjs", "fixtures/good-pack.json"]) {
   assert.ok(lensSkill.content.includes(read(file)), file);
 }

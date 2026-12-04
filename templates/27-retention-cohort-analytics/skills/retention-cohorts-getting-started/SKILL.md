@@ -14,7 +14,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review. The engine is bundled and reads your own de-identified export. A player's segment is the one on their first day of play, and every threshold comes from your profile.
 
-If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `fixtures/good-pack.json`, `RUBRIC.json` or the `tests/` files are not on disk yet, write all of them byte for byte from the `retention-cohorts-lens-engine` skill, and write the domain files (`cohorts/cohorts.mjs`, `cohorts/scenario.mjs`, `cohorts/probe-only.mjs`, `tests/test-safety.mjs`) from the `retention-cohorts-domain-engine` skill (Node 18+, no dependencies).
+If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `fixtures/good-pack.json`, `RUBRIC.json` or the `tests/` files are not on disk yet, write all of them byte for byte from the `retention-cohorts-lens-engine` skill and its parts, and write the domain files (`cohorts/cohorts.mjs`, `cohorts/scenario.mjs`, `cohorts/probe-only.mjs`, `tests/test-safety.mjs`) from the `retention-cohorts-domain-engine` skill (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -111,7 +111,7 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 - `retention-cohorts-weekly-report`: Use when a de-identified session export needs D1, D7 and D30 retention by first-play week, with ranges, small cohorts hidden and a recount check. Informs `correctness:1`, `correctness:2`, `confidence:1`, `confidence:2`, `retention:1`, `retention:2`, `privacy-in:2`, `reporting:1` and `reporting:2`.
 - `retention-cohorts-release-compare`: Use when two builds need their mature retention compared on comparable acquisition windows before anyone says a release helped or hurt. Moves no rubric line directly.
 - `retention-cohorts-export-check`: Use when a new or changed session export arrives and you need to confirm it is anonymous and well formed before any retention analysis. Informs `privacy-in:1`.
-- `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
+- `retention-cohorts-file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `retention-cohorts-lens-engine`: the engine source and how to run it.
 - `retention-cohorts-domain-engine`: the domain tools and their safety tests.
 
@@ -150,7 +150,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

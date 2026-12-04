@@ -33,7 +33,7 @@ Template folder: [templates/22-live-service-trust](../../templates/22-live-servi
 5. **live-ops-incident-drill-and-build-identity:** record which build is really published or running; for a running service, review the owner's health, incident and rollback drill.
 6. **rights-privacy-and-safety-review (every game):** check privacy, retention, age, rights, safety and support records as files. Never gives legal sign-off.
 7. **transaction-idempotency-and-entitlement-audit (only if the game sells something):** reconcile the owner's store sandbox results, including server-side receipt checks. The bot never makes a charge, refund or grant.
-8. **file-to-shared-ledger:** draft a local tracker change for human review with the evidence needed to verify it.
+8. **live-service-trust-file-to-shared-ledger:** draft a local tracker change for human review with the evidence needed to verify it.
 9. **Grade:** `node engine/lens.mjs <pack.json>`. Lead with verdict, grade and coverage. Name any measured release blocker first and the rubric profiles used; keep U lines as not measured yet unless an approved profile marks them N/A.
 10. **Polish loop:** fix the two lowest measured lines with before and after proof, regrade, keep passing lines at level 3 or above.
 

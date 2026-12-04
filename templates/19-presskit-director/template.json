@@ -5,7 +5,7 @@
   "slug": "19-presskit-director",
   "name": "Store Page & Presskit Director",
   "shortName": "Store Page",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "status": "shipping",
   "summary": "Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.",
   "stage": "Ship",
@@ -21,7 +21,9 @@
     "store-art-format-auditor",
     "store-copy-and-metadata-checker",
     "presskit-assembly-and-leak-scan",
-    "store-presskit-lens-engine"
+    "store-presskit-lens-engine",
+    "store-presskit-lens-engine-part-2",
+    "store-presskit-lens-engine-part-3"
   ],
   "routines": [
     "store-presskit-weekly-grade"

@@ -24,7 +24,7 @@ A team of 30 AI game-dev bots. Each one checks one part of your game, grades it 
 3. Start your first bot, Game Feel. Open an AI coding tool in this folder (Claude Code, Cursor, Codex, or Gemini CLI) and paste this:
 
    ```
-   Set up the Game Feel bot from this folder. Read every SKILL.md under templates/01-game-feel/skills (game-vibes-lens-engine first, then game-vibes-getting-started, then the rest) and the facts in templates/01-game-feel/MEMORY.md. Then run the game-vibes-getting-started skill and ask me one question at a time about my game. Do not post, file, email or send anything.
+   Set up the Game Feel bot from this folder. Read every SKILL.md under templates/01-game-feel/skills (game-vibes-lens-engine and its parts first, then game-vibes-getting-started, then the rest) and the facts in templates/01-game-feel/MEMORY.md. Then run the game-vibes-getting-started skill and ask me one question at a time about my game. Do not post, file, email or send anything.
    ```
 
    The bot answers with its first question about your game. In a chat app that cannot read a folder (Grok Bot, ChatGPT, Claude, or Gemini on the web), paste the skill files yourself. The exact steps are in [Get started with your AI gaming team](GETTING-STARTED.md#1-game-feel).
@@ -105,7 +105,7 @@ I have the Grok Bot AI Gaming Team repo on my computer. Help me set up my AI gam
 
 Start with five templates, in this order: Game Feel (templates/01-game-feel), Game Loop (templates/05-game-loop-alchemist), HUD (templates/09-hud-designer), Bug Desk (templates/18-bug-desk-triage), and Producer (templates/12-parallel-game-producer). Ask me one question at a time about my game.
 
-For each template, load every SKILL.md in its skills/ folder (the skill whose name ends in -lens-engine first, then the one that ends in -getting-started, then the rest) and the facts in MEMORY.md. Then run the getting-started skill named in that template's README. Use the first prompt in the README after the skills are loaded.
+For each template, load every SKILL.md in its skills/ folder (the skill whose name ends in -lens-engine and its -lens-engine-part- skills first, then the one that ends in -getting-started, then the rest) and the facts in MEMORY.md. Then run the getting-started skill named in that template's README. Use the first prompt in the README after the skills are loaded.
 
 Do not post, file, email, or send anything until I say so.
 ```
@@ -125,7 +125,7 @@ The templates are plain files: skill instructions, memory facts, prompts, and a 
 
 | Tool | How to start |
 |---|---|
-| Grok Bot | Paste each `SKILL.md` into a chat and say "Save this as a skill." Then paste the first prompt. Share links are coming soon. |
+| Grok Bot | Paste each `SKILL.md` into a chat and say "Save this as a skill." Each one is under 64 KB, so it fits one paste. Then paste the first prompt. Share links are coming soon. |
 | Claude (Projects or Claude Code) | In a Project, upload the `SKILL.md` files (and `MEMORY.md` if you want). In Claude Code, put each skill at `.claude/skills/<name>/SKILL.md`, or point `CLAUDE.md` at the folder. Then paste the first prompt. |
 | ChatGPT (Custom GPT or a Project) | Paste or upload the `SKILL.md` files as the GPT or Project instructions. Then start a chat with the first prompt. |
 | Codex | Point `AGENTS.md`, or the skills folder your Codex setup reads, at the `SKILL.md` files. Copy `engine/` and `fixtures/` into your repo if you want the local grader. Then paste the first prompt. |

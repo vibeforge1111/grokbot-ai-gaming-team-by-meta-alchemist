@@ -4,7 +4,7 @@
   "slug": "24-prize-refund-ledger",
   "name": "Prize, Refund and Entitlement Ledger",
   "shortName": "Ledger",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest.",
   "stage": "Player operations",
@@ -20,9 +20,12 @@
     "prize-ledger-claim-and-wallet-checks",
     "prize-ledger-reconcile-and-digest",
     "prize-ledger-public-note-draft",
-    "file-to-shared-ledger",
+    "prize-ledger-file-to-shared-ledger",
     "prize-ledger-lens-engine",
-    "prize-ledger-domain-engine"
+    "prize-ledger-lens-engine-part-2",
+    "prize-ledger-lens-engine-part-3",
+    "prize-ledger-domain-engine",
+    "prize-ledger-domain-engine-part-2"
   ],
   "routines": [
     "prize-ledger-daily-digest",

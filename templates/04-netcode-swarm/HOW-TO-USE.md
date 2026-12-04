@@ -33,7 +33,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`netcode-swarm-lens-engine`](skills/netcode-swarm-lens-engine/SKILL.md) skill, then the [`netcode-swarm-getting-started`](skills/netcode-swarm-getting-started/SKILL.md) skill, then `authoritative-prediction-and-interpolation-audit`, `bot-swarm-and-soak-report`, and `netcode-safety-check`.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`netcode-swarm-lens-engine`](skills/netcode-swarm-lens-engine/SKILL.md) skill and its `-part-` skills, then the [`netcode-swarm-getting-started`](skills/netcode-swarm-getting-started/SKILL.md) skill, then `authoritative-prediction-and-interpolation-audit`, `bot-swarm-and-soak-report`, and `netcode-safety-check`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". Use another cadence if the owner picks one.
 4. Say: "Run the netcode-swarm-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
@@ -64,6 +64,9 @@ The synthetic example prints verdict **PASS** and grade **100/100**. It is not a
 | [`bot-swarm-and-soak-report`](skills/bot-swarm-and-soak-report/SKILL.md) | You have a soak log or a bot-swarm load report from a test server. | `sync:1`, `sync:2`, `swarm:1`, `swarm:2` |
 | [`netcode-safety-check`](skills/netcode-safety-check/SKILL.md) | You are scanning traces and reports for personal data and confirming no run step wrote to a live server. | `safety:1`, `safety:2` |
 | [`netcode-swarm-lens-engine`](skills/netcode-swarm-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
+| [`netcode-swarm-lens-engine-part-2`](skills/netcode-swarm-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `netcode-swarm-lens-engine`, split off so each paste stays under 64 KB. Save it with `netcode-swarm-lens-engine`. |
+| [`netcode-swarm-lens-engine-part-3`](skills/netcode-swarm-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `netcode-swarm-lens-engine`, split off so each paste stays under 64 KB. Save it with `netcode-swarm-lens-engine`. |
+| [`netcode-swarm-lens-engine-part-4`](skills/netcode-swarm-lens-engine-part-4/SKILL.md) | Part 4 of the files bundled with `netcode-swarm-lens-engine`, split off so each paste stays under 64 KB. Save it with `netcode-swarm-lens-engine`. |
 
 ## First real pack
 
@@ -143,7 +146,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-04-netcode-swarm` and `0.8.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

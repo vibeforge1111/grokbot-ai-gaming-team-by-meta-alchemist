@@ -6,6 +6,16 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
+### Added
+
+- `netcode-swarm-lens-engine-part-2`, `netcode-swarm-lens-engine-part-3` and `netcode-swarm-lens-engine-part-4`: the files bundled with `netcode-swarm-lens-engine` are now split across 4 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `netcode-swarm-lens-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
 ## [0.7.0] - 2026-12-02
 
 ### Breaking

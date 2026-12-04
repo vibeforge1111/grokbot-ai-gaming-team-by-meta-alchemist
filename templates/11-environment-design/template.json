@@ -5,7 +5,7 @@
   "slug": "11-environment-design",
   "name": "Environment Design Director",
   "shortName": "Environment",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Review placement, sightlines and visual cues so players can identify landmarks and navigate the spaces in your game.",
   "stage": "Production, Polish",
@@ -21,8 +21,10 @@
     "environment-set-dressing-and-grounding-director",
     "placement-and-support-surface-auditor",
     "sightline-silhouette-and-value-composition-gate",
-    "entry-scene-optional-interactions",
-    "environment-design-lens-engine"
+    "environment-design-entry-scene-optional-interactions",
+    "environment-design-lens-engine",
+    "environment-design-lens-engine-part-2",
+    "environment-design-lens-engine-part-3"
   ],
   "routines": [
     "environment-design-weekly-grade"

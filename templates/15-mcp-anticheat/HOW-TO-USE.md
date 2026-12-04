@@ -28,7 +28,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the `-lens-engine` skill, then the getting-started skill.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the `-lens-engine` skill and its `-part-` skills, then the getting-started skill.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create each routine from the routine prompts in [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...".
 4. Say: "Run the mcp-anticheat-getting-started skill."
@@ -56,6 +56,8 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 | [`cross-editor-scene-parity`](skills/cross-editor-scene-parity/SKILL.md) | The Scene Parity part, for games with level geometry: after a scene moves between editors or is edited by an agent over MCP, convert axes and units, hash the server collision set and prove client and server agree (`scene-parity` growth check). |
 | [`server-authority-fairness-audit`](skills/server-authority-fairness-audit/SKILL.md) | The Anti-Cheat Guard part, defensive only: on your own test server, review that the server applies your game's action, timing, visibility and reward rules the same way for every player and client, and save `fairness-findings` and `enforcement-policy-draft`. |
 | [`mcp-anticheat-lens-engine`](skills/mcp-anticheat-lens-engine/SKILL.md) | Use when you need to grade a Server Fairness & Anti-Cheat Guard evidence pack: write the engine files from this skill and run them. |
+| [`mcp-anticheat-lens-engine-part-2`](skills/mcp-anticheat-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `mcp-anticheat-lens-engine`, split off so each paste stays under 64 KB. Save it with `mcp-anticheat-lens-engine`. |
+| [`mcp-anticheat-lens-engine-part-3`](skills/mcp-anticheat-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `mcp-anticheat-lens-engine`, split off so each paste stays under 64 KB. Save it with `mcp-anticheat-lens-engine`. |
 
 ## Rubric
 
@@ -119,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.2.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

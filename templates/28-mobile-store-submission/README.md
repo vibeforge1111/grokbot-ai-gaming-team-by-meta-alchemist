@@ -13,7 +13,7 @@ Review target-specific evidence and draft a store readiness checklist for a huma
 
 **What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
 
-**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `store-submission-lens-engine` and `store-submission-domain-engine` first, then `store-submission-getting-started`. Then save the rest: `store-submission-checklist`, `store-submission-owner-answers`, `store-submission-code-brief`, `file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). [HOW-TO-USE.md](HOW-TO-USE.md) also mentions importing `recipe.json` into a bot editor. If you do not see that action, use the paste steps. They are the path [INSTALL.md](../../INSTALL.md) documents.
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `store-submission-lens-engine`, `store-submission-lens-engine-part-2`, `store-submission-lens-engine-part-3`, `store-submission-domain-engine` and `store-submission-domain-engine-part-2` first, then `store-submission-getting-started`. Then save the rest: `store-submission-checklist`, `store-submission-owner-answers`, `store-submission-code-brief`, `store-submission-file-to-shared-ledger`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). [HOW-TO-USE.md](HOW-TO-USE.md) also mentions importing `recipe.json` into a bot editor. If you do not see that action, use the paste steps. They are the path [INSTALL.md](../../INSTALL.md) documents.
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -30,7 +30,7 @@ node engine/lens.mjs fixtures/good-pack.json
 The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
-Note on manual paste size: `store-submission-lens-engine` (~170 KB) and `store-submission-domain-engine` (~96 KB) bundle the offline engine, adapter and tests for chat-only setups. If your agent reads files from disk (Option C in [HOW-TO-USE.md](HOW-TO-USE.md)), you do not need to paste either file.
+Note on manual paste size: `store-submission-lens-engine`, `store-submission-domain-engine` and their `-part-` skills bundle the offline engine, adapter and tests for chat-only setups. Each `SKILL.md` is under 64 KB, so it fits one paste. If your agent reads files from disk (Option C in [HOW-TO-USE.md](HOW-TO-USE.md)), you do not need to paste them.
 
 ## Domain tools
 

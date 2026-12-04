@@ -4,7 +4,7 @@
   "slug": "23-support-moderation-desk",
   "name": "Community Support and Moderation Desk",
   "shortName": "Support Desk",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Prepare support replies, moderation reviews and case digests from redacted local intake.",
   "stage": "Community operations",
@@ -22,9 +22,12 @@
     "support-desk-scam-moderation",
     "support-desk-kb-approval-batch",
     "support-desk-daily-digest",
-    "file-to-shared-ledger",
+    "support-desk-file-to-shared-ledger",
     "support-desk-lens-engine",
-    "support-desk-domain-engine"
+    "support-desk-lens-engine-part-2",
+    "support-desk-lens-engine-part-3",
+    "support-desk-domain-engine",
+    "support-desk-domain-engine-part-2"
   ],
   "routines": [
     "support-desk-daily-digest",

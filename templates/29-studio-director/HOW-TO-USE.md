@@ -34,7 +34,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`studio-director-lens-engine`](skills/studio-director-lens-engine/SKILL.md) skill, then the [`studio-director-getting-started`](skills/studio-director-getting-started/SKILL.md) skill, then `continuity-and-coverage-board`, `runtime-and-rights-check`, and `studio-export-plan-and-safety`.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`studio-director-lens-engine`](skills/studio-director-lens-engine/SKILL.md) skill and its `-part-` skills, then the [`studio-director-getting-started`](skills/studio-director-getting-started/SKILL.md) skill, then `continuity-and-coverage-board`, `runtime-and-rights-check`, and `studio-export-plan-and-safety`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...". If weekly does not fit, say the cadence you want instead, for example "after each change to the shot list".
 4. Say: "Run the studio-director-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
@@ -65,6 +65,8 @@ The synthetic example prints verdict **PASS** and grade **100/100**. Inspect `fi
 | [`runtime-and-rights-check`](skills/runtime-and-rights-check/SKILL.md) | You have a planned runtime, timeline holds, rights/clearance notes and credits plan. | `pace:1`, `pace:2`, `rights:1`, `rights:2` |
 | [`studio-export-plan-and-safety`](skills/studio-export-plan-and-safety/SKILL.md) | You are writing the local work plan and export plan, optional export manifest, and confirming zero automatic publishes. | `rights:1` (`unapproved-publish` blocker) |
 | [`studio-director-lens-engine`](skills/studio-director-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
+| [`studio-director-lens-engine-part-2`](skills/studio-director-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `studio-director-lens-engine`, split off so each paste stays under 64 KB. Save it with `studio-director-lens-engine`. |
+| [`studio-director-lens-engine-part-3`](skills/studio-director-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `studio-director-lens-engine`, split off so each paste stays under 64 KB. Save it with `studio-director-lens-engine`. |
 
 ## First real pack
 
@@ -132,7 +134,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.8.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

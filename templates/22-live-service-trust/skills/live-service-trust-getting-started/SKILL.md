@@ -22,7 +22,7 @@ Every game that keeps player progress gets something from this template, even on
 
 Words used here: an entitlement is something a player owns or has unlocked (an item, a level pack, an ad-free upgrade). Idempotent means a request sent twice has the same effect as once. Fault injection means causing a failure on purpose (a full disk, a cut connection, a crash mid-save) in a disposable test copy. Reconciliation means checking that the store's record, the saved state and the number on screen agree. A replay is the same request sent again, for example a purchase confirmation resent to get the item twice.
 
-If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `live-service-trust-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `live-service-trust-lens-engine` skill and its parts first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
@@ -123,7 +123,7 @@ A confirmed release blocker sets the verdict to BLOCKED and the grade to 0, even
 - `persistence-fault-injection`: every game that keeps progress. Check that each save path keeps progress through interruptions and storage failures.
 - `live-ops-incident-drill-and-build-identity`: record which build is really running or published; for a running service, review a health, incident and rollback drill.
 - `rights-privacy-and-safety-review`: check that privacy, data retention, age rating, asset and music rights, player safety and support records exist and are complete. Never gives legal sign-off.
-- `file-to-shared-ledger`: draft a local tracker change for human review with the evidence needed to verify it.
+- `live-service-trust-file-to-shared-ledger`: draft a local tracker change for human review with the evidence needed to verify it.
 - `live-service-trust-lens-engine`: the engine source and how to run it.
 
 ## 6. Intake folder layout
@@ -203,7 +203,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `2.4.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

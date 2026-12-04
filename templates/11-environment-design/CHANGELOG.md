@@ -6,6 +6,20 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-04
+
+### Breaking
+
+- Renamed the `entry-scene-optional-interactions` skill to `environment-design-entry-scene-optional-interactions`, so no two templates in the kit ship a skill with the same name. If you saved `entry-scene-optional-interactions` before, save `environment-design-entry-scene-optional-interactions` and delete the old one.
+
+### Added
+
+- `environment-design-lens-engine-part-2` and `environment-design-lens-engine-part-3`: the files bundled with `environment-design-lens-engine` are now split across 3 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `environment-design-lens-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
 ## [2.5.0] - 2026-12-02
 
 ### Added

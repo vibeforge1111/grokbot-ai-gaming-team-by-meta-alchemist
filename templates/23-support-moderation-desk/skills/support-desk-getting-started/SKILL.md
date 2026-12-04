@@ -14,7 +14,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Prepare support replies, moderation reviews and case digests from redacted local intake. The drafting library and a pack builder are bundled. The builder reads a folder of redacted counts that the owner's own adapter or a person fills in (see README.md and CODE-BRIEF.md).
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `support-desk-lens-engine` skill, and the domain files from the `support-desk-domain-engine` skill (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `support-desk-lens-engine` skill and its parts, and the domain files from the `support-desk-domain-engine` skill and its parts (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -92,7 +92,7 @@ Always write a real pack with `--out` and grade the `pack.json` inside that fold
 - `support-desk-scam-moderation`: Use when a reported conduct case (a scam attempt, impersonation of staff, harassment) needs a moderation review draft with the rule, confidence, evidence references, protected-role routing and proportionate options for a human moderator. Informs `moderation-safety:1` and `moderation-safety:2`.
 - `support-desk-kb-approval-batch`: Use when knowledge base entries were added or edited and the reviewer needs to see which ones need a fresh approval before drafts may reuse them. Informs `answers:1` and `answers:2`.
 - `support-desk-daily-digest`: Use when the reviewer wants a local count of drafts by topic for a period, with open policy questions and turnaround, and no message bodies or contact details (a human-readable draft output; pack evidence comes from `support-desk-ticket-intake` and `support-desk-guard-probes`).
-- `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
+- `support-desk-file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `support-desk-lens-engine`: the engine source and how to run it.
 - `support-desk-domain-engine`: the domain tools and their safety tests.
 
@@ -134,7 +134,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-23-support-moderation-desk` and `3.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

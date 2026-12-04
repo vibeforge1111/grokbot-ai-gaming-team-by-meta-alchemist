@@ -6,6 +6,16 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-04
+
+### Added
+
+- `store-presskit-lens-engine-part-2` and `store-presskit-lens-engine-part-3`: the files bundled with `store-presskit-lens-engine` are now split across 3 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `store-presskit-lens-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
 ## [2.0.0] - 2026-12-02
 
 ### Breaking

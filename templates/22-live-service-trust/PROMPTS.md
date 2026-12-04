@@ -69,10 +69,10 @@ Grade <pack.json> with the live-service-trust-lens-engine skill. Lead with verdi
   Use the rights-privacy-and-safety-review skill on <folder of privacy, licence, age rating and support records>. List each record as present, missing, incomplete or does not apply, with file paths.
   ```
 
-- **file-to-shared-ledger**: draft a local tracker change for human review with the evidence needed to verify it.
+- **live-service-trust-file-to-shared-ledger**: draft a local tracker change for human review with the evidence needed to verify it.
 
   ```
-  Use the file-to-shared-ledger skill on <finding from the latest grade>. Check my tracker export for an existing ticket, then draft a local new issue or a local update for me to review and file.
+  Use the live-service-trust-file-to-shared-ledger skill on <finding from the latest grade>. Check my tracker export for an existing ticket, then draft a local new issue or a local update for me to review and file.
   ```
 
 ## 4. Polish loop prompt

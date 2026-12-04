@@ -5,7 +5,7 @@
   "slug": "29-studio-director",
   "name": "Studio Director",
   "shortName": "Studio",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "preview",
   "summary": "Grade cinematic continuity, shot coverage, pace, rights, and camera staging for any game, then write a local work plan (including an export plan) and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.",
   "stage": "Ship, Production",
@@ -21,7 +21,9 @@
     "continuity-and-coverage-board",
     "runtime-and-rights-check",
     "studio-export-plan-and-safety",
-    "studio-director-lens-engine"
+    "studio-director-lens-engine",
+    "studio-director-lens-engine-part-2",
+    "studio-director-lens-engine-part-3"
   ],
   "routines": [
     "studio-director-weekly-grade"

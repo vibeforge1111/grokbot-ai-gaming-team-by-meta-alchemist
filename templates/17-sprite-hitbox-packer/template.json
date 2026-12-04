@@ -5,7 +5,7 @@
   "slug": "17-sprite-hitbox-packer",
   "name": "2D Sprite Atlas & Hitbox Packer",
   "shortName": "Sprites",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Pack sprites into atlases with your own tools, then check icon readability, item art silhouettes, hitboxes, palettes and download size on your target devices.",
   "stage": "Production",
@@ -21,7 +21,9 @@
     "sprite-atlas-packer",
     "sprite-hit-shape-checker",
     "sprite-palette-and-readability-checker",
-    "sprite-hitbox-packer-lens-engine"
+    "sprite-hitbox-packer-lens-engine",
+    "sprite-hitbox-packer-lens-engine-part-2",
+    "sprite-hitbox-packer-lens-engine-part-3"
   ],
   "routines": [
     "sprite-hitbox-weekly-grade"

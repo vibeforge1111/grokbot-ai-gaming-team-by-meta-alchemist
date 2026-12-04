@@ -5,7 +5,7 @@
   "slug": "18-bug-desk-triage",
   "name": "Playtest Bug Desk and Repro Triage Director",
   "shortName": "Bug Desk",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.",
   "stage": "Playtest, Live",
@@ -22,7 +22,9 @@
     "minimal-repro-builder",
     "severity-and-regression-bisect",
     "issue-draft-and-fix-verification",
-    "bug-desk-triage-lens-engine"
+    "bug-desk-triage-lens-engine",
+    "bug-desk-triage-lens-engine-part-2",
+    "bug-desk-triage-lens-engine-part-3"
   ],
   "routines": [
     "bug-desk-weekly-grade"

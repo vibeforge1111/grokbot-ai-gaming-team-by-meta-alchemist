@@ -6,6 +6,16 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-04
+
+### Added
+
+- `bug-desk-triage-lens-engine-part-2` and `bug-desk-triage-lens-engine-part-3`: the files bundled with `bug-desk-triage-lens-engine` are now split across 3 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `bug-desk-triage-lens-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
 ## [1.5.0] - 2026-12-02
 
 ### Added

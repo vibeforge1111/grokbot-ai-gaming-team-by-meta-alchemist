@@ -16,7 +16,7 @@ Prepare store copy, screenshots and press assets that show what players actually
 
 This template works for any destination: a PC store such as Steam, itch.io, a console store, a mobile app store or the game's own website. Steam appears in some names here as one example, never as the default.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six byte for byte from the `store-presskit-lens-engine` skill first (Node 18+, no dependencies). If `presskit/scan.mjs` is not on disk yet, write it byte for byte from the "Bundled scanner: presskit/scan.mjs" section of the `presskit-assembly-and-leak-scan` skill.
+If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six byte for byte from the `store-presskit-lens-engine` skill and its parts first (Node 18+, no dependencies). If `presskit/scan.mjs` is not on disk yet, write it byte for byte from the "Bundled scanner: presskit/scan.mjs" section of the `presskit-assembly-and-leak-scan` skill.
 
 ## 1. Onboard one question at a time
 
@@ -122,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

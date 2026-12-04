@@ -10,7 +10,7 @@ description: "Use on first run with a new owner: agree the milestone, the ask an
 
 Plan parallel work against actual capacity, reconcile ticket rows and turn verified project evidence into a local pitch deck draft. The short name is Producer (12). It works for a solo developer or a team, in any genre: the producer reads tasks, tickets, gate results and approved facts, not game mechanics.
 
-If `engine/lens.mjs` is not on disk, write the files from the `parallel-game-producer-lens-engine` skill first (Node 18 or later, no dependencies). If `engine/plan.mjs` or `fixtures/project.json` is missing, write them from the "Worked example files" section of the `parallel-handoffs` skill.
+If `engine/lens.mjs` is not on disk, write the files from the `parallel-game-producer-lens-engine` skill and its parts first (Node 18 or later, no dependencies). If `engine/plan.mjs` or `fixtures/project.json` is missing, write them from the "Worked example files" section of the `parallel-handoffs` skill.
 
 ## Words used here
 
@@ -154,7 +154,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

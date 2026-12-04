@@ -32,6 +32,8 @@ What the skill does, in two sentences.
 | Rule | Why |
 |---|---|
 | `name` is lowercase words joined by hyphens and equals the folder name | Agents load skills by name; a mismatch silently breaks loading |
+| `name` is unique across the whole kit. A skill that several templates ship starts with its template's prefix, for example `prop-rig-entry-scene-optional-interactions` | Skills from several bots can land in one folder (`.claude/skills/`, `.cursor/skills/`) or one chat. The validator fails on a clash |
+| A `SKILL.md` is at most 64 KB (64,000 bytes) | One file is one paste into a chat. The validator fails on a bigger file |
 | `description` starts with "Use when..." or "Use on..." and says when, not what | Agents pick skills from the description alone |
 | One job per skill | Small skills compose; big ones get skipped or half followed |
 | A contract block at the top when the skill touches grading | It overrides older or looser text below it |
@@ -43,7 +45,7 @@ What the skill does, in two sentences.
 ## Kinds of skill in a template
 
 - **Getting started** (`*-getting-started`, required): onboards the owner one question at a time, lists what they provide, runs the first grade, and reports in plain English. Every template has exactly one and the recipe points `gettingStarted` at it.
-- **Lens engine** (`*-lens-engine`): carries `engine/lens-kit.mjs`, `engine/lens.mjs` and `fixtures/good-pack.json` byte for byte so a bot can write them to disk.
+- **Lens engine** (`*-lens-engine`): carries `engine/lens-kit.mjs`, `engine/lens.mjs` and `fixtures/good-pack.json` byte for byte so a bot can write them to disk. Over 64 KB it comes in parts, `*-lens-engine-part-2` and so on, written by the builder (`scripts/lib/skill-parts.mjs`). Each part carries whole files, never half a file, and names the skill it belongs to. A `*-domain-engine` skill is split the same way.
 - **Evidence skills**: each gathers evidence for one or two rubric lines (a capture, a trace, a static check) and ends with what it moved and what is still unmeasured.
 
 ## Good getting-started skills

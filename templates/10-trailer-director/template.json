@@ -5,7 +5,7 @@
   "slug": "10-trailer-director",
   "name": "Trailer Director",
   "shortName": "Trailer",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "status": "shipping",
   "summary": "Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.",
   "stage": "Ship, Live",
@@ -21,7 +21,9 @@
     "gameplay-moment-finder",
     "multi-aspect-smart-framing-exporter",
     "beat-sync-and-secret-redaction-gate",
-    "trailer-director-lens-engine"
+    "trailer-director-lens-engine",
+    "trailer-director-lens-engine-part-2",
+    "trailer-director-lens-engine-part-3"
   ],
   "routines": [
     "trailer-cut-weekly-grade"

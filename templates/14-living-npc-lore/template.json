@@ -5,7 +5,7 @@
   "slug": "14-living-npc-lore",
   "name": "Living AI NPC and Lore Architect",
   "shortName": "NPC and Lore",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces.",
   "stage": "Narrative prototyping and playtest",
@@ -23,7 +23,9 @@
     "npc-memory-boundaries",
     "npc-replay-panel",
     "npc-viewpoint",
-    "living-npc-lore-lens-engine"
+    "living-npc-lore-lens-engine",
+    "living-npc-lore-lens-engine-part-2",
+    "living-npc-lore-lens-engine-part-3"
   ],
   "routines": [
     "living-npc-lore-review"

@@ -5,7 +5,7 @@
   "slug": "16-gaussian-splat-cleaner",
   "name": "Gaussian Splat Cleaner",
   "shortName": "Splat Cleaner",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "preview",
   "summary": "Grade splat cleanup, continuity, and navigation proxies from owner-supplied captures, then write a local evidence pack and ticket drafts.",
   "stage": "Production",
@@ -21,7 +21,9 @@
     "floater-and-seam-cleanup-review",
     "splat-proxy-and-budget-check",
     "splat-source-safety",
-    "splat-cleaner-lens-engine"
+    "splat-cleaner-lens-engine",
+    "splat-cleaner-lens-engine-part-2",
+    "splat-cleaner-lens-engine-part-3"
   ],
   "routines": [
     "splat-cleaner-weekly-grade"

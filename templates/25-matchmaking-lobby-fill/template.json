@@ -4,7 +4,7 @@
   "slug": "25-matchmaking-lobby-fill",
   "name": "Matchmaking and Region Lobby Fill",
   "shortName": "Matchmaking",
-  "version": "1.6.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner.",
   "stage": "Multiplayer operations",
@@ -20,9 +20,12 @@
     "lobby-fill-weekly-proposals",
     "lobby-fill-count-snapshots",
     "lobby-fill-bot-honesty-check",
-    "file-to-shared-ledger",
+    "lobby-fill-file-to-shared-ledger",
     "lobby-fill-lens-engine",
-    "lobby-fill-domain-engine"
+    "lobby-fill-lens-engine-part-2",
+    "lobby-fill-lens-engine-part-3",
+    "lobby-fill-domain-engine",
+    "lobby-fill-domain-engine-part-2"
   ],
   "routines": [
     "lobby-fill-weekly",

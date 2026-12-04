@@ -4,7 +4,7 @@
   "slug": "27-retention-cohort-analytics",
   "name": "Retention and Cohort Analytics",
   "shortName": "Retention",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review.",
   "stage": "Product analytics",
@@ -20,8 +20,10 @@
     "retention-cohorts-weekly-report",
     "retention-cohorts-release-compare",
     "retention-cohorts-export-check",
-    "file-to-shared-ledger",
+    "retention-cohorts-file-to-shared-ledger",
     "retention-cohorts-lens-engine",
+    "retention-cohorts-lens-engine-part-2",
+    "retention-cohorts-lens-engine-part-3",
     "retention-cohorts-domain-engine"
   ],
   "routines": [

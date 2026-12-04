@@ -14,7 +14,7 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 Review target-specific evidence and draft a store readiness checklist for a human release owner. Any target can supply a normalized checks.json, and an optional Capacitor adapter reads Android and iOS config files. `fixtures/plain-checks.json` is a synthetic checks.json for a game that is not built with Capacitor.
 
-If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `store-submission-lens-engine` skill, and the domain files from the `store-submission-domain-engine` skill (Node 18+, no dependencies).
+If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `store-submission-lens-engine` skill and its parts, and the domain files from the `store-submission-domain-engine` skill and its parts (Node 18+, no dependencies).
 
 ## Words used here
 
@@ -96,7 +96,7 @@ If a command fails, report the error and stop; never grade a half-made pack. If 
 - `store-submission-checklist`: Use before a store upload when a build's store requirements (config, hardening, permissions, privacy, billing, accounts, secrets, signing, listing) need checking against local evidence. Informs `build-config:1`, `build-config:2`, `privacy:1`, `privacy:2`, `store-policy:1`, `store-policy:2`, `signing:1`, `signing:2` and `submission:2`.
 - `store-submission-owner-answers`: Use when billing, privacy, login, account deletion, listing or signing questions that only the owner can answer are still open, and you need a questionnaire and the answers.json they fill in. Informs `privacy:2`, `store-policy:1`, `store-policy:2`, `signing:2` and `submission:2`, through the answers.
 - `store-submission-code-brief`: Use when a failed store check needs a local implementation brief for a developer, with the target, a redacted reference and the acceptance test. Moves no rubric line directly.
-- `file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
+- `store-submission-file-to-shared-ledger`: Use when an observed defect needs a local ticket draft or a proposed amendment to a known issue.
 - `store-submission-lens-engine`: the engine source and how to run it.
 - `store-submission-domain-engine`: the domain tools and their safety tests.
 
@@ -137,7 +137,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `entitlements`, `incidents` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `1.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-28-mobile-store-submission` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

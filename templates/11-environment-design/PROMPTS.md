@@ -56,10 +56,10 @@ Grade <pack.json> with the environment-design-lens-engine skill. Lead with verdi
   Use the sightline-silhouette-and-value-composition-gate skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **entry-scene-optional-interactions** (only if your game has a title, menu or hub scene with decorative objects): design optional reactions for them and check that players can still find and use the main action.
+- **environment-design-entry-scene-optional-interactions** (only if your game has a title, menu or hub scene with decorative objects): design optional reactions for them and check that players can still find and use the main action.
 
   ```
-  Use the entry-scene-optional-interactions skill on <entry scene build or capture>. The main action on that screen is <for example Continue, Play or Start>. Tell me whether the results support scene-composition:2 or stay a local review note.
+  Use the environment-design-entry-scene-optional-interactions skill on <entry scene build or capture>. The main action on that screen is <for example Continue, Play or Start>. Tell me whether the results support scene-composition:2 or stay a local review note.
   ```
 
 ## 4. Polish loop prompt

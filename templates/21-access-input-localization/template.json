@@ -5,7 +5,7 @@
   "slug": "21-access-input-localization",
   "name": "Access, Input and Localization QA",
   "shortName": "Access",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "status": "shipping",
   "summary": "Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.",
   "stage": "Polish, Ship",
@@ -23,7 +23,9 @@
     "motion-flash-comfort-check",
     "string-inventory-and-pseudo-locale",
     "draft-ledger-ticket",
-    "access-input-localization-lens-engine"
+    "access-input-localization-lens-engine",
+    "access-input-localization-lens-engine-part-2",
+    "access-input-localization-lens-engine-part-3"
   ],
   "routines": [
     "access-input-localization-weekly-grade"

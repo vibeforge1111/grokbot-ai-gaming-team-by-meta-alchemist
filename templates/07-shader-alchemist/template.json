@@ -5,7 +5,7 @@
   "slug": "07-shader-alchemist",
   "name": "TSL and WebGPU Shader Alchemist",
   "shortName": "Shader",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "preview",
   "summary": "Grade shader compile, backend parity, and GPU budgets for any engine, then write a local evidence pack and ticket drafts.",
   "stage": "Production, Polish",
@@ -22,7 +22,9 @@
     "cross-backend-shader-parity-gate",
     "gpu-budget-and-memory-check",
     "shader-safety-and-log-check",
-    "shader-alchemist-lens-engine"
+    "shader-alchemist-lens-engine",
+    "shader-alchemist-lens-engine-part-2",
+    "shader-alchemist-lens-engine-part-3"
   ],
   "routines": [
     "shader-alchemist-weekly-grade"

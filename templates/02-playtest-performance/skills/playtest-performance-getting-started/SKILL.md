@@ -75,7 +75,7 @@ Every group file also carries `measuredCases`: how many real sessions or runs it
 
 ## 3. Build the pack and run the first grade
 
-If the engine files are not on disk yet, write `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` and `engine/check-intake.mjs` from the `playtest-performance-lens-engine` skill first, and write `engine/prepare-intake.mjs` from the `frame-time-and-pacing-capture` skill.
+If the engine files are not on disk yet, write `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` and `engine/check-intake.mjs` from the `playtest-performance-lens-engine` skill and its parts first, and write `engine/prepare-intake.mjs` from the `frame-time-and-pacing-capture` skill.
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                           # synthetic worked example
@@ -122,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.7.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.8.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -4,7 +4,7 @@
   "slug": "28-mobile-store-submission",
   "name": "Mobile App Store Submission",
   "shortName": "App Store",
-  "version": "1.6.0",
+  "version": "2.0.0",
   "status": "shipping",
   "summary": "Review target-specific evidence and draft a store readiness checklist for a human release owner.",
   "stage": "Distribution preparation",
@@ -20,9 +20,12 @@
     "store-submission-checklist",
     "store-submission-owner-answers",
     "store-submission-code-brief",
-    "file-to-shared-ledger",
+    "store-submission-file-to-shared-ledger",
     "store-submission-lens-engine",
-    "store-submission-domain-engine"
+    "store-submission-lens-engine-part-2",
+    "store-submission-lens-engine-part-3",
+    "store-submission-domain-engine",
+    "store-submission-domain-engine-part-2"
   ],
   "routines": [
     "store-submission-checklist",

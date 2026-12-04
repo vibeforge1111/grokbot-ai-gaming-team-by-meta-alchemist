@@ -62,7 +62,7 @@ templates/18-bug-desk-triage/
 | `routines[]` | at least one; `slug`, `name`, `description`, `content` (the routine prompt) |
 | `plugins[]` | connectors the bot needs; may be empty |
 
-A `*-lens-engine` skill embeds `engine/lens-kit.mjs`, `engine/lens.mjs` and `engine/team-memory.mjs` byte for byte, so a bot installed from a share link can write the engine and the memory helper to disk without this repo.
+A `*-lens-engine` skill, together with its `*-lens-engine-part-N` skills when one file would pass 64 KB, embeds `engine/lens-kit.mjs`, `engine/lens.mjs` and `engine/team-memory.mjs` byte for byte, so a bot installed from a share link can write the engine and the memory helper to disk without this repo.
 
 `npm run build-recipe -- templates/<slug>` rebuilds `recipe.json` from the folder (skills, `memory.json`, `routines.json`, `profile.json`) for starter-derived templates. For the distributed templates it reads the existing recipe settings, the data spec in `engine/lens.mjs` and the skills on disk. The builder regenerates the rubric Markdown, hash, manifest, engine and fixture copies in both layouts.
 

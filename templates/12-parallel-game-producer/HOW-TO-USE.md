@@ -27,7 +27,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`parallel-game-producer-lens-engine`](skills/parallel-game-producer-lens-engine/SKILL.md) skill, then the [`parallel-game-producer-getting-started`](skills/parallel-game-producer-getting-started/SKILL.md) skill, then the five evidence skills below. The `parallel-handoffs` skill carries the planner.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`parallel-game-producer-lens-engine`](skills/parallel-game-producer-lens-engine/SKILL.md) skill and its `-part-` skills, then the [`parallel-game-producer-getting-started`](skills/parallel-game-producer-getting-started/SKILL.md) skill, then the five evidence skills below. The `parallel-handoffs` skill carries the planner.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
 4. Say: "Run the parallel-game-producer-getting-started skill." It asks the setup questions one at a time, runs the synthetic example so you can see a grade, and then helps you build and grade your own project file.
@@ -60,6 +60,8 @@ For your own real project, run from `templates/12-parallel-game-producer` and wr
 | [`decision-gates`](skills/decision-gates/SKILL.md) | The owner needs a go or hold decision: required gates (including other templates' grade records) and owned risks. | `release-decision:1`, `release-decision:2` |
 | [`evidence-pitch`](skills/evidence-pitch/SKILL.md) | The team needs a local pitch deck for a named audience and decision, built only from approved facts. | `pitch:1`, `pitch:2` |
 | [`parallel-game-producer-lens-engine`](skills/parallel-game-producer-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
+| [`parallel-game-producer-lens-engine-part-2`](skills/parallel-game-producer-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `parallel-game-producer-lens-engine`, split off so each paste stays under 64 KB. Save it with `parallel-game-producer-lens-engine`. |
+| [`parallel-game-producer-lens-engine-part-3`](skills/parallel-game-producer-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `parallel-game-producer-lens-engine`, split off so each paste stays under 64 KB. Save it with `parallel-game-producer-lens-engine`. |
 
 ## First real pack
 
@@ -120,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.5.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

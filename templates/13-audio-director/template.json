@@ -5,7 +5,7 @@
   "slug": "13-audio-director",
   "name": "Sound Effects and Adaptive Music Director",
   "shortName": "Audio",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.",
   "stage": "Polish",
@@ -22,7 +22,9 @@
     "sound-effect-bus-and-voice-limits",
     "adaptive-music-stem-crossfader",
     "optional-microphone-input",
-    "audio-director-lens-engine"
+    "audio-director-lens-engine",
+    "audio-director-lens-engine-part-2",
+    "audio-director-lens-engine-part-3"
   ],
   "routines": [
     "audio-director-weekly-grade"

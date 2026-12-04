@@ -16,7 +16,7 @@ Build and optimize props and rigs for your runtime. Compare their appearance, an
 
 A prop is any modelled object in the game world: furniture, vehicles, plants, tools, creatures, buildings, doors, crates or held items. A rig is the set of joints that lets a prop or character animate. This template is for 3D assets (including 3D models in a 2D-looking game). For flat 2D sprites, use the 2D Sprite Atlas & Hitbox Packer template (17) instead.
 
-If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `prop-rig-lens-engine` skill first (Node 18+, no dependencies).
+If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `prop-rig-lens-engine` skill and its parts first (Node 18+, no dependencies).
 
 ## 1. Onboard one question at a time
 
@@ -108,7 +108,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 - `procedural-prop-builder`: Build a prop or rig from art references in your engine, check rig limits and art-reference alignment, and record reproducible variation.
 - `asset-lod-and-compression-pipeline`: Make simpler and smaller versions of a 3D asset for your target devices, check triangle and texture budgets, and write the `asset-budget-report`.
 - `turntable-collider-proof`: Prove collision proxies match the visible model from every angle, and measure extreme-pose silhouettes, clearance, slope grounding, foot slide and floor-probe cost.
-- `entry-scene-optional-interactions` (optional): Only if your game has an interactive title, menu or showcase scene with decorative props (opt-in reactions respecting reduced motion; local review note only, does not change the grade).
+- `prop-rig-entry-scene-optional-interactions` (optional): Only if your game has an interactive title, menu or showcase scene with decorative props (opt-in reactions respecting reduced motion; local review note only, does not change the grade).
 - `prop-rig-lens-engine`: the engine source and how to run it.
 
 ## Blockers to tell the owner about
@@ -146,7 +146,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-prop-rig` and `4.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-prop-rig` and `5.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -5,7 +5,7 @@
   "slug": "22-live-service-trust",
   "name": "Live Service, Payments and Trust",
   "shortName": "Live Service",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Review progress saves, entitlements and recovery after service failures. Include payment checks when your game sells items or access.",
   "stage": "Ship, Live",
@@ -23,8 +23,10 @@
     "persistence-fault-injection",
     "live-ops-incident-drill-and-build-identity",
     "rights-privacy-and-safety-review",
-    "file-to-shared-ledger",
-    "live-service-trust-lens-engine"
+    "live-service-trust-file-to-shared-ledger",
+    "live-service-trust-lens-engine",
+    "live-service-trust-lens-engine-part-2",
+    "live-service-trust-lens-engine-part-3"
   ],
   "routines": [
     "live-service-trust-weekly-grade"

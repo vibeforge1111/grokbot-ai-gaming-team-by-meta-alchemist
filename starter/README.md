@@ -14,6 +14,6 @@ npm run validate
 npm run scrub
 ```
 
-`build-recipe` writes the hash, `RUBRIC.md`, `engine/lens.mjs`, the `-lens-engine` skill and `recipe.json` for you, so the folder always agrees with itself.
+`build-recipe` writes the hash, `RUBRIC.md`, `engine/lens.mjs`, the `-lens-engine` skill (with `-part-` skills when it would pass 64 KB) and `recipe.json` for you, so the folder always agrees with itself.
 
 A new template starts as a preview at version 0.1.0 with its own `CHANGELOG.md`. Fill in what it produces and consumes in `template.json`, run `npm run team` and `npm run compat`, and move it to `shipping` at 1.0.0 once it meets the release standard ([../docs/VERSIONING.md](../docs/VERSIONING.md)).

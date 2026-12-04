@@ -25,7 +25,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the `-lens-engine` skill, then the getting-started skill.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the `-lens-engine` skill and its `-part-` skills, then the getting-started skill.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. Create each routine from the routine prompts in [PROMPTS.md](PROMPTS.md): "Create a weekly routine with this prompt: ...".
 4. Say: "Run the store-presskit-getting-started skill."
@@ -59,6 +59,8 @@ node engine/lens.mjs pack-dir/pack.json                                # grade y
 | [`store-art-format-auditor`](skills/store-art-format-auditor/SKILL.md) | Use when checking store art for every destination (a PC store such as Steam, itch.io, a console store, a mobile app store or your own website): each required format against that store's current spec, text contrast at displayed size, safe zones and icons. |
 | [`presskit-assembly-and-leak-scan`](skills/presskit-assembly-and-leak-scan/SKILL.md) | Use when assembling a presskit: factsheet, logos and media from the current build, rights records, and scanning the archive for leaks or uninspected files. |
 | [`store-presskit-lens-engine`](skills/store-presskit-lens-engine/SKILL.md) | Use when you need to grade a Store Page & Presskit Director evidence pack: write the engine files from this skill and run them. |
+| [`store-presskit-lens-engine-part-2`](skills/store-presskit-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `store-presskit-lens-engine`, split off so each paste stays under 64 KB. Save it with `store-presskit-lens-engine`. |
+| [`store-presskit-lens-engine-part-3`](skills/store-presskit-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `store-presskit-lens-engine`, split off so each paste stays under 64 KB. Save it with `store-presskit-lens-engine`. |
 
 ## Rubric
 
@@ -120,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
