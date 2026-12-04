@@ -8,24 +8,25 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Added
 
+- One source for the kit's counts (`scripts/lib/counts.mjs`, read from each `template.json` status) and `tests/counts.test.mjs`, which reads every public doc and fails when a count of templates, shipping bots or previews disagrees with it, when a "(preview)" label sits on a shipping template, or when a retired count comes back.
 - Validator gates: the memory fact that names a pack's metric groups must match the worked example, files bundled inside an engine skill must match the files on disk, and a vendored pack producer must match the shared one. Each gate has a negative test.
 - `docs/assets/ai-game-team-4x5.png`, a diagram of the 30 bots for posts.
 - Preview templates for Multiplayer Netcode and Bot-Swarm (04), TSL and WebGPU Shader (07), Procedural World and Biome (08), Gaussian Splat Cleaner (16), Studio Director (29), and Game Clipmaker (30). Each has a shared lens-kit, a pack producer that can write a receipt, a synthetic worked example, and honest ship blockers in its README. Studio Director is 29 and Game Clipmaker is 30, so existing numbers stay stable.
 - Support Desk (23), Ledger (24), Matchmaking (25), Balance Patch (26), Retention (27), and App Store (28) are now 1.0.0 shipping. They use shared lens-kit 1.3.1, write a pack with a producer receipt, and grade from owner-supplied intake or exports rather than the template's own source.
 - Playtest and Performance (02) now has `engine/build-pack.mjs` to write a pack and a receipt. It stays preview until it has worked examples from at least two real games and a live capture grade.
-- A five minute quickstart on the README, a starter team of four bots in GETTING-STARTED.md (Game Feel, HUD, Bug Desk, Producer) with copy-paste first prompts, and an FAQ.
+- A five minute quickstart on the README, the starter team in GETTING-STARTED.md with copy-paste first prompts, and an FAQ.
 - A Start here block on every template README: what it does, when to use it, setup, a first prompt, and the synthetic sample grade. `npm run catalog` refreshes that block and the catalog.
 - README sections for what the kit helps with, how the same plain files work in Grok Bot, Claude, ChatGPT, Codex, Cursor, and Gemini, and what else is in the repo (rubrics, team map, shared memory, validator, versioning, MIT license).
 - A single "set up my AI gaming team" prompt on the README, plus a small starter-team handoff diagram that points at the full team map.
 - [READINESS.md](READINESS.md), an honest status line for every shipping, preview, and missing template.
-- Pipeline pages for preview templates 23 to 28.
+- Pipeline pages for templates 23 to 28.
 - Playtest and Performance Director (02) as a 0.1.0 preview: journeys, frame time, and a local evidence pack, with honest ship blockers in its README.
 - lens-kit 1.3.1: optional `profile.bands.minCases`. A line with fewer observed cases than that number reads U.
 
 ### Changed
 
 - The README opens with one sentence on what the kit is, the counts (30 templates: 23 shipping, 7 previews), a quick start of three steps, and one plain line for each bot. A test keeps the counts and the bot list in step with the manifests.
-- One shared pack producer for the seven preview templates (`shared/lens-kit/build-pack.mjs`). It reads its file list from each template's own lens (`node engine/build-pack.mjs --groups`), refuses a real pack whose evidence files are missing, and prints one readable line on bad input. Before this, six previews carried Playtest's file list, and a missing evidence file was replaced with a stand-in.
+- One shared pack producer for the seven preview templates (`shared/lens-kit/build-pack.mjs`). It reads its file list from each template's own lens (`node engine/build-pack.mjs --groups`), refuses a real pack whose evidence files are missing, and prints one readable line on bad input. Before this, six of the seven previews carried Playtest's file list, and a missing evidence file was replaced with a stand-in.
 - lens-kit 1.3.2: a pack the engine refuses (INVALID) now exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0, as the FAQ already said.
 - Every Start here block says what you need before you begin. Node is needed only to run the grader.
 - The team map no longer draws evidence packs as handoffs between templates. A pack is built for one template's own lens.
@@ -44,6 +45,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Fixed
 
+- The pipeline guide's per template table now lists all 30 pages, marks only the seven previews, and no longer splits off templates 23 to 28 or labels them previews.
 - lens-kit 1.4.0 and the producer, from blind judging round 4:
   - Flashes are counted from peak to trough (WCAG 2.3.1), so a flash ramped over several frames counts once instead of zero times, and a fast hard flash is no longer counted once per frame.
   - A fired release blocker joins the line's ticket for the same field instead of drafting a second ticket.
@@ -54,8 +56,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
   - The validator checks that memory, skills and docs name the current template and rubric versions, and the builders read memory facts from memory.json so a version bump reaches MEMORY.md.
 - lens-kit 1.3.9: a line that reads U because one field is missing still lists the failures the engine did measure on it, and drafts their ticket. Before, a measured failure (3 clipped captions) disappeared whenever a sibling field was absent. An impossible value or a wrong type still surfaces nothing.
 - lens-kit 1.3.8: an impossible value on a release blocker's field (9 failures out of 5 tests) no longer fires the blocker while its line reads U. The blocker is unmeasured instead, which still keeps the verdict from PASS. A review flag that is not true or false reads U instead of a failure. RUBRIC.md now labels the rubric hash as the rubric hash, with no placeholder profile name.
-- Memory facts in eight shipping templates named metric groups that the engine no longer reads, so a bot that followed them built packs whose lines read unmeasured.
-- Text that did not apply was removed from installed skills and facts: a frame-time line in templates with no frame-time check, a test-harness sentence, a stale preview sentence in six shipping templates, and an internal block in fourteen manifests.
+- Memory facts in eight of the shipping templates named metric groups that the engine no longer reads, so a bot that followed them built packs whose lines read unmeasured.
+- Text that did not apply was removed from installed skills and facts: a frame-time line in templates with no frame-time check, a test-harness sentence, a stale preview sentence in six of the shipping templates, and an internal block in fourteen manifests.
 - Three producers could put personal data or an unearned pass into a pack. Retention (27) copied refused rows into its pack, Ledger (24) wrote full payout addresses into an artifact, and Support Desk (23) passed when safety answers were missing. All three are fixed, with tests.
 - Producers for 23 to 28 no longer fill in a passing authority result when the input has none, and bundled synthetic samples can no longer be relabelled as real.
 - The contract test in each template runs in a folder written from the lens-engine skill alone. Checks that need files the skill does not carry report NOT_RUN.

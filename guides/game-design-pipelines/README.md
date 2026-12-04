@@ -65,9 +65,12 @@ Enforcement is always a human decision. Templates propose; people ban.
 |---|---|
 | [01 Game Feel](01-game-feel.md) | Prototype, Polish |
 | [02 Playtest and Performance](02-playtest-performance.md) (preview) | Playtest |
-| [05 Game Loop Alchemist](05-game-loop-alchemist.md) | Prototype, Playtest |
 | [03 Prop and Rig](03-prop-rig.md) | Production |
+| [04 Netcode and Bot-Swarm](04-netcode-swarm.md) (preview) | Production, Playtest |
+| [05 Game Loop Alchemist](05-game-loop-alchemist.md) | Prototype, Playtest |
 | [06 Economy Director](06-economy-director.md) | Production, Live |
+| [07 Shader](07-shader-alchemist.md) (preview) | Production, Polish |
+| [08 World and Biome](08-world-biome.md) (preview) | Production |
 | [09 HUD Designer](09-hud-designer.md) | Polish |
 | [10 Trailer Director](10-trailer-director.md) | Ship, Live |
 | [11 Environment Design](11-environment-design.md) | Production, Polish |
@@ -75,18 +78,20 @@ Enforcement is always a human decision. Templates propose; people ban.
 | [13 Sound and Music](13-audio-director.md) | Polish |
 | [14 Living AI NPC and Lore](14-living-npc-lore.md) | Narrative prototyping and playtest |
 | [15 Server Fairness](15-mcp-anticheat.md) | Production, Live |
+| [16 Splat Cleaner](16-gaussian-splat-cleaner.md) (preview) | Production |
 | [17 Sprite and Hitbox Packer](17-sprite-hitbox-packer.md) | Production |
 | [18 Bug Desk](18-bug-desk-triage.md) | Playtest, Live |
 | [19 Store Page and Presskit](19-presskit-director.md) | Ship |
 | [20 Streamer and Patch Notes](20-streamer-hype.md) | Ship, Live |
 | [21 Access, Input and Localization](21-access-input-localization.md) | Polish, Ship |
 | [22 Live Service Trust](22-live-service-trust.md) | Ship, Live |
-
-| [23 Support Desk](23-support-moderation-desk.md) (preview) | Live support |
-| [24 Ledger](24-prize-refund-ledger.md) (preview) | Live operations |
-| [25 Matchmaking](25-matchmaking-lobby-fill.md) (preview) | Live, late production |
-| [26 Balance Patch](26-balance-patch-director.md) (preview) | Live, late production |
-| [27 Retention](27-retention-cohort-analytics.md) (preview) | Live |
-| [28 App Store](28-mobile-store-submission.md) (preview) | Ship |
+| [23 Support Desk](23-support-moderation-desk.md) | Live support |
+| [24 Ledger](24-prize-refund-ledger.md) | Live operations |
+| [25 Matchmaking](25-matchmaking-lobby-fill.md) | Live, late production |
+| [26 Balance Patch](26-balance-patch-director.md) | Live, late production |
+| [27 Retention](27-retention-cohort-analytics.md) | Live |
+| [28 App Store](28-mobile-store-submission.md) | Ship |
+| [29 Studio](29-studio-director.md) (preview) | Ship, Production |
+| [30 Clipmaker](30-game-clipmaker.md) (preview) | Ship, Live |
 
 Templates 02, 04, 07, 08, 16, 29, and 30 are previews. Use the pipeline page and the template README together. Honest status for every bot is in [READINESS.md](../../READINESS.md).
