@@ -10,7 +10,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ### Option B: Manual setup in Grok Bot
 
-Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact.
+Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact. You can paste all the facts in one message and say: "Remember each bullet as its own fact for this project, word for word, without the word in brackets."
 
 Paste each `skills/*/SKILL.md` and ask Grok Bot to save it as a skill; add the facts in MEMORY.md; create the routine from PROMPTS.md; run `starter-template-getting-started`.
 

@@ -30,10 +30,10 @@ Works today, no link needed.
    Save the `*-lens-engine` skill and its `*-lens-engine-part-*` skills first (together they carry the engine code), then the `*-getting-started` skill, then the rest. Every `SKILL.md` is under 64 KB, so each one fits one paste. Paste the whole file, including the `---` block at the top.
 
    Grok Bot keeps skills in your skill library, which all your bots share. Skill names are unique across the kit, so one template's skills never replace another's. Saving a skill again replaces the older copy, which is how you update it.
-2. **Memory.** Open `MEMORY.md`. Paste each fact and say:
-   > Remember this for this project.
+2. **Memory.** Open `MEMORY.md`. Paste all of its facts in one message and say:
+   > Remember each bullet as its own fact for this project, word for word, without the word in brackets.
 
-   Each fact is at most 500 characters, the most Grok Bot keeps in one fact. A long rule is split into several facts; a fact marked "continued" goes on from the one before it, so save it as its own fact.
+   Each fact is at most 500 characters, the most Grok Bot keeps in one fact. A long rule is split into several facts; a fact marked "continued" goes on from the one before it and is kept as its own fact. You can also paste one fact at a time and say "Remember this for this project."
 3. **Routines.** Open `PROMPTS.md`, section 2. For each routine prompt say:
    > Create a weekly routine with this prompt: <paste>
 4. **Start.** Say:

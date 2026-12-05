@@ -14,7 +14,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ## Option B: manual install
 
-Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact.
+Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact. You can paste all the facts in one message and say: "Remember each bullet as its own fact for this project, word for word, without the word in brackets."
 
 Import recipe.json into the bot editor, or paste each skill in `skills/` (the `prize-ledger-lens-engine` and `prize-ledger-domain-engine` skills and their `-part-` skills first) and each fact from [MEMORY.md](MEMORY.md) into a Grok Bot chat. Select `prize-ledger-getting-started` as the first skill. Create routines from [PROMPTS.md](PROMPTS.md) only when you want them. Do not connect outside accounts, and do not send or file anything until you review the draft.
 

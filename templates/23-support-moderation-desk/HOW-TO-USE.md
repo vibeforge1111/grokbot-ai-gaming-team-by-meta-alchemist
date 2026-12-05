@@ -14,7 +14,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
 
 ## Option B: manual install
 
-Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact.
+Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact. You can paste all the facts in one message and say: "Remember each bullet as its own fact for this project, word for word, without the word in brackets."
 
 Paste each `SKILL.md` in `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `support-desk-lens-engine`, `support-desk-domain-engine` and their `-part-` skills first, then `support-desk-getting-started`, then the rest. Next paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project." Create routines from [PROMPTS.md](PROMPTS.md) only when you want them. Do not connect outside accounts, and do not send or file anything until you review the draft. The kit-wide steps are in [INSTALL.md](../../INSTALL.md).
 

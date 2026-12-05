@@ -125,7 +125,7 @@ The templates are plain files: skill instructions, memory facts, prompts, and a 
 
 | Tool | How to start |
 |---|---|
-| Grok Bot | Paste each whole `SKILL.md` (with the `---` block at the top) into a chat and say "Save this as a skill." Each one is under 64 KB, so it fits one paste, and it goes to the skill library all your bots share. Then paste the facts in `MEMORY.md` (each fits Grok Bot's 500-character limit) and the first prompt. Share links are coming soon. |
+| Grok Bot | Paste each whole `SKILL.md` (with the `---` block at the top) into a chat and say "Save this as a skill." Each one is under 64 KB, so it fits one paste, and it goes to the skill library all your bots share. Then paste the facts in `MEMORY.md` in one message and ask it to remember each bullet as its own fact (each fits Grok Bot's 500-character limit), then the first prompt. Share links are coming soon. |
 | Claude (Projects or Claude Code) | In a Project, upload the `SKILL.md` files (and `MEMORY.md` if you want). In Claude Code, put each skill at `.claude/skills/<name>/SKILL.md`, or point `CLAUDE.md` at the folder. Then paste the first prompt. |
 | ChatGPT (Custom GPT or a Project) | Paste or upload the `SKILL.md` files as the GPT or Project instructions. Then start a chat with the first prompt. |
 | Codex | Point `AGENTS.md`, or the skills folder your Codex setup reads, at the `SKILL.md` files. Copy `engine/` and `fixtures/` into your repo if you want the local grader. Then paste the first prompt. |

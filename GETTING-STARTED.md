@@ -47,7 +47,7 @@ Wait on Server Fairness, store pages, trailers, matchmaking, retention, and app 
 
 Share links are coming soon. A finished bot would install from a link shaped like `grokbot://app/v1/bot-template?id=...`. Every bot in this release still says **Share link coming soon**. There is no link to open. Use the paste steps.
 
-How long it takes: in a chat app, one starter bot is 8 or 9 skill files and 8 to 17 memory facts, then the first prompt. That is 18 to 27 messages and about 190 to 220 KB of text, most of it the engine skills. Do the pasting on a computer, not a phone. In a coding tool it is one prompt.
+How long it takes: in a chat app, one starter bot is 8 or 9 skill files, one message with its memory facts, then the first prompt. That is 10 or 11 messages and about 190 to 220 KB of text, most of it the engine skills. Do the pasting on a computer, not a phone. In a coding tool it is one prompt.
 
 ### If your chat cannot run programs
 
@@ -88,11 +88,11 @@ Grok Bot keeps skills in your skill library, which all your bots share, so the n
 
 ### Remember the project
 
-Open `templates/01-game-feel/MEMORY.md`. Paste each fact and say:
+Open `templates/01-game-feel/MEMORY.md`. Copy all of its facts into one message and say:
 
-> Remember this for this project.
+> Remember each bullet as its own fact for this project, word for word, without the word in brackets.
 
-Each fact fits Grok Bot's limit of 500 characters. A long rule is split into several facts; a fact marked "continued" goes on from the one before it, so save it as its own fact.
+Each fact fits Grok Bot's limit of 500 characters. A long rule is split into several facts; a fact marked "continued" goes on from the one before it and is kept as its own fact.
 
 Skip weekly routines for now. They are in `PROMPTS.md` when you want a grade on a schedule.
 
@@ -147,7 +147,7 @@ Add this when you want to know why a player takes another turn. Same paste patte
 8. `loop-agency`
 9. `voluntary-replay`
 
-Paste each fact from `MEMORY.md` and say "Remember this for this project."
+Paste the facts from `MEMORY.md` in one message, the same way.
 
 ### First prompt
 
@@ -174,7 +174,7 @@ Add this when someone has to read the screen. Same paste pattern. Say "Save this
 7. `wcag-luminance-and-ui-frame-gate`
 8. `first-30s-onboarding-and-friction-killer`
 
-Paste each fact from `MEMORY.md` and say "Remember this for this project."
+Paste the facts from `MEMORY.md` in one message, the same way.
 
 ### First prompt
 

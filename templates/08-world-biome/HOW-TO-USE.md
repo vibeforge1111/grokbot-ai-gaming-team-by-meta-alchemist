@@ -33,7 +33,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact.
+Grok Bot keeps skills in your skill library, which all your bots share. Paste each `SKILL.md` whole, including the `---` block at the top. Each fact in [MEMORY.md](MEMORY.md) is at most 500 characters, the most Grok Bot keeps in one fact; a fact marked "continued" goes on from the one before it, so save it as its own fact. You can paste all the facts in one message and say: "Remember each bullet as its own fact for this project, word for word, without the word in brackets."
 
 1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`world-biome-lens-engine`](skills/world-biome-lens-engine/SKILL.md) skill and its `-part-` skills, then the [`world-biome-getting-started`](skills/world-biome-getting-started/SKILL.md) skill, then `seeded-world-repeatability-check` and `traversal-and-cover-audit` and `encounter-placement-and-world-safety`.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
