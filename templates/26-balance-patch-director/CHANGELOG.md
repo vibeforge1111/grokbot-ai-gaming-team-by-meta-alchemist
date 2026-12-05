@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Live-Ops Balance Patch Director (`gbf-26-balance-patch-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Balance and Live-Ops Patch Director (`gbf-26-balance-patch-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [3.0.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Balance and Live-Ops Patch Director" (it was "Live-Ops Balance Patch Director"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Compare your game's tunable numbers with what actually happens in play and draft bounded, reversible balance patches."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (your tunable numbers (a config file or table), plus the match results they produced). `template.json` carries that line as `firstSend`.
 
 ## [3.0.3] - 2026-12-05
 

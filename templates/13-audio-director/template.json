@@ -3,11 +3,12 @@
   "kitVersion": 1,
   "id": "gbf-13-audio-director",
   "slug": "13-audio-director",
-  "name": "Sound Effects and Adaptive Music Director",
+  "name": "Game SFX and Adaptive Music Director",
   "shortName": "Audio",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "status": "shipping",
-  "summary": "Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.",
+  "summary": "Review your game's sound effects, adaptive music transitions and mix levels against what each action must tell the player and each device's budget.",
+  "firstSend": "a 30 to 60 second gameplay clip with sound on, plus the devices your players use",
   "stage": "Polish",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
@@ -41,7 +42,7 @@
   },
   "handoffs": {
     "takesFrom": "Your evidence pack, and optionally feel-findings from Game Feel (01) and dialogue-draft from NPC and Lore (14).",
-    "handsTo": "Game Feel (01) for impact sounds, Trailer Director (10) for the mix and Access (21) for caption timing, through audio-mix-report. Producer (12) reads the grade record."
+    "handsTo": "Game Feel (01) for impact sounds, Game Trailer and Devlog Director (10) for the mix and Access (21) for caption timing, through audio-mix-report. Producer (12) reads the grade record."
   },
   "teamSpec": "1.0.0",
   "compat": {

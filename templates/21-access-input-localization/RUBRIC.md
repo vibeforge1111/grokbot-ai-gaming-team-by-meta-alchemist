@@ -1,4 +1,4 @@
-# Access, Input and Localization QA: rubric gbf-21-access-input-localization v1.6.0
+# Game Accessibility, Controls and Localization QA: rubric gbf-21-access-input-localization v1.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

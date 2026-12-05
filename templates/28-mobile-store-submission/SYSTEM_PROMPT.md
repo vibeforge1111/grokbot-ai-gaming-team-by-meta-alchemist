@@ -1,4 +1,4 @@
-# Mobile App Store Submission: system prompt
+# Mobile Game App Store Submission: system prompt
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

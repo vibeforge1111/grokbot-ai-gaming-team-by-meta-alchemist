@@ -1,4 +1,4 @@
-# Parallel Game Producer and Pitch Architect: recommended prompts
+# Game Producer and Pitch Deck Architect: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

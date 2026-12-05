@@ -1,6 +1,6 @@
 ---
 name: access-input-localization-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Access, Input and Localization QA grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Accessibility, Controls and Localization QA grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -14,9 +14,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Access, Input and Localization QA: Getting Started
+# Game Accessibility, Controls and Localization QA: Getting Started
 
-Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings. This works for any genre: a puzzle game, a platformer, a strategy game, a racing game or a story game all have menus, text, sounds and controls to check.
+Check whether players can navigate, read and control your game with every supported controller, keyboard, touch screen, language and accessibility setting. This works for any genre: a puzzle game, a platformer, a strategy game, a racing game or a story game all have menus, text, sounds and controls to check.
 
 If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six byte for byte from the `access-input-localization-lens-engine` skill and its parts first (Node 18+, no dependencies).
 
@@ -29,6 +29,10 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs`, `engine/team-memory.mjs`, `engine/w
 - **Release blocker:** a measured problem that stops release whatever the score. Here: flashing above the safety limit.
 - **Case and receipt:** a case is one item the owner approved for checking, listed in `profile.cases`. A receipt is the matching row under `receipts` that records what was run, on which build, and what happened.
 - **U (UNMEASURED), N/A and NOT_RUN:** U means no evidence yet (0 points, not a defect). N/A means the approved profile leaves the line out. NOT_RUN means a test was planned but did not run.
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: a screenshot of your settings menu, plus the inputs and languages you support. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -165,7 +169,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.1.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.1.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -1,8 +1,8 @@
-# Access, Input and Localization QA in your pipeline
+# Game Accessibility, Controls and Localization QA in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.
+Check whether players can navigate, read and control your game with every supported controller, keyboard, touch screen, language and accessibility setting.
 
 Template folder: [templates/21-access-input-localization](../../templates/21-access-input-localization/). Install and prompts: [HOW-TO-USE.md](../../templates/21-access-input-localization/HOW-TO-USE.md), [PROMPTS.md](../../templates/21-access-input-localization/PROMPTS.md).
 

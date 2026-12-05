@@ -1,4 +1,4 @@
-# Matchmaking and Region Lobby Fill: recommended prompts
+# Multiplayer Matchmaking and Lobby Fill: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

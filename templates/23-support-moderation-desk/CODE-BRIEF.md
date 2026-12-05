@@ -1,4 +1,4 @@
-# Community Support and Moderation Desk: adapter brief
+# Game Community Support and Moderation Desk: adapter brief
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

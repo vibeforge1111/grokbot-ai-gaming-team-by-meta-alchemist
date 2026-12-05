@@ -8,6 +8,7 @@
     "slug",
     "name",
     "summary",
+    "firstSend",
     "stage",
     "credit",
     "creditUrl",
@@ -44,6 +45,11 @@
     "summary": {
       "type": "string",
       "minLength": 20
+    },
+    "firstSend": {
+      "type": "string",
+      "minLength": 20,
+      "description": "What the owner sends to start the first real job, said in one line right after the sample grade."
     },
     "stage": {
       "type": "string",

@@ -11,7 +11,7 @@ description: "Use when ranking peak in-match moments from a recording or a momen
 
 # Peak moment and timecode pass
 
-Use this skill to pick peak moments, write their timecodes, write the clip list, and fill the detection and timing lines. This bot finds in-match moments. Trailer Director (10) still covers trailer-shaped cuts.
+Use this skill to pick peak moments, write their timecodes, write the clip list, and fill the detection and timing lines. This bot finds in-match moments. Game Trailer and Devlog Director (10) still covers trailer-shaped cuts.
 
 ## What you need
 

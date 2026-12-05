@@ -1,12 +1,12 @@
 ---
 name: parallel-game-producer-lens-engine-part-3
-description: "Use before the first grade, together with parallel-game-producer-lens-engine: part 3 of three of the Parallel Game Producer and Pitch Architect engine files, to write to disk byte for byte if they are not there yet."
+description: "Use before the first grade, together with parallel-game-producer-lens-engine: part 3 of three of the Game Producer and Pitch Deck Architect engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved game profile for game facts, scope and budgets. Synthetic numbers illustrate one profile. Missing or stale evidence, an empty sample or list, and zero measured cases are UNMEASURED (U), earn 0 points and never pass. Record an unavailable run as NOT_RUN. A confirmed release blocker or unresolved P0 gives BLOCKED and grade 0. Keep each ticket as a local draft. Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Parallel Game Producer and Pitch Architect: lens engine, part 3 of three
+# Game Producer and Pitch Deck Architect: lens engine, part 3 of three
 
 This skill carries some of the files for `parallel-game-producer-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `parallel-game-producer-lens-engine` and `parallel-game-producer-lens-engine-part-2`. The steps, the stop rules and the first grade are in `parallel-game-producer-lens-engine`.
 

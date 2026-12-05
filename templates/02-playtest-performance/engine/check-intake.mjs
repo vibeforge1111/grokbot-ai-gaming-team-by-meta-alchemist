@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Automatic intake pre-check hook for Playtest and Performance Director. Node 18+, no dependencies.
+// Automatic intake pre-check hook for Game Playtest and Performance Director. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Self-contained so a skills-only install with -lens-engine alone runs every intake check.
 // Called automatically by engine/build-pack.mjs before building a pack: refuses wrong-build identity claims,

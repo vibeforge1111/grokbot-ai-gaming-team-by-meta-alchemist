@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Model sources and sinks for a currency or reward, compare progression paths, and simulate how balance changes affect player choices.
+Model sources and sinks for your game's currencies and rewards, compare progression paths, and simulate how balance changes affect player choices.
 
 - **Pipeline stage:** Production, Live
 - **Fits:** any game where players earn and spend something: a farming or life sim, a city builder, a card game, a puzzle game with boosters, a strategy game, a free game with no store, and games with combat.
@@ -10,7 +10,7 @@ Model sources and sinks for a currency or reward, compare progression paths, and
 - **You provide:** Resource and item definitions, session logs, and progression or exchange rules. Combat definitions only if the game has combat; store sandbox results only if it sells something.
 - **You get:** A map of sources and sinks, progression time estimates, reward counting checks, simulated outcomes for proposed changes, and a local draft change list (`economy-change-list`) for the owner.
 - **Takes from:** Playtest evidence and session telemetry (an `evidence-pack`), and the approved `game-profile`.
-- **Hands to:** Streamer and Patch Notes (20) for patch notes, Live Service, Payments and Trust (22) for anything touching payments, and Balance Patch (26), which reads the owner-approved change list.
+- **Hands to:** Streamer and Patch Notes (20) for patch notes, Live-Service Game Saves, Payments and Trust (22) for anything touching payments, and Balance Patch (26), which reads the owner-approved change list.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -125,7 +125,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `balance`, `entitlements`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.6.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-06-game-economy-director` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

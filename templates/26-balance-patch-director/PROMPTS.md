@@ -1,4 +1,4 @@
-# Live-Ops Balance Patch Director: recommended prompts
+# Game Balance and Live-Ops Patch Director: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

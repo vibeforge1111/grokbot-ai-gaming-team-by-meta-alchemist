@@ -41,6 +41,7 @@ templates/18-bug-desk-triage/
 | `version` | Semantic version of the template ([../docs/VERSIONING.md](../docs/VERSIONING.md)). Shipping templates are 1.0.0 or above; previews stay below 1.0.0. |
 | `status` | `shipping`, or `preview` for a template that works and passes its tests but is not yet held to the release standard. A preview's README starts with "Status: preview, not shipping" and lists what it needs. A preview may keep its own vendored engine; the validator reports its version. |
 | `shortName` | The short name used in the team map and catalog. |
+| `firstSend` | One line on what the owner sends to start the first real job, for example "a 20 to 30 second clip of your core action". The getting-started skill says it in its "Send this first" step, right after the sample grade, and the validator checks that it does. |
 | `teamSpec` | The team spec version the template follows (the artifact folder layout, the memory format and these fields). |
 | `compat` | `teamSpec` range, and `consumes`: one version range per consumed artifact. |
 | `produces[]` | `artifact`, `version`, `format`, `schema` (a file in `spec/artifacts/`). |

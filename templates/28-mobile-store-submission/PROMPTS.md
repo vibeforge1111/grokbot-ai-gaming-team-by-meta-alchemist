@@ -1,4 +1,4 @@
-# Mobile App Store Submission: recommended prompts
+# Mobile Game App Store Submission: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

@@ -1,8 +1,8 @@
-# Retention and Cohort Analytics in your pipeline
+# Game Retention and Player Cohort Analytics in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review.
+Measure how many players come back to your game, by mature cohort with uncertainty ranges, and draft a privacy-preserving review.
 
 Template folder: [templates/27-retention-cohort-analytics](../../templates/27-retention-cohort-analytics/). Install and prompts: [HOW-TO-USE.md](../../templates/27-retention-cohort-analytics/HOW-TO-USE.md), [PROMPTS.md](../../templates/27-retention-cohort-analytics/PROMPTS.md).
 
@@ -19,7 +19,7 @@ Template folder: [templates/27-retention-cohort-analytics](../../templates/27-re
 ## Handoffs
 
 - **Takes from:** de-identified session exports you supply, plus optional lobby-fill proposals from Matchmaking (25) and balance-patch drafts from Balance Patch (26) to pick before-and-after comparison windows.
-- **Hands to:** Game Loop (05), Economy (06) and Balance Patch (26) as context for a change; Parallel Game Producer and Pitch Architect (12) for a milestone note; Bug Desk (18) for ticket drafts. The human reviews every draft.
+- **Hands to:** Game Loop (05), Economy (06) and Balance Patch (26) as context for a change; Game Producer and Pitch Deck Architect (12) for a milestone note; Bug Desk (18) for ticket drafts. The human reviews every draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 
 ## Recommended process

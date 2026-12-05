@@ -2,13 +2,13 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Match creators to your intended audience and turn verified build changes into patch notes and updates for players.
+Match streamers and creators to your game's audience and turn verified build changes into patch notes and update posts for players.
 
 - **Pipeline stage:** Ship, Live
 - **When:** Every patch, and when planning creator outreach.
 - **You provide:** A change list, intended audience and update schedule, and, if your game has them, its recording, streamer mode, share links and spectator view.
 - **You get:** Patch notes drafts, a creator shortlist with outreach drafts, and a review of your stream, replay and (if your game has one) spectator features.
-- **Takes from:** a verified change list from the owner, Splat Cleaner (template 16) or Bug Desk (template 18); Economy Director (template 06, `economy-change-list`); Balance Patch Director (template 26, `balance-patch-draft`); Trailer Director (template 10) and Clipmaker (template 30) for `clip-list`; Trailer Director (10) and Studio Director (29) for `media-export-manifest`; Store Page & Presskit Director (template 19, `store-asset-manifest`); Server Fairness (template 15, `fairness-findings`); Producer (template 12) and Studio Director (29) for `work-plan`.
+- **Takes from:** a verified change list from the owner, Splat Cleaner (template 16) or Bug Desk (template 18); Economy Director (template 06, `economy-change-list`); Balance Patch Director (template 26, `balance-patch-draft`); Game Trailer and Devlog Director (template 10) and Clipmaker (template 30) for `clip-list`; Game Trailer and Devlog Director (10) and Game Cinematics Studio Director (29) for `media-export-manifest`; Game Store Page & Presskit Director (template 19, `store-asset-manifest`); Server Fairness (template 15, `fairness-findings`); Producer (template 12) and Game Cinematics Studio Director (29) for `work-plan`.
 - **Hands to:** The owner (every post, DM and `creator-shortlist` stays a local draft); Support Desk (template 23, reads `patch-notes-draft`); Producer (template 12, reads `grade-record` and `ticket-draft`); Bug Desk (template 18, reads `ticket-draft`). See [Works with other templates](#works-with-other-templates).
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
@@ -122,7 +122,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.5.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-20-streamer-hype-director` and `2.5.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

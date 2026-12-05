@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Live Service, Payments and Trust (`gbf-22-live-service-trust`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Live-Service Game Saves, Payments and Trust (`gbf-22-live-service-trust`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [3.0.3] - 2026-12-05
+
+### Changed
+
+- The template is now called "Live-Service Game Saves, Payments and Trust" (it was "Live Service, Payments and Trust"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Review how your live game saves progress, grants items players own and recovers after service failures. Include payment checks when your game sells items or access."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a short note on how your game saves progress and what players can buy or unlock). `template.json` carries that line as `firstSend`.
 
 ## [3.0.2] - 2026-12-05
 

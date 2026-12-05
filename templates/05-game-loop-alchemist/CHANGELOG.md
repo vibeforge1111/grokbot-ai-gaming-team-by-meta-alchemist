@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-05
+
+### Changed
+
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Map what the player chooses, what changes, and why the next turn is worth taking. Measure your game's core loop, its pace and the freedom to stop."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (one paragraph on what the player does every minute, or a 1 to 2 minute clip of one full loop). `template.json` carries that line as `firstSend`.
+
 ## [1.6.3] - 2026-12-05
 
 ### Changed

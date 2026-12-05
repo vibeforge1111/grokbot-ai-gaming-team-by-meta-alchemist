@@ -1,8 +1,8 @@
-# Environment Design Director in your pipeline
+# Game Level and Environment Design Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Review placement, sightlines and visual cues so players can identify landmarks and navigate the spaces in your game.
+Review your levels' layout, sightlines and visual cues so players can spot landmarks and find their way through your game's spaces.
 
 Template folder: [templates/11-environment-design](../../templates/11-environment-design/). Install and prompts: [HOW-TO-USE.md](../../templates/11-environment-design/HOW-TO-USE.md), [PROMPTS.md](../../templates/11-environment-design/PROMPTS.md).
 

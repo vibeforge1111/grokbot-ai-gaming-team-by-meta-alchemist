@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-05
+
+### Changed
+
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Model sources and sinks for your game's currencies and rewards, compare progression paths, and simulate how balance changes affect player choices."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (your list of currencies or rewards, with where each one comes from and where it is spent (a spreadsheet export is fine)). `template.json` carries that line as `firstSend`.
+
 ## [1.6.2] - 2026-12-05
 
 ### Changed

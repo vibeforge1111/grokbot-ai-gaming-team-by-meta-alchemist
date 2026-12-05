@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Prop and Rig Director (`gbf-03-prop-rig`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Prop and Rig Director (`gbf-03-prop-rig`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [5.0.3] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Prop and Rig Director" (it was "Prop and Rig Director"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Build and optimize your game's props and character rigs for your engine. Compare how they look, animate and collide with your art and performance targets."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (one prop or rigged character (a glTF or FBX file, or screenshots with its triangle count), plus your engine and target device). `template.json` carries that line as `firstSend`.
 
 ## [5.0.2] - 2026-12-05
 

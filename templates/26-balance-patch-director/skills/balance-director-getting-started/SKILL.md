@@ -1,6 +1,6 @@
 ---
 name: balance-director-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, set the profile from the worked example, and run the first Live-Ops Balance Patch Director grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, set the profile from the worked example, and run the first Game Balance and Live-Ops Patch Director grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -12,9 +12,9 @@ description: "Use on first run with a new owner: onboard them one question at a 
 >
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Live-Ops Balance Patch Director: Getting Started
+# Game Balance and Live-Ops Patch Director: Getting Started
 
-Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes. The director and its runner are bundled. The prediction check compares the model for the value actually shipped (`outcomes[].shipped`) with the next build's measured outcome, inside a tolerance the owner sets.
+Compare your game's tunable numbers with what actually happens in play and draft bounded, reversible balance patches. The director and its runner are bundled. The prediction check compares the model for the value actually shipped (`outcomes[].shipped`) with the next build's measured outcome, inside a tolerance the owner sets.
 
 If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `balance-director-lens-engine` skill and its parts, and the domain files from the `balance-director-domain-engine` skill and its parts (Node 18+, no dependencies).
 
@@ -28,6 +28,10 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 - **Reference export:** a second, independent read of the same values from the same commit (`referenceGitSha`), so a parsing mistake or stale export shows up right away.
 - **Option step:** how far the decrease and increase options move a parameter, set by `stepPct` and capped by `maxStepPct`.
 - **Wilson interval:** a 95% confidence range for a win or clear rate (0 to 1) that stays accurate even on small samples. When the target sits inside that range, the director holds instead of tuning random noise.
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: your tunable numbers (a config file or table), plus the match results they produced. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -164,7 +168,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `3.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `balance`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-26-balance-patch-director` and `3.0.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

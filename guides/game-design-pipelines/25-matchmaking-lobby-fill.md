@@ -1,8 +1,8 @@
-# Matchmaking and Region Lobby Fill in your pipeline
+# Multiplayer Matchmaking and Lobby Fill in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner.
+Measure lobby fill, queue wait times and bot share by region for your multiplayer game, and draft alternatives for a human queue owner.
 
 Template folder: [templates/25-matchmaking-lobby-fill](../../templates/25-matchmaking-lobby-fill/). Install and prompts: [HOW-TO-USE.md](../../templates/25-matchmaking-lobby-fill/HOW-TO-USE.md), [PROMPTS.md](../../templates/25-matchmaking-lobby-fill/PROMPTS.md).
 

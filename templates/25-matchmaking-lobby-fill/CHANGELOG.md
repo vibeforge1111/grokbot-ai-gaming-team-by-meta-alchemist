@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Matchmaking and Region Lobby Fill (`gbf-25-matchmaking-lobby-fill`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Multiplayer Matchmaking and Lobby Fill (`gbf-25-matchmaking-lobby-fill`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [2.0.3] - 2026-12-05
+
+### Changed
+
+- The template is now called "Multiplayer Matchmaking and Lobby Fill" (it was "Matchmaking and Region Lobby Fill"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Measure lobby fill, queue wait times and bot share by region for your multiplayer game, and draft alternatives for a human queue owner."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a queue log or export with wait times and regions for one busy hour). `template.json` carries that line as `firstSend`.
 
 ## [2.0.2] - 2026-12-05
 

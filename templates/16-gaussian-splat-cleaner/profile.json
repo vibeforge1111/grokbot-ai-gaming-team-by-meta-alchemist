@@ -1,6 +1,6 @@
 {
-  "name": "Gaussian Splat Cleaner",
-  "description": "Gaussian Splat Cleaner: grades splat cleaner evidence for any game on a frozen 100-point rubric with a dependency-free lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).",
+  "name": "Gaussian Splat Cleaner for Game Worlds",
+  "description": "Gaussian Splat Cleaner for Game Worlds. Grade cleanup, continuity and navigation proxies for the Gaussian splat captures you want as game worlds, then write a local evidence pack and ticket drafts. Grades on a frozen 100-point rubric with a dependency-free lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).",
   "avatarShape": "blob",
   "avatarColor": "green"
 }

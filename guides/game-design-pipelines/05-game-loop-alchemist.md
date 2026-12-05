@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop.
+Map what the player chooses, what changes, and why the next turn is worth taking. Measure your game's core loop, its pace and the freedom to stop.
 
 Every line requires `profile.bands.minCases`: a line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3; 5 testers suits early qualitative discovery, while roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm.
 

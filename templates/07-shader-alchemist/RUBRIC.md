@@ -1,4 +1,4 @@
-# TSL and WebGPU Shader Alchemist: rubric gbf-07-shader-alchemist v0.6.0
+# WebGPU Game Shader Alchemist: rubric gbf-07-shader-alchemist v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

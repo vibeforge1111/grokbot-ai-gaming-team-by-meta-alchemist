@@ -92,7 +92,7 @@ The sample grade does not need `npm install`. This repo has no dependencies.
 
 ## Why are some numbers previews?
 
-Seven bots are in this release as previews: 02, 04, 07, 08, 16, 29, and 30. They work and their tests pass, but they are not yet held to the release standard. Each README lists what it still needs. 29 is Studio Director and 30 is Game Clipmaker. Numbers that are here stay stable.
+Seven bots are in this release as previews: 02, 04, 07, 08, 16, 29, and 30. They work and their tests pass, but they are not yet held to the release standard. Each README lists what it still needs. 29 is Game Cinematics Studio Director and 30 is Game Clipmaker. Numbers that are here stay stable.
 
 Playtest and Performance (template 02) is now a preview. You can try it for journeys and frame time. You can still capture evidence yourself, from a playtest or from CI, and hand it to Bug Desk.
 

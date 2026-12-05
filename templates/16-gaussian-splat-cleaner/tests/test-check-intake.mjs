@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Intake pre-check and worked-example tests for Gaussian Splat Cleaner. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Intake pre-check and worked-example tests for Gaussian Splat Cleaner for Game Worlds. Created by @meta_alchemist (https://x.com/meta_alchemist).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

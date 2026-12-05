@@ -1,8 +1,8 @@
-# How to use: Server Fairness & Anti-Cheat Guard
+# How to use: Game Server Fairness & Anti-Cheat Guard
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-For games with a server, compare scene data across engines and review whether the server enforces your game's rules fairly.
+For online games, review whether your server enforces the game's rules fairly against cheats, and compare scene data across engines.
 
 Two parts: the Scene Parity part (`cross-editor-scene-parity`) proves the server's level data match what players see after an editor export or an agent edit over MCP (Model Context Protocol), reported via the `scene-parity` growth check; the Anti-Cheat Guard part (`server-authority-fairness-audit`) reviews that your own server enforces your game's rules. A fully offline game has nothing to review here.
 
@@ -54,10 +54,10 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 | Skill | Use it when |
 |---|---|
-| [`mcp-anticheat-getting-started`](skills/mcp-anticheat-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, set approved rubric profiles, and run the first Server Fairness & Anti-Cheat Guard grade. |
+| [`mcp-anticheat-getting-started`](skills/mcp-anticheat-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, set approved rubric profiles, and run the first Game Server Fairness & Anti-Cheat Guard grade. |
 | [`cross-editor-scene-parity`](skills/cross-editor-scene-parity/SKILL.md) | The Scene Parity part, for games with level geometry: after a scene moves between editors or is edited by an agent over MCP, convert axes and units, hash the server collision set and prove client and server agree (`scene-parity` growth check). |
 | [`server-authority-fairness-audit`](skills/server-authority-fairness-audit/SKILL.md) | The Anti-Cheat Guard part, defensive only: on your own test server, review that the server applies your game's action, timing, visibility and reward rules the same way for every player and client, and save `fairness-findings` and `enforcement-policy-draft`. |
-| [`mcp-anticheat-lens-engine`](skills/mcp-anticheat-lens-engine/SKILL.md) | Use when you need to grade a Server Fairness & Anti-Cheat Guard evidence pack: write the engine files from this skill and run them. |
+| [`mcp-anticheat-lens-engine`](skills/mcp-anticheat-lens-engine/SKILL.md) | Use when you need to grade a Game Server Fairness & Anti-Cheat Guard evidence pack: write the engine files from this skill and run them. |
 | [`mcp-anticheat-lens-engine-part-2`](skills/mcp-anticheat-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `mcp-anticheat-lens-engine`, split off so each paste stays under 64 KB. Save it with `mcp-anticheat-lens-engine`. |
 | [`mcp-anticheat-lens-engine-part-3`](skills/mcp-anticheat-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `mcp-anticheat-lens-engine`, split off so each paste stays under 64 KB. Save it with `mcp-anticheat-lens-engine`. |
 
@@ -123,7 +123,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `regions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.2.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-15-mcp-anticheat-director` and `2.2.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

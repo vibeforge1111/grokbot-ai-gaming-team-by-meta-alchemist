@@ -1,6 +1,6 @@
 ---
 name: audio-director-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Sound Effects and Adaptive Music Director grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game SFX and Adaptive Music Director grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -10,13 +10,17 @@ description: "Use on first run with a new owner: onboard them one question at a 
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Sound Effects and Adaptive Music Director: Getting Started
+# Game SFX and Adaptive Music Director: Getting Started
 
-Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.
+Review your game's sound effects, adaptive music transitions and mix levels against what each action must tell the player and each device's budget.
 
 The short name of this template is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware. Browser-only checks apply to browser builds: native or console builds whose audio initializes before player input can approve the `no-input-unlock` profile for `load-and-start:2`, and test the closest native interruption case (another app holding audio focus or an incoming call) for `lifecycle.startBlockedHandled`, naming that case in the report.
 
 If the engine files are not on disk yet, write the seven files the `audio-director-lens-engine` skill lists, byte for byte, first (Node 18+, no dependencies).
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: a 30 to 60 second gameplay clip with sound on, plus the devices your players use. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -111,7 +115,7 @@ Read the record: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID), `grade` and 
 - Lead with the verdict, grade and coverage in one sentence. Say how much of the rubric was measured.
 - List U lines as "not measured yet" with the capture that would measure them. Never call an unmeasured line a defect, but if the engine also lists measured findings on a U line (because some receipts were missing or stale while metrics or complete rows still proved a failure), report those measured findings and draft local tickets for them. For a line that does not apply to this game, say so instead.
 - One local ticket draft per measured finding, with the pack id and artifact ids. Label any synthetic pack as synthetic.
-- Save the loudness, bus, ducking and caption timing results as a local `audio-mix-report` (for example under `.grokbot-team/artifacts/audio-mix-report/<UTC date>-<label>.json`) for Game Feel (01), Trailer Director (10) and Access, Input and Localization (21). Use the envelope fields `artifact: "audio-mix-report"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, optional `build: { gitSha, liveSha }`, and `items` with one object per measured result:
+- Save the loudness, bus, ducking and caption timing results as a local `audio-mix-report` (for example under `.grokbot-team/artifacts/audio-mix-report/<UTC date>-<label>.json`) for Game Feel (01), Game Trailer and Devlog Director (10) and Access, Input and Localization (21). Use the envelope fields `artifact: "audio-mix-report"`, `version: "1.0.0"`, `producer`, `createdAt`, `synthetic`, optional `build: { gitSha, liveSha }`, and `items` with one object per measured result:
 
 | Field | Required | Meaning | Example (synthetic) |
 |---|---|---|---|
@@ -168,7 +172,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.6.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

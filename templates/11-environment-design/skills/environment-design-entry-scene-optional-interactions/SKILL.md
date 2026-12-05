@@ -49,7 +49,7 @@ Negative fixture: in a test copy, let a decorative object overlap the main butto
 
 ## 3. Which rubric lines this feeds
 
-No rubric line scores the entry scene on its own. In Prop and Rig Director, `scene-budget:1` measures a controlled prop test scene, so entry-scene timing and tap-interference measurements stay a local review note and do not change the grade. In Environment Design Director, focal-point captures from the entry scene can be cited as supporting evidence for the human prop hierarchy judgement (`scene-composition:2`) only if the owner includes the entry scene in that review; otherwise keep all results as a local review note, and nothing is filed or shared without the human.
+No rubric line scores the entry scene on its own. In Game Prop and Rig Director, `scene-budget:1` measures a controlled prop test scene, so entry-scene timing and tap-interference measurements stay a local review note and do not change the grade. In Game Level and Environment Design Director, focal-point captures from the entry scene can be cited as supporting evidence for the human prop hierarchy judgement (`scene-composition:2`) only if the owner includes the entry scene in that review; otherwise keep all results as a local review note, and nothing is filed or shared without the human.
 
 ## 4. When to stop
 

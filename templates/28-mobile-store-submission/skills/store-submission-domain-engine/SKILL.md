@@ -3,7 +3,7 @@ name: store-submission-domain-engine
 description: "Use when the domain tools are not on disk yet (a recipe-only install) or their safety tests need rerunning: write the bundled files at their paths and run the tests."
 ---
 
-# Run the local Mobile App Store Submission tools
+# Run the local Mobile Game App Store Submission tools
 
 Save the bundled files below at their relative paths, next to the files from the lens-engine skill. Then run from the template folder:
 
@@ -30,7 +30,7 @@ These files come in two skills, so each paste stays under 64 KB: this one, `stor
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Mobile App Store Submission: an optional Capacitor adapter. It runs a static checklist over the store config
+// Mobile Game App Store Submission: an optional Capacitor adapter. It runs a static checklist over the store config
 // files of an app built with Capacitor (Android and iOS) and the owner's answers. Apps built another way supply a
 // checks.json instead (see mobile/review.mjs). It reads text only. It never builds, signs, uploads or submits, and
 // never reads or stores a key.

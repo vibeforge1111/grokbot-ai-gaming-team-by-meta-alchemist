@@ -1,8 +1,8 @@
-# Live-Ops Balance Patch Director in your pipeline
+# Game Balance and Live-Ops Patch Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes.
+Compare your game's tunable numbers with what actually happens in play and draft bounded, reversible balance patches.
 
 Template folder: [templates/26-balance-patch-director](../../templates/26-balance-patch-director/). Install and prompts: [HOW-TO-USE.md](../../templates/26-balance-patch-director/HOW-TO-USE.md), [PROMPTS.md](../../templates/26-balance-patch-director/PROMPTS.md).
 

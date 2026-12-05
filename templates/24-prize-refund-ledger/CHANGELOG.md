@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Prize, Refund and Entitlement Ledger (`gbf-24-prize-refund-ledger`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Prize, Refund and Entitlement Ledger (`gbf-24-prize-refund-ledger`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [3.0.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Prize, Refund and Entitlement Ledger" (it was "Prize, Refund and Entitlement Ledger"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Reconcile your game's prize, refund and item claims against owner decisions and fulfillment evidence, then draft a review digest."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a redacted export of prize or refund claims, with what was decided for each). `template.json` carries that line as `firstSend`.
 
 ## [3.0.3] - 2026-12-05
 

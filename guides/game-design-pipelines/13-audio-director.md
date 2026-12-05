@@ -1,8 +1,8 @@
-# Sound Effects and Adaptive Music Director in your pipeline
+# Game SFX and Adaptive Music Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.
+Review your game's sound effects, adaptive music transitions and mix levels against what each action must tell the player and each device's budget.
 
 The short name is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware: an engine mixer, FMOD or Wwise, a custom mixer, or Web Audio in a browser.
 
@@ -21,7 +21,7 @@ Template folder: [templates/13-audio-director](../../templates/13-audio-director
 ## Handoffs
 
 - **Takes from:** Your evidence pack, and optionally the local `feel-findings` file from Game Feel (01) listing actions whose sound was late, missing or unclear, and a `dialogue-draft` from NPC and Lore (14) listing the spoken lines.
-- **Hands to:** Game Feel (01) for impact sounds and Trailer Director (10) for the mix, through a local `audio-mix-report`; caption timing also helps Access, Input and Localization (21).
+- **Hands to:** Game Feel (01) for impact sounds and Game Trailer and Devlog Director (10) for the mix, through a local `audio-mix-report`; caption timing also helps Access, Input and Localization (21).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
 

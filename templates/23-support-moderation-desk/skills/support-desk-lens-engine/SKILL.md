@@ -41,7 +41,7 @@ These files come in three skills, so each paste stays under 64 KB: this one, `su
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Community Support and Moderation Desk lens 2.1.0 for rubric gbf-23-support-moderation-desk v2.1.0.
+// Game Community Support and Moderation Desk lens 2.1.0 for rubric gbf-23-support-moderation-desk v2.1.0.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
   "lensVersion": "2.1.0",

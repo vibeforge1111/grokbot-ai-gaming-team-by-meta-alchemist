@@ -3,11 +3,12 @@
   "kitVersion": 1,
   "id": "gbf-10-trailer-director",
   "slug": "10-trailer-director",
-  "name": "Trailer Director",
+  "name": "Game Trailer and Devlog Director",
   "shortName": "Trailer",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "status": "shipping",
-  "summary": "Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.",
+  "summary": "Turn recorded gameplay into a game trailer or devlog. Pick the moments that show what playing feels like, frame them for each platform and check the cut for anything private.",
+  "firstSend": "2 to 5 minutes of recorded gameplay from your current build, plus where the cut will be posted",
   "stage": "Ship, Live",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
@@ -40,7 +41,7 @@
   },
   "handoffs": {
     "takesFrom": "playtest captures, live streams, HUD capture sets (09), audio mix reports (13), change lists (16, 18) and pitch drafts (12).",
-    "handsTo": "Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Studio Director (29), Playtest Bug Desk and Repro Triage Director (18) and Parallel Game Producer and Pitch Architect (12) as local drafts."
+    "handsTo": "Game Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Game Cinematics Studio Director (29), Game Bug Desk and Playtest Triage Director (18) and Game Producer and Pitch Deck Architect (12) as local drafts."
   },
   "teamSpec": "1.0.0",
   "compat": {

@@ -1,4 +1,4 @@
-// Retention and Cohort Analytics engine: D1, D7 and D30 by first-play cohort, with Wilson intervals, small-cell
+// Game Retention and Player Cohort Analytics engine: D1, D7 and D30 by first-play cohort, with Wilson intervals, small-cell
 // suppression, left-censoring and refusal-bias guards, and no personal data in or out. Pure functions, no imports, no network, no writes.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 export const PII_FIELDS = ["name", "handle", "username", "email", "wallet", "address", "ip", "xid", "x_id", "userid", "user_id", "discordid", "discord_id", "playerid", "player_id", "phone", "device_id", "deviceid", "country", "city", "lat", "lon", "birthday", "age"];

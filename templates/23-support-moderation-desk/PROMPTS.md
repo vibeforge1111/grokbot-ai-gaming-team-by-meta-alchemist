@@ -1,4 +1,4 @@
-# Community Support and Moderation Desk: recommended prompts
+# Game Community Support and Moderation Desk: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

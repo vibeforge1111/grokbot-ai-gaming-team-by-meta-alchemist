@@ -1,4 +1,4 @@
-# Playtest Bug Desk and Repro Triage Director: rubric gbf-18-bug-desk-triage v1.8.0
+# Game Bug Desk and Playtest Triage Director: rubric gbf-18-bug-desk-triage v1.8.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

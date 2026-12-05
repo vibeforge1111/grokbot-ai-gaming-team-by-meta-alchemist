@@ -1,8 +1,8 @@
-# Live Service, Payments and Trust in your pipeline
+# Live-Service Game Saves, Payments and Trust in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Review progress saves, entitlements and recovery after service failures. Include payment checks when your game sells items or access.
+Review how your live game saves progress, grants items players own and recovers after service failures. Include payment checks when your game sells items or access.
 
 Every game that keeps player progress gets something from this template, even one that sells nothing: save durability, crash and interruption recovery, build identity, privacy and data handling, and rights, age rating and support records. Account and replay checks are added when players sign in, a rollback drill when there is a running service, and purchase checks when the game sells something.
 
@@ -20,7 +20,7 @@ Template folder: [templates/22-live-service-trust](../../templates/22-live-servi
 
 ## Handoffs
 
-- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, your own `tracker-export`, and the approved `game-profile`.
+- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Game Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, your own `tracker-export`, and the approved `game-profile`.
 - **Hands to:** Bug Desk (18) for local ticket drafts and the `incident-report`; Server Fairness (15) and Support Desk (23) also read the `incident-report`; Store Page (19) and App Store (28) read the `trust-records`; Producer (12) reads the grade. The owner makes every money and legal decision.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 

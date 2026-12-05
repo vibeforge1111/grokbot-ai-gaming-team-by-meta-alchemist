@@ -1,4 +1,4 @@
-# Live-Ops Balance Patch Director: rubric gbf-26-balance-patch-director v1.5.0
+# Game Balance and Live-Ops Patch Director: rubric gbf-26-balance-patch-director v1.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

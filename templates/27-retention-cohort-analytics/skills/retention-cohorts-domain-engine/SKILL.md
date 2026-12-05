@@ -3,7 +3,7 @@ name: retention-cohorts-domain-engine
 description: "Use when the domain tools are not on disk yet (a recipe-only install) or their safety tests need rerunning: write the bundled files at their paths and run the tests."
 ---
 
-# Run the local Retention and Cohort Analytics tools
+# Run the local Game Retention and Player Cohort Analytics tools
 
 Save the bundled files below at their relative paths, next to the files from the lens-engine skill. Then run from the template folder:
 
@@ -31,7 +31,7 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 ### cohorts/cohorts.mjs
 
 ```
-// Retention and Cohort Analytics engine: D1, D7 and D30 by first-play cohort, with Wilson intervals, small-cell
+// Game Retention and Player Cohort Analytics engine: D1, D7 and D30 by first-play cohort, with Wilson intervals, small-cell
 // suppression, left-censoring and refusal-bias guards, and no personal data in or out. Pure functions, no imports, no network, no writes.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 export const PII_FIELDS = ["name", "handle", "username", "email", "wallet", "address", "ip", "xid", "x_id", "userid", "user_id", "discordid", "discord_id", "playerid", "player_id", "phone", "device_id", "deviceid", "country", "city", "lat", "lon", "birthday", "age"];

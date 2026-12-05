@@ -1,4 +1,4 @@
-# Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v2.1.0
+# Game Server Fairness & Anti-Cheat Guard: rubric gbf-15-mcp-anticheat-director v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

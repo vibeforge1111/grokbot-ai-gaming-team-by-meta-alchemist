@@ -1,4 +1,4 @@
-# Living AI NPC and Lore Architect: recommended prompts
+# Living AI NPC and Game Lore Architect: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

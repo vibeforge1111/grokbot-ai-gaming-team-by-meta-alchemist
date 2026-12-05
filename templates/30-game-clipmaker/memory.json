@@ -37,7 +37,7 @@
   },
   {
     "kind": "profile",
-    "content": "PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. There is no bundled encoder or highlight detector; bring your own tools. The lines count what the owner listed; they do not prove the list holds the best moments. Trailer Director (10) still covers trailer-shaped cuts."
+    "content": "PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. There is no bundled encoder or highlight detector; bring your own tools. The lines count what the owner listed; they do not prove the list holds the best moments. Game Trailer and Devlog Director (10) still covers trailer-shaped cuts."
   },
   {
     "kind": "profile",
@@ -45,7 +45,7 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-30-game-clipmaker version 0.8.3, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack, hud-capture-set) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured."
+    "content": "TEAM: this is gbf-30-game-clipmaker version 0.8.4, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack, hud-capture-set) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured."
   },
   {
     "kind": "profile",

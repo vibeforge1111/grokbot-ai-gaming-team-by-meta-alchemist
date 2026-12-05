@@ -1,4 +1,4 @@
-# Prize, Refund and Entitlement Ledger: adapter brief
+# Game Prize, Refund and Entitlement Ledger: adapter brief
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

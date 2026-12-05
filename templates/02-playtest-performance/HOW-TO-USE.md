@@ -1,4 +1,4 @@
-# How to use: Playtest and Performance Director
+# How to use: Game Playtest and Performance Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -10,7 +10,7 @@ Before it can ship:
 - Grade a live capture or trace from a build, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own journey and frame files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled Playwright runner or GPU sampler; bring your own capture tools.
 
-Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts.
+Find where playtesters get stuck and where the frame rate drops in your game, then write a local evidence pack and ticket drafts.
 
 - **Pipeline stage:** Playtest.
 - **When:** After a playable build can be clicked, tapped, or driven through its opening and a core session, and you want a first read of journeys and frame time.
@@ -141,7 +141,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.8.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-02-playtest-performance` and `0.8.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

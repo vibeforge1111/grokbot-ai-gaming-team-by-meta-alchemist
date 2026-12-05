@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to 2D Sprite Atlas & Hitbox Packer (`gbf-17-sprite-hitbox-packer`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to 2D Game Sprite Atlas & Hitbox Packer (`gbf-17-sprite-hitbox-packer`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [1.6.3] - 2026-12-05
+
+### Changed
+
+- The template is now called "2D Game Sprite Atlas & Hitbox Packer" (it was "2D Sprite Atlas & Hitbox Packer"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Pack your game's sprites into atlases with your own tools, then check icon readability, item silhouettes, hitboxes, palettes and download size on your target devices."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a folder or zip of your sprites (or one sprite sheet), plus your target screen size). `template.json` carries that line as `firstSend`.
 
 ## [1.6.2] - 2026-12-05
 

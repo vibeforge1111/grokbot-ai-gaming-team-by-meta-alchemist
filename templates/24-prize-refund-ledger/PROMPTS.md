@@ -1,4 +1,4 @@
-# Prize, Refund and Entitlement Ledger: recommended prompts
+# Game Prize, Refund and Entitlement Ledger: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

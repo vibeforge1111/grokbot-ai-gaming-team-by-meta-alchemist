@@ -1,4 +1,4 @@
-# Retention and Cohort Analytics: recommended prompts
+# Game Retention and Player Cohort Analytics: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

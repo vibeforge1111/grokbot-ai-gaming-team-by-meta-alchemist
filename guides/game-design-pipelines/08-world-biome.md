@@ -1,8 +1,8 @@
-# Procedural World and Biome Architect in your pipeline
+# Procedural Game World and Biome Architect in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Grade seeded world generation, traversal, and encounter placement for any engine, then write a local evidence pack and ticket drafts.
+Grade seeded world generation, biomes, traversal and encounter placement in your game, then write a local evidence pack and ticket drafts.
 
 **Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It has a pack producer that can write a receipt, but it still needs worked examples from at least two real seeded worlds. Bring your own generator or nav tools. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
 

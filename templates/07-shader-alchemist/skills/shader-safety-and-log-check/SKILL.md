@@ -52,7 +52,7 @@ If `engine/check-intake.mjs` is not on disk yet, write it byte for byte from the
 <!-- embed engine/check-intake.mjs -->
 ```js
 #!/usr/bin/env node
-// Local intake pre-check and GPU CSV helper for TSL and WebGPU Shader Alchemist. Node 18+, no dependencies.
+// Local intake pre-check and GPU CSV helper for WebGPU Game Shader Alchemist. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Scans every evidence file in an intake folder for secret patterns, verifies logReportedSha against liveSha,
 // checks parity.maxDiff length against measuredCases, and verifies budget.gpuMs matches traces/<artifact>.csv.

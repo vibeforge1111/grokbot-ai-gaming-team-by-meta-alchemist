@@ -1,4 +1,4 @@
-# Sound Effects and Adaptive Music Director: rubric gbf-13-audio-director v1.8.0
+# Game SFX and Adaptive Music Director: rubric gbf-13-audio-director v1.8.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

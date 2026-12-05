@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Parallel Game Producer and Pitch Architect (`gbf-12-parallel-game-producer`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Producer and Pitch Deck Architect (`gbf-12-parallel-game-producer`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [1.6.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Producer and Pitch Deck Architect" (it was "Parallel Game Producer and Pitch Architect"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Plan your game's parallel work against your team's real capacity, reconcile ticket rows and turn verified progress into a local pitch deck draft."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (your current task list or board export, plus the date of your next milestone). `template.json` carries that line as `firstSend`.
 
 ## [1.6.3] - 2026-12-05
 

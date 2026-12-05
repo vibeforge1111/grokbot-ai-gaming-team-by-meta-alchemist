@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Playtest and Performance Director (`gbf-02-playtest-performance`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to Game Playtest and Performance Director (`gbf-02-playtest-performance`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [0.8.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Playtest and Performance Director" (it was "Playtest and Performance Director"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Find where playtesters get stuck and where the frame rate drops in your game, then write a local evidence pack and ticket drafts."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a recording or your notes from one playtest session, plus the device it ran on and the frame rate you are aiming for). `template.json` carries that line as `firstSend`.
 
 ## [0.8.3] - 2026-12-05
 

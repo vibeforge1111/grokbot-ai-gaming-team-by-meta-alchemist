@@ -1,4 +1,4 @@
-# Community Support and Moderation Desk: system prompt
+# Game Community Support and Moderation Desk: system prompt
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Retention and Cohort Analytics (`gbf-27-retention-cohort-analytics`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Retention and Player Cohort Analytics (`gbf-27-retention-cohort-analytics`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [3.0.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Retention and Player Cohort Analytics" (it was "Retention and Cohort Analytics"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Measure how many players come back to your game, by mature cohort with uncertainty ranges, and draft a privacy-preserving review."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (an export of player first-play dates and return days, with personal details removed). `template.json` carries that line as `firstSend`.
 
 ## [3.0.3] - 2026-12-05
 

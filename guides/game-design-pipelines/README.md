@@ -72,7 +72,7 @@ Enforcement is always a human decision. Templates propose; people ban.
 | [07 Shader](07-shader-alchemist.md) (preview) | Production, Polish |
 | [08 World and Biome](08-world-biome.md) (preview) | Production |
 | [09 HUD Designer](09-hud-designer.md) | Polish |
-| [10 Trailer Director](10-trailer-director.md) | Ship, Live |
+| [10 Game Trailer and Devlog Director](10-trailer-director.md) | Ship, Live |
 | [11 Environment Design](11-environment-design.md) | Production, Polish |
 | [12 Parallel Game Producer](12-parallel-game-producer.md) | Milestone planning and pitch review |
 | [13 Sound and Music](13-audio-director.md) | Polish |

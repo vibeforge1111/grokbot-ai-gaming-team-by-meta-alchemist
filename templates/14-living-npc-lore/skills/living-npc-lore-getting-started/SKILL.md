@@ -6,7 +6,7 @@ description: "Use on first run with a new owner: agree the NPC role, canon and L
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved game profile for game facts, scope and budgets. Synthetic numbers illustrate one profile. Missing or stale evidence, an empty sample or list, and zero measured cases are UNMEASURED (U), earn 0 points and never pass. Record an unavailable run as NOT_RUN. A confirmed release blocker or unresolved P0 gives BLOCKED and grade 0. Keep each ticket as a local draft. Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Living AI NPC and Lore Architect: getting started
+# Living AI NPC and Game Lore Architect: getting started
 
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal, then audit those decisions against scoped transcripts and traces. An NPC is any non-player character: a shopkeeper, a guide, a rival, a companion, a witness. It works for hand-written dialogue trees and for generated (AI) dialogue, and for any response channel: spoken or written lines, a reply menu, a gesture or a sound.
 
@@ -24,6 +24,10 @@ If `engine/lens.mjs` is not on disk, write the seven files the `living-npc-lore-
 - **Cross-seed replay and held-out scenario:** the same known scene run twice using two distinct sampling seeds inside the approved scenario seed-set; and a scene reserved before tuning, read back by at least two independent anonymous reviewers.
 - **P0:** a release-stopping defect. An open P0 sets the grade to 0 and the verdict to BLOCKED.
 - **U (UNMEASURED) and NOT_RUN:** U means no usable evidence yet; it earns 0 points and is not a defect. NOT_RUN means a planned run did not happen.
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: one NPC's description and a short transcript of a conversation with it. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -148,7 +152,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.6.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

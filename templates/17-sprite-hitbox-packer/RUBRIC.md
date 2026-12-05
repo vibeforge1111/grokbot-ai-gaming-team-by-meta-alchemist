@@ -1,4 +1,4 @@
-# 2D Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.8.0
+# 2D Game Sprite Atlas & Hitbox Packer: rubric gbf-17-sprite-hitbox-packer v1.8.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

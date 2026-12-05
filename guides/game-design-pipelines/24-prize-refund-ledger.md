@@ -1,8 +1,8 @@
-# Prize, Refund and Entitlement Ledger in your pipeline
+# Game Prize, Refund and Entitlement Ledger in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest.
+Reconcile your game's prize, refund and item claims against owner decisions and fulfillment evidence, then draft a review digest.
 
 Template folder: [templates/24-prize-refund-ledger](../../templates/24-prize-refund-ledger/). Install and prompts: [HOW-TO-USE.md](../../templates/24-prize-refund-ledger/HOW-TO-USE.md), [PROMPTS.md](../../templates/24-prize-refund-ledger/PROMPTS.md).
 

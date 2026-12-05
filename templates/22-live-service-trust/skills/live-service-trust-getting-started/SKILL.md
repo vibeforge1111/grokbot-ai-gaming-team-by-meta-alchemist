@@ -1,6 +1,6 @@
 ---
 name: live-service-trust-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Live Service, Payments and Trust grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Live-Service Game Saves, Payments and Trust grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -14,15 +14,19 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Live Service, Payments and Trust: Getting Started
+# Live-Service Game Saves, Payments and Trust: Getting Started
 
-Review progress saves, entitlements and recovery after service failures. Include payment checks when your game sells items or access.
+Review how your live game saves progress, grants items players own and recovers after service failures. Include payment checks when your game sells items or access.
 
 Every game that keeps player progress gets something from this template, even one that sells nothing: save and restore checks, crash and interruption recovery, build identity, privacy and data handling, and rights, age rating and support records. Payment checks are added only when the game sells something.
 
 Words used here: an entitlement is something a player owns or has unlocked (an item, a level pack, an ad-free upgrade). Idempotent means a request sent twice has the same effect as once. Fault injection means causing a failure on purpose (a full disk, a cut connection, a crash mid-save) in a disposable test copy. Reconciliation means checking that the store's record, the saved state and the number on screen agree. A replay is the same request sent again, for example a purchase confirmation resent to get the item twice.
 
 If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `live-service-trust-lens-engine` skill and its parts first (Node 18+, no dependencies).
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: a short note on how your game saves progress and what players can buy or unlock. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -213,7 +217,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `3.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `3.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

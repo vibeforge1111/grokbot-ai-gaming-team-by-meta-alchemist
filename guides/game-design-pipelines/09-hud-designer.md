@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Check whether players can read the information they need and operate the controls on each target device, and list first-session friction for the owner.
+Check whether players can read your game's HUD and operate its controls on each target device, and list first-session friction for the owner.
 
 The short name is HUD Designer (09). It reviews any game's HUD and menus: score, timer, inventory, dialogue, map, health and anything else players must read. "Combat telemetry" (hit direction, damage recaps) is one optional part for games with combat, and a browser DOM UI is one adapter among engine and canvas UIs.
 

@@ -1,8 +1,8 @@
-# How to use: Parallel Game Producer and Pitch Architect
+# How to use: Game Producer and Pitch Deck Architect
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Plan parallel work against actual capacity, reconcile ticket rows and turn verified project evidence into a local pitch deck draft.
+Plan your game's parallel work against your team's real capacity, reconcile ticket rows and turn verified progress into a local pitch deck draft.
 
 The short name is Producer (12). It works for a solo developer or a team, in any genre, engine or platform.
 
@@ -11,7 +11,7 @@ The short name is Producer (12). It works for a solo developer or a team, in any
 - **You provide:** An owner-approved ledger export, task graph, time and capacity estimates, discipline receipts (the gates), approved pitch facts and a reviewed local deck, in one project file; your game profile (`game-profile`).
 - **You get:** A local wave plan, dependency exceptions, a ledger rollup and a go or hold recommendation (`work-plan`), a slide-by-slide pitch draft in Markdown (`pitch-draft`), and a 100-point grade (`grade-record`). Nothing is sent or filed until you do it.
 - **Takes from:** A read-only tracker export (`tracker-export`) and ticket drafts from Bug Desk (18); grade records (`grade-record`) from any other template, used as gates; P0 ticket drafts from Bug Desk (18), Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22); retention reports (`cohort-report`) from Retention (27) and store checklists (`store-submission-checklist`) from App Store (28) when used as gates; the owner's approved pitch facts.
-- **Hands to:** The owner: the work plan (waves, ledger rollup, go or hold, as `work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Trailer Director (10), Store Page and Presskit Director (19) and Studio Director (29). Its own grade record. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Hands to:** The owner: the work plan (waves, ledger rollup, go or hold, as `work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Game Trailer and Devlog Director (10), Store Page and Presskit Director (19) and Game Cinematics Studio Director (29). Its own grade record. See Team handoffs in [README.md](README.md#team-handoffs).
 
 New to terms such as wave, lock, run receipt, gate or deck review? See [Words used here](README.md#words-used-here).
 
@@ -124,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.6.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

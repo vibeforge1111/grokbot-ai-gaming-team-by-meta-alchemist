@@ -1,8 +1,8 @@
-# 2D Sprite Atlas & Hitbox Packer in your pipeline
+# 2D Game Sprite Atlas & Hitbox Packer in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Pack sprites into atlases with your own tools, then check icon readability, item art silhouettes, hitboxes, palettes and download size on your target devices. It works for pixel art and smooth high-resolution art, and for hit shapes of every kind: attack hitboxes, platform collision, pickups and click or tap areas.
+Pack your game's sprites into atlases with your own tools, then check icon readability, item silhouettes, hitboxes, palettes and download size on your target devices. It works for pixel art and smooth high-resolution art, and for hit shapes of every kind: attack hitboxes, platform collision, pickups and click or tap areas.
 
 Template folder: [templates/17-sprite-hitbox-packer](../../templates/17-sprite-hitbox-packer/). Install and prompts: [HOW-TO-USE.md](../../templates/17-sprite-hitbox-packer/HOW-TO-USE.md), [PROMPTS.md](../../templates/17-sprite-hitbox-packer/PROMPTS.md).
 

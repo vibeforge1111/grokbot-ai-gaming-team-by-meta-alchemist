@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local intake pre-check for Gaussian Splat Cleaner. Node 18+, no dependencies.
+// Local intake pre-check for Gaussian Splat Cleaner for Game Worlds. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Called automatically by engine/build-pack.mjs before building a pack: verifies that
 // lineage.json cites a readable config/ lineage header and matches its sourceDigests,

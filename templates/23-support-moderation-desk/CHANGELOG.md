@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Community Support and Moderation Desk (`gbf-23-support-moderation-desk`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Community Support and Moderation Desk (`gbf-23-support-moderation-desk`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [3.0.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Community Support and Moderation Desk" (it was "Community Support and Moderation Desk"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Prepare player support replies, moderation reviews and case digests for your game's community from redacted local intake."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a few player support tickets or reports with names, emails and account ids removed). `template.json` carries that line as `firstSend`.
 
 ## [3.0.3] - 2026-12-05
 

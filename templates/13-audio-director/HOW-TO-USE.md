@@ -1,8 +1,8 @@
-# How to use: Sound Effects and Adaptive Music Director
+# How to use: Game SFX and Adaptive Music Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.
+Review your game's sound effects, adaptive music transitions and mix levels against what each action must tell the player and each device's budget.
 
 The short name of this template is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware. Microphone input is optional, starts off and needs the player's consent.
 
@@ -11,7 +11,7 @@ The short name of this template is Audio (13). It reviews any game's sound, reco
 - **You provide:** A list of sound events, music stems or cues, loudness targets, recordings and mixer traces from the target device, your game profile (`game-profile`) and an evidence pack (`evidence-pack`).
 - **You get:** A 100-point audio grade (`grade-record`), an audio bus plan, adaptive music rules, a loudness, bus and caption timing report (`audio-mix-report`) and local ticket drafts.
 - **Takes from:** Your evidence pack, and optionally `feel-findings` from Game Feel (01) and `dialogue-draft` from NPC and Lore (14).
-- **Hands to:** Game Feel (01) for impact sounds, Trailer Director (10) for the mix and Access (21) for caption timing, through `audio-mix-report`. Producer (12) reads the grade record. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Hands to:** Game Feel (01) for impact sounds, Game Trailer and Devlog Director (10) for the mix and Access (21) for caption timing, through `audio-mix-report`. Producer (12) reads the grade record. See Team handoffs in [README.md](README.md#team-handoffs).
 
 Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -54,12 +54,12 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 | Skill | Use it when |
 |---|---|
-| [`audio-director-getting-started`](skills/audio-director-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Sound Effects and Adaptive Music Director grade. |
+| [`audio-director-getting-started`](skills/audio-director-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game SFX and Adaptive Music Director grade. |
 | [`audio-startup-mix-spatial-and-captions`](skills/audio-startup-mix-spatial-and-captions/SKILL.md) | Measure audio cold load and first-input unlock latency, essential-cue mix separation, spatial direction identification trials and spoken-line caption timing on target hardware. |
 | [`sound-effect-bus-and-voice-limits`](skills/sound-effect-bus-and-voice-limits/SKILL.md) | Route recorded or generated sound effects through a mixer bus in your engine or audio middleware, set voice limits and stealing, and verify playback, loudness and lifecycle on target hardware. |
 | [`adaptive-music-stem-crossfader`](skills/adaptive-music-stem-crossfader/SKILL.md) | Change music with game states using stems (separate layers of one piece) or whole cues, then test transition timing, level jumps, ducking and interrupted transitions in any engine. |
 | [`optional-microphone-input`](skills/optional-microphone-input/SKILL.md) | Design optional sound-driven controls that use the microphone only after the owner and the player opt in, never record or send audio, and always offer an equal non-microphone control. |
-| [`audio-director-lens-engine`](skills/audio-director-lens-engine/SKILL.md) | Use when you need to grade a Sound Effects and Adaptive Music Director evidence pack: write the engine files from this skill and run them. |
+| [`audio-director-lens-engine`](skills/audio-director-lens-engine/SKILL.md) | Use when you need to grade a Game SFX and Adaptive Music Director evidence pack: write the engine files from this skill and run them. |
 | [`audio-director-lens-engine-part-2`](skills/audio-director-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `audio-director-lens-engine`, split off so each paste stays under 64 KB. Save it with `audio-director-lens-engine`. |
 | [`audio-director-lens-engine-part-3`](skills/audio-director-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `audio-director-lens-engine`, split off so each paste stays under 64 KB. Save it with `audio-director-lens-engine`. |
 
@@ -121,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-13-audio-director` and `1.6.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

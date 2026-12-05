@@ -1,4 +1,4 @@
-# How to use: Procedural World and Biome Architect
+# How to use: Procedural Game World and Biome Architect
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -10,7 +10,7 @@ Before it can ship:
 - Grade exports and traversal reports from a real project, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own export files, and refuses a real pack whose files are missing. No real pack has been graded yet.
 - There is still no bundled world generator or navmesh tool; bring your own tools.
 
-Grade seeded world generation, traversal, and encounter placement for any engine, then write a local evidence pack and ticket drafts.
+Grade seeded world generation, biomes, traversal and encounter placement in your game, then write a local evidence pack and ticket drafts.
 
 - **Pipeline stage:** Production.
 - **When:** When a seeded world or biome generator exists, and you want a first read of repeatability, traversal, or encounter placement.
@@ -136,7 +136,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.8.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-08-world-biome` and `0.8.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

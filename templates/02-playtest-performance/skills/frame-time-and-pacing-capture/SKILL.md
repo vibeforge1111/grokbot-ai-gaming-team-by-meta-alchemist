@@ -83,7 +83,7 @@ If `engine/prepare-intake.mjs` is not on disk yet, write it byte for byte from t
 <!-- embed engine/prepare-intake.mjs -->
 ```js
 #!/usr/bin/env node
-// Local intake helper for Playtest and Performance Director. Node 18+, no dependencies.
+// Local intake helper for Game Playtest and Performance Director. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Derives and verifies primaryFrameMs, frameDeltaMs, extra-device sampleCount/p95Ms from raw present-interval
 // or timestamp CSV traces, and verifies identity.traceReportedSha against profile.liveSha before packing.
@@ -136,7 +136,7 @@ If `engine/check-intake.mjs` is not on disk yet, write it byte for byte from the
 <!-- embed engine/check-intake.mjs -->
 ```js
 #!/usr/bin/env node
-// Automatic intake pre-check hook for Playtest and Performance Director. Node 18+, no dependencies.
+// Automatic intake pre-check hook for Game Playtest and Performance Director. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Self-contained so a skills-only install with -lens-engine alone runs every intake check.
 // Called automatically by engine/build-pack.mjs before building a pack: refuses wrong-build identity claims,

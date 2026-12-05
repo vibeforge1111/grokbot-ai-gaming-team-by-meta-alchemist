@@ -1,8 +1,8 @@
-# How to use: 2D Sprite Atlas & Hitbox Packer
+# How to use: 2D Game Sprite Atlas & Hitbox Packer
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Pack sprites into atlases with your own tools, then check icon readability, item art silhouettes, hitboxes, palettes and download size on your target devices.
+Pack your game's sprites into atlases with your own tools, then check icon readability, item silhouettes, hitboxes, palettes and download size on your target devices.
 
 - **Pipeline stage:** Production
 - **When:** Whenever sprites, icons, interface art or animations change, in a 2D game or in the 2D art of a 3D game. Pixel art and smooth high-resolution art both work.
@@ -54,11 +54,11 @@ node engine/lens.mjs pack-dir/pack.json                      # grade your build
 
 | Skill | Use it when |
 |---|---|
-| [`sprite-hitbox-packer-getting-started`](skills/sprite-hitbox-packer-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first 2D Sprite Atlas & Hitbox Packer grade. |
+| [`sprite-hitbox-packer-getting-started`](skills/sprite-hitbox-packer-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first 2D Game Sprite Atlas & Hitbox Packer grade. |
 | [`sprite-atlas-packer`](skills/sprite-atlas-packer/SKILL.md) | Use when sprites, icons, interface art or animations change and you need to verify atlas packing, padding, bleed, texture weight or install icons across target devices. |
 | [`sprite-hit-shape-checker`](skills/sprite-hit-shape-checker/SKILL.md) | Use when sprites take part in gameplay collision, pickups, attacks or click/tap areas and you need to trace each frame's hit shapes to the gameplay code that consumes them. |
 | [`sprite-palette-and-readability-checker`](skills/sprite-palette-and-readability-checker/SKILL.md) | Use when item, collectible or medal art changes and you need to judge displayed readability or check tier colour drift, tier separation and colour-vision safety. |
-| [`sprite-hitbox-packer-lens-engine`](skills/sprite-hitbox-packer-lens-engine/SKILL.md) | Use when you need to grade a 2D Sprite Atlas & Hitbox Packer evidence pack: write the engine files from this skill and run them. |
+| [`sprite-hitbox-packer-lens-engine`](skills/sprite-hitbox-packer-lens-engine/SKILL.md) | Use when you need to grade a 2D Game Sprite Atlas & Hitbox Packer evidence pack: write the engine files from this skill and run them. |
 | [`sprite-hitbox-packer-lens-engine-part-2`](skills/sprite-hitbox-packer-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `sprite-hitbox-packer-lens-engine`, split off so each paste stays under 64 KB. Save it with `sprite-hitbox-packer-lens-engine`. |
 | [`sprite-hitbox-packer-lens-engine-part-3`](skills/sprite-hitbox-packer-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `sprite-hitbox-packer-lens-engine`, split off so each paste stays under 64 KB. Save it with `sprite-hitbox-packer-lens-engine`. |
 
@@ -116,7 +116,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.6.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-17-sprite-hitbox-packer` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

@@ -1,8 +1,8 @@
-# How to use: Store Page & Presskit Director
+# How to use: Game Store Page & Presskit Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.
+Prepare your game's store page copy, screenshots and press kit so they show what players actually do, then check each store's requirements.
 
 - **Pipeline stage:** Ship
 - **When:** Before a store page goes up and before each big update.
@@ -56,11 +56,11 @@ node engine/lens.mjs pack-dir/pack.json                                # grade y
 
 | Skill | Use it when |
 |---|---|
-| [`store-presskit-getting-started`](skills/store-presskit-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Store Page & Presskit Director grade. |
+| [`store-presskit-getting-started`](skills/store-presskit-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Store Page & Presskit Director grade. |
 | [`store-copy-and-metadata-checker`](skills/store-copy-and-metadata-checker/SKILL.md) | Use when writing or checking store and landing page copy: the hook shows on the first screen, every advertised feature has current build evidence, and page metadata and share previews work where you control the page. |
 | [`store-art-format-auditor`](skills/store-art-format-auditor/SKILL.md) | Use when checking store art for every destination (a PC store such as Steam, itch.io, a console store, a mobile app store or your own website): each required format against that store's current spec, text contrast at displayed size, safe zones and icons. |
 | [`presskit-assembly-and-leak-scan`](skills/presskit-assembly-and-leak-scan/SKILL.md) | Use when assembling a presskit: factsheet, logos and media from the current build, rights records, and scanning the archive for leaks or uninspected files. |
-| [`store-presskit-lens-engine`](skills/store-presskit-lens-engine/SKILL.md) | Use when you need to grade a Store Page & Presskit Director evidence pack: write the engine files from this skill and run them. |
+| [`store-presskit-lens-engine`](skills/store-presskit-lens-engine/SKILL.md) | Use when you need to grade a Game Store Page & Presskit Director evidence pack: write the engine files from this skill and run them. |
 | [`store-presskit-lens-engine-part-2`](skills/store-presskit-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `store-presskit-lens-engine`, split off so each paste stays under 64 KB. Save it with `store-presskit-lens-engine`. |
 | [`store-presskit-lens-engine-part-3`](skills/store-presskit-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `store-presskit-lens-engine`, split off so each paste stays under 64 KB. Save it with `store-presskit-lens-engine`. |
 
@@ -124,7 +124,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.1.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-19-store-presskit-director` and `2.1.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

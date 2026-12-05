@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.3.3] - 2026-12-05
+
+### Changed
+
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Check whether players can read your game's HUD and operate its controls on each target device, and list first-session friction for the owner."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a screenshot of your HUD in a busy moment, taken on your smallest target screen). `template.json` carries that line as `firstSend`.
+
 ## [2.3.2] - 2026-12-05
 
 ### Changed

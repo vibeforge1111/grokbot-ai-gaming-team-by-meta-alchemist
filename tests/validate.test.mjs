@@ -68,6 +68,11 @@ const cases = [
     r.profile.avatarShape = "circle";
     fs.writeFileSync(p, JSON.stringify(r));
   }, /recipe\.json matches spec\/recipe\.schema\.json/],
+  ["a getting-started skill that does not say what to send first", (t) => {
+    const p = path.join(t, "template.json"), m = JSON.parse(fs.readFileSync(p));
+    m.firstSend = "a different first thing to send than the skill says";
+    fs.writeFileSync(p, JSON.stringify(m));
+  }, /getting-started skill says what to send first/],
   ["share link with a wrong scheme", (t) => { const p = path.join(t, "template.json"), m = JSON.parse(fs.readFileSync(p)); m.install.grokBotShareLink = "https://example.com/x"; fs.writeFileSync(p, JSON.stringify(m)); }, /template\.json matches/],
 ];
 for (const [name, mutate, expect] of cases) {

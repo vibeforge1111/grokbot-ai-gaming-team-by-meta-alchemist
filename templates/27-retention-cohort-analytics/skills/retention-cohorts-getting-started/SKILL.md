@@ -1,6 +1,6 @@
 ---
 name: retention-cohorts-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, confirm the owner's game profile thresholds, and run the first Retention and Cohort Analytics grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, confirm the owner's game profile thresholds, and run the first Game Retention and Player Cohort Analytics grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -10,9 +10,9 @@ description: "Use on first run with a new owner: onboard them one question at a 
 > - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Retention and Cohort Analytics: Getting Started
+# Game Retention and Player Cohort Analytics: Getting Started
 
-Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review. The engine is bundled and reads your own de-identified export. A player's segment is the one on their first day of play, and every threshold comes from your profile.
+Measure how many players come back to your game, by mature cohort with uncertainty ranges, and draft a privacy-preserving review. The engine is bundled and reads your own de-identified export. A player's segment is the one on their first day of play, and every threshold comes from your profile.
 
 If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `fixtures/good-pack.json`, `RUBRIC.json` or the `tests/` files are not on disk yet, write all of them byte for byte from the `retention-cohorts-lens-engine` skill and its parts, and write the domain files (`cohorts/cohorts.mjs`, `cohorts/scenario.mjs`, `cohorts/probe-only.mjs`, `tests/test-safety.mjs`) from the `retention-cohorts-domain-engine` skill (Node 18+, no dependencies).
 
@@ -25,6 +25,10 @@ If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/w
 - **Cohort:** the players whose first session falls in the same week.
 - **Mature rate:** a D1, D7 or D30 rate that counts only players whose day 1, 7 or 30 has fully passed.
 - **Cell size:** the smallest cohort the report may show; smaller cohorts read hidden.
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: an export of player first-play dates and return days, with personal details removed. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -160,7 +164,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `3.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-27-retention-cohort-analytics` and `3.0.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

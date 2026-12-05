@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Model sources and sinks for a currency or reward, compare progression paths, and simulate how balance changes affect player choices.
+Model sources and sinks for your game's currencies and rewards, compare progression paths, and simulate how balance changes affect player choices.
 
 It fits any game where players earn and spend something: a farming or life sim, a city builder, a card game, a mobile puzzle game with boosters, a turn-based strategy game, a free game with no store, and games with combat. Combat timing, random rewards, multiple save paths and payment checks all have owner-approved not-applicable profiles (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`); those lines then read N/A, the points move to the remaining lines, and the verdict can reach PASS.
 
@@ -21,7 +21,7 @@ Template folder: [templates/06-economy-director](../../templates/06-economy-dire
 ## Handoffs
 
 - **Takes from:** the approved `game-profile` and an `evidence-pack` for the build (playtest evidence and session telemetry).
-- **Hands to:** Streamer and Patch Notes (20) for patch notes, Live Service, Payments and Trust (22) for anything touching payments, and Balance Patch (26), all through the owner-approved `economy-change-list`.
+- **Hands to:** Streamer and Patch Notes (20) for patch notes, Live-Service Game Saves, Payments and Trust (22) for anything touching payments, and Balance Patch (26), all through the owner-approved `economy-change-list`.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process

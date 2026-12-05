@@ -1,4 +1,4 @@
-# Live-Ops Balance Patch Director: system prompt
+# Game Balance and Live-Ops Patch Director: system prompt
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

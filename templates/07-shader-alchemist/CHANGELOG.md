@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to TSL and WebGPU Shader Alchemist (`gbf-07-shader-alchemist`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to WebGPU Game Shader Alchemist (`gbf-07-shader-alchemist`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [0.8.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "WebGPU Game Shader Alchemist" (it was "TSL and WebGPU Shader Alchemist"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Grade your game's shaders for compile time, backend parity and GPU budgets in any engine, from TSL to WebGPU, then write a local evidence pack and ticket drafts."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (one shader (a TSL node graph or a shader file) and a screenshot of how it should look on your target device). `template.json` carries that line as `firstSend`.
 
 ## [0.8.3] - 2026-12-05
 

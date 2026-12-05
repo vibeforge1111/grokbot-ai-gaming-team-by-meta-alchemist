@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Trailer Director (`gbf-10-trailer-director`, formerly Stream-to-Devlog & Trailer Cut Director `gbf-10-trailer-cut-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Trailer and Devlog Director (`gbf-10-trailer-director`, formerly Stream-to-Devlog & Trailer Cut Director `gbf-10-trailer-cut-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [3.2.3] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Trailer and Devlog Director" (it was "Trailer Director"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Turn recorded gameplay into a game trailer or devlog. Pick the moments that show what playing feels like, frame them for each platform and check the cut for anything private."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (2 to 5 minutes of recorded gameplay from your current build, plus where the cut will be posted). `template.json` carries that line as `firstSend`.
 
 ## [3.2.2] - 2026-12-05
 

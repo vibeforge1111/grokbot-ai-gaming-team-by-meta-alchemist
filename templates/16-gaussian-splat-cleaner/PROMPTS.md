@@ -1,4 +1,4 @@
-# Gaussian Splat Cleaner: recommended prompts
+# Gaussian Splat Cleaner for Game Worlds: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -20,7 +20,7 @@ Decisions the bot will ask you about, one question at a time:
 
 ## 2. Routine prompts
 
-**Gaussian Splat Cleaner: weekly grade** (weekly by default. Create it as a routine at the time the owner picks, for example "Monday at 09:00" or "after each playtest"):
+**Gaussian Splat Cleaner for Game Worlds: weekly grade** (weekly by default. Create it as a routine at the time the owner picks, for example "Monday at 09:00" or "after each playtest"):
 
 ```
 Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner-approved pack built with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack-folder>/pack.json`. Draft a local report with verdict, grade, supported points, coverage, interval and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).

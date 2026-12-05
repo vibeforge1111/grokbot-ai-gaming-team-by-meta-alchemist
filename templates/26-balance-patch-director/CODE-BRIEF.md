@@ -1,4 +1,4 @@
-# Live-Ops Balance Patch Director: adapter brief
+# Game Balance and Live-Ops Patch Director: adapter brief
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

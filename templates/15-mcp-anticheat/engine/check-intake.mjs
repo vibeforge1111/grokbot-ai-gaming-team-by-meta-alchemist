@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local intake pre-check for Server Fairness & Anti-Cheat Guard. Node 18+, no dependencies.
+// Local intake pre-check for Game Server Fairness & Anti-Cheat Guard. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Called automatically by engine/build-pack.mjs before building a pack: refuses any intake whose
 // authority.json does not confirm written local or staging authorization (authorizedLocal === true),

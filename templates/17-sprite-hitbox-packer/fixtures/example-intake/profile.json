@@ -1,5 +1,5 @@
 {
-  "note": "Synthetic example intake profile for 2D Sprite Atlas & Hitbox Packer. Not a measurement of any game.",
+  "note": "Synthetic example intake profile for 2D Game Sprite Atlas & Hitbox Packer. Not a measurement of any game.",
   "synthetic": true,
   "packId": "example-17-intake",
   "gitSha": "example-git-sha",

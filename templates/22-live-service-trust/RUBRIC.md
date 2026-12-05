@@ -1,4 +1,4 @@
-# Live Service, Payments and Trust: rubric gbf-22-live-service-trust v1.7.0
+# Live-Service Game Saves, Payments and Trust: rubric gbf-22-live-service-trust v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

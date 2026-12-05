@@ -139,6 +139,8 @@ async function validateTemplate(dir) {
   rec(s, "recipe states the 100-point rubric", /100-point rubric/.test(desc));
   const gs = rcp.gettingStarted?.skill;
   rec(s, "getting-started skill exists and matches template.json", gs && gs === man.gettingStarted && rcp.skills.some((k) => k.name === gs) && /-getting-started$/.test(gs));
+  const gsBody = (rcp.skills.find((k) => k.name === gs) || {}).content || "";
+  rec(s, "getting-started skill says what to send first (template.json firstSend)", typeof man.firstSend === "string" && gsBody.includes("## Send this first") && gsBody.includes(man.firstSend), man.firstSend);
   rec(s, "template.json skills list matches recipe", JSON.stringify(man.skills) === JSON.stringify(rcp.skills.map((k) => k.name)));
   rec(s, "template.json routines list matches recipe", JSON.stringify(man.routines) === JSON.stringify(rcp.routines.map((r) => r.slug)));
   // An engine skill over the paste limit comes in parts (<name>-part-2 ...); read the skill and its parts together.

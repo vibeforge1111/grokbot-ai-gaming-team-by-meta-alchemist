@@ -6,9 +6,9 @@ description: "Use on first run with a new owner: agree the milestone, the ask an
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved game profile for game facts, scope and budgets. Synthetic numbers illustrate one profile. Missing or stale evidence, an empty sample or list, and zero measured cases are UNMEASURED (U), earn 0 points and never pass. Record an unavailable run as NOT_RUN. A confirmed release blocker or unresolved P0 gives BLOCKED and grade 0. Keep each ticket as a local draft. Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Parallel Game Producer and Pitch Architect: getting started
+# Game Producer and Pitch Deck Architect: getting started
 
-Plan parallel work against actual capacity, reconcile ticket rows and turn verified project evidence into a local pitch deck draft. The short name is Producer (12). It works for a solo developer or a team, in any genre: the producer reads tasks, tickets, gate results and approved facts, not game mechanics.
+Plan your game's parallel work against your team's real capacity, reconcile ticket rows and turn verified progress into a local pitch deck draft. The short name is Producer (12). It works for a solo developer or a team, in any genre: the producer reads tasks, tickets, gate results and approved facts, not game mechanics.
 
 If `engine/lens.mjs` is not on disk, write the files from the `parallel-game-producer-lens-engine` skill and its parts first (Node 18 or later, no dependencies). If `engine/plan.mjs` or `fixtures/project.json` is missing, write them from the "Worked example files" section of the `parallel-handoffs` skill.
 
@@ -21,6 +21,10 @@ If `engine/lens.mjs` is not on disk, write the files from the `parallel-game-pro
 - **Gate:** a check that must pass before go or hold, for example another template's grade record.
 - **Deck review:** a reviewer's per-topic sign-off on one exact version of the slides, bound by a digest (a fingerprint of the slides, audience and ask).
 - **U (UNMEASURED) and NOT_RUN:** U means no usable evidence yet; it earns 0 points and is not a defect. NOT_RUN means a planned run did not happen.
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: your current task list or board export, plus the date of your next milestone. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -164,7 +168,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `balance`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `releases`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-12-parallel-game-producer` and `1.6.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

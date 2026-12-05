@@ -2,9 +2,9 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Grade peak-moment detection and a local clip list from gameplay recordings, then write ticket drafts. Trailer Director still covers trailer-shaped cuts; this bot finds in-match moments.
+Find the peak moments in your gameplay recordings and build a local clip list, then write ticket drafts. Game Trailer and Devlog Director still covers trailer-shaped cuts; this bot finds in-match moments.
 
-**Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. Its pack producer builds a pack and a receipt from your own files and refuses a real pack with missing evidence, but it still needs worked examples from at least two real gameplay recordings. The lines count what you list; nothing checks that the list holds the best moments. Bring your own encoder. This bot never uploads. Trailer Director (10) still covers trailer-shaped cuts. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
+**Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. Its pack producer builds a pack and a receipt from your own files and refuses a real pack with missing evidence, but it still needs worked examples from at least two real gameplay recordings. The lines count what you list; nothing checks that the list holds the best moments. Bring your own encoder. This bot never uploads. Game Trailer and Devlog Director (10) still covers trailer-shaped cuts. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
 
 Template folder: [templates/30-game-clipmaker](../../templates/30-game-clipmaker/). Install and prompts: [HOW-TO-USE.md](../../templates/30-game-clipmaker/HOW-TO-USE.md), [PROMPTS.md](../../templates/30-game-clipmaker/PROMPTS.md).
 

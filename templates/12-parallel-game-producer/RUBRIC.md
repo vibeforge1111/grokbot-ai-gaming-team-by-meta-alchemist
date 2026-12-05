@@ -1,4 +1,4 @@
-# Parallel Game Producer and Pitch Architect: rubric gbf-12-parallel-game-producer v2.3.0
+# Game Producer and Pitch Deck Architect: rubric gbf-12-parallel-game-producer v2.3.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

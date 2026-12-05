@@ -1,8 +1,8 @@
-# Community Support and Moderation Desk in your pipeline
+# Game Community Support and Moderation Desk in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Prepare support replies, moderation reviews and case digests from redacted local intake.
+Prepare player support replies, moderation reviews and case digests for your game's community from redacted local intake.
 
 Template folder: [templates/23-support-moderation-desk](../../templates/23-support-moderation-desk/). Install and prompts: [HOW-TO-USE.md](../../templates/23-support-moderation-desk/HOW-TO-USE.md), [PROMPTS.md](../../templates/23-support-moderation-desk/PROMPTS.md).
 
