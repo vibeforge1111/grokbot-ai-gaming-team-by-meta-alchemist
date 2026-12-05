@@ -5,7 +5,7 @@
   "slug": "04-netcode-swarm",
   "name": "Multiplayer Netcode and Bot-Swarm Director",
   "shortName": "Netcode",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "status": "preview",
   "summary": "Grade prediction, authority, desync, and bot-swarm load for any multiplayer game, then write a local evidence pack and ticket drafts.",
   "stage": "Production, Playtest",

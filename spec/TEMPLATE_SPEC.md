@@ -55,7 +55,7 @@ templates/18-bug-desk-triage/
 |---|---|
 | `version` | `1` |
 | `visibility` | `public` or `private` |
-| `profile` | `name`, `description` (states the 100-point rubric and the credit), `avatarShape`, `avatarColor` |
+| `profile` | `name`, `description` (states the 100-point rubric and the credit), `avatarShape`, `avatarColor` (each one of the values Grok Bot accepts, listed in `recipe.schema.json`; Grok Bot shows the source bot's own avatar when it has one) |
 | `gettingStarted.skill` | name of a skill in `skills` that ends in `-getting-started` |
 | `skills[]` | `name`, `description`, `content` (the full SKILL.md). Each one also exists on disk at `skills/<name>/SKILL.md`, byte for byte |
 | `memory[]` | `kind`, `content`; 3 to 20 facts, each at most 500 characters (the most Grok Bot keeps in one fact; `scripts/lib/memory-facts.mjs` splits a longer one); one carries the audit contract |
