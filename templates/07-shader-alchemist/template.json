@@ -5,7 +5,7 @@
   "slug": "07-shader-alchemist",
   "name": "WebGPU Game Shader Alchemist",
   "shortName": "Shader",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "status": "preview",
   "summary": "Grade your game's shaders for compile time, backend parity and GPU budgets in any engine, from TSL to WebGPU, then write a local evidence pack and ticket drafts.",
   "firstSend": "one shader (a TSL node graph or a shader file) and a screenshot of how it should look on your target device",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/RHdCWiRYaW5T0do4bqw2T",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "shader-alchemist-getting-started",
   "skills": [

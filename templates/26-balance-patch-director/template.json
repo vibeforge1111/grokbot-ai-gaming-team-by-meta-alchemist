@@ -4,7 +4,7 @@
   "slug": "26-balance-patch-director",
   "name": "Game Balance and Live-Ops Patch Director",
   "shortName": "Balance Patch",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "status": "shipping",
   "summary": "Compare your game's tunable numbers with what actually happens in play and draft bounded, reversible balance patches.",
   "firstSend": "your tunable numbers (a config file or table), plus the match results they produced",
@@ -12,8 +12,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": null,
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/43HAHv3TGWm9KROKmBhTd",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "balance-director-getting-started",
   "skills": [

@@ -5,7 +5,7 @@
   "slug": "10-trailer-director",
   "name": "Game Trailer and Devlog Director",
   "shortName": "Trailer",
-  "version": "3.2.3",
+  "version": "3.2.4",
   "status": "shipping",
   "summary": "Turn recorded gameplay into a game trailer or devlog. Pick the moments that show what playing feels like, frame them for each platform and check the cut for anything private.",
   "firstSend": "2 to 5 minutes of recorded gameplay from your current build, plus where the cut will be posted",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/rBNGWcOeZEo3rbXVZpmQp",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "trailer-director-getting-started",
   "skills": [

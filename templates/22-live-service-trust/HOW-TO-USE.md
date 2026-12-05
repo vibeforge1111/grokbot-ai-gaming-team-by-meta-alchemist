@@ -22,9 +22,9 @@ Short version (what it does, setup, first prompt, example output): [Start here](
 
 ## Install
 
-### Option A: Add to Grok Bot after review
+### Option A: Add to Grok Bot in one tap
 
-Share link coming soon. Use Option B for Grok Bot or Option C for other agents.
+Open [Live-Service Game Saves, Payments and Trust in Grok Bot](https://x.ai/bot/mcfwdmmAaSSWwW9Dp-Fm_) and press **Add to Grok Bot**. On its first run the bot tells you what it will install and waits for your yes. Then it copies this template from this repo at a fixed commit, saves its skills to your skill library (all your bots share it, so a skill with the same name is replaced) and its working rules to memory, runs the bundled sample grade, and starts `live-service-trust-getting-started`. Routines are not added for you: create them from [PROMPTS.md](PROMPTS.md) if you want them. Option B does the same by hand. Option C is for other agents.
 
 ### Option B: Manual setup in Grok Bot
 
@@ -129,7 +129,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `3.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `3.0.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

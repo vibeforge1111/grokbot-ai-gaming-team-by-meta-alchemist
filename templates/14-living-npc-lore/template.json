@@ -5,7 +5,7 @@
   "slug": "14-living-npc-lore",
   "name": "Living AI NPC and Game Lore Architect",
   "shortName": "NPC and Lore",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "status": "shipping",
   "summary": "Design what your game's NPCs can remember, how they respond and which version of a world fact they may reveal. Audit those decisions against scoped transcripts and traces.",
   "firstSend": "one NPC's description and a short transcript of a conversation with it",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/9cQOlnLTZHWIKQMBMhjzz",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "living-npc-lore-getting-started",
   "skills": [

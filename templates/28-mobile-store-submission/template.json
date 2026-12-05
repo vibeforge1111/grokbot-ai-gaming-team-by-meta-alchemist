@@ -4,7 +4,7 @@
   "slug": "28-mobile-store-submission",
   "name": "Mobile Game App Store Submission",
   "shortName": "App Store",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "status": "shipping",
   "summary": "Review your mobile game's evidence for each target store and draft a submission readiness checklist for a human release owner.",
   "firstSend": "your target stores and your store listing draft (name, description and screenshots)",
@@ -12,8 +12,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": null,
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/uFea5ejN0QV907CShLHpH",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "store-submission-getting-started",
   "skills": [

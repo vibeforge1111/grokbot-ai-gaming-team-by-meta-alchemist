@@ -5,7 +5,7 @@
   "slug": "22-live-service-trust",
   "name": "Live-Service Game Saves, Payments and Trust",
   "shortName": "Live Service",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "status": "shipping",
   "summary": "Review how your live game saves progress, grants items players own and recovers after service failures. Include payment checks when your game sells items or access.",
   "firstSend": "a short note on how your game saves progress and what players can buy or unlock",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/mcfwdmmAaSSWwW9Dp-Fm_",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "live-service-trust-getting-started",
   "skills": [

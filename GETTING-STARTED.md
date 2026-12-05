@@ -45,7 +45,7 @@ Wait on Server Fairness, store pages, trailers, matchmaking, retention, and app 
 - One game, even a rough one. A title, a genre, and one action the player repeats are enough.
 - Node 18 or newer, only if you want to print a sample grade yourself. The bots do not require it for the first conversation.
 
-Share links are coming soon. A finished bot would install from a link shaped like `grokbot://app/v1/bot-template?id=...`. Every bot in this release still says **Share link coming soon**. There is no link to open. Use the paste steps.
+In Grok Bot it is one tap. Each section below starts with the bot's **Add to Grok Bot** link: open it, press Add to Grok Bot, and say yes when the bot asks to install. Not sure which bots you need? Add the [AI Gaming Team](https://x.ai/bot/tJRGYllknOOnY4nQ6oi87) first. The paste steps are for every other chat, or for setting a bot up by hand.
 
 How long it takes: in a chat app, one starter bot is 8 or 9 skill files, one message with its memory facts, then the first prompt. That is 10 or 11 messages and about 190 to 220 KB of text, most of it the engine skills. Do the pasting on a computer, not a phone. In a coding tool it is one prompt.
 
@@ -60,6 +60,8 @@ The grade comes from a small program, `engine/lens.mjs`, that needs Node 18 or n
 ## 1. Game Feel
 
 Folder: `templates/01-game-feel`.
+
+**In Grok Bot, one tap:** open [Game Feel Director in Grok Bot](https://x.ai/bot/Re5_NQib2IjTGBGD6c30P) and press Add to Grok Bot. It asks before it installs anything, then starts its questions. The steps below are for other chats, or for setting it up by hand.
 
 The getting-started skill is named `game-vibes-getting-started`. It is not named after the folder. Typing `game-feel-getting-started` will not find it.
 
@@ -135,6 +137,8 @@ More prompts (a weekly grade, an audit, a fix loop) are in [PROMPTS.md](template
 
 Folder: `templates/05-game-loop-alchemist`.
 
+**In Grok Bot, one tap:** open [Game Loop Alchemist in Grok Bot](https://x.ai/bot/H1Fn6ayB1j0lTHDPOQ6wJ) and press Add to Grok Bot. It asks before it installs anything, then starts its questions. The steps below are for other chats, or for setting it up by hand.
+
 Add this when you want to know why a player takes another turn. Same paste pattern. Say "Save this as a skill." for each file, in this order:
 
 1. `game-loop-alchemist-lens-engine`
@@ -163,6 +167,8 @@ Sample grade, from this folder: `node engine/lens.mjs fixtures/good-pack.json` p
 
 Folder: `templates/09-hud-designer`.
 
+**In Grok Bot, one tap:** open [HUD and Game UI Designer in Grok Bot](https://x.ai/bot/mnK9L6Tqeb0QEQ42eH-Kv) and press Add to Grok Bot. It asks before it installs anything, then starts its questions. The steps below are for other chats, or for setting it up by hand.
+
 Add this when someone has to read the screen. Same paste pattern. Say "Save this as a skill." for each file, in this order:
 
 1. `hud-designer-lens-engine`
@@ -189,6 +195,8 @@ Sample grade, from this folder: `node engine/lens.mjs fixtures/good-pack.json` p
 ## 4. Bug Desk
 
 Folder: `templates/18-bug-desk-triage`.
+
+**In Grok Bot, one tap:** open [Game Bug Desk and Playtest Triage Director in Grok Bot](https://x.ai/bot/QoQH9RygcC3DrlwsRYwuz) and press Add to Grok Bot. It asks before it installs anything, then starts its questions. The steps below are for other chats, or for setting it up by hand.
 
 Add this when you have notes or a broken moment. It writes local issue drafts and groups duplicates. It does not file them in your tracker.
 
@@ -218,6 +226,8 @@ Sample grade: verdict **PASS**, grade **100/100**, on `fixtures/good-pack.json`.
 ## 5. Producer
 
 Folder: `templates/12-parallel-game-producer`.
+
+**In Grok Bot, one tap:** open [Game Producer and Pitch Deck Architect in Grok Bot](https://x.ai/bot/OfggwgLROtr8QF9RW2MSk) and press Add to Grok Bot. It asks before it installs anything, then starts its questions. The steps below are for other chats, or for setting it up by hand.
 
 Add this when you want a plan, not another grade of the game itself. It reads tasks, ticket drafts, and grades, then drafts a work plan and a go or hold recommendation. Nothing is sent.
 

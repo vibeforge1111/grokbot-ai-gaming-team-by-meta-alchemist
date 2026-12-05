@@ -4,7 +4,7 @@
   "slug": "24-prize-refund-ledger",
   "name": "Game Prize, Refund and Entitlement Ledger",
   "shortName": "Ledger",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "status": "shipping",
   "summary": "Reconcile your game's prize, refund and item claims against owner decisions and fulfillment evidence, then draft a review digest.",
   "firstSend": "a redacted export of prize or refund claims, with what was decided for each",
@@ -12,8 +12,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": null,
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/OxF4Hl2Ry0gB3VU8KjI80",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "prize-ledger-getting-started",
   "skills": [

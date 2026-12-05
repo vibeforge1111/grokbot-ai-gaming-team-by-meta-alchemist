@@ -5,7 +5,7 @@
   "slug": "30-game-clipmaker",
   "name": "Game Clipmaker",
   "shortName": "Clipmaker",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "status": "preview",
   "summary": "Find the peak moments in your gameplay recordings and build a local clip list, then write ticket drafts. Game Trailer and Devlog Director still covers trailer-shaped cuts; this bot finds in-match moments.",
   "firstSend": "one recorded match or play session (a file or a link), plus where the clips will be posted",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/ZmXm1_c_9j--SLqiezDWX",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "game-clipmaker-getting-started",
   "skills": [

@@ -6,6 +6,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.5] - 2026-12-05
+
+### Changed
+
+- Option A in `HOW-TO-USE.md` now links the published Grok Bot listing, https://x.ai/bot/uFea5ejN0QV907CShLHpH, in place of "Share link coming soon". `template.json` carries it as `install.grokBotShareLink`, with `shareLinkStatus` "live", and the README's Setup line and the catalog lead with it.
+
 ## [2.0.4] - 2026-12-05
 
 ### Changed

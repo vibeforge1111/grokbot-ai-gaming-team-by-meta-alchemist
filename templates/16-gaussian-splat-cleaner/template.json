@@ -5,7 +5,7 @@
   "slug": "16-gaussian-splat-cleaner",
   "name": "Gaussian Splat Cleaner for Game Worlds",
   "shortName": "Splat Cleaner",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "status": "preview",
   "summary": "Grade cleanup, continuity and navigation proxies for the Gaussian splat captures you want as game worlds, then write a local evidence pack and ticket drafts.",
   "firstSend": "one Gaussian splat capture (a .splat file) of a scene you want in your game, or screenshots of it",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/YC1p15MCSqBk209ALZtbY",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "splat-cleaner-getting-started",
   "skills": [

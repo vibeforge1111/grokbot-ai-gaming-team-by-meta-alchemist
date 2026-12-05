@@ -73,7 +73,7 @@
             "string",
             "null"
           ],
-          "pattern": "^(?:pending review|grokbot://app/v1/bot-template\\?id=[A-Za-z0-9_-]+)$"
+          "pattern": "^(?:pending review|grokbot://app/v1/bot-template\\?id=[A-Za-z0-9_-]+|https://x\\.ai/bot/[A-Za-z0-9_-]+)$"
         },
         "shareLinkStatus": {
           "enum": [

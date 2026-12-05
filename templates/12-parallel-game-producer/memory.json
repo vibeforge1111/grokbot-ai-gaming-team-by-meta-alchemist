@@ -25,7 +25,7 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-12-parallel-game-producer version 1.6.4, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), tracker-export, grade-record, ticket-draft, cohort-report, store-submission-checklist) and memory topics decisions, incidents, entitlements, balance, regions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal."
+    "content": "TEAM: this is gbf-12-parallel-game-producer version 1.6.5, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), tracker-export, grade-record, ticket-draft, cohort-report, store-submission-checklist) and memory topics decisions, incidents, entitlements, balance, regions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal."
   },
   {
     "kind": "profile",

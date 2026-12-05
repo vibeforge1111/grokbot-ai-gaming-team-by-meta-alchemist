@@ -5,7 +5,7 @@
   "slug": "15-mcp-anticheat",
   "name": "Game Server Fairness & Anti-Cheat Guard",
   "shortName": "Server Fairness",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "status": "shipping",
   "summary": "For online games, review whether your server enforces the game's rules fairly against cheats, and compare scene data across engines.",
   "firstSend": "the one server rule you care about most (for example movement speed or damage) and a log or replay of one match",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/Sy2vHcQbuD97wOm8bW-4f",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "mcp-anticheat-getting-started",
   "skills": [

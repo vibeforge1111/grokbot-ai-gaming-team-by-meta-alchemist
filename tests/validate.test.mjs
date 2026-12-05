@@ -73,6 +73,11 @@ const cases = [
     m.firstSend = "a different first thing to send than the skill says";
     fs.writeFileSync(p, JSON.stringify(m));
   }, /getting-started skill says what to send first/],
+  ["a live share link that HOW-TO-USE.md does not link", (t) => {
+    const p = path.join(t, "HOW-TO-USE.md");
+    fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/\]\(https:\/\/x\.ai\/bot\/[^)]+\)/, "](https://x.ai/bot/somethingElse)"));
+  }, /Option A links the live Grok Bot listing/],
+  ["a live share link status with no link", (t) => { const p = path.join(t, "template.json"), m = JSON.parse(fs.readFileSync(p)); m.install.grokBotShareLink = "pending review"; fs.writeFileSync(p, JSON.stringify(m)); }, /live share link is a Grok Bot link/],
   ["share link with a wrong scheme", (t) => { const p = path.join(t, "template.json"), m = JSON.parse(fs.readFileSync(p)); m.install.grokBotShareLink = "https://example.com/x"; fs.writeFileSync(p, JSON.stringify(m)); }, /template\.json matches/],
 ];
 for (const [name, mutate, expect] of cases) {

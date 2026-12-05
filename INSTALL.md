@@ -4,25 +4,26 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 New here? Read [Get started with your AI gaming team](GETTING-STARTED.md) first. This page is the install reference those steps come from. If you get stuck, see [FAQ.md](FAQ.md).
 
-Grok Bot cannot import a template straight from GitHub. Use one of the three paths below. Each template's `HOW-TO-USE.md` repeats the steps with its own skill names.
+In Grok Bot, every template is a published bot you add from its link (Option A). You can also set one up by hand (Option B) or use the files with another agent (Option C). Each template's `HOW-TO-USE.md` repeats the steps with its own skill names.
 
-## Option A: Add to Grok Bot (one click)
+## Option A: Add to Grok Bot (one tap)
 
-A full bot template installs from a Grok Bot template share link:
+Every template is a published Grok Bot listing. Its link is in [TEMPLATES.md](TEMPLATES.md) and in the template's `HOW-TO-USE.md`, and looks like this:
 
 ```
-grokbot://app/v1/bot-template?id=<share id>
+https://x.ai/bot/<id>
 ```
 
-Share links are created per template after review. Until a real `grokbot://` id exists, each link in [TEMPLATES.md](TEMPLATES.md) reads **Share link coming soon**. There is no link to open yet.
+1. Open the link and press **Add to Grok Bot**. Not sure which bots you need? Add the [AI Gaming Team](https://x.ai/bot/tJRGYllknOOnY4nQ6oi87) first. Tell it about your game, and it recommends bots and installs the ones you pick.
+2. On its first run the bot says what it will install and waits for your yes. Then it copies its template from this repo at a fixed commit, saves the skills to your skill library (all your bots share it, so a skill with the same name is replaced), saves its working rules to memory, and runs the bundled sample grade.
+3. It starts its getting-started skill and asks you one question at a time: your game, the build, where evidence packs come from, and a few owner decisions. Answer them.
+4. Use the prompts in the template's `PROMPTS.md`: setup, routine, audit, polish loop and outside judge prompts. Routines are not added for you. Create the ones you want with Option B step 3.
 
-1. While the share link is coming soon, use Option B, or import `recipe.json` if your editor has that action. Once a live link exists, open it on a device with Grok Bot and add the bot.
-2. The bot starts its getting-started skill and asks you one question at a time: your game, the build, where evidence packs come from, and a few owner decisions. Answer them.
-3. Use the prompts in the template's `PROMPTS.md`: setup, routine, audit, polish loop and outside judge prompts.
+Searching the Grok Bot marketplace by name may not find these bots, so use the links.
 
 ## Option B: Manual setup in Grok Bot
 
-Works today, no link needed.
+Works in any Grok Bot, no link needed.
 
 1. **Skills.** Open the template's `skills/` folder. For each skill, paste the whole `SKILL.md` into a Grok Bot chat and say:
    > Save this as a skill.
