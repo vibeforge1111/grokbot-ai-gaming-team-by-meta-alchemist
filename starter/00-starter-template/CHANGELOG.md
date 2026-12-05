@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-05
+
+### Changed
+
+- Every memory fact is at most 500 characters, the most Grok Bot keeps in one fact (a longer one was refused). The generated TEAM fact is split at sentence ends into facts that each start with their label and "(continued)". The words are unchanged.
+- `HOW-TO-USE.md` Option B says Grok Bot keeps skills in the skill library that all your bots share, and to paste each `SKILL.md` whole, including the `---` block at the top. It also says the facts in `MEMORY.md` can go in one message ("Remember each bullet as its own fact for this project, word for word, without the word in brackets."); in a Grok Bot test that saved 16 of 16 Game Feel facts word for word.
+
 ## [1.1.1] - 2026-12-05
 
 ### Changed

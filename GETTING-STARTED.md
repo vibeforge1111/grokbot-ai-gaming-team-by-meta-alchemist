@@ -47,7 +47,7 @@ Wait on Server Fairness, store pages, trailers, matchmaking, retention, and app 
 
 Share links are coming soon. A finished bot would install from a link shaped like `grokbot://app/v1/bot-template?id=...`. Every bot in this release still says **Share link coming soon**. There is no link to open. Use the paste steps.
 
-How long it takes: in a chat app, one starter bot is 8 or 9 skill files and 6 to 9 memory facts, then the first prompt. That is 15 to 19 messages and about 190 to 220 KB of text, most of it the engine skills. Do the pasting on a computer, not a phone. In a coding tool it is one prompt.
+How long it takes: in a chat app, one starter bot is 8 or 9 skill files, one message with its memory facts, then the first prompt. That is 10 or 11 messages and about 190 to 220 KB of text, most of it the engine skills. Do the pasting on a computer, not a phone. In a coding tool it is one prompt.
 
 ### If your chat cannot run programs
 
@@ -67,7 +67,7 @@ The getting-started skill is named `game-vibes-getting-started`. It is not named
 
 If you are not using Grok Bot, put or paste the same `SKILL.md` files where your tool reads skills or instructions. The order below is the same. Grok Bot phrases such as "Save this as a skill." are the confirmed chat phrases for that app. In another tool, follow [INSTALL.md](INSTALL.md) Option C or the README table, then paste the first prompt.
 
-If you are using Grok Bot, open `templates/01-game-feel/skills/`. For each skill, copy the whole `SKILL.md` into a chat and say:
+If you are using Grok Bot, open `templates/01-game-feel/skills/`. For each skill, copy the whole `SKILL.md`, including the `---` block at the top, into a chat and say:
 
 > Save this as a skill.
 
@@ -84,11 +84,15 @@ Save them in this order:
 
 After the three engine skills, ask: "List the files the game-vibes-lens-engine skills carry, with their sizes, and tell me if any looks cut off." A paste that was cut short shows up here, not at the first grade.
 
+Grok Bot keeps skills in your skill library, which all your bots share, so the next bot you set up can use them too.
+
 ### Remember the project
 
-Open `templates/01-game-feel/MEMORY.md`. Paste each fact and say:
+Open `templates/01-game-feel/MEMORY.md`. Copy all of its facts into one message and say:
 
-> Remember this for this project.
+> Remember each bullet as its own fact for this project, word for word, without the word in brackets.
+
+Each fact fits Grok Bot's limit of 500 characters. A long rule is split into several facts; a fact marked "continued" goes on from the one before it and is kept as its own fact.
 
 Skip weekly routines for now. They are in `PROMPTS.md` when you want a grade on a schedule.
 
@@ -143,7 +147,7 @@ Add this when you want to know why a player takes another turn. Same paste patte
 8. `loop-agency`
 9. `voluntary-replay`
 
-Paste each fact from `MEMORY.md` and say "Remember this for this project."
+Paste the facts from `MEMORY.md` in one message, the same way.
 
 ### First prompt
 
@@ -170,7 +174,7 @@ Add this when someone has to read the screen. Same paste pattern. Say "Save this
 7. `wcag-luminance-and-ui-frame-gate`
 8. `first-30s-onboarding-and-friction-killer`
 
-Paste each fact from `MEMORY.md` and say "Remember this for this project."
+Paste the facts from `MEMORY.md` in one message, the same way.
 
 ### First prompt
 

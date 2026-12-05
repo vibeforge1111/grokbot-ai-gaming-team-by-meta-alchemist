@@ -5,7 +5,7 @@
   "slug": "01-game-feel",
   "name": "Game Feel Director",
   "shortName": "Game Feel",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "status": "shipping",
   "summary": "Measure how quickly a game responds to input and how clearly its camera, sound and visuals communicate each action.",
   "stage": "Prototype, Polish",

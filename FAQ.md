@@ -18,7 +18,7 @@ No. Grok Bot cannot import this repo from GitHub. A live install link looks like
 
 Inside the bot's `skills/` folder, each subfolder has one `SKILL.md`. Paste the whole file, including the top `---` block. Save the skill whose name ends in `-lens-engine` first, with its parts (`-lens-engine-part-2` and so on), then the one that ends in `-getting-started`, then the others. Every `SKILL.md` is under 64 KB, so each one fits one paste. The engine is split into parts only to stay under that size.
 
-Then paste the facts in `MEMORY.md`.
+Then paste the facts in `MEMORY.md`, all in one message, and say "Remember each bullet as its own fact for this project, word for word, without the word in brackets." Each is at most 500 characters, the most Grok Bot keeps in one fact. Grok Bot saves the skills to your skill library, which all your bots share.
 
 ## I told it to run a skill and nothing happened
 

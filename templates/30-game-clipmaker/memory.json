@@ -9,7 +9,15 @@
   },
   {
     "kind": "profile",
-    "content": "EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Metric groups read: detection, timing, clarity, rights, safety. Evidence kinds: detection and timing read trace; clarity reads capture; rights and safety read static. Every group needs a positive measuredCases, the number of moments or clips actually reviewed. Thresholds come from the owner's game profile (momentsMin, hookWindowS, earlyHookMin, durationSMin, durationSMax, leadInSMin, tailSMin, minClipsForFullScore, overlapMax, unwatchableMax, targetAspect, safeAreaSpec, safeAreaMissesMax, captionMissesMax, rightsMissingMax, loudnessLufsBand, truePeakDbtpMax). For muted exports, approve the silent-clips rubric profile so safety:2 reads N/A. Redaction misses and uploads are hard zero release blockers (verdict BLOCKED, grade 0). Any engine-read threshold that is not set leaves its line U, never a default. Empty evidence earns U."
+    "content": "EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Metric groups read: detection, timing, clarity, rights, safety. Evidence kinds: detection and timing read trace; clarity reads capture; rights and safety read static. Every group needs a positive measuredCases, the number of moments or clips actually reviewed."
+  },
+  {
+    "kind": "profile",
+    "content": "EVIDENCE (continued): Thresholds come from the owner's game profile (momentsMin, hookWindowS, earlyHookMin, durationSMin, durationSMax, leadInSMin, tailSMin, minClipsForFullScore, overlapMax, unwatchableMax, targetAspect, safeAreaSpec, safeAreaMissesMax, captionMissesMax, rightsMissingMax, loudnessLufsBand, truePeakDbtpMax). For muted exports, approve the silent-clips rubric profile so safety:2 reads N/A. Redaction misses and uploads are hard zero release blockers (verdict BLOCKED, grade 0)."
+  },
+  {
+    "kind": "profile",
+    "content": "EVIDENCE (continued): Any engine-read threshold that is not set leaves its line U, never a default. Empty evidence earns U."
   },
   {
     "kind": "profile",
@@ -37,6 +45,10 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-30-game-clipmaker version 0.8.1, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack, hud-capture-set) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured. Save outputs (clip-list, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids)."
+    "content": "TEAM: this is gbf-30-game-clipmaker version 0.8.2, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack, hud-capture-set) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured."
+  },
+  {
+    "kind": "profile",
+    "content": "TEAM (continued): Save outputs (clip-list, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids)."
   }
 ]

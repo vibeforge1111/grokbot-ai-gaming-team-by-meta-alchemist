@@ -55,7 +55,7 @@ function block(man, howto, prompt, sample) {
   const recipeLine = importNote
     ? ` [HOW-TO-USE.md](HOW-TO-USE.md) also mentions importing \`recipe.json\` into a bot editor. If you do not see that action, use the paste steps. They are the path [INSTALL.md](../../INSTALL.md) documents.`
     : ` Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).`;
-  const setup = `**Setup.** Share links are coming soon, so there is no link to open yet. Paste each \`SKILL.md\` from \`skills/\` into your AI chat. In Grok Bot, say: "Save this as a skill." Save ${tick(engines)} first, then \`${man.gettingStarted}\`.${restSentence} Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md).${recipeLine}`;
+  const setup = `**Setup.** Share links are coming soon, so there is no link to open yet. Paste each \`SKILL.md\` from \`skills/\` into your AI chat. In Grok Bot, say: "Save this as a skill." Save ${tick(engines)} first, then \`${man.gettingStarted}\`.${restSentence} Paste the facts in [MEMORY.md](MEMORY.md). In Grok Bot, paste them all in one message and say: "Remember each bullet as its own fact for this project, word for word, without the word in brackets." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md).${recipeLine}`;
 
   return `## Start here
 

@@ -13,7 +13,7 @@ templates/18-bug-desk-triage/
   recipe.json          Grok Bot bot template (spec/recipe.schema.json)
   HOW-TO-USE.md        install options A, B, C; stage; inputs; outputs; handoffs
   PROMPTS.md           setup, routine, audit, polish loop and judge prompts
-  MEMORY.md            the memory facts, one per bullet
+  MEMORY.md            the memory facts, one per bullet, each at most 500 characters
   README.md            engine reference: what each rubric line reads
   RUBRIC.json          frozen 100-point rubric (spec/rubric.schema.json)
   RUBRIC.md            human table of the rubric, carries the hash
@@ -58,7 +58,7 @@ templates/18-bug-desk-triage/
 | `profile` | `name`, `description` (states the 100-point rubric and the credit), `avatarShape`, `avatarColor` |
 | `gettingStarted.skill` | name of a skill in `skills` that ends in `-getting-started` |
 | `skills[]` | `name`, `description`, `content` (the full SKILL.md). Each one also exists on disk at `skills/<name>/SKILL.md`, byte for byte |
-| `memory[]` | `kind`, `content`; 3 to 12 facts; one carries the audit contract |
+| `memory[]` | `kind`, `content`; 3 to 20 facts, each at most 500 characters (the most Grok Bot keeps in one fact; `scripts/lib/memory-facts.mjs` splits a longer one); one carries the audit contract |
 | `routines[]` | at least one; `slug`, `name`, `description`, `content` (the routine prompt) |
 | `plugins[]` | connectors the bot needs; may be empty |
 

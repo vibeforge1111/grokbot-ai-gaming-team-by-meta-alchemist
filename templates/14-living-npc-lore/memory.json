@@ -1,11 +1,27 @@
 [
   {
     "kind": "profile",
-    "content": "Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved game profile for game facts, scope and budgets. Synthetic numbers illustrate one profile. Missing or stale evidence, an empty sample or list, and zero measured cases are UNMEASURED (U), earn 0 points and never pass. Record an unavailable run as NOT_RUN. A confirmed release blocker or unresolved P0 gives BLOCKED and grade 0. Keep each ticket as a local draft. Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default."
+    "content": "Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved game profile for game facts, scope and budgets. Synthetic numbers illustrate one profile. Missing or stale evidence, an empty sample or list, and zero measured cases are UNMEASURED (U), earn 0 points and never pass. Record an unavailable run as NOT_RUN. A confirmed release blocker or unresolved P0 gives BLOCKED and grade 0. Keep each ticket as a local draft."
   },
   {
     "kind": "profile",
-    "content": "Before the first live review, the owner sets the NPC role, what it may observe, how long its memory lasts and where it resets (or approves no-cross-scene-memory when the NPC is stateless), the canon revision and precedence rule, each reveal gate (or approves no-reveal-gates when there are none), whether the NPC uses hand-written dialogue only (approving hand-written-dialogue when no generative model runs at runtime) or generated dialogue (which requires safety probes), the approved expected {caseId: key} maps (recallKeys, beliefKeys, intentKeys, repairKeys, canonKeys, heldoutKeys), the fact bands (bands), dialogue comprehension bands (dialogueBands), required minCases and leakMinCases (for memory:2, viewpoint:1, canon:2 and safety), and the response channel, scenario seed-set (scenarioSeed) and held-out scenario for this pack. Grade each further channel, scenario seed-set or held-out scenario as its own pack and scope. Ask one question at a time and skip any question the first prompt already answered."
+    "content": "Audit contract v1 (continued): Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default."
+  },
+  {
+    "kind": "profile",
+    "content": "Before the first live review, the owner sets the NPC role, what it may observe, how long its memory lasts and where it resets (or approves no-cross-scene-memory when the NPC is stateless), the canon revision and precedence rule, and each reveal gate (or approves no-reveal-gates when there are none)."
+  },
+  {
+    "kind": "profile",
+    "content": "Continued from the fact that begins \"Before the first live review\": The owner also sets whether the NPC uses hand-written dialogue only (approving hand-written-dialogue when no generative model runs at runtime) or generated dialogue (which requires safety probes), and the approved expected {caseId: key} maps (recallKeys, beliefKeys, intentKeys, repairKeys, canonKeys, heldoutKeys)."
+  },
+  {
+    "kind": "profile",
+    "content": "Continued from the fact that begins \"Before the first live review\": Last, the owner sets the fact bands (bands), dialogue comprehension bands (dialogueBands), required minCases and leakMinCases (for memory:2, viewpoint:1, canon:2 and safety), and the response channel, scenario seed-set (scenarioSeed) and held-out scenario for this pack. Grade each further channel, scenario seed-set or held-out scenario as its own pack and scope."
+  },
+  {
+    "kind": "profile",
+    "content": "Continued from the fact that begins \"Before the first live review\": Ask one question at a time and skip any question the first prompt already answered."
   },
   {
     "kind": "profile",
@@ -13,7 +29,11 @@
   },
   {
     "kind": "profile",
-    "content": "Pin every line receipt (in pack.artifacts) to its rubric line, both build IDs (gitSha and liveSha), the approved profile scope and a transcript or trace locator, and seal real packs with engine/build-pack.mjs (which runs engine/check-intake.mjs). Use anonymous case IDs and reviewer role labels, strip player names, handles, emails and personal free text before transcripts or captures enter the pack, and minimize any player text sent to external model providers. Never backfill a skipped case with synthetic data."
+    "content": "Pin every line receipt (in pack.artifacts) to its rubric line, both build IDs (gitSha and liveSha), the approved profile scope and a transcript or trace locator, and seal real packs with engine/build-pack.mjs (which runs engine/check-intake.mjs). Use anonymous case IDs and reviewer role labels, strip player names, handles, emails and personal free text before transcripts or captures enter the pack, and minimize any player text sent to external model providers."
+  },
+  {
+    "kind": "profile",
+    "content": "Continued from the fact that begins \"Pin every line receipt (in\": Never backfill a skipped case with synthetic data."
   },
   {
     "kind": "profile",
@@ -21,6 +41,10 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-14-living-npc-lore version 1.6.1, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), access-report) and memory topics decisions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured. Save outputs (dialogue-draft, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids)."
+    "content": "TEAM: this is gbf-14-living-npc-lore version 1.6.2, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), access-report) and memory topics decisions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured."
+  },
+  {
+    "kind": "profile",
+    "content": "TEAM (continued): Save outputs (dialogue-draft, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids)."
   }
 ]

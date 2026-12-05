@@ -2,13 +2,14 @@
 // Builds the team map and each template's team section from the template.json files.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Writes: docs/TEAM-MAP.md; the "Team inputs and outputs" block in each getting-started SKILL.md and HOW-TO-USE.md;
-//         the TEAM memory fact in each recipe.json. Run `node scripts/build-recipe.mjs <dir>` afterwards for shipping
+//         the TEAM memory facts in each recipe.json (or memory.json). Run `node scripts/build-recipe.mjs <dir>` afterwards for shipping
 //         templates (npm run team does both). With --check it writes nothing and exits 1 if anything is out of date.
 // Usage: node scripts/build-team.mjs [--check]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadTeam, OWNER_ARTIFACTS, ARTIFACT_DIR, MEMORY_DIR, TEAM_SPEC } from "./lib/team.mjs";
+import { splitFact } from "./lib/memory-facts.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CHECK = process.argv.includes("--check");
@@ -74,11 +75,12 @@ function block(t) {
   return lines.join("\n");
 }
 
-function teamFact(t) {
+// The TEAM fact, split into facts of at most 500 characters (Grok Bot's limit); later ones start "TEAM (continued):".
+function teamFacts(t) {
   const m = t.memory || { reads: [], writes: [] };
   const ins = (t.consumes || []).map((u) => `${u.artifact}${u.required ? " (required)" : ""}`).join(", ") || "none";
   const outs = (t.produces || []).map((o) => o.artifact).join(", ") || "none";
-  return `${TEAM_FACT_PREFIX} this is ${t.id} version ${t.version}, team spec ${t.teamSpec}. Before acting, read inputs from ${ARTIFACT_DIR}/<artifact>/ (${ins}) and memory topics ${m.reads.join(", ") || "none"} from ${MEMORY_DIR}/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured. Save outputs (${outs}) as local files for human review. Write memory only to ${m.writes.join(", ") || "no topics"}, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids).`;
+  return splitFact(`${TEAM_FACT_PREFIX} this is ${t.id} version ${t.version}, team spec ${t.teamSpec}. Before acting, read inputs from ${ARTIFACT_DIR}/<artifact>/ (${ins}) and memory topics ${m.reads.join(", ") || "none"} from ${MEMORY_DIR}/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured. Save outputs (${outs}) as local files for human review. Write memory only to ${m.writes.join(", ") || "no topics"}, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids).`);
 }
 
 function upsertBlock(text, b, anchor) {
@@ -109,9 +111,12 @@ for (const t of team) {
   const indent = /^[\[{]\n( +)/.exec(raw)?.[1].length ?? 2; // keep the file's own indentation
   const mem = Array.isArray(json) ? json : json.memory;
   if (Array.isArray(mem)) {
-    const fact = { kind: "profile", content: teamFact(t) };
-    const i = mem.findIndex((x) => String(x.content).startsWith(TEAM_FACT_PREFIX));
-    if (i >= 0) mem[i] = fact; else mem.push(fact);
+    const facts = teamFacts(t).map((content) => ({ kind: "profile", content }));
+    const isTeam = (x) => String(x.content).startsWith(TEAM_FACT_PREFIX) || String(x.content).startsWith("TEAM (continued): ");
+    const i = mem.findIndex(isTeam);
+    const kept = mem.filter((x) => !isTeam(x));
+    kept.splice(i >= 0 ? i : kept.length, 0, ...facts);
+    mem.splice(0, mem.length, ...kept);
     write(sources, JSON.stringify(json, null, indent) + "\n");
   }
 }
