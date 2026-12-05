@@ -1,4 +1,4 @@
-// Prize, Refund and Entitlement Ledger lens 1.5.0 for rubric gbf-24-prize-refund-ledger v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Game Prize, Refund and Entitlement Ledger lens 1.5.0 for rubric gbf-24-prize-refund-ledger v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
 export const LENS = {

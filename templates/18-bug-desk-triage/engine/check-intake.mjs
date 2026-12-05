@@ -1,4 +1,4 @@
-// Intake checks for Playtest Bug Desk and Repro Triage Director (gbf-18-bug-desk-triage). Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Intake checks for Game Bug Desk and Playtest Triage Director (gbf-18-bug-desk-triage). Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Runs automatically from engine/build-pack.mjs before sealing a pack. Enforces:
 // 1. severity.tickets carry valid S0 to S3 severities and severity.p0ScopesUsed matches the exact scopes of priority P0 tickets.
 // 2. flaky.reports carry attempts, reproduced and boolean fixedBelowCriterion, and satisfy the 95% Wilson lower-bound criterion max(flakyRunsRequired, ceil(ln(0.05) / ln(1 - p_low))).

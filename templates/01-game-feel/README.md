@@ -29,6 +29,8 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the game-vibes-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-aiming`, `no-hazards`, `offline-only`, `no-held-input`, `no-ready-cue`, `no-motion-fx`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
+**Send this first.** To start the first real job, send a 20 to 30 second clip of your core action (a jump, shot, hit or turn) or a link to a playable build, plus the device it runs on.
+
 **Example output.** From this folder (`templates/01-game-feel`):
 
 ```

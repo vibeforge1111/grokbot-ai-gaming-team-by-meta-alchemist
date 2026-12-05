@@ -1,4 +1,4 @@
-// Intake checks for Sound Effects and Adaptive Music Director (gbf-13-audio-director). Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Intake checks for Game SFX and Adaptive Music Director (gbf-13-audio-director). Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Runs automatically from engine/build-pack.mjs before sealing a pack. Refuses invalid test setups
 // (non-stress voice runs, single-cue mixedPeak bursts, mismatched transition/caption metadata) so test errors never masquerade as audio defects.
 import fs from "node:fs";

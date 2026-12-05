@@ -3,7 +3,7 @@ name: balance-director-domain-engine
 description: "Use when the domain tools are not on disk yet (a recipe-only install) or their safety tests need rerunning: write the bundled files at their paths and run the tests."
 ---
 
-# Run the local Live-Ops Balance Patch Director tools
+# Run the local Game Balance and Live-Ops Patch Director tools
 
 Save the bundled files below at their relative paths, next to the files from the lens-engine skill. Then run from the template folder:
 

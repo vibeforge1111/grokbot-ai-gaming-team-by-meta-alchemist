@@ -2,7 +2,7 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Match creators to your intended audience and turn verified build changes into patch notes and updates for players. Spectator, streamer-mode and season features apply only if your game has them.
+Match streamers and creators to your game's audience and turn verified build changes into patch notes and update posts for players. Spectator, streamer-mode and season features apply only if your game has them.
 
 Template folder: [templates/20-streamer-hype](../../templates/20-streamer-hype/). Install and prompts: [HOW-TO-USE.md](../../templates/20-streamer-hype/HOW-TO-USE.md), [PROMPTS.md](../../templates/20-streamer-hype/PROMPTS.md).
 
@@ -18,7 +18,7 @@ Template folder: [templates/20-streamer-hype](../../templates/20-streamer-hype/)
 
 ## Handoffs
 
-- **Takes from:** a verified change list (owner, Splat Cleaner 16, Bug Desk 18), Economy Director (06), Live-Ops Balance Patch Director (26), Trailer Director (10), Clipmaker (30), Studio Director (29), Store Page & Presskit Director (19), Server Fairness (15) and Producer (12).
+- **Takes from:** a verified change list (owner, Splat Cleaner 16, Bug Desk 18), Economy Director (06), Game Balance and Live-Ops Patch Director (26), Game Trailer and Devlog Director (10), Clipmaker (30), Game Cinematics Studio Director (29), Game Store Page & Presskit Director (19), Server Fairness (15) and Producer (12).
 - **Hands to:** The owner (every post, DM and `creator-shortlist` stays a local draft), Support Desk (23, reads `patch-notes-draft`), Producer (12, reads `grade-record` and `ticket-draft`), and Bug Desk (18, reads `ticket-draft`).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 

@@ -1,4 +1,4 @@
-# 2D Sprite Atlas & Hitbox Packer: memory facts
+# 2D Game Sprite Atlas & Hitbox Packer: memory facts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -28,6 +28,6 @@ Each bullet is one memory fact. The word in brackets is the kind of fact; you do
 
 - (profile) Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-- (profile) TEAM: this is gbf-17-sprite-hitbox-packer version 1.6.2, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), feel-findings, fairness-findings) and memory topics decisions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal.
+- (profile) TEAM: this is gbf-17-sprite-hitbox-packer version 1.6.3, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), feel-findings, fairness-findings) and memory topics decisions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal.
 
 - (profile) TEAM (continued): A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured. Save outputs (atlas-manifest, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids).

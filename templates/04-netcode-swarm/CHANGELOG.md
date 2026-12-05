@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-05
+
+### Changed
+
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Grade prediction, server authority, desync and bot-swarm load for your multiplayer game, then write a local evidence pack and ticket drafts."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a short recording of a match with your network stats on screen, or your server tick rate and the player count you are aiming for). `template.json` carries that line as `firstSend`.
+
 ## [0.8.3] - 2026-12-05
 
 ### Changed

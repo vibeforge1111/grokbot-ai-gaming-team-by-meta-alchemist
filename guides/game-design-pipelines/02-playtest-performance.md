@@ -1,8 +1,8 @@
-# Playtest and Performance Director in your pipeline
+# Game Playtest and Performance Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts.
+Find where playtesters get stuck and where the frame rate drops in your game, then write a local evidence pack and ticket drafts.
 
 **Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It has a pack producer that can write a receipt, but it still needs worked examples from at least two real games and a live capture grade. There is no bundled Playwright runner or GPU sampler; bring your own capture tools. Use it to try a first pass on journeys and frame time. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
 

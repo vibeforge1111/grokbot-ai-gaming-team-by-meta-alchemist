@@ -1,8 +1,8 @@
-# Mobile App Store Submission in your pipeline
+# Mobile Game App Store Submission in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Review target-specific evidence and draft a store readiness checklist for a human release owner.
+Review your mobile game's evidence for each target store and draft a submission readiness checklist for a human release owner.
 
 Template folder: [templates/28-mobile-store-submission](../../templates/28-mobile-store-submission/). Install and prompts: [HOW-TO-USE.md](../../templates/28-mobile-store-submission/HOW-TO-USE.md), [PROMPTS.md](../../templates/28-mobile-store-submission/PROMPTS.md).
 

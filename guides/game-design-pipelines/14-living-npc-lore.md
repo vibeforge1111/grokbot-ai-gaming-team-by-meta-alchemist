@@ -1,8 +1,8 @@
-# Living AI NPC and Lore Architect in your pipeline
+# Living AI NPC and Game Lore Architect in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces.
+Design what your game's NPCs can remember, how they respond and which version of a world fact they may reveal. Audit those decisions against scoped transcripts and traces.
 
 Banded lines require `profile.bands.minCases` (a positive integer) and the three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) require `profile.bands.leakMinCases` (a positive integer). A line with fewer observed cases than its required minimum, or with that minimum unset, reads U and earns 0 points, even if the cases present would have passed. Separating `minCases` from `leakMinCases` lets you size automated leak probes for generated (stochastic) dialogue by the rule of three (`~3/n` at 95% confidence, for example 30 clean runs for ~10% or 60 for ~5%) without raising the floor on human-reviewed lines; the synthetic example uses 3 for both as a compact floor.
 

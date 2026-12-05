@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Gaussian Splat Cleaner (`gbf-16-gaussian-splat-cleaner`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Gaussian Splat Cleaner for Game Worlds (`gbf-16-gaussian-splat-cleaner`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [0.8.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Gaussian Splat Cleaner for Game Worlds" (it was "Gaussian Splat Cleaner"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Grade cleanup, continuity and navigation proxies for the Gaussian splat captures you want as game worlds, then write a local evidence pack and ticket drafts."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (one Gaussian splat capture (a .splat file) of a scene you want in your game, or screenshots of it). `template.json` carries that line as `firstSend`.
 
 ## [0.8.3] - 2026-12-05
 

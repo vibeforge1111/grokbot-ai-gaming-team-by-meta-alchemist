@@ -1,15 +1,15 @@
-# How to use: Live Service, Payments and Trust
+# How to use: Live-Service Game Saves, Payments and Trust
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Review progress saves, entitlements and recovery after service failures. Include payment checks when your game sells items or access.
+Review how your live game saves progress, grants items players own and recovers after service failures. Include payment checks when your game sells items or access.
 
 - **Pipeline stage:** Ship, Live
 - **Fits:** every game that keeps player progress, including one that sells nothing. Payment checks are added only when the game sells something.
 - **When:** Before you store progress or take money, before each update or live event, and after any save or payment incident.
 - **You provide:** Save flows and a recovery plan, owner-run test results from a disposable copy, and your privacy, rights and support records. Sandbox purchase results only if the game sells something.
 - **You get:** Save and recovery findings, a build identity check, a privacy, rights and safety records checklist, an incident summary draft (`incident-report`) and, for games that sell, a purchase reconciliation review (idempotency: a request sent twice acts once).
-- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, the owner's tracker export (`tracker-export`), and the approved `game-profile`.
+- **Takes from:** Game Economy Director (06) for proposed price and reward changes (`economy-change-list`), Game Server Fairness & Anti-Cheat Guard (15) for `fairness-findings` and an `enforcement-policy-draft`, Ledger (24) for the `entitlement-ledger`, the owner's tracker export (`tracker-export`), and the approved `game-profile`.
 - **Hands to:** Bug Desk (18) for local ticket drafts and the `incident-report`; Server Fairness (15) and Support Desk (23) also read the `incident-report`; Store Page (19) and App Store (28) read the `trust-records`; Producer (12) reads the grade. The owner makes every money and legal decision.
 
 A game that sells nothing or runs offline still gets save durability, crash and interruption recovery, privacy, rights, age and support checks (with pack `gitSha`, `liveSha` and per-receipt `liveSha` enforcing build identity). Before scoring, the owner approves whichever profiles fit (`no-store`, `no-restorable-items`, `no-accounts`, `no-live-service`) and lists them under `"rubricProfile"` in `pack.profile`: excluded lines read N/A, their points are redistributed by the kit rule, excluded blockers do not apply, and an offline single-player game reaches PASS when all four remaining lines are measured and pass (25 points each: 50 points for saves and crash recovery, 50 points for privacy, rights, age and support).
@@ -54,14 +54,14 @@ node engine/lens.mjs <pack-folder>/pack.json                     # your build
 
 | Skill | Use it when |
 |---|---|
-| [`live-service-trust-getting-started`](skills/live-service-trust-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Live Service, Payments and Trust grade. |
+| [`live-service-trust-getting-started`](skills/live-service-trust-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Live-Service Game Saves, Payments and Trust grade. |
 | [`transaction-idempotency-and-entitlement-audit`](skills/transaction-idempotency-and-entitlement-audit/SKILL.md) | Only if the game sells something: reconcile purchase and entitlement records across retries, duplicates, out-of-order notifications, forged receipts and restores, from the owner's sandbox results. Never makes a charge, refund or grant. |
 | [`authorization-and-abuse-boundary-audit`](skills/authorization-and-abuse-boundary-audit/SKILL.md) | When players sign in or use online endpoints: verify account isolation, forbidden state transitions, replay rejection and burst rate limiting from owner-run sandbox traces, plus optional store-policy and contest-rules checks. |
 | [`persistence-fault-injection`](skills/persistence-fault-injection/SKILL.md) | Every game that keeps progress: check that each save path keeps acknowledged progress through storage failures, crashes and interruptions, from owner-run tests in a disposable copy. |
 | [`live-ops-incident-drill-and-build-identity`](skills/live-ops-incident-drill-and-build-identity/SKILL.md) | Record which build is really published or running; for a game with a running service, review an owner-run health, incident and rollback drill. |
 | [`rights-privacy-and-safety-review`](skills/rights-privacy-and-safety-review/SKILL.md) | Use when checking that privacy, data retention, age gating, asset and music rights, player safety, moderation and support records exist and are complete. Never gives legal sign-off. |
 | [`live-service-trust-file-to-shared-ledger`](skills/live-service-trust-file-to-shared-ledger/SKILL.md) | Draft a local tracker change for human review with the evidence needed to verify it. |
-| [`live-service-trust-lens-engine`](skills/live-service-trust-lens-engine/SKILL.md) | Use when you need to grade a Live Service, Payments and Trust evidence pack: write the engine files from this skill and run them. |
+| [`live-service-trust-lens-engine`](skills/live-service-trust-lens-engine/SKILL.md) | Use when you need to grade a Live-Service Game Saves, Payments and Trust evidence pack: write the engine files from this skill and run them. |
 | [`live-service-trust-lens-engine-part-2`](skills/live-service-trust-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `live-service-trust-lens-engine`, split off so each paste stays under 64 KB. Save it with `live-service-trust-lens-engine`. |
 | [`live-service-trust-lens-engine-part-3`](skills/live-service-trust-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `live-service-trust-lens-engine`, split off so each paste stays under 64 KB. Save it with `live-service-trust-lens-engine`. |
 
@@ -129,7 +129,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `entitlements`, `regions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `3.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `incidents`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-22-live-service-trust` and `3.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

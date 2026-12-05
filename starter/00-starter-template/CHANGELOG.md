@@ -6,6 +6,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-05
+
+### Changed
+
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a link to a playable build, or a 2 minute recording of a new player's first session, plus the platform it runs on). `template.json` carries that line as `firstSend`.
+
 ## [1.1.3] - 2026-12-05
 
 ### Changed

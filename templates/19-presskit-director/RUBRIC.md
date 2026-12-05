@@ -1,4 +1,4 @@
-# Store Page & Presskit Director: rubric gbf-19-store-presskit-director v2.0.0
+# Game Store Page & Presskit Director: rubric gbf-19-store-presskit-director v2.0.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

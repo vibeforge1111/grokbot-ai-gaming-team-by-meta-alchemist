@@ -73,6 +73,8 @@ ${setup}
 ${prompt}
 \`\`\`
 
+**Send this first.** To start the first real job, send ${man.firstSend}.
+
 **Example output.** From this folder (\`${man.slug === "00-starter-template" ? "starter" : "templates"}/${man.slug}\`):
 
 \`\`\`

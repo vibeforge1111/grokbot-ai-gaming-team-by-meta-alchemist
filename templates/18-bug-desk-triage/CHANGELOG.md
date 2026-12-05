@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Playtest Bug Desk and Repro Triage Director (`gbf-18-bug-desk-triage`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game Bug Desk and Playtest Triage Director (`gbf-18-bug-desk-triage`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [1.6.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game Bug Desk and Playtest Triage Director" (it was "Playtest Bug Desk and Repro Triage Director"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Turn playtest feedback into reproducible local bug drafts, group duplicate reports and verify fixes against the build players saw."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a few raw bug reports from one playtest (chat messages, notes or a form export)). `template.json` carries that line as `firstSend`.
 
 ## [1.6.3] - 2026-12-05
 

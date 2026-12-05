@@ -1,4 +1,4 @@
-# Retention and Cohort Analytics: adapter brief
+# Game Retention and Player Cohort Analytics: adapter brief
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

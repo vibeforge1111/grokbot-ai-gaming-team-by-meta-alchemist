@@ -11,7 +11,7 @@ description: "Use when checking character and location continuity, camera stagin
 
 # Continuity, coverage and staging board
 
-Use this skill to write the shot board and to fill `continuity.json`, `coverage.json`, and `staging.json`. See `fixtures/board.example.md` for a complete synthetic board example. This bot plans the shoot or stills sequence. Trailer Director (10) still covers trailer cuts.
+Use this skill to write the shot board and to fill `continuity.json`, `coverage.json`, and `staging.json`. See `fixtures/board.example.md` for a complete synthetic board example. This bot plans the shoot or stills sequence. Game Trailer and Devlog Director (10) still covers trailer cuts.
 
 ## What you need
 

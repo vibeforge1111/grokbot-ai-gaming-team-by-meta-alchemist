@@ -1,4 +1,4 @@
-# How to use: Studio Director
+# How to use: Game Cinematics Studio Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -11,13 +11,13 @@ Before it can ship:
 - The lines count what you write down: breaks, missing beats, holds, missing notes. Nothing looks at a picture. A person, or a tool you bring, does the looking.
 - There is still no bundled editor or renderer; bring your own tools. This bot never publishes or uploads.
 
-Grade cinematic continuity, shot coverage, pace, rights, and camera staging for any game, then write a local work plan (including an export plan) and ticket drafts. Trailer Director still covers trailer cuts; this bot plans the shoot or stills sequence.
+Grade in-game cinematics and stills shoots for continuity, shot coverage, pace, rights and camera staging, then write a local work plan (including an export plan) and ticket drafts. Game Trailer and Devlog Director still covers trailer cuts; this bot plans the shoot or stills sequence.
 
 - **Pipeline stage:** Ship, Production.
 - **When:** When you are planning a cinematic, a stills sequence, or a shoot, and you want a first read of continuity, coverage, camera staging, or a local export plan.
-- **You provide:** Your game profile (plus optional `rubricProfile`: `stills-only`, `no-credits`), a shot or stills list, continuity notes, and rights or clearance notes from files you already have. An optional clip list from Trailer Director (10) or Game Clipmaker (30) can sit beside those files.
+- **You provide:** Your game profile (plus optional `rubricProfile`: `stills-only`, `no-credits`), a shot or stills list, continuity notes, and rights or clearance notes from files you already have. An optional clip list from Game Trailer and Devlog Director (10) or Game Clipmaker (30) can sit beside those files.
 - **You get:** A local work plan with the export plan in it, a 100-point grade, and local ticket drafts. After you export files yourself, a manifest of those files. Nothing is published until you publish it.
-- **Takes from:** The owner's game profile, plus an optional clip list from Trailer Director (10) or Game Clipmaker (30), and an optional pitch draft from Producer (12).
+- **Takes from:** The owner's game profile, plus an optional clip list from Game Trailer and Devlog Director (10) or Game Clipmaker (30), and an optional pitch draft from Producer (12).
 - **Hands to:** Patch Notes (20) reads the work plan. Store Page (19) and Patch Notes (20) read the media export manifest. Producer (12) reads the grade record. Producer (12) and Bug Desk (18) read ticket drafts. See [Works with other templates](#works-with-other-templates) below.
 
 This is a preview. Do not treat the grade as a release gate.
@@ -136,7 +136,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.8.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.8.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

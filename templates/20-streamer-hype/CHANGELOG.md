@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.5.4] - 2026-12-05
+
+### Changed
+
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Match streamers and creators to your game's audience and turn verified build changes into patch notes and update posts for players."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (your latest build's change list (commits or notes), plus the kind of streamers you want to reach). `template.json` carries that line as `firstSend`.
+
 ## [2.5.3] - 2026-12-05
 
 ### Changed

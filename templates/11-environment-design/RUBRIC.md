@@ -1,4 +1,4 @@
-# Environment Design Director: rubric gbf-11-environment-design v1.7.0
+# Game Level and Environment Design Director: rubric gbf-11-environment-design v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

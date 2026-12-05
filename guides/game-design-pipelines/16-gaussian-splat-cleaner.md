@@ -1,8 +1,8 @@
-# Gaussian Splat Cleaner in your pipeline
+# Gaussian Splat Cleaner for Game Worlds in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Grade splat cleanup, continuity, and navigation proxies from owner-supplied captures, then write a local evidence pack and ticket drafts.
+Grade cleanup, continuity and navigation proxies for the Gaussian splat captures you want as game worlds, then write a local evidence pack and ticket drafts.
 
 **Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It has a pack producer that can write a receipt, but it still needs evidence from a working cleanup on a real capture and examples from at least two captures. Bring your own cleaner. The source capture must stay untouched. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
 

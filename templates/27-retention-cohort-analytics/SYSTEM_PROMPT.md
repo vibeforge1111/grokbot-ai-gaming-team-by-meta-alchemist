@@ -1,4 +1,4 @@
-# Retention and Cohort Analytics: system prompt
+# Game Retention and Player Cohort Analytics: system prompt
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

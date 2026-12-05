@@ -1,15 +1,15 @@
-# How to use: Trailer Director
+# How to use: Game Trailer and Devlog Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.
+Turn recorded gameplay into a game trailer or devlog. Pick the moments that show what playing feels like, frame them for each platform and check the cut for anything private.
 
 - **Pipeline stage:** Ship, Live
 - **When:** For every trailer, devlog, highlight reel or short.
 - **You provide:** Gameplay recordings or streams of the build, brand rules, and the delivery formats you need (for example wide 16:9 and vertical 9:16).
 - **You get:** Ranked moments, an edit list, one export per approved format, and a final review report (redaction, captions, loudness).
 - **Takes from:** playtest captures, live streams, HUD capture sets (template 09), audio mix reports (template 13), change lists (templates 16 and 18) and pitch drafts (template 12).
-- **Hands to:** Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Studio Director (29), Playtest Bug Desk and Repro Triage Director (18) and Parallel Game Producer and Pitch Architect (12) as local drafts.
+- **Hands to:** Game Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Game Cinematics Studio Director (29), Game Bug Desk and Playtest Triage Director (18) and Game Producer and Pitch Deck Architect (12) as local drafts.
 
 Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
@@ -51,11 +51,11 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 | Skill | Use it when |
 |---|---|
-| [`trailer-director-getting-started`](skills/trailer-director-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Trailer Director grade. |
+| [`trailer-director-getting-started`](skills/trailer-director-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Trailer and Devlog Director grade. |
 | [`gameplay-moment-finder`](skills/gameplay-moment-finder/SKILL.md) | Use when picking moments for a trailer, devlog or short from recorded gameplay: rank candidates from the game's own events and the footage, with a hand-picked fallback when no event fits. |
 | [`multi-aspect-smart-framing-exporter`](skills/multi-aspect-smart-framing-exporter/SKILL.md) | Use when reframing gameplay for each approved delivery format (wide, vertical, square or feed) so the subject, essential UI and captions stay visible, then exporting and decoding every cut. |
 | [`beat-sync-and-secret-redaction-gate`](skills/beat-sync-and-secret-redaction-gate/SKILL.md) | Use when timing a cut to its music or voice and checking every final export for sensitive or unlicensed material, captions and loudness before the human hands it on. |
-| [`trailer-director-lens-engine`](skills/trailer-director-lens-engine/SKILL.md) | Use when you need to grade a Trailer Director evidence pack: write the engine files from this skill and run them. |
+| [`trailer-director-lens-engine`](skills/trailer-director-lens-engine/SKILL.md) | Use when you need to grade a Game Trailer and Devlog Director evidence pack: write the engine files from this skill and run them. |
 | [`trailer-director-lens-engine-part-2`](skills/trailer-director-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `trailer-director-lens-engine`, split off so each paste stays under 64 KB. Save it with `trailer-director-lens-engine`. |
 | [`trailer-director-lens-engine-part-3`](skills/trailer-director-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `trailer-director-lens-engine`, split off so each paste stays under 64 KB. Save it with `trailer-director-lens-engine`. |
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-10-trailer-director` and `3.2.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-10-trailer-director` and `3.2.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

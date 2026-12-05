@@ -1,4 +1,4 @@
-// Intake checks unit tests for Environment Design Director (gbf-11-environment-design).
+// Intake checks unit tests for Game Level and Environment Design Director (gbf-11-environment-design).
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 import assert from "node:assert/strict";
 import fs from "node:fs";

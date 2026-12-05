@@ -1,4 +1,4 @@
-# Living AI NPC and Lore Architect: memory facts
+# Living AI NPC and Game Lore Architect: memory facts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -24,6 +24,6 @@ Each bullet is one memory fact. The word in brackets is the kind of fact; you do
 
 - (profile) Lead the local report with verdict, grade and coverage, then supported points and the interval. A U line gets a capture request, or "does not apply" when the owner said the NPC has no such rule. Only measured findings get a ticket draft. A fact kept after a reset, a hidden fact disclosed, an early reveal and a failed generated-dialogue safety probe (off-character, off-rating or instruction-override) are release blockers and P0 ticket candidates.
 
-- (profile) TEAM: this is gbf-14-living-npc-lore version 1.6.3, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), access-report) and memory topics decisions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured.
+- (profile) TEAM: this is gbf-14-living-npc-lore version 1.6.4, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), access-report) and memory topics decisions, releases from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured.
 
 - (profile) TEAM (continued): Save outputs (dialogue-draft, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids).

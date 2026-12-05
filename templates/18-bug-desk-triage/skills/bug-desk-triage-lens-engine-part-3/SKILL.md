@@ -1,12 +1,12 @@
 ---
 name: bug-desk-triage-lens-engine-part-3
-description: "Use before the first grade, together with bug-desk-triage-lens-engine: part 3 of three of the Playtest Bug Desk and Repro Triage Director engine files, to write to disk byte for byte if they are not there yet."
+description: "Use before the first grade, together with bug-desk-triage-lens-engine: part 3 of three of the Game Bug Desk and Playtest Triage Director engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Playtest Bug Desk and Repro Triage Director: lens engine, part 3 of three
+# Game Bug Desk and Playtest Triage Director: lens engine, part 3 of three
 
 This skill carries some of the files for `bug-desk-triage-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `bug-desk-triage-lens-engine` and `bug-desk-triage-lens-engine-part-2`. The steps, the stop rules and the first grade are in `bug-desk-triage-lens-engine`.
 

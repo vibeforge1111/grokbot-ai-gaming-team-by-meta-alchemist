@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-05
+
+### Changed
+
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Find the peak moments in your gameplay recordings and build a local clip list, then write ticket drafts. Game Trailer and Devlog Director still covers trailer-shaped cuts; this bot finds in-match moments."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (one recorded match or play session (a file or a link), plus where the clips will be posted). `template.json` carries that line as `firstSend`.
+
 ## [0.8.3] - 2026-12-05
 
 ### Changed

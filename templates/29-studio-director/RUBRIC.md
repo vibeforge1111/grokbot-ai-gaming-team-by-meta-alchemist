@@ -1,4 +1,4 @@
-# Studio Director: rubric gbf-29-studio-director v0.6.0
+# Game Cinematics Studio Director: rubric gbf-29-studio-director v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

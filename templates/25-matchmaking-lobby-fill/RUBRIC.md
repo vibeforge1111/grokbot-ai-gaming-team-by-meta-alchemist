@@ -1,4 +1,4 @@
-# Matchmaking and Region Lobby Fill: rubric gbf-25-matchmaking-lobby-fill v1.7.0
+# Multiplayer Matchmaking and Lobby Fill: rubric gbf-25-matchmaking-lobby-fill v1.7.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

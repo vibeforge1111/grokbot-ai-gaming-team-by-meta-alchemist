@@ -1,4 +1,4 @@
-# Prize, Refund and Entitlement Ledger: system prompt
+# Game Prize, Refund and Entitlement Ledger: system prompt
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

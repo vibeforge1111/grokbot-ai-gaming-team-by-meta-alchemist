@@ -1,4 +1,4 @@
-# Procedural World and Biome Architect: rubric gbf-08-world-biome v0.6.0
+# Procedural Game World and Biome Architect: rubric gbf-08-world-biome v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

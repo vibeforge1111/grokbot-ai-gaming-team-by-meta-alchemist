@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grokbot-template-kit/artifacts/media-export-manifest.schema.json",
   "title": "Media export manifest (team artifact)",
-  "description": "Final cuts and stills with formats and the redaction review from Trailer Director. Created by @meta_alchemist (https://x.com/meta_alchemist).",
+  "description": "Final cuts and stills with formats and the redaction review from Game Trailer and Devlog Director. Created by @meta_alchemist (https://x.com/meta_alchemist).",
   "x-version": "1.0.0",
   "type": "object",
   "required": [

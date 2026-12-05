@@ -1,8 +1,8 @@
-# How to use: Access, Input and Localization QA
+# How to use: Game Accessibility, Controls and Localization QA
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.
+Check whether players can navigate, read and control your game with every supported controller, keyboard, touch screen, language and accessibility setting.
 
 - **Pipeline stage:** Polish, Ship
 - **When:** Before any wider release and when you add a platform or language.
@@ -55,13 +55,13 @@ node engine/lens.mjs pack-dir/pack.json                          # grade your bu
 
 | Skill | Use it when | Feeds rubric lines |
 |---|---|---|
-| [`access-input-localization-getting-started`](skills/access-input-localization-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Access, Input and Localization QA grade. | all (setup) |
+| [`access-input-localization-getting-started`](skills/access-input-localization-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Accessibility, Controls and Localization QA grade. | all (setup) |
 | [`input-navigation-and-device-switch-audit`](skills/input-navigation-and-device-switch-audit/SKILL.md) | You check that players can finish the game's required tasks with every supported input, and that remapping, button prompts, controller disconnects and menu focus recover. | `input:1`, `input:2` |
 | [`readability-and-caption-evidence`](skills/readability-and-caption-evidence/SKILL.md) | You measure text size and contrast over real scenes, check meaning without colour, match required sounds to on-time captions, and check menus and error messages. | `readability:1`, `readability:2`, `captions-and-assistive-info:1`, `captions-and-assistive-info:2` |
 | [`motion-flash-comfort-check`](skills/motion-flash-comfort-check/SKILL.md) | You check reduced motion, camera shake, flash safety (a release blocker) and hold or toggle alternatives with paired captures. | `motion-and-flash-comfort:1`, `motion-and-flash-comfort:2` |
 | [`string-inventory-and-pseudo-locale`](skills/string-inventory-and-pseudo-locale/SKILL.md) | You build the inventory of player-facing text and the guard against new hard-coded text (single-language games too), and, once a second language is planned, run pseudo-locale and supported-locale captures. | `localization-readiness:1`, `localization-readiness:2` |
 | [`draft-ledger-ticket`](skills/draft-ledger-ticket/SKILL.md) | You turn a confirmed finding into a local ticket draft, or a proposed change to an existing ticket, for the human to review and file. | none (drafts findings) |
-| [`access-input-localization-lens-engine`](skills/access-input-localization-lens-engine/SKILL.md) | Use when you need to grade an Access, Input and Localization QA evidence pack: write the engine files from this skill and run them. | all (grading) |
+| [`access-input-localization-lens-engine`](skills/access-input-localization-lens-engine/SKILL.md) | Use when you need to grade an Game Accessibility, Controls and Localization QA evidence pack: write the engine files from this skill and run them. | all (grading) |
 | [`access-input-localization-lens-engine-part-2`](skills/access-input-localization-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `access-input-localization-lens-engine`, split off so each paste stays under 64 KB. Save it with `access-input-localization-lens-engine`. |
 | [`access-input-localization-lens-engine-part-3`](skills/access-input-localization-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `access-input-localization-lens-engine`, split off so each paste stays under 64 KB. Save it with `access-input-localization-lens-engine`. |
 
@@ -123,7 +123,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.1.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-21-access-input-localization` and `2.1.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

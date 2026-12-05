@@ -1,4 +1,4 @@
-# Gaussian Splat Cleaner: rubric gbf-16-gaussian-splat-cleaner v0.6.0
+# Gaussian Splat Cleaner for Game Worlds: rubric gbf-16-gaussian-splat-cleaner v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

@@ -1,8 +1,8 @@
-# How to use: Environment Design Director
+# How to use: Game Level and Environment Design Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Review placement, sightlines and visual cues so players can identify landmarks and navigate the spaces in your game.
+Review your levels' layout, sightlines and visual cues so players can spot landmarks and find their way through your game's spaces.
 
 - **Pipeline stage:** Production, Polish
 - **When:** After blockout (the first rough version of a level, built from simple shapes), when scenes feel empty, floaty or noisy.
@@ -53,12 +53,12 @@ node engine/lens.mjs <dir>/pack.json                # your build
 
 | Skill | Use it when |
 |---|---|
-| [`environment-design-getting-started`](skills/environment-design-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Environment Design Director grade. |
+| [`environment-design-getting-started`](skills/environment-design-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Level and Environment Design Director grade. |
 | [`environment-set-dressing-and-grounding-director`](skills/environment-set-dressing-and-grounding-director/SKILL.md) | Place decorative detail so players can recognize landmarks, tell usable objects from decoration and read the intended routes, in 2D or 3D. |
 | [`placement-and-support-surface-auditor`](skills/placement-and-support-surface-auditor/SKILL.md) | Check that placed objects rest on the surface they belong on (floor, tile, shelf, terrain) and follow the project's placement rules. |
 | [`sightline-silhouette-and-value-composition-gate`](skills/sightline-silhouette-and-value-composition-gate/SKILL.md) | Check whether important objects and actions stay readable from the cameras and routes players actually use, in 2D, top-down or 3D views. |
 | [`environment-design-entry-scene-optional-interactions`](skills/environment-design-entry-scene-optional-interactions/SKILL.md) | Only if your game has a title, menu or hub scene with decorative objects: design optional reactions for them and check that players can still find and use the main action. Shared with Prop and Rig (03). |
-| [`environment-design-lens-engine`](skills/environment-design-lens-engine/SKILL.md) | Use when you need to grade an Environment Design Director evidence pack: write the engine files from this skill and run them. |
+| [`environment-design-lens-engine`](skills/environment-design-lens-engine/SKILL.md) | Use when you need to grade an Game Level and Environment Design Director evidence pack: write the engine files from this skill and run them. |
 | [`environment-design-lens-engine-part-2`](skills/environment-design-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `environment-design-lens-engine`, split off so each paste stays under 64 KB. Save it with `environment-design-lens-engine`. |
 | [`environment-design-lens-engine-part-3`](skills/environment-design-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `environment-design-lens-engine`, split off so each paste stays under 64 KB. Save it with `environment-design-lens-engine`. |
 
@@ -118,7 +118,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `3.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-11-environment-design` and `3.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

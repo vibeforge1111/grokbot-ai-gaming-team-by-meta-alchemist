@@ -5,9 +5,10 @@
   "slug": "20-streamer-hype",
   "name": "Streamer Scout, Patch Notes & Update Hype Director",
   "shortName": "Patch Notes",
-  "version": "2.5.3",
+  "version": "2.5.4",
   "status": "shipping",
-  "summary": "Match creators to your intended audience and turn verified build changes into patch notes and updates for players.",
+  "summary": "Match streamers and creators to your game's audience and turn verified build changes into patch notes and update posts for players.",
+  "firstSend": "your latest build's change list (commits or notes), plus the kind of streamers you want to reach",
   "stage": "Ship, Live",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
@@ -39,7 +40,7 @@
     "goodPack": "fixtures/good-pack.json"
   },
   "handoffs": {
-    "takesFrom": "A verified change list (owner, 16 Splat Cleaner or 18 Bug Desk), Economy Director (06), Balance Patch Director (26), Trailer Director (10), Clipmaker (30), Studio Director (29), Store Page (19, press kit link), Server Fairness (15) and Producer (12).",
+    "takesFrom": "A verified change list (owner, 16 Splat Cleaner or 18 Bug Desk), Economy Director (06), Balance Patch Director (26), Game Trailer and Devlog Director (10), Clipmaker (30), Game Cinematics Studio Director (29), Store Page (19, press kit link), Server Fairness (15) and Producer (12).",
     "handsTo": "The owner (every post, DM and creator shortlist stays a local draft), Support Desk (23, reads patch-notes-draft), Producer (12, reads grade-record and ticket-draft) and Bug Desk (18, reads ticket-draft)."
   },
   "teamSpec": "1.0.0",

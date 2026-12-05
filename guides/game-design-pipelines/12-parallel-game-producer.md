@@ -1,8 +1,8 @@
-# Parallel Game Producer and Pitch Architect in your pipeline
+# Game Producer and Pitch Deck Architect in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Plan parallel work against actual capacity, reconcile ticket rows and turn verified project evidence into a local pitch deck draft.
+Plan your game's parallel work against your team's real capacity, reconcile ticket rows and turn verified progress into a local pitch deck draft.
 
 The short name is Producer (12). It sits above the other templates: it reads their grade records as gates, reconciles the bug ledger, plans the next milestone in waves and drafts the pitch for the go or hold decision. It works for a solo developer or a team, in any genre, engine or platform.
 
@@ -21,7 +21,7 @@ Template folder: [templates/12-parallel-game-producer](../../templates/12-parall
 ## Handoffs
 
 - **Takes from:** A read-only tracker export (`tracker-export`) and ticket drafts from Bug Desk (18); grade records (`grade-record`) from any other template, used as gates; P0 ticket drafts from Bug Desk (18), Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22); retention reports (`cohort-report`) from Retention (27) and store checklists (`store-submission-checklist`) from App Store (28); the owner's approved pitch facts.
-- **Hands to:** The owner: the work plan (`work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Trailer Director (10), Store Page and Presskit Director (19) and Studio Director (29). Its own grade record.
+- **Hands to:** The owner: the work plan (`work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Game Trailer and Devlog Director (10), Store Page and Presskit Director (19) and Game Cinematics Studio Director (29). Its own grade record.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Other templates' grade records live in `.grokbot-team/artifacts/grade-record/`. Nothing is sent anywhere.
 

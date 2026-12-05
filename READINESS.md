@@ -61,10 +61,10 @@ These work, and their tests pass, but they are not held to the release standard.
 | 08 | [World and Biome](templates/08-world-biome/) | Preview. Shared lens-kit and a pack producer are in place. Still needs worked examples from at least two real seeded worlds, and you bring your own generator or nav tools. |
 | 16 | [Splat Cleaner](templates/16-gaussian-splat-cleaner/) | Preview. Shared lens-kit and a pack producer are in place. Still needs evidence from a working cleanup on a real capture, examples from at least two captures, and you bring your own cleaner. The source capture must stay untouched. |
 | 29 | [Studio](templates/29-studio-director/) | Preview. Shared lens-kit and a pack producer are in place. Still needs worked examples from at least two real shoots or stills sequences, and you bring your own editor. This bot never publishes. |
-| 30 | [Clipmaker](templates/30-game-clipmaker/) | Preview. Shared lens-kit and a pack producer are in place. Still needs worked examples from at least two real gameplay recordings, and you bring your own encoder. This bot never uploads. Trailer Director (10) still covers trailer-shaped cuts. |
+| 30 | [Clipmaker](templates/30-game-clipmaker/) | Preview. Shared lens-kit and a pack producer are in place. Still needs worked examples from at least two real gameplay recordings, and you bring your own encoder. This bot never uploads. Game Trailer and Devlog Director (10) still covers trailer-shaped cuts. |
 
 ## Missing
 
-Every planned template has a folder in this release. None are missing. Numbers that already existed stayed stable. Studio Director is 29 and Game Clipmaker is 30, so this repo's 26 remains Balance Patch.
+Every planned template has a folder in this release. None are missing. Numbers that already existed stayed stable. Game Cinematics Studio Director is 29 and Game Clipmaker is 30, so this repo's 26 remains Balance Patch.
 
 Preview is not the same as missing. The bots above work, and their tests pass, but they are not held to the release standard yet.

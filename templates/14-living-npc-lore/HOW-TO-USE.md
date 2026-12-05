@@ -1,8 +1,8 @@
-# How to use: Living AI NPC and Lore Architect
+# How to use: Living AI NPC and Game Lore Architect
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces. It works for hand-written dialogue trees and for generated (AI) dialogue.
+Design what your game's NPCs can remember, how they respond and which version of a world fact they may reveal. Audit those decisions against scoped transcripts and traces. It works for hand-written dialogue trees and for generated (AI) dialogue.
 
 How many cases a line needs: banded lines require `profile.bands.minCases` (a positive integer) and the three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) require `profile.bands.leakMinCases` (a positive integer). A line with fewer observed cases than its required minimum, or with that minimum unset, reads U and earns 0 points, even if the cases present would have passed. Separating `minCases` from `leakMinCases` lets you keep a practical floor on human-reviewed lines (`review:2`, `canon:1`, `dialogue:*`) while setting a higher rule-of-three probe count (`~3/n` at 95% confidence: 30 runs for ~10%, 60 for ~5%) on automated leak probes for generated dialogue. The synthetic example uses 3 for both as a compact floor.
 
@@ -121,7 +121,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.6.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-14-living-npc-lore` and `1.6.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

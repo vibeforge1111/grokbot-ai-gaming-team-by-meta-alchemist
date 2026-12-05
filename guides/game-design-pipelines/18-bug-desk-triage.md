@@ -1,8 +1,8 @@
-# Playtest Bug Desk and Repro Triage Director in your pipeline
+# Game Bug Desk and Playtest Triage Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.
+Turn playtest feedback into reproducible local bug drafts, group duplicate reports and verify fixes against the build players saw.
 
 Template folder: [templates/18-bug-desk-triage](../../templates/18-bug-desk-triage/). Install and prompts: [HOW-TO-USE.md](../../templates/18-bug-desk-triage/HOW-TO-USE.md), [PROMPTS.md](../../templates/18-bug-desk-triage/PROMPTS.md).
 

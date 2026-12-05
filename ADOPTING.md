@@ -22,7 +22,7 @@ Start small. Pick one template for a question you want to answer about the next 
 | One strategy, item or unit dominates, or rewards feel off | Economy Director (06) |
 | Cheating reports in an online game | Server Fairness and Anti-Cheat Guard (15) |
 | Taking money or storing progress | Live Service Trust (22) |
-| Store page or trailer due | Trailer Director (10), Presskit Director (19) |
+| Store page or trailer due | Game Trailer and Devlog Director (10), Presskit Director (19) |
 | Patch notes and creators | Streamer and Patch Notes (20) |
 | Too much parallel work to track, or a go or hold call before a release | Parallel Game Producer (12) |
 

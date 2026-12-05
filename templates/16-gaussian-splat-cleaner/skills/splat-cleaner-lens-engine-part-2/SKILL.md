@@ -1,12 +1,12 @@
 ---
 name: splat-cleaner-lens-engine-part-2
-description: "Use before the first grade, together with splat-cleaner-lens-engine: part 2 of three of the files bundled with the Gaussian Splat Cleaner lens engine, to write to disk byte for byte if they are not there yet."
+description: "Use before the first grade, together with splat-cleaner-lens-engine: part 2 of three of the files bundled with the Gaussian Splat Cleaner for Game Worlds lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Gaussian Splat Cleaner: lens engine, part 2 of three
+# Gaussian Splat Cleaner for Game Worlds: lens engine, part 2 of three
 
 This skill carries some of the files bundled with `splat-cleaner-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `splat-cleaner-lens-engine` and `splat-cleaner-lens-engine-part-3`. The steps and the stop rules are in `splat-cleaner-lens-engine`.
 

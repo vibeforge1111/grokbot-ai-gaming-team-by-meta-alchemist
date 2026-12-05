@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local intake helper for Playtest and Performance Director. Node 18+, no dependencies.
+// Local intake helper for Game Playtest and Performance Director. Node 18+, no dependencies.
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Derives and verifies primaryFrameMs, frameDeltaMs, extra-device sampleCount/p95Ms from raw present-interval
 // or timestamp CSV traces, and verifies identity.traceReportedSha against profile.liveSha before packing.

@@ -1,6 +1,6 @@
 ---
 name: prize-ledger-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, set the profile from the worked example, and run the first Prize, Refund and Entitlement Ledger grade with the lens engine."
+description: "Use on first run with a new owner: onboard them one question at a time, set the profile from the worked example, and run the first Game Prize, Refund and Entitlement Ledger grade with the lens engine."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -11,9 +11,9 @@ description: "Use on first run with a new owner: onboard them one question at a 
 
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Prize, Refund and Entitlement Ledger: Getting Started
+# Game Prize, Refund and Entitlement Ledger: Getting Started
 
-Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest. The ledger and its journal importer are bundled. The importer runs the claim checks on rows that carry a `claim` and the address checks on rows that carry a `wallet`.
+Reconcile your game's prize, refund and item claims against owner decisions and fulfillment evidence, then draft a review digest. The ledger and its journal importer are bundled. The importer runs the claim checks on rows that carry a `claim` and the address checks on rows that carry a `wallet`.
 
 If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not on disk yet, write them byte for byte from the `prize-ledger-lens-engine` skill and its parts, and the domain files from the `prize-ledger-domain-engine` skill and its parts (Node 18+, no dependencies).
 
@@ -26,6 +26,10 @@ If `engine/lens.mjs`, `engine/lens-kit.mjs` or `fixtures/good-pack.json` are not
 - **Journal:** the owner's record of each claim row and its history of state changes, with roles agent, owner and evidence-import.
 - **Subject key:** the kit's salted subject id (sub_ plus 32 hex) for the person a prize goes to. Never a name, handle or email.
 - **Payout address:** where a contest award is paid, when a program pays out at all. It is shown only masked.
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: a redacted export of prize or refund claims, with what was decided for each. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -147,7 +151,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `incidents`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `3.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`, `entitlements`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-24-prize-refund-ledger` and `3.0.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

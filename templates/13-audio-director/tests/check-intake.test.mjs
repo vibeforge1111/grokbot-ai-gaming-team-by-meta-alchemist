@@ -1,4 +1,4 @@
-// Intake checks unit tests for Sound Effects and Adaptive Music Director (gbf-13-audio-director).
+// Intake checks unit tests for Game SFX and Adaptive Music Director (gbf-13-audio-director).
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 import assert from "node:assert/strict";
 import fs from "node:fs";

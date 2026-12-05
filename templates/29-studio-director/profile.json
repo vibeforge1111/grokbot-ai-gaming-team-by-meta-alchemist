@@ -1,6 +1,6 @@
 {
-  "name": "Studio Director",
-  "description": "Studio Director: grades studio evidence for any game on a frozen 100-point rubric with a dependency-free lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).",
+  "name": "Game Cinematics Studio Director",
+  "description": "Game Cinematics Studio Director. Grade in-game cinematics and stills shoots for continuity, shot coverage, pace, rights and camera staging, then write a local work plan (including an export plan) and ticket drafts. Game Trailer and Devlog Director still covers trailer cuts; this bot plans the shoot or stills sequence. Grades on a frozen 100-point rubric with a dependency-free lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).",
   "avatarShape": "blob",
   "avatarColor": "green"
 }

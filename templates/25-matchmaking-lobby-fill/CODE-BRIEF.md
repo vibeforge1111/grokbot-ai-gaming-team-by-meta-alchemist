@@ -1,4 +1,4 @@
-# Matchmaking and Region Lobby Fill: adapter brief
+# Multiplayer Matchmaking and Lobby Fill: adapter brief
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 

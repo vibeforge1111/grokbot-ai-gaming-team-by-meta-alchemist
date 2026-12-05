@@ -1,5 +1,5 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
-// Template intake checks for 2D Sprite Atlas & Hitbox Packer: verifies that profile.cases.atlasMatrix
+// Template intake checks for 2D Game Sprite Atlas & Hitbox Packer: verifies that profile.cases.atlasMatrix
 // lists unique shipped combinations whose device, sizePx, filter and mip belong to the approved profile axes,
 // without forcing a full Cartesian product (for example pixel art with nearest/mip 0 and UI with linear/mip 0..1).
 import fs from "node:fs";

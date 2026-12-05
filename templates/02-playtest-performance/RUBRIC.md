@@ -1,4 +1,4 @@
-# Playtest and Performance Director: rubric gbf-02-playtest-performance v0.6.0
+# Game Playtest and Performance Director: rubric gbf-02-playtest-performance v0.6.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

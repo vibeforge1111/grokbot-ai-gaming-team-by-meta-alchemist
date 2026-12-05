@@ -1,10 +1,18 @@
 # Changelog
 
-All notable changes to Sound Effects and Adaptive Music Director (`gbf-13-audio-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
+All notable changes to Game SFX and Adaptive Music Director (`gbf-13-audio-director`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [docs/VERSIONING.md](../../docs/VERSIONING.md) for what each kind of change bumps.
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
+
+## [1.6.4] - 2026-12-05
+
+### Changed
+
+- The template is now called "Game SFX and Adaptive Music Director" (it was "Sound Effects and Adaptive Music Director"), so the name says it is for games and carries the words people search for. The folder, the skill names and the rubric are unchanged.
+- The one-line summary and the bot profile's description speak to game makers in game terms: "Review your game's sound effects, adaptive music transitions and mix levels against what each action must tell the player and each device's budget."
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a 30 to 60 second gameplay clip with sound on, plus the devices your players use). `template.json` carries that line as `firstSend`.
 
 ## [1.6.3] - 2026-12-05
 

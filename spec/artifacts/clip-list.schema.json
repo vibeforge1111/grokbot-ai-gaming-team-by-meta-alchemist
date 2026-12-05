@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grokbot-template-kit/artifacts/clip-list.schema.json",
   "title": "Clip list (team artifact)",
-  "description": "Ranked gameplay moments with build, timecode and rights from Trailer Director. Created by @meta_alchemist (https://x.com/meta_alchemist).",
+  "description": "Ranked gameplay moments with build, timecode and rights from Game Trailer and Devlog Director. Created by @meta_alchemist (https://x.com/meta_alchemist).",
   "x-version": "1.0.0",
   "type": "object",
   "required": [

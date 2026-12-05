@@ -1,8 +1,8 @@
-# TSL and WebGPU Shader Alchemist in your pipeline
+# WebGPU Game Shader Alchemist in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Grade shader compile, backend parity, and GPU budgets for any engine, then write a local evidence pack and ticket drafts.
+Grade your game's shaders for compile time, backend parity and GPU budgets in any engine, from TSL to WebGPU, then write a local evidence pack and ticket drafts.
 
 **Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It has a pack producer that can write a receipt, but it still needs worked examples from at least two real projects and compile or GPU evidence from a real build. Bring your own compiler or sampler. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
 

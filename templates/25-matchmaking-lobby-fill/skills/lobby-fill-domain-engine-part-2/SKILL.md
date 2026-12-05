@@ -1,12 +1,12 @@
 ---
 name: lobby-fill-domain-engine-part-2
-description: "Use before the first grade, together with lobby-fill-domain-engine: part 2 of two of the files bundled with the Matchmaking and Region Lobby Fill domain engine, to write to disk byte for byte if they are not there yet."
+description: "Use before the first grade, together with lobby-fill-domain-engine: part 2 of two of the files bundled with the Multiplayer Matchmaking and Lobby Fill domain engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Matchmaking and Region Lobby Fill: domain engine, part 2 of two
+# Multiplayer Matchmaking and Lobby Fill: domain engine, part 2 of two
 
 This skill carries some of the files bundled with `lobby-fill-domain-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `lobby-fill-domain-engine`. The steps and the stop rules are in `lobby-fill-domain-engine`.
 

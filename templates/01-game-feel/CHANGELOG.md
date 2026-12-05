@@ -6,6 +6,13 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-05
+
+### Changed
+
+- The bot profile's description starts with the template's name and summary.
+- The getting-started skill has a "Send this first" step: right after the sample grade, the bot says in one line what to send to start the first real job (a 20 to 30 second clip of your core action (a jump, shot, hit or turn) or a link to a playable build, plus the device it runs on). `template.json` carries that line as `firstSend`.
+
 ## [3.1.2] - 2026-12-05
 
 ### Changed

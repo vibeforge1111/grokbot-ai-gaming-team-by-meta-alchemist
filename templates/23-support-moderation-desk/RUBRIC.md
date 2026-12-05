@@ -1,4 +1,4 @@
-# Community Support and Moderation Desk: rubric gbf-23-support-moderation-desk v2.1.0
+# Game Community Support and Moderation Desk: rubric gbf-23-support-moderation-desk v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

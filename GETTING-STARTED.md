@@ -14,7 +14,7 @@ Add five shipping bots, in order. Each one is a folder of skill files. Shipping 
 | 2 | Game Loop | Game Loop Alchemist | The open question is why a player takes another turn | [05-game-loop-alchemist](templates/05-game-loop-alchemist/) |
 | 3 | HUD | HUD and Game UI Designer | Players have to read a score, a timer, a button, or a line of dialogue | [09-hud-designer](templates/09-hud-designer/) |
 | 4 | Bug Desk | Playtest Bug Desk & Repro Triage Director | You have notes from a play session, or something broke | [18-bug-desk-triage](templates/18-bug-desk-triage/) |
-| 5 | Producer | Parallel Game Producer and Pitch Architect | The task list is bigger than the week, or you need a go or hold call | [12-parallel-game-producer](templates/12-parallel-game-producer/) |
+| 5 | Producer | Game Producer and Pitch Deck Architect | The task list is bigger than the week, or you need a go or hold call | [12-parallel-game-producer](templates/12-parallel-game-producer/) |
 
 These five are the starter team because a first game usually needs them in that order, and they already know how to hand work to each other:
 

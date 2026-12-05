@@ -1,6 +1,6 @@
 {
-  "name": "Procedural World and Biome Architect",
-  "description": "Procedural World and Biome Architect: grades world and biome evidence for any game on a frozen 100-point rubric with a dependency-free lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).",
+  "name": "Procedural Game World and Biome Architect",
+  "description": "Procedural Game World and Biome Architect. Grade seeded world generation, biomes, traversal and encounter placement in your game, then write a local evidence pack and ticket drafts. Grades on a frozen 100-point rubric with a dependency-free lens engine. Created by @meta_alchemist (https://x.com/meta_alchemist).",
   "avatarShape": "blob",
   "avatarColor": "green"
 }

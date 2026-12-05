@@ -1,8 +1,8 @@
-# How to use: Prop and Rig Director
+# How to use: Game Prop and Rig Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Build and optimize props and rigs for your runtime. Compare their appearance, animation and collision shapes with your art and performance targets.
+Build and optimize your game's props and character rigs for your engine. Compare how they look, animate and collide with your art and performance targets.
 
 - **Pipeline stage:** Production
 - **When:** When you add or replace 3D props, characters or vehicles: furniture, plants, tools, creatures, buildings, held items and similar.
@@ -52,12 +52,12 @@ node engine/lens.mjs <pack-folder>/pack.json                    # grade your bui
 
 | Skill | Use it when |
 |---|---|
-| [`prop-rig-getting-started`](skills/prop-rig-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Prop and Rig Director grade. |
+| [`prop-rig-getting-started`](skills/prop-rig-getting-started/SKILL.md) | Use on first run with a new owner: onboard them one question at a time, list what they provide, and run the first Game Prop and Rig Director grade. |
 | [`procedural-prop-builder`](skills/procedural-prop-builder/SKILL.md) | Build a prop or rig from art references in your engine, check rig limits and art-reference alignment, and record reproducible variation. |
 | [`asset-lod-and-compression-pipeline`](skills/asset-lod-and-compression-pipeline/SKILL.md) | Make simpler and smaller versions of a 3D asset for your target devices and check that its look, animation, collision and triangle/texture budgets still hold. |
 | [`turntable-collider-proof`](skills/turntable-collider-proof/SKILL.md) | Use after building a prop or rig: prove collision proxies match the visible model from every angle and measure extreme-pose silhouettes, clearance, slope grounding, foot slide and floor-probe cost. |
 | [`prop-rig-entry-scene-optional-interactions`](skills/prop-rig-entry-scene-optional-interactions/SKILL.md) | Optional (shared with Environment Design 11): skip unless your game has a title, menu or showcase scene with decorative interactive props. |
-| [`prop-rig-lens-engine`](skills/prop-rig-lens-engine/SKILL.md) | Use when you need to grade a Prop and Rig Director evidence pack: write the engine files from this skill and run them. |
+| [`prop-rig-lens-engine`](skills/prop-rig-lens-engine/SKILL.md) | Use when you need to grade a Game Prop and Rig Director evidence pack: write the engine files from this skill and run them. |
 | [`prop-rig-lens-engine-part-2`](skills/prop-rig-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `prop-rig-lens-engine`, split off so each paste stays under 64 KB. Save it with `prop-rig-lens-engine`. |
 | [`prop-rig-lens-engine-part-3`](skills/prop-rig-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `prop-rig-lens-engine`, split off so each paste stays under 64 KB. Save it with `prop-rig-lens-engine`. |
 
@@ -117,7 +117,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-prop-rig` and `5.0.2`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-03-prop-rig` and `5.0.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

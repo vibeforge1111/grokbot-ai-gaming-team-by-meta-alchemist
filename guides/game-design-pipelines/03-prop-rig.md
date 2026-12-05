@@ -1,8 +1,8 @@
-# Prop and Rig Director in your pipeline
+# Game Prop and Rig Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Build and optimize props and rigs for your runtime. Compare their appearance, animation and collision shapes with your art and performance targets.
+Build and optimize your game's props and character rigs for your engine. Compare how they look, animate and collide with your art and performance targets.
 
 Template folder: [templates/03-prop-rig](../../templates/03-prop-rig/). Install and prompts: [HOW-TO-USE.md](../../templates/03-prop-rig/HOW-TO-USE.md), [PROMPTS.md](../../templates/03-prop-rig/PROMPTS.md).
 

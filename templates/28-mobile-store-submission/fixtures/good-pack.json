@@ -1,5 +1,5 @@
 {
-  "note": "Synthetic worked example for Mobile App Store Submission. Replace every value with observations from your own build via mobile/run.mjs --out. Not a measurement of a real game.",
+  "note": "Synthetic worked example for Mobile Game App Store Submission. Replace every value with observations from your own build via mobile/run.mjs --out. Not a measurement of a real game.",
   "packId": "synthetic-store",
   "synthetic": true,
   "gitSha": "synthetic",

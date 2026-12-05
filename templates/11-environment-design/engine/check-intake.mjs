@@ -1,4 +1,4 @@
-// Intake checks for Environment Design Director (gbf-11-environment-design). Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Intake checks for Game Level and Environment Design Director (gbf-11-environment-design). Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Runs automatically from engine/build-pack.mjs before sealing a pack. Refuses mismatched case metadata
 // (wrong schema, seed, route, camera, captureFps or device/material pairing) so bad receipts never get misread as art defects.
 import fs from "node:fs";

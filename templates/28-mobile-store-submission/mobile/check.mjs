@@ -1,5 +1,5 @@
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Mobile App Store Submission: an optional Capacitor adapter. It runs a static checklist over the store config
+// Mobile Game App Store Submission: an optional Capacitor adapter. It runs a static checklist over the store config
 // files of an app built with Capacitor (Android and iOS) and the owner's answers. Apps built another way supply a
 // checks.json instead (see mobile/review.mjs). It reads text only. It never builds, signs, uploads or submits, and
 // never reads or stores a key.

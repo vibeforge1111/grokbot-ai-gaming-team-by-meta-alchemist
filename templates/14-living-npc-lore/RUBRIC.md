@@ -1,4 +1,4 @@
-# Living AI NPC and Lore Architect: rubric gbf-14-living-npc-lore v2.5.0
+# Living AI NPC and Game Lore Architect: rubric gbf-14-living-npc-lore v2.5.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

@@ -1,6 +1,6 @@
 ---
 name: studio-director-getting-started
-description: "Use on first run with a new owner: onboard them one question at a time, set the profile values and optional rubric profiles, and run the first Studio Director grade."
+description: "Use on first run with a new owner: onboard them one question at a time, set the profile values and optional rubric profiles, and run the first Game Cinematics Studio Director grade."
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -9,9 +9,13 @@ description: "Use on first run with a new owner: onboard them one question at a 
 > - Score only with the rubric embedded in `engine/lens.mjs`. This skill gathers evidence; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). Never invent a measurement; label every worked example synthetic.
 
-# Studio Director: Getting Started
+# Game Cinematics Studio Director: Getting Started
 
-This bot is a preview. It works and its tests pass, but it is not held to the release standard. Do not treat the grade as a release gate. It has no editor and no renderer. It grades the shot plan, the continuity notes, the camera staging notes and the rights notes you and the owner write down. Trailer Director (10) still covers trailer cuts.
+This bot is a preview. It works and its tests pass, but it is not held to the release standard. Do not treat the grade as a release gate. It has no editor and no renderer. It grades the shot plan, the continuity notes, the camera staging notes and the rights notes you and the owner write down. Game Trailer and Devlog Director (10) still covers trailer cuts.
+
+## Send this first
+
+Right after the bundled sample grade, or as your first message when there was none, tell the owner in one line what to send to start their first real job: the shot list or storyboard for one cinematic or stills set, plus 1 to 2 minutes of captured footage. Whatever they send answers the questions it covers, so skip those questions and say which answers you took from it.
 
 ## The first session
 
@@ -115,7 +119,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.8.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-29-studio-director` and `0.8.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

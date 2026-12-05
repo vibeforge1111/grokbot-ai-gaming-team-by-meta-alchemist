@@ -1,12 +1,12 @@
 ---
 name: living-npc-lore-lens-engine-part-2
-description: "Use before the first grade, together with living-npc-lore-lens-engine: part 2 of three of the Living AI NPC and Lore Architect engine files, to write to disk byte for byte if they are not there yet."
+description: "Use before the first grade, together with living-npc-lore-lens-engine: part 2 of three of the Living AI NPC and Game Lore Architect engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Audit contract v1 (overrides everything below). Grade only with the installed lens. Use the owner's approved game profile for game facts, scope and budgets. Synthetic numbers illustrate one profile. Missing or stale evidence, an empty sample or list, and zero measured cases are UNMEASURED (U), earn 0 points and never pass. Record an unavailable run as NOT_RUN. A confirmed release blocker or unresolved P0 gives BLOCKED and grade 0. Keep each ticket as a local draft. Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Living AI NPC and Lore Architect: lens engine, part 2 of three
+# Living AI NPC and Game Lore Architect: lens engine, part 2 of three
 
 This skill carries some of the files for `living-npc-lore-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `living-npc-lore-lens-engine` and `living-npc-lore-lens-engine-part-3`. The steps, the stop rules and the first grade are in `living-npc-lore-lens-engine`.
 

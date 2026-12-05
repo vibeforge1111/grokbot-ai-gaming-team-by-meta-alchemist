@@ -1,4 +1,4 @@
-# Retention and Cohort Analytics: rubric gbf-27-retention-cohort-analytics v2.1.0
+# Game Retention and Player Cohort Analytics: rubric gbf-27-retention-cohort-analytics v2.1.0
 
 Created by @meta_alchemist (https://x.com/meta_alchemist). The machine-readable definition is in `RUBRIC.json`.
 

@@ -1,8 +1,8 @@
-# Trailer Director in your pipeline
+# Game Trailer and Devlog Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Turn recorded gameplay into a devlog or trailer. Choose moments that show the player experience, frame them for each destination and check the cut for sensitive information.
+Turn recorded gameplay into a game trailer or devlog. Pick the moments that show what playing feels like, frame them for each platform and check the cut for anything private.
 
 Template folder: [templates/10-trailer-director](../../templates/10-trailer-director/). Install and prompts: [HOW-TO-USE.md](../../templates/10-trailer-director/HOW-TO-USE.md), [PROMPTS.md](../../templates/10-trailer-director/PROMPTS.md).
 
@@ -19,7 +19,7 @@ Template folder: [templates/10-trailer-director](../../templates/10-trailer-dire
 ## Handoffs
 
 - **Takes from:** playtest captures, live streams, HUD capture sets (template 09), audio mix reports (template 13), change lists (templates 16 and 18) and pitch drafts (template 12).
-- **Hands to:** Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Studio Director (29), Playtest Bug Desk and Repro Triage Director (18) and Parallel Game Producer and Pitch Architect (12) as local drafts. Every post, upload and submission stays a local draft for the human.
+- **Hands to:** Game Store Page & Presskit Director (19), Streamer Scout, Patch Notes & Update Hype Director (20), Game Cinematics Studio Director (29), Game Bug Desk and Playtest Triage Director (18) and Game Producer and Pitch Deck Architect (12) as local drafts. Every post, upload and submission stays a local draft for the human.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) and Producer (12) read the drafts.
 
 ## Recommended process

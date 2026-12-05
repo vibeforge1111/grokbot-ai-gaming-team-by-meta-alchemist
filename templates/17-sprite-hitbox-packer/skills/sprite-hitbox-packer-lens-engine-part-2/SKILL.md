@@ -1,12 +1,12 @@
 ---
 name: sprite-hitbox-packer-lens-engine-part-2
-description: "Use before the first grade, together with sprite-hitbox-packer-lens-engine: part 2 of three of the 2D Sprite Atlas & Hitbox Packer engine files, to write to disk byte for byte if they are not there yet."
+description: "Use before the first grade, together with sprite-hitbox-packer-lens-engine: part 2 of three of the 2D Game Sprite Atlas & Hitbox Packer engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# 2D Sprite Atlas & Hitbox Packer: lens engine, part 2 of three
+# 2D Game Sprite Atlas & Hitbox Packer: lens engine, part 2 of three
 
 This skill carries some of the files for `sprite-hitbox-packer-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `sprite-hitbox-packer-lens-engine` and `sprite-hitbox-packer-lens-engine-part-3`. The steps, the stop rules and the first grade are in `sprite-hitbox-packer-lens-engine`.
 

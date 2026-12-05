@@ -1,8 +1,8 @@
-# Store Page & Presskit Director in your pipeline
+# Game Store Page & Presskit Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.
+Prepare your game's store page copy, screenshots and press kit so they show what players actually do, then check each store's requirements.
 
 Template folder: [templates/19-presskit-director](../../templates/19-presskit-director/). Install and prompts: [HOW-TO-USE.md](../../templates/19-presskit-director/HOW-TO-USE.md), [PROMPTS.md](../../templates/19-presskit-director/PROMPTS.md).
 

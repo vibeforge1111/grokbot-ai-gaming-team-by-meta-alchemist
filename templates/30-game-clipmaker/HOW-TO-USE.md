@@ -9,9 +9,9 @@ Before it can ship:
 - Add worked examples from at least two real gameplay recordings. The current pack is a synthetic fixture, which is not enough.
 - Grade a real recording and timecode log, not only the synthetic pack. `engine/build-pack.mjs` builds a pack and a producer receipt from an intake folder of your own files (`--groups` lists them). It refuses a real pack whose evidence files are missing. No real pack has been graded with it yet.
 - The lines count what you list: how many moments, how long, how many misses. Nothing checks that the list holds the best moments of the match. That needs moments a person labelled first, and it is not built.
-- There is still no bundled encoder or highlight detector; bring your own tools. This bot never uploads. Trailer Director (10) still covers trailer-shaped cuts.
+- There is still no bundled encoder or highlight detector; bring your own tools. This bot never uploads. Game Trailer and Devlog Director (10) still covers trailer-shaped cuts.
 
-Grade peak-moment detection and a local clip list from gameplay recordings, then write ticket drafts. Trailer Director still covers trailer-shaped cuts; this bot finds in-match moments.
+Find the peak moments in your gameplay recordings and build a local clip list, then write ticket drafts. Game Trailer and Devlog Director still covers trailer-shaped cuts; this bot finds in-match moments.
 
 - **Pipeline stage:** Ship, Live.
 - **When:** When you have gameplay recordings and want a first read of peak moments, timecodes, or a local clip list, rather than a trailer cut.
@@ -125,7 +125,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.8.3`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-30-game-clipmaker` and `0.8.4`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

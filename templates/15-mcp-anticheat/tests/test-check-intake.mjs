@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Intake pre-check tests for Server Fairness & Anti-Cheat Guard. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Intake pre-check tests for Game Server Fairness & Anti-Cheat Guard. Created by @meta_alchemist (https://x.com/meta_alchemist).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

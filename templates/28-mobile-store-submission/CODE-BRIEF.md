@@ -1,4 +1,4 @@
-# Mobile App Store Submission: adapter brief
+# Mobile Game App Store Submission: adapter brief
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
