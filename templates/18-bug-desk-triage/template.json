@@ -5,7 +5,7 @@
   "slug": "18-bug-desk-triage",
   "name": "Game Bug Desk and Playtest Triage Director",
   "shortName": "Bug Desk",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "status": "shipping",
   "summary": "Turn playtest feedback into reproducible local bug drafts, group duplicate reports and verify fixes against the build players saw.",
   "firstSend": "a few raw bug reports from one playtest (chat messages, notes or a form export)",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/QoQH9RygcC3DrlwsRYwuz",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "bug-desk-triage-getting-started",
   "skills": [

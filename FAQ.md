@@ -10,9 +10,9 @@ Five, in this order: Game Feel (01), Game Loop (05), HUD (09), Bug Desk (18), Pr
 
 Do not install every bot on day one.
 
-## The catalog says Share link coming soon. Did I miss a button?
+## How do I add a bot to Grok Bot?
 
-No. Grok Bot cannot import this repo from GitHub. A live install link looks like `grokbot://app/v1/bot-template?id=...`. In this release every bot says **Share link coming soon**, and there is no link to open yet. Paste the skill files, or if you see an import action for `recipe.json`, you can use that file. Paste steps are Option B in [INSTALL.md](INSTALL.md).
+Open its **Add to Grok Bot** link in [TEMPLATES.md](TEMPLATES.md) (it looks like `https://x.ai/bot/<id>`) and press Add to Grok Bot. The bot asks before it installs anything. Not sure which bots you need? Add the [AI Gaming Team](https://x.ai/bot/tJRGYllknOOnY4nQ6oi87) first. Searching the Grok Bot marketplace by name may not find these bots, so use the links. The paste steps (Option B in [INSTALL.md](INSTALL.md)) still work.
 
 ## Which file do I paste?
 
@@ -104,7 +104,7 @@ Every template has a pipeline page. Support Desk (23) through App Store (28) are
 
 ## The page says a bot editor, or a share link
 
-Some install notes mention importing `recipe.json` into a bot editor, and INSTALL.md describes share links. Share links are not live yet, and this repo does not describe a button for the import. If you do not see one, use the chat phrases:
+Some install notes mention importing `recipe.json` into a bot editor. This repo does not describe a button for that import. To add a bot in one tap, use its link ([INSTALL.md](INSTALL.md) Option A). If you set a bot up by hand, use the chat phrases:
 
 > Save this as a skill.
 
@@ -124,4 +124,4 @@ These stay generic until they are confirmed. The pages do not invent Grok Bot me
 
 1. The exact app labels for saving a skill, saving memory, and creating a routine. The docs use the chat phrases from [INSTALL.md](INSTALL.md).
 2. Whether your Grok Bot shows an import action for `recipe.json`. If you do not see one, paste the skills.
-3. Live `grokbot://` share links. Every bot still says Share link coming soon.
+3. Whether Grok Bot's in-app link form (`grokbot://app/v1/bot-template?id=...`) uses the same id as a bot's web link. The docs use the web links (`https://x.ai/bot/...`).

@@ -5,7 +5,7 @@
   "slug": "08-world-biome",
   "name": "Procedural Game World and Biome Architect",
   "shortName": "World and Biome",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "status": "preview",
   "summary": "Grade seeded world generation, biomes, traversal and encounter placement in your game, then write a local evidence pack and ticket drafts.",
   "firstSend": "one seed and a top-down screenshot or map export of the world it makes, plus your engine",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/Q9kGY6tuZkrbXxt3U0l2M",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "world-biome-getting-started",
   "skills": [

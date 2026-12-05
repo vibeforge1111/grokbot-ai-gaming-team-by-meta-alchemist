@@ -5,7 +5,7 @@
   "slug": "12-parallel-game-producer",
   "name": "Game Producer and Pitch Deck Architect",
   "shortName": "Producer",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "status": "shipping",
   "summary": "Plan your game's parallel work against your team's real capacity, reconcile ticket rows and turn verified progress into a local pitch deck draft.",
   "firstSend": "your current task list or board export, plus the date of your next milestone",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/OfggwgLROtr8QF9RW2MSk",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "parallel-game-producer-getting-started",
   "skills": [

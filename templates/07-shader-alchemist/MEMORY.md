@@ -20,6 +20,6 @@ Each bullet is one memory fact. The word in brackets is the kind of fact; you do
 
 - (profile) PREVIEW: this bot is not held to the release standard. Do not treat its grade as a release gate. There is still no bundled shader compiler or GPU sampler; bring your own tools. TSL and WebGPU are supported paths, not the only ones.
 
-- (profile) TEAM: this is gbf-07-shader-alchemist version 0.8.4, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured.
+- (profile) TEAM: this is gbf-07-shader-alchemist version 0.8.5, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured.
 
 - (profile) TEAM (continued): Save outputs (evidence-pack, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids).

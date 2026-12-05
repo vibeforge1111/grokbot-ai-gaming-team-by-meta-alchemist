@@ -6,6 +6,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-05
+
+### Changed
+
+- Option A in `HOW-TO-USE.md` says this starter has no Grok Bot listing (it is the template you copy), in place of "Share link coming soon".
+
 ## [1.1.4] - 2026-12-05
 
 ### Changed

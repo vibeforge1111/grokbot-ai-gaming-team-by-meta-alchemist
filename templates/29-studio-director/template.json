@@ -5,7 +5,7 @@
   "slug": "29-studio-director",
   "name": "Game Cinematics Studio Director",
   "shortName": "Studio",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "status": "preview",
   "summary": "Grade in-game cinematics and stills shoots for continuity, shot coverage, pace, rights and camera staging, then write a local work plan (including an export plan) and ticket drafts. Game Trailer and Devlog Director still covers trailer cuts; this bot plans the shoot or stills sequence.",
   "firstSend": "the shot list or storyboard for one cinematic or stills set, plus 1 to 2 minutes of captured footage",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/wiqrOfL7hnVdRykVbOLL3",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "studio-director-getting-started",
   "skills": [

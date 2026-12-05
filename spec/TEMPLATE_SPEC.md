@@ -82,7 +82,7 @@ See [../docs/RUBRIC_GUIDE.md](../docs/RUBRIC_GUIDE.md). Enforced: 5 pillars of 2
 
 ## Docs
 
-- `HOW-TO-USE.md` covers Option A (share link, shown as Share link coming soon until a live `grokbot://` id is published), Option B (manual) and Option C (other agents), and names the getting-started skill.
+- `HOW-TO-USE.md` covers Option A (the template's live Grok Bot link from `install.grokBotShareLink`, `https://x.ai/bot/<id>` or `grokbot://app/v1/bot-template?id=<id>`, with `shareLinkStatus` "live"; a template without a listing says so), Option B (manual) and Option C (other agents), and names the getting-started skill.
 - `PROMPTS.md` has sections `## 1. Setup`, `## 2. Routine prompts`, `## 3. Audit prompts`.
 
 ## Text rules

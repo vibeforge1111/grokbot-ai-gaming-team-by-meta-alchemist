@@ -5,7 +5,7 @@
   "slug": "20-streamer-hype",
   "name": "Streamer Scout, Patch Notes & Update Hype Director",
   "shortName": "Patch Notes",
-  "version": "2.5.4",
+  "version": "2.5.5",
   "status": "shipping",
   "summary": "Match streamers and creators to your game's audience and turn verified build changes into patch notes and update posts for players.",
   "firstSend": "your latest build's change list (commits or notes), plus the kind of streamers you want to reach",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/IoG1nDX7xSLOdCCzokzU5",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "streamer-hype-getting-started",
   "skills": [

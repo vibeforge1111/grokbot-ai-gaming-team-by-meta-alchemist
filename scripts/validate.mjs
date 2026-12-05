@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { check } from "./lib/schema.mjs";
+import { LIVE_LINK } from "./lib/grokbot-links.mjs";
 import { skillHeaders } from "./lib/skill-headers.mjs";
 import { rubricMarkdown } from "./lib/rubric-markdown.mjs";
 import { draftRule, branchRule } from "./lib/installed-rules.mjs";
@@ -198,6 +199,9 @@ async function validateTemplate(dir) {
   const howto = fs.readFileSync(path.join(dir, "HOW-TO-USE.md"), "utf8");
   rec(s, "HOW-TO-USE.md covers install options A, B and C", /Option A/.test(howto) && /Option B/.test(howto) && /Option C/.test(howto));
   rec(s, "HOW-TO-USE.md names the getting-started skill", howto.includes(gs));
+  const shareLink = man.install?.grokBotShareLink, shareLive = man.install?.shareLinkStatus === "live";
+  rec(s, "a live share link is a Grok Bot link, and a pending one has none", shareLive ? LIVE_LINK.test(shareLink || "") : !LIVE_LINK.test(shareLink || ""), String(shareLink));
+  rec(s, "HOW-TO-USE.md Option A links the live Grok Bot listing", !shareLive || howto.includes(`](${shareLink})`));
   const prompts = fs.readFileSync(path.join(dir, "PROMPTS.md"), "utf8");
   rec(s, "PROMPTS.md has setup, routine and audit prompts", /## 1\. Setup/.test(prompts) && /## 2\. Routine/.test(prompts) && /## 3\. Audit/.test(prompts));
 

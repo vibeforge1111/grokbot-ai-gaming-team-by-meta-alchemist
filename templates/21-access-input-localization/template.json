@@ -5,7 +5,7 @@
   "slug": "21-access-input-localization",
   "name": "Game Accessibility, Controls and Localization QA",
   "shortName": "Access",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "status": "shipping",
   "summary": "Check whether players can navigate, read and control your game with every supported controller, keyboard, touch screen, language and accessibility setting.",
   "firstSend": "a screenshot of your settings menu, plus the inputs and languages you support",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/fuPf9wl3WynOHRy6-7Vgd",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "access-input-localization-getting-started",
   "skills": [

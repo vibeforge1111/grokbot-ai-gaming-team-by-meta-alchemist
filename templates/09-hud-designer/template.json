@@ -5,7 +5,7 @@
   "slug": "09-hud-designer",
   "name": "HUD and Game UI Designer",
   "shortName": "HUD",
-  "version": "2.3.3",
+  "version": "2.3.4",
   "status": "shipping",
   "summary": "Check whether players can read your game's HUD and operate its controls on each target device, and list first-session friction for the owner.",
   "firstSend": "a screenshot of your HUD in a busy moment, taken on your smallest target screen",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/mnK9L6Tqeb0QEQ42eH-Kv",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "hud-designer-getting-started",
   "skills": [

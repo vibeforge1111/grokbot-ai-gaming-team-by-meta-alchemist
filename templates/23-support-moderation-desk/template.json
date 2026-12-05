@@ -4,7 +4,7 @@
   "slug": "23-support-moderation-desk",
   "name": "Game Community Support and Moderation Desk",
   "shortName": "Support Desk",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "status": "shipping",
   "summary": "Prepare player support replies, moderation reviews and case digests for your game's community from redacted local intake.",
   "firstSend": "a few player support tickets or reports with names, emails and account ids removed",
@@ -12,8 +12,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": null,
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/bHLxcBpNGUM3DdV7avTYy",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "support-desk-getting-started",
   "skills": [

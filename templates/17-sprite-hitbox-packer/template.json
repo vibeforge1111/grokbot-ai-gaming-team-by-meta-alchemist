@@ -5,7 +5,7 @@
   "slug": "17-sprite-hitbox-packer",
   "name": "2D Game Sprite Atlas & Hitbox Packer",
   "shortName": "Sprites",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "status": "shipping",
   "summary": "Pack your game's sprites into atlases with your own tools, then check icon readability, item silhouettes, hitboxes, palettes and download size on your target devices.",
   "firstSend": "a folder or zip of your sprites (or one sprite sheet), plus your target screen size",
@@ -13,8 +13,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": "pending review",
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/egFVc_N9vg-v_XBd2sq03",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "sprite-hitbox-packer-getting-started",
   "skills": [

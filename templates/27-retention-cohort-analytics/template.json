@@ -4,7 +4,7 @@
   "slug": "27-retention-cohort-analytics",
   "name": "Game Retention and Player Cohort Analytics",
   "shortName": "Retention",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "status": "shipping",
   "summary": "Measure how many players come back to your game, by mature cohort with uncertainty ranges, and draft a privacy-preserving review.",
   "firstSend": "an export of player first-play dates and return days, with personal details removed",
@@ -12,8 +12,8 @@
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "install": {
-    "grokBotShareLink": null,
-    "shareLinkStatus": "pending review"
+    "grokBotShareLink": "https://x.ai/bot/6mIwEv0y5ClO4E0ytcs19",
+    "shareLinkStatus": "live"
   },
   "gettingStarted": "retention-cohorts-getting-started",
   "skills": [

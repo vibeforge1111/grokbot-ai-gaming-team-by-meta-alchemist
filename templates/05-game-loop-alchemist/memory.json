@@ -29,7 +29,7 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-05-game-loop-alchemist version 1.6.4, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), feel-findings, cohort-report) and memory topics decisions, releases, balance from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal."
+    "content": "TEAM: this is gbf-05-game-loop-alchemist version 1.6.5, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack (required), feel-findings, cohort-report) and memory topics decisions, releases, balance from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal."
   },
   {
     "kind": "profile",
