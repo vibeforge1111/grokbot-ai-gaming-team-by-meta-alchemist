@@ -9,7 +9,11 @@
   },
   {
     "kind": "profile",
-    "content": "EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Build a real pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (`--groups` lists the files). It refuses a real pack whose evidence files are missing, and a real pack without a producer receipt grades INVALID. Thresholds come from the owner's game profile. Each metric group needs a positive population (stateChecks for sync, measuredCases for every other group). Check the fields listed by the engine in --meta. Empty evidence earns U."
+    "content": "EVIDENCE: a pack needs status VALID, a liveSha, a gitSha and a packId, and an artifacts list. Build a real pack with `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` (`--groups` lists the files). It refuses a real pack whose evidence files are missing, and a real pack without a producer receipt grades INVALID. Thresholds come from the owner's game profile. Each metric group needs a positive population (stateChecks for sync, measuredCases for every other group)."
+  },
+  {
+    "kind": "profile",
+    "content": "EVIDENCE (continued): Check the fields listed by the engine in --meta. Empty evidence earns U."
   },
   {
     "kind": "profile",
@@ -33,6 +37,10 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-04-netcode-swarm version 0.8.1, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), fairness-findings) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured. Save outputs (evidence-pack, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids)."
+    "content": "TEAM: this is gbf-04-netcode-swarm version 0.8.2, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), fairness-findings) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured."
+  },
+  {
+    "kind": "profile",
+    "content": "TEAM (continued): Save outputs (evidence-pack, grade-record, ticket-draft) as local files for human review. Write memory only to decisions, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids)."
   }
 ]

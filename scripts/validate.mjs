@@ -16,6 +16,7 @@ import { ruleWeights } from "../shared/lens-kit/lens-kit.mjs";
 import { checkChangelog } from "./lib/changelog.mjs";
 import { schemaVersion } from "./lib/team.mjs";
 import { partOf, bytes, SKILL_MAX_BYTES } from "./lib/skill-parts.mjs";
+import { MEMORY_FACT_MAX } from "./lib/memory-facts.mjs";
 
 const args = process.argv.slice(2);
 const json = args.includes("--json");
@@ -189,6 +190,9 @@ async function validateTemplate(dir) {
     rec(s, `skill ${k.name}: SKILL.md fits one paste (at most ${SKILL_MAX_BYTES} bytes)`, bytes(md) <= SKILL_MAX_BYTES, `${bytes(md)} bytes`);
   }
   rec(s, "memory carries the audit contract", rcp.memory.some((m) => /AUDIT CONTRACT V1|Audit contract v1/i.test(m.content)));
+  // Grok Bot refuses a memory fact longer than 500 characters, so every fact fits; a longer text is split (scripts/lib/memory-facts.mjs).
+  const longFacts = rcp.memory.filter((m) => String(m.content).length > MEMORY_FACT_MAX);
+  rec(s, `every memory fact is at most ${MEMORY_FACT_MAX} characters (Grok Bot's limit)`, longFacts.length === 0, longFacts.map((m) => `${m.content.length}: ${m.content.slice(0, 60)}`).join("; "));
   const howto = fs.readFileSync(path.join(dir, "HOW-TO-USE.md"), "utf8");
   rec(s, "HOW-TO-USE.md covers install options A, B and C", /Option A/.test(howto) && /Option B/.test(howto) && /Option C/.test(howto));
   rec(s, "HOW-TO-USE.md names the getting-started skill", howto.includes(gs));

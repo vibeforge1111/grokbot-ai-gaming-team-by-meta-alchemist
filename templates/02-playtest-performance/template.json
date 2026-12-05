@@ -5,7 +5,7 @@
   "slug": "02-playtest-performance",
   "name": "Playtest and Performance Director",
   "shortName": "Playtest",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "status": "preview",
   "summary": "Grade playtest journeys and frame time for any game, then write a local evidence pack and ticket drafts.",
   "stage": "Playtest",

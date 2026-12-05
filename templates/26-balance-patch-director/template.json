@@ -4,7 +4,7 @@
   "slug": "26-balance-patch-director",
   "name": "Live-Ops Balance Patch Director",
   "shortName": "Balance Patch",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "status": "shipping",
   "summary": "Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes.",
   "stage": "Balance review",

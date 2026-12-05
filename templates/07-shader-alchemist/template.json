@@ -5,7 +5,7 @@
   "slug": "07-shader-alchemist",
   "name": "TSL and WebGPU Shader Alchemist",
   "shortName": "Shader",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "status": "preview",
   "summary": "Grade shader compile, backend parity, and GPU budgets for any engine, then write a local evidence pack and ticket drafts.",
   "stage": "Production, Polish",

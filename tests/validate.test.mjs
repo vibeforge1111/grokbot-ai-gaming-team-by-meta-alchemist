@@ -58,6 +58,11 @@ const cases = [
     r.skills = r.skills.filter((k) => k.name !== "bug-desk-triage-lens-engine-part-2");
     fs.writeFileSync(p, JSON.stringify(r));
   }, /a -lens-engine skill embeds the engine byte for byte/],
+  ["a memory fact longer than Grok Bot keeps", (t) => {
+    const p = path.join(t, "recipe.json"), r = JSON.parse(fs.readFileSync(p));
+    r.memory.push({ kind: "profile", content: "NOTES: " + "a long note. ".repeat(50) });
+    fs.writeFileSync(p, JSON.stringify(r));
+  }, /every memory fact is at most 500 characters/],
   ["share link with a wrong scheme", (t) => { const p = path.join(t, "template.json"), m = JSON.parse(fs.readFileSync(p)); m.install.grokBotShareLink = "https://example.com/x"; fs.writeFileSync(p, JSON.stringify(m)); }, /template\.json matches/],
 ];
 for (const [name, mutate, expect] of cases) {
