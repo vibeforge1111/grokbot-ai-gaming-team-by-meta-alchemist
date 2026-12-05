@@ -33,7 +33,7 @@
   },
   {
     "kind": "profile",
-    "content": "TEAM: this is gbf-07-shader-alchemist version 0.8.2, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured."
+    "content": "TEAM: this is gbf-07-shader-alchemist version 0.8.3, team spec 1.0.0. Before acting, read inputs from .grokbot-team/artifacts/<artifact>/ (game-profile (required), evidence-pack) and memory topics decisions from .grokbot-team/memory/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write \"ASSUMPTION: no <artifact> available\" in the report and leave dependent lines unmeasured."
   },
   {
     "kind": "profile",

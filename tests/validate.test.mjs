@@ -63,6 +63,11 @@ const cases = [
     r.memory.push({ kind: "profile", content: "NOTES: " + "a long note. ".repeat(50) });
     fs.writeFileSync(p, JSON.stringify(r));
   }, /every memory fact is at most 500 characters/],
+  ["an avatar shape Grok Bot does not accept", (t) => {
+    const p = path.join(t, "recipe.json"), r = JSON.parse(fs.readFileSync(p));
+    r.profile.avatarShape = "circle";
+    fs.writeFileSync(p, JSON.stringify(r));
+  }, /recipe\.json matches spec\/recipe\.schema\.json/],
   ["share link with a wrong scheme", (t) => { const p = path.join(t, "template.json"), m = JSON.parse(fs.readFileSync(p)); m.install.grokBotShareLink = "https://example.com/x"; fs.writeFileSync(p, JSON.stringify(m)); }, /template\.json matches/],
 ];
 for (const [name, mutate, expect] of cases) {

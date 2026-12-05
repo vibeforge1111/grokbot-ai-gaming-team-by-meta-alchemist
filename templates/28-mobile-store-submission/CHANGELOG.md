@@ -6,6 +6,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-05
+
+### Changed
+
+- The bot profile's avatar colour "slate" is now "gray". Grok Bot refused the old value when staging a listing; the new one is on the list it accepts.
+
 ## [2.0.2] - 2026-12-05
 
 ### Changed
